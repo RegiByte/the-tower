@@ -1661,6 +1661,8 @@ export function startPanels(started: PanelsDeps) {
       if (code) return copiedAs(fenceText(code), 'the code')
       const pill = el.closest('[data-brief-new]')
       if (pill) return (pill.closest('#desk-body') ? deskFollow : readerFollow?.follow)?.dispatch({ type: 'jump' })
+      const expand = el.closest<HTMLElement>('[data-expand]')
+      if (expand) return expand.setAttribute('aria-expanded', String(expand.getAttribute('aria-expanded') !== 'true'))
       const more = el.closest<HTMLElement>('[data-said-more]')?.dataset.saidMore
       if (more !== undefined) return void ((saidMore = saidMore === more ? undefined : more), el.closest('#desk-brief') ? drawDeskBrief(true) : renderPanel())
       const said = el.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid

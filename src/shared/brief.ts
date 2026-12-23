@@ -8,10 +8,11 @@
  * does now. Pure views from plain data to html, with one stylesheet (`briefCss`, beside `markdownCss`).
  *
  * What a viewer opens is read back from what was drawn, so a redraw keeps it: an earlier session's fold is a
- * `<details data-brief-session="<id>">` (`openFolds`), words folded to their start have an
- * `<input type="checkbox" data-expand="<key>">` that shows them all (`expandedSaid`, pure CSS; the latest answer, never
- * folded, is drawn `data-said-whole="<key>"` and stays shown in full once a later turn comes), and a tool call or a run
- * of them is a `<details data-tool="<key>">` or `<details data-tool-run="<key>">` (`openTools`). `foldedBriefHtml` draws
+ * `<details data-brief-session="<id>">` (`openFolds`), words folded to their start have a
+ * `<button data-expand="<key>" aria-expanded>` that shows them all (`expandedSaid`; the latest answer, never
+ * folded, is drawn `data-said-whole="<key>"` and stays shown in full once a later turn comes), and a tool call, a run
+ * of them or a message folded to a line is a `<details data-tool="<key>">`, `<details data-tool-run="<key>">` or
+ * `<details data-acked="<key>">` (`openTools`). `foldedBriefHtml` draws
  * an earlier session's fold closed as its summary alone, so closing one lets go of what was opened in it. A renderer wires:
  *
  *   data-brief-session="<id>"        drawn by `foldedBriefHtml`, its `toggle`: draw again, so a fold opened holds its
@@ -29,6 +30,14 @@
  *   data-brief-earlier="<session>:<conversation>"   read the conversation whole (`tower.conversation`) and draw it in place
  *                                                   of its last turns (`withWhole`), joined to each later
  *                                                   read's last turns (`joinedWholes`, `withWholesRead`)
+ *   data-expand="<key>"              words folded to their start: toggle its `aria-expanded`, which shows them all or
+ *                                    folds them again, with no draw @since 2.174
+ *   data-brief-show                  on a `<tower-choice>` (`briefShowHtml`), its `valuechange`: draw everything or
+ *                                    only messages (`BriefShow`) @since 2.174
+ *   data-brief-with="<party>"        a participant of the messages (`briefWithHtml`): draw only the messages with it,
+ *                                    or all again when it is the one drawn @since 2.174
+ *   data-brief-with-more             show every participant, or the first few again @since 2.174
+ *   data-brief-unanswered            scroll to the next message the worker hasn't answered (`[data-waiting]`) @since 2.174
  *   data-said-more="<key>"           on touch, a row's ⋯: draw again with that key as `more`, or none when it is
  *                                    already, so the row's actions show @since 2.169
  *   data-brief-continue              in a turn stopped on an error, drawn when `continues`: ask the worker to carry on
@@ -44,7 +53,8 @@
  */
 import type { Board, Card, CardShown, LineageSession } from '../bridge/board.ts'
 import type { Brief, BriefSession, ToolCall, ToolOutcome, Turn } from '../bridge/turns.ts'
-import { amiss, type Author, type Live, type RunItem, saidKey, type Side, type StreamConversation, type StreamEntry, type StreamPart, streamOf, stoppedWords, toolKey, toolName, toolsCalled, type ToolStep, type ShownStep } from './brief-stream.ts'
+import { joinSent, sentOf, streamMessages, type BriefMessages, type StreamMessage } from './brief-messages.ts'
+import { amiss, type Author, type Live, type Mail, messagesOnly, NO_MAIL, participantsOf, type Run, type RunItem, saidKey, type Side, type StreamConversation, type StreamEntry, type StreamPart, streamOf, stoppedWords, toolKey, toolName, toolsCalled, type ToolStep, type ShownStep } from './brief-stream.ts'
 import { ago, esc, plural, shownTitle } from './cards.ts'
 import { cardsOf, workerNamed } from './crews.ts'
 import { domId } from './dom-id.ts'
@@ -164,7 +174,24 @@ export type BriefView = {
   now?: number
   /** What an empty stream says, as html, with the next step the renderer offers. @since 2.169 */
   empty?: string
+  /**
+   * The worker's messages (`messaging/activity?worker=`), drawn among its turns by time, each absorbing the call that
+   * sent it, with its fate under it; none drawn when absent. @since 2.174
+   */
+  messages?: BriefMessages
+  /** Everything, or only the messages to and from the worker (`with` one participant when given). @since 2.174 */
+  show?: BriefShow
+  /** The participant whose messages alone are drawn under `messages`, by key (`participants`). @since 2.174 */
+  with?: string
+  /** Where a message opens in Messages, from its `opens` arguments: drawn as plain words when absent. @since 2.174 */
+  messagesHref?: (args: string[]) => string
 }
+
+/** What a brief draws: everything, or only the messages to and from the worker. @since 2.174 */
+export type BriefShow = 'everything' | 'messages'
+export const BRIEF_SHOWS: BriefShow[] = ['everything', 'messages']
+const BRIEF_SHOW_LABEL: Record<BriefShow, string> = { everything: 'Everything', messages: 'Messages' }
+const BRIEF_SHOW_MEANS: Record<BriefShow, string> = { everything: 'its prompts, words, work and messages', messages: 'only prompts and messages to and from the worker' }
 
 /** The earlier sessions unfolded in a drawn brief, by id. */
 export const openFolds = (root: ParentNode | null | undefined): Set<string> =>
@@ -175,11 +202,11 @@ export const openFolds = (root: ParentNode | null | undefined): Set<string> =>
  * answer, drawn whole (`data-said-whole`), so a turn arriving folds nothing being read. @since 1.163 the latest answer
  */
 export const expandedSaid = (root: ParentNode | null | undefined): Set<string> =>
-  new Set([...(root?.querySelectorAll<HTMLElement>('input[data-expand]:checked, [data-said-whole]') ?? [])].map((el) => el.dataset.expand ?? el.dataset.saidWhole!))
+  new Set([...(root?.querySelectorAll<HTMLElement>('[data-expand][aria-expanded="true"], [data-said-whole]') ?? [])].map((el) => el.dataset.expand ?? el.dataset.saidWhole!))
 
-/** The tool calls and runs of them a viewer opened in a drawn brief, by key. @since 1.133 */
+/** The tool calls, runs of them and messages folded to a line a viewer opened in a drawn brief, by key. @since 1.133 @since 2.174 messages */
 export const openTools = (root: ParentNode | null | undefined): Set<string> =>
-  new Set([...(root?.querySelectorAll<HTMLElement>('details[data-tool][open], details[data-tool-run][open]') ?? [])].map((el) => el.dataset.tool ?? el.dataset.toolRun!))
+  new Set([...(root?.querySelectorAll<HTMLElement>('details[data-tool][open], details[data-tool-run][open], details[data-acked][open]') ?? [])].map((el) => el.dataset.tool ?? el.dataset.toolRun ?? el.dataset.acked!))
 
 /** What a turn's words are: its prompt, the agent's words or a message it sent on the way, its answer, what it failed with. */
 type SaidKind = 'prompt' | 'words' | 'sent' | 'answer' | 'error'
@@ -328,6 +355,9 @@ type Drawing = {
   continues: boolean
   now: number
   scope?: string
+  messagesHref?: BriefView['messagesHref']
+  /** Whether a message the worker only acknowledged folds to a line: under Everything, not under Messages. */
+  foldAcked: boolean
 }
 
 /** An element's `id` attribute, by the morph's rule (`domId`), its place under the brief's scope. */
@@ -353,23 +383,21 @@ const sinceHtml = (since: number, now: number) => `<span class="since" data-sinc
 /** An author's name: the user, the worker by its callsign (its runtime's label without one), another worker. */
 const authorName = (by: Author, d: Pick<Drawing, 'agent' | 'callsign'>) => (by.t === 'you' ? 'You' : by.t === 'self' ? (d.callsign ?? d.agent) : by.callsign)
 
-/** A row's actions: copy, and what the renderer adds (`acts`), on hover and focus; behind a ⋯ on touch. */
-const actsHtml = (key: string, what: string, d: Drawing) => {
+/** A row's actions: copy, and those given (`own`: what the renderer adds, `acts`), on hover and focus; behind a ⋯ on touch. */
+const actsHtml = (key: string, what: string, d: Drawing, own = '') => {
   const open = d.more === key
-  return `<div class="acts${open ? ' open' : ''}"><button type="button" class="icon-btn more-acts" data-said-more="${esc(key)}" aria-expanded="${open}" aria-label="Actions on ${esc(what)}">${ICON.more}</button><span class="act-list">${d.acts?.(key) ?? ''}<button type="button" class="icon-btn" data-copy-said="${esc(key)}" aria-label="Copy ${esc(what)} as written" data-tip="Copy">${ICON.copy}</button></span></div>`
+  return `<div class="acts${open ? ' open' : ''}"><button type="button" class="icon-btn more-acts" data-said-more="${esc(key)}" aria-expanded="${open}" aria-label="Actions on ${esc(what)}">${ICON.more}</button><span class="act-list">${own}<button type="button" class="icon-btn" data-copy-said="${esc(key)}" aria-label="Copy ${esc(what)} as written" data-tip="Copy">${ICON.copy}</button></span></div>`
 }
 
 /**
  * Words as a run draws them: rendered or raw, folded past `FOLD_LINES` once measured (`measureFolds`), unless they are
  * the brief's latest answer (`whole`), with their actions.
  */
-const wordsHtml = (key: string, text: string, what: string, whole: boolean, d: Drawing) => {
+const wordsHtml = (key: string, text: string, what: string, whole: boolean, d: Drawing, extra: { acts?: string; after?: string; attrs?: string } = {}) => {
   const words = d.raw ? `<div class="words raw">${esc(text)}</div>` : `<div class="words md">${d.said(text)}</div>`
-  const fold = whole
-    ? ` data-said-whole="${esc(key)}"`
-    : ''
-  const more = whole ? '' : `<label class="more"><input type="checkbox"${idAttr(d, 'expand', key)} data-expand="${esc(key)}"${d.expanded.has(key) ? ' checked' : ''}><span class="show">Show all · <span data-lines></span> lines</span><span class="hide">Show less</span></label>`
-  return `<div class="said"${idAttr(d, 'said', key)}${whole ? fold : ' data-fold'}>${actsHtml(key, what, d)}${words}${more}</div>`
+  const open = d.expanded.has(key)
+  const more = whole ? '' : `<button type="button" class="more"${idAttr(d, 'expand', key)} data-expand="${esc(key)}" aria-expanded="${open}"><span class="show">Show all · <span data-lines></span> lines</span><span class="hide">Show less</span></button>`
+  return `<div class="said"${idAttr(d, 'said', key)}${whole ? ` data-said-whole="${esc(key)}"` : ' data-fold'}${extra.attrs ?? ''}>${actsHtml(key, what, d, extra.acts ?? d.acts?.(key) ?? '')}${words}${more}${extra.after ?? ''}</div>`
 }
 
 /** A tool call's lamp: running, done, or gone wrong. */
@@ -422,6 +450,30 @@ const shownHtml = (b: Brief, item: Extract<RunItem, { t: 'shown' }>, d: Drawing)
     return `<${tag} class="shown-step"${tap} data-tip="${esc(s.target)}">${shownIcon(s)}<span class="name">${esc(shownTitle(s))}</span><span class="when">shown${tag === 'button' ? ' · opens beside it' : ''}</span></${tag}>`
   }).join('')}</div>`
 
+/** A message's place in Messages, as a link where the renderer gives one (`messagesHref`), else as its words. */
+const messagesLink = (m: StreamMessage, words: string, d: Pick<Drawing, 'messagesHref'>, cls = 'ref') =>
+  d.messagesHref ? `<a class="${cls}" href="${esc(d.messagesHref(m.opens))}">${words}</a>` : `<span class="${cls}">${words}</span>`
+
+/** Who reacted with what, grouped by emoji: "👍 5 · 👀 2", each group naming who in its tip. */
+const reactionsHtml = (m: StreamMessage) =>
+  m.reactions.map((r) => `<span class="react" data-tip="${esc(r.by.join(', '))}" aria-label="${esc(`${r.emoji} ${r.by.length}: ${r.by.join(', ')}`)}">${esc(r.emoji)} ${r.by.length}</span>`).join('<span class="dot" aria-hidden="true">·</span>')
+
+/** A received message the worker still has: "not answered · 22 min", its age counting. */
+const waitingHtml = (m: StreamMessage, d: Pick<Drawing, 'now'>) =>
+  m.waiting ? `<span class="waiting"><span class="lamp working"></span>not answered · ${sinceHtml(m.at, d.now)}</span>` : ''
+
+/** What became of a message, under it: its reactions, and, while the worker hasn't answered one it received, for how long. */
+const fateHtml = (m: StreamMessage, d: Drawing) => {
+  const parts = [reactionsHtml(m), waitingHtml(m, d)].filter(Boolean)
+  return parts.length ? `<div class="fate">${parts.join('')}</div>` : ''
+}
+
+/** A message's words, its fate under them, its actions with a way to it in Messages; one the worker sent (`own`) never folds. */
+const messageHtml = (item: Extract<RunItem, { t: 'message' }>, d: Drawing, own: boolean) => {
+  const open = d.messagesHref ? `<a class="icon-btn" href="${esc(d.messagesHref(item.m.opens))}" aria-label="Open ${esc(item.key)} in Messages" data-tip="Open in Messages">${ICON.remote}</a>` : ''
+  return wordsHtml(item.key, item.m.text, 'the message', own, d, { acts: open, after: fateHtml(item.m, d), attrs: item.m.waiting ? ' data-waiting' : '' })
+}
+
 /**
  * One item of a run; `own`, whether the run is the worker's. The worker's own words never fold, at any length: they are
  * what its brief is read for. Only what others said to it folds.
@@ -429,26 +481,72 @@ const shownHtml = (b: Brief, item: Extract<RunItem, { t: 'shown' }>, d: Drawing)
 const itemHtml = (b: Brief, item: RunItem, d: Drawing, own: boolean) => {
   if (item.t === 'tools') return toolsHtml(b, item, d)
   if (item.t === 'shown') return shownHtml(b, item, d)
+  if (item.t === 'message') return messageHtml(item, d, own)
   if (item.t === 'sent') return wordsHtml(item.key, item.text, 'the message', own, d)
   return wordsHtml(item.key, item.text, saidWords(item.kind, d.agent), own || !!item.whole, d)
 }
 
-/** Who a run of words is to, when it is a message: "to @X". */
-const toOf = (run: Extract<StreamEntry, { t: 'run' }>) => {
+/** Whom a message went to, two by name, more counted: "@GIDEON-72, @MIKE-71 and 3 others". */
+const toNames = (to: string[]) => {
+  const at = (name: string) => `<b class="mention">@${esc(name)}</b>`
+  const shown = to.length > 2 ? to.slice(0, 2) : to
+  const rest = to.length - shown.length
+  return `${shown.map(at).join(shown.length === 2 && !rest ? ' and ' : ', ')}${rest ? ` and ${plural(rest, 'other')}` : ''}`
+}
+
+/** Where a message went: to whom or in which place, and its thread when the thread holds more. */
+const messageWhere = (m: StreamMessage, d: Drawing) => {
+  const to = m.place ? `in ${messagesLink(m, esc(m.place), d, 'ref place')}` : m.to.length ? `to <span data-tip="${esc(m.to.map((n) => `@${n}`).join(', '))}">${toNames(m.to)}</span>` : ''
+  const thread = m.thread !== undefined ? `thread ${messagesLink(m, `m${m.thread}`, d)}` : ''
+  return [to, thread].filter(Boolean).join(' · ')
+}
+
+/** What a message's meta line says beside its time: its labels in words, and a ✓ once cleared, the time in its tip. */
+const messageMarks = (m: StreamMessage, d: Drawing) => {
+  const labels = m.labels.map((w) => `<b class="label">${esc(w)}</b>`).join('')
+  const by = m.dir === 'sent' ? 'cleared by everyone it reached' : 'cleared'
+  const cleared = m.cleared === undefined ? '' : `<span class="cleared" role="img" aria-label="${esc(`${by} ${clockOf(m.cleared)}`)}" data-tip="${esc(`${by} ${clockOf(m.cleared)}`)}">${ICON.check}</span>`
+  return labels + cleared
+}
+
+/** Who a run of words is to, when it is a message: "to @X", or where a message of messaging went. */
+const toOf = (run: Run, d: Drawing): { label: string; html: string } | undefined => {
   const first = run.items[0]
-  return first?.t === 'sent' ? first.to.callsign : undefined
+  if (first?.t === 'sent') return { label: `to ${first.to.callsign}`, html: `to <b class="mention">@${esc(first.to.callsign)}</b>` }
+  if (first?.t !== 'message') return undefined
+  const m = first.m
+  return { label: m.place ? `in ${m.place}` : m.to.length ? `to ${m.to.join(', ')}` : 'a message', html: messageWhere(m, d) }
+}
+
+/**
+ * A message the worker only acknowledged, folded to a line: its author, its first line, its reactions or ✓, its time;
+ * one press opens it in place.
+ */
+const ackedHtml = (b: Brief, run: Run, m: StreamMessage, d: Drawing) => {
+  const name = authorName(run.by, d)
+  const open = d.openTools.has(run.key)
+  const fate = m.reactions.length ? `<span class="a-fate">${reactionsHtml(m)}</span>` : messageMarks(m, d)
+  return `<details class="acked"${idAttr(d, 'acked', `${b.session.id}:${run.key}`)} data-acked="${esc(run.key)}"${open ? ' open' : ''}><summary aria-label="${esc(`${name}, ${clockOf(run.at)}, acknowledged: ${firstLine(m.text)}`)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><span class="a-line"><span class="who">${esc(name)}</span><span class="where a-where">${messageWhere(m, d)}</span><span class="a-text">${esc(firstLine(m.text))}</span>${fate}<span class="when">${esc(clockOf(run.at))}</span></span></summary>${
+    `<div class="a-body">${run.items.map((item) => itemHtml(b, item, d, false)).join('')}</div>`}</details>`
 }
 
 /** A run under its author: the avatar, the name, what the run is (a hire brief, a message and to whom), its time, then its items. */
-const runHtml = (b: Brief, run: Extract<StreamEntry, { t: 'run' }>, d: Drawing) => {
+const runHtml = (b: Brief, run: Run, d: Drawing) => {
+  const only = run.items.length === 1 && run.items[0].t === 'message' ? run.items[0].m : undefined
+  if (d.foldAcked && only?.acknowledged) return ackedHtml(b, run, only, d)
   const name = authorName(run.by, d)
-  const to = toOf(run)
+  const to = toOf(run, d)
   const hire = run.items[0]?.t === 'said' && run.items[0].hire
   const time = clockOf(run.at)
-  const label = [name, time, to && `to ${to}`, hire && 'hire brief'].filter(Boolean).join(', ')
-  const where = to ? `<span class="where">to <b class="mention">@${esc(to)}</b></span>` : hire ? '<span class="where">hire brief</span>' : ''
-  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body"><div class="meta"><span class="who">${esc(name)}</span>${where}<span class="when">${esc(time)}</span></div>${run.items.map((item) => itemHtml(b, item, d, run.by.t === 'self')).join('')}</div></article>`
+  const first = run.items[0]
+  const marks = first?.t === 'message' ? messageMarks(first.m, d) : ''
+  const label = [name, time, to?.label, hire && 'hire brief', first?.t === 'message' && first.m.cleared !== undefined && 'cleared'].filter(Boolean).join(', ')
+  const where = to?.html ? `<span class="where">${to.html}</span>` : hire ? '<span class="where">hire brief</span>' : ''
+  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body"><div class="meta"><span class="who">${esc(name)}</span>${where}<span class="when">${esc(time)}</span>${marks}</div>${run.items.map((item) => itemHtml(b, item, d, run.by.t === 'self')).join('')}</div></article>`
 }
+
+/** The first line of words, as a message folded to a line quotes it. */
+const firstLine = (text: string) => text.trim().split('\n')[0]!.replace(/^[#>*\-\s]+/, '')
 
 /** A live call: its lamp, its line in the runtime's words, its tool, and its time, counting while it runs. */
 const liveCallHtml = (c: ToolStep, d: Drawing) => {
@@ -527,13 +625,67 @@ const earlierHtml = (p: StreamPart, briefs: Brief[], open: boolean, drawn: boole
     drawn ? p.conversations.map((c) => conversationHtml(c, d)).join('') : ''}</details>`
 }
 
+/** The worker's messages a brief draws, and the calls that sent them. */
+const mailOf = (view: Pick<BriefView, 'briefs' | 'messages'>): Mail => {
+  if (!view.messages) return NO_MAIL
+  const joined = joinSent(view.briefs.flatMap((b) => b.turns), sentOf(view.messages))
+  return { messages: streamMessages(view.messages), sending: new Set(joined.values()) }
+}
+
+/** A conversation's entries as the viewer chose to see them: everything, or only its messages. */
+const shownEntries = (entries: StreamEntry[], view: Pick<BriefView, 'show' | 'with'>) =>
+  view.show === 'messages' ? messagesOnly(entries, view.with) : entries
+
+/** The stream's parts as the brief draws them: each earlier session's entries as `drawsFold` says, then as the viewer chose. */
+const drawnParts = (view: BriefView, drawsFold: (open: boolean) => boolean) =>
+  streamOf(view.briefs, view.promptBy, !!view.working, (id) => drawsFold(view.open.has(id)), mailOf(view))
+    .map((p) => ({ ...p, conversations: p.conversations.map((c) => ({ ...c, entries: shownEntries(c.entries, view) })) }))
+
+/**
+ * What a brief's bar says of its messages, as `foldedBriefHtml` draws it: the participants, the most messages first
+ * (`participantsOf`, all of them whatever the viewer chose), and how many messages drawn wait on the worker, each a
+ * `[data-waiting]` row the bar's jump reaches. @since 2.174
+ */
+export const briefTalk = (view: BriefView): { participants: { key: string; by: Author; n: number }[]; unanswered: number } => {
+  const all = drawnParts({ ...view, show: 'messages', with: undefined }, (open) => open).flatMap((p) => p.conversations.flatMap((c) => c.entries))
+  const drawn = drawnParts(view, (open) => open).flatMap((p) => (p.current || view.open.has(p.session.id) ? p.conversations.flatMap((c) => c.entries) : []))
+  const waiting = drawn.flatMap((e) => (e.t === 'run' ? e.items : [])).filter((i) => i.t === 'message' && i.m.waiting).length
+  return { participants: participantsOf(all), unanswered: waiting }
+}
+
+/** The bar's choice of what the brief draws: everything, or only its messages. @since 2.174 */
+export const briefShowHtml = (show: BriefShow) =>
+  choiceHtml({ label: 'Show', value: show, attrs: 'data-brief-show',
+    options: BRIEF_SHOWS.map((s) => ({ value: s, label: BRIEF_SHOW_LABEL[s], tip: BRIEF_SHOW_MEANS[s] })) })
+
+/** How many participants the bar names before the rest are counted. */
+const WITH_SHOWN = 4
+
+/**
+ * The participants of a brief's messages, each a button that draws only the messages with it (`data-brief-with`),
+ * pressed while it does; past the first four, "N more" shows the rest (`data-brief-with-more`, `all`). @since 2.174
+ */
+export const briefWithHtml = (participants: { key: string; by: Author; n: number }[], chosen: string | undefined, all: boolean, face: (by: Author) => string, d: Pick<BriefView, 'agent' | 'callsign'>) => {
+  const kept = all ? participants : participants.filter((p, i) => i < WITH_SHOWN || p.key === chosen)
+  const rest = participants.length - kept.length
+  const name = (by: Author) => authorName(by, d)
+  return `<div class="brief-with" role="group" aria-label="With">${kept.map((p) => `<button type="button" class="with" data-brief-with="${esc(p.key)}" aria-pressed="${p.key === chosen}" aria-label="${esc(`${name(p.by)}, ${plural(p.n, 'message')}`)}"><span class="worker-face av" aria-hidden="true">${face(p.by)}</span><span class="who">${esc(name(p.by))}</span><span class="n">${p.n}</span></button>`).join('')}${
+    rest || all ? `<button type="button" class="with more" data-brief-with-more aria-expanded="${all}">${all ? 'Fewer' : `${rest} more`}</button>` : ''}</div>`
+}
+
+/** The bar's count of messages the worker hasn't answered, pressed to go to the next (`data-brief-unanswered`). @since 2.174 */
+export const briefUnansweredHtml = (n: number) =>
+  n ? `<button type="button" class="brief-unanswered" data-brief-unanswered aria-label="${esc(`${plural(n, 'message')} not answered: go to the next`)}"><span class="lamp working"></span>${n} not answered</button>` : ''
+
 /** The brief, each earlier session's conversations drawn as `drawsFold` says from whether its fold is open. */
 function briefDrawn(view: BriefView, drawsFold: (open: boolean) => boolean) {
-  const { briefs, agent, callsign, said, promptBy, open, expanded = new Set(), markdown = 'rendered', working = false, adds, acts, openTools = new Set(), tools, opens, scope } = view
-  const parts = streamOf(briefs, promptBy, working, (id) => drawsFold(open.has(id)))
-  const d: Drawing = { agent, callsign, said, expanded, raw: markdown === 'raw', acts, adds, openTools, tools, opens, face: view.face ?? defaultFace, more: view.more, continues: !!view.continues, now: view.now ?? Date.now(), scope }
+  const { briefs, agent, callsign, said, open, expanded = new Set(), markdown = 'rendered', adds, acts, openTools = new Set(), tools, opens, scope } = view
+  const parts = drawnParts(view, drawsFold)
+  const d: Drawing = { agent, callsign, said, expanded, raw: markdown === 'raw', acts, adds, openTools, tools, opens, face: view.face ?? defaultFace, more: view.more, continues: !!view.continues, now: view.now ?? Date.now(), scope, messagesHref: view.messagesHref, foldAcked: view.show !== 'messages' }
   const empty = view.empty ?? 'Nothing here yet. Its prompts, its work and its answers show here as they come.'
   if (!parts.some((p) => p.conversations.some((c) => c.brief.turns.length))) return `<div class="brief-view"><p class="empty">${empty}</p></div>`
+  if (view.show === 'messages' && !parts.some((p) => p.conversations.some((c) => c.entries.length)))
+    return `<div class="brief-view"><p class="empty">No messages${view.with ? ' with them' : ''} yet. Choose Everything to see its work.</p></div>`
   return `<div class="brief-view" role="feed" aria-label="${esc(`${callsign ?? agent}'s brief`)}">${parts.map((p) =>
     p.current ? p.conversations.map((c) => conversationHtml(c, d)).join('') : earlierHtml(p, briefs, open.has(p.session.id), drawsFold(open.has(p.session.id)), d)).join('')}</div>`
 }
@@ -558,7 +710,7 @@ export function tickSince(root: ParentNode, now: number) {
   for (const el of root.querySelectorAll<HTMLElement>('[data-since]')) el.textContent = running(now - Number(el.dataset.since))
 }
 
-/** Scoped under `.brief-view`; reads the design's tokens from `/design.css`, `look.css` draws `.worker-face`, and `markdownCss` sets the words. */
+/** Scoped under `.brief-view`, the bar's parts (`briefWithHtml`, `briefUnansweredHtml`) under `.brief-bar`; reads the design's tokens from `/design.css`, `look.css` draws `.worker-face`, and `markdownCss` sets the words. */
 export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-direction: column; padding-bottom: var(--sp-m); font: var(--fs-l)/1.55 var(--ui); color: var(--ink); container: brief / inline-size; }
 .brief-view .empty { margin: var(--sp-xl) 0; color: var(--muted); }
 .brief-view .sep { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-s); margin: var(--sp-l) 0 var(--sp-xs); color: var(--muted); font: 700 var(--fs-s)/1.4 var(--ui); }
@@ -587,12 +739,51 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view .words { max-width: 80ch; overflow-wrap: anywhere; }
 .brief-view .words.md > :first-child { margin-top: 0; } .brief-view .words.md > :last-child { margin-bottom: 0; }
 .brief-view .raw { white-space: pre-wrap; font: var(--fs-m)/1.55 var(--mono); font-variant-ligatures: none; }
-.brief-view .said[data-long]:not(:has(.more input:checked)) > .words { max-height: ${FOLD_LINES}lh; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
-.brief-view .more { display: none; position: relative; margin-top: var(--sp-2xs); font: 700 var(--fs-s)/1.4 var(--ui); color: var(--accent); cursor: pointer; }
+.brief-view .said[data-long]:not(:has(> .more[aria-expanded="true"])) > .words { max-height: ${FOLD_LINES}lh; overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
+.brief-view .more { display: none; margin-top: var(--sp-2xs); padding: 0; border: 0; border-radius: var(--radius-s); background: none; font: 700 var(--fs-s)/1.4 var(--ui); color: var(--accent); cursor: pointer; }
 .brief-view .said[data-long] > .more { display: inline-block; }
-.brief-view .more input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.brief-view .more:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-s); }
-.brief-view .more .hide, .brief-view .more:has(input:checked) .show { display: none; } .brief-view .more:has(input:checked) .hide { display: inline; }
+.brief-view .more .hide, .brief-view .more[aria-expanded="true"] .show { display: none; } .brief-view .more[aria-expanded="true"] .hide { display: inline; }
+.brief-view .meta .where .ref, .brief-view .x-line .ref { color: var(--accent); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.brief-view .meta .where .ref.place, .brief-view .x-line .ref.place { white-space: normal; overflow-wrap: anywhere; }
+.brief-view a.ref:hover { text-decoration: underline; }
+.brief-view .meta .label { color: var(--ink); font-size: var(--fs-s); }
+.brief-view .meta .cleared { display: inline-flex; align-self: center; color: var(--muted); }
+.brief-view .meta .cleared .icon { width: 12px; height: 12px; }
+.brief-view .fate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs) var(--sp-s); margin-top: var(--sp-2xs); color: var(--muted); font-size: var(--fs-s); }
+.brief-view .fate .react { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brief-view .fate .dot { color: var(--faint); }
+.brief-view .fate .waiting { display: inline-flex; align-items: center; gap: var(--sp-xs); color: var(--ink); white-space: nowrap; }
+.brief-view .fate .waiting .lamp { width: 7px; height: 7px; }
+.brief-view .fate .waiting .since { font: inherit; color: inherit; }
+.brief-view details.acked { padding: var(--sp-2xs) 0; }
+.brief-view details.acked > summary { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); align-items: center; list-style: none; cursor: pointer; }
+.brief-view details.acked > summary::-webkit-details-marker { display: none; }
+.brief-view details.acked > summary > .av { width: 24px; height: 24px; justify-self: center; }
+.brief-view .a-line { display: flex; align-items: baseline; gap: var(--sp-s); min-width: 0; font-size: var(--fs-m); line-height: 1.4; }
+.brief-view .a-line .who { flex: none; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.brief-view .a-line .a-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.brief-view .a-line .a-fate { flex: none; color: var(--muted); font-size: var(--fs-s); white-space: nowrap; }
+.brief-view .a-line .a-fate .dot { margin: 0 var(--sp-2xs); color: var(--faint); }
+.brief-view .a-line .cleared { flex: none; display: inline-flex; align-self: center; color: var(--muted); }
+.brief-view .a-line .cleared .icon { width: 12px; height: 12px; }
+.brief-view .a-line .when { flex: none; margin-left: auto; color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.brief-view details.acked > summary:hover .a-text { color: var(--ink); }
+.brief-view details.acked[open] :is(.a-text, .a-fate) { display: none; }
+.brief-view .a-line .a-where { display: none; color: var(--muted); font-size: var(--fs-s); }
+.brief-view details.acked[open] .a-line .a-where { display: inline; }
+.brief-view details.acked[open] .a-line .when { margin-left: 0; }
+.brief-view .a-body { margin-left: calc(var(--gut) + var(--sp-m)); }
+.brief-bar .brief-with { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2xs); min-width: 0; }
+.brief-bar .with { display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: 28px; padding: 0 var(--sp-s) 0 var(--sp-2xs); border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); font: var(--fs-s)/1.3 var(--ui); white-space: nowrap; cursor: pointer; }
+.brief-bar .with:hover { background: var(--hover); }
+.brief-bar .with[aria-pressed="true"] { background: var(--selected-fill); }
+.brief-bar .with .av { width: 20px; height: 20px; }
+.brief-bar .with .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+.brief-bar .with.more { padding-left: var(--sp-s); color: var(--muted); }
+.brief-bar .brief-unanswered { display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: 28px; padding: 0 var(--sp-s); border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); font: 700 var(--fs-s)/1.3 var(--ui); white-space: nowrap; cursor: pointer; }
+.brief-bar .brief-unanswered:hover { background: var(--hover); }
+.brief-bar .brief-unanswered .lamp { width: 8px; height: 8px; }
+.brief-bar :is(.with, .brief-unanswered):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brief-view .acts { position: absolute; top: -26px; right: 0; z-index: 1; display: flex; align-items: center; gap: var(--sp-2xs); padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); opacity: 0; pointer-events: none; }
 .brief-view .said:is(:hover, :focus-within) > .acts { opacity: 1; pointer-events: auto; }
 .brief-view .acts .act-list { display: flex; align-items: center; gap: var(--sp-2xs); }
@@ -673,5 +864,7 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
   .brief-view :is(details.tool, details.tool-run, .brief-session) > summary { min-height: 44px; align-items: center; padding-block: 0; }
   .brief-view details.tool-run > summary .icon { align-self: center; margin-top: 0; }
   .brief-view :is(.earlier, .more, .shown-step, .link) { min-height: 44px; }
+  .brief-view details.acked > summary { min-height: 44px; }
+  .brief-bar :is(.with, .brief-unanswered) { min-height: 44px; }
   .brief-view .more { display: none; align-items: center; } .brief-view .said[data-long] > .more { display: inline-flex; }
 }`

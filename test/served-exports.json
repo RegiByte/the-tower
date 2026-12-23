@@ -1090,6 +1090,22 @@
         "briefNewHtml": {
           "since": "2.56"
         },
+        "briefShowHtml": {
+          "since": "2.171",
+          "stability": "provisional"
+        },
+        "briefTalk": {
+          "since": "2.171",
+          "stability": "provisional"
+        },
+        "briefUnansweredHtml": {
+          "since": "2.171",
+          "stability": "provisional"
+        },
+        "briefWithHtml": {
+          "since": "2.171",
+          "stability": "provisional"
+        },
         "expandedSaid": {
           "since": "2.0"
         },
@@ -1166,6 +1182,14 @@
         },
         "BriefMarkdown": {
           "since": "2.0"
+        },
+        "BriefMessages": {
+          "since": "2.171",
+          "stability": "provisional"
+        },
+        "BriefShow": {
+          "since": "2.171",
+          "stability": "provisional"
         },
         "BriefView": {
           "since": "2.0",
