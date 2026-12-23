@@ -7,6 +7,7 @@ import { contributionsOf, previewContributions } from '../src/bridge/contributio
 import { registry, resolve } from '../src/bridge/extensions.ts'
 import { capabilityOf, Manifest } from '../src/shared/extensions.ts'
 import { placements } from '../src/shared/regions.ts'
+import { readStamps } from '../src/shared/versions.ts'
 
 const phone = JSON.parse(readFileSync('extensions/phone/renderer/renderer.json', 'utf8'))
 const page = { name: 'page', renderers: [{ name: 'phone', ...phone }], ...JSON.parse(readFileSync('renderers/page/renderer.json', 'utf8')) }
@@ -15,7 +16,7 @@ const page = { name: 'page', renderers: [{ name: 'phone', ...phone }], ...JSON.p
 for (const root of ['extensions', ...(process.env.TOWER_COMMONS ? [process.env.TOWER_COMMONS] : [])]) {
   for (const dir of readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('.'))) {
     test(`page places the contributions of ${dir.name}`, () => {
-      const m = Manifest.parse(JSON.parse(readFileSync(`${root}/${dir.name}/extension.json`, 'utf8')))
+      const m = Manifest.parse(JSON.parse(readStamps(readFileSync(`${root}/${dir.name}/extension.json`, 'utf8'))))
       const e = { ...contributionsOf(m), id: m.id, provides: capabilityOf(m), title: m.title, version: m.version, state: 'started' as const, bundled: true, problems: [] }
       const rows = placements(page, e)
       const preview = previewContributions(m, [])
