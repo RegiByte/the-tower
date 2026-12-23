@@ -1,20 +1,19 @@
 import '/lib-ui/choice.js'
 import '/lib-ui/combobox.js'
-import '/lib-ui/listbox.js'
+import '/lib-ui/picker.js'
+import { markdownCss, markdownHtml } from '/lib/markdown.js'
 import '/lib-ui/menu.js'
 import type { Board, Subject, directSubject, threadSubject } from '/lib/board.js'
 import type { Tower } from '/lib/client.js'
 import { palettes, type } from '/lib/design.js'
-import { choiceHtml, comboboxHtml, listboxHtml, type ComboboxOption, type ListboxEntry } from '/lib/elements.js'
-import { mediaTypeOf } from '/lib/files.js'
+import { choiceHtml, comboboxHtml, pickable, type PickOption, type ComboboxOption } from '/lib/elements.js'
 import { loop, timers } from '/lib/machine.js'
-import { copyText, ICON, morphPanel, type CommandKit, type Mount } from '/lib/view.js'
+import { copyText, ICON, runtimeIcon, morphPanel, type CommandKit, type Mount } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
-import { keptName, picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type Online, type Left, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Run } from './selection.ts'
+import { keptName, picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type Online, type Left, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Ledger, type Source } from './selection.ts'
 
 type Rows = ReturnType<typeof rowsOf>
-type Row = Rows[number]
 type Index = { worker: string; session: string; callsign: string; digest: string; rows: Rows }
 type MessageTarget = ReturnType<typeof threadSubject | typeof directSubject>
 type Target = { kind: 'card'; value: { id: string } }
@@ -51,10 +50,8 @@ const sizeOf = (bytes: number) => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixe
 
 /** A ZIP's request as the `exports/zip` read's query: every value a string, a field left out absent. */
 const zipQuery = (input: BundleRequest & { seal?: string; at: number }) =>
-  new URLSearchParams(Object.entries(input).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]))).toString()
+  new URLSearchParams(Object.entries(input).flatMap(([name, value]) => (value === undefined ? [] : [[name, Array.isArray(value) ? value.join(" ") : String(value)]]))).toString()
 
-/** A ZIP preview's contents, said before Save: its text, how many files go with it, and the archive's size. */
-const contentsOf = (bundle: Bundle) => `session.md and ${plural(bundle.files.length - 1, 'file')} · ${sizeOf(bundle.size)}`
 
 /** Whether the viewer chooses with a finger, where no Shift key makes a run. */
 const TOUCH = matchMedia('(pointer: coarse)').matches
@@ -80,7 +77,6 @@ const lookOf = (scheme: Look['scheme']): Look => {
 
 const style = `
 .export-picker {
-  --xp-gap: var(--sp-m);
   container: export-picker / inline-size;
   position: relative;
   flex: 1;
@@ -89,59 +85,13 @@ const style = `
   flex-direction: column;
   gap: var(--sp-s);
   font-size: var(--fs-s);
-  & .panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--sp-l); }
   & [hidden] { display: none !important; }
   & button { font: inherit; }
-  & .panes:has(> .pick[hidden]) { grid-template-columns: minmax(0, 1fr); }
-  & .pick, & .preview { min-height: 0; display: flex; flex-direction: column; gap: var(--sp-s); }
-  & .tools { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; }
-  & .tools button[aria-pressed=true] { background: var(--selected-fill); }
-  & .tools button { padding: var(--sp-2xs) var(--sp-s); }
-  & input[type=search], & input[name=target] { flex: 1 1 7rem; min-width: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: var(--sp-xs) var(--sp-s); }
-  & .found { color: var(--muted); font-size: var(--fs-xs); }
-  & .banner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); padding: 0 var(--sp-s); border-radius: var(--radius-control); background: color-mix(in oklab, var(--accent) 12%, var(--panel)); }
-  & .runs { display: flex; gap: var(--sp-xs); overflow: hidden; }
-  & .runs[data-open] { height: auto; max-height: 6.5rem; flex-wrap: wrap; overflow-y: auto; }
-  & .runs .more { flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); height: var(--control); }
-  & .presets { display: none; }
-  & :is(.runs, .banner) { box-sizing: border-box; height: calc(var(--control) + var(--sp-xs)); flex: none; }
-  & .runs { align-items: center; }
-  & .runs .hint { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
-  & .run { flex: none; min-width: 0; display: inline-flex; align-items: center; max-width: 22rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel-2); }
-  & .run button { border: 0; background: none; color: var(--ink); cursor: pointer; padding: 0 var(--sp-s); border-radius: var(--radius-pill); height: calc(var(--control) - 2px); }
-  & .run .go { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .run .go small { color: var(--muted); }
-  & .run .drop { padding-inline: var(--sp-xs); color: var(--muted); display: inline-grid; place-items: center; }
-  & .run button:hover { color: var(--ink); background: var(--hover); }
-  & tower-listbox { flex: 1; min-height: 8rem; border: 1px solid var(--line); border-radius: var(--radius-control); }
-  & .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-s); align-items: center; }
-  & .who { justify-self: start; padding: 0 var(--sp-xs); border-radius: var(--radius-s); background: var(--panel-2); color: var(--ink); font-size: var(--fs-xs); font-weight: 700; line-height: 1.6; white-space: nowrap; }
-  & .who.peer { background: var(--offered); color: var(--on-offered); }
-  & .lines { display: grid; min-width: 0; }
-  & .lines > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .lines strong { font-weight: 700; }
-  & .lines .said { color: var(--muted); }
-  & .lines .failed { color: var(--broken-text); display: inline-flex; gap: var(--sp-2xs); align-items: center; }
-  & .lines .none { color: var(--muted); font-style: italic; }
-  & .meta { display: flex; gap: var(--sp-s); align-items: center; color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
-  & .meta span { display: inline-flex; align-items: center; gap: 2px; }
-  & .meta .n { color: var(--muted); font-variant-numeric: tabular-nums; }
-  & .icon { width: 12px; height: 12px; flex: none; }
-  & .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  & .travel { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; }
-  & .travel h3 { flex-basis: 100%; }
-  & .travel .credit { margin-inline-start: auto; }
-  & .travel h3, & .docs h3 { margin: 0 var(--sp-xs) 0 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; }
-  & .pill { display: inline-flex; gap: var(--sp-2xs); align-items: center; padding: 0 var(--sp-s); min-height: var(--control); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: none; color: var(--ink); cursor: pointer; }
-  & .pill small { color: var(--muted); font-variant-numeric: tabular-nums; }
-  & .pill[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-  & .pill[aria-pressed=true] small { color: inherit; }
-  & .pill:disabled { opacity: .5; cursor: default; }
   & .quiet { border: 0; background: none; color: var(--accent); cursor: pointer; padding: var(--sp-2xs) var(--sp-xs); text-decoration: underline; text-underline-offset: 2px; }
   & .docs { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-xs); }
   & .shelf { min-height: 0; display: flex; flex-direction: column; gap: var(--sp-xs); }
   & .fold { display: inline-flex; align-items: center; gap: var(--sp-xs); border: 0; background: none; padding: var(--sp-2xs) 0; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
-  & .fold .icon { transition: rotate .15s; rotate: -90deg; }
+  & .fold .icon { rotate: -90deg; }
   & .fold[aria-expanded=true] .icon { rotate: 0deg; }
   & .fold:hover { color: var(--ink); }
   & .docs header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--sp-s); }
@@ -168,13 +118,11 @@ const style = `
   & .badge:is(.missing, .unreadable) { color: var(--broken-text); }
   & .preview header { display: flex; align-items: center; gap: var(--sp-s); }
   & .preview header h3 { margin: 0; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; flex: 1; }
-  & .preview pre { flex: 1 1 8rem; min-height: 8rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s) var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: var(--fs-xs)/1.5 var(--mono); transition: opacity .15s; }
+  & .preview pre { flex: 1 1 8rem; min-height: 8rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-s) var(--sp-m); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--ink); font: var(--fs-xs)/1.5 var(--mono); }
   & .preview :is(pre, iframe)[aria-busy=true] { opacity: .6; }
   & .preview[data-refused] :is(pre, iframe) { opacity: .4; }
   & .preview .refusal { padding: var(--sp-xs) var(--sp-s); border-radius: var(--radius-control); border: 1px solid var(--broken-text); color: var(--broken-text); }
-  & .preview iframe { flex: 1 1 8rem; min-height: 8rem; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); transition: opacity .15s; }
-  & .preview header .pill { min-height: calc(var(--control) - 2px); font-size: var(--fs-xs); }
-  & .preview footer tower-choice { flex: none; margin-inline-end: auto; }
+  & .preview iframe { flex: 1 1 8rem; min-height: 8rem; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); }
   & .doc { display: flex; flex-direction: column; min-width: 0; }
   & .doc .images { display: flex; flex-wrap: wrap; gap: var(--sp-xs); align-items: center; padding: var(--sp-2xs) var(--sp-s); color: var(--muted); font-size: var(--fs-xs); }
   & .doc .images .gone { color: var(--broken-text); }
@@ -183,35 +131,76 @@ const style = `
   & .doc .images button[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
   & .doc .images button:disabled { opacity: .5; cursor: default; }
   @media (pointer: coarse) { & .doc .images button { min-height: 32px; } }
-  & .preview .empty { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); }
-  & .preview footer { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
-  & .preview footer span { flex-basis: 100%; color: var(--muted); font-size: var(--fs-xs); }
-  & .back { display: none; align-self: start; align-items: center; gap: var(--sp-2xs); }
-  & .bar { display: none; }
+  & .panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 39%) minmax(0, 1fr); gap: var(--sp-m); }
+  & .pick, & .ledger, & .read { overflow: auto; overflow-wrap: anywhere; padding: var(--sp-xs); }
+  & .preview { display: contents; }
+  & .panes { grid-template-rows: auto auto auto minmax(0, 1fr); row-gap: var(--sp-xs); }
+  & .panes tower-picker { grid-area: 1 / 1 / 2 / -1; margin-bottom: var(--sp-xs); }
+  & .pick { grid-area: 2 / 1 / -1 / 2; }
+  & .preview > header { grid-area: 2 / 2; }
+  & input[name=title] { grid-area: 3 / 2; }
+  & .preview > :is(.read,pre,iframe) { grid-area: 4 / 2; min-height: 0; max-height: 100%; }
+  & .read { font-size: var(--fs-m); }
+  & .xp-head { display: none; }
+  & input[name=title] { text-overflow: ellipsis; }
+  & .read > h1:first-child { display: none; }
+  & .read :is(h3,h4) { font: 650 var(--fs-m)/1.4 var(--ui); margin-bottom: var(--sp-xs); }
+  & .read p { margin-top: var(--sp-xs); }
+  & input[name=title]::placeholder { color: var(--ink); opacity: 1; }
+  & input[name=title] { width: 100%; min-width: 0; padding: var(--sp-xs); background: transparent; border: none; color: inherit; font: 700 var(--fs-l)/1.4 var(--ui); }
+  & tower-picker { display: block; background: var(--panel-2); border-radius: var(--radius-control); padding: var(--sp-xs); }
+  & :where(.xp-row,.xp-bar,footer,.xp-item) { display: flex; align-items: center; gap: var(--sp-xs); }
+  & :is(.xp-bar,.xp-row) { flex-wrap: wrap; padding-block: var(--sp-2xs); }
+  & :is(.xp-row,.xp-item):hover { background: var(--hover); }
+  & .xp-row:has([aria-current=true]) { background: var(--selected-fill); }
+  & .xp-row { border-radius: var(--radius-control); }
+  & :is(.xp-row,.xp-bar) button { border: 0; background: none; cursor: pointer; color: var(--accent); padding: var(--sp-xs); }
+  & .xp-row [data-select] { color: inherit; min-width: 0; display: flex; gap: var(--sp-xs); align-items: center; flex: 1; }
+  & .xp-row strong, & .xp-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+  & .xp-row strong, & .xp-item div, & .xp-bar > span, & .summary { flex: 1; min-width: 0; }
+  & .xp-item { padding: var(--sp-xs); cursor: pointer; }
+  & .xp-item span { display: block; }
+  & input[type=checkbox] { accent-color: var(--primary); }
+  & input[type=number] { width: 4.5em; }
+  & :is(time,small,.xp-bar > span,.summary) { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+  & .xp-options { display: grid; gap: var(--sp-xs); padding: var(--sp-s); }
+  & .xp-options label { display: flex; align-items: center; gap: var(--sp-xs); }
+  & .xp-details { margin-top: var(--sp-s); }
+  & footer, & .ledger { border-top: 1px solid var(--line); padding-top: var(--sp-s); }
+  & footer { flex-wrap: wrap; }
+  & .summary { overflow-wrap: anywhere; min-width: min(100%, 16rem); }
+  & .summary strong { color: var(--ink); }
+  & .ledger { max-height: 30%; }
+  & .ledger p { margin: var(--sp-xs) 0; }
+  & .ledger label { margin-inline-end: var(--sp-m); }
+  & .switch { display: none; }
+  & button:hover:not(:disabled) { background-color: var(--hover); color: var(--ink); }
+  & button:disabled { opacity: .55; }
   & .problem:empty { display: none; }
   & .problem { color: var(--broken-text); }
-  & > .none { margin: 0; color: var(--muted); }
+  @media (hover:hover) { & .xp-row:not(:hover,:focus-within) [data-more] { opacity: 0; } }
+  @media (pointer:coarse) { & :is(footer button, [data-more], [data-remove], tower-choice button) { min-height: 44px; min-width: 44px; } }
 }
 @container export-picker (width < 44rem) {
   .export-picker {
-    & .panes { grid-template-columns: minmax(0, 1fr); }
-    & :where(.pick:not([hidden])) + .preview { display: none; }
-    & .meta > span:not(.n) { display: none; }
-    & .preset { display: none; }
-    & .presets { display: inline-flex; }
-    & .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-s); position: sticky; bottom: 0; padding: var(--sp-s) var(--sp-m); border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); border: 0; cursor: pointer; min-height: calc(var(--control) + var(--sp-s)); }
-    & .bar:disabled { opacity: .6; cursor: default; }
-    &[data-sheet] .preview { display: flex; position: absolute; inset: 0; z-index: 3; overflow-y: auto; padding-inline: var(--sp-s); background: var(--panel); }
-    &[data-sheet] .preview :is(pre, iframe) { flex: 1 0 auto; min-height: 55vh; min-height: 55dvh; }
-    &[data-sheet] .cards { max-height: 40vh; max-height: 40dvh; }
-    &[data-sheet] .preview footer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding-block: var(--sp-s) calc(var(--sp-s) + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
-    &[data-sheet] .preview footer button { flex: 1; }
-    &[data-sheet] .preview footer tower-choice { flex-basis: 100%; margin: 0; }
-    &[data-sheet] .docs { flex: none; }
-    &[data-sheet] .back { display: inline-flex; }
+    & .panes { display: flex; flex-direction: column; }
+    & .switch, & .xp-head { display: block; }
+    & .preview > header { order: 1; }
+    & input[name=title] { order: 2; }
+    & .preview > :is(.read,pre,iframe) { order: 3; flex: 1; }
+    & .pick { flex: 1; }
+    &:not([data-preview]) input[name=title] { display: none; }
+    &:not([data-preview]) .preview, &[data-preview] .pick { display: none; }
+    & .summary { flex-basis: 100%; }
+    & footer { display: grid; grid-template-columns: 1fr auto; }
+    & footer > :is(.summary,tower-choice) { grid-column: 1 / -1; }
+    & footer > button { justify-self: end; min-height: 44px; }
+    & footer > .primary { grid-column: 2; }
+    & .format-hint { display: none; }
   }
-}`
-
+}
+${markdownCss}
+`
 const excerpt = (s: string, size: number) => {
   const flat = s.replace(/\s+/g, ' ').trim()
   return flat.length > size ? flat.slice(0, size - 1) + '…' : flat
@@ -235,63 +224,9 @@ const plainText = (markdown: string) =>
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
 const IMAGE = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.3"/><path d="m2 12 4-4 3 3 2-2 3 3"/></svg>'
-
-/** What was shown, as an icon and the word for it: a page, an image, any other file, an address, a link. */
-const SHOWN_KINDS = {
-  page: { icon: ICON.page, one: 'page shown', many: 'pages shown' },
-  image: { icon: IMAGE, one: 'image shown', many: 'images shown' },
-  file: { icon: ICON.doc, one: 'file shown', many: 'files shown' },
-  url: { icon: ICON.globe, one: 'address shown', many: 'addresses shown' },
-  link: { icon: ICON.remote, one: 'link shown', many: 'links shown' },
-}
-const showingKind = (s: Row['showings'][number]): keyof typeof SHOWN_KINDS => {
-  if (s.kind !== 'file') return s.kind
-  const type = mediaTypeOf(s.target)
-  return type === 'text/html' ? 'page' : type.startsWith('image/') ? 'image' : 'file'
-}
-/** A count drawn as its icon and number, its words read out in place of the icon. */
-const countHtml = (icon: string, n: number, one: string, many: string) =>
-  `<span title="${plural(n, one, many)}">${icon}${n}<span class="sr"> ${n === 1 ? one : many}, </span></span>`
 const documentIcon = (d: Document) => (d.kind === 'html' ? ICON.page : d.kind === 'image' ? IMAGE : ICON.doc)
 
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-const when = (at: number) => new Date(at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-
-/** A row's markup: who asked, the prompt and the answer each on a line, what it did and when. Read whole by a screen reader. */
-const rowHtml = (row: Row) => {
-  const said = row.failed
-    ? `<span class="failed">${ICON.warn}Turn failed</span>`
-    : row.answer === undefined ? '<span class="none">No answer recorded</span>' : `<span class="said">${esc(excerpt(plainText(row.answer), 200))}</span>`
-  const shown = [...Map.groupBy(row.showings, showingKind)].map(([kind, items]) => {
-    const { icon, one, many } = SHOWN_KINDS[kind]
-    return countHtml(icon, items.length, one, many)
-  }).join('')
-  const tools = row.tools ? countHtml(ICON.shell, row.tools, 'tool call', 'tool calls') : ''
-  const peers = row.sent ? countHtml(ICON.thread, row.sent, 'message sent', 'messages sent') : ''
-  return `<span class="row"><span class="who${row.from ? ' peer' : ''}">${esc(row.from ?? 'You')}</span>` +
-    `<span class="lines"><strong>${esc(excerpt(plainText(row.prompt), 200))}</strong>${said}</span>` +
-    `<span class="meta">${tools}${peers}${shown}<time datetime="${new Date(row.startedAt).toISOString()}" title="${esc(new Date(row.startedAt).toLocaleString())}"><span class="sr">at </span>${clock(row.startedAt)}<span class="sr">, </span></time><span class="n"><span aria-hidden="true">#</span><span class="sr">turn </span>${row.n}</span></span></span>`
-}
-
-/** The timeline's entries: each conversation under a heading, then its turns. */
-const entries = (rows: Rows): ListboxEntry[] => rows.flatMap((row, i): ListboxEntry[] => {
-  const prev = rows[i - 1]
-  const heading = !prev || prev.session !== row.session ? 'Session' : prev.conversation !== row.conversation ? 'Conversation' : ''
-  const option = { value: String(row.n), label: row.prompt.slice(0, 80), html: rowHtml(row) }
-  return heading ? [{ heading: `${heading} · ${when(row.startedAt)}` }, option] : [option]
-})
-
-const runHtml = (run: Run, rows: Rows) => {
-  const count = run.last - run.first + 1
-  const open = excerpt(plainText(rows[run.first - 1].prompt), 28)
-  const words = count === 1 ? `“${esc(open)}”` : `“${esc(open)}” → “${esc(excerpt(plainText(rows[run.last - 1].prompt), 28))}”`
-  const size = `<small>${plural(count, 'turn')} ·</small>`
-  const name = count === 1 ? `turn ${run.first}` : `turns ${run.first} to ${run.last}`
-  return `<span class="run"><button type="button" class="go" data-go="${run.first}" title="Go to ${name}">${size} ${words}</button>` +
-    `<button type="button" class="drop" data-drop="${run.first}-${run.last}" aria-label="Remove ${name}">${ICON.close}</button></span>`
-}
-
-/** A document's name on its card: the first title it was shown with that holds no path, as a refusal names it. */
 const titleOf = (d: Document) => d.titles.find((t) => !/[\\/]/.test(t)) ?? d.name
 /** The turns that showed a document, each once, in order. */
 const turnsOf = (d: Document) => [...new Set(d.showings.map((s) => s.n))]
@@ -389,9 +324,6 @@ const LEFT: Record<Left[string]['reason'], (left: Left[string]) => string> = {
   'too-large': ({ limit }) => `Off: doesn’t fit in the ${limit / 1024 / 1024} MB an export carries in all`,
 }
 
-/** The hosts an HTML export's pages load from when it is opened, in the order first listed. */
-const hostsOf = (online: Online) => [...new Set(Object.values(online).flat().map((ref) => new URL(ref).host))]
-
 /**
  * A chosen report's images, or a chosen page's files, under its card, as the preview listed them: how many, each that
  * can't go along named with why (`missed` says it, and whether it is lost: a page's files elsewhere and what its scripts
@@ -433,69 +365,89 @@ const keepLinksIn = (doc: globalThis.Document) => {
   }
 }
 
-const html = (index: Index | undefined) => `<style>${style}</style>
+const html = `<style>${style}</style>
+  <div class="xp-head">
+    <div class="switch">${choiceHtml({ label: 'Show', value: 'contents', options: [{ value: 'contents', label: 'Contents' }, { value: 'preview', label: 'Preview' }] })}</div>
+  </div>
+  <tower-menu id="xp-menu" data-owned="children"></tower-menu>
   <div class="panes">
-  <section class="pick" aria-label="Choose turns"${index ? '' : ' hidden'}>
-    <div class="tools">
-      <button type="button" name="turns" aria-pressed="true">Turns</button>
-      <button type="button" name="thread" aria-pressed="false">Thread</button>
-      <button type="button" name="direct" aria-pressed="false">Direct conversation</button>
-    </div>
-    <div class="tools" hidden id="xp-target">
-      <input name="target" aria-label="Message number or participant">
-    </div>
-    <div class="tools" id="xp-turns">
-      <input type="search" placeholder="Find a turn…" aria-label="Find a turn: Up and Down step through the matches, Enter goes there"><span class="found" aria-live="polite"></span>
-      <button type="button" name="all" class="preset">Whole worker</button><button type="button" name="conversation" class="preset">This conversation</button>
-      <button type="button" name="through">Select range</button><button type="button" name="clear" class="preset">Clear</button>
-      <tower-menu-button for="xp-presets" payload="presets" label="More ways to choose" class="presets" data-owned="children"><button type="button">Choose…</button></tower-menu-button>
-    </div>
-    <div class="banner" role="status" hidden><span>Tap the last turn of the range</span><button type="button" name="cancel">Cancel</button></div>
-    <div class="runs" aria-label="Chosen turns"></div>
-    ${listboxHtml({ label: index ? `Turns of ${index.callsign}` : 'Turns', multiple: true, value: [], options: entries(index?.rows ?? []) })}
-    <button type="button" class="bar" name="sheet"></button>
-    <tower-menu id="xp-presets" data-owned="children"></tower-menu>
-  </section>
-  <section class="preview" aria-label="What is written">
-    <button type="button" class="back" name="back">${ICON.back} Back to the turns</button>
-    <div class="travel" role="group" aria-label="What travels"><h3>What travels</h3></div>
+  <input name="title" aria-label="Export title" placeholder="Export title">
+  <tower-picker data-owned="children" label="Add a source" placeholder="Add a worker, thread or conversation" title="Add a worker, thread or private conversation"></tower-picker>
+  <section class="pick" aria-label="Sources">
+    <div class="xp-list"></div>
+    <div class="xp-details"></div>
     <section class="docs" aria-label="Documents">
       <header><button type="button" class="fold" name="fold" aria-expanded="false" aria-controls="xp-docs"></button><button type="button" class="quiet" name="browse">Browse all shown by this worker</button><button type="button" class="quiet" name="adding" aria-expanded="false">Add from a collection…</button></header>
       <div class="shelf" id="xp-docs" hidden><div class="adding" role="group" aria-label="Add from a collection" hidden></div><div class="cards"></div><span class="note"></span></div>
     </section>
-    <header><h3 class="label">Preview · exactly what is written</h3><button type="button" class="pill" name="source" aria-pressed="false" hidden>Source</button></header>
-    <div class="refusal" role="alert" hidden></div>
+
+  </section>
+  <section class="preview" aria-label="What is written">
+    <header><h3 class="label"></h3>${choiceHtml({ label: 'Preview', value: 'read', options: [{ value: 'read', label: 'Read' }, { value: 'source', label: 'Source' }] })}</header>
+    <div class="read md" tabindex="0"></div>
     <pre tabindex="0"></pre>
-    <!-- Nothing runs in it, so the same origin lends the document no power, as in a document frame (src/shared/view-frame.ts). -->
     <iframe sandbox="allow-same-origin" title="Preview of the HTML export" hidden></iframe>
-    <footer><span class="review">Review for sensitive text before sharing.</span>${choiceHtml({ label: 'Format', value: 'markdown', options: [{ value: 'markdown', label: 'Markdown' }, { value: 'html', label: 'HTML' }, { value: 'zip', label: 'ZIP' }] })}<button type="button" name="copy">Copy Markdown</button><button type="button" name="save">Save Markdown</button></footer>
   </section>
   </div>
-  <div role="status" class="problem"></div>`
+  <div role="status" class="problem"></div>
+  <div class="refusal" role="alert" hidden></div>
+  <section class="ledger" aria-label="What leaves the tower" hidden>
+    <div class="report"></div>
+    <label><input type="checkbox" name="paths"> Write full paths for carried and shown files</label>
+    <label><input type="checkbox" name="attribution" checked> Include attribution</label>
+  </section>
+  <footer>
+    <div class="summary"><strong>Leaves the tower</strong> <span></span> <button class="quiet" name="review" aria-expanded="false">Review all</button></div>
+    <small class="format-hint"></small>
+    ${choiceHtml({ label: 'Format', value: 'markdown', options: [{ value: 'markdown', label: 'Markdown' }, { value: 'html', label: 'HTML' }, { value: 'zip', label: 'ZIP' }] })}
+    <button class="secondary" name="copy">Copy</button><button class="primary" name="save"></button>
+  </footer>`
 
-/** The turns chosen as the picker opens: none from a worker, since a slice is picked from it, else the conversation pressed. */
-const initial = (target: Target, rows: Rows) => {
-  if (target.kind === 'card') return [] as Rows
-  return rows.filter((r) => r.conversation === target.value.id)
+type Entry = Source<Document>
+const summaryOf = (l: Ledger) => {
+  const sum = (key: 'turns' | 'messages' | 'private' | 'omitted') => l.sources.reduce((n, s) => n + s[key], 0)
+  const sites = new Set(l.documents.flatMap(d => d.sites))
+  const paths = new Set(l.sources.flatMap(s => s.paths))
+  const files = l.documents.filter(d => d.carried).length
+  return [
+    sum('private') && plural(sum('private'), 'private message'),
+    sites.size && `Loads from ${plural(sites.size, 'site')} when opened`,
+    paths.size && plural(paths.size, 'possible local path'),
+    sum('turns') && plural(sum('turns'), 'turn'), sum('messages') > sum('private') && plural(sum('messages'), 'message'),
+    sum('omitted') && `${sum('omitted')} omitted`, files && plural(files, 'file'), l.attribution?.user ? 'your name' : l.attribution && 'attribution', sizeOf(l.bytes)
+  ].filter(Boolean).join(' · ')
 }
+
+const reportOf = (l: Ledger) => [
+  ...l.sources.filter(s => s.private).map(s => `<p><strong>${plural(s.private, 'private message')} · ${esc(s.label)}</strong></p>`),
+  ...l.sources.map(s => {
+    const counts = [
+      s.turns && plural(s.turns, 'turn'),
+      s.tools && plural(s.tools, 'tool'),
+      s.messages && `${plural(s.messages, 'message')} (${sizeOf(s.messageBytes)}${s.private ? ', ' + s.private + ' private' : ''})`,
+      s.omitted && `${s.omitted} omitted`,
+      s.participants.length && `${plural(s.participants.length, 'participant')} · ${s.participants.join(', ')}`,
+    ]
+    return `<p><strong>${esc(s.label)}</strong> · ${esc(s.categories.join(', '))} · ${esc(counts.filter(Boolean).join(' · '))}
+      ${s.paths.length ? `<br>Possible local paths · ${esc(s.paths.join(', '))}` : ''}
+      ${s.shortenedPaths.length ? `<br>${plural(s.shortenedPaths.length, 'path')} written as file names` : ''}</p>`
+  }),
+  ...l.documents.filter(d => d.carried).map(d => `<p><strong>${esc(d.name)}</strong> · ${d.attachment ? 'attachment · ' : ''}${esc(d.kind)} · ${esc(d.sources.map(i => l.sources[i].label).join(', '))} · ${d.bytes === undefined ? 'included' : sizeOf(d.bytes)}
+    ${d.sites.length ? ` · Reaches ${esc(d.sites.join(', '))} when opened` : ''}</p>`),
+  l.attribution ? `<div>${markdownHtml(l.attribution.line)}Time zone · ${esc(l.attribution.zone)}</div>` : '<p>Attribution stays in the tower.</p>',
+  ...l.documents.filter(d => !d.carried).map(d => `<p>${esc(d.name)} · file contents stay in the tower.</p>`),
+].join('')
 
 /** A worker's turns, as `exports/turns` lists them. */
 const readTurns = (tower: Tower, session: string) => tower.call('exports/turns' as never, { session } as never) as Promise<Index>
 
 /** What the picker opens with: `picked`, the numbers of the turns chosen first. */
-type Options = { picked?: number[] }
+type Options = { worker?: string; conversation?: string; picked?: number[] }
 
-/**
- * A thread or direct conversation opens on its own subject. A worker or Brief conversation opens
- * the picker (`exports/picker`) over the page on the worker, its turns
- * read first. The turns chosen first: none on a worker, since a slice is picked from it, else the conversation's.
- */
-export async function openPicker({ tower, target, kit }: { tower: Tower; target: Target | MessageTarget; kit: CommandKit }) {
+export function openPicker({ target, kit }: { target: Target | MessageTarget; kit: CommandKit }) {
   if (target.kind === 'thread' || target.kind === 'direct') return kit.display(target, { view: 'exports/picker' })
-  const id = target.kind === 'card' ? target.value.id : target.value.card
-  const { rows } = await readTurns(tower, id)
-  const chosen = initial(target, rows)
-  kit.display(`card:${id}`, { view: 'exports/picker', options: { picked: chosen.map((r) => r.n) } satisfies Options })
+  const options = target.kind === 'card' ? { worker: target.value.id } : { worker: target.value.card, conversation: target.value.id }
+  kit.display('board', { view: 'exports/picker', options })
 }
 
 /**
@@ -503,31 +455,121 @@ export async function openPicker({ tower, target, kit }: { tower: Tower; target:
  * Copy or Save. Its options name the turns chosen first, and choose them again when handed while it is open.
  */
 export const mount: Mount = async (host, { tower, board: first, subject, options }) => {
-  const on = subject as MessageTarget | { kind: 'card'; value: { id: string } }
-  const index = on.kind === 'card' ? await readTurns(tower, on.value.id) : undefined
-  const rows = index?.rows ?? []
+  const on = (subject.kind === 'board' ? { kind: 'card', value: { id: (options as Options).worker } } : subject) as MessageTarget | { kind: 'card'; value: { id: string } }
   const session = on.kind === 'thread' ? `m${on.value.root}` : on.kind === 'direct' ? `@user,@${on.value.worker}` : on.value.id
-  const digest = index?.digest
   const root = host.appendChild(document.createElement('div'))
   root.className = 'export-picker'
-  /** The turns `options` names that the worker has. */
-  const pickedIn = (o: Record<string, unknown>) => rows.filter((r) => (o as Options).picked?.includes(r.n))
-  const chosen = pickedIn(options)
-  const remembered = await tower.store.get(FORMAT_KEY)
-  root.innerHTML = html(index)
+  const [remembered, { last }] = await Promise.all([
+    tower.store.get(FORMAT_KEY), tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts'),
+  ])
+  root.innerHTML = html
   const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector)!
   const button = (name: string) => $<HTMLButtonElement>(`button[name="${name}"]`)
-  const list = $<HTMLElementTagNameMap['tower-listbox']>('tower-listbox')
   const problem = $('.problem')
   const refusal = $('.refusal')
   const text = $('pre')
   const frame = $<HTMLIFrameElement>('iframe')
-  const format = $<HTMLElementTagNameMap['tower-choice']>('tower-choice')
-  const steps = picker<Document>({ session, digest, turns: rows })
+  const search = root.querySelector('tower-picker')!
+  const menu = root.querySelector('tower-menu')!
+  const title = $<HTMLInputElement>('[name=title]')
+  const steps = picker<Document>()
+  const format = $('footer tower-choice')
+  let board = first
+  const current = () => machine.state().sources.find(r => r.key === machine.state().active)
+  const change = (sources: Entry[], active = machine.state().active) => machine.dispatch({ type: 'sources', sources, active })
+  const patch = (r: Entry, fields: Partial<Entry>) => change(machine.state().sources.map(row => row === r ? { ...row, ...fields } : row))
+  const threads = (q: string) => tower.get(`messaging/threads?limit=${Number.MAX_SAFE_INTEGER}&q=${encodeURIComponent(q)}` as 'messaging/threads')
+  const thread = async (n: string) => {
+    const page = (after: number) => tower.get(`messaging/thread/${n}?after=${after}&limit=500` as 'messaging/thread/<m>')
+    const first = await page(0)
+    let chunk = first.messages
+    const messages = [...chunk]
+    while (chunk.length === 500) {
+      chunk = (await page(chunk.at(-1)!.n)).messages
+      messages.push(...chunk)
+    }
+    return { ...first, messages }
+  }
+  const archives = () => Promise.all(board.floors.filter(f => f.archived).map(f => tower.get(`archive/${f.id}` as 'archive/<project>')))
+  let nearby: ReturnType<typeof threads> | undefined
+  let past: ReturnType<typeof archives> | undefined
+  search.search = async q => {
+    const [archive, all, result] = await Promise.all([past ??= archives(), nearby ??= threads(''), q ? threads(q) : undefined])
+    const pairs = new Map<string, { id: string; label: string; hint: string }>()
+    for (const t of all.threads) {
+      if (!t.home.startsWith('inbox:')) continue
+      const owner = t.home.slice(6)
+      const author = t.participants[0]
+      if (author.w === owner) continue
+      const pair = [author.w, owner].sort()
+      const names = pair.map(id => id === 'user' ? 'You' : t.participants.find(p => p.w === id)!.name)
+      const id = pair.join(',')
+      pairs.set(id, { id, label: names.join(' and '), hint: 'Private conversation' })
+    }
+    return pickable(q, { board, now: Date.now(), archive: archive.flat(), threads: result ?? all, nearby: all, direct: [...pairs.values()], kinds: ['thread','worker','direct'] })
+  }
+  const readDocs = async (r: Entry) => {
+    const find = () => machine.state().sources.find(x => x.added === r.added)
+    try {
+      const { documents } = await tower.call('exports/documents' as never, { session: r.session, digest: r.digest, ...(r.added.length && { documents: r.added.join(',') }) } as never) as { documents: Document[] }
+      const row = find()
+      if (!row) return
+      const added = documents.filter(d => d.kept && r.added.includes(keptName(d.kept)) && !row.documents.some(x => x.handle === d.handle))
+      patch(row, { documents, documentsProblem: undefined, picks: new Set([...row.picks, ...added.map(d => d.handle)]) })
+    } catch (err) {
+      const row = find()
+      if (row) patch(row, { documentsProblem: (err as Error).message })
+    }
+  }
+  const load = async (r: Entry) => {
+    try {
+      let loaded: Entry = { ...r, loading: false }
+      if (r.kind === 'worker') {
+        const index = await readTurns(tower, r.session)
+        const picked = r.initial?.picked
+        loaded = { ...loaded, key: 'worker:' + index.worker, label: index.callsign, runtime: r.runtime ?? board.floors.flatMap(f => f.cards).find(c => c.id === r.session)?.runtime, digest: index.digest, rows: index.rows, picked: new Set(index.rows.filter(t => r.initial?.conversation ? t.conversation === r.initial.conversation : !picked || picked.includes(t.n)).map(t => t.n)) }
+      } else if (r.kind === 'thread') {
+        const { messages, names, home } = await thread(r.session.slice(1))
+        loaded = { ...loaded, label: messages[0].text.split(/\r?\n/)[0] || 'Thread ' + r.key, home: names[home] ?? home, letters: messages, picked: new Set(messages.map(m => m.n)) }
+      } else {
+        const [worker, peer] = r.session.split(',')
+        const { messages } = await tower.get(`messaging/activity?worker=${worker}&with=${peer}&limit=1` as 'messaging/activity')
+        const m = messages[0]
+        if (!m) throw new Error('No direct messages between these participants.')
+        loaded = { ...loaded, letters: [m], label: r.label === r.session ? 'You and ' + (m.author.w === 'user' ? m.reached[0].name : m.author.name) : r.label }
+      }
+      if (!machine.state().sources.includes(r)) return
+      change(machine.state().sources.map(x => x === r ? loaded : x), current() === r ? loaded.key : machine.state().active)
+      if (r.kind === 'worker') void readDocs(loaded)
+    } catch (err) {
+      patch(r, { loading: false, error: (err as Error).message })
+    }
+  }
+  type Choice = { initial?: Options; runtime?: string; key: string; session: string; label: string; kind: Entry['kind'] }
+  const add = (choices: Choice[]) => {
+    const sources = machine.state().sources
+    const fresh: Entry[] = choices.filter(c => !sources.some(r => r.key === c.key)).map(c => ({
+      ...c, loading: true, rows: [], letters: [], picked: new Set(), include: new Set(FIRST), mail: new Set(),
+      documents: [], picks: new Set(), added: [], browsing: false, shelf: false,
+    }))
+    if (!fresh.length) return
+    change([...sources, ...fresh], fresh.at(-1)!.key)
+    fresh.forEach(r => void load(r))
+  }
+  const remove = (key: string) => {
+    const rows = machine.state().sources
+    const i = rows.findIndex(r => r.key === key)
+    const rest = rows.filter(r => r.key !== key)
+    change(rest, (rest[i] ?? rest.at(-1))?.key ?? '')
+  }
+  search.addEventListener('pick', e => {
+    const detail = (e as CustomEvent<{ add: PickOption[]; remove: PickOption[] }>).detail
+    detail.remove.forEach(o => remove(o.key))
+    add(detail.add.map(o => ({ key: o.key, label: o.label, runtime: o.kind === 'worker' ? o.runtime : undefined, kind: o.kind as Entry['kind'], session: o.kind === 'worker' ? o.session : o.kind === 'thread' ? o.key : '@' + o.id.split(',').join(',@') })))
+  })
   const machine = loop<Picker<Document>, PickerEvent<Document>, PickerEffect<Document>>({
     state: {
-      selection: { picked: new Set(chosen.map((r) => r.n)), anchor: chosen.length === 1 ? chosen[0].n : undefined, through: false },
-      include: new Set(FIRST), picks: new Set(), images: new Set(), alone: new Set(), format: remembered === 'html' ? 'html' : 'markdown', attributed: true, source: false, documents: [], added: [], browsing: false, shelf: false, runsOpen: false, preview: { t: 'idle' },
+      sources: [], active: '', title: '', full: false, images: new Set(), alone: new Set(), format: remembered === 'html' || remembered === 'zip' ? remembered : 'markdown', attributed: true, source: false, preview: { t: 'idle' },
     },
     handlers: steps.handlers,
     execute: {
@@ -536,18 +578,13 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
       fetchPreview: ({ key, request }, dispatch) => {
         tower.call(`exports/${request.format === 'zip' ? 'bundle' : request.format}` as never, request.input as never).then(
           (reply) => {
-            const { text, seal, at, assets, loads, online, included, left, filename, files, size } = reply as { text: string; seal?: string; at: number; assets: Assets; loads: Loads; online?: Online; included?: string[]; left?: Left } & Bundle
-            dispatch({ type: 'previewed', key, text, assets, loads, online: online ?? {}, included: included ?? [], left: left ?? {}, seal, at, ...(request.format === 'zip' && { bundle: { filename, files, size } }) })
+            const { ledger, text, seal, at, assets, loads, online, included, left, filename, files, size } = reply as { ledger: Ledger; text: string; seal?: string; at: number; assets: Assets; loads: Loads; online?: Online; included?: string[]; left?: Left } & Bundle
+            dispatch({ type: 'previewed', ledger, key, text, assets, loads, online: online ?? {}, included: included ?? [], left: left ?? {}, seal, at, ...(request.format === 'zip' && { bundle: { filename, files, size } }) })
           },
           (err: Error) => dispatch({ type: 'previewFailed', key, message: err.message }))
       },
       remember: ({ format }) => void tower.store.set(FORMAT_KEY, format),
-      fetchDocuments: ({ added }, dispatch) => {
-        if (!index) return
-        tower.call('exports/documents' as never, { session, digest, ...(added.length && { documents: added.join(',') }) } as never).then(
-          (reply) => dispatch({ type: 'documents', documents: (reply as { documents: Document[] }).documents }),
-          (err: Error) => dispatch({ type: 'documentsFailed', message: err.message }))
-      },
+      fetchDocuments: () => machine.state().sources.filter(r => r.digest).forEach(r => void readDocs(r)),
       save: ({ key, request, seal, at }, dispatch) => {
         const failed = (err: Error & { code?: string }) => dispatch({ type: 'saveFailed', key, code: err.code, message: err.message })
         if (request.format === 'zip') {
@@ -590,93 +627,137 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
   let framedText: string | undefined
   frame.addEventListener('load', () => keepLinksIn(frame.contentDocument!))
 
-  let focusSave = !index
+  const count = (r: Entry) => r.loading ? 'Reading…' : r.error ? 'Unavailable' : r.kind === 'direct' ? 'Private' :
+    `${r.picked.size} of ${plural(r.kind === 'worker' ? r.rows.length : r.letters.length, r.kind === 'worker' ? 'turn' : 'message')}`
+  const listHtml = (sources: Entry[]) => sources.length < 2 ? '' : `<div class="xp-bar"><span>${sources.length} sources · in reading order</span><button data-sort>By time</button></div>` +
+    sources.map((r, i) => `<div class="xp-row">
+      <button data-select="${i}" aria-current="${r === current()}" title="${esc(r.label)}" aria-label="${r.kind === 'thread' ? esc(r.key) + ', ' : ''}${esc(r.label)}, ${count(r)}">
+      ${i+1} ${r.kind === 'thread' ? ICON.thread + '<code>' + esc(r.key) + '</code>' : r.kind === 'worker' ? r.runtime ? runtimeIcon(r.runtime) : ICON.person : ICON.lock}
+      <strong>${esc(r.label)} <small>${esc(r.home ?? '')}</small></strong><small>${count(r)}</small></button>
+      <button data-more="${i}" aria-label="More for ${esc(r.kind === 'thread' ? r.key : r.label)}">⋯</button></div>`).join('')
+
+  const expanded = new Set<string>()
+  const optionsOpen = new Set<string>()
+  const details = (r: Entry, state: Picker<Document>) => {
+    const worker = r.kind === 'worker'
+    const counts = tally(steps.chosenTurns(r))
+    const messages = !worker || r.mail.has('messages')
+    const opts: [string, string, boolean][] = []
+    if (worker) {
+      for (const k of PARTS) opts.push([k, LABELS[k] + ' · ' + counts[k], r.include.has(k)])
+      opts.push(['messages', 'Messages', messages])
+    }
+    if (messages) {
+      if (worker) opts.push(['dms','Direct messages · private',r.mail.has('dms')])
+      opts.push(['attachments','Attachments',r.mail.has('attachments')])
+      if (state.format === 'zip') opts.push(['artifacts','Linked documents',r.mail.has('artifacts')])
+    }
+    const remove = state.sources.length === 1 ? '<button data-remove>Remove</button>' : ''
+    const name = r.kind === 'thread' && r.home ? r.key + ', from ' + r.home : r.label
+    const head = remove ? `<div class="xp-bar"><span><strong>${esc(name)}</strong> · ${count(r)}</span>${remove}</div>` : ''
+    if (r.loading || r.error) return head + esc(r.error ? r.error + ' Save goes without this source.' : '')
+    const open = expanded.has(r.key)
+    const long = r.rows.length > 20
+    const limit = open ? Infinity : long ? 0 : 6
+    const rows = worker ? r.rows : r.kind === 'thread' ? r.letters : []
+    const runs = runsOf(r.picked)
+    const travel = opts.filter(([k,,yes]) => yes && (!(PARTS as readonly string[]).includes(k) || counts[k as Part])).map(([,label]) => label.split(' · ')[0])
+    const summary = worker ? travel.map((label, i) => i ? label.toLowerCase() : label).join(', ')
+      : [r.kind === 'thread' ? 'Held at ' + clock(Date.parse(r.letters.at(-1)!.at)) : 'Whole private conversation', ['messages', ...travel].join(', ').toLowerCase()].join(' · ')
+    return head + `<div class="xp-bar"><span>${summary}</span>
+      <button data-options aria-expanded="${optionsOpen.has(r.key)}">What travels</button></div>
+      ${optionsOpen.has(r.key) ? `<div class="xp-options">${opts.map(([k,label,on]) => `<label><input type="checkbox" data-option="${k}" ${on ? 'checked' : ''}>${label}</label>`).join('')}</div>` : ''}
+      ${r.newer?.length ? `<button data-new>Include ${plural(r.newer.length,'new message')}</button>` : ''}
+      ${rows.length ? `<div class="xp-bar">${long ? `Turns <input type="number" min="1" max="${rows.length}" aria-label="First turn" value="${runs[0]?.first ?? 1}"> to <input type="number" min="1" max="${rows.length}" aria-label="Last turn" value="${runs.at(-1)?.last ?? rows.length}"><button data-range>Apply</button>` : ''}
+      <button data-all>All</button><button data-clear>Clear</button></div>` : worker ? 'No saved turns. Add another source.' : ''}
+      ${rows.slice(0,limit).map(t => {
+        const prompt = 'prompt' in t ? t.prompt : t.author.name
+        const answer = 'prompt' in t ? t.answer ?? '' : t.text
+        return `<label class="xp-item"><input type="checkbox" data-item="${t.n}" ${r.picked.has(t.n) ? 'checked' : ''}>
+          <div><span title="${esc(prompt)}">${esc(prompt)}</span><small><span title="${esc(answer)}">${esc(excerpt(plainText(answer),120))}</span></small></div>
+          <time>${clock('startedAt' in t ? t.startedAt : Date.parse(t.at))} · ${worker ? '#' : 'm'}${t.n}</time></label>`
+      }).join('')}
+      ${rows.length > (long ? 0 : 6) ? `<button data-expand aria-expanded="${open}">${open ? 'Show fewer' : long ? 'One by one' : plural(rows.length - 6, worker ? 'more turn' : 'more message')}</button>` : ''}`
+  }
+
+  let focusSave = true
+  let drawn: string | undefined
   function draw() {
     if (!root.isConnected) return
     const state = machine.state()
-    const { selection, preview } = state
-    const standalone = !!state.target
-    $('#xp-target').hidden = !standalone
-    $('#xp-turns').hidden = standalone
-    list.hidden = standalone
-    $('.docs').hidden = standalone
-    button('back').textContent = standalone ? 'Back to messages' : 'Back to the turns'
-    button('turns').setAttribute('aria-pressed', String(!standalone))
-    button('thread').setAttribute('aria-pressed', String(standalone && state.target!.startsWith('m')))
-    button('direct').setAttribute('aria-pressed', String(standalone && state.target!.startsWith('@')))
-    const counts = tally(steps.chosenTurns(state))
-    const sent = steps.parts(state)
-    list.setAttribute('value', JSON.stringify([...selection.picked].sort((a, b) => a - b).map(String)))
-    $('.banner').hidden = standalone || !selection.through
-    $('.runs').hidden = standalone || selection.through
-    button('through').disabled = selection.anchor === undefined
-    button('through').setAttribute('aria-pressed', String(selection.through))
-    button('conversation').disabled = selection.anchor === undefined
-    button('clear').disabled = !selection.picked.size
-    $('.runs').innerHTML = selection.picked.size
-      ? runsOf(selection.picked).map((run) => runHtml(run, rows)).join('') + '<button type="button" class="more" name="more"></button>'
-      : `<span class="hint">${TOUCH ? 'Tap a turn to choose it · Select range for a run' : 'Press a turn to choose it · Shift or Select range for a run'}</span>`
-    fitRuns()
-    const mail = (key: string, label: string) => `<button type="button" class="pill" data-mail="${key}" aria-pressed="${state.mail?.has(key) ?? false}">${label}</button>`
-    const messages = standalone || state.mail?.has('messages')
-    morphPanel($('.travel'), '<h3>What travels</h3>' + (standalone ? '' : PARTS.map((key) => {
-      const count = counts[key]
-      return `<button type="button" class="pill" data-part="${key}" aria-pressed="${sent.includes(key)}"${count ? '' : ' disabled'}>${LABELS[key]}${key === 'timing' ? '' : ` <small>${count}</small>`}</button>`
-    }).join('') + '<button type="button" class="quiet" name="everything">All turn parts</button>' + mail('messages', 'Messages')) +
-      (messages && !standalone ? mail('dms', 'Include DMs') : '') +
-      (messages ? mail('attachments', 'Attachments') : '') +
-      (messages && state.format === 'zip' ? mail('artifacts', 'Linked documents') : '') +
-      `<button type="button" class="pill credit" name="attribution" aria-pressed="${state.attributed}" title="A line under the title: exported from the tower, its version, by you, when, and where to get it">Attribution</button>`)
-    const docs = steps.offered(state)
-    const imaged = new Set(steps.imaged(state).map((d) => d.handle))
-    const assets = steps.assetsOf(state)
-    const loads = steps.loadsOf(state)
-    const online = steps.onlineOf(state)
-    const going = new Set(steps.travelling(state).map((d) => d.handle))
-    morphPanel($('.cards'), docs.map((d) => {
-      if (!steps.inTurns(state, d) && d.selectable) return outsideCardHtml(d)
-      const card = cardHtml(d, d.selectable && state.picks.has(d.handle))
-      const files = going.has(d.handle) ? assets[d.handle] : undefined
-      const running = going.has(d.handle) ? loads[d.handle] : undefined
-      if (!files && !running) return card
-      const missed = d.kind !== 'html' ? reportMissed : state.format === 'html' ? htmlMissed(online[d.handle] ?? []) : zipMissed
-      return `<div class="doc">${card}${filesHtml(d, files ?? [], running ?? [], missed, steps.takesFiles(state.format, d), imaged.has(d.handle), steps.imageable(files), steps.leftOf(state)[d.handle])}</div>`
-    }).join(''))
-    const kept = docs.filter((d) => d.kept).length
-    $('.docs .note').textContent = state.documentsProblem ?? (docs.length ? '' : state.browsing ? 'This worker showed and kept no documents.' : 'No documents were shown in these turns, and none kept.')
-    button('browse').textContent = state.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
-    const fold = button('fold')
-    fold.innerHTML = `${ICON.caret}Documents · ${docs.length - kept} shown${state.browsing ? ' by this worker' : ''}${kept ? ` · ${kept} kept` : ''} · ${going.size} chosen`
-    fold.setAttribute('aria-expanded', String(state.shelf))
-    $('.shelf').hidden = !state.shelf
-    button('browse').hidden = !state.shelf
-    button('adding').hidden = !state.shelf
-    button('sheet').innerHTML = `<span>${plural(selection.picked.size, 'turn')} · ${plural(going.size, 'document')}</span><span>Preview</span>`
-    if (standalone) button('sheet').textContent = 'Preview messages'
-    button('sheet').disabled = !standalone && !selection.picked.size
+    const { preview, sources } = state
+    const r = current()
+    const keys = JSON.stringify(sources.map(x => x.key))
+    if (search.getAttribute('chosen') !== keys) search.setAttribute('chosen', keys)
+    morphPanel($('.xp-list'), listHtml(sources))
+    morphPanel($('.xp-details'), r ? details(r, state) : 'Search above to choose a source.')
+    for (const box of root.querySelectorAll<HTMLInputElement>('.xp-details input[type=checkbox]')) box.checked = box.defaultChecked
+    $('.docs').hidden = r?.kind !== 'worker'
+    if (r?.kind === 'worker') {
+
+      const docs = steps.offered(r)
+      const imaged = new Set(steps.imaged(state).map((d) => d.handle))
+      const assets = steps.assetsOf(state)
+      const loads = steps.loadsOf(state)
+      const online = steps.onlineOf(state)
+      const going = new Set(steps.selected(r).map((d) => d.handle))
+      morphPanel($('.cards'), docs.map((d) => {
+        if (!steps.inTurns(r, d) && d.selectable) return outsideCardHtml(d)
+        const card = cardHtml(d, d.selectable && r.picks.has(d.handle))
+        const files = going.has(d.handle) ? assets[d.handle] : undefined
+        const running = going.has(d.handle) ? loads[d.handle] : undefined
+        if (!files && !running) return card
+        const missed = d.kind !== 'html' ? reportMissed : state.format === 'html' ? htmlMissed(online[d.handle] ?? []) : zipMissed
+        return `<div class="doc">${card}${filesHtml(d, files ?? [], running ?? [], missed, steps.takesFiles(state.format, d), imaged.has(d.handle), steps.imageable(files), steps.leftOf(state)[d.handle])}</div>`
+      }).join(''))
+      const kept = docs.filter((d) => d.kept).length
+      $('.docs .note').textContent = r.documentsProblem ?? (docs.length ? '' : r.browsing ? 'This worker showed and kept no documents.' : 'No documents were shown in these turns, and none kept.')
+      button('browse').textContent = r.browsing ? 'Only those shown in these turns' : 'Browse all shown by this worker'
+      const fold = button('fold')
+      fold.innerHTML = !docs.length ? `${ICON.caret}Documents` : `${ICON.caret}Documents · ${docs.length - kept} shown${r.browsing ? ' by this worker' : ''}${kept ? ` · ${kept} kept` : ''} · ${going.size} chosen`
+      fold.setAttribute('aria-expanded', String(r.shelf))
+      $('.shelf').hidden = !r.shelf
+      button('browse').hidden = !r.shelf
+      button('adding').hidden = !r.shelf
+    }
     const name = FORMAT[state.format].name
     format.setAttribute('value', state.format)
-    button('copy').disabled = preview.t !== 'ready'
-    button('copy').textContent = `Copy ${name}`
-    // A ZIP's text points at files a clipboard can't hold.
-    button('copy').hidden = state.format === 'zip'
-    const held = heldNow()
-    button('save').disabled = preview.t !== 'ready' || state.saving !== undefined
-    if (focusSave && preview.t === 'ready') {
-      focusSave = false
-      if (document.activeElement?.contains(root)) button('save').focus()
+    const ready = preview.t === 'ready'
+    const reason = ready ? '' : steps.emptyThread(state) ? 'Choose a message in each thread or remove the empty thread.' : preview.t === 'refused' ? 'Resolve the preview error first.' : preview.t === 'idle' && !sources.some(x => x.loading) ? 'Choose a source and content to export.' : 'Counting what leaves…'
+    const summary = ready ? summaryOf(preview.ledger) : reason
+    const line = $('.summary span')
+    if (line.textContent !== summary) {
+      line.setAttribute('aria-live', ready ? 'polite' : 'off')
+      line.textContent = summary
     }
-    button('save').textContent = held ? `Share ${held.filename}` : state.saving ? (SHARES ? 'Writing…' : 'Saving…') : SHARES ? `Share ${name}…` : `Save ${name}`
-    button('source').hidden = state.format !== 'html'
-    button('source').setAttribute('aria-pressed', String(state.source))
+    if (ready) {
+      title.placeholder = preview.ledger.title
+      title.title = preview.ledger.title
+      morphPanel($('.report'), reportOf(preview.ledger))
+    } else $('.report').textContent = reason
+    $('.format-hint').textContent = state.format === 'markdown' ? 'Markdown names images' : state.format === 'html' ? 'Images inline' : 'Images in assets/'
+    button('copy').disabled = !ready
+    button('copy').hidden = state.format === 'zip'
+    button('save').title = button('copy').title = reason
+    const held = heldNow()
+    button('save').disabled = !ready || !!state.saving
+    if (focusSave && ready) {
+      focusSave = false
+      if (!root.contains(document.activeElement)) button('save').focus()
+    }
+    const skipped = sources.filter(x => !steps.spec(x)).length
+    button('save').textContent = held ? `Share ${held.filename}` : state.saving ? 'Writing…' : `${SHARES ? 'Share' : 'Save'} ${name}${ready && skipped ? ' without ' + skipped : ''}`
     const shown = preview.t === 'idle' || preview.t === 'closed' ? undefined : preview.text
     const framed = state.format === 'html' && !state.source && shown !== undefined
     frame.hidden = !framed
-    text.hidden = framed
-    for (const el of [text, frame]) el.toggleAttribute('aria-busy', preview.t === 'stale' || preview.t === 'fetching')
-    if (preview.t === 'idle' && standalone) text.textContent = target.placeholder
-    else if (preview.t === 'idle') text.innerHTML = `<span class="empty">${selection.picked.size ? 'Choose at least one part to travel.' : 'Choose turns on the left to see what will be written.'}</span>`
-    else if (shown === undefined) text.innerHTML = `<span class="empty">${preview.t === 'refused' ? 'Nothing is written while the export is refused.' : 'Writing the preview…'}</span>`
+    const read = $('.read')
+    read.hidden = framed || state.source || shown === undefined
+    text.hidden = framed || !read.hidden
+    if (!read.hidden && drawn !== shown) {
+      read.innerHTML = markdownHtml(shown!)
+      drawn = shown
+    }
+    if (shown === undefined) text.textContent = reason
     else if (framed) {
       if (framedText !== shown) {
         if (frame.src) URL.revokeObjectURL(frame.src)
@@ -692,10 +773,6 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     const pages = state.format === 'html' && steps.travelling(state).some((d) => d.kind === 'html')
     $('.preview .label').textContent = stale ? 'Preview · last good, not what would be written' : state.format === 'zip' ? 'Preview · session.md, exactly as written'
       : pages ? 'Preview · exactly what is written · scripts run in the saved file' : 'Preview · exactly what is written'
-    const bundle = preview.t === 'ready' ? preview.bundle : undefined
-    const hosts = state.format === 'html' ? hostsOf(steps.onlineOf(state)) : []
-    const loadsFrom = hosts.length ? `This export loads from ${hosts.join(', ')} when opened · ` : ''
-    $('.preview .review').textContent = `${bundle ? contentsOf(bundle) + ' · ' : ''}${loadsFrom}Review for sensitive text before sharing.`
     refusal.hidden = preview.t !== 'refused'
     if (preview.t === 'refused' && refusal.dataset.message !== preview.message) {
       refusal.dataset.message = preview.message
@@ -704,76 +781,102 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     }
   }
 
-  /**
-   * The list's own change goes to the selection, which writes its value back once the list is done with its event. While
-   * a range waits for its end the list's change is refused, so the press ends the range instead of toggling one turn.
-   */
-  list.addEventListener('valuechange', (e) => {
-    if (machine.state().selection.through) e.preventDefault()
-    const { value } = (e as CustomEvent<{ value: string[] }>).detail
-    queueMicrotask(() => machine.dispatch({ type: 'change', picked: new Set(value.map(Number)) }))
-  })
-  const target = $<HTMLInputElement>('input[name=target]')
-  const setTarget = (value: string) => machine.dispatch({ type: 'target', value })
-  if (index) {
-    button('turns').onclick = () => setTarget('')
-    button('thread').onclick = () => {
-      target.value = ''
-      target.placeholder = 'Message number, e.g. m42'
-      setTarget('m')
-      target.focus()
+  const toggle = <T,>(set: Set<T>, key: T) => {
+    const next = new Set(set)
+    if (!next.delete(key)) next.add(key)
+    return next
+  }
+  const focusRow = () => ($<HTMLElement>('[aria-current=true][data-select]') ?? $<HTMLElement>('[data-options]') ?? search.box).focus()
+  const reorder = (i: number, action: string) => {
+    const rows = [...machine.state().sources]
+    if (action === 'remove') remove(rows[i].key)
+    else {
+      const j = i + (action === 'up' ? -1 : 1)
+      if (!rows[j]) return
+      const [moved] = rows.splice(i, 1)
+      rows.splice(j, 0, moved)
+      change(rows, moved.key)
     }
-    button('direct').onclick = () => {
-      target.value = ''
-      target.placeholder = `Conversation with ${index.callsign} · enter @user or @callsign`
-      setTarget('@' + index.worker + ',@')
-      target.focus()
-    }
-    target.oninput = () => {
-      const word = target.value.trim()
-      setTarget(machine.state().target?.startsWith('m') ? 'm' + word.replace(/^m/, '') : '@' + index.worker + ',@' + word.replace(/^@/, ''))
+    focusRow()
+  }
+  let menuIndex = 0
+  menu.addEventListener('action', e => reorder(menuIndex, (e as CustomEvent).detail.value))
+  $('.xp-list').onclick = e => {
+    const b = (e.target as Element).closest('button')
+    if (!b) return
+    const rows = machine.state().sources
+    const d = b.dataset
+    if (d.sort !== undefined) {
+      const at = (r: Entry) => r.rows[0]?.startedAt ?? (r.letters.length ? Date.parse(r.letters[0].at) : Infinity)
+      change([...rows].sort((a,b) => at(a) - at(b)))
+    } else if (d.select !== undefined) change(rows, rows[+d.select].key)
+    else if (d.more !== undefined) {
+      menuIndex = +d.more
+      menu.items = [
+        { value: 'up', label: 'Move up ⌥↑', disabled: !menuIndex },
+        { value: 'down', label: 'Move down ⌥↓', disabled: menuIndex === rows.length - 1 },
+        { value: 'remove', label: 'Remove ⌫' },
+      ]
+      void menu.openAt(d.more, b)
     }
   }
-  button('all').onclick = () => machine.dispatch({ type: 'replace', picked: new Set(rows.map((r) => r.n)) })
-  button('clear').onclick = () => machine.dispatch({ type: 'replace', picked: new Set() })
-  button('conversation').onclick = () => {
-    const anchor = rows[machine.state().selection.anchor! - 1]
-    const picked = new Set(rows.filter((r) => r.session === anchor.session && r.conversation === anchor.conversation).map((r) => r.n))
-    machine.dispatch({ type: 'replace', picked })
+  $('.xp-list').onkeydown = e => {
+    const i = (e.target as HTMLElement).dataset.select
+    if (!i) return
+    const action = e.key === 'Backspace' ? 'remove' : e.altKey && (e.key === 'ArrowUp' ? 'up' : e.key === 'ArrowDown' && 'down')
+    if (!action) return
+    e.preventDefault()
+    reorder(+i, action)
   }
-  button('through').onclick = () => machine.dispatch({ type: 'through' })
-  button('cancel').onclick = () => machine.dispatch({ type: 'through' })
-  $('.runs').onclick = (e) => {
-    if ((e.target as Element).closest('[name="more"]')) {
-      machine.dispatch({ type: 'runs' })
-      button('more').focus()
-      return
+  $('.xp-details').onclick = e => {
+    const d = (e.target as HTMLElement).dataset
+    const r = current()!
+    const rows = r.kind === 'worker' ? r.rows : r.letters
+    if (d.remove !== undefined) { remove(r.key); focusRow() }
+    if (d.item) {
+      const n = +d.item
+      const picked = toggle(r.picked, n)
+      if (e.shiftKey && r.anchor !== undefined) {
+        for (const t of rows) if (t.n >= Math.min(n, r.anchor) && t.n <= Math.max(n, r.anchor)) picked.add(t.n)
+      }
+      patch(r, { picked, anchor: n })
     }
-    const go = (e.target as Element).closest<HTMLElement>('[data-go]')
-    const drop = (e.target as Element).closest<HTMLElement>('[data-drop]')
-    if (go) list.focusOn(go.dataset.go!)
-    if (drop) {
-      const [first, last] = drop.dataset.drop!.split('-').map(Number)
-      machine.dispatch({ type: 'remove', first, last })
-      list.api?.focus()
+    if (d.option) {
+      const key = d.option as Part
+      patch(r, PARTS.includes(key) ? { include: toggle(r.include, key) } : { mail: toggle(r.mail, key) })
+    }
+    if (d.all !== undefined) patch(r, { picked: new Set(rows.map(t => t.n)) })
+    if (d.clear !== undefined) patch(r, { picked: new Set() })
+    if (d.range !== undefined) {
+      const [a,b] = [...root.querySelectorAll<HTMLInputElement>('.xp-details input[type=number]')].map(x => x.valueAsNumber)
+      if (a >= 1 && b <= rows.length && a <= b) patch(r, { picked: new Set(rows.filter(t => t.n >= a && t.n <= b).map(t => t.n)) })
+      else problem.textContent = 'Choose a valid range in ascending order.'
+    }
+    if (d.new !== undefined && r.newer) patch(r, { letters: [...r.letters,...r.newer], picked: new Set([...r.picked,...r.newer.map(t => t.n)]), newer: undefined })
+    const set = d.expand !== undefined ? expanded : d.options !== undefined ? optionsOpen : undefined
+    if (set) {
+      if (!set.delete(r.key)) set.add(r.key)
+      draw()
     }
   }
-  $('.travel').onclick = (e) => {
-    const option = (e.target as Element).closest<HTMLElement>('[data-mail]')?.dataset.mail
-    if (option) return machine.dispatch({ type: 'mail', key: option })
-    const pill = (e.target as Element).closest<HTMLElement>('[data-part]')
-    const named = (e.target as Element).closest<HTMLElement>('[name="everything"], [name="attribution"]')?.getAttribute('name')
-    if (pill) machine.dispatch({ type: 'part', part: pill.dataset.part as Part })
-    else if (named === 'everything') machine.dispatch({ type: 'everything' })
-    else if (named === 'attribution') machine.dispatch({ type: 'attribution' })
-    else return
-    root.querySelector<HTMLElement>(pill ? `[data-part="${pill.dataset.part}"]` : `[name="${named}"]`)?.focus()
+  title.oninput = () => machine.dispatch({ type: 'title', value: title.value })
+  button('review').onclick = () => {
+    const ledger = $('.ledger')
+    ledger.hidden = !ledger.hidden
+    button('review').setAttribute('aria-expanded', String(!ledger.hidden))
+    button('review').textContent = ledger.hidden ? 'Review all' : 'Close review'
   }
+  $('[name=paths]').onchange = () => machine.dispatch({ type: 'paths' })
+  $('[name=attribution]').onchange = () => machine.dispatch({ type: 'attribution' })
+  $('.preview tower-choice').addEventListener('valuechange', () => machine.dispatch({ type: 'source' }))
+  $('.switch tower-choice').addEventListener('valuechange', e => root.toggleAttribute('data-preview', (e as CustomEvent).detail.value === 'preview'))
+  button('fold').onclick = () => patch(current()!, { shelf: !current()!.shelf })
+  button('browse').onclick = () => patch(current()!, { browsing: !current()!.browsing })
   $('.cards').onclick = (e) => {
     const add = (e.target as Element).closest<HTMLElement>('[data-add]')
     if (add) {
       const handle = add.closest<HTMLElement>('[data-outside]')!.dataset.outside!
-      machine.dispatch({ type: 'addTurn', n: Number(add.dataset.add) })
+      patch(current()!, { picked: new Set([...current()!.picked, Number(add.dataset.add)]) })
       root.querySelector<HTMLElement>(`[data-doc="${CSS.escape(handle)}"]`)?.focus()
       return
     }
@@ -786,17 +889,13 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     const card = (e.target as Element).closest<HTMLElement>('[data-doc]')
     if (!card) return
     const handle = card.dataset.doc!
-    machine.dispatch({ type: 'document', handle })
+    patch(current()!, { picks: toggle(current()!.picks, handle) })
     root.querySelector<HTMLElement>(`[data-doc="${CSS.escape(handle)}"]`)?.focus()
   }
-  button('fold').onclick = () => machine.dispatch({ type: 'shelf' })
-  button('browse').onclick = () => machine.dispatch({ type: 'browse' })
-
   /**
    * The chooser of a kept item from anywhere in the tower: a floor, the worker's at first, then one of its items, which
    * joins the documents chosen. The board it lists is the one the page has now; titles are read per floor as it opens.
    */
-  let board: Board = first
   const adding = $('.adding')
   const titles = new Map<string, string>()
   let floor: string | undefined
@@ -831,104 +930,22 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     }
     if (value === null) return
     e.preventDefault()
-    machine.dispatch({ type: 'addKept', name: value })
+    const row = current()!
+    const listed = row.documents.find(d => d.kept && keptName(d.kept) === value)
+    if (listed) patch(row, { picks: new Set([...row.picks, listed.handle]) })
+    else {
+      patch(row, { added: [...row.added, value] })
+      void readDocs(current()!)
+    }
   })
-  /**
-   * As many run chips as fit on one line, the rest counted on a button that shows them all, wrapped. Whether they all
-   * fit is measured here and told to the machine, which closes an open row with nothing left to fold.
-   */
-  function fitRuns() {
-    const box = $('.runs')
-    const more = box.querySelector<HTMLButtonElement>('.more')
-    if (!more) return
-    const open = machine.state().runsOpen
-    const chips = [...box.querySelectorAll<HTMLElement>('.run')]
-    box.removeAttribute('data-open')
-    for (const chip of chips) chip.hidden = false
-    more.hidden = false
-    more.textContent = `+${chips.length} more`
-    const edge = box.getBoundingClientRect().right - more.offsetWidth - 8
-    const first = chips.findIndex((chip, i) => i > 0 && chip.getBoundingClientRect().right > edge)
-    const hidden = first < 0 ? [] : chips.slice(first)
-    if (!hidden.length) {
-      more.hidden = true
-      if (open) queueMicrotask(() => machine.dispatch({ type: 'runsFit', fits: true }))
-      return
-    }
-    box.toggleAttribute('data-open', open)
-    more.setAttribute('aria-expanded', String(open))
-    if (open) {
-      more.textContent = 'Fewer'
-      more.setAttribute('aria-label', 'Show fewer runs')
-      return
-    }
-    for (const chip of hidden) chip.hidden = true
-    more.textContent = `+${hidden.length} more`
-    more.setAttribute('aria-label', `Show ${plural(hidden.length, 'more run')}`)
-  }
-  const fitting = new ResizeObserver(() => fitRuns())
-  fitting.observe($('.runs'))
-  const presets = $<HTMLElementTagNameMap['tower-menu']>('#xp-presets')
-  presets.addEventListener('payloadchange', () => {
-    presets.items = [
-      { value: 'all', label: 'Whole worker' },
-      { value: 'conversation', label: 'This conversation', disabled: button('conversation').disabled },
-      { value: 'clear', label: 'Clear', disabled: button('clear').disabled },
-    ]
-  })
-  presets.addEventListener('action', (e) => button((e as CustomEvent<{ value: string }>).detail.value).click())
-
-  const search = $<HTMLInputElement>('input[type=search]')
-  const found = $('.found')
-  let cursor = -1
-  const matches = () => {
-    const query = search.value.toLowerCase().trim()
-    return query ? rows.filter((r) => [r.prompt, r.answer, r.from, ...r.words].some((w) => w?.toLowerCase().includes(query))) : []
-  }
-  const seek = (step: number) => {
-    const hits = matches()
-    if (!search.value.trim()) return void (found.textContent = '')
-    if (!hits.length) return void (found.textContent = 'No match')
-    cursor = (cursor + step + hits.length) % hits.length
-    list.reveal(String(hits[cursor].n))
-    found.textContent = `${cursor + 1} of ${hits.length}`
-  }
-  search.oninput = () => { cursor = -1; seek(1) }
-  /** Up and Down step through the matches; Enter goes to the one shown, to choose it there. */
-  search.onkeydown = (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault()
-      seek(e.key === 'ArrowDown' ? 1 : -1)
-    } else if (e.key === 'Enter' && cursor >= 0) {
-      e.preventDefault()
-      list.focusOn(String(matches()[cursor].n))
-    }
-  }
-
-  let listScroll = 0
-  const scroller = () => list.querySelector<HTMLElement>('[data-slot="listbox"]')!
-  button('sheet').onclick = () => {
-    listScroll = scroller().scrollTop
-    root.toggleAttribute('data-sheet', true)
-    $('.pick').inert = true
-    button('back').focus()
-  }
-  const closeSheet = () => {
-    root.removeAttribute('data-sheet')
-    $('.pick').inert = false
-    scroller().scrollTop = listScroll
-    button('sheet').focus()
-  }
-  button('back').onclick = closeSheet
-
   button('copy').onclick = async () => {
     const preview = machine.state().preview
     if (preview.t !== 'ready') return
     try {
       await copyText(preview.text)
-      found.textContent = `${FORMAT[machine.state().format].name} copied`
+      problem.textContent = `${FORMAT[machine.state().format].name} copied`
     } catch (err) {
-      found.textContent = (err as Error).message
+      problem.textContent = (err as Error).message
     }
   }
   /** The file the share sheet waits on a press for, while the preview is still the one it was saved from. */
@@ -937,49 +954,45 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
     return held && preview.t === 'ready' && preview.key === held.key ? held : undefined
   }
   button('save').onclick = () => machine.dispatch({ type: heldNow() ? 'share' : 'save' })
-  button('source').onclick = () => machine.dispatch({ type: 'source' })
   format.addEventListener('valuechange', (e) => machine.dispatch({ type: 'format', format: (e as CustomEvent<{ value: Format }>).detail.value }))
   /** The page's look is read as it opens and again whenever the viewer's appearance, the scheme or the themes change, so the HTML follows it. */
   const relook = () => machine.dispatch({ type: 'look', look: lookOf(tower.scheme()) })
   const looks = [tower.prefs.on(relook), tower.onScheme(relook), tower.onThemes(relook)]
   refusal.onclick = (e) => (e.target as Element).closest('[name="retry"]') && machine.dispatch({ type: 'retry' })
 
-  /**
-   * Escape leaves a range waiting for its end, then the preview's step on a narrow screen, before it reaches the region
-   * the picker is in, which closes it.
-   */
-  root.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || e.defaultPrevented) return
-    if (machine.state().selection.through) machine.dispatch({ type: 'through' })
-    else if (root.hasAttribute('data-sheet')) closeSheet()
-    else return
-    e.preventDefault()
-  })
   relook()
-  if (!index) setTarget(session)
-  else machine.dispatch({ type: 'opened' })
-  const start = chosen[0] ?? rows.at(-1)
-  if (start) requestAnimationFrame(() => list.reveal(String(start.n)))
-  else if (index) {
-    button('turns').disabled = true
-    target.placeholder = 'Message number, e.g. m42'
-    setTarget('m')
-  }
+  const key = on.kind === 'thread' ? session : on.kind === 'direct' ? 'direct:' + [on.value.worker, 'user'].sort().join(',') : 'worker:' + session
+  if (session) add([{ initial: options as Options, key, session, kind: on.kind === 'card' ? 'worker' : on.kind, label: session }])
+  else search.box.focus()
+  const unwatch = tower.messaging(last, msg => {
+    if (msg.t !== 'fact') return void (problem.textContent = msg.message)
+    const f = msg.fact
+    nearby = undefined
+    if (f.t !== 'reply') return
+    const row = machine.state().sources.find(r => r.key === 'm' + f.root)
+    if (!row) return
+    void thread(row.session.slice(1)).then(({ messages }) => {
+      const r = machine.state().sources.find(x => x.key === row.key)
+      if (!r || r.loading || r.error) return
+      const newer = messages.slice(r.letters.length)
+      if (newer.length > (r.newer?.length ?? 0)) patch(r, { newer })
+    }, (err: Error) => { problem.textContent = err.message })
+  })
   return {
-    update(next: Board, _: Subject) {
-      board = next
-    },
-    /** Chooses the turns `next` names, as a press of Export on a conversation or a turn while the picker is open. */
+    update(next: Board, _: Subject) { board = next },
     options(next: Record<string, unknown>) {
-      const picked = pickedIn(next)
-      if (!picked.length) return
-      setTarget('')
-      machine.dispatch({ type: 'replace', picked: new Set(picked.map((r) => r.n)) })
-      list.reveal(String(picked[0].n))
+      const id = (next as Options).worker ?? session
+      const row = machine.state().sources.find(r => r.session === id)
+      if (!row) add([{ initial: next as Options, key: 'worker:' + id, session: id, kind: 'worker', label: id }])
+      if (row) {
+        const { picked, conversation } = next as Options
+        const chosen = picked ?? row.rows.filter(t => !conversation || t.conversation === conversation).map(t => t.n)
+        patch(row, { picked: new Set(chosen) })
+      }
     },
     close() {
       machine.dispatch({ type: 'closed' })
-      fitting.disconnect()
+      unwatch()
       for (const off of looks) off()
       if (frame.src) URL.revokeObjectURL(frame.src)
       root.remove()

@@ -53,7 +53,7 @@ export const runsOf = (picked: ReadonlySet<number>): Run[] => {
   return runs
 }
 
-/** What may travel with the chosen turns, in the order the pills show them. */
+/** What may travel with the chosen turns, in the order the options show them. */
 export const PARTS = ['prompts', 'words', 'answers', 'peers', 'tools', 'timing', 'shown'] as const
 export type Part = (typeof PARTS)[number]
 
@@ -122,7 +122,7 @@ export type Preview =
   | { t: 'idle' }
   | { t: 'stale'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; included?: string[]; left?: Left; notice?: string }
   | { t: 'fetching'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; included?: string[]; left?: Left; notice?: string }
-  | { t: 'ready'; key: string; text: string; assets: Assets; loads: Loads; online: Online; included: string[]; left: Left; seal?: string; at: number; bundle?: Bundle; notice?: string }
+  | { t: 'ready'; ledger: Ledger; key: string; text: string; assets: Assets; loads: Loads; online: Online; included: string[]; left: Left; seal?: string; at: number; bundle?: Bundle; notice?: string }
   | { t: 'refused'; key: string; text?: string; assets?: Assets; loads?: Loads; online?: Online; included?: string[]; left?: Left; message: string }
   | { t: 'closed' }
 
@@ -141,41 +141,59 @@ export type Saving = { key: string; text: string; format: Format; bundle?: Bundl
  */
 export type Held = { key: string; format: Format; filename: string; body: string | Blob }
 
-/**
- * The picker: the selection, what travels with it, the documents offered and whose images go along, how much of them
- * shows, the format and the look it is written with, whether the HTML preview shows its source, and the preview.
- */
-export type Picker<D extends Shown> = {
-  selection: Selection
-  target?: string
-  mail?: Set<string>
+export type Ledger = {
+  bytes: number; title: string; paths: string
+  attribution: { user?: string; line: string; zone: string; url?: string } | null
+  sources: { label: string; turns: number; messages: number; messageBytes: number; tools: number; participants: string[]; private: number; omitted: number; paths: string[]; shortenedPaths: string[]; categories: string[] }[]
+  documents: { handle: string; name: string; kind: string; sources: number[]; attachment: boolean; carried: boolean; bytes?: number; sites: string[] }[]
+}
+
+export type Letter = { n: number; at: string; author: { name: string }; text: string }
+export type Source<D extends Shown> = {
+  key: string
+  initial?: { picked?: number[]; conversation?: string }
+  anchor?: number
+  session: string
+  label: string
+  home?: string
+  runtime?: string
+  kind: 'thread' | 'worker' | 'direct'
+  digest?: string
+  rows: ReturnType<typeof import('../history.ts').rowsOf>
+  letters: Letter[]
+  picked: Set<number>
   include: Set<Part>
+  mail: Set<string>
+  documents: D[]
+  added: string[]
   picks: Set<string>
-  /** The chosen reports and pages whose files the user took along, whatever the tower would choose. */
+  browsing: boolean
+  shelf: boolean
+  documentsProblem?: string
+  loading?: boolean
+  error?: string
+  newer?: Letter[]
+}
+
+export type Picker<D extends Shown> = {
+  sources: Source<D>[]
+  active: string
+  title: string
+  full: boolean
   images: Set<string>
-  /** The chosen pages whose files the user left out, which the tower would otherwise take along. */
   alone: Set<string>
   format: Format
   look?: Look
-  /** Whether the export opens with the line saying it came from the tower. */
   attributed: boolean
   source: boolean
-  documents: D[]
-  documentsProblem?: string
-  /** The kept items the user added beyond those the worker kept, each by `keptName`: `exports/documents` lists them too. */
-  added: string[]
-  browsing: boolean
-  shelf: boolean
-  runsOpen: boolean
   preview: Preview
   saving?: Saving
-  /** What came of the last save, when it wasn't a file: a refusal, or a text that wasn't the one previewed. */
   saveProblem?: string
   held?: Held
 }
 
 /** What `exports/markdown` is asked for: the selection, the clock its attribution line is written in, and that line left out. */
-export type MarkdownRequest = { session: string; digest?: string; turns?: string; include: string; documents?: string; zone: string; locale: string; attribution?: false }
+export type MarkdownRequest = { session: string; sources: string[]; paths: string; title?: string; zone: string; locale: string; attribution?: false }
 /** What `exports/html` is asked for: the same, the reports and pages whose files go along or the pages whose don't, and the look to write it with. */
 export type HtmlRequest = MarkdownRequest & { assets?: string; alone?: string; scheme: Look['scheme']; tokens: Record<string, string> }
 /** What `exports/bundle` and the `exports/zip` read are asked for: the Markdown's request and the reports and pages whose files go along or don't. */
@@ -184,29 +202,17 @@ export type BundleRequest = MarkdownRequest & { assets?: string; alone?: string 
 export type Request = { format: 'markdown'; input: MarkdownRequest } | { format: 'html'; input: HtmlRequest } | { format: 'zip'; input: BundleRequest }
 
 export type PickerEvent<D extends Shown> =
-  | Gesture
-  | { type: 'part'; part: Part }
-  | { type: 'target'; value: string }
-  | { type: 'mail'; key: string }
-  | { type: 'everything' }
-  | { type: 'document'; handle: string }
+  | { type: 'sources'; sources: Source<D>[]; active: string }
+  | { type: 'title'; value: string }
+  | { type: 'paths' }
   | { type: 'images'; handle: string }
   | { type: 'format'; format: Format }
   | { type: 'look'; look: Look }
   | { type: 'attribution' }
   | { type: 'source' }
-  | { type: 'addTurn'; n: number }
-  | { type: 'browse' }
-  | { type: 'shelf' }
-  | { type: 'runs' }
-  | { type: 'runsFit'; fits: boolean }
-  | { type: 'opened' }
   | { type: 'closed' }
-  | { type: 'documents'; documents: D[] }
-  | { type: 'addKept'; name: string }
-  | { type: 'documentsFailed'; message: string }
   | { type: 'settled'; key: string }
-  | { type: 'previewed'; key: string; text: string; assets: Assets; loads: Loads; online: Online; included: string[]; left: Left; seal?: string; at: number; bundle?: Bundle }
+  | { type: 'previewed'; ledger: Ledger; key: string; text: string; assets: Assets; loads: Loads; online: Online; included: string[]; left: Left; seal?: string; at: number; bundle?: Bundle }
   | { type: 'previewFailed'; key: string; message: string }
   | { type: 'save' }
   | { type: 'retry' }
@@ -222,7 +228,7 @@ export type PickerEffect<D extends Shown> =
   | { type: 'draw' }
   | TimerEffect<PickerEvent<D>>
   | { type: 'fetchPreview'; key: string; request: Request }
-  | { type: 'fetchDocuments'; added: string[] }
+  | { type: 'fetchDocuments' }
   | { type: 'save'; key: string; request: Request; seal?: string; at: number }
   | { type: 'download'; key: string; format: Format; filename: string; body: string | Blob }
   | { type: 'remember'; format: Format }
@@ -230,18 +236,16 @@ export type PickerEffect<D extends Shown> =
 /** How long the selection rests before the preview is asked for again. */
 const SETTLE_MS = 200
 
-/** The picker's steps over a worker's turns, numbered from 1, for `session` as `digest` named it. */
-export function picker<D extends Shown>(context: { session: string; digest?: string; turns: Turn[] }) {
+export function picker<D extends Shown>() {
   type S = Picker<D>
   type E = PickerEvent<D>
   type F = PickerEffect<D>
-  const chosenTurns = (s: S) => context.turns.filter((t) => s.selection.picked.has(t.n))
-  /** Whether a document can be chosen with the chosen turns: a kept item always, a shown file when a chosen turn showed it. */
-  const inTurns = (s: S, d: D) => d.kept !== undefined || d.showings.some((x) => s.selection.picked.has(x.n))
-  /** The documents the cards offer: those shown in the chosen turns, or every one the worker showed while browsing. */
-  const offered = (s: S) => (s.browsing ? s.documents : s.documents.filter((d) => inTurns(s, d)))
-  /** The chosen documents that still travel: one shown only in turns no longer chosen leaves with them. */
-  const travelling = (s: S) => offered(s).filter((d) => d.selectable && inTurns(s, d) && s.picks.has(d.handle))
+  type Row = Source<D>
+  const chosenTurns = (s: Row) => s.rows.filter(t => s.picked.has(t.n))
+  const inTurns = (s: Row, d: D) => !!d.kept || d.showings.some(x => s.picked.has(x.n))
+  const offered = (s: Row) => s.documents.filter(d => s.browsing || inTurns(s, d))
+  const selected = (s: Row) => s.documents.filter(d => d.selectable && inTurns(s, d) && s.picks.has(d.handle))
+  const travelling = (s: S) => s.sources.filter(spec).flatMap(selected)
   /** The chosen reports' images and pages' files as the last preview listed them. */
   const assetsOf = (s: S): Assets => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.assets ?? {})
   /** What the chosen pages' scripts load while running, as the last preview listed it. */
@@ -258,37 +262,53 @@ export function picker<D extends Shown>(context: { session: string; digest?: str
   /** The travelling reports and pages whose files can go along in the format. */
   const carriable = (s: S) => travelling(s).filter((d) => takesFiles(s.format, d) && imageable(assetsOf(s)[d.handle]))
   /** Those the user took along, and the pages the user left out: what the request names. */
-  const takenAlong = (s: S) => carriable(s).filter((d) => s.images.has(d.handle))
-  const leftAlone = (s: S) => carriable(s).filter((d) => d.kind === 'html' && s.alone.has(d.handle))
   /** The travelling reports and pages whose files go along: those the user took along, and those the tower took that the user didn't leave. */
   const imaged = (s: S) => carriable(s).filter((d) => s.images.has(d.handle) || (!s.alone.has(d.handle) && includedOf(s).has(d.handle)))
   /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */
-  const parts = (s: S) => {
+  const parts = (s: Row) => {
     const counts = tally(chosenTurns(s))
-    return PARTS.filter((p) => s.include.has(p) && counts[p] > 0)
+    return PARTS.filter(p => s.include.has(p) && counts[p])
   }
-  /** The request the state asks for, or none while no turn or no part is chosen, or before the page's look is read. */
+  const spec = (s: Row) => {
+    if (s.error || s.loading || (!s.picked.size && s.kind !== 'direct')) return undefined
+    const worker = s.kind === 'worker'
+    const mail = !worker || s.mail.has('messages')
+    const include = [...parts(s), ...(mail ? ['messages', ...[...s.mail].filter(k => k !== 'messages')] : [])]
+    if (!include.length) return undefined
+    const query = new URLSearchParams({ include: include.join(',') })
+    if (worker) {
+      query.set('digest', s.digest!)
+      query.set('turns', runsOf(s.picked).map(({ first, last }) => first === last ? first : first + '-' + last).join(','))
+      const docs = selected(s)
+      if (docs.length) query.set('documents', docs.map(d => d.handle).join(','))
+    } else if (s.kind === 'thread') {
+      query.set('pin', String(s.letters.at(-1)!.n))
+      if (s.picked.size !== s.letters.length) query.set('messages', [...s.picked].join(','))
+    }
+    return s.session + '?' + query
+  }
+  // Dropping an empty thread from the request would let a worker include its unchecked messages.
+  const emptyThread = (s: S) => s.sources.some(r => r.kind === 'thread' && !r.error && !r.loading && !r.picked.size)
   const requestOf = (s: S): Request | undefined => {
-    const turns = runsOf(s.selection.picked).map(({ first, last }) => (first === last ? `${first}` : `${first}-${last}`)).join(',')
-    if (s.target === 'm' || s.target?.endsWith(',@')) return undefined
-    const messages = !!s.target || s.mail?.has('messages')
-    const include = [
-      ...(s.target ? [] : parts(s)),
-      ...(messages ? ['messages'] : []),
-      ...(messages && !s.target && s.mail?.has('dms') ? ['dms'] : []),
-      ...(messages && s.mail?.has('attachments') ? ['attachments'] : []),
-      ...(messages && s.format === 'zip' && s.mail?.has('artifacts') ? ['artifacts'] : []),
-    ].join(',')
-    if ((!turns && !s.target) || !include || !s.look) return undefined
+    if (!s.look || emptyThread(s) || s.sources.some(r => r.loading)) return undefined
+    const [session, ...sources] = s.sources.map(row => {
+      if (s.format === 'zip' || !row.mail.has('artifacts')) return spec(row)
+      const mail = new Set(row.mail)
+      mail.delete('artifacts')
+      return spec({ ...row, mail })
+    }).filter((v): v is string => !!v)
+    if (!session) return undefined
+    const labels = s.sources.filter(spec).map(r => r.kind === 'thread' && !r.picked.has(r.letters[0].n) ? 'Thread ' + r.key : r.label)
+    const title = s.title.trim() || new Intl.ListFormat('en').format(labels)
     const input: MarkdownRequest = {
-      ...(s.target ? { session: s.target } : { session: context.session, digest: context.digest, turns, documents: travelling(s).map((d) => d.handle).join(',') }),
-      include,
+      session, sources, paths: s.full ? 'full' : 'names', title,
       zone: s.look.zone, locale: s.look.locale, ...(!s.attributed && { attribution: false as const }),
     }
     if (s.format === 'markdown') return { format: 'markdown', input }
-    const assets = takenAlong(s).map((d) => d.handle).join(',')
-    const alone = leftAlone(s).map((d) => d.handle).join(',')
-    const files = s.target ? {} : { ...(assets && { assets }), ...(alone && { alone }) }
+    const handles = new Set(travelling(s).map(d => d.handle))
+    const assets = [...s.images].filter(h => handles.has(h)).join(',')
+    const alone = [...s.alone].filter(h => handles.has(h)).join(',')
+    const files = { ...(assets && { assets }), ...(alone && { alone }) }
     if (s.format === 'zip') return { format: 'zip', input: { ...input, ...files } }
     return { format: 'html', input: { ...input, ...files, scheme: s.look.scheme, tokens: s.look.tokens } }
   }
@@ -317,61 +337,29 @@ export function picker<D extends Shown>(context: { session: string; digest?: str
     if (request && was.t !== 'idle' && was.key === JSON.stringify(request)) return [{ type: 'state', state: s }, { type: 'draw' }]
     return restale(s)
   }
-  /** A selection gesture, its next selection taken into the picker. */
-  const select = (s: S, e: Gesture): F[] => {
-    const handler = gestures[e.type] as (state: Selection, event: Gesture) => Effect[]
-    const next = handler(s.selection, e).find((f): f is StateEffect<Selection> => f.type === 'state')
-    const selection = next?.state ?? s.selection
-    return settle({ ...s, selection, runsOpen: selection.picked.size > 0 && s.runsOpen })
-  }
-  const toggle = <T>(set: Set<T>, value: T) => {
-    const next = new Set(set)
-    if (!next.delete(value)) next.add(value)
-    return next
-  }
   /** The preview and the documents asked for again, with why. */
   const refetch = (s: S, why?: string): F[] => [
     ...restale(s, why && why + ' The preview now shows the export as it is: check it, then save again.'),
-    { type: 'fetchDocuments', added: s.added },
+    { type: 'fetchDocuments' },
   ]
 
   const handlers: Handlers<S, E, F> = {
-    change: select,
-    through: select,
-    replace: select,
-    remove: select,
-    /** The picker opens: its preview follows the selection it opened with, and the worker's documents are read. */
-    opened: (s) => [...settle(s), { type: 'fetchDocuments', added: s.added }],
+    sources: (s, { sources, active }) => settle({ ...s, sources, active }),
+    title: (s, { value }) => settle({ ...s, title: value }),
+    paths: s => settle({ ...s, full: !s.full }),
     /** It closes: nothing is asked any more, and an answer still on its way lands on an idle preview. */
     closed: (s) => [{ type: 'state', state: { ...s, preview: { t: 'closed' }, saving: undefined } }, { type: 'timer/cancel', id: 'preview' }],
-    part: (s, { part }) => settle({ ...s, include: toggle(s.include, part) }),
-    target: (s, { value }) => settle({ ...s, target: value, preview: { t: 'idle' } }),
-    mail: (s, { key }) => settle({ ...s, mail: toggle(s.mail ?? new Set(), key) }),
-    everything: (s) => settle({ ...s, include: new Set(PARTS) }),
-    /** A document is chosen or let go; one outside the chosen turns can't be, until a turn that showed it is added. */
-    document: (s, { handle }) => {
-      const d = s.documents.find((x) => x.handle === handle)
-      return d && d.selectable && inTurns(s, d) ? settle({ ...s, picks: toggle(s.picks, handle) }) : []
-    },
-    /**
-     * A report's images or a page's files go along, choosing the document with them, or stay; only a format that takes
-     * them does. The user's choice holds over the tower's, however later previews would choose.
-     */
     images: (s, { handle }) => {
-      const d = s.documents.find((x) => x.handle === handle)
-      if (!d || !takesFiles(s.format, d) || !d.selectable || !inTurns(s, d) || !imageable(assetsOf(s)[handle])) return []
+      const d = travelling(s).find((x) => x.handle === handle)
+      if (!d || !takesFiles(s.format, d) || !imageable(assetsOf(s)[handle])) return []
       const without = (set: Set<string>) => new Set([...set].filter((h) => h !== handle))
       if (imaged(s).includes(d)) return settle({ ...s, images: without(s.images), alone: d.kind === 'html' ? new Set([...s.alone, handle]) : s.alone })
-      return settle({ ...s, images: new Set([...s.images, handle]), alone: without(s.alone), picks: new Set([...s.picks, handle]) })
+      return settle({ ...s, images: new Set([...s.images, handle]), alone: without(s.alone) })
     },
-    /**
-     * The format changes: the other format's text is no preview of this one, so none shows until this one is written.
-     * The picker opens in Markdown or HTML as last chosen, never in a ZIP, which is chosen each time.
-     */
     format: (s, { format }) => {
       if (s.format === format || s.preview.t === 'closed') return []
       const next = settle({ ...s, format, preview: { t: 'idle' } })
-      return format === 'zip' ? next : [...next, { type: 'remember', format }]
+      return [...next, { type: 'remember', format }]
     },
     /** The page's look as it is now: kept, and an HTML preview written with another look is written again. */
     look: (s, { look }) => {
@@ -380,40 +368,20 @@ export function picker<D extends Shown>(context: { session: string; digest?: str
     },
     attribution: (s) => settle({ ...s, attributed: !s.attributed }),
     source: (s) => [{ type: 'state', state: { ...s, source: !s.source } }, { type: 'draw' }],
-    /** A turn that showed a browsed document joins the selection, which makes the document choosable. */
-    addTurn: (s, { n }) => settle({ ...s, selection: { ...s.selection, picked: new Set([...s.selection.picked, n]), through: false } }),
-    browse: (s) => settle({ ...s, browsing: !s.browsing }),
-    shelf: (s) => [{ type: 'state', state: { ...s, shelf: !s.shelf } }, { type: 'draw' }],
-    runs: (s) => [{ type: 'state', state: { ...s, runsOpen: !s.runsOpen } }, { type: 'draw' }],
-    /** Runs that all fit on one line have nothing to fold: an open row closes. */
-    runsFit: (s, { fits }) => (fits && s.runsOpen ? [{ type: 'state', state: { ...s, runsOpen: false } }, { type: 'draw' }] : []),
-    /** The documents as they are now: a kept item the user added comes chosen the first time it is listed. */
-    documents: (s, { documents }) => {
-      const arrived = documents.filter((d) => d.kept && s.added.includes(keptName(d.kept)) && !s.documents.some((x) => x.handle === d.handle))
-      return settle({ ...s, documents, documentsProblem: undefined, picks: new Set([...s.picks, ...arrived.map((d) => d.handle)]) })
-    },
-    /** A kept item from anywhere in the tower joins the documents, read again to list it; one listed already is chosen. */
-    addKept: (s, { name }) => {
-      const listed = s.documents.find((d) => d.kept && keptName(d.kept) === name)
-      if (listed) return settle({ ...s, picks: new Set([...s.picks, listed.handle]) })
-      const next = { ...s, added: [...s.added, name] }
-      return [{ type: 'state', state: next }, { type: 'fetchDocuments', added: next.added }]
-    },
-    documentsFailed: (s, { message }) => [{ type: 'state', state: { ...s, documentsProblem: message } }, { type: 'draw' }],
     settled: (s, { key }) => {
       const p = s.preview
       if (p.t !== 'stale' || p.key !== key) return []
       return [{ type: 'state', state: { ...s, preview: { ...p, t: 'fetching' } } }, { type: 'fetchPreview', key, request: requestOf(s)! }, { type: 'draw' }]
     },
-    previewed: (s, { key, text, assets, loads, online, included, left, seal, at, bundle }) => {
+    previewed: (s, { ledger, key, text, assets, loads, online, included, left, seal, at, bundle }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'ready', key, text, assets, loads, online, included, left, seal, at, ...(bundle && { bundle }), notice: p.notice } } }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'ready', ledger, key, text, assets, loads, online, included, left, seal, at, ...(bundle && { bundle }), notice: p.notice } } }, { type: 'draw' }]
     },
     previewFailed: (s, { key, message }) => {
       const p = s.preview
       if (p.t !== 'fetching' || p.key !== key) return []
-      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, assets: p.assets, loads: p.loads, online: p.online, included: p.included, left: p.left, message } } }, { type: 'fetchDocuments', added: s.added }, { type: 'draw' }]
+      return [{ type: 'state', state: { ...s, preview: { t: 'refused', key, text: p.text, assets: p.assets, loads: p.loads, online: p.online, included: p.included, left: p.left, message } } }, { type: 'fetchDocuments' }, { type: 'draw' }]
     },
     /** A refused preview asked for again as it stands, with the documents, whose states may say why it was refused. */
     retry: (s) => (s.preview.t === 'refused' ? refetch(s) : []),
@@ -438,9 +406,7 @@ export function picker<D extends Shown>(context: { session: string; digest?: str
         const preview: Preview = s.preview.t === 'ready' ? { ...s.preview, notice: undefined } : s.preview
         return [{ type: 'state', state: { ...done, preview } }, { type: 'download', key, format: s.saving.format, filename, body: text }, { type: 'draw' }]
       }
-      const why = s.selection.picked.has(context.turns.length)
-        ? 'The export changed since the preview: the worker’s latest turn, chosen here, may still be running.'
-        : 'The export changed since the preview.'
+      const why = 'The export changed since the preview.'
       if (s.preview.t !== 'idle' && s.preview.key === key) return refetch(done, why)
       return [{ type: 'state', state: { ...done, saveProblem: 'The export changed since its preview, so nothing was saved: save again.' } }, { type: 'draw' }]
     },
@@ -470,5 +436,5 @@ export function picker<D extends Shown>(context: { session: string; digest?: str
     },
     shareFailed: (s, { message }) => (s.preview.t === 'closed' ? [] : [{ type: 'state', state: { ...s, saveProblem: message } }, { type: 'draw' }]),
   }
-  return { handlers, settle, offered, travelling, assetsOf, loadsOf, onlineOf, leftOf, imageable, takesFiles, imaged, inTurns, parts, chosenTurns }
+  return { handlers, emptyThread, spec, selected, offered, travelling, assetsOf, loadsOf, onlineOf, leftOf, imageable, takesFiles, imaged, inTurns, parts, chosenTurns }
 }
