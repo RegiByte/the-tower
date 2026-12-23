@@ -1,55 +1,62 @@
-# Quote to worker
+# Notes on passages
 
-Pick text in a markdown, text, code or html file a worker showed, write a prompt about it, and the worker gets the
-prompt with the passage quoted and its place in the file named.
+Pick text in a markdown, text, code or html document, note it, and send the notes as one message in the document's
+discussion, to whoever you address.
 
 ## What it adds
 
 ### The tower page
 
-**A prompt box over the passage.** Drag across text in a shown markdown, text, code or html file (or extend a
-selection with the keys).
-Once the selection stops changing, the passage is lit and a toolbar opens over it, or under it where there is no room
-above: a button for each action on a passage, this extension's a quote mark ("Ask"). Pressing it opens the prompt box
-in the toolbar's place, the focus in it. Its placeholder names who the prompt goes to (hover it for the file and lines). Type a prompt and press Enter or **Send** (Shift+Enter for a new line). The worker gets:
+**Note, over the passage.** Drag across text in a shown or shelf document. Once the selection stops changing, the
+passage is lit and a toolbar opens over it: this extension's button is a quote mark ("Note"). Pressing it opens the
+note box in the toolbar's place. Type a note and press **Add note** or ⌘↩: the note waits on the document and nothing
+is sent. ⇧⌘↩ adds the note and sends the document's notes at once. Esc or Cancel closes the box; what you typed is
+kept for that document while the page is open.
+
+**The notes, at the document's foot.** Each noted passage stays lit, its number in the margin (numbers on one line
+merge, "1–3"). A one-line bar at the foot says how many notes wait and who they go to, with Send. Review opens it into
+a composer: the To on top, the notes, an optional message, and a line saying who the send reaches.
+
+- **To** starts with the participant ranked first: the worker whose worktree holds the file, else who showed it first.
+  Add workers, channels and threads with the search after the tokens; past two, the rest fold into "+N".
+- **The notes list** is one tab stop: ↑ and ↓ move, Delete removes, Enter edits the note in place. Pointing at a
+  note, or moving to it, lights its passage stronger and scrolls it into sight. A note whose passage is drawn twice,
+  or is no longer in the file, says so: it is sent as you quoted it.
+- **The reach line** says who is mentioned, who follows the document and is woken, and where a link goes. A mention in
+  the message that names no worker holds Send, with the closest callsign.
+
+**One send.** One message is posted in the document's discussion, its text opening with a mention of every worker in
+the To; each channel or thread in the To gets a one-line post linking to it. An empty To keeps the notes in the
+discussion, reaching nobody (Keep in discussion), for an @mention later. After a send, the foot shows each place's
+outcome, with one action for a link that failed; the notes leave it. The message reads:
 
 ```
-About this passage of /path/to/plan.md (lines 15–16):
+@LINK-19 3 notes on /path/to/plan.md
 
-> A negative rate makes no sense for a conversion. The function should refuse it
-> with a clear error that names the rate and where it came from.
+<details><summary>1 · What changes, line 9 · “A negative offset makes no sense for a…”</summary>
 
-<your prompt>
+> A negative offset makes no sense for a cache key.
+
+</details>
+
+Why refuse instead of clamping to zero?
 ```
 
-A passage of code (any file but `.md`, `.markdown`, `.txt` and `.html`) is quoted in a fence named by the file's
-extension, with its indentation kept, and its lines are exact. In markdown they are those of the blocks the passage
-starts and ends in.
-
-In an html page, the page itself reports what is picked, and the toolbar and the box are the same as anywhere else. The prompt names the file and quotes the passage, with no lines. After you follow
-a link in the page, nothing picked is offered until the worker shows the page again or you reopen its tab. An address
-a worker showed (`tower show https://…`) never offers a passage.
-
-The prompt goes through the core's `submit`, so it waits in the worker's queue while the worker is busy. **Cancel**
-(Esc), a click elsewhere on the page and a click in the document all close the box, as they close the toolbar. What you typed is kept for that
-document while the page is open, so picking again brings it back.
-
-The box says why it takes no prompt, instead of offering one, when:
-
-- the worker that showed the document isn't taking prompts (it has stopped, or it is waiting on the user),
-- the file isn't a worker's showing (a kept item, a shelf file),
-- the passage is longer than 4,000 characters.
+A passage of code (any file but `.md`, `.markdown`, `.txt` and `.html`) is quoted in a fence longer than any run of
+backticks in it, named by the file's extension. A passage past 4,000 characters is refused.
 
 ### Tower 3D and The Week
 
-Nothing: they draw no `passage.acts` region.
+Nothing: they draw no `passage.acts` or `document.foot` region.
 
 ## How it works
 
 The core draws the file, reads the frame's selection and turns a settled pick into a `passage` subject: `src/shared/picks.ts`,
 `src/shared/view-passages.ts`, and where a pick is in each view (`view-sections.ts` with the source-line marks of
-`sectionsHtml`, `src/views/text.ts`, and `/frame-picks.js` for an html page). This extension is one view on that
-subject, `quote/composer`, at `row` scale. Another extension can act on passages too, with a command or a view
+`sectionsHtml`, `src/views/text.ts`, and `/frame-picks.js` for an html page). This extension is two views: `quote/composer` on that
+subject at `row` scale, and `quote/notes` on the `document` in `document.foot`, which marks each noted passage on the
+bus and reads where the document finds it (`found`). The two are bundled apart and speak through `quote:doc` and
+`quote:send` events on the page's document. Another extension can act on passages too, with a command or a view
 `on: ["passage"]`.
 
 ## Document notes contract with Messages

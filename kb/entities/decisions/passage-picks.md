@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "Text picked in a shown document is a passage subject, read from the page and acted on over the frame",
-  "summary": "A selection in a markdown document drawn by sections, a text file drawn as written (a showing, a kept item, a shelf file), or a shown html page that reports it through /frame-picks.js, becomes a passage subject once it stops changing: the page reads the frame's selection on each animation frame, since nothing in the frame is heard, and a shared machine (src/shared/picks.ts) says when it settles. The passage carries its words, its sections and its source lines (read from comments sectionsHtml writes before each block), is lit by a CSS highlight, and the page draws what acts on it (passage.acts) in a popover opened at it, the tower page as a toolbar whose view opens on a press. The bundled quote extension's composer types a prompt about it into the worker that showed the document.",
+  "summary": "A selection in a markdown document drawn by sections, a text file drawn as written (a showing, a kept item, a shelf file), or a shown html page that reports it through /frame-picks.js, becomes a passage subject once it stops changing: the page reads the frame's selection on each animation frame, since nothing in the frame is heard, and a shared machine (src/shared/picks.ts) says when it settles. The passage carries its words, its sections and its source lines (read from comments sectionsHtml writes before each block), is lit by a CSS highlight, and the page draws what acts on it (passage.acts) in a popover opened at it, the tower page as a toolbar whose view opens on a press. The bundled quote extension's composer adds a note on it, and its notes view in document.foot sends a document's notes as one message in its discussion.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
@@ -35,7 +35,8 @@
     "hub/src/shared/extensions.ts#RESERVED",
     "hub/renderers/page/renderer.json",
     "hub/extensions/quote/extension.json",
-    "hub/extensions/quote/client/composer.ts#askPrompt",
+    "hub/extensions/quote/client/foot.ts#mount",
+    "hub/extensions/quote/client/notes.ts#messageOf",
     "hub/extensions/quote/client/composer.ts#mount",
     "hub/examples/extensions/narrate/extension.json",
     "hub/scripts/webkit.ts",
@@ -116,15 +117,16 @@ sentence the user picked.
   script-disabled frames, so Tab there follows the native order to the toolbar, where Enter or the shortcut opens
   the view. Opening the command palette moves focus off the passage, so the command is left out of it.
 - *Acting on a passage is an extension's.* The bundled `quote` extension's
-  [`composer`](ref:hub/extensions/quote/client/composer.ts#mount) types a prompt into the worker that showed the
-  document, through the core's `submit` (queued while it works), from a prompt the user clicks into (it takes the
-  focus on no pick, so it never stands between the user and copying the passage), prose quoted as a blockquote and code in a fence
-  named by the file's extension, as
-  [`askPrompt`](ref:hub/extensions/quote/client/composer.ts#askPrompt) writes it: the file and its lines, the
-  passage quoted, then the user's words. It says why it takes no prompt instead of offering one when the worker
-  doesn't take one now, when no worker showed the document, or when the quote is past 4,000 characters. It is named
-  for what it does, quoting a passage to a worker, and leaves the noun `passage` to the core's subject, which other
-  extensions may act on too; `ask` is a name the core keeps ([`RESERVED`](ref:hub/src/shared/extensions.ts#RESERVED)).
+  [`composer`](ref:hub/extensions/quote/client/composer.ts#mount) adds a note on the passage to the document's notes,
+  kept in the viewer's browser (`tower.store`, each note under its own key by the document's home) and sending
+  nothing; its [`notes`](ref:hub/extensions/quote/client/foot.ts#mount) view in `document.foot` marks each noted
+  passage, gathers the notes in a bar and a composer, and sends them as one message in the document's discussion
+  ([[messaging-log]]), mentioning the workers in its To, the passage folded under a summary and the comment whole
+  ([`messageOf`](ref:hub/extensions/quote/client/notes.ts#messageOf)). It once typed a prompt straight into the worker
+  that showed the document; a note waits instead, so several reach their reader at once, a document no worker showed
+  can be noted, and the author who made it is reached rather than whoever showed it. It is named for what it does,
+  and leaves the noun `passage` to the core's subject, which other extensions may act on too; `ask` is a name the core
+  keeps ([`RESERVED`](ref:hub/src/shared/extensions.ts#RESERVED)).
 - *A page that runs its own scripts reports its selection* ([`reportedSource`](ref:hub/src/shared/view-passages.ts#reportedSource)).
   A shown html page runs at an origin of its own (`allow-scripts`, no `allow-same-origin`), so the page can't read
   its frame. The tower appends [`/frame-picks.js`](ref:hub/src/tower/frame-picks.js) to every html file it serves
