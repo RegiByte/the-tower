@@ -139,7 +139,7 @@ test("the check reads the tower's own phrasings of a version, and leaves other p
   for (const line of ['Since 2.181 the board carries it.', 'Added in 2.181.', 'A foot (2.181).', 'API_VERSION 2.181 adds it.', 'requires tower >= 2.181', 'tower v2.181', 'an API minor (2.181)', '(API\n  2.181)']) {
     assert.equal(prose(line).length, 1, line)
   }
-  for (const line of ['Safari supports it since 14.0 on macOS.', 'Node since 24.0 strips types.', 'Waits since 10.5 seconds.', 'codex since 0.179.0', 'Since 2.150 the board carries it.', 'Older pages (2.171) pin it.']) {
+  for (const line of ['Safari supports it since 14.0 on macOS.', 'Node since 24.0 strips types.', 'Waits since 10.5 seconds.', 'codex since 0.179.0', 'Since 2.150 the board carries it.', 'Older pages (2.171) pin it.', 'const falloff = Math.exp(2.302) * k', 'transform: scale(2.250);', 'Math.log(2.718)']) {
     assert.deepEqual(prose(line), [], line)
   }
 })
@@ -167,8 +167,10 @@ test('an older pull request with numbers above the last release is written pendi
     'extensions/comms/extension.json': manifest('comms', '1.9', '2.176'),
     'test/served-exports.json': served({ ...LISTED, footMark: '2.181' }),
     'src/shared/views.ts': '/** A mark. @since 1.128 */\n/** A foot (API\n  2.181). */\n',
+    'src/falloff.ts': 'export const falloff = (k: number) => Math.exp(2.302) * k\n',
   })
   const back = unstamped(old)
+  assert.equal(back.get('src/falloff.ts'), old.get('src/falloff.ts'), 'a number in code is no stamp')
   assert.deepEqual(treeProblems(back), [])
   assert.equal(back.get('src/shared/api.ts'), api(next(2, 'tower')))
   assert.equal(back.get('extensions/quote/extension.json'), manifest('quote', next(2, 'quote'), next(2, 'tower'), { comms: next(1, 'comms') }))

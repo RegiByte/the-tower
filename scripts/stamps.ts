@@ -43,11 +43,11 @@ const RECORD_START = 'export const RELEASED: Record<string, string> = '
 /**
  * A number the way the tower stamps its own versions in words or data: after `since`, `API`, `API_VERSION`, `tower`,
  * `minor`, `added in` or `@deprecated`, within a few quotes, colons, spaces and `>=`/`v` (a line break among them:
- * prose wraps), or alone in parentheses. Only a number at the API's major above the last release counts as a stamp
+ * prose wraps), or alone in parentheses that open no call (an aside, not an argument to `Math.exp(...)`). Only a number at the API's major above the last release counts as a stamp
  * written by hand, so an older version named this way is a reference, and another product's (`Safari since 14.0`) is
  * left alone.
  */
-const STAMPED = /(?:(\b(?:since|sinceAt\(|api(?:_version)?|tower|minor|added in|@deprecated)["'`:\s(>=v]{0,6})|(\())(\d+)\.(\d+)(?!\.?\d)/gi
+const STAMPED = /(?:(\b(?:since|sinceAt\(|api(?:_version)?|tower|minor|added in|@deprecated)["'`:\s(>=v]{0,6})|((?<![\w$.)\]])\())(\d+)\.(\d+)(?!\.?\d)/gi
 
 /** Paths whose numbers are never stamps: the tests' own versions (the served list aside), the lockfile, and the record itself. */
 const UNSTAMPED = (file: string) => (file.startsWith('test/') && file !== SERVED) || file === 'package-lock.json' || file === RECORD
