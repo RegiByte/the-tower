@@ -1936,7 +1936,7 @@
           "since": "2.44"
         },
         "pickable": {
-          "since": "2.171"
+          "since": "2.174"
         },
         "popoverButtonHtml": {
           "since": "2.44"
@@ -1989,16 +1989,16 @@
           "since": "2.93"
         },
         "PickGroup": {
-          "since": "2.171"
+          "since": "2.174"
         },
         "PickOption": {
-          "since": "2.171"
+          "since": "2.174"
         },
         "PickResults": {
-          "since": "2.171"
+          "since": "2.174"
         },
         "PickSources": {
-          "since": "2.171"
+          "since": "2.174"
         },
         "PopoverPlace": {
           "since": "2.44"
@@ -4083,32 +4083,32 @@
       "tower-picker": {
         "attributes": {
           "chosen": {
-            "since": "2.171"
+            "since": "2.174"
           },
           "label": {
-            "since": "2.171"
+            "since": "2.174"
           },
           "placeholder": {
-            "since": "2.171"
+            "since": "2.174"
           }
         },
         "properties": {
           "box": {
-            "since": "2.171"
+            "since": "2.174"
           },
           "open": {
-            "since": "2.171"
+            "since": "2.174"
           },
           "search": {
-            "since": "2.171"
+            "since": "2.174"
           }
         },
         "events": {
           "boundary": {
-            "since": "2.171"
+            "since": "2.174"
           },
           "pick": {
-            "since": "2.171"
+            "since": "2.174"
           }
         },
         "states": {}
