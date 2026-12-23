@@ -15,7 +15,7 @@
 import { existsSync, fstatSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import type { Board, Card, Floor, FloorCollection, FloorItem, KeptBy } from './bridge/board.ts'
-import type { Brief, Turn } from './bridge/turns.ts'
+import { ORIGIN_WORDS, type Brief, type Turn } from './bridge/turns.ts'
 import type { Shown } from './bridge/facts.ts'
 import { callerHeaders, type Replies } from './shared/api.ts'
 import type { Flow, OpenStage, Stage } from './shared/flows.ts'
@@ -305,13 +305,16 @@ const clippedError = (error: string) => (error.length > ERROR_CHARS ? `${error.s
 const answerOf = (turn: Turn, working: boolean) =>
   turn.error === undefined ? turn.answer ?? (working ? '(working on it)' : '(no answer)') : [turn.answer ?? '(no answer)', `(failed: ${clippedError(turn.error)})`].join('\n')
 
+/** A turn's prompt as written; the tower's notice, the same fixed text each time, is said by its header alone. */
+const promptLines = (turn: Turn) => (turn.origin === 'notice' ? [] : [turn.prompt])
+
 /** `working`: the worker is mid-turn now, and on this conversation's latest turn. */
 const threadLines = (thread: Brief, promptBy: string | undefined, working: boolean): string[] => [
   conversationLine(thread),
   ...(thread.turns.length
     ? thread.turns.toReversed().flatMap((turn, i, turns) => [
-        `${GIST_MARK.prompt} ${i === 0 ? 'Latest prompt' : 'Earlier prompt'} from ${turn.from ? `${turn.from.callsign}, another worker` : promptBy && turn === turns.find((t) => !t.from) ? `${promptBy}, which hired it` : 'the user'}:`,
-        turn.prompt,
+        `${GIST_MARK.prompt} ${i === 0 ? 'Latest prompt' : 'Earlier prompt'} from ${turn.from ? `${turn.from.callsign}, another worker` : turn.origin ? ORIGIN_WORDS[turn.origin] : promptBy && turn === turns.find((t) => !t.from && !t.origin) ? `${promptBy}, which hired it` : 'the user'}:`,
+        ...promptLines(turn),
         ...dialogLines(turn),
         `${GIST_MARK.answer} ${i === 0 ? 'Latest answer' : 'Answer'}:`,
         answerOf(turn, working && i === 0),
@@ -326,8 +329,8 @@ const threadLines = (thread: Brief, promptBy: string | undefined, working: boole
 const wholeLines = (thread: Brief, hirer: string | undefined, working: boolean): string[] => [
   conversationLine(thread),
   ...thread.turns.flatMap((turn, i) => [
-    `${GIST_MARK.prompt} ${i === 0 ? 'First prompt' : 'Prompt'} from ${turn.from ? `${turn.from.callsign}, another worker` : i === 0 && hirer ? `${hirer}, which hired it` : 'the user'}:`,
-    turn.prompt,
+    `${GIST_MARK.prompt} ${i === 0 ? 'First prompt' : 'Prompt'} from ${turn.from ? `${turn.from.callsign}, another worker` : turn.origin ? ORIGIN_WORDS[turn.origin] : i === 0 && hirer ? `${hirer}, which hired it` : 'the user'}:`,
+    ...promptLines(turn),
     ...dialogLines(turn),
     `${GIST_MARK.answer} Answer:`,
     answerOf(turn, working && i === thread.turns.length - 1),

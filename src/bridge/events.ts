@@ -41,9 +41,10 @@ export type Neutral =
   | { t: 'compaction.failed'; agent?: string }
   /**
    * The runtime took a prompt into its conversation, which it then keeps. `id`: the queued prompt it delivers, when
-   * the runtime queues a prompt sent mid-turn and delivers it inside the running turn.
+   * the runtime queues a prompt sent mid-turn and delivers it inside the running turn. `text`: the prompt, for a runtime
+   * that says it as it takes it (Claude), which also takes prompts no `prompt` announced, such as the tower's notice.
    */
-  | { t: 'prompt.accepted'; agent?: string; id?: string }
+  | { t: 'prompt.accepted'; agent?: string; id?: string; text?: string }
   /** `id`: the prompt waits in a queue until a `prompt.accepted` with the same id delivers it. */
   | { t: 'prompt'; origin: string; text: string; id?: string }
   | { t: 'command'; origin?: string }

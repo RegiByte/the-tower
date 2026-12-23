@@ -138,7 +138,7 @@ const happeningOf = (hook: Hook): Happening => {
     case 'session.compact':
       return { t: 'compaction.started', ...agent, trigger: hook.trigger === 'manual' ? 'manual' : 'auto' }
     case 'UserPromptSubmit':
-      return { t: 'prompt.accepted', ...agent }
+      return { t: 'prompt.accepted', ...agent, ...(typeof hook.prompt === 'string' && { text: hook.prompt }) }
     case 'prompt.submit':
       return { t: 'prompt', origin: (hook.origin as { kind: string }).kind, text: String(hook.text) }
     case 'command.run': {

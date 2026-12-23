@@ -2,6 +2,9 @@ import type { Card } from '/lib/board.js'
 import type { Brief } from '/lib/brief.js'
 import { handleOf } from './files.ts'
 
+/** Who gave a turn's prompt when neither the user nor another worker did, by its origin. */
+const ORIGIN_LABEL = { notice: 'Tower notice', task: 'Background task', schedule: 'Scheduled prompt', plugin: 'Plugin' } as const
+
 /** Each session owns only its own turns. Re-entering a conversation repeats the entire thread. */
 export const history = (briefs: Brief[], card: Pick<Card, 'hiredBy'>) => {
   const sessions = Map.groupBy(briefs, (brief) => brief.session.id)
@@ -13,7 +16,7 @@ export const history = (briefs: Brief[], card: Pick<Card, 'hiredBy'>) => {
   }).map((entry, i) => ({
     n: i + 1,
     ...entry,
-    from: entry.turn.from?.callsign ?? (i === 0 ? card.hiredBy?.callsign : undefined),
+    from: entry.turn.from?.callsign ?? (entry.turn.origin ? ORIGIN_LABEL[entry.turn.origin] : i === 0 ? card.hiredBy?.callsign : undefined),
   }))
 }
 
