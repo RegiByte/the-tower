@@ -374,7 +374,7 @@ const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   const clock = clockFor(input.zone, input.locale)
   if (isApiError(clock)) return clock
   const specs = [input.session, ...(input.sources ?? [])]
-  const sections: Section[] = []
+  const sections: (Section & { project: string })[] = []
   const limits: Limits = new Map()
   const wanted: Wanted[] = []
   const origins = new Map<string, number[]>()
@@ -413,15 +413,14 @@ const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
     const files = await asked(pick.documents, shownOf(result, result.selected), shownOf(result, result.entries), rangeOf(pick), result.project, ctx)
     if (isApiError(files)) return files
     for (const file of files) add(file, i)
-    sections.push({ pin, callsign: result.callsign, selected: structuredClone(result.selected), mail: result.mail, include })
+    sections.push({ project: result.project, pin, callsign: result.callsign, selected: structuredClone(result.selected), mail: result.mail, include })
   }
   arrange(sections, limits)
-  const paths = sections.map((section, i) => {
+  for (const [i, section] of sections.entries()) {
     if (section.include.has('attachments')) {
       for (const x of attachmentsOf(section.mail, ctx.board())) add(keptOf(x, TOWER_WIDE, undefined), i)
     }
-    return writePaths(section, input.paths === 'full')
-  })
+  }
   const now = wanted.length ? await read(wanted, ctx) : []
   if (isApiError(now)) return now
   const chosen = input.seal === undefined ? exportable(now) : unmoved(now)
@@ -430,18 +429,32 @@ const projection = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   if (isApiError(named)) return named
   const at = input.at ?? Date.now()
   const credit: Credit | undefined = input.attribution === false ? undefined : { ...origin, user: named.name, at }
-  const { callsign, session, project } = first!
+  const { callsign, session } = first!
+  const places = placesOf(chosen.flatMap(({ document: d }) => d.kept ? [] : [d.target]), homedir())
   for (const { document: d } of chosen) {
-    if (d.kept) continue
-    d.where = input.paths === 'full' ? d.target : d.name
-    for (const i of origins.get(d.handle)!) if (!paths[i].includes(d.target)) paths[i].push(d.target)
+    if (!d.kept) d.where = input.paths === 'full' ? d.target : places.get(d.target)!
   }
   const title = input.title ?? (sections.length > 1 ? 'Tower export' : label(sections[0]) + (sections[0].selected.length ? ' · Tower session' : ' · Messages'))
-  return { callsign, session, project, sections, paths, origins, title, full: input.paths === 'full', chosen, wanted, user: named.name ?? 'User', clock, at, credit, markdownName: `${callsign}-${session}.md` }
+  return { callsign, session, sections, origins, title, full: input.paths === 'full', chosen, wanted, user: named.name ?? 'User', clock, at, credit, markdownName: `${callsign}-${session}.md` }
 }
 
 type Projection = Exclude<Awaited<ReturnType<typeof projection>>, ApiError>
-const ledger = (p: Projection, bytes: number, carried: string[], online: Record<string, string[]>) => ({
+const forWriting = (p: Projection, files: string[]) => {
+  const carried = new Set(files)
+  const names = new Map<string, string>()
+  for (const { document: d } of p.chosen) {
+    if (d.kind === 'text' || d.kind === 'markdown') carried.add(d.handle)
+    if (!p.full && carried.has(d.handle)) names.set(d.target, d.kept ? d.name : d.where)
+  }
+  const paths = p.sections.map(writePaths(names))
+  for (const { document: d } of p.chosen) {
+    if (d.kept) continue
+    for (const i of p.origins.get(d.handle)!) (p.full ? paths[i].paths : paths[i].shortenedPaths).add(d.target)
+  }
+  return { ...p, carried, paths }
+}
+
+const ledger = (p: ReturnType<typeof forWriting>, bytes: number, online: Record<string, string[]>) => ({
   bytes,
   title: p.title,
   paths: p.full ? 'full' : 'names',
@@ -455,14 +468,14 @@ const ledger = (p: Projection, bytes: number, carried: string[], online: Record<
       participants: [...new Set(letters.map((m) => m.author))],
       private: letters.filter((m) => m.direct).length,
       omitted: new Set([...s.mail.lines, ...[...s.mail.threads.values()].flat()].filter((m) => m.notice === omitted).map((m) => m.n)).size,
-      paths: p.paths[i],
+      paths: [...p.paths[i].paths], shortenedPaths: [...p.paths[i].shortenedPaths],
       categories: s.selected.length ? [...s.include] : ['messages', ...['attachments', 'artifacts'].filter((key) => s.include.has(key))],
     }
   }),
   documents: p.chosen.map(({ document: d }) => ({
     handle: d.handle, name: d.name, kind: d.kind, bytes: d.size,
-    sources: p.origins.get(d.handle), attachment: d.kept?.collection === 'comms.attachments',
-    carried: carried.includes(d.handle) || d.kind === 'text' || d.kind === 'markdown',
+    sources: p.origins.get(d.handle)!, attachment: d.kept?.collection === 'comms.attachments',
+    carried: p.carried.has(d.handle),
     sites: [...new Set((online[d.handle] ?? []).flatMap((ref) => {
       const site = URL.parse(ref.startsWith('//') ? 'https:' + ref : ref)?.hostname
       return site ? [site] : []
@@ -676,12 +689,13 @@ const markdownOf = (p: Projection) => markdown(p.sections, p.title, p.user, p.ch
 const exportMarkdown = async (input: Chosen, ctx: CallCtx, origin: Origin) => {
   const p = await projection(input, ctx, origin)
   if (isApiError(p)) return p
-  const text = markdownOf(p)
+  const ready = forWriting(p, [])
+  const text = markdownOf(ready)
   const seal = sealed(p, p.chosen.map((c) => c.document), input.seal, text)
   if (isApiError(seal)) return seal
   const assets = await assetsOf(p, ctx, new Set())
   const pages = await pagesOf(p, ctx, new Set())
-  return { filename: p.markdownName, seal, at: p.at, assets: listedAssets(withPages(assets, pages)), loads: listedLoads(pages), text, ledger: ledger(p, Buffer.byteLength(text), [], {}) }
+  return { filename: p.markdownName, seal, at: p.at, assets: listedAssets(withPages(assets, pages)), loads: listedLoads(pages), text, ledger: ledger(ready, Buffer.byteLength(text), {}) }
 }
 
 /** The design tokens a sender draws with, each refused by name unless the export knows it and its value is safe to inline. */
@@ -752,6 +766,7 @@ const optedOf = (p: Projection, opted: string | undefined, kinds: ReadonlySet<Ki
   const reports = new Set<string>()
   for (const word of new Set(opted ? opted.split(',') : [])) {
     const d = chosenNamed(p, word)
+    if (isApiError(d)) return d
     const h = d?.handle ?? word
     if (!d || !kinds.has(d.kind)) return apiError('invalid', `${d ? nameOf(d) : h} is no ${[...kinds].join(' or ')} document chosen in this export: --assets takes the handles of chosen reports and pages.`)
     reports.add(h)
@@ -762,14 +777,19 @@ const optedOf = (p: Projection, opted: string | undefined, kinds: ReadonlySet<Ki
 const REPORTS_AND_PAGES: ReadonlySet<Kind> = new Set(['markdown', 'html'])
 
 /** The chosen document a word names: by its handle, or a kept item by any name `--documents` takes. */
-const chosenNamed = (p: Projection, word: string) =>
-  p.chosen.find((c) => c.document.handle === word || (c.document.kept !== undefined && namesKept(c.document.kept, word, p.project)))?.document
+const chosenNamed = (p: Projection, word: string) => {
+  const hits = p.chosen.filter(({ document: d }) => d.handle === word || (d.kept &&
+    p.origins.get(d.handle)!.some((i) => namesKept(d.kept!, word, p.sections[i].project))))
+  if (hits.length > 1) return apiError('invalid', word + ' names several chosen documents. Use one handle: ' + hits.map((c) => c.document.handle).join(', '))
+  return hits[0]?.document
+}
 
 /** The chosen pages whose files stay behind, each refused by name unless it is a chosen page that `--assets` doesn't also name. */
 const aloneOf = (p: Projection, alone: string | undefined, opted: ReadonlySet<string>) => {
   const pages = new Set<string>()
   for (const word of new Set(alone ? alone.split(',') : [])) {
     const d = chosenNamed(p, word)
+    if (isApiError(d)) return d
     const h = d?.handle ?? word
     if (!d || d.kind !== 'html') return apiError('invalid', `${d ? nameOf(d) : h} is no page chosen in this export: --alone takes the handles of chosen pages.`)
     if (opted.has(h)) return apiError('invalid', `${nameOf(d)} is named in both --assets and --alone: choose one.`)
@@ -885,15 +905,16 @@ const exportHtml = async (input: Chosen & { assets?: string; alone?: string; sch
   const { images, versions } = read
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: versions.get(d.handle) ?? d.version }))
   const assets = listedAssets(withPages(found, pages))
+  const ready = forWriting(p, [...images.keys(), ...embedded.keys()])
   const text = html({
-    sections: p.sections, title: p.title, full: p.full, chosen: p.chosen, images, assets, inlined, pages: embedded, left,
-    markdown: markdownOf(p), markdownName: p.markdownName, user: p.user, ...p.clock, scheme: input.scheme ?? 'light', tokens,
+    origins: p.origins, sections: ready.sections, title: p.title, full: p.full, chosen: p.chosen, images, assets, inlined, pages: embedded, left,
+    markdown: markdownOf(ready), markdownName: p.markdownName, user: p.user, ...p.clock, scheme: input.scheme ?? 'light', tokens,
     lead: p.credit ? [creditHtml(p.credit, p.clock.locale, p.clock.zone)] : [],
   })
   const seal = sealed(p, [...documents, ...sealedAssets, ...sealedFiles], input.seal, text)
   if (isApiError(seal)) return seal
   const online = Object.fromEntries([...embedded].flatMap(([h, e]) => e.online.length ? [[h, e.online.map((o) => o.ref)]] : []))
-  return { filename: `${p.callsign}-${p.session}.html`, seal, at: p.at, assets, loads: listedLoads(pages), online, ledger: ledger(p, Buffer.byteLength(text), [...images.keys(), ...embedded.keys()], online), included: [...included], left, text }
+  return { filename: `${p.callsign}-${p.session}.html`, seal, at: p.at, assets, loads: listedLoads(pages), online, ledger: ledger(ready, Buffer.byteLength(text), online), included: [...included], left, text }
 }
 
 /** What a bundle carries as files: chosen images, pages, and any other file Markdown can't hold as text. */
@@ -969,10 +990,17 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
   const sizeProblem = () => overTotal([...files].map(([name, b]) => ({ name, size: b.length })))
   const total = sizeProblem()
   if (total) return apiError('invalid', total)
+  const artifacts: ReturnType<typeof ledger>['documents'] = []
   const documentsByHome = new Map<string, string>()
   {
-    const homes = new Set(p.sections.filter((s) => s.include.has('artifacts')).flatMap((s) => lettersOf(s.mail).flatMap((m) => m.documents.map((d) => d.home))))
-    for (const home of homes) {
+    const homes = new Map<string, number[]>()
+    for (const [i, section] of p.sections.entries()) {
+      if (!section.include.has('artifacts')) continue
+      for (const home of new Set(lettersOf(section.mail).flatMap((m) => m.documents.map((d) => d.home)))) {
+        homes.set(home, [...(homes.get(home) ?? []), i])
+      }
+    }
+    for (const [home, sources] of homes) {
       const [project, repo, ...parts] = home.slice(4).split('/')
       if (!parts.length || home.includes('\\') || [project, repo, ...parts].some((part) => !part || part === '.' || part === '..'))
         return apiError('invalid', 'Unsafe archive path for ' + home)
@@ -991,7 +1019,9 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
       const tooMuch = sizeProblem()
       if (tooMuch) return apiError('invalid', tooMuch)
       lead.push('[Document · ' + plain(home.slice(4)) + '](<' + at.split('/').map(encodeURIComponent).join('/') + '>)')
-      sealedAssets.push({ handle: 'document-' + versionOf(new TextEncoder().encode(home)), version: versionOf(bytes), state: 'written' })
+      const handle = 'document-' + versionOf(new TextEncoder().encode(home))
+      artifacts.push({ handle, name: home.slice(4), kind: kindOf(mediaTypeOf(home)), bytes: bytes.length, sources, attachment: false, carried: true, sites: [] })
+      sealedAssets.push({ handle, version: versionOf(bytes), state: 'written' })
     }
   }
   const attachments = new Map<string, string>()
@@ -999,7 +1029,8 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
     const file = chosenFiles.get(d.handle)
     if (file && d.kept?.collection === 'comms.attachments') attachments.set(p.full ? d.target : d.name, file)
   }
-  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads }, attachments, documentsByHome)(p.sections, p.title, p.user, p.chosen, lead)
+  const ready = forWriting(p, [...chosenFiles.keys()])
+  const text = bundleMarkdown({ images, files: chosenFiles, assets, loads }, attachments, documentsByHome)(ready.sections, p.title, p.user, p.chosen, lead)
   const written = new TextEncoder().encode(text)
   const documents = p.chosen.map(({ document: d }) => ({ ...d, version: read.versions.get(d.handle) ?? d.version }))
   const seal = sealed(p, [...documents, ...sealedAssets], input.seal, text)
@@ -1009,8 +1040,10 @@ const bundled = async (input: Chosen & { assets?: string; alone?: string }, ctx:
     { name: `${root}/session.md`, bytes: written, deflate: true },
     ...[...files].map(([at, file]) => ({ name: `${root}/${at}`, bytes: file, deflate: false })),
   ], new Date(p.at))
+  const preview = ledger(ready, bytes.byteLength, Object.fromEntries([...pages].map(([h, page]) => [h, page.files.filter((a) => a.state === 'remote').map((a) => a.ref)])))
+  preview.documents.push(...artifacts)
   return {
-    ledger: ledger(p, bytes.byteLength, [...chosenFiles.keys()], Object.fromEntries([...pages].map(([h, page]) => [h, page.files.filter((a) => a.state === 'remote').map((a) => a.ref)]))),
+    ledger: preview,
     filename: `${root}.zip`, seal, at: p.at, assets, loads, included: [...included], left, text, bytes, size: bytes.byteLength,
     files: [{ path: 'session.md', size: written.byteLength }, ...[...files].map(([at, file]) => ({ path: at, size: file.byteLength }))],
   }
@@ -1031,7 +1064,7 @@ type ZipQuery = Record<'session', string> & { sources?: string; paths?: 'names' 
 const exportZip = async ({ query }: { query: ZipQuery }, ctx: CallCtx, origin: Origin): Promise<ReadBytes | ApiError> => {
   const { from, through, at, attribution, sources, ...rest } = query
   const number = (s: string | undefined) => (s === undefined ? undefined : Number(s))
-  const b = await bundled({ ...rest, sources: sources?.trim().split(/\s+/), from: number(from), through: number(through), at: number(at), ...(attribution !== undefined && { attribution: attribution === 'true' }) }, ctx, origin)
+  const b = await bundled({ ...rest, sources: sources?.match(/\S+/g) ?? [], from: number(from), through: number(through), at: number(at), ...(attribution !== undefined && { attribution: attribution === 'true' }) }, ctx, origin)
   return isApiError(b) ? b : { t: 'bytes', type: 'application/zip', bytes: b.bytes }
 }
 

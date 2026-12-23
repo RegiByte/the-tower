@@ -53,7 +53,7 @@ export const arrange = (sections: Section[], limits: Limits) => {
       if (limit && m.n > limit.pin) return []
       const owner = owners.get(m.n)
       const notice = limit && !limit.chosen.has(m.n) ? omitted :
-        owner ? 'Written in section ' + owner + '.' : undefined
+        owner === i + 1 ? 'Written above.' : owner ? 'Written in section ' + owner + '.' : undefined
       if (notice) return [{ ...m, heading: 'm' + m.n, notice, text: '', notes: [], documents: [] }]
       owners.set(m.n, i + 1)
       return [m]
@@ -68,33 +68,54 @@ export const arrange = (sections: Section[], limits: Limits) => {
   }
 }
 
-const localPath = /(?<=[<`'"])(?:file:\/\/|~)?\/(?!\/)(?=[^<>\n`'"]+\/)[^<>\n`'"]+?(?=[>`'"])|(?<![\p{L}\d:/])(?:file:\/\/|~)?\/(?!\/)(?:[^\s/<>"'`()[\]]+\/)+[^\s/<>"'`()[\]]*/gu
+// Hints for the ledger only. A path-like word in prose can also be a route or code.
+const localPath = /(?:~\/|file:\/\/\/|\/(?:Users|home|private|var|tmp|opt|etc|usr|Volumes|Library|Applications|System|root|mnt|srv|nix|bin)\/)[^\s:<>"'`()\[\]]+/gu
 
-/** Local absolute paths in prose and tool summaries. Leave URL paths and the contents of carried files alone. */
-export const writePaths = (section: Section, full: boolean) => {
-  const paths = new Set<string>()
-  const write = (value: string) => value.replace(localPath, (path) => {
-    paths.add(path)
-    return full ? path : path.replace(/\/+$/, '').split('/').at(-1)!
-  })
-  const { include, mail } = section
-  if (mail.title) mail.title = write(mail.title)
-  for (const m of lettersOf(mail)) {
-    m.text = write(m.text)
-    m.heading = write(m.heading)
-    m.notes = m.notes.map(write)
-    m.documents = m.documents.map((d) => ({ ...d, word: d.word && write(d.word) }))
-  }
-  for (const { turn } of section.selected) {
-    if (include.has('prompts')) turn.prompt = write(turn.prompt)
-    if (include.has('answers')) {
-      if (turn.answer) turn.answer = write(turn.answer)
-      if (turn.error) turn.error = write(turn.error)
+export const writePaths = (names: Map<string, string>) => {
+  const targets = [...names.keys()].sort((a, b) => b.length - a.length)
+  return (section: Section) => {
+    const shortenedPaths = new Set<string>()
+    const paths = new Set<string>()
+    const write = (value: string) => {
+      let result = ''
+      let start = 0
+      for (let i = value.indexOf('/'); targets.length && i >= 0; i = value.indexOf('/', i + 1)) {
+        if (i && !/[\s(<\['"`]/.test(value[i - 1])) continue
+        const target = targets.find((path) => value.startsWith(path, i) &&
+          /^(?:$|[\s)>\]'"`]|[.,:;!?]+(?:\s|$))/.test(value.slice(i + path.length)))
+        if (!target) continue
+        shortenedPaths.add(target)
+        result += value.slice(start, i) + names.get(target)!
+        start = i + target.length
+        i = start - 1
+      }
+      result += value.slice(start)
+      for (const match of result.matchAll(localPath)) {
+        const before = result[match.index - 1]
+        const end = before && '<`"\''.includes(before) ? result.indexOf(before === '<' ? '>' : before, match.index) : -1
+        paths.add(end > 0 ? result.slice(match.index, end) : match[0].replace(/[.,:;!?]+$/, ''))
+      }
+      return result
     }
-    for (const step of turn.steps) {
-      if (step.t === 'tool' && include.has('tools') && step.line) step.line = write(step.line)
-      if ((step.t === 'text' && include.has('words')) || (step.t === 'sent' && include.has('peers'))) step.text = write(step.text)
+    const { include, mail } = section
+    if (mail.title) mail.title = write(mail.title)
+    for (const m of lettersOf(mail)) {
+      m.text = write(m.text)
+      m.heading = write(m.heading)
+      m.notes = m.notes.map(write)
+      m.documents = m.documents.map((d) => ({ ...d, word: d.word && write(d.word) }))
     }
+    for (const { turn } of section.selected) {
+      if (include.has('prompts')) turn.prompt = write(turn.prompt)
+      if (include.has('answers')) {
+        if (turn.answer) turn.answer = write(turn.answer)
+        if (turn.error) turn.error = write(turn.error)
+      }
+      for (const step of turn.steps) {
+        if (step.t === 'tool' && include.has('tools') && step.line) step.line = write(step.line)
+        if ((step.t === 'text' && include.has('words')) || (step.t === 'sent' && include.has('peers'))) step.text = write(step.text)
+      }
+    }
+    return { paths, shortenedPaths }
   }
-  return [...paths]
 }

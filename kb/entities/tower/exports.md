@@ -32,8 +32,8 @@ messages with steps and answers. A turn owns the gap to the next prompt, the fir
 The verbs take ordered sources, each with its own options. An explicit thread's pin and checked messages
 bound its appearances in every source. The [arrangement](ref:hub/extensions/exports/sections.ts#arrange)
 puts a message in its first section, preserving timeline order and marking later occurrences and omissions.
-The writers share these sections and one appendix. Local paths in conversation text use file names by
-default. The [ledger](ref:hub/extensions/exports/server.ts#ledger) reports the written size, attribution,
+The writers share these sections and one appendix. By default only exact paths to carried documents in conversation text use short names.
+Each source lists shortened paths separately from local-looking paths still visible in prose (an estimate). The [ledger](ref:hub/extensions/exports/server.ts#ledger) reports the written size, attribution,
 paths and message counts by source, and each document's inclusion and online sites. All use the same paged `messaging/activity` read ([[messaging-log]]).
 Only threads with replies need a context read, in batches of at most eight.
 The seal covers the messages and thread context. `attachments` chooses exact links to kept Messages
@@ -61,7 +61,7 @@ attachments and documents.
   answers its bytes.
 
 A file is offered as a document by its [kind](ref:hub/extensions/exports/files.ts#kindOf), from the core's media table,
-and named by [as few folders as tell it apart](ref:hub/extensions/exports/files.ts#placesOf), never the home folder.
+and by default named by [as few folders as tell it apart](ref:hub/extensions/exports/files.ts#placesOf), never the home folder.
 Each export embeds at most 50 MB in all ([EMBED_TOTAL_LIMIT](ref:hub/extensions/exports/assets.ts#EMBED_TOTAL_LIMIT))
 and 20 MB from one file, the core's read limit ([READ_BYTES_LIMIT](ref:hub/src/shared/extensions.ts#READ_BYTES_LIMIT),
 applied by [tooLarge](ref:hub/extensions/exports/server.ts#tooLarge)).

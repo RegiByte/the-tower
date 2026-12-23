@@ -250,9 +250,10 @@ options after `?` as URL query parameters. Quote them in the shell. The API take
 and the rest as an array of strings in `sources` (space-separated for the ZIP read). Preview replies include
 a `ledger` with the file size, attribution, per-source counts and paths, and documents with their source
 indexes (starting at zero), sizes, inclusion and sites. Send the same options with `at` and `seal` to save.
-The default writes recognizable absolute local paths in conversation text as file names. Use `--paths full`
-to keep them. Review the text and files before sharing. Path detection is approximate and carried files retain
-their contents.
+By default, shown files use short names. In conversation text, only exact paths to files carried in the export
+are shortened. Use `--paths full` to keep them. Other paths and file contents stay as written. Each source lists
+`shortenedPaths` separately from local-looking `paths` that remain visible. Detection in prose is approximate.
+Review the text and files before sharing.
 
 **What travels** counts what the chosen turns hold. Prompts, intermediate words and answers (including recorded
 errors) start on; outgoing peer messages, tool summaries, timing and showing events can join them, and **All turn parts**

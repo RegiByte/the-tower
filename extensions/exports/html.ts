@@ -18,6 +18,7 @@ export type Scheme = 'light' | 'dark'
 export type HtmlExport = {
   full: boolean
   sections: Section[]
+  origins: Map<string, number[]>
   title: string
   chosen: Chosen
   /** Each chosen image's bytes, as a data: URI, by handle. */
@@ -261,8 +262,7 @@ export const reportHtml = (text: string, uris: ReadonlyMap<string, string>, asse
 const titleOf = (d: Document) => esc(d.titles.find(pathless) ?? d.where)
 
 const docHtml = ({ document: d, text }: Chosen[number], x: HtmlExport) => {
-  const prefix = x.sections.length === 1 ? '' : (x.sections.findIndex((s) => s.selected.some(({ turn }) =>
-    turn.steps.some((step) => step.t === 'shown' && step.target === d.target))) + 1) + '-'
+  const prefix = x.sections.length === 1 ? '' : (x.origins.get(d.handle)![0] + 1) + '-'
   const turns = [...new Set(d.showings.map((s) => s.n))]
   const titles = d.titles.filter(pathless)
   const times = d.showings.length > turns.length ? ' ' + plural(d.showings.length, 'time') : ''
@@ -359,7 +359,7 @@ export const html = (x: HtmlExport): string => {
     }
     if (!section.selected.length) turns.push(...section.mail.lines.map(post))
     for (const [root, thread] of section.mail.threads) {
-      if (thread.length) turns.push(`<details><summary>Thread m${root} · ${plural(thread.length, 'message')}</summary>${thread.map(post).join('')}</details>`)
+      if (thread.length) turns.push(`<details><summary>Thread m${root} · ${plural(thread.filter((m) => !m.notice).length, 'message')}</summary>${thread.map(post).join('')}</details>`)
     }
   }
   const entries = [`<a href="#brief">${many ? 'Contents' : first.selected.length ? 'Brief' : 'Messages'}</a>`, ...x.chosen.map(({ document: d }) => `<a href="#doc-${d.handle}">${entryOf(d)}</a>`), `<a href="#markdown">Markdown</a>`]
@@ -368,7 +368,7 @@ export const html = (x: HtmlExport): string => {
   const vars = { ...Object.fromEntries(Object.entries({ ...palettes[x.scheme], ...faces }).map(([k, v]) => [kebab(k), v])), ...x.tokens }
   const root = `:root { color-scheme: ${x.scheme}; ${Object.entries(vars).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`
   const csp = policyOf(x.pages)
-  const range = many ? plural(x.sections.length, 'source') : first.selected.length ? `${plural(first.selected.length, 'turn')}: ${runsOf(first.selected.map((e) => e.n))}` : plural(first.mail.lines.length, 'message')
+  const range = many ? plural(x.sections.length, 'source') : first.selected.length ? `${plural(first.selected.length, 'turn')}: ${runsOf(first.selected.map((e) => e.n))}` : plural(first.mail.lines.filter((m) => !m.notice).length, 'message')
   const span = !many && first.include.has('timing') && first.selected.length ? ` · ${clock.span(first.selected[0].turn.startedAt, first.selected.at(-1)!.turn.startedAt)}` : ''
   return `<!doctype html>
 <html lang="en">

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { CallCtx } from '../src/shared/extensions.ts'
+import { handleOf } from '../extensions/exports/files.ts'
+import { writePaths } from '../extensions/exports/sections.ts'
 import start from '../extensions/exports/server.ts'
 
 const image = Buffer.from('89504e470d0a1a0a', 'hex')
@@ -11,10 +13,14 @@ const letters = [
   [4, 4, 'Second discussion\ngamma-body'],
   [5, 2, 'delta-body'],
 ] as const
+const targets = ['/lab/site/index.md', '/lab/demo/index.md']
 const ctx = {
   run: async ([, command]: string[]) => ({ exit: 0, stdout: command === 'describe' ? 'v1' : 'https://example.org/repo.git' }),
-  cards: () => [{ id: 's1', callsign: 'REEF-24', project: 'lab', lineage: [{ id: 's1' }] }],
-  board: () => ({ floors: [], collections: [{ id: 'comms.attachments', dir: '/Users/example/files', items: [
+  cards: () => [{ id: 's1', callsign: 'REEF-24', project: 'lab', lineage: [{ id: 's1' }] },
+    { id: 's2', callsign: 'WAVE-11', project: 'other', lineage: [{ id: 's2' }] }],
+  board: () => ({ floors: ['lab', 'other'].map((id) => ({ id, collections: [
+    { id: 'drafts', dir: '/' + id, items: [{ id: 'page.html', tag: id, modifiedAt: 1, size: page.length }] },
+  ] })), collections: [{ id: 'comms.attachments', dir: '/Users/example/files', items: [
     { id: 'photo.png', tag: 'photo', modifiedAt: 1, size: image.length },
     { id: 'page.html', tag: 'page', modifiedAt: 1, size: page.length },
   ] }] }),
@@ -23,12 +29,16 @@ const ctx = {
       case 'tower/config': return { user: { name: 'Ada' } }
       case 'tower/titles/collection/<project>/<collection>': return []
       case 'tower/collection/<project>/<collection>/<item>': return params.item === 'page.html' ? page : { t: 'bytes', bytes: image }
-      case 'tower/conversations/<id>': return [{ id: 'c', session: { id: 's1' }, turns: [
-        { session: 's1', startedAt: 1000, prompt: 'prompt-body `/Users/example/private folder/notes.md`', answeredAt: 3500, answer: 'answer-body', steps: [] },
+      case 'tower/document/<project>/<repo>/<path>': return params.path === 'README.md' ? 'Répo' : { t: 'error', code: 'not_found', message: 'Gone' }
+      case 'tower/titles/shown/<id>': return targets.map((id) => ({ id, size: 4, modifiedAt: 1 }))
+      case 'tower/shown/<id>/<path>': return 'Body'
+      case 'tower/conversations/<id>': return [{ id: 'c', session: { id: params.id }, turns: [
+        { session: params.id, startedAt: 1000, prompt: 'prompt-body `/Users/example/private folder/notes.md`', answeredAt: 3500,
+          answer: 'answer-body', steps: targets.map((target) => ({ t: 'shown', kind: 'file', at: 1500, target })) },
       ] }]
       case 'messaging/activity': return {
-        messages: letters.filter(([, root]) => !query.thread || letters.some(([n, r]) => r === root && query.thread === 'm' + n)).map(([n, root, text]) => ({
-          n, root, text, threadSize: root === 2 ? 3 : 1, at: new Date(n * 1000).toISOString(),
+        messages: letters.filter(([n]) => !query.worker || n !== 5).filter(([, root]) => !query.thread || letters.some(([n, r]) => r === root && query.thread === 'm' + n)).map(([n, root, text]) => ({
+          n, root, text, documents: ['README.md', 'gone.md'].map((word) => ({ home: 'doc:lab/repo/' + word, word })), threadSize: root === 2 ? 3 : 1, at: new Date(n * 1000).toISOString(),
           home: 'channel:1', author: { name: 'REEF-24' }, reached: [],
         })), names: { 'channel:1': '#sample' },
       }
@@ -46,7 +56,7 @@ test('a worker and two overlapping threads own each message once in reading orde
   assert.deepEqual(ledger.sources.map((s: { messages: number }) => s.messages), [4, 0, 0])
   assert.match(text, /Written in section 1/)
   assert.equal(ledger.bytes, Buffer.byteLength(text))
-  assert.ok(!text.includes('/Users/'))
+  assert.ok(text.includes('/Users/example/private folder/notes.md'))
   assert.equal(ledger.sources[0].paths.length, 2)
   assert.equal((await verbs!.markdown({ ...input, seal, title: 'Changed' }, ctx) as any).code, 'moved')
   const pinned = await verbs!.markdown({ ...input, sources: ['m2?pin=3&messages=2', 'm4'], paths: 'full' }, ctx) as any
@@ -65,7 +75,10 @@ test('the ledger describes the saved HTML and ZIP, including attachment bytes, o
   const { text, ledger, seal } = await verbs!.html(input, ctx) as any
   assert.equal((await verbs!.html({ ...input, seal }, ctx) as any).text, text)
   assert.equal(ledger.bytes, Buffer.byteLength(text))
-  assert.ok(!text.includes('/Users/'))
+  assert.ok(!text.includes('/Users/example/files/photo.png'))
+  assert.deepEqual(ledger.sources[0].shortenedPaths, ['/Users/example/files/photo.png'])
+  assert.deepEqual(ledger.sources[0].paths, ['/Users/example/private folder/notes.md'])
+  assert.ok(text.includes('Thread m2 · 1 message<'))
   assert.ok(text.includes('data:image/png;base64,' + image.toString('base64')))
   assert.equal(ledger.documents[1].bytes, image.length)
   assert.equal(ledger.documents[1].carried, true)
@@ -79,4 +92,62 @@ test('the ledger describes the saved HTML and ZIP, including attachment bytes, o
   const { bytes } = await reads!.zip({ params: {}, query }, ctx) as any
   assert.equal(bundle.ledger.bytes, bytes.length)
   assert.ok(Buffer.from(bytes).includes(image))
+})
+
+test('thread summaries count bodies and references point outside the current section only when needed', async () => {
+  const thread = await verbs!.html({ session: 'm2?messages=3' }, ctx) as any
+  assert.match(thread.text, /<p class="meta">1 message<\/p>/)
+  const worker = await verbs!.markdown({ session: 's1', include: 'messages' }, ctx) as any
+  assert.match(worker.text, /Written above\./)
+  assert.doesNotMatch(worker.text, /Written in section/)
+})
+
+test('ZIP lists each available repository file once with every contributing source', async () => {
+  const request = { session: 'm2', include: 'messages,artifacts' }
+  const bundle = await verbs!.bundle({ ...request, sources: ['m4?include=messages,artifacts'] }, ctx) as any
+  const [doc] = bundle.ledger.documents
+  assert.deepEqual(bundle.ledger.documents, [{ handle: doc.handle, name: 'lab/repo/README.md', kind: 'markdown',
+    bytes: Buffer.byteLength('Répo'), sources: [0, 1], attachment: false, carried: true, sites: [] }])
+  assert.equal(bundle.files[1].size, doc.bytes)
+  for (const sources of ['', '  ']) assert.equal((await reads!.zip({ params: {}, query: { ...request, sources } }, ctx) as any).t, 'bytes')
+})
+
+test('shown files use distinct names and link to the source that chose them', async () => {
+  const [first, second] = targets.map(handleOf)
+  const request = { session: 's1', documents: first, sources: ['s2?documents=' + second] }
+  const { text } = await verbs!.html(request, ctx) as any
+  assert.ok(text.includes('site/index.md') && text.includes('demo/index.md'))
+  assert.ok(text.includes('shown in <a href="#turn-2-1">'))
+  const full = await verbs!.markdown({ ...request, paths: 'full' }, ctx) as any
+  for (const path of targets) assert.ok(full.text.includes(path))
+})
+
+test('kept aliases resolve on contributing floors and ambiguous short names require a handle', async () => {
+  const alone = 'drafts/page.html'
+  const sources = ['s2?documents=' + alone]
+  for (const options of [{ alone }, { assets: alone }]) {
+    const result = await verbs!.html({ session: 'm2', sources, ...options }, ctx) as any
+    assert.equal(result.ledger.documents.length, 1)
+  }
+  const ambiguous = await verbs!.html({ session: 's1', documents: alone, sources, alone }, ctx) as any
+  assert.match(ambiguous.message, /several chosen documents/)
+})
+
+test('only standalone carried paths change, and the ledger flags other local-looking text', () => {
+  const target = '/Users/ada/report (2).md'
+  const prose = [
+    "`/r/tower3d/` /messaging/threads fetch('/api/v1/board') [docs](/docs/extending/api.md)",
+    'const re = /foo/g; `/r/tower3d/ is broken` "/start and a/b"',
+    'https://example.com/?next=/a/b http://[::1]/a/b Check /Users/ada/repo/src/.',
+    '~/notes.md ~/.zshrc file:///notes.md gcc -I/Users/ada/include PATH=/bin:/Users/ada/bin',
+    target + '.bak /prefix' + target + ' https://example.com/?next=' + target,
+  ].join('\n')
+  const mail = { title: prose + '\n`' + target + '` ' + target + '.', lines: [], threads: new Map() }
+  const { paths, shortenedPaths } = writePaths(new Map([[target, 'report (2).md']]))({
+    selected: [], callsign: 'REEF-24', include: new Set(), mail,
+  })
+  assert.equal(mail.title, prose + '\n`report (2).md` report (2).md.')
+  assert.deepEqual([...shortenedPaths], [target])
+  for (const path of ['~/notes.md', '~/.zshrc', 'file:///notes.md', '/Users/ada/include', '/Users/ada/bin']) assert.ok(paths.has(path))
+  assert.ok(!paths.has('/messaging/threads'))
 })
