@@ -11,6 +11,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -27,6 +29,10 @@ jobs:
             exit 1
           fi
       - run: npm ci
+      - name: Verify the knowledge base against the released commit
+        run: |
+          git update-ref refs/remotes/origin/main HEAD
+          node .claude/skills/kb/tool/kb.mjs verify
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
