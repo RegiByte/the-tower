@@ -63,7 +63,7 @@ const MUTED = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="no
 const INBOX = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l2-6h8l2 6v4H2zM2 9h3.5l1 1.5h3l1-1.5H14"/></svg>'
 
 /** A place the column lists: its home, its words, how many of its messages wait on the user, and its latest messages, read while the Inbox keeps marks. */
-type Entry = { unsent?: number; home: string; name: string; waits: number; party?: Party; recent?: MessageView[] }
+type Entry = { home: string; name: string; waits: number; party?: Party; recent?: MessageView[] }
 
 type Read = { waiting: number; channels: Entry[]; direct: Entry[]; documents: Entry[] }
 
@@ -83,16 +83,9 @@ const writtenIn = async (tower: Tower) => {
   }
 }
 
-const documentsOf = (listed: Entry[], written: Set<string>, notes: Record<string, number>) => {
-  const docs = new Map(listed.map((e) => [e.home, e]))
-  for (const home of new Set([...written, ...Object.keys(notes)])) {
-    const unsent = notes[home]
-    if (!unsent && !written.has(home)) continue
-    const name = home.startsWith('doc:') ? `./${home.split('/').slice(2).join('/')}` : home.slice(5)
-    docs.set(home, { ...(docs.get(home) ?? { home, name, waits: 0 }), unsent })
-  }
-  return [...docs.values()]
-}
+const notedHomes = (notes: Record<string, number>) => Object.keys(notes).filter((home) => notes[home])
+
+const documentName = (home: string) => home.startsWith('doc:') ? `./${home.split('/').slice(2).join('/')}` : home.slice(5)
 
 /** How many of `messages` wait in each place. */
 const waitsByPlace = (messages: readonly MessageView[], placeOf: (m: MessageView) => string): Map<string, number> => {
@@ -114,7 +107,7 @@ const withRecent = (tower: Tower, entries: Entry[], seen: Seen): Promise<Entry[]
   )
 
 /** What the column lists; with what can be new in each place while the Inbox keeps marks (`seen`), so it can be counted. */
-const readSide = async (tower: Tower, seen: Seen | undefined): Promise<Read> => {
+const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[]): Promise<Read> => {
   const [pending, follows, channels, inbox] = await Promise.all([
     tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
     tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
@@ -124,12 +117,12 @@ const readSide = async (tower: Tower, seen: Seen | undefined): Promise<Read> => 
   const placeOf = placesOf([...inbox.messages, ...pending.messages])
   const waits = waitsByPlace(pending.messages, placeOf)
   const named = { ...follows.names, ...pending.names }
-  const documents = [...new Set([...follows.follows.map((f) => f.on), ...pending.messages.map((m) => m.home)])].filter((h) => /^(doc|path):/.test(h))
+  const documents = [...new Set([...follows.follows.map((f) => f.on), ...pending.messages.map((m) => m.home), ...homes])].filter((h) => /^(doc|path):/.test(h))
   const recent = (entries: Entry[]) => (seen ? withRecent(tower, entries, seen) : entries)
   const [listed, direct, docs] = await Promise.all([
     recent(channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name))),
     recent(partnersOf(inbox.messages, pending.messages, placeOf).map((p) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p }))),
-    recent(documents.map((h) => ({ home: h, name: named[h] ?? h, waits: waits.get(h) ?? 0 }))),
+    recent(documents.map((h) => ({ home: h, name: named[h] ?? documentName(h), waits: waits.get(h) ?? 0 }))),
   ])
   return { waiting: pending.messages.length, channels: listed, direct, documents: docs }
 }
@@ -175,7 +168,8 @@ export const mount: Mount = (host, ctx) => {
     const fresh = e.waits ? '' : newWords(newIn(e, seen))
     const muted = inbox.isMuted(board, e.home) ? ' muted' : ''
     const tally = e.waits ? `<span class="count">${e.waits}</span>` : muted ? `<span class="mute">${MUTED}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
-    const unsent = e.unsent ? `<span class="new">${esc(String(e.unsent))} unsent</span>` : ''
+    const count = notes[e.home]
+    const unsent = count ? `<span class="new">${esc(String(count))} unsent</span>` : ''
     return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}${muted}"${muted && ' title="Muted"'} href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name"${/^(doc|path):/.test(e.home) ? ` title="${esc(e.name)}"` : ''}>${esc(e.name)}${sub}</span>${unsent}${tally}</a>`
   }
 
@@ -183,7 +177,7 @@ export const mount: Mount = (host, ctx) => {
     if (hidden) return
     if (shown.t !== 'read') return morph(list, shown.t === 'failed' ? `<p class="failed">${esc(shown.message)}</p>` : '')
     const { read } = shown
-    const documents = documentsOf(read.documents, written, notes)
+    const { documents } = read
     const open = openHome() ?? (kit.location?.()?.view === HOME ? WAITING : undefined)
     const lamp = (p: Party) => {
       const card = workerCardOf(board, p.w)
@@ -219,7 +213,7 @@ export const mount: Mount = (host, ctx) => {
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
     const going = opening
-    reading = readSide(tower, inbox.homesSeenOn(board))
+    reading = readSide(tower, inbox.homesSeenOn(board), [...written, ...notedHomes(notes)])
       .then((read) => void (shown = { t: 'read', read }), (err: Error) => void (shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }))
       .then(() => {
         reading = undefined
@@ -286,8 +280,11 @@ export const mount: Mount = (host, ctx) => {
   })
 
   const unstore = watchNotes(tower, (next) => {
+    const before = new Set(notedHomes(notes))
+    const after = notedHomes(next)
     notes = next
-    draw()
+    if (before.size !== after.length || after.some((home) => !before.has(home))) void reread()
+    else draw()
   })
   let unwatch = () => {}
   let closed = false

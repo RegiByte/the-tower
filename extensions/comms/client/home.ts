@@ -83,6 +83,7 @@ const ID = 'comms/home'
 /** How many messages a home reads: its latest. */
 const PAGE = 500
 
+const QUOTE = '<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor"><path d="M2.5 8.2C2.5 5.6 3.9 3.8 6.3 3.3l.4 1.1C5.4 4.9 4.8 5.8 4.7 7H7v5.5H2.5zM9 8.2c0-2.6 1.4-4.4 3.8-4.9l.4 1.1c-1.3.5-1.9 1.4-2 2.6h2.3v5.5H9z"/></svg>'
 const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.6-2.9 2.8-4.3 5.5-4.3s4.9 1.4 5.5 4.3"/></svg>'
 
 const STYLE = `
@@ -463,11 +464,11 @@ const passagesHtml = (html: string) => {
   const template = document.createElement('template')
   template.innerHTML = html
   for (const start of template.content.children) {
-    if (start.tagName !== 'P') continue
+    if (start.tagName !== 'P' || start.childElementCount) continue
     const summary = /^<details><summary>(.+)<\/summary>$/.exec(start.textContent)
     const passage = start.nextElementSibling
     const end = passage?.nextElementSibling
-    if (!summary || !passage?.matches('blockquote, figure.code') || !end?.matches('p') || end.textContent !== '</details>') continue
+    if (!summary || !passage?.matches('blockquote, figure.code') || !end?.matches('p') || end.childElementCount || end.textContent !== '</details>') continue
     const details = document.createElement('details')
     details.dataset.owned = 'attributes'
     details.innerHTML = `<summary>${ICON.caret}<span>${esc(summary[1]!)}</span></summary>`
@@ -1552,20 +1553,21 @@ export const toolbar: Mount = async (host, ctx) => {
     get: (key: string) => tower.store.get(`view.${ID}.${key}`),
     set: (key: string, value: unknown) => tower.store.set(`view.${ID}.${key}`, value),
   }
+  const threadCount = async () => (await tower.get(`messaging/threads?home=${q(doc.home)}&limit=1` as 'messaging/threads')).total
+  let count = await threadCount()
   const preview = discussion({ ...ctx, state })
   const control = `[data-view="comms/discussion"] > button.icon-btn[aria-haspopup] {
     display: flex; align-items: center; gap: var(--sp-xs); padding-inline: var(--sp-s); font-variant-numeric: tabular-nums;
-    & .unsent:not(:empty) { display: flex; align-items: center; gap: var(--sp-xs); margin-left: var(--sp-xs); white-space: nowrap; }
-    & .unsent:not(:empty)::before { content: ""; width: 1em; height: 1em; background: currentColor; mask: url("/x/quote/quote.svg") center / contain no-repeat; }
+    & .unsent:not([hidden]) { display: flex; align-items: center; gap: var(--sp-xs); margin-left: var(--sp-xs); white-space: nowrap; }
   }`
-  host.innerHTML = `<style>${viewLayer(STYLE + control)}</style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span><span class="unsent"></span></button>`
+  host.innerHTML = `<style>${viewLayer(STYLE + control)}</style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span><span class="unsent" hidden>${QUOTE}<span></span></span></button>`
   const button = host.querySelector('button')!
-  const threadCount = async () => (await tower.get(`messaging/threads?home=${q(doc.home)}&limit=1` as 'messaging/threads')).total
-  let count = await threadCount()
   let unsent = 0
   const draw = () => {
     button.querySelector('span')!.textContent = count ? String(count) : 'Discuss'
-    button.querySelector('.unsent')!.textContent = unsent ? `${unsent} unsent` : ''
+    const notes = button.querySelector<HTMLElement>('.unsent')!
+    notes.hidden = !unsent
+    notes.querySelector('span')!.textContent = unsent ? `${unsent} unsent` : ''
     const discussion = count ? `Discussion: ${count} thread${count === 1 ? '' : 's'}` : 'Discuss'
     button.ariaLabel = button.dataset.tip = unsent ? `${discussion} · ${unsent} unsent note${unsent === 1 ? '' : 's'}` : discussion
   }
