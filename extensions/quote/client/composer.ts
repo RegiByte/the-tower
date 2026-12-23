@@ -27,7 +27,7 @@ const STYLE = viewCss(
   & textarea::placeholder { color: var(--faint); }
   & textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   & .actions { display: flex; align-items: center; gap: var(--sp-s); margin-top: var(--sp-s); }
-  & .actions kbd { color: var(--faint); font: var(--fs-xs) var(--ui); }
+  & .actions .key { color: var(--muted); font-size: var(--fs-xs); }
   & .actions .hint { margin-left: auto; color: var(--muted); font-size: var(--fs-xs); text-align: end; }
   & .why { color: var(--muted); font-size: var(--fs-s); }
 `,
@@ -90,7 +90,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     }
     if (!body.querySelector('textarea')) {
       body.innerHTML = `<textarea data-note-text rows="2" aria-label="Note on this passage" placeholder="Note on this passage"></textarea>
-        <div class="actions"><button class="primary" data-note-add>Add note</button><kbd aria-hidden="true">⌘↩</kbd><button data-note-cancel>Cancel</button><span class="hint"></span></div>`
+        <div class="actions"><button class="primary" data-note-add>Add note</button><span class="key" aria-hidden="true">⌘↩\uFE0E</span><button data-note-cancel>Cancel</button><span class="hint"></span></div>`
       const text = body.querySelector<HTMLTextAreaElement>('[data-note-text]')!
       text.value = drafts.get(passage.of) ?? ''
       text.addEventListener('input', () => drafts.set(passage.of, text.value))
