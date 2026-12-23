@@ -88,10 +88,10 @@ const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="n
 
 const STYLE = `
 tower-dialog.image-preview {
-  & .reading { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(min(45%, 340px), 1fr); height: 100%; background: var(--line); gap: 1px; }
-  & .reading > * { min-height: 0; min-width: 0; background: var(--panel); }
-  & .reading > article { display: flex; flex-direction: column; overflow: auto; padding: var(--sp-l) var(--sp-xl); }
-  & .reading [data-discussion] > div { height: 100%; }
+  & .reading { height: 100%; background: var(--panel); }
+  & .reading article { display: flex; flex-direction: column; overflow: auto; padding: var(--sp-l) var(--sp-xl); }
+  & tower-split.reading [data-discussion] { border-inline-start: 1px solid var(--line); }
+  & .reading [data-discussion] > div, & .reading[data-discussion] > div { height: 100%; }
   & .reading .comms { border: none; border-radius: 0; }
   & .reading .where-copy { display: flex; align-items: center; gap: var(--sp-s); color: var(--muted); font-size: var(--fs-s); }
   & .where-copy span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
@@ -100,7 +100,7 @@ tower-dialog.image-preview {
   & .section-talk .icon { width: 16px; height: 16px; }
   & :hover > .section-talk, & .section-talk:focus-visible { opacity: 1; }
   @media (hover: none) { & .section-talk { opacity: 1; } }
-  & .reading .detail { grid-row: 1 / -1; }
+  & .reading .detail { grid-row: 1 / -1; border-inline-start: 0; }
   & .reading article iframe { flex: 1; width: 100%; border: 0; background: #fff; }
   & .reading article .md img { max-width: 100%; }
   & .reading .comms.failed > .detail { display: none; }
@@ -810,6 +810,25 @@ const SETTLE_MS = 120
 type Preview = { t: 'document'; doc: DocumentLink } | { t: 'image'; src: string; name: string; message: number }
 type Inside = { preview: Preview; show(target: Preview, place: Place): void }
 
+const rememberDiscussionWidth = (split: HTMLElement, store: ViewCtx['tower']['store']) => {
+  const key = 'comms.discussion.split'
+  let committed = false
+  const apply = (size: number | null) => {
+    if (size === null) split.removeAttribute('size')
+    else split.setAttribute('size', `${size}px`)
+  }
+  void store.get(key).then((size) => {
+    if (!committed && split.isConnected && typeof size === 'number') apply(size)
+  })
+  split.addEventListener('sizecommit', (event) => {
+    if (event.target !== split) return
+    committed = true
+    const { value } = (event as CustomEvent<{ value: number | null }>).detail
+    apply(value)
+    store.set(key, value)
+  })
+}
+
 export const discussion = (ctx: ViewCtx) => {
   const dialog = document.createElement('tower-dialog')
   dialog.className = 'image-preview'
@@ -836,8 +855,15 @@ export const discussion = (ctx: ViewCtx) => {
 
   const show = (preview: Preview, place: Place) => {
     clear()
-    dialog.body.innerHTML = '<div class="reading"><article></article><div data-discussion></div></div>'
-    const article = dialog.body.querySelector('article')!
+    const discussionOnly = preview.t === 'document' && preview.doc.home.startsWith('path:')
+    dialog.body.innerHTML = discussionOnly ? '<div class="reading" data-discussion></div>' : `<tower-split class="reading" data-owned="children" sized="last" step="0" label="Discussion width"
+      tip="Drag to resize the discussion · double-click for its usual width"
+      default-size="calc(100% / 2.4)" min="min(340px, 45%)" max="calc(100% - min(320px, 45%))">
+      <article></article><div data-discussion></div>
+    </tower-split>`
+    const split = dialog.body.querySelector('tower-split')
+    if (split) rememberDiscussionWidth(split, ctx.tower.store)
+    const article = dialog.body.querySelector('article')
     const pane = dialog.body.querySelector<HTMLElement>('[data-discussion]')!
     const drawPane = (at: Place) => {
       current?.close()
@@ -864,11 +890,8 @@ export const discussion = (ctx: ViewCtx) => {
     const name = preview.t === 'image' ? preview.name : preview.doc.home.split('/').pop()!
     dialog.setAttribute('label', name)
     if (preview.t === 'image') {
-      article.append(zoomImage(preview.src, name))
-    } else if (preview.doc.home.startsWith('path:')) {
-      article.remove()
-      pane.style.gridColumn = '1 / -1'
-    } else {
+      article!.append(zoomImage(preview.src, name))
+    } else if (article) {
       const { doc } = preview
       const key = doc.location.t === 'worktree' && doc.location.checkout
         ? `doc-copy:${doc.location.checkout}/${doc.home.slice(4)}` : doc.home

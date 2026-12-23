@@ -297,6 +297,8 @@ seams. Its routes, its `tower m` words and its extension access come in later pa
   over the current place. The path in a document thread's header opens the document with its top-level
   discussion. Switching threads within it keeps the document mounted, including an HTML page's sandboxed
   frame. The same Messages mount draws its home or thread, with its own cursor and composer.
+  The dialog sizes the discussion with a split. Documents and attached images share its saved width in
+  `tower.store`, separate from the message list width. Double-clicking the grip restores the default.
   A nested link replaces the dialog contents, keeping the original opener. A heading puts its title into the home
   composer. An attached image uses the same dialog with its thread and replies directly to the attaching message.
 - *Attachments are paths in the text.* A file pasted, dropped or picked into a Messages composer waits there, drawn
