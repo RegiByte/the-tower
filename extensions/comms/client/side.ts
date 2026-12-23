@@ -33,7 +33,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   display: flex; flex-direction: column; min-height: 0; height: 100%; font: var(--fs-l)/1.4 var(--ui); color: var(--ink);
   & .side-head { display: flex; align-items: center; min-height: 52px; padding: 0 var(--sp-l) 0 var(--sp-xl); flex: none; }
   & .side-head h1 { margin: 0; flex: 1; font: var(--display-weight) var(--fs-xl)/1.2 var(--display); }
-  & .list { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: var(--sp-l); padding: var(--sp-xs) var(--sp-m) var(--sp-xl); }
+  & .list { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--sp-l); padding: var(--sp-xs) var(--sp-m) var(--sp-xl); }
   & .group h2 { display: flex; align-items: center; height: 26px; margin: 0; padding: 0 var(--sp-m); font: var(--fs-m)/1 var(--ui); color: var(--faint); }
   & .home { display: flex; align-items: center; gap: var(--sp-m); width: 100%; min-height: 30px; padding: 0 var(--sp-m); border: 0; border-radius: var(--radius-control);
     background: none; color: var(--muted); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
