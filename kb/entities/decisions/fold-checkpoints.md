@@ -53,8 +53,10 @@ to the new offset when it read anything. A checkpoint is `{fold, header, offset,
   ([`refuseCuttingOff`](ref:hub/src/cli.ts#refuseCuttingOff)), and `archiveLog`. Screens and single-log reads (`tower resume`, a brief)
   read the log whole and keep no checkpoint.
 
-[`test/checkpoints.test.ts`](ref:hub/test/checkpoints.test.ts) resumes every fixture from a checkpoint at every event
-boundary and asserts the facts deep-equal the fold from the start, and checks the misses and the hash's coverage.
+[`test/checkpoints.test.ts`](ref:hub/test/checkpoints.test.ts) appends each fixture one event at a time. At every boundary
+it resumes the previous checkpoint and compares the facts, offset and saved checkpoint with an uninterrupted
+filtered fold. At EOF it resumes again and compares with the raw fixture's facts. This checks every transition
+in one pass. The suite also checks misses and the hash's coverage.
 
 **Alternatives considered.**
 - A version constant bumped by hand: a change that forgets it serves stale facts silently, the one failure a cache
