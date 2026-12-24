@@ -70,7 +70,8 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   JSON. It includes `runtimes` and each floor's `id`, `name`, session ids (`sessions`), `onDuty` count and crew
   `rows` in reporting order. Each row has a `depth`, an `away` flag for a hire on another floor and a compact
   `card` with contact details, status text and the full activity `gist`. A session can belong to the floor even
-  when it has no row. Use `GET /board/workers?session=<id>` for that worker's context alone. It includes the
+  when it has no row.
+- **Worker context** (since 2.%NEXT:tower%). `GET /board/workers/<id>` includes the
   worker's identity, runtime, floor, checkout paths, shelf, collection descriptions, config path and extension
   lines and guidance. A session absent from the board answers `not_found`.
 - **Server timings** (since 2.%NEXT:tower%). Read `GET /perf` before a workload and again within a minute.

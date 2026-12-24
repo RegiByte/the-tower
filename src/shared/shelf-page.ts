@@ -48,8 +48,10 @@ export type Reads = MessagingReads & {
    * named) with its counts and compact cards, every string a worker's turn writes clipped. @since 2.103
    */
   'board/summary': BoardSummary
-  /** Crews by floor, or the working context of the named session. @since 2.%NEXT:tower% */
-  'board/workers': WorkerDirectory | WorkerContext
+  /** Crews by floor, with contact and activity details. @since 2.%NEXT:tower% */
+  'board/workers': WorkerDirectory
+  /** The working context of one session on the board. @since 2.%NEXT:tower% */
+  'board/workers/<id>': WorkerContext
   /** Recent server timings in memory. @since 2.%NEXT:tower% */
   perf: ServerTimings
   /** Every job the jobs log holds, newest first, each in its state: `board.jobs` keeps only the recent ones. @since 1.149 */

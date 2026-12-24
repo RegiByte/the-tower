@@ -1357,12 +1357,12 @@ export const httpServer = defineResource({
         read: "GET /board/changes is SSE: its first event is /board's envelope with the whole `board`, and so is any event that starts the chain again (after the tower could not build a board, or once a client that fell behind has caught up); every other is `{v, served, change}`, the board before it with `change` applied, its shape in src/shared/board-patch.ts. Takes /board's `viewer` and `renderer`.",
       }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamChanges) }),
       apiRead('perf', { path: /^\/perf$/, answer: () => json(perf.read()) }),
-      apiRead('board/workers', {
-        path: /^\/board\/workers$/,
-        answer: async ({ query: { session } }) => {
-          const board = await observedBoard()
-          if (session === undefined) return json(workerDirectory(board))
-          const context = workerContext(board, session)
+      apiRead('board/workers', { path: /^\/board\/workers$/, answer: async () => json(workerDirectory(await observedBoard()) satisfies Reads['board/workers']) }),
+      apiRead('board/workers/<id>', {
+        path: /^\/board\/workers\/(?<id>[^/]+)$/,
+        answer: async ({ params }) => {
+          const session = params.id!
+          const context = workerContext(await observedBoard(), session)
           return context ? json(context) : failed('not_found', `The tower has no session "${session}"`)
         },
       }),
