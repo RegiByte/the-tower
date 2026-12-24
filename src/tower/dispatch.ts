@@ -67,23 +67,10 @@ export type SessionInput = {
   withSession: (id: string, act: Act) => ReturnType<Act>
   fromWorker: (by: string | undefined, act: Act) => ReturnType<Act>
   nameOf: (id: string) => string
-  queue: () => <T>(key: string, act: () => Promise<T>) => Promise<T>
   TRACK_TIMEOUT_MS: number
 }
 
 const isVerb = (name: string): name is Verb => Object.hasOwn(VERBS, name)
-
-/** Acts run one after another per key, each once the one before it settled, whatever it answered. */
-const queue = () => {
-  const running = new Map<string, Promise<unknown>>()
-  return <T>(key: string, act: () => Promise<T>): Promise<T> => {
-    const run = (running.get(key) ?? Promise.resolve()).then(act)
-    const settled = run.catch(() => undefined)
-    running.set(key, settled)
-    void settled.then(() => running.get(key) === settled && running.delete(key))
-    return run
-  }
-}
 
 export const dispatch = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher', 'core:extensions', 'core:screens', 'core:messaging'],
@@ -168,7 +155,7 @@ export const dispatch = defineResource({
     /** A worker by its callsign in what the tower says about it. */
     const nameOf = (id: string) => everyCard(Date.now()).find((c) => c.id === id)?.callsign ?? `Session "${id}"`
 
-    const input = { system, screens, host, hostRefused, actedBy, withSession, fromWorker, nameOf, queue, TRACK_TIMEOUT_MS }
+    const input = { system, screens, host, hostRefused, actedBy, withSession, fromWorker, nameOf, TRACK_TIMEOUT_MS }
     const { submit, submitAtPrompt, submitAfterClear } = promptHandlers({ ...input, paths, daemon })
     const { keys, answerAsk, trust } = keyHandlers(input)
 
@@ -236,7 +223,7 @@ export const dispatch = defineResource({
 
     const chains = chainCalls(holder, readConfig, hookDeadline)
     const spawning = spawnHandlers({
-      paths, readConfig, system, holder, chains, boardOf, everyCard, host, hostRefused, withSession, fromWorker, withProject, worktreeVerb, queue, TRACK_TIMEOUT_MS,
+      paths, readConfig, system, holder, chains, boardOf, everyCard, host, hostRefused, withSession, fromWorker, withProject, worktreeVerb, TRACK_TIMEOUT_MS,
     })
     const { occupants } = spawning
 

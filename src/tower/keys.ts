@@ -2,13 +2,14 @@ import { moveOf, otherPermission, otherQuestion, pendingBeside, trustMove, type 
 import { firstAskOf } from '../bridge/board.ts'
 import { KEYED_BY, type Session } from '../bridge/facts.ts'
 import { asksOf } from '../bridge/normalize.ts'
+import { queue } from '../queue.ts'
 import { apiError, type ApiError } from '../shared/api.ts'
 import { sessionKeys } from '../shared/protocol.ts'
 import { OK, type Answer } from './answers.ts'
 import type { SessionInput } from './dispatch.ts'
 
 export const keyHandlers = ({
-  system, screens, host, hostRefused, actedBy, withSession, fromWorker, nameOf, queue, TRACK_TIMEOUT_MS,
+  system, screens, host, hostRefused, actedBy, withSession, fromWorker, nameOf, TRACK_TIMEOUT_MS,
 }: SessionInput) => {
   /** A worker's keys are named once per burst: again when another worker typed last, or after a minute. */
   const KEYS_BURST_MS = 60_000

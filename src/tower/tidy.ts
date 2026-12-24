@@ -3,6 +3,7 @@ import { archiveLog, archiveStream, monthPath } from '../archive.ts'
 import type { TidyPlan } from '../bridge/board.ts'
 import type { Prune } from '../bridge/prunable.ts'
 import type { Occupant } from '../bridge/worktrees.ts'
+import { serial } from '../queue.ts'
 import { apiError, type ApiError, type Replies, type RouteInput } from '../shared/api.ts'
 import { nestedIn, type Caller } from '../shared/extensions.ts'
 import { callsignsOf, type Config, type Project } from '../shared/model.ts'
@@ -47,16 +48,13 @@ export const tidyHandler = ({ paths, readConfig, system, boardOf, occupants, onW
    * Every floor's Tidy lists the system's stream months, so two can press for the same one: they are archived one at a
    * time, and a month another Tidy archived meanwhile is not there to archive. `false` for that month.
    */
-  let streamArchiving: Promise<unknown> = Promise.resolve()
-  const archiveMonth = (file: string): Promise<boolean> => {
-    const archived = streamArchiving.then(async () => {
+  const streamArchiving = serial()
+  const archiveMonth = (file: string): Promise<boolean> =>
+    streamArchiving(async () => {
       if (!existsSync(monthPath(paths, file))) return false
       await archiveStream(paths, file)
       return true
     })
-    streamArchiving = archived.catch(() => {})
-    return archived
-  }
 
   /**
    * Tidy as listed, or nothing when the list moved on: git's part checked after its fetch, then each entry applied, in
