@@ -115,7 +115,7 @@ unsent words go to whoever keeps them ([[extensions]]), and collections ask for 
 density follows its own width through a container query, so a grid cell and a narrow window look alike. Its parts
 are morphed on each board, so focus on a head button and a selection in its open details stay; its buttons' ids carry
 the mount's scope (`<scope>/verb:send-home`), since one worker's head can be mounted in a grid cell and kept in the
-main pane at once. Send home uses the shared flow ([[renderer-shared-modules]]) and selects the arriving worker on Resume. Under the
+main pane at once. The head button and the page’s Send home command use the shared flow ([[renderer-shared-modules]]) and select the arriving worker on Resume. Under the
 head sits one tab row, the shared panels then the worker's showings ([[agent-show]]), drawn in the form the layout
 picks among `card.panes`' (`scroll`, `wrap`, `menu`: [`tabsScroll`](ref:hub/renderers/page/regions.js#tabsScroll),
 [`tabsWrap`](ref:hub/renderers/page/regions.js#tabsWrap), [`tabsMenu`](ref:hub/renderers/page/regions.js#tabsMenu)).
