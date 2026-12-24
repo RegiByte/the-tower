@@ -16,18 +16,18 @@
     "hub/src/bridge/composer.ts#AT_PROMPT",
     "hub/src/bridge/composer.ts#AT_COMPOSER",
     "hub/src/bridge/facts.ts#factsAfter",
-    "hub/src/tower/dispatch.ts#submitAtPrompt",
-    "hub/src/tower/dispatch.ts#submitAfterClear",
-    "hub/src/tower/dispatch.ts#readiness",
-    "hub/src/tower/dispatch.ts#composerOnScreen",
-    "hub/src/tower/dispatch.ts#markCleared",
-    "hub/src/tower/dispatch.ts#clearHeld",
-    "hub/src/tower/dispatch.ts#typeAtPrompt",
+    "hub/src/tower/prompting.ts#submitAtPrompt",
+    "hub/src/tower/prompting.ts#submitAfterClear",
+    "hub/src/tower/prompting.ts#readiness",
+    "hub/src/tower/prompting.ts#composerOnScreen",
+    "hub/src/tower/prompting.ts#markCleared",
+    "hub/src/tower/prompting.ts#clearHeld",
+    "hub/src/tower/prompting.ts#typeAtPrompt",
     "hub/src/bridge/runtimes/claude-composer.ts#readClaudeComposer",
-    "hub/src/tower/dispatch.ts#submit",
-    "hub/src/tower/dispatch.ts#movedWhileTyped",
-    "hub/src/tower/dispatch.ts#typePrompt",
-    "hub/src/tower/dispatch.ts#submitTaken",
+    "hub/src/tower/prompting.ts#submit",
+    "hub/src/tower/prompting.ts#movedWhileTyped",
+    "hub/src/tower/prompting.ts#typePrompt",
+    "hub/src/tower/prompting.ts#submitTaken",
     "hub/src/bridge/composer.ts#TYPED_ORIGINS",
     "hub/scripts/sandbox-session.ts#SESSION",
     "hub/test/server.test.ts",
@@ -72,23 +72,23 @@ always submitting.
   [`promptRefusal`](ref:hub/src/bridge/composer.ts#promptRefusal) says `not_at_prompt` outside it, `composer_holds`
   while `heldSince` is set. The card offers `prompt` and `clear-and-prompt` at its prompt, whatever `heldSince` says
   ([`cardVerbs`](ref:hub/src/bridge/verbs.ts#cardVerbs)): the log alone can't tell text from a key that left none.
-- [`readiness`](ref:hub/src/tower/dispatch.ts#readiness) decides as the call arrives. Outside `AT_PROMPT` it refuses
+- [`readiness`](ref:hub/src/tower/prompting.ts#readiness) decides as the call arrives. Outside `AT_PROMPT` it refuses
   `not_at_prompt`. With `heldSince` unset the composer is empty. With it set, the runtime's composer is read off the
-  screen ([`composerOnScreen`](ref:hub/src/tower/dispatch.ts#composerOnScreen), Claude's
+  screen ([`composerOnScreen`](ref:hub/src/tower/prompting.ts#composerOnScreen), Claude's
   [reader](ref:hub/src/bridge/runtimes/claude-composer.ts#readClaudeComposer)): drawn empty, with no pasted file
   being read, the tower logs `tower.composer-cleared` and waits for the fold to read it
-  ([`markCleared`](ref:hub/src/tower/dispatch.ts#markCleared)), then types; drawn holding text, it is `holds`; not
+  ([`markCleared`](ref:hub/src/tower/prompting.ts#markCleared)), then types; drawn holding text, it is `holds`; not
   drawn, as under a menu, `composer_unseen`; on a runtime whose composer the tower doesn't read, `composer_holds`
   on the log's word.
-- [`submitAtPrompt`](ref:hub/src/tower/dispatch.ts#submitAtPrompt) refuses `holds` as `composer_holds`, its message
-  quoting the end of the text. [`typeAtPrompt`](ref:hub/src/tower/dispatch.ts#typeAtPrompt) types the prompt ([`typePrompt`](ref:hub/src/tower/dispatch.ts#typePrompt), its images each taken first, [[prompt-images]]), then waits for the fold to
+- [`submitAtPrompt`](ref:hub/src/tower/prompting.ts#submitAtPrompt) refuses `holds` as `composer_holds`, its message
+  quoting the end of the text. [`typeAtPrompt`](ref:hub/src/tower/prompting.ts#typeAtPrompt) types the prompt ([`typePrompt`](ref:hub/src/tower/prompting.ts#typePrompt), its images each taken first, [[prompt-images]]), then waits for the fold to
   read every paste back from the log (the fold counts typed input, `typed`). Enter
   ([`pressSubmit`](ref:hub/src/machine.ts#pressSubmit)) is pressed only if the status and its `since` are unchanged and
   nobody else typed, a worker's prompt named in the log just before it ([[worker-prompts]]), so text left unsent
-  names nobody; otherwise it answers `moved` ([`movedWhileTyped`](ref:hub/src/tower/dispatch.ts#movedWhileTyped))
+  names nobody; otherwise it answers `moved` ([`movedWhileTyped`](ref:hub/src/tower/prompting.ts#movedWhileTyped))
   and the text waits, visible, in the composer, which then reads `composer_holds`.
-- [`submitAfterClear`](ref:hub/src/tower/dispatch.ts#submitAfterClear) is the same verb with `holds` cleared first
-  ([`clearHeld`](ref:hub/src/tower/dispatch.ts#clearHeld)): a Delete and a Backspace for each character of the text
+- [`submitAfterClear`](ref:hub/src/tower/prompting.ts#submitAfterClear) is the same verb with `holds` cleared first
+  ([`clearHeld`](ref:hub/src/tower/prompting.ts#clearHeld)): a Delete and a Backspace for each character of the text
   drawn, a round at a time, until the screen draws the composer empty: Delete takes what stands after the caret (a
   caret moved left), Backspace what stands before it, and lines scrolled out of view come into it as the rest is
   deleted; then `tower.composer-cleared`, since the fold doesn't read either key as emptying it. Both only edit text
@@ -108,9 +108,9 @@ always submitting.
   after whitespace. The verb refuses them `not_plain`, its message naming the worker's terminal as the place to run
   them. `#`, `@`, `?`, `&` and `\` submit as prompts: typed, `@` opens a file picker, but a paste does not (checked on
   Claude 2.1.316).
-- [`submit`](ref:hub/src/tower/dispatch.ts#submit) keeps queueing while Claude works, and refuses `not_at_prompt`
+- [`submit`](ref:hub/src/tower/prompting.ts#submit) keeps queueing while Claude works, and refuses `not_at_prompt`
   outside `AT_COMPOSER`. `tower submit` goes through the tower, so the CLI gets the same refusal.
-- Both press Enter through [`submitTaken`](ref:hub/src/tower/dispatch.ts#submitTaken), which answers only once the
+- Both press Enter through [`submitTaken`](ref:hub/src/tower/prompting.ts#submitTaken), which answers only once the
   fold records a new prompt from the composer ([`TYPED_ORIGINS`](ref:hub/src/bridge/composer.ts#TYPED_ORIGINS):
   `composer`, or `peer` for a worker's), and `not_taken` when none comes within 10 s. `peer` is also a Claude
   SendMessage's delivery, so one landing during the wait on a worker whose keyboard is held reads as taken; Codex,

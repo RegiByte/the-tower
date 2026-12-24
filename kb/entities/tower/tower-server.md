@@ -179,7 +179,7 @@ extension's folder while the store holds none of its id; `/titles/collection/…
 collection's or a shelf entry's files by their titles and first lines, [[collection-lists]]), and [`inCollection`](ref:hub/src/tower/dispatch.ts#inCollection)
 changes items only inside a collection the config declares for the project ([[collections]]). A file a worker
 showed (`/shown/<id>/<path>`) is served the same way, and only while that session's log shows it ([[agent-show]]). `/submit` types a prompt
-into a worker's composer through [`typePrompt`](ref:hub/src/tower/dispatch.ts#typePrompt), each image in it taken by
+into a worker's composer through [`typePrompt`](ref:hub/src/tower/prompting.ts#typePrompt), each image in it taken by
 the runtime before the rest is typed ([[prompt-images]]), and `/submit/at-prompt` only while it sits at its prompt with
 nothing in its composer ([[submit-at-prompt]]). A worker's `submit`, `spawn`,
 `kill` and `keys` (with `by`) are named in the target's log first ([[worker-prompts]]); a `/spawn` with `hire` is
