@@ -32,7 +32,7 @@ import { callOf, can } from './shared/offered.ts'
 import { CLI_REGIONS, landing, landingLine } from './shared/regions.ts'
 import { shelfSource } from './shared/shelf-words.ts'
 import { hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnForm, type SpawnForm } from './shared/spawn-form.ts'
-import { GIST_MARK, statusName, UNRESUMABLE_TITLE } from './shared/status-words.ts'
+import { GIST_MARK, gistLine, statusName, UNRESUMABLE_TITLE } from './shared/status-words.ts'
 import { itemKey } from './shared/subjects.ts'
 import { hirerName } from './shared/worker-details.ts'
 import { stateName, extensionLine, onDiskLine, problemLine } from './shared/extension-words.ts'
@@ -157,8 +157,8 @@ const cardFacts = (card: Contact, status: string, runtimes: Board['runtimes'], n
 
 const cardLines = (card: Member, runtimes: Board['runtimes'], me: string | undefined, now: number, depth = 0): string[] => {
   const indent = '    '.repeat(depth)
-  const facts = cardFacts(card, card.status, runtimes, now)
-  const gist = card.gist.replace(/\s+/g, ' ')
+  const facts = cardFacts(card, statusName(card), runtimes, now)
+  const gist = gistLine(card).replace(/\s+/g, ' ')
   return [
     `${indent}  ${depth ? '└ ' : ''}${card.callsign}${card.id === me ? ' (you)' : ''}  ·  ${facts.join('  ·  ')}${depth || hiredOff(card) ? `  ·  ${reportLine(card)}` : ''}`,
     `${indent}    in ${card.cwd}`,
@@ -173,7 +173,7 @@ const reportLine = (card: Member) =>
 const hiredOff = (card: Pick<Card, 'hiredBy' | 'project'>) => card.hiredBy !== undefined && card.hiredBy.project !== card.project
 
 /** A hire on another floor under its hirer's crew: one line pointing to its card there. */
-const awayLine = (card: Member, depth: number) => `${'    '.repeat(depth)}  └ ${card.callsign}  ·  ${card.status}  ·  on ${card.project}`
+const awayLine = (card: Member, depth: number) => `${'    '.repeat(depth)}  └ ${card.callsign}  ·  ${statusName(card)}  ·  on ${card.project}`
 
 const floorLines = (floor: CrewFloor, runtimes: Board['runtimes'], me: string | undefined, now: number): string[] => [
   `${floorTitle(floor)}: ${floor.onDuty} on duty`,

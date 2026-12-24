@@ -69,8 +69,9 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
 - **Worker directory** (since 2.%NEXT:tower%). `GET /board/workers` reads the current published board once as
   JSON. It includes `runtimes` and each floor's `id`, `name`, session ids (`sessions`), `onDuty` count and crew
   `rows` in reporting order. Each row has a `depth`, an `away` flag for a hire on another floor and a compact
-  `card` with contact details, status text and the full activity `gist`. A session can belong to the floor even
-  when it has no row.
+  `card` with contact details and the same raw `status` as the board. Its `conversations` contains at most the
+  latest prompt and answer. Use `statusName(card)` and `gistLine(card)` from `/lib/cards.js` for display.
+  A session can belong to the floor even when it has no row.
 - **Worker context** (since 2.%NEXT:tower%). `GET /board/workers/<id>` includes the
   worker's identity, runtime, floor, checkout paths, shelf, collection descriptions, config path and extension
   lines and guidance. A session absent from the board answers `not_found`.

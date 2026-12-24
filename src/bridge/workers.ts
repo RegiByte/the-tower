@@ -1,7 +1,6 @@
 import type { Board, Card, Floor, FloorCollection } from './board.ts'
 import { linesOf } from '../shared/adds.ts'
 import { crewTree, hiresBy } from '../shared/crews.ts'
-import { gistLine, statusName } from '../shared/status-words.ts'
 
 const identity = ({ id, callsign, project, runtime, peer, context, hiredBy, crew, cwd }: Card) =>
   ({ id, callsign, project, runtime, peer, context, hiredBy, crew, cwd })
@@ -11,8 +10,23 @@ const member = (card: Card) => ({
   enteredAt: card.enteredAt,
   live: card.live,
   model: card.model,
-  status: statusName(card),
-  gist: gistLine(card),
+  status: card.status,
+  stranded: card.stranded,
+  letGoAt: card.letGoAt,
+  cutOff: card.cutOff,
+  unresumable: card.unresumable,
+  waitsOn: card.waitsOn,
+  stuck: card.stuck,
+  leaving: card.leaving,
+  broken: card.broken,
+  startFailure: card.startFailure,
+  eventsLost: card.eventsLost,
+  failure: card.failure,
+  blocked: card.blocked,
+  tool: card.tool,
+  asks: card.asks,
+  compacting: card.compacting,
+  conversations: card.conversations.slice(-1).map(({ prompt, answer }) => ({ prompt, answer })),
 })
 
 /** Each hire on another floor follows its hirer as a link to its own crew. */
