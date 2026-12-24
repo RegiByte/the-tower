@@ -6,12 +6,9 @@
  * through `call` too, with its own verb in the caller's `within`, so whatever guards a verb sees every act of it.
  */
 import { defineResource, type StartedResource } from 'braided'
-import { existsSync } from 'node:fs'
-import { archiveLog, archiveStream, monthPath } from '../archive.ts'
-import { placedOn, type TidyPlan } from '../bridge/board.ts'
+import { placedOn } from '../bridge/board.ts'
 import { KILLED_BY, leavesNow, LET_GO } from '../bridge/facts.ts'
 import { towerFact } from '../bridge/events.ts'
-import type { Prune } from '../bridge/prunable.ts'
 import type { Resource } from '../bridge/resources.ts'
 import { editConfig, keyName, type ConfigEdit } from '../config-edit.ts'
 import { logged } from '../logged.ts'
@@ -19,12 +16,13 @@ import { hostRequest, jobsRequest, reap, termsRequest } from '../machine.ts'
 import { apiError, isApiError, refusal, ROUTES, VERBS, type ApiError, type Replies, type Route, type RouteInput } from '../shared/api.ts'
 import { callOf, can } from '../shared/offered.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Caller } from '../shared/extensions.ts'
-import { callsignsOf, worktreesConfig, type Config, type Project } from '../shared/model.ts'
+import { worktreesConfig, type Config, type Project } from '../shared/model.ts'
 import { HOST_PROTOCOL, type FromHost, type ToHost } from '../shared/protocol.ts'
 import { SHELL_SIZE, type FromTerms, type ToTerms } from '../shared/terms.ts'
 import type { FromJobs, ToJobs } from '../shared/jobs.ts'
-import { deleteBranch, discard, discardable, pruneWorktree, recutBranch, recutWorktree, removeWorktree, tidyable, WorktreeError } from '../worktrees.ts'
+import { deleteBranch, discard, discardable, pruneWorktree, recutBranch, recutWorktree, removeWorktree, WorktreeError } from '../worktrees.ts'
 import { errorOf, OK, type Answer } from './answers.ts'
+import { tidyHandler } from './tidy.ts'
 import { fileHandlers } from './files.ts'
 import { spawnHandlers } from './spawning.ts'
 import { keyHandlers } from './keys.ts'
@@ -294,102 +292,6 @@ export const dispatch = defineResource({
         return { t: 'discarded', tips: tips.map(({ dir, branch, tip }) => ({ dir, branch, tip })), ...keptOf(kept), x, ...(doneAnswers.length && { done }) }
       })
 
-    const pruneKey = (p: Prune) => (p.t === 'reap' ? `reap ${p.id} ${p.pid}` : `kill ${p.id}`)
-
-    /** What of the listed plan the floor's Tidy no longer lists: the processes, workers, logs and stream months, as read now. `callsign`: a session id's. */
-    const movedOn = (plan: TidyPlan, now: TidyPlan, callsign: (id: string) => string): string[] => {
-      const prunes = new Set(now.prune.map(pruneKey))
-      return [
-        ...plan.prune.filter((p) => !prunes.has(pruneKey(p))).map((p) => (p.t === 'reap' ? `process ${p.pid}` : `worker ${callsign(p.id)}`)),
-        ...plan.logs.filter((l) => !now.logs.some((n) => n.id === l.id)).map((l) => `log ${l.id}`),
-        ...plan.streams.filter((m) => !now.streams.some((n) => n.file === m.file)).map((m) => `stream ${m.file}`),
-      ]
-    }
-
-    /** Each extension's tidy entry in `x` that the floor's adds no longer list, as read now. */
-    const addedMovedOn = (x: Record<string, string[]>, projectId: string): string[] => {
-      const listed = boardOf().adds[`floor:${projectId}`]?.tidy ?? []
-      return Object.entries(x).flatMap(([cap, keys]) => keys.filter((key) => !listed.some((e) => e.cap === cap && e.key === key)).map((key) => `${cap}'s ${key}`))
-    }
-
-    /**
-     * Every floor's Tidy lists the system's stream months, so two can press for the same one: they are archived one at a
-     * time, and a month another Tidy archived meanwhile is not there to archive. `false` for that month.
-     */
-    let streamArchiving: Promise<unknown> = Promise.resolve()
-    const archiveMonth = (file: string): Promise<boolean> => {
-      const archived = streamArchiving.then(async () => {
-        if (!existsSync(monthPath(paths, file))) return false
-        await archiveStream(paths, file)
-        return true
-      })
-      streamArchiving = archived.catch(() => {})
-      return archived
-    }
-
-    /**
-     * Tidy as listed, or nothing when the list moved on: git's part checked after its fetch, then each entry applied, in
-     * order: worktrees removed and kept branches deleted, the leftover processes ended, the idle workers killed and the old logs and stream months archived; then each extension's entries in `plan.x`, applied
-     * by its answer to `tower/tidy.apply`, a failed one reported in the reply's `x`. What another verb does is done
-     * through it, for the caller, so what wraps that verb sees it. A worker is checked again just before its kill, since
-     * the fetch takes seconds; an entry no longer listed, or whose verb refuses, is skipped and named, and the rest goes on.
-     */
-    const tidyProject = (projectId: string, plan: RouteInput['tidy']['plan'], caller: Caller) =>
-      onWorktrees(projectId, async (project) => {
-        const release = await system.observe()
-        try {
-          const callsign = callsignsOf(readConfig())
-          const gone = [...movedOn(plan, boardOf().floors.find((f) => f.id === projectId)!.tidy, callsign), ...addedMovedOn(plan.x ?? {}, projectId)]
-          if (gone.length) return apiError('refused', `Tidy's list moved on: ${gone.join(', ')} no longer qualif${gone.length === 1 ? 'ies' : 'y'}`)
-          if (plan.worktrees.length || plan.branches.length) await tidyable(project, projectId, occupants(), plan)
-          const within = nestedIn(caller, 'tower/tidy')
-          const step = (verb: string, input: object) => call(`tower/${verb}`, input, within)
-          const skipped: string[] = []
-          /** Each entry whose verb answered, its branches kept named in `skipped`; each refused, named with why. */
-          const applied = async <T>(entries: T[], verb: string, input: (entry: T) => object, what: (entry: T) => string): Promise<T[]> => {
-            const done: T[] = []
-            for (const entry of entries) {
-              const answer = await step(verb, input(entry))
-              if (answer.t === 'error') skipped.push(`${what(entry)}: ${(answer as ApiError).message}`)
-              else done.push(entry)
-              skipped.push(...((answer as { kept?: string[] }).kept ?? []).map((why) => `branch ${why}`))
-            }
-            return done
-          }
-          const removed = await applied(plan.worktrees, 'worktree/remove', (name) => ({ project: projectId, name }), (name) => `worktree ${name}`)
-          const deleted = await applied(plan.branches, 'branch/delete', (name) => ({ project: projectId, name }), (name) => `branch ${name}`)
-          const reaps = plan.prune.flatMap((p) => (p.t === 'reap' ? [p] : []))
-          const reaped = await applied(reaps, 'reap/process', ({ id, pid }) => ({ id, pid }), ({ pid }) => `process ${pid}`)
-          const killed: string[] = []
-          for (const p of plan.prune) {
-            if (p.t !== 'kill') continue
-            if (movedOn({ ...plan, prune: [p], logs: [], streams: [] }, boardOf().floors.find((f) => f.id === projectId)!.tidy, callsign).length) {
-              skipped.push(`worker ${callsign(p.id)}: no longer done with its purpose`)
-              continue
-            }
-            killed.push(...(await applied([p.id], 'kill', (id) => ({ id }), (id) => `worker ${callsign(id)}`)))
-          }
-          for (const { id } of plan.logs) await archiveLog(paths, id)
-          const streams: string[] = []
-          for (const { file } of plan.streams) {
-            if (await archiveMonth(file)) streams.push(file)
-            else skipped.push(`stream ${file}: archived by another floor's Tidy meanwhile`)
-          }
-          const x: Replies['tidy']['x'] = {}
-          for (const [cap, keys] of Object.entries(plan.x ?? {})) {
-            const [answer] = await chains.raiseTo('tower/tidy.apply', cap, { project: projectId, keys }, within)
-            x[cap] = !answer
-              ? { code: 'refused', message: `${cap} is off on ${projectId}` }
-              : answer.ok
-                ? (answer.answer as { done: string[]; skipped: string[] })
-                : { code: answer.code, message: answer.cap === cap ? answer.message : `${answer.cap}'s link around tower/tidy.apply refused: ${answer.message}` }
-          }
-          return { t: 'tidied', removed, deleted, reaped: reaped.map((r) => r.pid), killed, skipped, archived: plan.logs.map((l) => l.id), streams, ...(plan.x && { x }) }
-        } finally {
-          release()
-        }
-      })
-
     const HANDLERS: Handlers = {
       ...messaging.verbs,
       ...spawning.verbs,
@@ -430,7 +332,7 @@ export const dispatch = defineResource({
       'branch/recut': ({ project, name }) =>
         onWorktrees(project, async (p, config) => (await recutBranch(p, project, worktreesConfig(config, project).links, name), OK)),
       'branch/delete': ({ project, name }) => onWorktrees(project, async (p) => ({ ...OK, ...keptOf(await deleteBranch(p, project, name)) })),
-      tidy: ({ project, plan }, caller) => tidyProject(project, plan, caller),
+      tidy: tidyHandler({ paths, readConfig, system, boardOf, occupants, onWorktrees, call, chains }),
     }
 
     /** A core verb: its input parsed by its schema, handled with its caller, and its reply checked against its schema. */
