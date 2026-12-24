@@ -1,0 +1,20 @@
+{
+  "id": "perf",
+  "version": "1.%NEXT:perf%",
+  "title": "Server timings",
+  "description": "Observe board builds, extension folds, HTTP handlers and event-loop lag in memory.",
+  "requires": { "tower": "2.%NEXT:tower%" },
+  "guidance": {
+    "brief": "To measure server latency, run `tower x perf` before the workload and again within a minute.",
+    "full": "Run `tower x perf` to begin observing. Repeat within a minute for board build, fold and HTTP handler times and peak event-loop lag. Each read extends observation by a minute. Samples live only in memory. GET /perf gives the raw samples."
+  },
+  "server": "server.ts",
+  "reads": {
+    "summary": {
+      "scope": "system",
+      "description": "Run tower x perf before the workload and again within a minute to see recent server timings.",
+      "reply": { "type": "object", "required": ["text"], "properties": { "text": { "type": "string" } } },
+      "cli": { "word": "perf", "print": "text" }
+    }
+  }
+}

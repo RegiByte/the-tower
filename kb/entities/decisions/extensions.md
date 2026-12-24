@@ -519,7 +519,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   the second puts every extension's text in every session.
 
 **Impact.** The core holds the mechanism and what extensions stand on; drafts, policies, quota, reviews, autotidy,
-floors, guides, pins, session exports, Messages, the phone and Tower 3D are bundled extensions, and `examples/extensions/` holds folders to copy. The examples
+floors, guides, pins, server timings, session exports, Messages, the phone and Tower 3D are bundled extensions, and `examples/extensions/` holds folders to copy. The examples
 but `tower-design` (the tower's own design rules, which CI reads) also live in the first registry, tower-commons, and
 leave the tower at the next major release; `docs/migrating-examples.md` moves a config that names one by path to
 the registry's copy with `registries/adopt`, keeping its settings. Every addition to the manifest or ctx

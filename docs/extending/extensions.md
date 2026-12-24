@@ -150,6 +150,9 @@ extensions, each with its brief; `tower x <capability>` one extension's guidance
 <capability> <word> [flags]` calls one. While the capability isn't running, the name goes to the tower as a verb, which
 says why it can't answer.
 
+Since 2.%NEXT:tower%, a system read with no fields whose `cli.word` matches the capability runs on
+`tower x <capability>` alone (for example `tower x perf`). Use `tower x <capability> --help` for its guidance.
+
 **Words** type an extension's verbs and reads like commands. Every verb is a word by its name, with nothing to
 declare; a read is a word when its `cli` names one, and any read is reached by its path too (`tower x policies
 runs/app --policy nightly`). `facts/<fact>` is a writable fact's door, typed `--value …`, which is required: `--value

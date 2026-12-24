@@ -650,6 +650,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `sendTarget` | `/lib/board.js` | Who Send reaches on a checkout's thread: the worker the viewer `picked`, else the most recently active in the checkout. |
 | `sendTargets` | `/lib/board.js` | Who a checkout's review notes can be sent to: the workers at their composer in that checkout, the most recently active first, then the floor's other workers by start. |
 | `sentHome` | `/lib/board.js` | Those `send-home` ends: the worker and everyone under it that runs, each a card, the worker first; none once it no longer offers `send-home`. |
+| `ServerTimings` | `/lib/extension.js` | Recent server timings from GET /perf. |
 | `sessionIo` | `/lib/terminal.js` | A worker's terminal through the tower, for `mountTermView`: the session `id`'s stream, its size and keys, the files dropped on it and the paths written in it, read from `cwd`. |
 | `sessionLabel` | `/lib/brief.js` | "session 2 of 3 · Oct 6, 21:40" |
 | `SessionRef` | `/lib/board.js` | A session by id, with the callsign of the worker it ran as. |

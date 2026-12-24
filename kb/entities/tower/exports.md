@@ -4,7 +4,7 @@
   "name": "Session and message exports",
   "summary": "A bundled extension that combines threads, direct conversations and selected worker turns, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",
   "in": "tower-core",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": ["hub/extensions/exports/clock.ts#clockOf", "hub/extensions/exports/sections.ts#arrange", "hub/extensions/exports/server.ts#ledger", "hub/extensions/exports/messages.ts#timeline", "hub/extensions/exports/extension.json", "hub/extensions/exports/server.ts#start", "hub/extensions/exports/server.ts#projection", "hub/extensions/exports/client/picker.ts#openPicker", "hub/extensions/exports/client/picker.ts#mount", "hub/extensions/exports/client/selection.ts#picker", "hub/extensions/exports/server.ts#headOf", "hub/extensions/exports/assets.ts#realInside", "hub/extensions/exports/server.ts#keptNamed", "hub/extensions/exports/server.ts#readOf", "hub/extensions/exports/files.ts#keptDocumentOf", "hub/docs/usage.md#L168-L366"],
   "links": [
     { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, the board's kept items, their titles and their text or bytes through the collection read, and the config's user name" }

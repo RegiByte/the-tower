@@ -546,6 +546,7 @@
       "bundled.floors",
       "bundled.guides",
       "bundled.inbox",
+      "bundled.perf",
       "bundled.phone",
       "bundled.pins",
       "bundled.policies",
@@ -2126,6 +2127,9 @@
         },
         "RunResult": {
           "since": "2.0"
+        },
+        "ServerTimings": {
+          "since": "2.%NEXT:tower%"
         },
         "Slot": {
           "since": "2.0"
