@@ -68,7 +68,7 @@ export const writeCheckpoint = (cache: string, checkpoint: Checkpoint) => {
 }
 
 /** The checkpoint kept for a log of `header` and `size` bytes, if one holds for it now. */
-const checkpointFor = (cache: string, header: SessionHeader, size: number): Checkpoint | undefined => {
+export const checkpointFor = (cache: string, header: SessionHeader, size: number): Checkpoint | undefined => {
   const file = checkpointPath(cache, header.id)
   let bytes: Buffer
   try {

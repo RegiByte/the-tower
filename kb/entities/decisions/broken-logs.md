@@ -25,6 +25,7 @@
     "hub/test/checkpoints.test.ts",
     "hub/src/bridge/facts.ts#Unreadable",
     "hub/src/tail.ts#readHeader",
+    "hub/src/replay.ts#readArchive",
     "hub/src/tail.ts#Head",
     "hub/src/shared/launch.ts#startOfSessionId",
     "hub/src/shared/model.ts#floorOf",
@@ -109,6 +110,10 @@ which [`foldLog`](ref:hub/src/checkpoints.ts#foldLog) starts the facts broken on
 initial ones and only `afterBreak` reads on. That code is the one a card tells it by: its line reads `log unreadable
 from its start: <error>` with no time, and its hover says nothing resumes it. A log with no whole line is still a log the host hasn't finished writing a
 header to, not a broken one.
+
+If even the gzip stream cannot be read, the [[live-system]] logs the failure and records a session
+broken from its start using only the file name ([`readArchive`](ref:hub/src/replay.ts#readArchive)). Its
+directory is unknown and the failure leaves no checkpoint.
 
 What is left is derived from the log, so a checkpoint for it holds: the id from the file name, the start from that id
 ([`startOfSessionId`](ref:hub/src/shared/launch.ts#startOfSessionId)), the directory from its first hook that names
