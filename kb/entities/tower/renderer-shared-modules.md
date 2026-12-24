@@ -49,7 +49,8 @@ behavior ([[renderer-is-disposable]]):
   [[command-palette]]). Both still take its functions from a renderer until 3.0 (`SpawnIo.drafts`,
   `PaletteContext.draftsOf`), and none of the tower's gives them.
   The new-worker form runs in any shell a renderer gives it ([`spawnIn`](ref:hub/src/shared/spawn.ts#spawnIn): a
-  root it draws in, `open`, `close`, and where the caret starts); `wireSpawn` is the modal dialog's shell, and the
+  root it draws in, `open`, `close`, and where the caret starts); `wireSpawn` is the modal dialog's shell, Esc and a
+  press that begins and ends on its backdrop (`onBackdropPress`, the core of `closeOnBackdrop`) dispatching Cancel, and the
   phone's is a `<tower-drawer>` sheet, so its fields, extension fields, defaults and validation are one model. It
   opens on a floor or on none yet, Start disabled until a `floor` event picks one; that event, at any time, draws the
   form again on the new floor with every text typed kept (the prompt, the callsign, a cut's name and branch) and
