@@ -2,12 +2,12 @@
 {
   "type": "decision",
   "name": "The spine: the tower process as braided resources",
-  "summary": "The tower process is ten braided resources (core:config, core:system, core:extensions, core:publisher, core:messaging, core:wakes, core:screens, core:dispatch, core:slots, core:http) and one per extension (x:<cap>), started in dependency order and halted in reverse on SIGTERM and SIGINT; each holds its own state in its closure, a core resource that fails to start fails the boot, an extension fails alone, and GET /extensions answers their topology.",
+  "summary": "The tower process is eleven braided resources (core:config, core:system, core:extensions, core:perf, core:publisher, core:messaging, core:wakes, core:screens, core:dispatch, core:slots, core:http) and one per extension (x:<cap>), started in dependency order and halted in reverse on SIGTERM and SIGINT; each holds its own state in its closure, a core resource that fails to start fails the boot, an extension fails alone, and GET /extensions answers their topology.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-24",
   "reviewed": "2026-12-24",
-  "refs": ["hub/src/tower/spine.ts#tower", "hub/src/tower/spine.ts#config", "hub/src/tower/spine.ts#system", "hub/src/tower/spine.ts#slots", "hub/src/tower/extensions.ts#topologyOf", "hub/src/tower/extensions.ts#runExtensions", "hub/src/tower/publisher.ts#publisher", "hub/src/tower/dispatch.ts#dispatch", "hub/src/tower/http.ts#httpServer", "hub/src/tower/server.ts", "hub/src/system.ts#watchSystem", "hub/src/tower/screens.ts#screenMirrors", "hub/src/tower/screens.ts#screens", "hub/src/shared/shelf-page.ts#Topology", "hub/package.json"]
+  "refs": ["hub/src/tower/perf.ts#perf", "hub/src/tower/spine.ts#tower", "hub/src/tower/spine.ts#config", "hub/src/tower/spine.ts#system", "hub/src/tower/spine.ts#slots", "hub/src/tower/extensions.ts#topologyOf", "hub/src/tower/extensions.ts#runExtensions", "hub/src/tower/publisher.ts#publisher", "hub/src/tower/dispatch.ts#dispatch", "hub/src/tower/http.ts#httpServer", "hub/src/tower/server.ts", "hub/src/system.ts#watchSystem", "hub/src/tower/screens.ts#screenMirrors", "hub/src/tower/screens.ts#screens", "hub/src/shared/shelf-page.ts#Topology", "hub/package.json"]
 }
 ---
 **Problem.** The tower process was a top-level-await script: about fourteen pieces of state at module scope, its
@@ -35,6 +35,7 @@ lifecycle inside a renderer; the spine covers resources with one inside the proc
   left at 1.90 for the quota extension's slot, [[probes]]), whose source is the running extensions' slots (their manifests' and those
   their folds give, the policies extension's among them), read from `core:extensions`, all called as
   `{t: 'tower', id: 'slot', of}`, `of` the slot's extension.
+- `core:perf` ([`perf`](ref:hub/src/tower/perf.ts#perf)): server timings shared by HTTP and the publisher while observed.
 - `core:publisher` ([`publisher`](ref:hub/src/tower/publisher.ts#publisher)): the board derived from the config and
   the system, its SSE clients and the minute's clock, and the listeners each changed board is handed to, frozen (the
   extensions' board triggers).
@@ -61,7 +62,7 @@ lifecycle inside a renderer; the spine covers resources with one inside the proc
 - *A container written for the tower*: braided already is the small one, and its author maintains it.
 - *Vendoring braided*: a fork of a maintained library; the tower depends on 0.3.2, after 0.3.1, the first to skip a
   missing optional dependency.
-- *Finer resources (one per stream kind, per connection)*: eight match the process's real seams (`core:screens` left
+- *Finer resources (one per stream kind, per connection)*: the resources match the process's real seams (`core:screens` left
   `core:http` once a verb needed the screens too); finer ones would
   split state that changes together.
 
