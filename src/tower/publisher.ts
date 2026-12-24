@@ -63,10 +63,11 @@ export const publisher = defineResource({
     let stale = true
     /** Board clients waiting for the next publish to be sent their first board, with the clients they join then. */
     const starting = new Map<http.ServerResponse, { out: Writable; clients: Map<http.ServerResponse, Writable> }>()
-    const hasReaders = () => boardClients.size > 0 || changeClients.size > 0 || starting.size > 0 || boardListeners.size > 0 || refreshListeners.size > 0
+    let waiting: PromiseWithResolvers<Board> | undefined
+    const hasReaders = () => waiting !== undefined || boardClients.size > 0 || changeClients.size > 0 || starting.size > 0 || boardListeners.size > 0 || refreshListeners.size > 0
 
     /** The board as a message, and the board when the tower could build it; a failure of the tower's own also goes to its log. */
-    const built = (cause: Cause): { text: string; board?: Board } => {
+    const built = (cause: Cause): { text: string; board: Board } | { text: string; board?: undefined; error: unknown } => {
       try {
         const start = perf.active && performance.now()
         const board = derive()
@@ -76,7 +77,7 @@ export const publisher = defineResource({
       } catch (err) {
         const { code, message } = errorOf(err)
         if (code === 'internal') console.error('board:', err)
-        return { text: JSON.stringify({ v: API_VERSION, served, error: { code, message } } satisfies BoardMsg) }
+        return { error: err, text: JSON.stringify({ v: API_VERSION, served, error: { code, message } } satisfies BoardMsg) }
       }
     }
 
@@ -289,6 +290,9 @@ export const publisher = defineResource({
       const next = built(cause)
       stale = false
       builtAt = Date.now()
+      if (next.board) waiting?.resolve(next.board)
+      else waiting?.reject(next.error)
+      waiting = undefined
       take(next)
       for (const [res, { out, clients }] of starting) {
         send(out, published)
@@ -339,6 +343,14 @@ export const publisher = defineResource({
      */
     const current = () => published !== '' && !stale && Date.now() - builtAt < CLOCK_PUBLISH_MS
 
+    /** One-shot reads share the streams' next publish when the last one is missing, stale or failed. */
+    const currentBoard = (): Promise<Board> => {
+      if (current() && publishedBoard) return Promise.resolve(publishedBoard)
+      waiting ??= Promise.withResolvers<Board>()
+      schedulePublish('client')
+      return waiting.promise
+    }
+
     /**
      * A board client observes the machine while it holds the board, so its first board already says what runs, unless a
      * read hangs: what it hasn't read yet comes on later boards (a read that finds the machine moved reports a change).
@@ -383,6 +395,8 @@ export const publisher = defineResource({
       unheard()
       clearInterval(clock)
       clearTimeout(publishTimer)
+      waiting?.reject(new Error('The board publisher stopped'))
+      waiting = undefined
       clearTimeout(sharedUntil)
       shared = undefined
       for (const out of [...boardClients.values(), ...changeClients.values(), ...[...starting.values()].map((s) => s.out)]) out.end()
@@ -396,8 +410,8 @@ export const publisher = defineResource({
     }
 
     const subscribe = (listeners: Set<(board: Board) => void>) => (listener: (board: Board) => void) => {
-      const now = built('listener')
-      if (now.board) listener(frozen(now.board))
+      const board = current() && publishedBoard ? publishedBoard : built('listener').board
+      if (board) listener(frozen(board))
       listeners.add(listener)
       return () => void listeners.delete(listener)
     }
@@ -407,7 +421,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
+    return { board: boardOf, currentBoard, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })
