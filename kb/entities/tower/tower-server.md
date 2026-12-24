@@ -5,7 +5,7 @@
   "summary": "The HTTP server whose routes are the renderer API, and which serves the renderers at /r/<name>/: the board from the live system, commands relayed to the daemons, streams multiplexed per client.",
   "in": "tower-core",
   "reviewed": "2026-12-24",
-  "refs": ["hub/src/tower/perf.ts#serverTimings", "hub/src/tower/spine.ts#tower", "hub/src/tower/http-replies.ts#sandboxed", "hub/src/tower/http-replies.ts#byteRange", "hub/src/tower/http.ts#handle", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#describeReads", "hub/src/tower/http.ts#describeStreams", "hub/src/tower/http.ts#versionStream", "hub/src/tower/http.ts#shownPageVersions", "hub/src/page-versions.ts#followPage", "hub/src/file-versions.ts#fileVersions", "hub/src/tower/http.ts#route", "hub/src/tower/http.ts#readBody", "hub/src/tower/dispatch.ts#HANDLERS", "hub/src/tower/files.ts#inCollection", "hub/src/bridge/board.ts#board", "hub/src/tower/tower.js", "hub/src/tower/http.ts#screenStream", "hub/src/tower/screens.ts#screenMirrors", "hub/src/tower/screens.ts#lastFrames", "hub/src/tower/http.ts#openMux", "hub/src/tower/http.ts#sse", "hub/src/tower/encoding.ts#eventStream", "hub/src/tower/encoding.ts#sendBody", "hub/src/tower/http.ts#run", "hub/src/tower/http.ts#rendered", "hub/src/tower/http-replies.ts#keptFile", "hub/src/tower/http.ts#clientFile", "hub/src/tower/http.ts#served", "hub/src/tower/http.ts#preloaded", "hub/src/tower/served.ts#clientModule", "hub/src/tower/served.ts#moduleGraph", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withModuleUrls", "hub/src/tower/publisher.ts#boardOf", "hub/src/tower/http.ts#home", "hub/src/renderers.ts#renderersOf", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/test/server.test.ts", "hub/src/views/shelf.ts#showPage", "hub/src/views/html.ts#mount", "hub/extensions/tower3d/renderer/src/ui.ts#relayedFrameHtml", "hub/src/tower/publisher.ts#send", "hub/src/tower/publisher.ts#take", "hub/src/tower/publisher.ts#openBoardStream", "hub/src/tower/publisher.ts#currentBoard", "hub/src/tower/publisher.ts#latestBoard", "hub/src/tower/publisher.ts#subscribe", "hub/src/shared/board-patch.ts#boardChange"],
+  "refs": ["hub/src/tower/perf.ts#serverTimings", "hub/src/tower/spine.ts#tower", "hub/src/tower/http-replies.ts#sandboxed", "hub/src/tower/http-replies.ts#byteRange", "hub/src/tower/http.ts#handle", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#describeReads", "hub/src/tower/http.ts#describeStreams", "hub/src/tower/http-streams.ts#versionStream", "hub/src/tower/http-streams.ts#shownPageVersions", "hub/src/page-versions.ts#followPage", "hub/src/file-versions.ts#fileVersions", "hub/src/tower/http.ts#route", "hub/src/tower/http.ts#readBody", "hub/src/tower/dispatch.ts#HANDLERS", "hub/src/tower/files.ts#inCollection", "hub/src/bridge/board.ts#board", "hub/src/tower/tower.js", "hub/src/tower/http-streams.ts#screenStream", "hub/src/tower/screens.ts#screenMirrors", "hub/src/tower/screens.ts#lastFrames", "hub/src/tower/http-streams.ts#openMux", "hub/src/tower/http-streams.ts#sse", "hub/src/tower/encoding.ts#eventStream", "hub/src/tower/encoding.ts#sendBody", "hub/src/tower/http.ts#run", "hub/src/tower/http.ts#rendered", "hub/src/tower/http-replies.ts#keptFile", "hub/src/tower/http.ts#clientFile", "hub/src/tower/http.ts#served", "hub/src/tower/http.ts#preloaded", "hub/src/tower/served.ts#clientModule", "hub/src/tower/served.ts#moduleGraph", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withModuleUrls", "hub/src/tower/publisher.ts#boardOf", "hub/src/tower/http.ts#home", "hub/src/renderers.ts#renderersOf", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/test/server.test.ts", "hub/src/views/shelf.ts#showPage", "hub/src/views/html.ts#mount", "hub/extensions/tower3d/renderer/src/ui.ts#relayedFrameHtml", "hub/src/tower/publisher.ts#send", "hub/src/tower/publisher.ts#take", "hub/src/tower/publisher.ts#openBoardStream", "hub/src/tower/publisher.ts#currentBoard", "hub/src/tower/publisher.ts#latestBoard", "hub/src/tower/publisher.ts#subscribe", "hub/src/shared/board-patch.ts#boardChange"],
   "links": [
     { "to": "live-system", "verb": "uses", "carries": "watchSystem: sessions with facts, live set, shells, leftovers; onChange publishes the board" },
     { "to": "host-daemon", "verb": "calls", "carries": "spawn, write, resize, kill over control.sock" },
@@ -34,8 +34,8 @@ cut of how it stands, `?project=` for one floor ([[board-summary]]). It carries 
 every other card is read at [`/archive/<project>`](ref:hub/src/tower/http.ts#archive) ([[board-archive]]). The board's
 `jobs` holds the jobs running or over within the last day, `GET /jobs` every job the log holds, and a job's screen
 streams at `/job/<id>/screen` from the jobs daemon while it keeps it, as a shell's does from terms
-([`streamPty`](ref:hub/src/tower/http.ts#streamPty), [[jobs]]). A session screen is
-a stream ([`screenStream`](ref:hub/src/tower/http.ts#screenStream)): a snapshot, marked `exited` (read-only) unless
+([`streamPty`](ref:hub/src/tower/http-streams.ts#streamPty), [[jobs]]). A session screen is
+a stream ([`screenStream`](ref:hub/src/tower/http-streams.ts#screenStream)): a snapshot, marked `exited` (read-only) unless
 the host still runs the session and its log holds no exit yet (the host's live set is polled, so it can still list a
 session that just exited), then the log's output as it is appended. A running session's screen is one
 [mirror](ref:hub/src/tower/screens.ts#screenMirrors) shared by all its viewers, the verbs that read a screen among them ([[ask-by-keys]]): the first builds it, replaying the
@@ -45,7 +45,7 @@ monitor. It outlives its last viewer briefly, so a reconnect finds it built, and
 [snapshot](ref:hub/src/bridge/screen.ts#snapshot) of the log at the size its replay drew it, and no mirror. A log that holds its exit never changes,
 so its frame is computed once and kept in memory ([`lastFrames`](ref:hub/src/tower/screens.ts#lastFrames), bounded, guarded by the log's size). A session without an exit in its log (stranded by the host) is replayed on every
 open. An interactive terminal opens the same stream as `terminal/<id>`
-([`terminalStream`](ref:hub/src/tower/http.ts#terminalStream)), whose snapshot also says how many other terminals
+([`terminalStream`](ref:hub/src/tower/http-streams.ts#terminalStream)), whose snapshot also says how many other terminals
 are open on the session, so a renderer claims the PTY size on open only as the sole one ([[tower3d-desk]]). A board
 client observes the machine while it holds the board ([[live-system]]); its first board waits three seconds at most for
 that read, so a repo that hangs costs a slow first board, not a blank page, and what isn't read yet comes on later
@@ -76,14 +76,14 @@ A hire reads its floor's name and limits from the config alongside the current c
 A verb that decides from a machine read, Tidy among them, waits for all of it (`observe`).
 
 Screens and shells stream on their own routes or
-multiplexed on one connection per client ([`openMux`](ref:hub/src/tower/http.ts#openMux)). Only `/mux` carries
+multiplexed on one connection per client ([`openMux`](ref:hub/src/tower/http-streams.ts#openMux)). Only `/mux` carries
 `messaging/live`, messaging's facts as the writer makes them durable after the log's last `n` as a snapshot
-([[messaging-desk]]), and `version/<read>` ([`versionStream`](ref:hub/src/tower/http.ts#versionStream)): the read is answered as over HTTP, and
+([[messaging-desk]]), and `version/<read>` ([`versionStream`](ref:hub/src/tower/http-streams.ts#versionStream)): the read is answered as over HTTP, and
 the file it serves is watched through its folder, one [`subscribe`](ref:hub/src/subscribe.ts#subscribe) per folder
 however many listen and none once the last leaves ([`fileVersions`](ref:hub/src/file-versions.ts#fileVersions)), its
 subfolders left out; each change sends the file's `mtimeMs`, null while there is no file, so a rename onto the path
 and a write in place both count. A shown html page's version is the latest of its own and of the module files its
-bundle read or found gone ([`shownPageVersions`](ref:hub/src/tower/http.ts#shownPageVersions),
+bundle read or found gone ([`shownPageVersions`](ref:hub/src/tower/http-streams.ts#shownPageVersions),
 [`followPage`](ref:hub/src/page-versions.ts#followPage)), those files found again by the same bundling on each change,
 so an edit to a module draws the page again, and a module deleted and written back keeps its watch by its path as the
 page does. Changes are taken one at a time, and a version is sent only when what the page is made of (each file's time, size and
@@ -99,7 +99,7 @@ A viewer that stops reading (a suspended tab, a frozen web view) costs the tower
 still reading an earlier event is sent the newest whole board once it has, the ones between skipped
 ([`send`](ref:hub/src/tower/publisher.ts#send)), which on `/board/changes` starts its chain of changes again; a screen, shell or mux connection, whose bytes can't be
 skipped, is closed once what waits for it hasn't drained within a time or a size bound
-([`sse`](ref:hub/src/tower/http.ts#sse)), and its client reconnects and starts again from a snapshot (`tower.js` re-watches every stream on a new mux). A stream that fails to open answers its
+([`sse`](ref:hub/src/tower/http-streams.ts#sse)), and its client reconnects and starts again from a snapshot (`tower.js` re-watches every stream on a new mux). A stream that fails to open answers its
 watch with the failure and leaves nothing behind on the mux.
 
 Renderers are served at [`/r/<name>/`](ref:hub/src/tower/http.ts#rendered): the entry, or any file below the

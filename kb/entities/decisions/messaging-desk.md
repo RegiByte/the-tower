@@ -16,7 +16,7 @@
     "hub/src/shared/api.ts#MESSAGING_VERBS",
     "hub/src/shared/api.ts#MESSAGING_QUERIES",
     "hub/src/tower/tower.js",
-    "hub/src/tower/http.ts#streamAt"
+    "hub/src/tower/http-streams.ts#streamAt"
   ]
 }
 ---
