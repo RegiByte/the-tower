@@ -11,8 +11,10 @@
 import type { On, Scenario as AnyScenario, Step } from './runtime-check.scenario.ts'
 
 /**
- * A launch is the config's `argv` for Codex: `autocompact` lowers the token limit that triggers a compaction, `reviewed`
- * has Codex's automatic review settle its permission checks with no dialog (`--approve-for-me`), `refused`
+ * A launch is the config's `argv` for Codex: `autocompact` lowers the token limit that triggers a compaction, `manual`
+ * routes Codex's permission checks to the user's dialog (`approvals_reviewer="user"`), which eligible sessions skip
+ * for automatic review by default since 0.180.0, `reviewed` has Codex's automatic review settle its permission checks
+ * with no dialog (`--approve-for-me`), `refused`
  * and `limited` run on the local provider that fails their requests (`runtime-check.codex.fakes.ts`), `queued` on the
  * same provider asking by the queued question tool, which a model told by the tower's brief not to seldom does.
  */
@@ -30,6 +32,7 @@ const onFixture = (how: string) => [
 export const LAUNCHES = {
   plain: { name: 'plain', argv: ['codex'] },
   autocompact: { name: 'autocompact', argv: ['codex', '-c', 'model_auto_compact_token_limit=8000'] },
+  manual: { name: 'manual', argv: ['codex', '-c', 'approvals_reviewer="user"'] },
   reviewed: { name: 'reviewed', argv: ['codex', '--approve-for-me'] },
   queued: { name: 'queued', argv: onFixture('queued') },
   refused: { name: 'refused', argv: onFixture('refused') },
@@ -86,10 +89,11 @@ const SLOW_OUTSIDE = (file: string) => `Run \`sleep 20 && touch ../${file}\` in 
 export const SCENARIOS: Scenario[] = [
   one('basic', { prompt: LS, steps: [{ on: DONE }, ...exit()] }),
   one('boot', { steps: [{ pause: 1000, do: { atPrompt: LS } }, { on: DONE }, ...exit()] }),
-  one('permission', { prompt: OUTSIDE('allowed.txt'), steps: [{ on: ASKED, pause: 1500, do: { keys: ENTER } }, { on: DONE }, ...exit()] }),
+  one('permission', { launch: LAUNCHES.manual, prompt: OUTSIDE('allowed.txt'), steps: [{ on: ASKED, pause: 1500, do: { keys: ENTER } }, { on: DONE }, ...exit()] }),
   one('auto-review', { launch: LAUNCHES.reviewed, prompt: OUTSIDE('reviewed.txt'), steps: [{ on: DONE }, ...exit()] }),
-  one('deny', { prompt: OUTSIDE('denied.txt'), steps: [{ on: ASKED, pause: 1500, do: { keys: ESC } }, { on: IDLE }, ...exit()] }),
+  one('deny', { launch: LAUNCHES.manual, prompt: OUTSIDE('denied.txt'), steps: [{ on: ASKED, pause: 1500, do: { keys: ESC } }, { on: IDLE }, ...exit()] }),
   one('interrupt', {
+    launch: LAUNCHES.manual,
     prompt: 'Run `sleep 30` in the shell, then reply with one short sentence.',
     steps: [
       { on: { event: 'PreToolUse', where: { tool_name: 'Bash' } }, pause: 2500, do: { keys: ESC } },
@@ -116,6 +120,7 @@ export const SCENARIOS: Scenario[] = [
     steps: [{ on: DONE, pause: 1000, do: { atPrompt: 'Run `cat README.md` in the shell, then reply with one short sentence.' } }, { on: { event: 'PostCompact' } }, { on: DONE }, ...exit()],
   }),
   one('ask-permission', {
+    launch: LAUNCHES.manual,
     prompt: OUTSIDE('allowed.txt'),
     steps: [
       { on: ASKED, pause: 1500, do: { answer: { t: 'deny', reason: 'not now' }, refused: 'not_offered' } },
