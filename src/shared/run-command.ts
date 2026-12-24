@@ -32,7 +32,7 @@ async function confirmedAction(board: () => Board, action: Added<Action>, subjec
 
 /**
  * Runs an extension action for a press, confirming destructive actions and marking accepted ones seen.
- * A command needs its subject and the renderer's kit. Failures go to the kit's toast. @since 2.%NEXT:tower%
+ * A command needs its subject and the renderer's kit. Failures go to the kit's toast. @since 2.184
  */
 export async function runAdded({ board, kit, markSeen }: {
   board: () => Board

@@ -156,13 +156,13 @@ What to draw for what (the helpers are `/lib/elements.js`'s):
   in `labelledby`.
 - **One of a few:** `choiceHtml`, a `<tower-choice>`; `attrs` carries your own mark to find it by.
 - **Tabs that keep their panels:** `tabsHtml`, a `<tower-tabs>`; fill each panel through `panel(value)`.
-- **Worker card regions:** `contributionRegions(deps)` and `tabRegions(deps)` of `/lib/view.js` (since 2.%NEXT:tower%)
+- **Worker card regions:** `contributionRegions(deps)` and `tabRegions(deps)` of `/lib/view.js` (since 2.184)
   supply `fills.contributions` and `fills.tabs` to `viewHost`. Include `componentsLayer(contributionsCss)` and
   `rendererLayer(tabRegionsCss)`. Share one instance of each across mounts so the rows measure together and
   the subject menu can find each region's actions.
 - **The subject menu:** draw `subjectMenuHtml()` once per page, outside anything that redraws, and wrap each subject's
   markup with `subjectHtml(place, key, label, row)` (or `subjectAreaHtml` and `subjectButtonHtml` apart).
-  `subjectMenus(menu, deps)` of `/lib/palette.js` (since 2.%NEXT:tower%) wires the element once. Supply board and
+  `subjectMenus(menu, deps)` of `/lib/palette.js` (since 2.184) wires the element once. Supply board and
   open-view readers, the groups and pins beside each subject, and the runners for picks. Its `runLine(key, id)`
   runs a pinned line against the current board. To draw your own menu, on
   `payloadchange`, set the menu's `items` for `detail.value`, the subject's key, from `subjectMenu(board, key, context)`

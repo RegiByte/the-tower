@@ -23,7 +23,7 @@ async function resumeSent({ board, tower, arriving, toast }: Home, worker: Card)
 /**
  * Asks before sending the worker and its running crew home, deepest first. A changed offer cancels the press,
  * a failed call stops the rest, and sending just one worker home offers Resume in the toast. A held gesture
- * that already confirmed the action can answer true in confirm. @since 2.%NEXT:tower%
+ * that already confirmed the action can answer true in confirm. @since 2.184
  */
 export async function sendHome(io: Home, press: Press, worker: Card) {
   const { board, tower, confirm, toast } = io

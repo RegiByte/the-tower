@@ -34,7 +34,7 @@ const boxesIn = (el: Element, skip: (el: Element) => boolean): Element[] =>
 /**
  * The width `el` takes laid out on one line: a flex row the sum of its boxes, the gaps between them and its own edges,
  * any other box its width as drawn. What `skip` names counts as absent.
- * @since 2.%NEXT:tower%
+ * @since 2.184
  */
 export function lineWidth(el: Element, skip: (el: Element) => boolean = () => false): number {
   const style = getComputedStyle(el)
@@ -46,7 +46,7 @@ export function lineWidth(el: Element, skip: (el: Element) => boolean = () => fa
 
 const gapOf = (style: CSSStyleDeclaration) => parseFloat(style.columnGap) || 0
 
-/** The gap `el` brings to the row it is drawn in: that of the nearest box holding it, past `display: contents` slots. @since 2.%NEXT:tower% */
+/** The gap `el` brings to the row it is drawn in: that of the nearest box holding it, past `display: contents` slots. @since 2.184 */
 export const gapBeside = (el: Element): number => {
   const parent = el.parentElement
   if (!parent) return 0

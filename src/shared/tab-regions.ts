@@ -18,7 +18,7 @@ import { keyedTip } from './view-parts.ts'
 import { offeredIn, ordered, paneShows, pickView, shownOf, type Pane, type RegionHandle, type TabWords, type View } from './views.ts'
 import { shownKey, shownTitle } from './worker-details.ts'
 
-/** The worker tab row, showing controls, overflow forms and panels. @since 2.%NEXT:tower% */
+/** The worker tab row, showing controls, overflow forms and panels. @since 2.184 */
 export const tabRegionsCss = `
 .pane-tab { min-height: var(--control); padding: 0 var(--sp-m); font-size: var(--fs-s); color: var(--muted); }
 .pane-tab .icon-btn { margin-block: -1px; }
@@ -94,12 +94,12 @@ tower-menu-button:has(button[hidden]) { display: none; }
 .pane-panel:not(.on) { visibility: hidden; }
 `
 
-/** A subject's badges: a link when one has `href`. @since 2.%NEXT:tower% */
+/** A subject's badges: a link when one has `href`. @since 2.184 */
 export const badgesHtml = (board: Board, subject: Subject) => badgesOf(board, subject).map(badgeHtml).join('')
 /** One action as a button: what its press runs is on it, with the key of the subject it runs on. */
 const actionHtml = (board: Board, key: string, action: Added<Action>) => addedButtonHtml(board, key, action, '', '')
 
-/** Actions on a subject as buttons. @since 2.%NEXT:tower% */
+/** Actions on a subject as buttons. @since 2.184 */
 export const actionsHtml = (board: Board, subject: Subject, actions: Added<Action>[]) => actions.map((a) => actionHtml(board, subject.key, a)).join('')
 
 /** An action drawn as its glyph alone: its attributes, its label as the tip with its hint, and what it shows. */
@@ -125,7 +125,7 @@ const iconActionsHtml = (board: Board, subject: Subject, actions: Added<Action>[
     })
     .join('')
 
-/** Actions as buttons showing their glyph alone, their label when they name none, labelled by it for assistive tech. @since 2.%NEXT:tower% */
+/** Actions as buttons showing their glyph alone, their label when they name none, labelled by it for assistive tech. @since 2.184 */
 export const iconButtonsHtml = (board: Board, subject: Subject, actions: Added<Action>[]) =>
   actions
     .map((a) => {
@@ -149,10 +149,10 @@ const tabKey = (view: string, subject: string) => `${view}|${subject}`
 
 type MenuItem = { value: string; label: string; hint?: string }
 
-/** The location owning a worker's current pane and receiving its tab picks. @since 2.%NEXT:tower% */
+/** The location owning a worker's current pane and receiving its tab picks. @since 2.184 */
 export type PaneScope = { pane: () => { on: boolean; pane: Pane | undefined }; pick: (pane: Pane) => void }
 
-/** A renderer's readers and handlers for the worker tab row. @since 2.%NEXT:tower% */
+/** A renderer's readers and handlers for the worker tab row. @since 2.184 */
 export type TabRegionsDeps = Pick<HostDeps, 'board' | 'views' | 'layout' | 'declared' | 'kit'> & {
   hosting: () => ViewHost
   unshown: () => ReadonlySet<string>
@@ -166,7 +166,7 @@ export type TabRegionsDeps = Pick<HostDeps, 'board' | 'views' | 'layout' | 'decl
  * If the location owns the pane, call `scope(el, scope)` before mounting the worker on `el`. Otherwise the row
  * keeps its own pick. Use `at(el)` to read the mounted row, open a pane or focus its terminal.
  * Supply the subject menu's `runLine` for pinned lines. The renderer handles clicks on `data-added` and
- * `data-unshow`, returning the latter's keys from `unshown`. @since 2.%NEXT:tower%
+ * `data-unshow`, returning the latter's keys from `unshown`. @since 2.184
  */
 export function tabRegions(deps: TabRegionsDeps) {
   const { board, views, declared, layout, hosting, unshown } = deps
