@@ -283,13 +283,19 @@ const start: Start = (ctx) => {
         if (!sender) return apiError('refused', 'A send names the worker that sends it: this call comes from no worker')
         const target = workerOf(sender.project, to, cards())
         if (!target) return apiError('not_found', `No worker is called ${to.toUpperCase()}: \`tower agents --all\` lists who is on duty`)
-        if (!floorOf(ctx.board(), target.project)?.x?.[CAP]) return apiError('refused', `reviews is off on ${target.project}`)
+        const floor = floorOf(ctx.board(), target.project)
+        if (!floor?.x?.[CAP]) return apiError('refused', `reviews is off on ${target.project}`)
         if (!can(target, 'submit')) return apiError('refused', `${target.callsign} isn't at its composer (${statusName(target)}): send once it is`)
-        const { text, unseen, send } = await said(target.project, { checkout: target.checkout, reader: target.callsign, sender: sender.callsign, hirer: target.hiredBy?.callsign })
-        if (text === undefined) return apiError('not_found', `Checkout ${target.checkout} has no notes to send`)
+        // Cross-floor lookup can return a core card without its folded review thread.
+        const recipient = floor.cards.find((c) => c.id === target.id)
+        if (!recipient) return apiError('not_found', `${target.callsign} is off the board: resume it before sending notes`)
+        const checkout = defaultThread(recipient)
+        if (isApiError(checkout)) return checkout
+        const { text, unseen, send } = await said(target.project, { checkout, reader: target.callsign, sender: sender.callsign, hirer: target.hiredBy?.callsign })
+        if (text === undefined) return apiError('not_found', `Checkout ${checkout} has no notes to send`)
         const submitted = await call('tower/submit', { id: target.id, text: send!, by: sender.id })
         if (isApiError(submitted)) return submitted
-        return { said: `Sent ${target.callsign} a pointer to ${unseen.length ? unseen.map((n) => `n${n}`).join(', ') : 'the thread'} on checkout ${target.checkout}.` }
+        return { said: `Sent ${target.callsign} a pointer to ${unseen.length ? unseen.map((n) => `n${n}`).join(', ') : 'the thread'} on checkout ${checkout}.` }
       },
       resolve: async ({ project, checkout: named, on, author: signed, notes: given, resolves, body }: ResolveInput, { call, caller }: CallCtx) => {
         const notes = given ?? resolves?.map(noteNumber)
