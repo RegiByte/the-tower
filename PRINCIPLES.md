@@ -18,6 +18,14 @@ change that has to break one says so in its pull request and changes the rule an
 - **Open systems first.** Don't design for the specific want. Find the model that describes it and the rest of its
   class, build that as a non-prescriptive primitive, and make it easy to configure and extend. Collections are the
   model: the core keeps files, renderers decide what a draft means. (`renderer-is-disposable`, `collections`)
+- **Not a framework.** A new capability rides a contribution point that exists (the manifest's verbs, slots, items,
+  renderers, folds) before it gets a registration system of its own, and a new abstraction arrives with the concrete
+  case that needs it, not an imagined one. Each mechanism is one more thing every author must learn, and reasonable
+  pieces added one at a time add up to a lifecycle and conventions nobody chose. (`not-a-framework`)
+- **A feature nobody uses costs nothing.** An extension that is off starts no code and contributes nothing, and work
+  done for a view (a screen's mirror, the system's scans) runs only while a client watches it. The tower runs all day
+  beside many workers, and a cost that accrues for what no one uses is paid by the work that is used.
+  (`unused-costs-nothing`)
 - **Systems are processes of data,** and those processes can themselves be derived from data: the verbs a card
   offers, the slots that fire, the policies that run, all read from data. (`board-verbs`, `extensions`, `policies`)
 
@@ -57,6 +65,10 @@ change that has to break one says so in its pull request and changes the rule an
   message names the fix. One broken input costs only what depends on it: a log the fold can't read breaks its own
   session, a config the tower can't take is said on the board, never the tower down. (`fail-clearly`,
   `renderer-api-contract`, `board-errors`, `broken-logs`)
+- **Interaction quality is a requirement.** A control that replaces a native one keeps what the browser gave:
+  keyboard, focus, touch, text composition, and a role and name assistive technology reads. It has a playground scene
+  and passes `tool:lib-ui` in Chrome and WebKit before it lands. One that looks right and behaves unpredictably is a
+  regression, and the engines the tower runs in differ on input. (`interaction-quality`)
 
 ## Boundaries
 
@@ -68,6 +80,11 @@ change that has to break one says so in its pull request and changes the rule an
 - **Extension before core.** A capability that can be an extension is one, bundled or the user's own, declared by
   its manifest. The core holds what extensions and renderers stand on, so it doesn't grow with every want; what
   can't be an extension lands in the core in the order above. (`extensions`)
+- **Dependencies stay replaceable.** A dependency sits behind names of our own: renderers and extensions are promised
+  `tower-*` tags and `/lib/` modules, never a library's API, so replacing or forking one changes what wraps it, not
+  what others wrote. A prerelease is pinned exactly and bumped in a commit of its own, and a large dependency is not
+  taken on for a sliver of what it does. Libraries change on their own schedule, and a fork is possible but never
+  free. (`replaceable-dependencies`)
 - **Same-user processes are trusted.** Workers hold every verb of the API and use it when the task calls for it.
   The tower guards against browser pages (its Host names, an Origin on every write, every write a `POST`); the
   machine's other accounts and its network are the machine's to guard. (`agents-have-every-capability`)
