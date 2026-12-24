@@ -453,7 +453,7 @@ const barHtml = (r) => {
   if (r.t === 'worker') {
     const c = cardOf(r.id)
     return c
-      ? `${BACK}<span class="title"><b>${esc(c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${esc(c.onDuty || c.live ? statusWord(c) : 'gone home')} · ${floorHtml(c.project)}</small></span><button class="more" type="button" data-menu="${esc(c.id)}" aria-label="More on ${esc(c.callsign)}">${ICON.more}</button>`
+      ? `${BACK}<span class="title"><b>${esc(c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${esc(c.onDuty ? statusWord(c) : 'gone home')} · ${floorHtml(c.project)}</small></span><button class="more" type="button" data-menu="${esc(c.id)}" aria-label="More on ${esc(c.callsign)}">${ICON.more}</button>`
       : `${BACK}${titleHtml(archives.state().held && Object.values(archives.state().held).some((h) => h.t === 'reading') ? 'Reading…' : 'Gone', '')}`
   }
   const s = subjectOf(r.key)

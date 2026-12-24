@@ -1,6 +1,6 @@
 {
   "id": "phone",
-  "version": "1.0",
+  "version": "1.%NEXT:phone%",
   "title": "Phone",
   "description": "Open Inbox, workers and saved work on your phone.",
   "requires": { "tower": "2.183" },

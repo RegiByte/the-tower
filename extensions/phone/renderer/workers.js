@@ -30,7 +30,7 @@ export const needsLook = (c) => c.attention === 'broken' || c.stranded || c.stuc
 const groupOf = (c) => (needsLook(c) ? 'look' : c.attention === 'needs' ? 'asks' : c.attention === 'working' ? 'working' : 'done')
 
 /** Workers on duty: running, or stopped and resumable. @param {Board} board */
-export const onDuty = (board) => board.floors.flatMap((f) => f.cards.filter((c) => c.live || c.onDuty))
+export const onDuty = (board) => board.floors.flatMap((f) => f.cards.filter((c) => c.onDuty))
 
 /** A worker's row. @param {Card} c @param {(project: string) => string} floorHtml @param {number} unread */
 export const workerRowHtml = (c, floorHtml, unread) =>
@@ -57,7 +57,7 @@ const headHtml = (floors, chosen) => {
  */
 export const workersHtml = (board, picked, floorHtml, unread) => {
   const floors = board.floors.filter((f) => !picked || f.id === picked)
-  const cards = floors.flatMap((f) => f.cards.filter((c) => c.live || c.onDuty))
+  const cards = floors.flatMap((f) => f.cards.filter((c) => c.onDuty))
   const groups = GROUPS.map(([g, title]) => {
     const rows = cards.filter((c) => groupOf(c) === g).sort((a, b) => (b.heardAt ?? b.enteredAt) - (a.heardAt ?? a.enteredAt))
     return rows.length ? `<h2 class="group-h">${title} <span class="count">${rows.length}</span></h2><div>${rows.map((c) => workerRowHtml(c, floorHtml, unread(c))).join('')}</div>` : ''
