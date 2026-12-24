@@ -1,6 +1,6 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { asksYou, BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reapAsk, resumesRow, sendHomeAsk, statusName, statusTitle, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
-import { ICON, copyTelling, keyedTip, morphPanel, type Mount, pressing, viewLayer, withIcons } from '/lib/view.js'
+import { asksYou, BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reapAsk, resumesRow, sendHome, statusName, statusTitle, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
 import { esc, modelName, when } from '/lib/words.js'
@@ -349,32 +349,6 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
   /** A worker started from here opens once the board carries it. */
   const opened = (reply: { t: string; id?: string } | void) => reply?.t === 'spawned' && kit.display(`card:${reply.id}`)
 
-  /**
-   * Ends the worker with everyone under it that runs, the deepest first; the toast offers the resume of the one sent
-   * home when it went alone, which is a hire of the worker's when the worker is stranded.
-   */
-  async function sendHome(button: HTMLElement) {
-    const c = card
-    if (!can(c, 'send-home')) return kit.toast(noLongerOffered(c.callsign, 'send-home'))
-    const sent = sentHome(cards(), c)
-    if (!(await kit.confirm(sendHomeAsk(c, sent), verbLabel('card', 'send-home')))) return
-    const ended = await told(
-      pressing(button, async () => {
-        for (const call of callOf(c, 'send-home') ?? []) if (!(await told(tower.run(call)))) return false
-        return true
-      }),
-    )
-    if (ended) kit.toast(`Sent ${sent.map((h) => h.callsign).join(', ')} home`, sent.length === 1 ? { label: verbLabel('card', 'resume'), run: () => void resumeSentHome(sent[0]) } : undefined)
-  }
-
-  /** The resume of a worker sent home, read from the board or its floor's archive. */
-  async function resumeSentHome(c: Card) {
-    const dead = cards().find((d) => d.id === c.id) ?? (await told(tower.archive(c.project)))?.find((d) => d.id === c.id)
-    const call = dead && callOf(dead, 'resume')
-    if (!call) return kit.toast(`${c.callsign} can't be resumed now`)
-    opened(await told(tower.run(call)))
-  }
-
   host.addEventListener('click', async (e) => {
     const target = e.target as Element
     const region = target.closest('[data-region]')
@@ -397,7 +371,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
       if (await told(pressing(button, async () => tower.run(offeredCall(c, 'let-go', c.callsign))))) kit.toast(letGoneLine(c))
       return
     }
-    if (button.matches('[data-send-home]')) return void sendHome(button)
+    if (button.matches('[data-send-home]')) return void sendHome({ board: () => board, tower, confirm: kit.confirm, toast: kit.toast, arriving: (id) => kit.display(`card:${id}`) }, pressOf(button), c)
     if (button.matches('[data-reap-process]')) return void told(pressing(button, () => tower.run(JSON.parse(button.dataset.reapProcess!))))
     if (button.matches('[data-reap]') && (await kit.confirm(reapAsk(c), 'End them'))) void told(pressing(button, async () => tower.run(offeredCall(c, 'reap', c.callsign))))
   })
