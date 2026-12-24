@@ -811,7 +811,7 @@ export const httpServer = defineResource({
       if (path.extname(source) === '.ts') {
         return sendBody(req, res, 200, { 'content-type': 'text/javascript', ...FRESH, ...ANY_ORIGIN }, await clientModule(source))
       }
-      serveFile(res, source, ANY_ORIGIN)
+      return keptFile(req, res, source, ANY_ORIGIN)
     }
 
     /** The folder of the accepted extension providing `cap`: what every file it serves stays inside. */
