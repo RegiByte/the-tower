@@ -13,7 +13,7 @@
  * a manual resolution, push the completed rebase with the printed lease, switch
  * back to your branch and rerun. A fresh run always starts from the remote PR.
  */
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseThread, resolvedIn, resolvesOf, verdictOf, type Message } from '../extensions/reviews/client/reviews.ts'
@@ -84,8 +84,8 @@ export function reviewProblems(checkout: string, head: string, text: string) {
     byNumber.set(m.n, m)
   }
   const resolved = resolvedIn(thread)
-  const last = thread.messages.findLast(m => verdictOf(m))
-  const ship = last && callsign.test(author) && last.author !== author && verdict(last) && firstLine(last) === `**ship** ${head}` ? last : undefined
+  const last = thread.messages.findLast(m => m.author !== author && verdict(m))
+  const ship = last && callsign.test(author) && firstLine(last) === `**ship** ${head}` ? last : undefined
   const answered = new Set<number>()
   for (const m of thread.messages) {
     if (m === ship) break
@@ -94,7 +94,7 @@ export function reviewProblems(checkout: string, head: string, text: string) {
   const open = thread.messages.filter(m => {
     if (resolved.has(m.n) || resolvesOf(m).length) return false
     if (ship) return m.n > ship.n || !(m.author === author || verdict(m) || answered.has(m.n))
-    if (m.author !== author || verdictOf(m)) return true
+    if (verdictOf(m)) return true
     let parent = m
     while (parent.re !== undefined) {
       parent = byNumber.get(parent.re)!
@@ -106,8 +106,9 @@ export function reviewProblems(checkout: string, head: string, text: string) {
   return open.map(m => `n${m.n} ${m.author}: ${firstLine(m)}`)
 }
 
-function reviewed(checkout: string, head: string) {
-  const text = read('tower', 'x', 'reviews', 'thread', checkout, '--project', process.env.LAND_PROJECT ?? 'the-tower')
+const reviewThread = (checkout: string) => read('tower', 'x', 'reviews', 'thread', checkout, '--project', process.env.LAND_PROJECT ?? 'the-tower')
+
+function reviewed(checkout: string, head: string, text: string) {
   const problems = reviewProblems(checkout, head, text)
   if (problems.length) throw new Error([
     `Unresolved on ${checkout}:`, ...problems,
@@ -157,7 +158,7 @@ function rebase(base: string) {
   while (true) {
     try {
       run('git', '-c', 'core.editor=true', '-c', 'merge.conflictStyle=diff3', '-c', 'rebase.updateRefs=false', 'rebase', step)
-      return
+      return step === base
     } catch (error) {
       const files = conflicts()
       if (!files.length) throw error
@@ -170,6 +171,22 @@ function rebase(base: string) {
       step = '--continue'
     }
   }
+}
+
+// A merge or empty commit has no patch ID. Require a one-to-one match in commit order.
+function patchIds(range: string) {
+  const commits = git('rev-list', range).split('\n')
+  const options = { env, timeout: 60_000, maxBuffer: 64 << 20 }
+  const input = execFileSync('git', ['log', '--format=commit %H', '--no-color', '--binary', '--no-ext-diff', '--no-textconv', '--no-renames', '--diff-merges=off', '-p', range], options)
+  const patches = execFileSync('git', ['patch-id', '--verbatim'], { ...options, input, encoding: 'utf8' }).trim().split('\n').map(line => line.split(' '))
+  if (patches.length !== commits.length || patches.some(([, commit], i) => commit !== commits[i])) return undefined
+  return patches.map(([id]) => id).join(' ')
+}
+
+function samePatches(base: string, original: string, rebased: string) {
+  const fork = git('merge-base', base, original)
+  const before = patchIds(`${fork}..${original}`)
+  return before !== undefined && before === patchIds(`${base}..${rebased}`)
 }
 
 function regenerate(base: string) {
@@ -227,7 +244,7 @@ async function land(number: string) {
   clean()
   const pr = pull(number)
   const checkout = checkoutOf(pr)
-  reviewed(checkout, pr.headRefOid)
+  reviewed(checkout, pr.headRefOid, reviewThread(checkout))
   const ref = 'refs/heads/' + pr.headRefName
   run('git', 'fetch', 'origin', 'main', pr.headRefName)
   const base = sha('origin/main')
@@ -237,11 +254,18 @@ async function land(number: string) {
   run('git', 'switch', '--detach', pr.headRefOid)
   let progress = 'No push attempted.'
   try {
-    rebase(base)
+    const conflictFree = rebase(base)
+    const rebased = sha('HEAD')
     regenerate(base)
     const head = sha('HEAD')
-    // The lease still names the original PR head. After pushing, only a verdict on the new head counts.
-    reviewed(checkout, pr.headRefOid)
+    const beforePush = reviewThread(checkout)
+    reviewed(checkout, pr.headRefOid, beforePush)
+    // Only this run can carry a verdict on its leased input. Regeneration, conflict resolution
+    // or a changed patch requires a new verdict on the pushed head.
+    const needsReview = head !== pr.headRefOid && reviewProblems(checkout, head, beforePush).length > 0
+    const carry = needsReview && conflictFree && head === rebased && samePatches(base, pr.headRefOid, head)
+    if (needsReview && !carry)
+      console.log(`The pushed head ${head} will need a fresh verdict or explicit resolutions before merge.`)
     progress = 'Push attempted. Verify the remote ref before retrying.'
     run('git', ...push)
     progress = `Pushed ${head} to origin/${pr.headRefName}.`
@@ -250,7 +274,8 @@ async function land(number: string) {
     if (checkoutOf(latest) !== checkout || latest.headRefOid !== head) throw new Error('PR changed before merge')
     run('git', 'fetch', 'origin', 'main')
     if (sha('origin/main') !== base) throw new Error('main advanced during landing. Switch back and rerun.')
-    reviewed(checkout, latest.headRefOid)
+    const beforeMerge = reviewThread(checkout)
+    if (!carry || beforeMerge !== beforePush) reviewed(checkout, latest.headRefOid, beforeMerge)
     run('gh', 'pr', 'merge', number, '--rebase', '--match-head-commit', head)
     if (pull(number).state !== 'MERGED') throw new Error(`${pr.url} did not report MERGED`)
     console.log('Merged', pr.url)

@@ -26,8 +26,11 @@ their sessions; an update has to tell them what it asks of them, and never end t
   On a callsign checkout, the latest unanchored reviewer verdict starting with a line of exactly
   `**ship** <full PR head SHA>` clears earlier author notes, standalone verdicts and findings with direct author
   replies before that verdict for landing only. Another worker's reply cannot answer for the author. A later note
-  stays open until resolved or covered by a new review. The final check reads the thread again against the pushed
-  head, so a rebase that changes the commit needs a fresh verdict or explicit resolutions. Custom checkout names
+  stays open until resolved or covered by a new review. The lander checks the leased input immediately before pushing.
+  Only a conflict-free rebase in that run with no generated changes and identical ordered commit patch IDs
+  (`git patch-id --verbatim`, preserving whitespace) carries approval through CI. It rereads the thread immediately
+  before merging. A changed thread must clear the pushed commit. A manual conflict resolution or another push
+  starts a new run against the new head. Custom checkout names
   require explicit resolutions because the thread alone cannot identify their author. Deployment and tagging are separate decisions.
 - **Releases are tags.** `vX.Y.Z`, annotated, cut by hand. The tag's message is the release's notes: the version on
   the first line, a blank line, then the notes, which flag what the release asks: **host restart**, **API major** (what
