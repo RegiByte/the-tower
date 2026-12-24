@@ -55,7 +55,8 @@ thread ([[review-threads]]).
   kept}`, `reported` in the reply's `done`), and the reviews answer files the thread as Tidy files a landed one, so a
   discard refused anywhere before (by an answer, or by git) leaves the thread live. The reply names each tip and each record
   ([`discardedLine`](ref:hub/src/shared/worktree-words.ts#discardedLine)); the filed thread is named only in the
-  reviews answer, under `done`.
+  reviews answer, under `done`. A failed answer leaves its `code` and `message` in `done.<capability>`. The reply
+  schema checks that shape first because every field of a successful record is optional.
 - Answers are independent: one that answered before another refused keeps what it recorded (the reviews note, on a
   live thread, naming tips that are still on their branches), as a sequence keeps what is done. A guard that would
   stop a discard wraps `tower/worktree/discard` or the hook with `around`, outside every answer.
