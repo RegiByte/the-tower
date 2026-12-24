@@ -8,6 +8,7 @@
 import type http from 'node:http'
 import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
+import { serverTimings, type Cause } from './perf.ts'
 import { logged } from '../logged.ts'
 import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, placedOn, type Board, type Card, type SystemView, type Viewers } from '../bridge/board.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
@@ -49,6 +50,7 @@ const sameKey = (a: ArchiveKey, b: ArchiveKey) => a.changes === b.changes && a.c
 export const publisher = defineResource({
   dependencies: ['core:config', 'core:system', 'core:extensions'],
   start: ({ 'core:config': { paths, read: readConfig, served }, 'core:system': system, 'core:extensions': extensions }: Deps) => {
+    const perf = serverTimings()
     const boardClients = new Map<http.ServerResponse, Writable>()
     const changeClients = new Map<http.ServerResponse, Writable>()
     const refreshListeners = new Set<(board: Board) => void>()
@@ -65,10 +67,13 @@ export const publisher = defineResource({
     const hasReaders = () => boardClients.size > 0 || changeClients.size > 0 || starting.size > 0 || boardListeners.size > 0 || refreshListeners.size > 0
 
     /** The board as a message, and the board when the tower could build it; a failure of the tower's own also goes to its log. */
-    const built = (): { text: string; board?: Board } => {
+    const built = (cause: Cause): { text: string; board?: Board } => {
       try {
-        const board = boardOf()
-        return { text: JSON.stringify({ v: API_VERSION, served, board } satisfies BoardMsg), board }
+        const start = perf.active && performance.now()
+        const board = derive()
+        const text = JSON.stringify({ v: API_VERSION, served, board } satisfies BoardMsg)
+        if (start !== undefined) perf.active?.board(start, cause, board, text)
+        return { text, board }
       } catch (err) {
         const { code, message } = errorOf(err)
         if (code === 'internal') console.error('board:', err)
@@ -111,7 +116,7 @@ export const publisher = defineResource({
     const changingViewers = (change: () => void) => {
       const was = JSON.stringify(viewersNow())
       change()
-      if (JSON.stringify(viewersNow()) !== was) schedulePublish()
+      if (JSON.stringify(viewersNow()) !== was) schedulePublish('change')
     }
 
     /** Whether a board stream open now belongs to `viewer`: the viewer verbs take only those. */
@@ -176,24 +181,33 @@ export const publisher = defineResource({
      * The core's board, then every running extension's folds on it (`foldBoard`), and the extensions with what they
      * found.
      */
-    const boardOf = (): Board => {
+    const derive = (): Board => {
       if (folding) throw new Error('ctx.board() was called inside a fold: a fold reads the board as its ctx.board')
       const view = viewOf()
       const { core, cards } = coreBuilt(view, keyOf(view))
       folding = true
       try {
         const folded = foldBoard({ board: core, cards, callsignOf: callsignLookup(view), folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
+        perf.active?.folded('board', folded.spent)
         return { ...folded.board, extensions: extensions.folded(folded.problems, view.now) }
       } finally {
         folding = false
       }
     }
 
+    const boardOf = (): Board => {
+      if (!perf.active) return derive()
+      const start = performance.now()
+      const board = derive()
+      perf.active.board(start, 'direct', board, null)
+      return board
+    }
+
     /** Every change the system and the extensions have reported. */
     let changes = 0
     const changed = () => {
       changes++
-      schedulePublish()
+      schedulePublish('change')
     }
 
     /**
@@ -243,6 +257,7 @@ export const publisher = defineResource({
       folding = true
       try {
         const folded = foldBoard({ board: { ...core, floors }, cards, callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
+        perf.active?.folded('archive', folded.spent)
         for (const { id, problem } of folded.problems.filter((p) => p.problem.code !== 'slow')) console.error(`${id}: ${problem.message} (${problem.path}${problem.subject ? `, ${problem.subject}` : ''}), folding ${project}'s archive`)
         for (const [id, ms] of folded.spent) if (ms > SLOW_MS) console.error(`${id}: its card folds took ${Math.round(ms)} ms of one read of ${project}'s archive, over ${SLOW_MS} ms: the read waits on them`)
         const ids = new Set(archived.map((c) => c.id))
@@ -270,9 +285,9 @@ export const publisher = defineResource({
       for (const listener of boardListeners) logged('board listener', listener)(board)
     }
 
-    const publish = () => {
+    const publish = (cause: Cause) => {
       if (!hasReaders()) return
-      const next = built()
+      const next = built(cause)
       stale = false
       builtAt = Date.now()
       take(next)
@@ -298,17 +313,17 @@ export const publisher = defineResource({
     }
 
     let publishTimer: NodeJS.Timeout | undefined
-    const schedulePublish = () => {
+    const schedulePublish = (cause: Cause) => {
       stale = true
       publishTimer ??= setTimeout(() => {
         publishTimer = undefined
-        publish()
+        publish(cause)
       }, PUBLISH_DEBOUNCE_MS)
     }
 
     const unsubscribe = system.onChange(changed)
     const unheard = extensions.onChange(changed)
-    const clock = setInterval(schedulePublish, CLOCK_PUBLISH_MS)
+    const clock = setInterval(() => schedulePublish('clock'), CLOCK_PUBLISH_MS)
 
     type Viewer = { viewer: string; renderer?: string } | undefined
 
@@ -357,7 +372,7 @@ export const publisher = defineResource({
       const out = eventStream(req, res)
       if (!current()) {
         starting.set(res, { out, clients })
-        return schedulePublish()
+        return schedulePublish('client')
       }
       out.write(`data: ${published}\n\n`)
       clients.set(res, out)
@@ -365,6 +380,7 @@ export const publisher = defineResource({
 
     /** No more boards: the clock and the debounce cleared, and every client's stream ended. */
     const stop = () => {
+      perf.stop()
       unsubscribe()
       unheard()
       clearInterval(clock)
@@ -382,7 +398,7 @@ export const publisher = defineResource({
     }
 
     const subscribe = (listeners: Set<(board: Board) => void>) => (listener: (board: Board) => void) => {
-      const now = built()
+      const now = built('listener')
       if (now.board) listener(frozen(now.board))
       listeners.add(listener)
       return () => void listeners.delete(listener)
@@ -393,7 +409,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
+    return { perf, board: boardOf, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })

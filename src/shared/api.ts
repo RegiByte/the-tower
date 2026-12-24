@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.182'
+export const API_STAMP = '2.%NEXT:tower%'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -759,8 +759,26 @@ export type BoardSummary = z.infer<typeof BOARD_SUMMARY>
 export type FloorSummary = BoardSummary['floors'][number]
 export type CardSummary = FloorSummary['cards'][number]
 
+const timing = { at: z.number(), ms: z.number() }
+const PERF = z.object({
+  since: z.number(),
+  until: z.number(),
+  boards: z.array(z.object({
+    ...timing,
+    cause: z.enum(['change', 'clock', 'client', 'listener', 'direct']),
+    bytes: z.number().nullable().describe('UTF-8 board message bytes, null for a direct build without serialization.'),
+    cards: z.number(),
+  })),
+  folds: z.array(z.object({ ...timing, id: z.string(), source: z.enum(['board', 'archive']) })),
+  requests: z.array(z.object({ ...timing, route: z.string() })),
+  lag: z.array(z.object({ at: z.number(), count: z.number(), meanMs: z.number(), maxMs: z.number() })),
+}).describe('Recent server timings, oldest first. Reading starts or extends observation for one minute. Times are epoch ms. @since 2.%NEXT:tower%')
+
+/** Recent server timings from GET /perf. @since 2.%NEXT:tower% */
+export type ServerTimings = z.infer<typeof PERF>
+
 /** The reads whose reply the API declares as a schema, served at `/schema` as the read's `reply`. */
-export const READ_REPLIES = { 'board/summary': BOARD_SUMMARY }
+export const READ_REPLIES = { perf: PERF, 'board/summary': BOARD_SUMMARY }
 
 const page = {
   before: z.coerce.number().int().positive().optional().describe('Only messages before this number, the latest of them.'),

@@ -17,6 +17,7 @@ export type {
   ApiError,
   Call,
   Replies,
+  ServerTimings,
   /** @provisional */ Verb,
   Verbs,
 } from '../shared/api.ts'

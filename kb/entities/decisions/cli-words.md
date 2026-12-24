@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": ["hub/src/shared/cli-words.ts#wordsOf", "hub/src/shared/cli-words.ts#parseWord", "hub/src/shared/cli-words.ts#missingLine", "hub/src/shared/cli-words.ts#stdinConflict", "hub/src/shared/cli-words.ts#jsonRefusal", "hub/src/shared/extensions.ts#Manifest", "hub/src/bridge/extensions.ts#cliProblems", "hub/src/bridge/extensions.ts#contractNames", "hub/src/directory.ts#runWord", "hub/src/directory.ts#withCallerFloor", "hub/src/directory.ts#textOnStdin", "hub/src/cli-verbs.ts#movedLine", "hub/test/cli-words.test.ts"]
 }
 ---
@@ -21,7 +21,8 @@ with a core word by construction, so there is nothing to reserve.
 **How.**
 - **A word is a verb, typed at like a command.** Every verb is a word by its name, with nothing declared. A read is a
   word when its `cli.word` names one, since reads are paths. Any read stays reachable by its path, the path settling
-  its params.
+  its params. A system read with no fields named by a word equal to the capability runs on the bare capability
+  (`tower x perf`), with `--help` for guidance. No verb runs implicitly.
 - **Flags come from the schema.** One per top-level field ([`takesOf`](ref:hub/src/shared/cli-words.ts#takesOf)): a
   string as typed, a number or boolean converted or refused, an array repeated, and JSON only as the value of a
   structured field. A verb names its stdin field, positional fields, printed reply field, usage line and another word

@@ -66,6 +66,18 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   nothing is selected, when no tower page is open, and while none has been acted on since the tower started (`last`
   comes from `viewer/active` alone). A consumer that wants an answer then can take the one entry of
   `viewers.selected` when it holds exactly one.
+- **Server timings** (since 2.%NEXT:tower%). Read `GET /perf` before a workload and again within a minute.
+  Each read extends observation for one minute. After that the monitor stops and the samples disappear.
+  The reply (`ServerTimings` in `/lib/extension.js`) gives `since`, `until` and four independent rings, oldest
+  first, with completion times `at` in epoch ms and durations in ms. Nothing is saved to disk.
+  - `boards` keeps 128 successful builds including serialization when performed, with card count and UTF-8 message
+    bytes before compression. The cause is the first trigger in a debounce window (`change`, `clock` or `client`),
+    a new `listener`, or a `direct` build without serialization (`bytes: null`).
+  - `folds` keeps 512 extension totals by id and source (live board or archive), included in build or archive time.
+  - `requests` keeps 256 matched HTTP handler times by method and route template, grouping assets by directory.
+    This measures stream setup for SSE and excludes time waiting before the handler starts and network delivery.
+  - `lag` keeps 60 one-second intervals of event-loop delay above the 10 ms sampling period (count, mean and peak).
+  The bundled `perf` extension summarizes these samples with `tower x perf`.
 - **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `GET /board/changes` (the board as changes, which
   `tower.js` folds), `/board/summary` (the board once, as JSON cut down to how it stands: the health, each floor's
   counts and compact cards, every string a worker writes clipped; `?project=<id>` for one floor), `/renderers`,

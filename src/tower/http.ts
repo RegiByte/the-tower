@@ -205,7 +205,7 @@ type Deps = {
 /** The server on the config's port as it is at start: it serves there until it is halted. */
 export const httpServer = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens', 'core:messaging'],
-  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
+  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:publisher': { perf, board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
     const PORT = configPort()
 
     const STATIC: Record<string, [file: string, type: string]> = {
@@ -1215,6 +1215,11 @@ export const httpServer = defineResource({
       const core = Object.hasOwn(VERBS, route)
       const q = qualifiedOf(route)
       if (!core && !isMux(route) && (!q || q.cap === 'tower')) return fail(res, 'not_found', `No verb "${route}"`)
+      if (core || isMux(route)) perf.active?.route(res, `POST /${route}`)
+      else if (perf.active && q) {
+        const live = extensions.live(q.cap)
+        if (live.t === 'up' && Object.hasOwn(live.a.manifest.verbs ?? {}, q.name)) perf.active.route(res, `POST /${route}`)
+      }
       const text = await readBody(req)
       if (text === undefined) {
         res.setHeader('connection', 'close')
@@ -1318,6 +1323,7 @@ export const httpServer = defineResource({
         description: 'The board as changes: the whole board first, then each change from the board before it.',
         read: "GET /board/changes is SSE: its first event is /board's envelope with the whole `board`, and so is any event that starts the chain again (after the tower could not build a board, or once a client that fell behind has caught up); every other is `{v, served, change}`, the board before it with `change` applied, its shape in src/shared/board-patch.ts. Takes /board's `viewer` and `renderer`.",
       }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamChanges) }),
+      apiRead('perf', { path: /^\/perf$/, answer: () => json(perf.read()) }),
       apiRead('board/summary', { path: /^\/board\/summary$/, answer: ({ query }) => summaryRead(query) }),
       apiRead('messaging/pending', { path: /^\/messaging\/pending$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/pending'](query, caller)) }),
       apiRead('messaging/reach', { path: /^\/messaging\/reach$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/reach'](query, caller)) }),
@@ -1515,6 +1521,7 @@ export const httpServer = defineResource({
       for (const entry of READS) {
         const match = entry.path.exec(pathname)
         if (!match) continue
+        perf.active?.route(res, `GET ${pathOf(entry.path)}`)
         const params = Object.fromEntries(Object.entries(match.groups ?? {}).map(([name, value]) => [name, value === undefined ? undefined : decodeURIComponent(value)]))
         if ('read' in entry) return write(req, res, await answered(entry, params, Object.fromEntries(new URLSearchParams(search)), callerOf(req)))
         return entry.serve({ req, res, params, search })
@@ -1523,6 +1530,7 @@ export const httpServer = defineResource({
       const found = rest.length ? await dispatch.readAt(cap, rest.join('/'), callerOf(req)) : undefined
       if (!found) return fail(res, 'not_found', `Nothing at "${pathname}"`)
       if ('t' in found) return send(res, found)
+      perf.active?.route(res, `GET /${cap}/${found.name}`)
       deprecate(res, dispatch.deprecationOf(cap, found.name))
       const answer = await dispatch.read(cap, found.name, found.params, Object.fromEntries(new URLSearchParams(search)), callerOf(req))
       if (found.serves === 'file' && !isApiError(answer)) return serveSandboxed(req, res, (answer as { file: string }).file)
@@ -1558,6 +1566,11 @@ export const httpServer = defineResource({
         return fail(res, 'invalid', 'The path has a malformed % escape')
       }
       const asset = STATIC[url]
+      if (perf.active && req.method === 'GET') {
+        const root = url.split(/[/?]/, 2)[1]
+        if (asset) perf.active.route(res, `GET ${url}`)
+        else if (root && ['tower.js', 'design.css', 'fonts', 'lib', 'lib-ui', 'shared', 'src', 'vendor'].includes(root)) perf.active.route(res, `GET /${root}`)
+      }
       if (req.method === 'GET' && asset) {
         revalidated(req, res, asset[1], readFileSync(asset[0]))
         return
@@ -1573,11 +1586,13 @@ export const httpServer = defineResource({
 
     /** An error thrown inside an async request handler would otherwise end the whole tower. */
     const server = http.createServer((req, res) => {
-      handle(req, res).catch((err: Error) => {
+      const done = perf.active?.request(res)
+      const handled = handle(req, res).catch((err: Error) => {
         console.error(`${req.method} ${req.url}:`, err)
         if (res.headersSent) res.end()
         else send(res, errorOf(err))
       })
+      if (done) void handled.then(done)
     })
 
     await new Promise<void>((resolve, reject) => {
