@@ -4,7 +4,7 @@
  */
 import { type Card, type CheckoutState, type CheckoutsRead, type Floor, type LandedState, checkoutLanded, checkoutState, landedByRecord } from '/lib/board.js'
 import { tagOf } from '/lib/words.js'
-import { checkoutOfId, landedOfId, resolvedIn, stamp, threadCheckoutOf, threadId, unseenBy, verdictOf, type Message, type ReviewThread, type Verdict } from './client/reviews.ts'
+import { checkoutOfId, landedOfId, resolvedIn, stamp, threadId, unseenBy, verdictOf, type Message, type ReviewThread, type Verdict } from './client/reviews.ts'
 
 /** A thread file of the floor's collection, parsed. */
 export type ThreadFile = { id: string; thread: ReviewThread }
@@ -35,7 +35,7 @@ export type FiledThread = { id: string; tag: string; at: string }
 export type ThreadState = Exclude<CheckoutState, LandedState> | (LandedState & { filed?: FiledThread })
 
 /**
- * The reviews part of a card. `thread`: the checkout its review thread is about (`threadCheckoutOf`: a reviewer's is its
+ * The reviews part of a card. `thread`: the checkout its review thread is about (a reviewer's is its
  * author's). `threadState`: where that work stands, with the thread Tidy filed once it landed. `unseen`: the notes of that
  * thread it hasn't seen (after its own last one), while the work is live and the thread has a file. `filed`: the thread
  * Tidy filed once the work of its own checkout landed. `note`: the call that adds a note to its thread, while that work is
@@ -85,12 +85,12 @@ const stateSince = (checkout: string, read: CheckoutsRead, files: { id: string }
   return recorded.is === 'landed' ? { ...recorded, filed } : recorded
 }
 
-/** A card's reviews part on its floor; `of`: the callsign whose work it reviews, when it is a reviewer. */
-export const cardPart = (card: Card, floor: Floor, files: ThreadFile[], of: string | undefined): CardPart => {
+/** A card's reviews part on its floor; `review` names the author and checkout when the worker is a reviewer. */
+export const cardPart = (card: Card, floor: Floor, files: ThreadFile[], review: { of: string; thread: string } | undefined): CardPart => {
   const read = checkoutsOf(floor)
   const since = stamp(new Date(card.startedAt))
   const own = stateSince(card.checkout, read, files, since)
-  const thread = threadCheckoutOf({ ...card, x: { ...card.x, reviews: { of } } })
+  const thread = review?.thread ?? card.checkout
   const threadState = stateSince(thread, read, files, since)
   const live = threadState.is === 'live'
   const file = files.find((f) => f.id === threadId(thread))
@@ -101,7 +101,7 @@ export const cardPart = (card: Card, floor: Floor, files: ThreadFile[], of: stri
     ...(live && file && { unseen: unseenBy(file.thread, card.callsign).length }),
     ...(filed && { filed }),
     ...(live && { note: ['reviews/append', { project: card.project, checkout: thread }] satisfies NoteCall }),
-    ...(of && { of }),
+    ...(review && { of: review.of }),
   }
 }
 

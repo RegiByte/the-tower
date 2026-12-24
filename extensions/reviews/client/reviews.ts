@@ -67,7 +67,8 @@ export const stamp = (date: Date): string => {
 export const reviewerOf = (c: Pick<Card, 'x'>): string | undefined => (c.x?.reviews as { of?: string } | undefined)?.of
 
 /** The checkout whose review thread is about a worker's work: a reviewer writes on its author's, any other worker on its own. @since 1.97 */
-export const threadCheckoutOf = (c: Pick<Card, 'x' | 'worktree' | 'checkout'>) => (reviewerOf(c) && c.worktree?.from) || c.checkout
+export const threadCheckoutOf = (c: Pick<Card, 'x' | 'worktree' | 'checkout'>) =>
+  (c.x?.reviews as { thread?: string } | undefined)?.thread ?? ((reviewerOf(c) && c.worktree?.from) || c.checkout)
 
 /** Who a renderer's Send names to the worker: the person running the tower, whose notes are signed with `board.user.name`. */
 export const THE_USER = 'the user'
