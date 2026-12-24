@@ -8,7 +8,7 @@
 import type http from 'node:http'
 import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
-import { serverTimings, type Cause } from './perf.ts'
+import type { PerfResource, Cause } from './perf.ts'
 import { logged } from '../logged.ts'
 import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, placedOn, type Board, type Card, type SystemView, type Viewers } from '../bridge/board.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
@@ -29,7 +29,7 @@ export const PUBLISH_DEBOUNCE_MS = 150
 /** Time alone moves the board: a worker goes quiet long enough to look stuck. */
 const CLOCK_PUBLISH_MS = 60_000
 
-type Deps = { 'core:config': ConfigResource; 'core:system': SystemResource; 'core:extensions': ExtensionsResource }
+type Deps = { 'core:perf': PerfResource; 'core:config': ConfigResource; 'core:system': SystemResource; 'core:extensions': ExtensionsResource }
 
 /** How long a first board waits for the machine's read: a repo that hangs holds that read for a minute or more. */
 const FIRST_BOARD_WAIT_MS = 3000
@@ -48,9 +48,8 @@ type ArchiveKey = { changes: number; config: string; viewers: string; day: numbe
 const sameKey = (a: ArchiveKey, b: ArchiveKey) => a.changes === b.changes && a.config === b.config && a.viewers === b.viewers && a.day === b.day
 
 export const publisher = defineResource({
-  dependencies: ['core:config', 'core:system', 'core:extensions'],
-  start: ({ 'core:config': { paths, read: readConfig, served }, 'core:system': system, 'core:extensions': extensions }: Deps) => {
-    const perf = serverTimings()
+  dependencies: ['core:perf', 'core:config', 'core:system', 'core:extensions'],
+  start: ({ 'core:perf': perf, 'core:config': { paths, read: readConfig, served }, 'core:system': system, 'core:extensions': extensions }: Deps) => {
     const boardClients = new Map<http.ServerResponse, Writable>()
     const changeClients = new Map<http.ServerResponse, Writable>()
     const refreshListeners = new Set<(board: Board) => void>()
@@ -380,7 +379,6 @@ export const publisher = defineResource({
 
     /** No more boards: the clock and the debounce cleared, and every client's stream ended. */
     const stop = () => {
-      perf.stop()
       unsubscribe()
       unheard()
       clearInterval(clock)
@@ -409,7 +407,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { perf, board: boardOf, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
+    return { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })

@@ -148,6 +148,7 @@ import type { DispatchResource } from './dispatch.ts'
 import { collectionItems, collectionOn, contributedTo, floorShelf } from '../bridge/stores.ts'
 import { contributedRenderers, heldRenderers, offeredThemes } from '../bridge/extensions.ts'
 import type { ExtensionsResource } from './extensions.ts'
+import type { PerfResource } from './perf.ts'
 import type { PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import { clientModule, CORE_VIEWS_DIR, FRAME_KEYS, FRAME_PICKS, hashedUrl, importMap, moduleGraph, moduleScripts, servedModule, towerClient, unhashedUrl, withImportMap, withPreloads } from './served.ts'
@@ -195,6 +196,7 @@ p { margin: var(--sp-l) 0 0; color: var(--muted); }
 type Deps = {
   'core:config': ConfigResource
   'core:system': SystemResource
+  'core:perf': PerfResource
   'core:publisher': PublisherResource
   'core:dispatch': DispatchResource
   'core:extensions': ExtensionsResource
@@ -204,8 +206,8 @@ type Deps = {
 
 /** The server on the config's port as it is at start: it serves there until it is halted. */
 export const httpServer = defineResource({
-  dependencies: ['core:config', 'core:system', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens', 'core:messaging'],
-  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:publisher': { perf, board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
+  dependencies: ['core:config', 'core:system', 'core:perf', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens', 'core:messaging'],
+  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:perf': perf, 'core:publisher': { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
     const PORT = configPort()
 
     const STATIC: Record<string, [file: string, type: string]> = {

@@ -18,10 +18,10 @@
 }
 ---
 `tower up` starts it detached with the daemons ([[bring-up]]), `npm run tower` in the foreground, on the
-config's `port`, read when it starts ([[port-in-config]]). The process is eight braided resources and one per
+config's `port`, read when it starts ([[port-in-config]]). The process is eleven braided resources and one per
 extension ([[spine]], [[extensions]]): this server is `core:http`, over `core:dispatch` (the verbs' handlers),
 `core:publisher` (the board and its clients), `core:screens` (the sessions' screens), `core:extensions` (what the extensions show), `core:system`,
-`core:config`, and `core:slots`, the slot loop ([`runSlots`](ref:hub/src/slots.ts#runSlots): the extensions' slots, the policies extension's among them, [[policies]]). SIGTERM (`tower down`) or SIGINT halts them in reverse: the server closes every connection, its streams
+`core:config`, `core:perf`, `core:messaging`, `core:wakes`, and `core:slots`, the slot loop ([`runSlots`](ref:hub/src/slots.ts#runSlots): the extensions' slots, the policies extension's among them, [[policies]]). SIGTERM (`tower down`) or SIGINT halts them in reverse: the server closes every connection, its streams
 stop with them, and `core:screens` drops its mirrors. `GET /extensions` answers every extension and the resources'
 topology, and `GET /schema` serves an extension's manifest as `extension`. `GET /config` reads the config file as it
 holds it, and the config verbs edit it one key at a time ([[config-writes]]). The board (floors of cards, rate limits, today's stats, extensions, shells) is
@@ -179,7 +179,7 @@ An open `html` entry is framed with scripts, popups and pointer lock allowed. It
 [`/run/<project>/<n>`](ref:hub/src/tower/http.ts#run) serves the same entry at the tower's origin, unsandboxed,
 as a renderer of its own; its redirect to the entry's page keeps the query (`?board=`, `?seed=`).
 
-The publisher owns [server timings](ref:hub/src/tower/perf.ts#serverTimings). Reading `GET /perf` starts or extends
+The publisher and HTTP server share `core:perf` for [server timings](ref:hub/src/tower/perf.ts#serverTimings). Reading `GET /perf` starts or extends
 one minute of observation. Only then do board builds, fold totals, HTTP handler times and event-loop delay enter
 fixed rings in memory. The bundled `perf` extension summarizes them for `tower x perf timings`.
 

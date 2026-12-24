@@ -1,3 +1,4 @@
+import { defineResource, type StartedResource } from 'braided'
 import type { ServerResponse } from 'node:http'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import type { ServerTimings } from '../shared/api.ts'
@@ -62,7 +63,7 @@ const observe = () => {
   }
 }
 
-export const serverTimings = () => {
+const serverTimings = () => {
   let active: ReturnType<typeof observe> | undefined
   let expiry: NodeJS.Timeout | undefined
   const stop = () => {
@@ -81,3 +82,10 @@ export const serverTimings = () => {
     stop,
   }
 }
+
+export const perf = defineResource({
+  dependencies: [],
+  start: serverTimings,
+  halt: ({ stop }) => stop(),
+})
+export type PerfResource = StartedResource<typeof perf>

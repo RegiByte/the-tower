@@ -5,6 +5,7 @@
  *   core:config     the config's path and the system root's, the config as the file holds it now, and the code the
  *                   tower started on (`servedNow`)
  *   core:system     the live view of every log, stream, collection and daemon (src/system.ts), and who hears it change
+ *   core:perf       server timings while observed (perf.ts)
  *   core:publisher  the board, and the clients of `GET /board` (publisher.ts)
  *   core:messaging  the messaging log's one writer and its verbs and reads (src/messaging/desk.ts)
  *   core:wakes      the wake engine: a worker's session logs a wake when messages arrive for it (wakes.ts)
@@ -25,6 +26,7 @@ import { messagingDesk } from '../messaging/desk.ts'
 import { dispatch } from './dispatch.ts'
 import { extensions, type ExtensionsResource } from './extensions.ts'
 import { httpServer } from './http.ts'
+import { perf } from './perf.ts'
 import { publisher, type PublisherResource } from './publisher.ts'
 import { screens } from './screens.ts'
 import { servedNow } from './served.ts'
@@ -86,6 +88,7 @@ export const tower = () => ({
   'core:config': config,
   'core:system': system,
   'core:extensions': extensions,
+  'core:perf': perf,
   'core:publisher': publisher,
   'core:messaging': messaging,
   'core:wakes': wakes,
