@@ -657,7 +657,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `sectionViews` | `/lib/layout.js` | The views a region of arity `all` draws, each as a section of its own (`board.sections`): those it offers on the board, in its layout's `order`, the rest after in their own. |
 | `seenMarker` | `/lib/viewer.js` | What marks actions seen by the viewer for a renderer: `keep`, told the whole `seen` when any of them was new to them. |
 | `seenOf` | `/lib/viewer.js` | What the viewer has seen: `kept`, their record's `seen`, or everything `offered` (`offeredIds(board)`) while nothing was ever kept, so a fresh tower, or a window whose store keeps nothing, shows nothing as new. |
-| `sendHome` | `/lib/cards.js` | Asks before sending the worker and its running crew home, deepest first. |
+| `sendHome` | `/lib/view.js` | Asks before sending the worker and its running crew home, deepest first. |
 | `sendHomeAsk` | `/lib/cards.js` | What a renderer asks before sending `c` home with `sent`, those its `send-home` calls end, naming who is mid-turn. |
 | `sendTarget` | `/lib/board.js` | Who Send reaches on a checkout's thread: the worker the viewer `picked`, else the most recently active in the checkout. |
 | `sendTargets` | `/lib/board.js` | Who a checkout's review notes can be sent to: the workers at their composer in that checkout, the most recently active first, then the floor's other workers by start. |
