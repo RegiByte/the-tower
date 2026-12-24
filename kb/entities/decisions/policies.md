@@ -157,6 +157,7 @@ manifest slot ticking every 30 s in place of folded slots (the core's loop knows
 
 **Impact.** Project streams beside the system's ([[probes]]), kept in their old folders by `LEGACY` for good.
 A run that nobody watches ends itself with `tower home <own callsign>` ([[leave]]), its last answer kept for the
-next. The tower page draws policies with the extension's panel and
+next. What a run found for the user and other workers goes where its policy names, such as a channel, with a
+question in its message's thread: drafts are prompts kept for later, not findings. The tower page draws policies with the extension's panel and
 puts offers in the attention order as asks, with a sound of their own ([[attention-list]]). Tidy archives the
 project streams' months as any stream's.
