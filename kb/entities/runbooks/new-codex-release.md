@@ -34,6 +34,10 @@ offers the run on each new release. It reads only the installed Codex (`codex --
   the status.
 - **Queued questions.** `queued` runs on the same provider, which asks by Codex's queued question tool: the brief sends
   workers away from it, so a real model seldom uses it on cue ([[codex]]).
+- **Reviewer.** Since 0.180.0 Codex's automatic review settles an eligible session's permission checks when no
+  reviewer is configured, with no dialog; `permission`, `deny`, `interrupt` and `ask-permission` launch with
+  `approvals_reviewer="user"` so each check draws the dialog its fixture holds, and `auto-review` launches with
+  `--approve-for-me`.
 - **Asks.** `ask-permission` and `ask-questions` answer Codex's dialogs through `POST /ask/answer`, refusals included,
   so a release that redraws a dialog or moves its keys fails its check ([[ask-by-keys]]); their fixtures are what
   [`asks.test.ts`](ref:hub/test/asks.test.ts) replays key by key.
