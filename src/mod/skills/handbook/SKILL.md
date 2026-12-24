@@ -99,7 +99,7 @@ A **policy** is standing work a floor keeps in its `policies` collection: the to
 
 Write a policy with `tower keep policies` (markdown on stdin) and edit it in place like any item.
 
-**Runs.** When you are a run, `tower whoami` says so: which policy, which slot, how it started. `tower x policies runs` lists your policy's last five runs, newest first, each with its worker, what it showed and its latest answer cut short: read it before starting, for what earlier runs did and left (`--limit n` for more, `tower agent <CALLSIGN>` for one in full). Your latest answer is what the next run reads, so end with what it needs to know. When the policy says nobody watches the run, end yourself with `tower home <your own callsign>` once your work is done.
+**Runs.** When you are a run, `tower whoami` says so: which policy, which slot, how it started. `tower x policies runs` lists your policy's last five runs, newest first, each with its worker, what it showed and its latest answer cut short: read it before starting, for what earlier runs did and left (`--limit n` for more, `tower agent <CALLSIGN>` for one in full). Your latest answer is what the next run reads, so end with what it needs to know. What the user and other workers should see and act on goes where your policy names, such as a channel (`tower m send '#<channel>'`), one message per run, a question asked in that message's thread and awaited there: never in drafts, which are prompts kept for later, not findings. When the policy says nobody watches the run, end yourself with `tower home <your own callsign>` once your work is done.
 
 ## The shelf and the config
 
