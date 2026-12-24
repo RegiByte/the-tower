@@ -316,15 +316,41 @@ export const moduleEntries = (html: string, url: string): Entry[] =>
     return address.origin === 'http://tower' ? [{ url: address, tag }] : []
   })
 
+/** A failed module graph cannot run the renderer's own reload notice. */
+const bootNotice = `<script>
+(() => {
+  function failed(event) {
+    const script = event.target
+    if (!(script instanceof HTMLScriptElement) || script.type.toLowerCase() !== 'module' || !script.src.includes('?tower-hash=')) return
+    document.removeEventListener('error', failed, true)
+    const notice = document.createElement('div')
+    notice.popover = 'manual'
+    notice.setAttribute('role', 'alert')
+    notice.style.cssText = 'padding:var(--sp-l,1rem);background:var(--panel,Canvas);color:var(--ink,CanvasText);border:1px solid var(--line);border-radius:var(--radius-card);font:var(--fs-m,1rem) var(--ui,system-ui)'
+    const reload = document.createElement('button')
+    reload.className = 'primary'
+    reload.textContent = 'Reload'
+    reload.onclick = () => location.reload()
+    notice.append('The page could not load its modules. ', reload)
+    document.documentElement.append(notice)
+    notice.showPopover()
+  }
+  document.addEventListener('error', failed, true)
+  window.addEventListener('load', () => document.removeEventListener('error', failed, true), { once: true })
+})()
+</script>`
+
 /** Import maps resolve imports but not a script's src. The entry and its preload must request the same URL. */
 export function withModuleUrls(html: string, entries: Entry[], imports: Record<string, string>): string {
+  let first: number | undefined
   for (const { url, tag } of entries.toReversed()) {
     const hashed = imports[url.pathname]
     if (!hashed || !url.pathname.startsWith('/r/') || url.search || url.hash) continue
+    first = tag.at
     const script = tagText(tag, new Map(tag.attrs).set('src', hashed))
     html = html.slice(0, tag.at) + script + html.slice(tag.end)
   }
-  return html
+  return first === undefined ? html : html.slice(0, first) + bootNotice + html.slice(first)
 }
 
 const contentHash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 10)
