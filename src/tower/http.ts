@@ -207,7 +207,7 @@ type Deps = {
 /** The server on the config's port as it is at start: it serves there until it is halted. */
 export const httpServer = defineResource({
   dependencies: ['core:config', 'core:system', 'core:perf', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens', 'core:messaging'],
-  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:perf': perf, 'core:publisher': { currentBoard, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
+  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:perf': perf, 'core:publisher': { currentBoard, latestBoard, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
     const PORT = configPort()
 
     const STATIC: Record<string, [file: string, type: string]> = {
@@ -1354,9 +1354,9 @@ export const httpServer = defineResource({
       apiRead('config', { path: /^\/config$/, answer: () => json(readConfigFile(paths.config) satisfies Reads['config']) }),
       apiRead('extensions', {
         path: /^\/extensions$/,
-        answer: async () => {
-          const cards = (await currentBoard()).floors.flatMap((f) => f.cards)
+        answer: () => {
           const read = extensions.read()
+          const cards = latestBoard().floors.flatMap((f) => f.cards)
           return json({ ...read, extensions: read.extensions.map((e) => ({ ...e, exempted: exemptionsBy(cards, e.provides), words: extensions.words(e.id) })) } satisfies Reads['extensions'])
         },
       }),
