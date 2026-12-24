@@ -15,9 +15,9 @@ import '/lib-ui/drawer.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import { otherScheme } from '/lib/design.js'
-import { callOf, can, cardSubject, parentOf as subjectParent, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
+import { callOf, can, cardSubject, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, archiveWant, lampOf, sendHomeAsk, shelfKind, shownTitle, statusWord, verbLabel, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, archiveWant, lampOf, sendHome, shelfKind, shownTitle, statusWord, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -789,16 +789,11 @@ const drawViewSheet = () => {
 }
 
 /** Sends a worker home with everyone under it that runs, asked first. @param {Card} c */
-const sendHomeFrom = async (c) => {
-  const sent = sentHome(cards(), c)
-  if (!(await confirm(sendHomeAsk(c, sent), verbLabel('card', 'send-home')))) return
-  try {
-    for (const call of callOf(c, 'send-home') ?? []) await tower.run(call)
-    toast(`Sent ${sent.map((h) => h.callsign).join(', ')} home`)
-  } catch (err) {
-    toast(/** @type {Error} */ (err).message)
-  }
-}
+const sendHomeFrom = (c) => sendHome(
+  { board, tower, confirm, toast, arriving: (id) => afterClose(() => place.push(workerHash(id, undefined))) },
+  { key: `send-home ${c.id}`, marks: '[data-menu-act="send-home"]' },
+  c,
+)
 
 /** Does what a press on a menu entry asks, the menu closed first: by the confirm's sheet taking its place, where it asks one. @param {string} act */
 const menuAct = (act) => {

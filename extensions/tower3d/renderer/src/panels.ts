@@ -1,3 +1,5 @@
+import { ask } from '/lib/chrome.js'
+import { pressOf } from '/lib/view.js'
 import * as THREE from 'three'
 import type { Deleted, Draft } from '../../../drafts/client/drafts.ts'
 import type { Call, VerbAction } from '/lib/extension.js'
@@ -11,7 +13,7 @@ import { readViewer, seenOf } from '/lib/viewer.js'
 import { actionId, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { type Lines, type Subject } from '/lib/board.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
-import { resumeAfterSendHome, can, runVerb, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, sentHome, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
+import { sendHome, can, runVerb, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import type { DeskTab } from './ui.ts'
 import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
@@ -658,17 +660,7 @@ export function startPanels(started: PanelsDeps) {
     if (text !== undefined && (await discardItem(draftIo, project, id))) deleted({ project, id, text })
   }
 
-  /**
-   * Ends a worker with everyone under it that runs, the deepest first; the toast offers the resume of the one sent home
-   * when it went alone, which is a hire of `c`'s when `c` is stranded.
-   */
-  async function sendHome(c: Card) {
-    const calls = callOf(c, 'send-home')
-    if (!calls) return toast(noLongerOffered(c.callsign, 'send-home'))
-    const crew = sentHome(cardsOf(boardNow()!), c)
-    for (const call of calls) if (!(await offered(call))) return
-    toast(`Sent ${crew.map((h) => h.callsign).join(', ')} home`, crew.length === 1 ? { label: 'Resume', run: () => resumeSentHome(crew[0]!) } : undefined)
-  }
+  const home = { tower, board: () => boardNow()!, toast, arriving: (id: string) => port.dispatch({ type: 'pend', pending: { desk: id } }) }
 
   /** A stranded worker off duty, its conversation left in the floor's archive to resume. */
   async function letWorkerGo(c: Card) {
@@ -678,20 +670,13 @@ export function startPanels(started: PanelsDeps) {
   /** Every stranded worker of a floor resumed, one after another. */
   const resumeAll = async (f: Floor) => toast(await resumeStranded(strandedOf(f), tower.run))
 
-  /** A worker sent home, resumed from the board or its floor's archive, read again. */
-  async function resumeSentHome(c: Card) {
-    const { call, why } = await resumeAfterSendHome(boardNow()!, c, (project) => tower.archive(project).catch((err: Error) => (toast(err.message), [])))
-    if (!call) return toast(why)
-    resume(call)
-  }
-
   /** A worker's verbs, wherever it stands: at its desk, on the wall, as a guest on the roof. */
   function runOnWorker(a: ActOf<'desk' | 'tile' | 'guest'>, verb: Verb) {
     const c = findCard(boardNow()!, a.id)
     if (!c) return
     if (verb === 'resume') return tried(() => resume(offeredCall(c, 'resume', c.callsign)))
     if (verb === 'goto') return goDesk(current(c)!.resumedBy!.id)
-    if (verb === 'kill') return sendHome(c)
+    if (verb === 'kill') return sendHome({ ...home, confirm: async () => true }, { key: `send-home ${c.id}`, marks: '[data-act="kill"]' }, c)
     if (verb === 'let-go') return letWorkerGo(c)
     if (verb === 'review') {
       const review = reviewAction(boardNow()!, c)
@@ -1332,7 +1317,7 @@ export function startPanels(started: PanelsDeps) {
     if (!c) return toast(noLongerOffered(callsign ?? 'this worker', button.dataset.askVerb ?? what))
     if (what === 'tower') return tower.ui('select', { id: c.id })
     if (what === 'resume') return tried(() => resume(offeredCall(c, 'resume', c.callsign)))
-    if (what === 'kill') return pressing(button, () => sendHome(c))
+    if (what === 'kill') return sendHome({ ...home, confirm: ask }, pressOf(button), c)
     if (what === 'let-go') return pressing(button, () => letWorkerGo(c))
     if (what === 'reap') return pressing(button, () => tried(() => tower.run(offeredCall(c, 'reap', c.callsign))))
     if (what === 'added') {

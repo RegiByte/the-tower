@@ -144,6 +144,9 @@ behavior ([[renderer-is-disposable]]):
   ([[drawn-or-owned]]).
 - `press.ts`: a control that asks the tower something stays `aria-busy` while its request is in flight, found again
   by its identity in html drawn anew ([`pressing`](ref:hub/src/shared/press.ts#pressing), [[press-feedback]]).
+- [`sendHome`](ref:hub/src/shared/send-home.ts#sendHome) checks the board’s offer before and after confirmation,
+  stops at the first failed call and offers Resume after sending a single worker home. The page, phone and Tower 3D
+  each decide how to open the arriving session.
 - `toasts.ts`: a few words about what just happened, stacked at the bottom of the page, each with at most one action
   (Resume after a kill, Undo after a delete), in a polite live region ([`toaster`](ref:hub/src/shared/toasts.ts#toaster)).
 - `termkeys.ts`: the editing keys of a Mac text field in every browser terminal, the readline keys Claude's prompt and a shell both
