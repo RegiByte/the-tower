@@ -48,9 +48,9 @@ mods, as it keeps `session.compact` inside an organization ([[claude-code]]). Ea
 ([[host-owns-ptys]]).
 
 The plugin's `bin/tower` is on the Bash tool's PATH in every session. The shared system prompt ([[brief-first]]) gives the
-startup command, peer contact ([[agent-directory]]), showing work ([[agent-show]]), stopping by PID and worktree
-boundaries ([[tower-cuts-worktrees]]). The handbook covers exceptions and tasks such as opening files ([[open-files]]),
-editing kept items ([[workers-edit-kept-items]]) and managing hires ([[hiring-limits]], [[crews]]).
+startup command, peer contact ([[agent-directory]]), showing work ([[agent-show]]), stopping by PID, editing kept items
+in place ([[workers-edit-kept-items]]) and worktree boundaries ([[tower-cuts-worktrees]]). The handbook covers exceptions and tasks such as opening files
+([[open-files]]) and managing hires ([[hiring-limits]], [[crews]]).
 The messaging skill covers durable mail ([[messaging-cli]]). The reviews extension teaches its own threads and
 reviewers ([[review-threads]], [[reviewer]]). Its `guide` skill is for the user, not for work: when they ask how to use the
 tower or for a tour, the session reads [[docs-usage]] from the checkout, the capabilities and patterns the tips show

@@ -211,7 +211,7 @@ const whoami = (board: WorkerContext): string[] => {
   return [
     `You are ${card.callsign}, session ${card.id}, a worker on ${floorTitle(floor)}.`,
     peerLine(board.runtime, card),
-    ...(card.context === undefined ? [] : [`You've used ${card.context}% of your context window, as last measured, which may trail your latest steps. Read context use in \`tower agents\` for other workers.`]),
+    ...(card.context === undefined ? [] : [`You've used ${card.context}% of your context window, as last measured, which may trail your latest steps.`]),
     ...(card.hiredBy ? [`${hirerWords(card)} hired you: \`tower agent ${card.hiredBy.callsign}\` says how to reach it.`] : []),
     ...(card.crew ? [`You are in ${card.crew.callsign}'s crew, by ${card.crew.by}: \`tower agent ${card.crew.callsign}\` says how to reach it.`] : []),
     ...(card.exempt ?? []).map((e) => `You are ${exemptionWords(e)}.`),

@@ -42,7 +42,7 @@ name belongs to which callsign, floor or task.
   crews at `/board/workers`. `tower agent <CALLSIGN>` reads `/board` and `/conversations/<id>` through the [[renderer-api]]. Each says a worker's context use, the card's
   `context` (share of the model's window, as the runtime last measured it: Claude's `session.measure` during a turn,
   not at every step; opencode's every step), said as possibly trailing the latest steps: `whoami` in a sentence, `agents` and `agent` as `context N%` beside the model, and nothing before
-  a first reading. The startup command points to `tower agents` beside its own reading. The directory folds no logs.
+  a first reading. The brief points to both commands before the first reading. The directory folds no logs.
 - `tower hire` sends what a quick hire in a renderer sends, built by the same
   [`spawnForm`](ref:hub/src/shared/spawn-form.ts#spawnForm) and [`spawnCall`](ref:hub/src/shared/spawn-form.ts#spawnCall)
   over the floor's offered calls, an extension's spawn fields given as `x.<cap>.<field> <value>`, on a prompt from stdin or from
