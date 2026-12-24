@@ -61,6 +61,20 @@ func mouse(_ type: NSEvent.EventType, at point: NSPoint) -> NSEvent {
   NSEvent.mouseEvent(with: type, location: web.convert(point, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
 }
 
+// WebKit reads MouseEvent.buttons from AppKit's process-wide getter as it handles each event.
+// Like WebKitTestRunner, supply the drag's state only during synchronous delivery to the view.
+func withMouseButtons(_ buttons: UInt, send: () -> Void) {
+  let getter = class_getClassMethod(NSEvent.self, #selector(getter: NSEvent.pressedMouseButtons))!
+  let state: @convention(block) (AnyObject) -> UInt = { _ in buttons }
+  let replacement = imp_implementationWithBlock(state)
+  let original = method_setImplementation(getter, replacement)
+  defer {
+    method_setImplementation(getter, original)
+    imp_removeBlock(replacement)
+  }
+  send()
+}
+
 /** The Mac's virtual key codes, which WebKit reads a key's `code` from: a US layout's letters, digits and the keys named. */
 let keyCodes: [String: UInt16] = {
   let row = "asdfhgzxcv\u{0}bqweryt123465=97-80]ou[ip\u{0}lj'k;\\,/nm.\u{0}\u{0}`"
@@ -116,12 +130,14 @@ func run(_ i: Int) {
     let xy = value.split(separator: ",").compactMap { Double($0) }
     guard xy.count == 4 else { fail("--drag takes x,y,x2,y2 in the page's CSS pixels") }
     let (from, to) = (NSPoint(x: xy[0], y: xy[1]), NSPoint(x: xy[2], y: xy[3]))
-    web.mouseDown(with: mouse(.leftMouseDown, at: from))
-    for n in 1...10 {
-      let t = Double(n) / 10
-      web.mouseDragged(with: mouse(.leftMouseDragged, at: NSPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t)))
+    withMouseButtons(1) {
+      web.mouseDown(with: mouse(.leftMouseDown, at: from))
+      for n in 1...10 {
+        let t = Double(n) / 10
+        web.mouseDragged(with: mouse(.leftMouseDragged, at: NSPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t)))
+      }
     }
-    web.mouseUp(with: mouse(.leftMouseUp, at: to))
+    withMouseButtons(0) { web.mouseUp(with: mouse(.leftMouseUp, at: to)) }
     next()
   case "--wheel":
     let v = value.split(separator: ",").compactMap { Double($0) }
