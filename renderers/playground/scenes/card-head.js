@@ -16,7 +16,7 @@ export const scene = {
   css: '.worker { position: relative; display: flex; flex-direction: column; height: 170px; } .worker:not(:nth-child(2)) { width: 390px; }',
   html: () => cards.map(({ id }) => `<div class="worker" id="${id}"></div>`).join(''),
   async wire(doc) {
-    const { viewHost, tabRegions, tabRegionsCss, contributionRegions, contributionsCss, componentsLayer } = await import('/lib/view.js')
+    const { viewHost, panelsCss, rendererLayer, tabRegions, tabRegionsCss, contributionRegions, contributionsCss, componentsLayer } = await import('/lib/view.js')
     const { viewsOf } = await import('/lib/layout.js')
     const { cardSubject } = await import('/lib/board.js')
     const { subjectMenus } = await import('/lib/palette.js')
@@ -30,7 +30,7 @@ export const scene = {
     const root = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id))
     const noop = () => {}
     doc.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
-    doc.head.append(Object.assign(doc.createElement('style'), { textContent: componentsLayer('button { font: inherit; font-weight: 700; color: var(--ink); background: none; border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer; } button:hover { background: var(--hover); } button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }' + contributionsCss + tabRegionsCss) }))
+    doc.head.append(Object.assign(doc.createElement('style'), { textContent: componentsLayer('button { font: inherit; font-weight: 700; color: var(--ink); background: none; border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer; } button:hover { background: var(--hover); } button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }' + panelsCss) + rendererLayer(contributionsCss + tabRegionsCss) }))
     /** @returns {import('/lib/layout.js').Region[]} */
     const declared = () => [
       { id: 'card.head', subject: 'card', holds: ['verbs'], overflows: ['menu', 'wrap'] },
