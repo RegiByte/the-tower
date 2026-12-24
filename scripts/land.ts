@@ -16,7 +16,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { parseThread, resolvedIn, resolvesOf, verdictOf } from '../extensions/reviews/client/reviews.ts'
+import { parseThread, resolvedIn, resolvesOf, verdictOf, type Message } from '../extensions/reviews/client/reviews.ts'
 import { withoutParentSession } from '../src/shared/env.ts'
 import { WORKTREE_NAME } from '../src/shared/model.ts'
 
@@ -62,35 +62,60 @@ function checkoutOf(pr: Pull) {
   return checkout
 }
 
-function reviewProblems(checkout: string, text: string) {
+const firstLine = (m: Message) => m.body.split('\n', 1)[0]
+const callsign = /^[A-Z][A-Z0-9]*-\d+$/
+
+// History also recognizes verdicts mentioned in prose. Only a standalone verdict line can clear a review.
+const verdict = (m: Message) => {
+  const line = firstLine(m)
+  return !m.anchors.length && callsign.test(m.author) &&
+    (line === '**fix first**' || line === '**rethink**' || /^\*\*ship\*\* [a-f0-9]{40}$/.test(line))
+}
+
+export function reviewProblems(checkout: string, head: string, text: string) {
   if (text.startsWith(`No notes on checkout ${checkout} yet.`)) return []
   const thread = parseThread(text)
   if (thread.checkout !== checkout || !thread.messages.length) throw new Error(`Could not read review thread for ${checkout}`)
+  const author = checkout.toUpperCase()
+  const byNumber = new Map<number, Message>()
+  for (const m of thread.messages) {
+    if (m.n !== byNumber.size + 1 || (m.re !== undefined && !byNumber.has(m.re)) || resolvesOf(m).some(n => !byNumber.has(n)))
+      throw new Error(`Invalid review sequence at n${m.n} on ${checkout}`)
+    byNumber.set(m.n, m)
+  }
   const resolved = resolvedIn(thread)
   const last = thread.messages.findLast(m => verdictOf(m))
-  const ship = last && verdictOf(last) === 'ship' ? last : undefined
-  const byNumber = new Map(thread.messages.map(m => [m.n, m]))
+  const ship = last && callsign.test(author) && last.author !== author && verdict(last) && firstLine(last) === `**ship** ${head}` ? last : undefined
+  const answered = new Set<number>()
+  for (const m of thread.messages) {
+    if (m === ship) break
+    if (m.author === author && m.re !== undefined && m.body && !resolvesOf(m).length) answered.add(m.re)
+  }
   const open = thread.messages.filter(m => {
-    if (resolved.has(m.n) || resolvesOf(m).length || m === ship) return false
-    if (verdictOf(m)) return true
+    if (resolved.has(m.n) || resolvesOf(m).length) return false
+    if (ship) return m.n > ship.n || !(m.author === author || verdict(m) || answered.has(m.n))
+    if (m.author !== author || verdictOf(m)) return true
     let parent = m
     while (parent.re !== undefined) {
-      const target = byNumber.get(parent.re)
-      if (!target || target.n >= parent.n) throw new Error(`Invalid reply n${parent.n} on ${checkout}`)
-      if (target === ship || resolvesOf(target).length) return false
-      const resolution = resolved.get(target.n)
+      parent = byNumber.get(parent.re)!
+      const resolution = resolved.get(parent.n)
       if (resolution !== undefined) return m.n > resolution
-      parent = target
     }
     return true
   })
-  return open.map(m => `n${m.n} ${m.author}: ${m.body.split('\n')[0]}`)
+  return open.map(m => `n${m.n} ${m.author}: ${firstLine(m)}`)
 }
 
-function reviewed(checkout: string) {
+function reviewed(checkout: string, head: string) {
   const text = read('tower', 'x', 'reviews', 'thread', checkout, '--project', process.env.LAND_PROJECT ?? 'the-tower')
-  const problems = reviewProblems(checkout, text)
-  if (problems.length) throw new Error(`Unresolved on ${checkout}:\n` + problems.join('\n'))
+  const problems = reviewProblems(checkout, head, text)
+  if (problems.length) throw new Error([
+    `Unresolved on ${checkout}:`, ...problems,
+    ...(callsign.test(checkout.toUpperCase()) ? [
+      `Resolve open notes or have a reviewer post **ship** ${head} alone on the first line after checking that commit.`,
+      `Each earlier finding needs a direct --re from ${checkout.toUpperCase()} or an explicit resolution. Later notes stay open.`,
+    ] : ['Resolve open notes explicitly. Only a callsign checkout identifies the author for a ship verdict.']),
+  ].join('\n'))
 }
 
 const generated = ['test/served-exports.json', 'src/shared/board.schema.json']
@@ -202,7 +227,7 @@ async function land(number: string) {
   clean()
   const pr = pull(number)
   const checkout = checkoutOf(pr)
-  reviewed(checkout)
+  reviewed(checkout, pr.headRefOid)
   const ref = 'refs/heads/' + pr.headRefName
   run('git', 'fetch', 'origin', 'main', pr.headRefName)
   const base = sha('origin/main')
@@ -215,7 +240,8 @@ async function land(number: string) {
     rebase(base)
     regenerate(base)
     const head = sha('HEAD')
-    reviewed(checkout)
+    // The lease still names the original PR head. After pushing, only a verdict on the new head counts.
+    reviewed(checkout, pr.headRefOid)
     progress = 'Push attempted. Verify the remote ref before retrying.'
     run('git', ...push)
     progress = `Pushed ${head} to origin/${pr.headRefName}.`
@@ -224,7 +250,7 @@ async function land(number: string) {
     if (checkoutOf(latest) !== checkout || latest.headRefOid !== head) throw new Error('PR changed before merge')
     run('git', 'fetch', 'origin', 'main')
     if (sha('origin/main') !== base) throw new Error('main advanced during landing. Switch back and rerun.')
-    reviewed(checkout)
+    reviewed(checkout, latest.headRefOid)
     run('gh', 'pr', 'merge', number, '--rebase', '--match-head-commit', head)
     if (pull(number).state !== 'MERGED') throw new Error(`${pr.url} did not report MERGED`)
     console.log('Merged', pr.url)
@@ -235,7 +261,7 @@ async function land(number: string) {
   }
 }
 
-land(process.argv[2]).catch(error => {
+if (import.meta.main) land(process.argv[2]).catch(error => {
   console.error('tool:land stopped:', error.message)
   process.exitCode = 1
 })
