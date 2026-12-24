@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": [
     "hub/src/messaging/desk.ts#messagingDesk",
     "hub/src/messaging/desk.ts#isSettled",
