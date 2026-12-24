@@ -22,10 +22,10 @@ change that has to break one says so in its pull request and changes the rule an
   renderers, folds) before it gets a registration system of its own, and a new abstraction arrives with the concrete
   case that needs it, not an imagined one. Each mechanism is one more thing every author must learn, and reasonable
   pieces added one at a time add up to a lifecycle and conventions nobody chose. (`not-a-framework`)
-- **A feature nobody uses costs nothing.** An extension that is off starts no code and contributes nothing, and work
-  done for a view (a screen's mirror, the system's scans) runs only while a client watches it. The tower runs all day
-  beside many workers, and a cost that accrues for what no one uses is paid by the work that is used.
-  (`unused-costs-nothing`)
+- **A feature nobody uses costs nothing.** An extension turned off (`extensions.<id>.off`) starts no code and
+  contributes nothing, and work done for a view (a screen's mirror, the system's scans) runs only while a client
+  watches it. The tower runs all day beside many workers, and a cost that accrues for what no one uses is paid by the
+  work that is used. (`unused-costs-nothing`)
 - **Systems are processes of data,** and those processes can themselves be derived from data: the verbs a card
   offers, the slots that fire, the policies that run, all read from data. (`board-verbs`, `extensions`, `policies`)
 
