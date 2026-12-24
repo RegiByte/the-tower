@@ -4,7 +4,7 @@
   "name": "Codex",
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#viaAppServer", "hub/src/shared/launch-codex.ts#appServerLaunch", "hub/src/shared/codex.ts#runsAppServer", "hub/src/codex-session.ts#codexSession", "hub/src/codex-rpc.ts#connectCodex", "hub/src/shared/paths.ts#codexSocketPath", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLines", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/asks.ts#otherPermission", "hub/src/bridge/asks.ts#pendingBeside", "hub/src/bridge/asks.ts#withFilesIn", "hub/src/bridge/runtimes/codex.ts#patchFiles", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" },
@@ -71,9 +71,11 @@ a worker moves either way on its next resume. Codex labels the app-server experi
 "Disconnected… To reconnect, run: codex --remote unix://…" as the last screen, and a hard kill leaves no socket.
 
 The `tower` command comes from the PATH every runtime inherits (`npm link` at setup): Codex has no plugin to put the
-mod's `bin` on it. Codex's sandbox and approvals stay the user's: by default a worker asks before a command that
-writes outside its folder or reaches the network, `tower` among them, which the sandbox stops at the tower's
-loopback port. The user lets it through with a rule of their own,
+mod's `bin` on it. Codex's sandbox and approvals stay the user's: a command that writes outside its folder or
+reaches the network needs an approval, `tower` among them, which the sandbox stops at the tower's loopback port. Since
+0.180.0 an eligible workspace-write session with no reviewer configured has its automatic review give or refuse it,
+with no dialog; `-c approvals_reviewer="user"` in the config's `argv` makes each one the user's ask, as the permission
+scenarios launch. The user lets it through with a rule of their own,
 `prefix_rule(pattern=["tower"], decision="allow")` in `~/.codex/rules/default.rules`: Codex then runs a command made
 of `tower …` alone outside its sandbox. The rule matches only what Codex can split into plain words (asked of 0.174.0): a
 heredoc, a redirect, `$(…)` or an escape inside a quote still asks, so the reviews skills have a Codex worker pass a note
@@ -116,7 +118,7 @@ to the next output line, which is read with it first. A prompt queued behind a
 request that fails for good joins its turn, which carries on and answers it, so nothing failed and Codex writes none.
 
 **Its asks.** Codex can settle a `PermissionRequest` automatically, with no dialog: its automatic review
-(`--approve-for-me`) settles the check itself. Checks are pending in the order their hooks came, as parallel calls
+(`--approve-for-me`, the default since 0.180.0 when no reviewer is configured) settles the check itself. Checks are pending in the order their hooks came, as parallel calls
 can raise several, until each one's dialog shows, its call's `PostToolUse` answers it, or the turn ends. Only
 `state=blocked:app=codex:kind=permission` makes the oldest pending check a permission the user must answer; a
 question's blocked state (`kind=question`) is its call's own ask, and another dialog closing leaves the pending checks
