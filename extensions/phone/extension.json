@@ -3,7 +3,7 @@
   "version": "1.0",
   "title": "Phone",
   "description": "Open Inbox, workers and saved work on your phone.",
-  "requires": { "tower": "2.%NEXT:tower%" },
+  "requires": { "tower": "2.183" },
   "wants": {
     "guides": "1.0",
     "inbox": "1.1",

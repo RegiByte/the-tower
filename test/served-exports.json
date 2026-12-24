@@ -1291,7 +1291,7 @@
           "since": "2.0"
         },
         "LIMIT_HOT": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "ON_DUTY_MEANS": {
           "since": "2.0"
@@ -1391,7 +1391,7 @@
           "since": "2.0"
         },
         "editedRowAction": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "editedRows": {
           "since": "2.0"
@@ -1412,7 +1412,7 @@
           "since": "2.0"
         },
         "fillOf": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "gistLine": {
           "since": "2.0"
@@ -1436,10 +1436,10 @@
           "since": "2.0"
         },
         "heldButtonHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "heldWhy": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "hostState": {
           "since": "2.0"
@@ -1448,7 +1448,7 @@
           "since": "2.0"
         },
         "keptBranchHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "keptBranchLines": {
           "since": "2.0"
@@ -1463,7 +1463,7 @@
           "since": "2.0"
         },
         "landingButtonHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "landingHtml": {
           "since": "2.0"
@@ -1553,7 +1553,7 @@
           "stability": "provisional"
         },
         "resumeAfterSendHome": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "resumeAllAsk": {
           "since": "2.0"
@@ -1632,13 +1632,13 @@
           "since": "2.0"
         },
         "tidyRowHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "tidyRows": {
           "since": "2.0"
         },
         "toolHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "transitions": {
           "since": "2.0"
@@ -1915,7 +1915,7 @@
           "stability": "provisional"
         },
         "otherScheme": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "palettes": {
           "since": "2.0",
@@ -2162,7 +2162,7 @@
           "since": "2.0"
         },
         "ServerTimings": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.183"
         },
         "Slot": {
           "since": "2.0"

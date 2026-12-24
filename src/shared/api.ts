@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.183'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -772,9 +772,9 @@ const PERF = z.object({
   folds: z.array(z.object({ ...timing, id: z.string(), source: z.enum(['board', 'archive']) })),
   requests: z.array(z.object({ ...timing, route: z.string() })),
   lag: z.array(z.object({ at: z.number(), count: z.number(), meanMs: z.number(), maxMs: z.number() })),
-}).describe('Recent server timings, oldest first. Reading starts or extends observation for one minute. Times are epoch ms. @since 2.%NEXT:tower%')
+}).describe('Recent server timings, oldest first. Reading starts or extends observation for one minute. Times are epoch ms. @since 2.183')
 
-/** Recent server timings from GET /perf. @since 2.%NEXT:tower% */
+/** Recent server timings from GET /perf. @since 2.183 */
 export type ServerTimings = z.infer<typeof PERF>
 
 /** The reads whose reply the API declares as a schema, served at `/schema` as the read's `reply`. */
@@ -847,8 +847,8 @@ export const QUERIES = {
   'document/<project>/<repo>/<path>': z.object({
     checkout: z.string().min(1).optional().describe('After a main checkout miss, try only this checkout. @since 2.164'),
   }).describe('A document in the main checkout or a current worktree.'),
-  'board/workers': z.object({}).describe("Each floor's crews and how to reach them. @since 2.%NEXT:tower%"),
-  'board/workers/<id>': z.object({}).describe("One session's working context, or `not_found` when absent from the board. @since 2.%NEXT:tower%"),
+  'board/workers': z.object({}).describe("Each floor's crews and how to reach them. @since 2.183"),
+  'board/workers/<id>': z.object({}).describe("One session's working context, or `not_found` when absent from the board. @since 2.183"),
   'board/summary': z
     .object({ project: id.optional().describe('Only this floor, `not_found` when the board has none of its id.') })
     .describe('The board as a summary: the health, and each floor with its counts and compact cards (@since 2.103).'),
