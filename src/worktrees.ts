@@ -45,6 +45,7 @@ import {
 import { changedSince, sinceOf, type Git } from './changed-files.ts'
 import { git, gitWith, GitTimeout, run, wholeTree } from './git.ts'
 import { copyIndex, sweepIndexes, throughCopy } from './private-index.ts'
+import { serial } from './queue.ts'
 import type { RepoLayout, Stale } from './bridge/repo-changes.ts'
 import type { ErrorCode } from './shared/api.ts'
 import { worktreeBrief, type Restored, type WorktreeBrief } from './shared/launch.ts'
@@ -698,18 +699,11 @@ const preflight = async (dir: string, name: string, branch: string, links: Recor
   return { dir, path: tree, links: await linksIn(dir, links) }
 }
 
-/** The latest verb writing a repo's `.git/config`, each starting after it: git refuses a second writer at once. */
-let configWrites: Promise<unknown> = Promise.resolve()
-
 /**
- * `write` once every earlier config writer has finished. Every verb that records, cuts or deletes a branch goes through
- * here, and never from inside another: the inner one would wait on the outer forever.
+ * Git refuses concurrent writers to a repo's `.git/config`. Every verb that records, cuts or deletes a branch goes
+ * through here, and never from inside another: the inner one would wait on the outer forever.
  */
-const writingConfig = <T>(write: () => Promise<T>): Promise<T> => {
-  const done = configWrites.then(write)
-  configWrites = done.catch(() => undefined)
-  return done
-}
+const writingConfig = serial()
 
 const make = (name: string, branch: string, plan: (Planned & { start: Start })[]): Promise<Made[]> => writingConfig(() => makeNow(name, branch, plan))
 

@@ -4,6 +4,7 @@ import { PROMPTED_BY, type Facts } from '../bridge/facts.ts'
 import { composerOf } from '../bridge/normalize.ts'
 import type { Status } from '../bridge/status.ts'
 import { isUpload, pressSubmit, typeText } from '../machine.ts'
+import { queue } from '../queue.ts'
 import { apiError, isApiError, type ApiError } from '../shared/api.ts'
 import { imagePaste, promptPastes, promptPieces, type FromHost, type PromptPiece } from '../shared/protocol.ts'
 import { STATUS_NAME } from '../shared/status-words.ts'
@@ -18,7 +19,7 @@ type Deps = SessionInput & {
 
 /** The three submit verbs share one queue per session across typing, clearing and pressing Enter. */
 export const promptHandlers = ({
-  system, screens, paths, host, daemon, hostRefused, actedBy, withSession, fromWorker, nameOf, queue, TRACK_TIMEOUT_MS,
+  system, screens, paths, host, daemon, hostRefused, actedBy, withSession, fromWorker, nameOf, TRACK_TIMEOUT_MS,
 }: Deps) => {
   const PROMPT_FROM_WORKER = 'name the worker a prompt comes from'
 

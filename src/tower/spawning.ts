@@ -8,6 +8,7 @@ import { towerFact } from '../bridge/events.ts'
 import { hireSettled } from './hires.ts'
 import { askedFact, coreFacts, fieldFacts, forkFacts, resumesFact, mergeParts, parsedFields, placeable, promptedFacts, startedFromFacts, takenEnv, takenFlags, withFields, type Contribution, type Merged } from '../bridge/launch.ts'
 import { sessionFacts } from '../bridge/stores.ts'
+import { queue, serial } from '../queue.ts'
 import { thrownWords } from '../shared/thrown.ts'
 import { apiError, refusal, type ApiError, type Replies, type SpawnGate } from '../shared/api.ts'
 import { callsignRefused, freshId, nameIn, typedCallsign } from '../shared/callsign.ts'
@@ -101,7 +102,7 @@ const commandRefused = (config: Config, runtime: Runtime, name: string | undefin
  */
 type Spawn = { runtime: Runtime; fields: Map<string, Record<string, unknown>>; facts: ModEvent[]; by?: string; hire: boolean; prompt?: string; within: Caller }
 
-type Deps = Pick<SessionInput, 'host' | 'hostRefused' | 'withSession' | 'fromWorker' | 'queue' | 'TRACK_TIMEOUT_MS'> & {
+type Deps = Pick<SessionInput, 'host' | 'hostRefused' | 'withSession' | 'fromWorker' | 'TRACK_TIMEOUT_MS'> & {
   paths: ConfigResource['paths']
   readConfig: ConfigResource['read']
   system: SystemResource
@@ -114,7 +115,7 @@ type Deps = Pick<SessionInput, 'host' | 'hostRefused' | 'withSession' | 'fromWor
 }
 
 export const spawnHandlers = ({
-  paths, readConfig, system, holder, chains, boardOf, everyCard, host, hostRefused, withSession, fromWorker, withProject, worktreeVerb, queue, TRACK_TIMEOUT_MS,
+  paths, readConfig, system, holder, chains, boardOf, everyCard, host, hostRefused, withSession, fromWorker, withProject, worktreeVerb, TRACK_TIMEOUT_MS,
 }: Deps) => {
   /**
    * A session started on the running host, its protocol read just before, so a host restarted since the last poll is
@@ -241,12 +242,9 @@ export const spawnHandlers = ({
    * running session is already in it. Resumes run one at a time, each until the system holds the session it started, so
    * the next one reads it.
    */
-  let resuming: Promise<unknown> = Promise.resolve()
-  const resume = (id: string, conversation: string, prompt: string | undefined, within: Caller): Promise<Answer> => {
-    const run = resuming.then(() => resumeOnce(id, conversation, prompt, within))
-    resuming = run.catch(() => undefined)
-    return run
-  }
+  const resuming = serial()
+  const resume = (id: string, conversation: string, prompt: string | undefined, within: Caller): Promise<Answer> =>
+    resuming(() => resumeOnce(id, conversation, prompt, within))
 
   /**
    * The resume running now holds the directory it resumes in from before its worktree is restored until its session is
