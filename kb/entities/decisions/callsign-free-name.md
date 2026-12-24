@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-10",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": [
     "hub/src/shared/callsign.ts#freshId",
     "hub/src/tower/dispatch.ts#unusedSessionId",
