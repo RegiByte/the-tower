@@ -1571,9 +1571,6 @@
           "since": "2.0",
           "stability": "provisional"
         },
-        "sendHome": {
-          "since": "2.%NEXT:tower%"
-        },
         "sendHomeAsk": {
           "since": "2.0"
         },
@@ -3569,6 +3566,9 @@
         },
         "sayAnswering": {
           "since": "2.90"
+        },
+        "sendHome": {
+          "since": "2.%NEXT:tower%"
         },
         "settledHtml": {
           "since": "2.0"
