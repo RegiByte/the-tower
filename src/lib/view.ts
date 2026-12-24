@@ -162,3 +162,14 @@ export {
   /** @provisional */ gapBeside,
   /** @provisional */ lineWidth,
 } from '../shared/fit.ts'
+export {
+  /** @provisional */ actionsHtml,
+  /** @provisional */ badgesHtml,
+  /** @provisional */ iconButtonsHtml,
+  /** @provisional */ tabRegions,
+  /** @provisional */ tabRegionsCss,
+} from '../shared/tab-regions.ts'
+export type {
+  /** @provisional */ PaneScope,
+  /** @provisional */ TabRegionsDeps,
+} from '../shared/tab-regions.ts'

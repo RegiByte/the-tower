@@ -19,7 +19,7 @@ import '/lib-ui/collapsible.js'
 import '/lib-ui/choice.js'
 import '/lib-ui/rail.js'
 import { loadTerminalFont } from '/lib/terminal.js'
-import { sendHome as sendWorkerHome, contributionRegions, contributionsCss, pinsForLines, FIT_MARGIN, gapBeside, isDrawn, lineWidth, ICON, passageKey, pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
+import { sendHome as sendWorkerHome, contributionRegions, contributionsCss, tabRegionsCss, pinsForLines, FIT_MARGIN, gapBeside, isDrawn, lineWidth, ICON, passageKey, pressOf, componentsLayer, rendererLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
 import { esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
@@ -63,7 +63,7 @@ import { asksHtml } from './added.js'
  * @import { MainView } from './view.js'
  */
 
-document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(contributionsCss + panelsCss + settingsCss + itemsCss + briefCss + markdownCss + toastsCss) }))
+document.head.append(Object.assign(document.createElement('style'), { textContent: rendererLayer(contributionsCss + tabRegionsCss) + componentsLayer(panelsCss + settingsCss + itemsCss + briefCss + markdownCss + toastsCss) }))
 watchTips(document)
 closePopoversOnFramePress(window)
 

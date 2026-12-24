@@ -51,7 +51,7 @@ wrap the SDK this way is [[tower-elements-wrap-the-sdk]].
   refuses it there. The events keep bubbling, since
   views, renderers and extensions delegate them (`valuechange` on a view's host, the phone's `opened` and `closed` on
   its screen), and each holding element's events say so in its contract.
-- **One subject menu per page.** The [worker heads scene](ref:hub/renderers/playground/scenes/card-head.js) shares one across three mounts of `tower/card`. `<tower-menu>` holds the SDK's data menu; each subject's area and ⋯ button name it by
+- **One subject menu per page.** The [worker heads scene](ref:hub/renderers/playground/scenes/card-head.js) shares one across three mounts of `tower/card` with the library’s contributions and tabs fills. `<tower-menu>` holds the SDK's data menu; each subject's area and ⋯ button name it by
   `for` and the subject by `payload`, and its owner sets `items` on `payloadchange`, which it fires on every opening:
   the SDK says a payload only when it changes, so an opening for the subject it was last filled for is said too, before
   its `openchange`, and the menu is filled as the page stands then. The area handles `contextmenu`

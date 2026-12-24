@@ -3379,6 +3379,10 @@
         "SHELF_ICON": {
           "since": "2.0"
         },
+        "actionsHtml": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "allFloorsRow": {
           "since": "2.79"
         },
@@ -3387,6 +3391,10 @@
         },
         "badgeCss": {
           "since": "2.124",
+          "stability": "provisional"
+        },
+        "badgesHtml": {
+          "since": "2.%NEXT:tower%",
           "stability": "provisional"
         },
         "base64Of": {
@@ -3478,6 +3486,10 @@
         },
         "highlightLines": {
           "since": "2.0"
+        },
+        "iconButtonsHtml": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "isDrawn": {
           "since": "2.%NEXT:tower%",
@@ -3605,6 +3617,14 @@
         "settledHtml": {
           "since": "2.0"
         },
+        "tabRegions": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
+        "tabRegionsCss": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "threadHome": {
           "since": "2.167",
           "stability": "provisional"
@@ -3695,6 +3715,10 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "PaneScope": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "Placed": {
           "since": "2.0"
         },
@@ -3721,6 +3745,10 @@
         },
         "Tab": {
           "since": "2.0"
+        },
+        "TabRegionsDeps": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "TabWords": {
           "since": "2.0"

@@ -2,7 +2,9 @@
 const cards = ['ODIN-07', 'HUGIN-02', 'TYR-12'].map((callsign, i) => ({
   id: 'worker-' + i, callsign, project: 'lab', cwd: '/lab', onDuty: true, status: 'working', attention: 'working',
   runtime: 'claude', model: 'claude-opus-4-7', context: 34, enteredAt: 0, startedAt: 0,
-  resources: [], conversations: [], shown: [], lineage: [{ id: callsign }], actions: [{ verb: 'drive' }, { verb: 'brief' }],
+  resources: [], conversations: [], shown: i === 2 ? ['Plan', 'Design notes', 'Review', 'Report'].map((title, n) => ({
+    kind: 'file', session: 'worker-2', title, target: '/lab/' + title + '.md', at: n + 1,
+  })) : [], lineage: [{ id: callsign }], actions: [{ verb: 'drive' }, { verb: 'brief' }],
 }))
 
 /** @type {import('../scenes.js').Scene} */
@@ -11,60 +13,69 @@ export const scene = {
   title: 'Worker heads and tabs',
   about: 'A narrow head, a wide one and a crowded tab row. Each ⋯ opens the same menu on its own worker. Choose Brief to switch that worker alone.',
   size: [1180, 550],
-  css: '.worker { position: relative; height: 170px; } .worker:not(:nth-child(2)) { width: 390px; } .tab-row { overflow-x: auto; }',
+  css: '.worker { position: relative; display: flex; flex-direction: column; height: 170px; } .worker:not(:nth-child(2)) { width: 390px; }',
   html: () => cards.map(({ id }) => `<div class="worker" id="${id}"></div>`).join(''),
   async wire(doc) {
-    const { viewHost, contributionRegions, contributionsCss, componentsLayer } = await import('/lib/view.js')
+    const { viewHost, tabRegions, tabRegionsCss, contributionRegions, contributionsCss, componentsLayer } = await import('/lib/view.js')
     const { viewsOf } = await import('/lib/layout.js')
     const { cardSubject } = await import('/lib/board.js')
     const { subjectMenus } = await import('/lib/palette.js')
-    const { SUBJECT_MENU, subjectMenuHtml, tabsHtml } = await import('/lib/elements.js')
-    await import('/lib-ui/tabs.js')
+    const { SUBJECT_MENU, subjectMenuHtml } = await import('/lib/elements.js')
     await import('/lib-ui/menu.js')
     const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({
-      floors: [{ id: 'lab', name: 'Lab', hub: '/lab', cards }], keys: {}, adds: Object.fromEntries(cards.map(({ id }) => ['card:' + id, {
+      floors: [{ id: 'lab', name: 'Lab', hub: '/lab', collections: [], cards }], keys: {}, adds: Object.fromEntries(cards.map(({ id }) => ['card:' + id, {
         actions: ['Review', 'Export', 'Pin to sidebar'].map((label) => ({ cap: 'lab', verb: 'lab/' + label, words: { label }, call: {} })),
       }])), themes: {}, offeredThemes: {}, extensions: [], runtimes: {},
     }))
     const root = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id))
-    const tabs = (/** @type {string} */ id) => /** @type {HTMLElement & {readonly value: string}} */ (root(id).querySelector('tower-tabs'))
     const noop = () => {}
     doc.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
-    doc.head.append(Object.assign(doc.createElement('style'), { textContent: componentsLayer(contributionsCss) }))
+    doc.head.append(Object.assign(doc.createElement('style'), { textContent: componentsLayer('button { font: inherit; font-weight: 700; color: var(--ink); background: none; border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer; } button:hover { background: var(--hover); } button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }' + contributionsCss + tabRegionsCss) }))
     /** @returns {import('/lib/layout.js').Region[]} */
     const declared = () => [
       { id: 'card.head', subject: 'card', holds: ['verbs'], overflows: ['menu', 'wrap'] },
-      { id: 'card.panes', subject: 'card', holds: ['views'], scale: 'pane', arity: 'tabs' },
+      { id: 'card.panes', subject: 'card', holds: ['views'], scale: 'pane', arity: 'tabs', overflows: ['menu', 'scroll', 'wrap'] },
     ]
     const regions = contributionRegions({
       board: () => board, layout: () => ({}), declared, seenAmong: () => [], markSeen: noop, dismissHtml: () => '',
       pinChecks: () => [], screensOf: () => [], runAddedAt: noop,
     })
-    subjectMenus(/** @type {HTMLElement & {items:unknown}} */ (root(SUBJECT_MENU)), {
-      board: () => board, opened: () => cards.map(({ id }) => ({ subject: 'card:' + id, view: tabs(id).value })),
+    const tabs = (/** @type {string} */ id) => rows.at(root(id))
+    const menu = subjectMenus(/** @type {HTMLElement & {items:unknown}} */ (root(SUBJECT_MENU)), {
+      board: () => board, opened: () => cards.flatMap(({ id }) => tabs(id)?.tabs().at ?? []),
       origins: () => ({}), beside: (_, place, menu) => place ? regions.beside(place, menu) : {}, display: noop, file: noop, dir: noop, pick: noop, pin: noop, screen: noop,
-      pane: (id, view) => tabs(id).setAttribute('value', view),
+      pane: (id, view) => tabs(id)?.toPane(view),
+    })
+    const closed = new Set()
+    /** The scene draws the tab strip alone. Its panels have no body, terminal or live subscriptions. */
+    const panels = {
+      tabWords: () => ({}),
+      mountView: (/** @type {import('/lib/view.js').View} */ view) => ({
+        view, tab: noop, visible: noop, close: noop, update: noop, options: noop, terminal: noop, show: () => false,
+      }),
+    }
+    /** @type {import('/lib/layout.js').KitMember[]} */
+    const kit = ['region', 'display', 'run', 'toast', 'confirm', 'bus', 'terminal']
+    const common = { board: () => board, views: () => viewsOf(board), layout: () => ({}), declared, kit }
+    const rows = tabRegions({
+      ...common, hosting: () => /** @type {any} */ (panels), unshown: () => closed, onPrefs: () => noop, runLine: menu.runLine,
     })
     const host = viewHost({
-      tower: /** @type {any} */ ({}), board: () => board, views: () => viewsOf(board), layout: () => ({}),
-      declared,
-      kit: ['region', 'display', 'run', 'toast', 'confirm'], lent: { display: noop, run: async () => false, toast: noop, confirm: async () => false },
-      fills: {
-        contributions: regions.contributions,
-        tabs(el, id, subject) {
-          const row = /** @type {HTMLElement} */ (el.querySelector('[data-holds=tabs]'))
-          const labels = ['Terminal', 'Brief', 'Changes']
-          if (subject.key === 'card:worker-2') labels.push('Reviews', 'Shown', 'Design notes', 'Implementation plan')
-          row.innerHTML = tabsHtml(el.dataset.scope + '/' + id, 'Worker tabs', labels.map((label) => ({ label, value: 'tower/' + label.toLowerCase() })), 'tower/terminal')
-          return { update: noop, close: () => row.replaceChildren() }
-        },
-      },
+      ...common, tower: /** @type {any} */ ({}),
+      lent: { display: noop, run: async () => false, toast: noop, confirm: async () => false },
+      fills: { contributions: regions.contributions, tabs: rows.tabs },
+    })
+    doc.addEventListener('click', (e) => {
+      const key = /** @type {HTMLElement} */ (e.target).closest('[data-unshow]')?.getAttribute('data-unshow')
+      if (!key) return
+      closed.add(key)
+      for (const card of cards) tabs(card.id)?.update(cardSubject(/** @type {any} */ (card)))
     })
     const view = /** @type {import('/lib/view.js').View} */ (viewsOf(board).find((v) => v.id === 'tower/card'))
     await Promise.all(cards.map((card) => host.mountView(view, root(card.id), cardSubject(/** @type {any} */ (card)), { scale: 'pane', options: {} }).settled()))
     return {
       tucked: () => cards.map(({ id }) => root(id).querySelectorAll('[data-tucked]').length),
-      panes: () => cards.map(({ id }) => tabs(id).value),
+      panes: () => cards.map(({ id }) => tabs(id)?.tabs().open),
     }
   },
 }
