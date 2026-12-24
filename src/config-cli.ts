@@ -49,25 +49,26 @@ const parseJson = (raw: string, label: string, fix: string): { ok: true; value: 
   }
 }
 
-const parseKey = (raw: string, keyJson: boolean, usage: string): { t: 'key'; target: ConfigKeyRef } | { t: 'bad'; message: string; fix: string } => {
-  if (keyJson) {
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(raw)
-    } catch {
-      return { t: 'bad', message: `--key-json wants a JSON array of non-empty strings, not ${JSON.stringify(raw)}`, fix: usage }
-    }
-    if (!isStringArray(parsed)) return { t: 'bad', message: `--key-json wants a non-empty JSON array of non-empty strings, not ${JSON.stringify(raw)}`, fix: usage }
-    return { t: 'key', target: { key: parsed, raw, keyJson: true } }
+type ParsedKey = { t: 'key'; target: ConfigKeyRef } | { t: 'bad'; message: string; fix: string }
+
+const keyValue = (raw: string): unknown => {
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return undefined
   }
-  if (raw.startsWith('[')) {
-    try {
-      if (isStringArray(JSON.parse(raw))) {
-        return { t: 'bad', message: `Key ${JSON.stringify(raw)} looks like a JSON key path: pass --key-json to use a JSON array of segments`, fix: usage }
-      }
-    } catch {
-      // Not valid JSON; fall through to dotted parsing.
-    }
+}
+
+const parseJsonKey = (raw: string, usage: string): ParsedKey => {
+  const key = keyValue(raw)
+  if (key === undefined) return { t: 'bad', message: `--key-json wants a JSON array of non-empty strings, not ${JSON.stringify(raw)}`, fix: usage }
+  if (!isStringArray(key)) return { t: 'bad', message: `--key-json wants a non-empty JSON array of non-empty strings, not ${JSON.stringify(raw)}`, fix: usage }
+  return { t: 'key', target: { key, raw, keyJson: true } }
+}
+
+const parseDottedKey = (raw: string, usage: string): ParsedKey => {
+  if (raw.startsWith('[') && isStringArray(keyValue(raw))) {
+    return { t: 'bad', message: `Key ${JSON.stringify(raw)} looks like a JSON key path: pass --key-json to use a JSON array of segments`, fix: usage }
   }
   const segments = raw.split('.')
   if (!raw || segments.some((s) => !s)) {
@@ -131,13 +132,14 @@ export const parseConfigArgs = (args: readonly string[]): ConfigParsed => {
     positionals.push(arg)
   }
 
+  const parseKey = keyJson ? parseJsonKey : parseDottedKey
   if (sub === 'get') {
     if (positionals.length > 1) return { t: 'bad', message: `Unexpected argument "${positionals[1]}"`, fix: usage }
     if (!positionals.length) {
       if (keyJson) return { t: 'bad', message: '--key-json requires a key argument', fix: usage }
       return { t: 'get' }
     }
-    const key = parseKey(positionals[0], keyJson, usage)
+    const key = parseKey(positionals[0], usage)
     return key.t === 'bad' ? key : { t: 'get', target: key.target }
   }
 
@@ -145,7 +147,7 @@ export const parseConfigArgs = (args: readonly string[]): ConfigParsed => {
   const maxPos = sub === 'remove' ? 1 : 2
   if (positionals.length > maxPos) return { t: 'bad', message: `Unexpected argument "${positionals[maxPos]}"`, fix: usage }
 
-  const key = parseKey(positionals[0], keyJson, usage)
+  const key = parseKey(positionals[0], usage)
   if (key.t === 'bad') return key
 
   if (sub === 'add' || sub === 'append') return { t: sub, target: key.target, rawValue: positionals[1] }
