@@ -20,6 +20,10 @@ Every checkout has one thread of notes, worked with `tower x reviews`. Run `towe
 
 To have another worker's work reviewed, name its callsign instead. To review a worker's work yourself, use the `reviews:review` skill.
 
+For a direct hire with a custom brief, use `tower hire x.reviews.of <CALLSIGN>` on the author's floor.
+Include `x.roles.role reviewer` if the floor uses that role. The callsign sets the default thread for
+`thread`, `note` and `resolve`. A direct hire still needs instructions to fetch the work it reviews.
+
 ## Answer notes
 
 When told of new notes:

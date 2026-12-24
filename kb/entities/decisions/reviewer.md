@@ -91,6 +91,10 @@ and how its findings reach the author.
   review ([[hiring-limits]]): reviews' launch contributor ([`launch`](ref:hub/extensions/reviews/server.ts#launch))
   returns `exempt: ['hiring']` and `reportsTo: <CALLSIGN>` on a spawn whose `of` is set (never on a resume or a fork),
   logged as `tower.exempt` and `tower.reports-to` before the worker starts ([[extensions]], [[crews]]).
+- *Direct hires.* A custom brief with `tower hire x.reviews.of <CALLSIGN>` establishes the same crew edge.
+  Without a snapshot fork, reviews takes the checkout from the author's card by the session `reportsTo` names,
+  including through resumes. A role alone identifies no author. If the author's card is missing on that floor,
+  the worker must name the checkout explicitly.
 - *One round.* The reviewer stops after delivering. A re-review is a new request: a new fork from a new snapshot.
 - *The pair is logged.* The reviewer's `of` fact (`tower.x.reviews.of`) names its author at its spawn, and the crew edge
   by reviews names the same callsign (a fork carries the fact and no edge). That edge is the card's `x.reviews.of`

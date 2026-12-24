@@ -52,6 +52,10 @@ tower x reviews review GAGARIN-40 --tell
 
 `tower x reviews review <CALLSIGN> --tell` hires a reviewer that sends its notes to that worker when done.
 
+For a direct hire with a custom brief, use `tower hire x.reviews.of <CALLSIGN>` on the author's floor.
+Include `x.roles.role reviewer` if the floor uses that role. The callsign sets the default thread for
+`thread`, `note` and `resolve`. A direct hire still needs instructions to fetch the work it reviews.
+
 Workers learn this from the extension's guidance and its skills, on every runtime: `reviews:threads` triggers on "get
 yourself reviewed", and `reviews:review` is what a reviewer starts on.
 
