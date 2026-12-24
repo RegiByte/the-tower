@@ -513,6 +513,8 @@ test('server: every read answers', async () => {
     [`/changes/${SESSION}`, 'application/json', isArray],
     [`/changes/${SESSION}?scope=uncommitted`, 'application/json', isArray],
     ['/stats', 'application/json', has('from', 'to', 'bucket', 'all')],
+    ['/board/workers', 'application/json', has('runtimes', 'floors')],
+    [`/board/workers?session=${SESSION}`, 'application/json', has('card', 'runtime', 'floor', 'collections', 'guidance', 'lines', 'paths', 'config')],
     ['/board/summary', 'application/json', has('v', 'served', 'hostUp', 'hostOutdated', 'termsUp', 'jobsUp', 'asks', 'waiting', 'floors')],
     ['/shelf/lab/0', 'application/json', (body) => (json(body) as string[]).includes('report/index.html')],
     ['/shelf/lab/0/report/index.html', 'text/html'],
@@ -531,6 +533,7 @@ test('server: every read answers', async () => {
     if (shape) assert.ok(shape(reply.body), `${pathname}: ${reply.body.slice(0, 300)}`)
   }
   assert.equal((await get('/archive/lab?x=1')).status, 200)
+  assert.equal(errorCode(await get('/board/workers?session=missing')), 'not_found')
   const summary = JSON.parse((await get('/board/summary?project=lab')).body) as unknown
   assert.deepEqual(BOARD_SUMMARY.parse(summary), summary, 'the summary is its schema, no key more')
   assert.deepEqual((summary as { floors: { id: string }[] }).floors.map((f) => f.id), ['lab'])

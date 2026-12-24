@@ -38,8 +38,8 @@ name belongs to which callsign, floor or task.
   [`WORKER_RUNS`](ref:hub/src/directory.ts#WORKER_RUNS); [[tower-mod]] names them, and each verb's decision says what it does
   ([[review-threads]], [[reviewer]], [[crews]], [[leave]], [[let-go]], [[hiring-limits]], [[policies]], [[probes]], [[extensions]],
   [[open-files]], [[agent-show]], [[workers-edit-kept-items]]). `tower whoami` says who the worker is, its floor, its
-  shelf and collections and the config's path; `tower agents [--all]` and `tower agent <CALLSIGN>` read the running
-  tower's `/board` and `/conversations/<id>` through the [[renderer-api]]. Each says a worker's context use, the card's
+  shelf and collections and the config's path from `/board/workers?session=<id>`. `tower agents [--all]` reads the
+  crews at `/board/workers`. `tower agent <CALLSIGN>` reads `/board` and `/conversations/<id>` through the [[renderer-api]]. Each says a worker's context use, the card's
   `context` (share of the model's window, as the runtime last measured it: Claude's `session.measure` during a turn,
   not at every step; opencode's every step), said as possibly trailing the latest steps: `whoami` in a sentence, `agents` and `agent` as `context N%` beside the model, and nothing before
   a first reading. The worker's brief points to them, so a worker reads its context use instead of guessing it. The directory folds no logs.

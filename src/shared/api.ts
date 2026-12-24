@@ -847,6 +847,9 @@ export const QUERIES = {
   'document/<project>/<repo>/<path>': z.object({
     checkout: z.string().min(1).optional().describe('After a main checkout miss, try only this checkout. @since 2.164'),
   }).describe('A document in the main checkout or a current worktree.'),
+  'board/workers': z
+    .object({ session: id.optional().describe('A session on the board, or `not_found` when absent.') })
+    .describe("Each floor's crews and how to reach them, or one session's working context with ?session=<id>. @since 2.%NEXT:tower%"),
   'board/summary': z
     .object({ project: id.optional().describe('Only this floor, `not_found` when the board has none of its id.') })
     .describe('The board as a summary: the health, and each floor with its counts and compact cards (@since 2.103).'),

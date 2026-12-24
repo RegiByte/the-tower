@@ -6,6 +6,7 @@
  * origin and can't, so it speaks to the framing tower over `postMessage`, which relays each request to the route it
  * names. `/tower.js` hides the difference.
  */
+import type { WorkerContext, WorkerDirectory } from '../bridge/workers.ts'
 import type { Board, Card } from '../bridge/board.ts'
 import type { KeysChange } from './board-patch.ts'
 import type { Stats, StatsQuery } from '../bridge/stats.ts'
@@ -47,6 +48,8 @@ export type Reads = MessagingReads & {
    * named) with its counts and compact cards, every string a worker's turn writes clipped. @since 2.103
    */
   'board/summary': BoardSummary
+  /** Crews by floor, or the working context of the named session. @since 2.%NEXT:tower% */
+  'board/workers': WorkerDirectory | WorkerContext
   /** Recent server timings in memory. @since 2.%NEXT:tower% */
   perf: ServerTimings
   /** Every job the jobs log holds, newest first, each in its state: `board.jobs` keeps only the recent ones. @since 1.149 */

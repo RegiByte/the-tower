@@ -56,6 +56,11 @@ which composes the launch, holds callsigns and conversations and queues resumes 
 they fail with the fix `tower up` ([`towerCommand`](ref:hub/src/cli.ts#towerCommand)). `resume` reads the source's
 log only for its latest saved conversation.
 
+`tower agents` reads `GET /board/workers` for each floor's crews, including their links across floors.
+`tower whoami` reads [one session's context](ref:hub/src/directory.ts#readContext) there. A project-scoped
+`tower x` word gets the caller's floor from `GET /board/summary`. None of these needs a board stream.
+The command still follows the stream when waiting for a hire to appear.
+
 Every request the command makes of the tower claims its caller in headers ([`callerHeaders`](ref:hub/src/shared/api.ts#callerHeaders)):
 `tower-client: cli`, and `tower-session` with the session's `TOWER_SESSION_ID` when a worker runs it, which the tower
 reads as the call's caller, not authenticated ([[extensions]]). Every word after `tower` is the core's; an extension's
