@@ -61,7 +61,7 @@ in the config. The **New worker** form then lets you pick the runtime and model 
 | Runtime | Tested versions | Entry under `runtimes` |
 | --- | --- | --- |
 | Claude Code (required) | 2.1.292–2.1.349 | `"claude": { "argv": ["claude"] }` |
-| Codex CLI | 0.174.0–0.179.0 | `"codex": { "argv": ["codex"] }` |
+| Codex CLI | 0.174.0–0.180.0 | `"codex": { "argv": ["codex"] }` |
 | opencode v2 | 2.2.5–2.6.7 | `"opencode": { "argv": ["opencode"] }` |
 
 A Claude Code worker can hire an opencode worker on a particular model by piping the assignment to
