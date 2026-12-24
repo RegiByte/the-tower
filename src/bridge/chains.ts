@@ -32,7 +32,7 @@ export const chainsOf = (sessions: Session[]): Chains => {
 export const resumes = (session: Session, conversation: Conversation, chains: Chains): Session | undefined =>
   conversation.resumed ? chains.saved.get(conversation.id)?.findLast((s) => s.header.startedAt < session.header.startedAt) : undefined
 
-export const resumedBy = (session: Session, conversation: Conversation, chains: Chains): Session | undefined =>
+const resumedBy = (session: Session, conversation: Conversation, chains: Chains): Session | undefined =>
   conversation.saved ? chains.resumed.get(conversation.id)?.find((s) => s.header.startedAt > session.header.startedAt) : undefined
 
 /**

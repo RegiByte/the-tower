@@ -15,7 +15,7 @@ const flushed = (term: Terminal): Promise<void> => new Promise((resolve) => term
 const colourKey = (palette: boolean, rgb: boolean, colour: number) => (palette ? `p${colour}` : rgb ? `r${colour.toString(16)}` : '-')
 
 /** The visible rows of `term` as a grid; a wide character's trailing cell adds nothing. */
-export const gridOf = (term: Terminal): ScreenGrid => {
+const gridOf = (term: Terminal): ScreenGrid => {
   const buf = term.buffer.active
   const cell = buf.getNullCell()
   const rows = Array.from({ length: term.rows }, (_, y) => {

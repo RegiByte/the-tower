@@ -6,19 +6,19 @@
  */
 
 /** The `git log` format `parseLog` reads: a record separator, then the hash, committer time (s) and parents, unit-separated. */
-export const LANDED_FORMAT = '%x1e%H%x1f%ct%x1f%P'
+const LANDED_FORMAT = '%x1e%H%x1f%ct%x1f%P'
 
 /** The `git log` arguments that walk the landings: first parents only, a merge's lines against its first parent. */
 export const LANDED_ARGS = ['--first-parent', '--diff-merges=first-parent', '--numstat', `--format=${LANDED_FORMAT}`]
 
 /** One file of a landing: its path (the new one, for a rename), lines added and removed; a binary file changes none. */
-export type LandedFile = [path: string, added: number, removed: number]
+type LandedFile = [path: string, added: number, removed: number]
 
 /** A landing as `git log` prints it. `at`: the committer time, epoch ms. */
-export type Logged = { hash: string; at: number; parents: string[]; files: LandedFile[] }
+type Logged = { hash: string; at: number; parents: string[]; files: LandedFile[] }
 
 /** A landing: `commits` it brought to the branch, itself included (a merge's are counted by git), and its lines. */
-export type Landed = { hash: string; at: number; merge: boolean; commits: number; files: LandedFile[] }
+type Landed = { hash: string; at: number; merge: boolean; commits: number; files: LandedFile[] }
 
 /**
  * What landed on a repo's default branch in a window. `dir`: the repo's top level, so two dirs in one repo read it

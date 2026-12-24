@@ -6,10 +6,10 @@
 import type { Session } from './facts.ts'
 
 /** A message sent: when (epoch ms), the address it was sent to, and the session that received it, if one did. */
-export type Delivery = { at: number; to: string; session?: string }
+type Delivery = { at: number; to: string; session?: string }
 
 /** A message received: when (epoch ms), the digest of its text, and the session that sent it. */
-export type Receipt = { at: number; digest: number; from: string }
+type Receipt = { at: number; digest: number; from: string }
 
 const DELIVERY = /^<cross-session-message [^>]*?from-name="([^"]*)"[^>]*>\n([\s\S]*)\n<\/cross-session-message>$/
 

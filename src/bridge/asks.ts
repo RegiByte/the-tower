@@ -61,7 +61,7 @@ export type Writes = { path: string; edits: { old: string; new: string }[] } | {
 export type WritesFields = { path: string; old: string; new: string } | { path: string; text: string }
 
 /** What a call writes, read from its input's `fields`, when each holds text (an edit's may be empty). */
-export const writesOf = (input: Record<string, unknown>, fields: WritesFields): Writes | undefined => {
+const writesOf = (input: Record<string, unknown>, fields: WritesFields): Writes | undefined => {
   const text = (key: string) => (typeof input[key] === 'string' ? (input[key] as string) : undefined)
   const path = text(fields.path)
   if (!path) return undefined
@@ -89,7 +89,7 @@ export type AskCall =
  * them (Codex's `apply_patch`: each header's path, a move's from and to), each as its call writes it, and on the
  * board's wait and the call's read a relative one resolved against the folder the runtime names (`withFilesIn`). @since 2.100
  */
-export type PermissionAsk = { t: 'permission'; tool: string; touches: Touches; writes?: Writes; description?: string; files?: string[] }
+type PermissionAsk = { t: 'permission'; tool: string; touches: Touches; writes?: Writes; description?: string; files?: string[] }
 
 /**
  * What a call writes as the board says it, its texts left to the call's read (`GET /conversations/<id>/tool/<call>`):
@@ -99,7 +99,7 @@ export type PermissionAsk = { t: 'permission'; tool: string; touches: Touches; w
 export type WritesLines = { path: string; edits: number; old: number; new: number } | { path: string; lines: number }
 
 /** What a call writes, said by its lines. */
-export const writesLines = (writes: Writes): WritesLines => {
+const writesLines = (writes: Writes): WritesLines => {
   if ('text' in writes) return { path: writes.path, lines: linesOf(writes.text).length }
   const count = (texts: string[]) => texts.reduce((n, text) => n + linesOf(text).length, 0)
   return { path: writes.path, edits: writes.edits.length, old: count(writes.edits.map((e) => e.old)), new: count(writes.edits.map((e) => e.new)) }
@@ -147,7 +147,7 @@ export const listsQuestions = (input: Record<string, unknown>): boolean =>
   Array.isArray(input.questions) && input.questions.every((q) => typeof q?.question === 'string' && Array.isArray(q.options))
 
 /** The answers each kind of ask takes. */
-export const ANSWERS: Record<AskKind, Answer['t'][]> = { permission: ['allow', 'deny'], question: ['pick'], plan: ['approve', 'revise'] }
+const ANSWERS: Record<AskKind, Answer['t'][]> = { permission: ['allow', 'deny'], question: ['pick'], plan: ['approve', 'revise'] }
 
 /**
  * An option as the screen draws it. `text`: an option the user types into (a question's own answer, a plan's
@@ -224,7 +224,7 @@ export type AskTable = {
 const reviewed = (pick: Pick) => [...pick.labels, ...(pick.other === undefined ? [] : [pick.other])].join(', ')
 
 /** Why an answer was not given. The message says what to do instead. */
-export type AskRefusal = 'not_shown' | 'no_option' | 'not_offered' | 'mismatch'
+type AskRefusal = 'not_shown' | 'no_option' | 'not_offered' | 'mismatch'
 
 /**
  * The next key to press and the key that undoes it, `null` when only one that answers would (it picks, sends or moves

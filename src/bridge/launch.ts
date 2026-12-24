@@ -73,10 +73,10 @@ export const withFields = (
 export type Contribution = { cap: string; parts: LaunchParts }
 
 /** A flag or an env key something already sets, and who: the tower, or the config at a key. */
-export type Taken = { name: string; by: string }
+type Taken = { name: string; by: string }
 
 /** What no contributor may set: `flags`, by name; `env`, by key. */
-export type TakenParts = { flags: Taken[]; env: Taken[] }
+type TakenParts = { flags: Taken[]; env: Taken[] }
 
 /** The flags no contributor may pass on `runtime`: the core's, and those the command of its config's `argv` passes. */
 export const takenFlags = (runtime: Runtime, argv: string[]): Taken[] => [
@@ -88,7 +88,7 @@ export const takenFlags = (runtime: Runtime, argv: string[]): Taken[] => [
 export const takenEnv = (env: Record<string, string> | undefined): Taken[] => Object.keys(env ?? {}).map((name) => ({ name, by: `the config's env.${name}` }))
 
 /** A crew edge as a contributor gives it: the callsign the new worker reports to. */
-export type ReportsTo = { callsign: string; by: string }
+type ReportsTo = { callsign: string; by: string }
 
 /**
  * What every contributor added, merged: what the runtime places, and a spawn's defaults, exemptions, crew edge and
@@ -104,7 +104,7 @@ export type Merged = {
 }
 
 /** Two contributors on one name, or one on a name the core or the config passes: `caps`, the contributors named. */
-export type Conflict = { t: 'conflict'; message: string; caps: string[] }
+type Conflict = { t: 'conflict'; message: string; caps: string[] }
 
 /**
  * The parts of a spawn only: a resume or fork keeps its transcript's prompt and model, its worker's crew and limits, and

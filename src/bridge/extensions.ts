@@ -38,7 +38,7 @@ export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: str
 export type ClientRead = { exports: Record<string, string[]>; unreadable: Record<string, string>; svgs: string[] }
 
 /** What `contract.json` holds: the names of a capability's contract at a major, which leave only when the major moves. */
-export type Contract = { provides: string; major: number; names: string[] }
+type Contract = { provides: string; major: number; names: string[] }
 
 const ContractFile = z.strictObject({ provides: z.string(), major: z.int().nonnegative(), names: z.array(z.string()) })
 
@@ -59,7 +59,7 @@ const wordContractNames = (word: Word): string[] => {
  * The names of a manifest's contract, each by its kind: `verbs.<name>`, `reads.<path>`, `facts.<name>`,
  * `streams.<name>.<code>`, `collections.<name>`, its client modules' exports, `client.<module>#<export>`, and its words.
  */
-export const contractNames = (manifest: Manifest, client: ClientRead | undefined): string[] => [
+const contractNames = (manifest: Manifest, client: ClientRead | undefined): string[] => [
   ...Object.keys(manifest.verbs ?? {}).map((name) => `verbs.${name}`),
   ...Object.keys(manifest.reads ?? {}).map((name) => `reads.${name}`),
   ...Object.keys(manifest.facts ?? {}).map((name) => `facts.${name}`),
@@ -109,10 +109,10 @@ export type CompiledVerb = { spec: NonNullable<Manifest['verbs']>[string]; input
 export type CompiledRead = { spec: NonNullable<Manifest['reads']>[string]; query?: z.ZodType; reply: z.ZodType }
 
 /** What a read that serves a file answers: the file, by its absolute path. */
-export const FILE_SERVED = z.strictObject({ file: z.string().refine((file) => path.isAbsolute(file), 'an absolute path') })
+const FILE_SERVED = z.strictObject({ file: z.string().refine((file) => path.isAbsolute(file), 'an absolute path') })
 
 /** What a read that serves bytes answers: `ReadBytes`, a media type and the bytes it made. */
-export const BYTES_SERVED = z.strictObject({ t: z.literal('bytes'), type: z.string().regex(/^[\w.+-]+\/[\w.+-]+$/, 'a media type, such as application/zip'), bytes: z.instanceof(Uint8Array) })
+const BYTES_SERVED = z.strictObject({ t: z.literal('bytes'), type: z.string().regex(/^[\w.+-]+\/[\w.+-]+$/, 'a media type, such as application/zip'), bytes: z.instanceof(Uint8Array) })
 
 /** A fold a manifest declares: the zod of the `x` it makes, what it adds, and the fold itself when the manifest projects it. */
 export type CompiledFold = { x?: z.ZodType; adds: Add[]; projected?: Fold }
@@ -121,7 +121,7 @@ export type CompiledFold = { x?: z.ZodType; adds: Add[]; projected?: Fold }
  * A card's fold that the manifest projects: each kind the newest value of its fact over the card's lineage, none when
  * that is blank (empty or only whitespace), null or never written.
  */
-export const projectedFold =
+const projectedFold =
   (project: Projected): Fold =>
   (_card, { own }) =>
     Object.fromEntries(
@@ -133,7 +133,7 @@ export const projectedFold =
 
 type Projected = NonNullable<NonNullable<Manifest['folds']>[string]['project']>
 /** A hook of a manifest, its payload and answer schemas as zod. */
-export type CompiledHook = { spec: NonNullable<Manifest['hooks']>[string]; payload: z.ZodType; answer: z.ZodType }
+type CompiledHook = { spec: NonNullable<Manifest['hooks']>[string]; payload: z.ZodType; answer: z.ZodType }
 
 /** A spawn field of a manifest, its value's schema as zod. */
 export type CompiledField = { spec: NonNullable<NonNullable<Manifest['spawn']>['fields']>[string]; schema: z.ZodType }
@@ -177,7 +177,7 @@ export type Accepted = {
 }
 
 /** A manifest's store schemas as zod: each session fact's by name, each stream's codes by stream. */
-export type StoreSchemas = { facts: Map<string, z.ZodType>; streams: Map<string, Map<string, z.ZodType>> }
+type StoreSchemas = { facts: Map<string, z.ZodType>; streams: Map<string, Map<string, z.ZodType>> }
 
 /** An extension that may not start, and why. */
 export type Refusal = { skills?: string[]; id: string; bundled: boolean; offUntilOn?: true; dir?: string; state: 'refused' | 'skipped' | 'off'; manifest?: Manifest; renderers: string[]; problems: LoadProblem[] }
@@ -687,7 +687,7 @@ const compileFields = (manifest: Manifest, provides: string): { fields: Map<stri
   return { fields, problems }
 }
 
-export type Read = {
+type Read = {
   found: Found
   claims?: string
   manifest?: Manifest
@@ -1431,7 +1431,7 @@ const namesMismatch = (lane: 'verbs' | 'reads' | 'around' | 'answers' | 'slots',
 }
 
 /** Whether a manifest's floor or board folds give slots, which `start`'s `slots['*']` fires. */
-export const foldsSlots = (manifest: Manifest): boolean => foldsAdd(manifest, 'slots')
+const foldsSlots = (manifest: Manifest): boolean => foldsAdd(manifest, 'slots')
 
 const foldsAdd = (manifest: Manifest, add: Add): boolean => Object.values(manifest.folds ?? {}).some((fold) => fold.adds?.includes(add))
 

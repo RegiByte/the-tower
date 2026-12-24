@@ -82,7 +82,7 @@ export const isPlain = (text: string) => !NOT_PLAIN.has(text.trimStart().charAt(
  * Why a worker takes no prompt now, by the log alone: `not_at_prompt`, its main loop is busy or held; `composer_holds`,
  * text may sit in its composer, which the screen, where the runtime draws one, then confirms or denies.
  */
-export type PromptRefusal = 'not_at_prompt' | 'composer_holds'
+type PromptRefusal = 'not_at_prompt' | 'composer_holds'
 
 export const promptRefusal = (status: Status, heldSince: number | undefined): PromptRefusal | undefined =>
   !AT_PROMPT.has(status) ? 'not_at_prompt' : heldSince !== undefined ? 'composer_holds' : undefined

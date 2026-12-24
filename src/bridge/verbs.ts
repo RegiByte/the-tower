@@ -92,14 +92,14 @@ const worktreeVerbs = (state: WorktreeState, occupied: boolean, recordsDiscards:
   state === 'lost' ? (occupied ? ['recut'] : ['recut', 'prune']) : state === 'removable' || state === 'carried' ? ['remove'] : state === 'at-risk' && recordsDiscards ? ['discard'] : []
 
 /** `send-home` is a kill per running worker, the deepest first. */
-export type CardCalls = { submit?: Call<'submit'>; prompt?: Call<'submit/at-prompt'>; resume?: Call<'resume'>; 'carry-on'?: Call<'resume'>; reap?: Call<'reap'>; kill?: Call<'kill'>; 'let-go'?: Call<'let-go'>; 'send-home'?: Call<'kill'>[] }
-export type ConversationCalls = { resume?: Call<'resume'> }
-export type ResourceCalls = { reap: Call<'reap/process'> }
+type CardCalls = { submit?: Call<'submit'>; prompt?: Call<'submit/at-prompt'>; resume?: Call<'resume'>; 'carry-on'?: Call<'resume'>; reap?: Call<'reap'>; kill?: Call<'kill'>; 'let-go'?: Call<'let-go'>; 'send-home'?: Call<'kill'>[] }
+type ConversationCalls = { resume?: Call<'resume'> }
+type ResourceCalls = { reap: Call<'reap/process'> }
 /** `spawn` and `shell` take the directory the user picks, `editor` too; `cut` takes the name, branch and base the user picks, or none. */
-export type FloorCalls = { spawn?: Call<'spawn'>; cut?: Call<'spawn'>; shell?: Call<'shell/spawn'>; editor?: Call<'open'>; tidy?: Call<'tidy'> }
+type FloorCalls = { spawn?: Call<'spawn'>; cut?: Call<'spawn'>; shell?: Call<'shell/spawn'>; editor?: Call<'open'>; tidy?: Call<'tidy'> }
 /** `discard` carries what each repo held as shown, refused once it moved; it takes the author of its note. */
-export type WorktreeCalls = { recut?: Call<'worktree/recut'>; prune?: Call<'worktree/prune'>; remove?: Call<'worktree/remove'>; discard?: Call<'worktree/discard'> }
-export type BranchCalls = { recut?: Call<'branch/recut'>; delete?: Call<'branch/delete'> }
+type WorktreeCalls = { recut?: Call<'worktree/recut'>; prune?: Call<'worktree/prune'>; remove?: Call<'worktree/remove'>; discard?: Call<'worktree/discard'> }
+type BranchCalls = { recut?: Call<'branch/recut'>; delete?: Call<'branch/delete'> }
 
 /** A verb offered now, with its call when it has one: `drive`, `brief` and `goto` have none. */
 type Action<V extends string, C> = { [K in V]: K extends keyof C ? { verb: K; call: Exclude<C[K], undefined> } : { verb: K } }[V]
@@ -111,7 +111,7 @@ export type WorktreeAction = Action<WorktreeVerb, WorktreeCalls>
 export type BranchAction = Action<BranchVerb, BranchCalls>
 
 /** What a thing offers now: each verb with its call when it has one. */
-export type Offers<V extends string, C> = { actions: Action<V, C>[] }
+type Offers<V extends string, C> = { actions: Action<V, C>[] }
 
 /** Each verb with its call, built by `requests` for the verbs that have one. */
 const actionsOf = <V extends string, C>(verbs: V[], requests: { [K in V]?: () => unknown }): Offers<V, C> => ({
@@ -159,7 +159,7 @@ export const sendHomeActions = (crew: { id: string; status: Status }[]): CardAct
 export const resourceOffers = (session: string, pid: number): Offers<ResourceVerb, ResourceCalls> =>
   ({ actions: [{ verb: 'reap', call: ['reap/process', { id: session, pid }] }] })
 
-export const isTidy = ({ worktrees, branches, prune, logs, streams }: TidyPlan) =>
+const isTidy = ({ worktrees, branches, prune, logs, streams }: TidyPlan) =>
   !worktrees.length && !branches.length && !prune.length && !logs.length && !streams.length
 
 /** Tidy's call carries the plan it applies: the tower refuses it once the floor's plan moved on. */

@@ -26,7 +26,7 @@ export const towerFactOf = ({ hook_event_name: name, ...fields }: ModEvent): Tow
   name.startsWith('tower.') ? { ...fields, t: name as TowerFact['t'] } : undefined
 
 /** What every runtime raises that the folds read. `agent`: the subagent whose loop raised it, absent for the main loop. */
-export type Neutral =
+type Neutral =
   /** The runtime is at its prompt, ready for one: it booted, or a conversation started. */
   | { t: 'ready'; agent?: string }
   /**
@@ -121,7 +121,7 @@ export type RuntimeModel = { id: string; efforts: string[]; context: number }
 export type TowerFact = { t: `tower.${string}`; [field: string]: unknown }
 
 /** What only Claude raises: the messages between Claude sessions. */
-export type ClaudeExtra =
+type ClaudeExtra =
   | { t: 'claude.sent'; agent?: string; to: string; text: string }
   | { t: 'claude.received'; text: string }
 
@@ -159,7 +159,7 @@ export type ToolFormat = {
  * attachments it shows (0 for none), which grows with each image the runtime takes, whatever scrolled out of view,
  * and whether the runtime still reads a pasted file, which it puts at the caret once read.
  */
-export type Composer = { text: string; image: number; pasting: boolean }
+type Composer = { text: string; image: number; pasting: boolean }
 
 /** A runtime's composer read off its screen, `undefined` where the screen doesn't draw it. */
 export type ComposerRead = (grid: ScreenGrid) => Composer | undefined
