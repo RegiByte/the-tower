@@ -44,6 +44,7 @@ export {
 export {
   /** @provisional */ NO_KIT,
   runActionOn,
+  runAdded,
   /** @provisional */ runCommandWith,
 } from '../shared/run-command.ts'
 export {

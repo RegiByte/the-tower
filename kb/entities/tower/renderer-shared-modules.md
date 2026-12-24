@@ -144,6 +144,9 @@ behavior ([[renderer-is-disposable]]):
   ([[drawn-or-owned]]).
 - `press.ts`: a control that asks the tower something stays `aria-busy` while its request is in flight, found again
   by its identity in html drawn anew ([`pressing`](ref:hub/src/shared/press.ts#pressing), [[press-feedback]]).
+- [`runAdded`](ref:hub/src/shared/run-command.ts#runAdded) confirms a destructive action, marks it seen and runs
+  its verb or client command. [`viewDialog`](ref:hub/src/shared/view-dialog.ts#viewDialog) mounts the view a command
+  opens over the page or Tower 3D, keeping the toasts inside it until it closes.
 - [`sendHome`](ref:hub/src/shared/send-home.ts#sendHome) checks the board’s offer before and after confirmation,
   stops at the first failed call and offers Resume after sending a single worker home. The page, phone and Tower 3D
   each decide how to open the arriving session.

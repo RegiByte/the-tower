@@ -144,3 +144,4 @@ export {
   /** @provisional */ threadHome,
 } from '../shared/references.ts'
 export type { DocumentLink, RefLinks } from '../shared/references.ts'
+export { viewDialog } from '../shared/view-dialog.ts'

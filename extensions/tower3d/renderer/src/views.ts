@@ -1,5 +1,9 @@
-import type { Subject } from '/lib/board.js'
-import { declaredLayout, layoutOf, usableConfigLayout } from '/lib/layout.js'
+import '/lib-ui/dialog.js'
+import { ask, noticer } from '/lib/chrome.js'
+import { viewDialog, type CommandKit } from '/lib/view.js'
+import { $ } from './dom.ts'
+import { subjectAt, type Subject } from '/lib/board.js'
+import { busOf, offeredIn, runActionOn, viewsOf, declaredLayout, layoutOf, usableConfigLayout } from '/lib/layout.js'
 import type { Board, Tower } from './api.ts'
 import type { DeskRegion } from './desk-verbs.ts'
 import { deskViews, limitsFoot, readerView, viewHosting } from './hosting.ts'
@@ -52,5 +56,25 @@ export function startViews(started: ViewsDeps) {
   /** What extensions draw at the end of the HUD's rate limits. */
   const foot = limitsFoot(viewDeps, hosting)
 
-  return { desk, reader, foot, layoutNow, deskNow }
+  const subjectOf = (key: string) => subjectAt(viewDeps.board(), key)
+  const dialog = viewDialog('board.dialog', $('toasts'), { hosting, layout: viewDeps.layout, subjectOf })
+  const kit: CommandKit = {
+    toast,
+    notice: noticer($('toasts')),
+    confirm: ask,
+    bus: busOf(),
+    run: (command, on) => runActionOn(viewDeps.board(), command, on, kit),
+    display(target, options) {
+      if (!options?.view) return viewDeps.display(target)
+      const subject = typeof target === 'string' ? subjectOf(target) : target
+      if (!subject) return toast('That is no longer on the board')
+      const renderer = viewDeps.declared()
+      const region = renderer.regions!.find((r) => r.id === 'board.dialog')!
+      const view = offeredIn(viewsOf(viewDeps.board()), region, viewDeps.layout(), renderer.kit ?? [], subject).find((v) => v.id === options.view)
+      if (!view) return toast(`Nothing here shows ${options.view}`)
+      dialog.open(view, subject, options.options)
+    },
+  }
+
+  return { desk, reader, foot, layoutNow, deskNow, kit, dialog }
 }

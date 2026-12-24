@@ -624,6 +624,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `rowsMatching` | `/lib/view.js` | The rows whose title, first line and meta hold every word of `query`, any case. |
 | `ruleWords` | `/lib/time.js` | A rule in words, every cron of it, or its period (`every 5 minutes`): `weekdays at 09:30 and 15:00 (New York)`, `hourly on the hour from 08:00 to 19:00 on weekdays`. |
 | `runActionOn` | `/lib/layout.js` | Runs the action extensions offer on `on` by its id, `<cap>/<name>`, as a press of its button does: a destructive one confirmed first (`kit.confirm`), a command through `runCommandWith` with `kit`, a verb as the tower's call. |
+| `runAdded` | `/lib/layout.js` | Runs an extension action for a press, confirming destructive actions and marking accepted ones seen. |
 | `runCommandWith` | `/lib/layout.js` | Runs a client command on `subject` with what the renderer running it lends (`kit`, since 1.104): imports its module from `/x/<cap>/` and calls its export with the tower, the board, `target`, the subject, the action's `args` and the kit. |
 | `RunResult` | `/lib/extension.js` | A command `ctx.run` ran to its end: `exit` its code, `null` when a signal ended it (`signal`); `timedOut` when the tower killed it at its timeout. |
 | `runtimeIcon` | `/lib/view.js` | A worker's face by the runtime it runs (`Card.runtime`): its runtime's mark, or a shell for a runtime the tower doesn't name. |
@@ -833,6 +834,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `View` | `/lib/view.js` | A view as a renderer offers it: `id` `<cap>/<name>`, the kinds it mounts `on` and those it `shows`, the media types it `accepts`, the `scales` it draws at, the kit members it `needs`, the regions it declares inside it. |
 | `viewCss` | `/lib/view.js` | The look of a main pane's view: the view's element a column, its head and body. |
 | `ViewCtx` | `/lib/view.js` | What a view is handed as it mounts. |
+| `viewDialog` | `/lib/view.js` | The region over the page (`board.dialog`), drawn in the `<tower-dialog>` that names it: one view at a time, the one display asked for, mounted as it opens, updated with each board and closed with the dialog, however it closes, or once its subject leaves the board. |
 | `Viewer` | `/lib/viewer.js` | What a viewer keeps, alike in every renderer: what they dismissed, how they read, what they have seen. |
 | `VIEWER_DEFAULT` | `/lib/viewer.js` | What a viewer's record says while they have kept nothing. |
 | `VIEWER_KEYS` | `/lib/viewer.js` | Where `tower.store` keeps each field of a viewer's record. |
