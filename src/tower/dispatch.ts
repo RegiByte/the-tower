@@ -7,39 +7,25 @@
  */
 import { defineResource, type StartedResource } from 'braided'
 import { existsSync } from 'node:fs'
-import path from 'node:path'
 import { archiveLog, archiveStream, monthPath } from '../archive.ts'
 import { placedOn, type TidyPlan } from '../bridge/board.ts'
 import { KILLED_BY, leavesNow, LET_GO } from '../bridge/facts.ts'
 import { towerFact } from '../bridge/events.ts'
 import type { Prune } from '../bridge/prunable.ts'
 import type { Resource } from '../bridge/resources.ts'
-import { collectionOn, contributedRefusal, contributedTo, ownedRefusal, type FloorCollectionType } from '../bridge/stores.ts'
 import { editConfig, keyName, type ConfigEdit } from '../config-edit.ts'
-import { createItem, deleteItem, itemPath, itemVersion, putItem, restoreItem, writeItem } from '../collections.ts'
 import { logged } from '../logged.ts'
-import { hostRequest, jobsRequest, reap, reveal, runEditor, termsRequest, writeUpload } from '../machine.ts'
-import { apiError, isApiError, ITEM_EXT, refusal, ROUTES, VERBS, type ApiError, type Replies, type Route, type RouteInput } from '../shared/api.ts'
+import { hostRequest, jobsRequest, reap, termsRequest } from '../machine.ts'
+import { apiError, isApiError, refusal, ROUTES, VERBS, type ApiError, type Replies, type Route, type RouteInput } from '../shared/api.ts'
 import { callOf, can } from '../shared/offered.ts'
-import { uploadRefusal } from '../shared/uploads.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Caller } from '../shared/extensions.ts'
-import {
-  callsignsOf,
-  ConfigError,
-  editorArgv,
-  projectDirs,
-  worktreeName,
-  worktreesConfig,
-  type Config,
-  type EditorAction,
-  type Project,
-} from '../shared/model.ts'
-import { realPath } from '../shared/real-path.ts'
+import { callsignsOf, worktreesConfig, type Config, type Project } from '../shared/model.ts'
 import { HOST_PROTOCOL, type FromHost, type ToHost } from '../shared/protocol.ts'
 import { SHELL_SIZE, type FromTerms, type ToTerms } from '../shared/terms.ts'
 import type { FromJobs, ToJobs } from '../shared/jobs.ts'
 import { deleteBranch, discard, discardable, pruneWorktree, recutBranch, recutWorktree, removeWorktree, tidyable, WorktreeError } from '../worktrees.ts'
 import { errorOf, OK, type Answer } from './answers.ts'
+import { fileHandlers } from './files.ts'
 import { spawnHandlers } from './spawning.ts'
 import { keyHandlers } from './keys.ts'
 import { promptHandlers } from './prompting.ts'
@@ -278,101 +264,6 @@ export const dispatch = defineResource({
 
     const reapProcess = (id: string, pid: number) => reapIn(id, (r) => r.pid === pid, `Session "${id}" left no process ${pid} running`)
 
-    /** Does `action` in the user's editor: a command the tower can't find is a config error. */
-    async function inEditor(action: EditorAction, values: Record<string, string>): Promise<void> {
-      const config = readConfig()
-      const argv = editorArgv(config, action, values)
-      try {
-        await runEditor(argv)
-      } catch (err) {
-        const from = config.editor ? `editor.${action} in the config` : 'the default editor: set editor in the config'
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') throw new ConfigError(`"${argv[0]}" (${from}) is not on the tower's PATH`)
-        throw err
-      }
-    }
-
-    /** A file name's extension, lower case, when it is one an item could carry: none otherwise. */
-    const extOf = (name: string): string => {
-      const ext = path.extname(name).slice(1).toLowerCase()
-      return ITEM_EXT.test(ext) ? ext : ''
-    }
-
-    /** A project's main checkout or one of its worktrees. */
-    async function openDir(dir: string): Promise<Answer> {
-      const projects = Object.values(readConfig().projects)
-      if (!projects.some((p) => projectDirs(p).includes(dir) || worktreeName(p, dir) !== undefined)) return apiError('not_found', `"${dir}" is not a project directory or a worktree of one`)
-      if (!existsSync(dir)) return apiError('lost', `"${dir}" is gone`)
-      await inEditor('window', { dir })
-      return OK
-    }
-
-    const isWithin = (dir: string, target: string): boolean => {
-      const rel = path.relative(dir, target)
-      return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel))
-    }
-
-    /** Why the system doesn't name `target`, if it doesn't: it names its projects' dirs, its root and the files workers showed. */
-    const unnamed = (target: string): string | undefined => {
-      const file = realPath(target)
-      const named =
-        Object.values(readConfig().projects).some((p) => projectDirs(p).some((dir) => isWithin(realPath(dir), file))) ||
-        isWithin(realPath(path.dirname(paths.config)), file) ||
-        system.sessions().some((s) => s.facts.shown.some((shown) => shown.kind === 'file' && realPath(shown.target) === file))
-      return named ? undefined : `"${target}" is inside no project directory nor the system root, and no worker showed it`
-    }
-
-    /** A path the system names, as it is on disk: refused when the system doesn't name it, `lost` when it is gone. */
-    async function onPath(target: string, act: (file: string) => Promise<void>): Promise<Answer> {
-      const file = path.resolve(target)
-      const refusal = unnamed(file)
-      if (refusal) return apiError('not_found', refusal)
-      if (!existsSync(file)) return apiError('lost', `"${file}" is gone`)
-      await act(file)
-      return OK
-    }
-
-    /** Acts only on a collection the floor keeps, declared by the config or by an extension on there. */
-    const onFloor = (project: string, collection: string, act: (on: FloorCollectionType) => Answer) => {
-      const on = collectionOn(readConfig(), project, collection, holder.registry().stores)
-      return on ? act(on) : apiError('not_found', `"${project}" has no collection "${collection}"`)
-    }
-
-    /** A generic write: only to a collection no extension owns. */
-    const inCollection = (project: string, collection: string, change: () => Answer) =>
-      onFloor(project, collection, (on) => {
-        const refused = ownedRefusal(collection, on)
-        return refused ? apiError('refused', refused) : change()
-      })
-
-    /** The item an extension contributes to a collection under `id`, read in place from its folder. */
-    const contributedItem = (project: string, collection: string, id: string) =>
-      contributedTo(readConfig(), project, collection, holder.registry().stores).find((i) => i.id === id)
-
-    /** A change to an item of the store's: one only an extension contributes is refused, saying how to drop it from view. */
-    const toItem = (project: string, collection: string, id: string, change: (file: string) => Answer) =>
-      inCollection(project, collection, () => {
-        const file = itemPath(paths, project, collection, id)
-        if (existsSync(file)) return change(file)
-        const theirs = contributedItem(project, collection, id)
-        return theirs
-          ? apiError('refused', `${project}/${collection}/${id} is ${contributedRefusal(theirs.from!, project)}`)
-          : apiError('not_found', `${project}/${collection} holds no item "${id}"`)
-      })
-
-    /**
-     * A write to an item: the store's, or one an extension contributes, whose first write makes the store's own copy
-     * under its id, which shadows it from then on. Either is refused once it moved on from `modifiedAt`.
-     */
-    const writeTo = (project: string, collection: string, id: string, content: string, modifiedAt: number) =>
-      inCollection(project, collection, () => {
-        const moved = () => apiError('refused', `${project}/${collection}/${id} changed since version ${modifiedAt}`)
-        const file = itemPath(paths, project, collection, id)
-        if (existsSync(file)) return itemVersion(file) === modifiedAt ? { t: 'written', modifiedAt: writeItem(paths, project, collection, id, content) } : moved()
-        const theirs = contributedItem(project, collection, id)
-        if (!theirs) return apiError('not_found', `${project}/${collection} holds no item "${id}"`)
-        return theirs.modifiedAt === modifiedAt ? { t: 'written', modifiedAt: putItem(paths, project, collection, id, content) } : moved()
-      })
-
     /** One edit of the config file, then the config taken again at once: a link's target folder raises no watch event. */
     const configEdited = (edit: ConfigEdit) => {
       const done = editConfig(paths.config, edit)
@@ -520,37 +411,17 @@ export const dispatch = defineResource({
       },
       reap: ({ id }) => reapSession(id),
       'reap/process': ({ id, pid }) => reapProcess(id, pid),
-      open: ({ dir }) => openDir(dir),
-      reveal: ({ path: target }) => onPath(target, reveal),
-      edit: ({ path: target, line }) =>
-        onPath(target, (file) => (line === undefined ? inEditor('open', { path: file }) : inEditor('goto', { path: file, line: String(line) }))),
-      upload: ({ name, data }) => {
-        const bytes = Buffer.from(data, 'base64')
-        const refusal = uploadRefusal(name, bytes.length)
-        return refusal ? apiError('invalid', refusal) : { t: 'uploaded', path: writeUpload(bytes, extOf(name)) }
-      },
+      ...fileHandlers({ paths, readConfig, system, holder }),
       'shell/spawn': ({ project, cwd }) => terms({ t: 'spawn', project, cwd, ...SHELL_SIZE }),
       'shell/keys': ({ id, data }) => terms({ t: 'write', id, data }),
       'shell/resize': ({ id, cols, rows }) => terms({ t: 'resize', id, cols, rows }),
       'shell/kill': ({ id }) => terms({ t: 'kill', id }),
       'job/start': ({ argv, cwd, env, label }, caller) => jobs({ t: 'start', argv, cwd, env, label, owner: ownerOf(caller) }),
       'job/cancel': ({ id }, caller) => jobs({ t: 'cancel', id, by: ownerOf(caller) }),
-      'collection/create': (input) =>
-        inCollection(input.project, input.collection, () => ({
-          t: 'created',
-          ...createItem(paths, input.project, input.collection, input.name, input.ext, 'data' in input ? Buffer.from(input.data, 'base64') : input.content),
-        })),
-      'collection/write': ({ project, collection, id, content, modifiedAt }) => writeTo(project, collection, id, content, modifiedAt),
-      'collection/restore': ({ project, collection, id, content }) =>
-        inCollection(project, collection, () => {
-          const modifiedAt = restoreItem(paths, project, collection, id, content)
-          return modifiedAt === undefined ? apiError('refused', `${project}/${collection} already holds an item "${id}"`) : { t: 'created', id, modifiedAt }
-        }),
       'config/add': ({ key, value }) => configEdited({ t: 'add', key, value }),
       'config/append': ({ key, value }) => configEdited({ t: 'append', key, value }),
       'config/set': ({ key, value, was }) => configEdited({ t: 'set', key, value, was }),
       'config/remove': ({ key, was }) => configEdited({ t: 'remove', key, was }),
-      'collection/delete': ({ project, collection, id }) => toItem(project, collection, id, () => (deleteItem(paths, project, collection, id), OK)),
       'worktree/recut': ({ project, name }) =>
         onWorktrees(project, async (p, config) => (await recutWorktree(p, project, worktreesConfig(config, project).links, name, occupants()), OK)),
       'worktree/prune': ({ project, name }) => onWorktrees(project, async (p) => ({ ...OK, ...keptOf(await pruneWorktree(p, project, name, occupants())) })),
