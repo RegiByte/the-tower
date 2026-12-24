@@ -310,7 +310,7 @@ export const effortChoices = (runtime: BoardRuntime, model: string): ComboboxOpt
 export type OpenedOn = { title: string; collection?: { label: string; description?: string } }
 
 const openedOnHtml = ({ title, collection }: OpenedOn) =>
-  `<span class="opened-on"${collection?.description ? ` data-tip="${esc(collection.description)}"` : ''}>on <b>${esc(title)}</b>${collection ? `, from ${esc(collection.label)}` : ''}</span>`
+  `<span class="opened-on"${collection?.description ? ` data-tip="${esc(collection.description)}"` : ''}>on <b data-tip="${esc(title)}">${esc(title)}</b>${collection ? `, from ${esc(collection.label)}` : ''}</span>`
 
 /**
  * The new-worker form both renderers put in their dialog: the first prompt beside where and how the worker starts,
@@ -329,7 +329,7 @@ export function spawnFormHtml(f: Floor, board: Board, { sign, on, draft, fields 
   const repos = [f.hub, ...f.repos]
   const isDefault = (w: Where) => (w === v.where ? 'default' : '')
   return `<form class="spawn-form"${f.color ? ` style="--p:${esc(f.color)}"` : ''}>
-  <header>${sign}<h2>New worker</h2>${on ? openedOnHtml(on) : draft ? `<span class="draft">on the draft <b>${esc(draft)}</b>, deleted once it starts</span>` : ''}</header>
+  <header>${sign}<h2>New worker</h2>${on ? openedOnHtml(on) : draft ? `<span class="draft">on the draft <b data-tip="${esc(draft)}">${esc(draft)}</b>, deleted once it starts</span>` : ''}</header>
   <div class="cols">
     ${taskHtml(label)}
     <div class="setup">
