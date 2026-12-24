@@ -46,15 +46,12 @@ export type StatedLine = { said: boolean; output?: (data: string) => string }
  * Codex's output lines read in turn, each escape whole though the terminal's reads cut it across two lines: a line
  * whose output ends inside one gives that end to the next output line, which reads it first.
  */
-export const statedLines = (): ((line: Buffer) => StatedLine) => {
-  let carried = ''
-  return (line) => {
-    const from = carried
-    const cut = cutAt(line)
-    carried = cut === undefined ? '' : JSON.parse(`"${line.toString('latin1', cut, line.length - 2)}"`)
-    if (!from && cut === undefined) return { said: statedLine(line) }
-    const kept = carried.length
-    const said = statedLine(line) || (from !== '' && Buffer.concat([asLogged(from), line.subarray(dataStart(line))]).includes(STATE_BYTES))
-    return { said, output: (data) => from + data.slice(0, data.length - kept) }
-  }
+export const statedLines = (carry: { escape: string }) => (line: Buffer): StatedLine => {
+  const from = carry.escape
+  const cut = cutAt(line)
+  carry.escape = cut === undefined ? '' : JSON.parse(`"${line.toString('latin1', cut, line.length - 2)}"`)
+  if (!from && cut === undefined) return { said: statedLine(line) }
+  const kept = carry.escape.length
+  const said = statedLine(line) || (from !== '' && Buffer.concat([asLogged(from), line.subarray(dataStart(line))]).includes(STATE_BYTES))
+  return { said, output: (data) => from + data.slice(0, data.length - kept) }
 }

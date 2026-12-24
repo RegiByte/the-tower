@@ -78,7 +78,7 @@ const skimOf = (header: SessionHeader): EventFilter => SKIMS[runtimeOf(header)] 
  * The output lines a runtime's facts need once its session has started, told from their bytes as they are read in
  * turn: a runtime with none reads no more output.
  */
-const SAID_IN_OUTPUT: Record<string, () => (line: Buffer) => StatedLine> = { codex: statedLines }
+const SAID_IN_OUTPUT: Record<string, (carry: { escape: string }) => (line: Buffer) => StatedLine> = { codex: statedLines }
 
 /** An output event as its runtime's facts read it (`StatedLine`). */
 const readAs = <E extends FoldEvent>(event: E, { output }: StatedLine): E =>
@@ -98,7 +98,7 @@ const hookEvents: EventFilter = (line) => (codeOf(line) === 'h' ? parseWhole(lin
  * its runtime says something in (`SAID_IN_OUTPUT`); the rest of its output and its input unread.
  */
 export const turnEvents = (header: SessionHeader): EventFilter => {
-  const said = SAID_IN_OUTPUT[runtimeOf(header)]?.()
+  const said = SAID_IN_OUTPUT[runtimeOf(header)]?.({ escape: '' })
   return (line) => {
     if (codeOf(line) !== 'o') return hookEvents(line)
     const stated = said?.(line)
@@ -114,10 +114,10 @@ export const turnEvents = (header: SessionHeader): EventFilter => {
  * it keeps to know when it has started. An event whose state it can't follow is kept, and a line that holds no event
  * is read as `Unreadable`, for the fold to break on it (`factsAfter`); after it, only what `afterBreak` keeps.
  */
-export const factEvents = (header: SessionHeader, from: SessionState): EventFilter<FoldEvent> => {
+export const factEvents = (header: SessionHeader, from: SessionState, carry = { escape: '' }): EventFilter<FoldEvent> => {
   const normalize = normalizerOf(header)
   const skim = skimOf(header)
-  const said = SAID_IN_OUTPUT[runtimeOf(header)]?.()
+  const said = SAID_IN_OUTPUT[runtimeOf(header)]?.(carry)
   let state: SessionState | undefined = from
   const keep = (event: FoldEvent) => {
     try {
