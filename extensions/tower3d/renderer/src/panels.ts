@@ -1341,7 +1341,11 @@ export function startPanels(started: PanelsDeps) {
     }
     if (panel.kind !== 'desk') return
     const c = findCard(board, panel.id)
-    if (!c) return toast(noLongerOffered(callsign ?? 'this worker', button.dataset.askVerb ?? what))
+    if (!c) {
+      const name = callsign ?? 'this worker'
+      if (what === 'added' || what === 'kill') return toast(`${button.textContent} is no longer available for ${name}`)
+      return toast(noLongerOffered(name, button.dataset.askVerb ?? what))
+    }
     if (what === 'tower') return tower.ui('select', { id: c.id })
     if (what === 'resume') return tried(() => resume(offeredCall(c, 'resume', c.callsign)))
     if (what === 'kill') return sendWorkerHome(c, ask)
