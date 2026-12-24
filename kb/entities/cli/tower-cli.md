@@ -57,7 +57,7 @@ they fail with the fix `tower up` ([`towerCommand`](ref:hub/src/cli.ts#towerComm
 log only for its latest saved conversation.
 
 `tower agents` reads `GET /board/workers` for each floor's crews, including their links across floors.
-`tower whoami` reads [one session's context](ref:hub/src/directory.ts#readContext) there. A project-scoped
+`tower whoami` reads [one session's context](ref:hub/src/directory.ts#readContext) at `GET /board/workers/<id>`. A project-scoped
 `tower x` word gets the caller's floor from `GET /board/summary`. None of these needs a board stream.
 The command still follows the stream when waiting for a hire to appear.
 

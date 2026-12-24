@@ -185,11 +185,10 @@ const ownSession = (me: string | undefined) => {
   return me
 }
 
-const readContext = async (session: string): Promise<WorkerContext | undefined> => {
-  const reply: WorkerContext | Failure = await (await towerGet(`/board/workers?session=${encodeURIComponent(session)}`)).json()
-  if (!isFailure(reply)) return reply
-  if (reply.code === 'not_found') return undefined
-  throw new CliError(`The tower can't build the board: ${reply.message}`)
+const readContext = async (session: string): Promise<WorkerContext> => {
+  const reply: Reads['board/workers/<id>'] | Failure = await (await towerGet(`/board/workers/${encodeURIComponent(session)}`)).json()
+  if (isFailure(reply)) throw new CliError(reply.message)
+  return reply
 }
 
 const ownCard = (board: Board, me: string | undefined): Card => {
@@ -925,12 +924,10 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     )
   },
   whoami: async () => {
-    const context = await readContext(ownSession(me))
-    if (!context) throw new CliError(`The tower has no session "${me}"`)
-    console.log(whoami(context).join('\n'))
+    console.log(whoami(await readContext(ownSession(me))).join('\n'))
   },
   agents: async ([all]) => {
-    const directory: WorkerDirectory | Failure = await (await towerGet('/board/workers')).json()
+    const directory: Reads['board/workers'] | Failure = await (await towerGet('/board/workers')).json()
     if (isFailure(directory)) throw new CliError(`The tower can't build the board: ${directory.message}`)
     const session = all === '--all' ? undefined : ownSession(me)
     const floors = directory.floors.filter((f) => session === undefined ? f.onDuty : f.sessions.includes(session))
