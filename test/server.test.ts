@@ -25,7 +25,7 @@ import { fonts } from '../src/shared/design.ts'
 import { parseThread, reviewerOf, unseenBy } from '../extensions/reviews/client/reviews.ts'
 import type { FloorPart } from '../extensions/reviews/threads.ts'
 import { BUNDLED, type Adds } from '../src/shared/extensions.ts'
-import type { BoardMsg, ChangeMsg, Reads } from '../src/shared/shelf-page.ts'
+import type { BoardMsg, ChangeMsg, Reads, ScreenMsg } from '../src/shared/shelf-page.ts'
 import { changedBoard } from '../src/shared/board-patch.ts'
 import type { Card } from '../src/bridge/board.ts'
 import { CORE_VIEWS_DIR, sourceUrl, libraryUrls, SERVER_ONLY } from '../src/tower/served.ts'
@@ -2241,13 +2241,26 @@ test('server: a composer the log reads as holding text is read off the screen: d
       const req = http.request({ socketPath: path.join(ROOT, 'hooks.sock'), path: `/hooks/${id}`, method: 'POST', headers: { 'content-type': 'application/json' } }, (res) => res.resume().on('end', resolve))
       req.on('error', reject).end(JSON.stringify(event))
     })
+  const file = path.join(ROOT, 'sessions', `${id}.jsonl`)
   /** The session's events as logged, its header left out: the header holds the fake's script, every hook it posts named. */
-  const logged = () => readFileSync(path.join(ROOT, 'sessions', `${id}.jsonl`), 'utf8').split('\n').slice(1).join('\n')
+  const logged = () => readFileSync(file, 'utf8').split('\n').slice(1).join('\n')
   const typed = () => logged().split('\n').filter(Boolean).map((line) => JSON.parse(line)).filter((e) => e[1] === 'i').map((e) => e[2] as string)
-  const statusIs = (status: string) => boardWhere((b) => floorOf(b, 'bare').cards.some((c) => c.id === id && c.status === status))
+  const card = (b: Board) => floorOf(b, 'bare').cards.find((c) => c.id === id)
+  const statusIs = (status: string) => boardWhere((b) => card(b)?.status === status)
+  const screen = async () => (await firstEvent(`/screen/${id}`) as Extract<ScreenMsg, { t: 'snapshot' }>).data
+  // The fold stops waiting on the user when it sees the keys. The PTY draws them independently.
+  const typeHeld = async (text: string) => {
+    await post('keys', { id, data: text })
+    await boardWhere((b) => card(b)?.waiting === false)
+    await settled(screen, (data) => data.includes(`❯ ${text}`))
+  }
   /** Ends the fake's `turns`th turn as Claude's Stop would, once the fake has posted all of it. */
   const done = async (turns: number) => {
-    await settled(async () => logged().split('"hook_event_name":"turn.complete"').length - 1, (n) => n === turns)
+    await settled(async () => {
+      // The host can answer spawn before its asynchronous log open completes.
+      if (turns === 1 && !lstatSync(file, { throwIfNoEntry: false })) return `waiting for ${file}`
+      return logged().split('"hook_event_name":"turn.complete"').length - 1
+    }, (n) => n === turns)
     await hook({ hook_event_name: 'Stop', background_tasks: [], session_crons: [] })
     await statusIs('done')
   }
@@ -2255,13 +2268,14 @@ test('server: a composer the log reads as holding text is read off the screen: d
   assert.equal(answer.t, 'spawned', JSON.stringify(answer))
   try {
     await done(1)
-    await post('keys', { id, data: 'x' })
+    await typeHeld('x')
     await post('keys', { id, data: '\x7f' })
-    await settled(async () => typed(), (keys) => keys.includes('\x7f'))
+    await settled(screen, (data) => !data.includes('❯ x'))
+    assert.ok(typed().includes('\x7f'))
     assert.equal((await post('submit/at-prompt', { id, text: 'after a deleted key' })).status, 200)
     assert.ok(logged().includes('tower.composer-cleared'), 'the composer drawn empty is marked cleared')
     await done(2)
-    await post('keys', { id, data: 'half a thought' })
+    await typeHeld('half a thought')
     const refused = await post('submit/at-prompt', { id, text: 'not over it' })
     assert.equal(errorCode(refused), 'composer_holds')
     assert.match(refused.body, /half a thought/)
@@ -2271,9 +2285,9 @@ test('server: a composer the log reads as holding text is read off the screen: d
     await hook({ hook_event_name: 'UserPromptSubmit', session_id: 'c-fake', prompt: 'Work on it.' })
     await statusIs('working')
     await post('keys', { id, data: 'queued' })
-    const before = typed().length
+    const before = await settled(async () => typed(), (keys) => keys.includes('queued'))
     assert.equal(errorCode(await post('submit/after-clear', { id, text: 'too soon' })), 'not_at_prompt')
-    assert.equal(typed().length, before, 'nothing is typed at a busy worker')
+    assert.deepEqual(typed(), before, 'nothing is typed at a busy worker')
     assert.ok(!typed().some((keys) => keys.includes('\x03')), 'no Ctrl+C is ever typed')
   } finally {
     await post('kill', { id })

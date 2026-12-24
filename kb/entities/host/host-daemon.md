@@ -4,7 +4,7 @@
   "name": "Host daemon",
   "summary": "The detached Node process that spawns Claude sessions in PTYs, relays control requests, and appends output, input, hooks and exits to each session's log.",
   "in": "host",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": ["hub/src/host/main.ts#spawnSession", "hub/src/host/main.ts#handle", "hub/src/host/main.ts#appendFact", "hub/src/host/main.ts#checkFact", "hub/src/host/session.ts#checkSpawn", "hub/src/host/session.ts#sessionEnv", "hub/src/shared/launch.ts#hostSpawn", "hub/src/tower/dispatch.ts#start", "hub/src/tower/dispatch.ts#hostRefused", "hub/src/shared/protocol.ts#ToHost", "hub/src/shared/protocol.ts#jsonObject", "hub/src/shared/protocol.ts#checkSize", "hub/src/host/main.ts#LOG_BUFFER_BYTES", "hub/src/host/session.ts#hookFact"],
   "links": [
     { "to": "claude-code", "verb": "triggers", "carries": "a PTY running the spawn's whole argv (the config's argv command, then the runtime's args, for Claude starting with --plugin-dir for the tower mod), with the cwd checked by sessionDirs, the spawn's env over the host's, scrubbed, plus TOWER_SESSION_ID and TOWER_HOOKS_SOCKET" },
@@ -28,7 +28,9 @@
   ([`runtimeOf`](ref:hub/src/shared/model.ts#runtimeOf)). The env is never logged. A spawn's `facts`, `tower.*` events only
   ([`checkFact`](ref:hub/src/host/main.ts#checkFact)), are logged as `h` events right after the header, in the same
   tick, so they come before the session's first output or hook whoever asked for the spawn, and whatever happens to
-  it afterwards. `fact` appends a `tower.*` event as an `h` event at the host's time: a running
+  it afterwards. The host opens the log asynchronously, so its `spawned` reply can arrive before the file exists.
+  A direct client can read the log once the session appears on the board ([[session-lifecycle]]).
+  `fact` appends a `tower.*` event as an `h` event at the host's time: a running
   session's like a hook, any other's to its plain log once closed, which is how a fact reaches a session an earlier
   host ran ([[let-go]]); an archived or unknown log is refused. The `live` reply carries the running ids and
   [`HOST_PROTOCOL`](ref:hub/src/shared/protocol.ts#HOST_PROTOCOL), bumped by any change to a host message: the board
