@@ -7,7 +7,7 @@ import { briefKey, briefNewHtml, expandedSaid, measureFolds, tickSince, followEx
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
-import { sendHome, keepShownTabs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, pressOf, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
+import { sendHome, keepShownTabs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf } from '/lib/viewer.js'
 import { isFresh as isNewAction, runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { cardSubject, type Lines, type Subject } from '/lib/board.js'
@@ -685,8 +685,18 @@ export function startPanels(started: PanelsDeps) {
   /** Every stranded worker of a floor resumed, one after another. */
   const resumeAll = async (f: Floor) => toast(await resumeStranded(strandedOf(f), tower.run))
 
-  const runAction = (c: Card, action: Added<Action>, press: Press) =>
-    runAdded({ board: home.board, kit: started.views.kit, markSeen }, press, cardSubject(c), action)
+  /** The world shortcut and the desk button share a press, even when the desk is closed. */
+  const deskPress = (c: Card, selector: string): Press => {
+    const key = `button[data-of="${CSS.escape(c.id)}"]${selector}`
+    return { key, marks: key }
+  }
+
+  const sendWorkerHome = (c: Card, confirm: typeof ask) => sendHome({ ...home, confirm }, deskPress(c, '[data-act="kill"]'), c)
+
+  const runAction = (c: Card, action: Added<Action>) => {
+    const press = deskPress(c, `[data-added="${CSS.escape(JSON.stringify({ action }))}"]`)
+    return runAdded({ board: home.board, kit: started.views.kit, markSeen }, press, cardSubject(c), action)
+  }
 
   /** A worker's verbs, wherever it stands: at its desk, on the wall, as a guest on the roof. */
   function runOnWorker(a: ActOf<'desk' | 'tile' | 'guest'>, verb: Verb) {
@@ -694,11 +704,11 @@ export function startPanels(started: PanelsDeps) {
     if (!c) return
     if (verb === 'resume') return tried(() => resume(offeredCall(c, 'resume', c.callsign)))
     if (verb === 'goto') return goDesk(current(c)!.resumedBy!.id)
-    if (verb === 'kill') return sendHome({ ...home, confirm: async () => true }, { key: `send-home ${c.id}`, marks: '[data-act="kill"]' }, c)
+    if (verb === 'kill') return sendWorkerHome(c, async () => true)
     if (verb === 'let-go') return letWorkerGo(c)
     if (verb === 'review') {
       const review = reviewAction(boardNow()!, c)
-      return review ? runAction(c, review, { key: `review ${c.id}`, marks: '[data-act="added"][data-added*="reviews/hire"]' }) : toast(noLongerOffered(c.callsign, 'review'))
+      return review ? runAction(c, review) : toast(noLongerOffered(c.callsign, 'review'))
     }
     if (verb === 'reap') return tried(() => tower.run(offeredCall(c, 'reap', c.callsign)))
     if (verb === 'hand') return tried(() => handOver(offeredCall(c, 'submit', c.callsign)))
@@ -1334,12 +1344,12 @@ export function startPanels(started: PanelsDeps) {
     if (!c) return toast(noLongerOffered(callsign ?? 'this worker', button.dataset.askVerb ?? what))
     if (what === 'tower') return tower.ui('select', { id: c.id })
     if (what === 'resume') return tried(() => resume(offeredCall(c, 'resume', c.callsign)))
-    if (what === 'kill') return sendHome({ ...home, confirm: ask }, pressOf(button), c)
+    if (what === 'kill') return sendWorkerHome(c, ask)
     if (what === 'let-go') return pressing(button, () => letWorkerGo(c))
     if (what === 'reap') return pressing(button, () => tried(() => tower.run(offeredCall(c, 'reap', c.callsign))))
     if (what === 'added') {
       const { action } = JSON.parse(button.dataset.added!) as { action: Added<Action> }
-      return runAction(c, action, pressOf(button))
+      return runAction(c, action)
     }
   })
 
