@@ -357,6 +357,26 @@ export const publisher = defineResource({
       return waiting.promise
     }
 
+    async function firstRead(read: Promise<unknown>) {
+      let waited: NodeJS.Timeout | undefined
+      try {
+        await Promise.race([read, new Promise((resolve) => (waited = setTimeout(resolve, FIRST_BOARD_WAIT_MS)))])
+      } finally {
+        clearTimeout(waited)
+      }
+    }
+
+    /** Peer names and checkout paths need the same machine observation as a stream's first event. */
+    async function observedBoard(): Promise<Board> {
+      const { release, read } = system.watchMachine()
+      try {
+        await firstRead(read)
+        return await currentBoard()
+      } finally {
+        release()
+      }
+    }
+
     /**
      * A board client observes the machine while it holds the board, so its first board already says what runs, unless a
      * read hangs: what it hasn't read yet comes on later boards (a read that finds the machine moved reports a change).
@@ -376,14 +396,11 @@ export const publisher = defineResource({
         viewerGone(res)
         release()
       })
-      let waited: NodeJS.Timeout | undefined
       try {
-        await Promise.race([read, new Promise((resolve) => (waited = setTimeout(resolve, FIRST_BOARD_WAIT_MS)))])
+        await firstRead(read)
       } catch (err) {
         release()
         throw err
-      } finally {
-        clearTimeout(waited)
       }
       if (gone) return
       const out = eventStream(req, res)
@@ -427,7 +444,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, currentBoard, latestBoard, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
+    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })

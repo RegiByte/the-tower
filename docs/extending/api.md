@@ -66,6 +66,13 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   nothing is selected, when no tower page is open, and while none has been acted on since the tower started (`last`
   comes from `viewer/active` alone). A consumer that wants an answer then can take the one entry of
   `viewers.selected` when it holds exactly one.
+- **Worker directory** (since 2.%NEXT:tower%). `GET /board/workers` reads the current published board once as
+  JSON. It includes `runtimes` and each floor's `id`, `name`, session ids (`sessions`), `onDuty` count and crew
+  `rows` in reporting order. Each row has a `depth`, an `away` flag for a hire on another floor and a compact
+  `card` with contact details, status text and the full activity `gist`. A session can belong to the floor even
+  when it has no row. Use `GET /board/workers?session=<id>` for that worker's context alone. It includes the
+  worker's identity, runtime, floor, checkout paths, shelf, collection descriptions, config path and extension
+  lines and guidance. A session absent from the board answers `not_found`.
 - **Server timings** (since 2.%NEXT:tower%). Read `GET /perf` before a workload and again within a minute.
   Each read extends observation for one minute. After that the monitor stops and the samples disappear.
   The reply (`ServerTimings` in `/lib/extension.js`) gives `since`, `until` and four independent rings, oldest

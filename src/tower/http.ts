@@ -97,6 +97,7 @@ import http from 'node:http'
 import path from 'node:path'
 import type { Writable } from 'node:stream'
 import { z } from 'zod'
+import { workerContext, workerDirectory } from '../bridge/workers.ts'
 import { boardSummary } from '../bridge/summary.ts'
 import { accountsOf } from '../bridge/rate-limits.ts'
 import { bucketStart, outsideIn, stats, weeklyBudget, weeklyRead, type Stats, type WeeklyBudget } from '../bridge/stats.ts'
@@ -209,7 +210,7 @@ type Deps = {
 /** The server on the config's port as it is at start: it serves there until it is halted. */
 export const httpServer = defineResource({
   dependencies: ['core:config', 'core:system', 'core:perf', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens', 'core:messaging'],
-  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:perf': perf, 'core:publisher': { currentBoard, latestBoard, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
+  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:perf': perf, 'core:publisher': { currentBoard, observedBoard, latestBoard, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
     const PORT = configPort()
 
     const STATIC: Record<string, [file: string, type: string]> = {
@@ -1356,6 +1357,15 @@ export const httpServer = defineResource({
         read: "GET /board/changes is SSE: its first event is /board's envelope with the whole `board`, and so is any event that starts the chain again (after the tower could not build a board, or once a client that fell behind has caught up); every other is `{v, served, change}`, the board before it with `change` applied, its shape in src/shared/board-patch.ts. Takes /board's `viewer` and `renderer`.",
       }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamChanges) }),
       apiRead('perf', { path: /^\/perf$/, answer: () => json(perf.read()) }),
+      apiRead('board/workers', {
+        path: /^\/board\/workers$/,
+        answer: async ({ query: { session } }) => {
+          const board = await observedBoard()
+          if (session === undefined) return json(workerDirectory(board))
+          const context = workerContext(board, session)
+          return context ? json(context) : failed('not_found', `The tower has no session "${session}"`)
+        },
+      }),
       apiRead('board/summary', { path: /^\/board\/summary$/, answer: ({ query }) => summaryRead(query) }),
       apiRead('messaging/pending', { path: /^\/messaging\/pending$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/pending'](query, caller)) }),
       apiRead('messaging/reach', { path: /^\/messaging\/reach$/, answer: async ({ query, caller }) => json(await messaging.reads['messaging/reach'](query, caller)) }),

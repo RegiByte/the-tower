@@ -60,7 +60,11 @@ every page outside the debounce. A client sees a board up to the debounce old, a
 doesn't report as a change; one that acts and then reads (`tower hire`) waits on the stream for the board that shows
 what it did.
 
-Reads of `GET /board/summary` use the current board or wait together for the next publish
+`GET /board/workers` gives each floor's [crews](ref:hub/src/bridge/workers.ts#workerDirectory) with contact and
+activity details, or the [working context](ref:hub/src/bridge/workers.ts#workerContext) of one `?session=`.
+The directory [observes the machine](ref:hub/src/tower/publisher.ts#observedBoard) for peer names and checkout
+paths with the same bounded wait as the first event on a stream.
+Reads of `GET /board/workers` and `GET /board/summary` use the current board or wait together for the next publish
 ([`currentBoard`](ref:hub/src/tower/publisher.ts#currentBoard)), whose failure reaches each read as its own API error.
 Every `tower x` command reads `GET /extensions` for the registry and words, so that read answers immediately.
 Only its list of exemptions uses the last published board during a pending debounce

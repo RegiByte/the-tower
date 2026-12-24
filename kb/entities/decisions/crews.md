@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "Crews: who reports to whom is derived, drawn as a tree on duty and in the archive, and sent home together",
-  "summary": "Each worker's current card says whom it reports to (card.reportsTo): the worker a launch contributor named in tower.reports-to at its spawn (a reviewer's author, by reviews), else its hirer, followed through resumes. Renderers and tower agents fold it into crews (crewTree), and every worker offers send-home: a kill per running worker under it and itself, the deepest first, the only way the renderers end a worker. Both archives list past workers by crew the same way (pastCrews).",
+  "summary": "Each worker's current card says whom it reports to (card.reportsTo): the worker a launch contributor named in tower.reports-to at its spawn (a reviewer's author, by reviews), else its hirer, followed through resumes. Renderers and the worker directory that tower agents reads fold it into crews (crewTree), and every worker offers send-home: a kill per running worker under it and itself, the deepest first, the only way the renderers end a worker. Both archives list past workers by crew the same way (pastCrews).",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
@@ -27,7 +27,7 @@
     "hub/src/shared/crews.ts#orderMoving",
     "hub/src/shared/waits.ts#neighboursIn",
     "hub/src/shared/viewer.ts#VIEWER_KEYS",
-    "hub/src/directory.ts#crewRows", "hub/src/directory.ts#floorLines",
+    "hub/src/bridge/workers.ts#crewRows", "hub/src/directory.ts#floorLines",
     "hub/src/mod/skills/handbook/SKILL.md",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/renderers/page/sidebar.js#dragCrew",
     "hub/src/shared/crews.ts#sentHome",

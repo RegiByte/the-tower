@@ -27,12 +27,12 @@ import { renderersOf } from './renderers.ts'
 import { contributedIn } from './extensions.ts'
 import { layoutOf } from './shared/views.ts'
 import type { BoardMsg, Reads } from './shared/shelf-page.ts'
-import { linesOf } from './shared/adds.ts'
+import type { WorkerContext, WorkerDirectory } from './bridge/workers.ts'
 import { callOf, can } from './shared/offered.ts'
 import { CLI_REGIONS, landing, landingLine } from './shared/regions.ts'
 import { shelfSource } from './shared/shelf-words.ts'
 import { hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnForm, type SpawnForm } from './shared/spawn-form.ts'
-import { GIST_MARK, gistLine, statusName, UNRESUMABLE_TITLE } from './shared/status-words.ts'
+import { GIST_MARK, statusName, UNRESUMABLE_TITLE } from './shared/status-words.ts'
 import { itemKey } from './shared/subjects.ts'
 import { hirerName } from './shared/worker-details.ts'
 import { stateName, extensionLine, onDiskLine, problemLine } from './shared/extension-words.ts'
@@ -48,7 +48,7 @@ import { isMidTurn } from './bridge/status.ts'
 import { CliError } from './cli-error.ts'
 import { checkFolder, freezeFolder } from './extension-check.ts'
 import { plural, when, ago, sizeOf, base, modelName } from './shared/format.ts'
-import { workerKeyOf, exemptionWords, hiresBy, crewOf, crewTree, hiresOf, holdersOf, workerAt } from './shared/crews.ts'
+import { workerKeyOf, exemptionWords, crewOf, hiresOf, holdersOf, workerAt } from './shared/crews.ts'
 import type { MessagingReads } from './messaging/reads.ts'
 import { usageLine, type Run, type VerbOf, type WordOwner } from './cli-verbs.ts'
 import { SHELF_KINDS } from './shelf.ts'
@@ -131,10 +131,15 @@ const readBoard = (): Promise<Board> => boardWhere(() => true, undefined)
 /** How long `tower hire` waits for a board that shows its new worker: the tower publishes one within its debounce of tracking the session. */
 const HIRED_CARD_WAIT_MS = 10_000
 
-const floorTitle = (floor: Floor) => `${floor.name} (floor "${floor.id}")`
+type CrewFloor = WorkerDirectory['floors'][number]
+type Member = CrewFloor['rows'][number]['card']
+type Contact = Pick<Card, 'id' | 'callsign' | 'peer' | 'runtime' | 'live' | 'enteredAt' | 'context' | 'model'>
+type CollectionInfo = WorkerContext['collections'][number]
+
+const floorTitle = (floor: Pick<Floor, 'name' | 'id'>) => `${floor.name} (floor "${floor.id}")`
 
 /** How another worker reaches this one now: its SendMessage name, or, on a runtime with none, the tower's mail or a prompt. */
-const reachWords = (runtimes: Board['runtimes'], card: Card): string => {
+const reachWords = (runtimes: Board['runtimes'], card: Contact): string => {
   if (card.peer) return `message as "${card.peer}"`
   const runtime = runtimes[card.runtime]
   if (!card.live) return `not reachable: its ${runtime.label} is not running`
@@ -144,16 +149,16 @@ const reachWords = (runtimes: Board['runtimes'], card: Card): string => {
 }
 
 /** A card's share of its model's context window, as last measured; nothing before the first reading. */
-const contextWords = (card: Card) => (card.context === undefined ? '' : `context ${card.context}%`)
+const contextWords = (card: Contact) => (card.context === undefined ? '' : `context ${card.context}%`)
 
 /** What a worker's line in `tower agents` and `tower agent` says of it, after its callsign. */
-const cardFacts = (card: Card, runtimes: Board['runtimes'], now: number): string[] =>
-  [statusName(card), `for ${ago(now - card.enteredAt)}`, reachWords(runtimes, card), modelName(card.model), contextWords(card)].filter(Boolean)
+const cardFacts = (card: Contact, status: string, runtimes: Board['runtimes'], now: number): string[] =>
+  [status, `for ${ago(now - card.enteredAt)}`, reachWords(runtimes, card), modelName(card.model), contextWords(card)].filter(Boolean)
 
-const cardLines = (card: Card, runtimes: Board['runtimes'], me: string | undefined, now: number, depth = 0): string[] => {
+const cardLines = (card: Member, runtimes: Board['runtimes'], me: string | undefined, now: number, depth = 0): string[] => {
   const indent = '    '.repeat(depth)
-  const facts = cardFacts(card, runtimes, now)
-  const gist = gistLine(card).replace(/\s+/g, ' ')
+  const facts = cardFacts(card, card.status, runtimes, now)
+  const gist = card.gist.replace(/\s+/g, ' ')
   return [
     `${indent}  ${depth ? '└ ' : ''}${card.callsign}${card.id === me ? ' (you)' : ''}  ·  ${facts.join('  ·  ')}${depth || hiredOff(card) ? `  ·  ${reportLine(card)}` : ''}`,
     `${indent}    in ${card.cwd}`,
@@ -161,84 +166,84 @@ const cardLines = (card: Card, runtimes: Board['runtimes'], me: string | undefin
   ]
 }
 
-const reportLine = (card: Card) =>
+const reportLine = (card: Member) =>
   card.crew ? `in ${card.crew.callsign}'s crew, by ${card.crew.by}` : `hired by ${hirerName(card.hiredBy!, card.project)}`
 
 /** A worker hired from another floor: it heads a crew on its own, and is linked under its hirer's there. */
-const hiredOff = (card: Card) => card.hiredBy !== undefined && card.hiredBy.project !== card.project
+const hiredOff = (card: Pick<Card, 'hiredBy' | 'project'>) => card.hiredBy !== undefined && card.hiredBy.project !== card.project
 
 /** A hire on another floor under its hirer's crew: one line pointing to its card there. */
-const awayLine = (card: Card, depth: number) => `${'    '.repeat(depth)}  └ ${card.callsign}  ·  ${statusName(card)}  ·  on ${card.project}`
+const awayLine = (card: Member, depth: number) => `${'    '.repeat(depth)}  └ ${card.callsign}  ·  ${card.status}  ·  on ${card.project}`
 
-/** A floor's crews (`crewTree`), each worker followed by its hires on other floors, linked: each is drawn in full on its own. */
-const crewRows = (floor: Floor, hiresEverywhere: (c: Card) => Card[]): { card: Card; depth: number; away?: true }[] =>
-  crewTree(floor.cards).flatMap((row) => [
-    row,
-    ...hiresEverywhere(row.card).filter((h) => h.project !== row.card.project).map((card) => ({ card, depth: row.depth + 1, away: true as const })),
-  ])
+const floorLines = (floor: CrewFloor, runtimes: Board['runtimes'], me: string | undefined, now: number): string[] => [
+  `${floorTitle(floor)}: ${floor.onDuty} on duty`,
+  ...floor.rows.flatMap(({ card, depth, away }) => (away ? [awayLine(card, depth)] : cardLines(card, runtimes, me, now, depth))),
+]
 
-/** The floor's crews: each worker under the one it reports to, those that went home among them, and its hires on other floors. */
-const floorLines = (floor: Floor, runtimes: Board['runtimes'], hiresEverywhere: (c: Card) => Card[], me: string | undefined, now: number): string[] => {
-  const onDuty = floor.cards.filter((c) => c.onDuty)
-  return [
-    `${floorTitle(floor)}: ${onDuty.length} on duty`,
-    ...crewRows(floor, hiresEverywhere).flatMap(({ card, depth, away }) => (away ? [awayLine(card, depth)] : cardLines(card, runtimes, me, now, depth))),
-  ]
+const ownSession = (me: string | undefined) => {
+  if (!me) throw new CliError('TOWER_SESSION_ID is not set: this Claude was not started by the tower, so it has no place in it')
+  return me
+}
+
+const readContext = async (session: string): Promise<WorkerContext | undefined> => {
+  const reply: WorkerContext | Failure = await (await towerGet(`/board/workers?session=${encodeURIComponent(session)}`)).json()
+  if (!isFailure(reply)) return reply
+  if (reply.code === 'not_found') return undefined
+  throw new CliError(`The tower can't build the board: ${reply.message}`)
 }
 
 const ownCard = (board: Board, me: string | undefined): Card => {
-  if (!me) throw new CliError('TOWER_SESSION_ID is not set: this Claude was not started by the tower, so it has no place in it')
+  ownSession(me)
   const card = board.floors.flatMap((f) => f.cards).find((c) => c.id === me)
   if (!card) throw new CliError(`The tower has no session "${me}"`)
   return card
 }
 
 /** How other workers reach this worker, as its runtime allows. */
-const peerLine = (runtime: Board['runtimes'][string], card: Card): string => {
+const peerLine = (runtime: Board['runtimes'][string], card: WorkerContext['card']): string => {
   if (card.peer) return `Other Claude sessions message you as "${card.peer}".`
   return runtime.absent.includes('peers')
     ? `${runtime.label} has no SendMessage: others mail you with \`tower m send @${card.callsign} <text>\`, or type a prompt to you with \`tower submit ${card.id} <text>\`.`
     : `Your ${runtime.label} session name is not known to the tower yet.`
 }
 
-const whoami = (board: Board, me: string | undefined): string[] => {
-  const card = ownCard(board, me)
-  const floor = board.floors.find((f) => f.id === card.project)!
+const whoami = (board: WorkerContext): string[] => {
+  const { card, floor } = board
   return [
     `You are ${card.callsign}, session ${card.id}, a worker on ${floorTitle(floor)}.`,
-    peerLine(board.runtimes[card.runtime], card),
+    peerLine(board.runtime, card),
     ...(card.context === undefined ? [] : [`You've used ${card.context}% of your context window, as last measured, which may trail your latest steps.`]),
     ...(card.hiredBy ? [`${hirerWords(card)} hired you: \`tower agent ${card.hiredBy.callsign}\` says how to reach it.`] : []),
     ...(card.crew ? [`You are in ${card.crew.callsign}'s crew, by ${card.crew.by}: \`tower agent ${card.crew.callsign}\` says how to reach it.`] : []),
     ...(card.exempt ?? []).map((e) => `You are ${exemptionWords(e)}.`),
-    ...linesOf(board, card.id),
-    ...(card.worktree ? worktreeLines(floor, card.worktree) : [`You work in ${card.cwd}.`]),
+    ...board.lines,
+    ...(card.worktree ? worktreeLines(board.paths, card.worktree) : [`You work in ${card.cwd}.`]),
     `The floor's hub is ${floor.hub}${floor.repos?.length ? `, with repos ${floor.repos.map(base).join(', ')}` : ''}.`,
     `The tower answers at ${towerAt()}: the user's page, and the API (\`tower api\` lists it).`,
     shelfLine(floor),
     ...collectionsLines(floor),
     ...towerCollectionsLines(board),
-    ...guidanceLines(board, floor),
+    ...guidanceLines(board.guidance),
     `The tower's config is ${board.config}: \`tower config get|add|append|set|remove\` reads and edits it through the tower, and \`tower config check\` checks it.`,
   ]
 }
 
 /** A worker's hirer, with its floor when it hired from another: `PEDRINHO-33 (floor tower)`. */
-const hirerWords = (card: Card) => `${card.hiredBy!.callsign}${hiredOff(card) ? ` (floor ${card.hiredBy!.project})` : ''}`
+const hirerWords = (card: WorkerContext['card']) => `${card.hiredBy!.callsign}${hiredOff(card) ? ` (floor ${card.hiredBy!.project})` : ''}`
 
 const shelfEntryName = (entry: ShelfEntry): string => `"${entry.label}" (${SHELF_KINDS.find((kind) => kind in entry)} ${shelfSource(entry)})`
 
-const shelfLine = (floor: Floor): string =>
+const shelfLine = (floor: WorkerContext['floor']): string =>
   floor.shelf?.length
     ? `The floor's shelf, the pages the user reads beside its sessions: ${floor.shelf.map(shelfEntryName).join(', ')}.`
     : `The floor's shelf is empty: pages the user reads beside its sessions go under projects.${floor.id}.shelf in the config.`
 
-const collectionsLines = (floor: Floor): string[] =>
+const collectionsLines = (floor: Pick<WorkerContext['floor'], 'collections'>): string[] =>
   floor.collections.length
     ? ["The floor's collections, files kept for later (`tower kept` counts them and shows the latest of each):", ...floor.collections.map(collectionLine)]
     : ['The floor keeps no collections.']
 
-const towerCollectionsLines = (board: Board): string[] =>
+const towerCollectionsLines = (board: Pick<WorkerContext, 'collections'>): string[] =>
   board.collections.length ? ['The tower-wide collections, kept for every floor alike (`tower keep`, `kept`, `read` and `unkeep` reach them too):', ...board.collections.map(collectionLine)] : []
 
 /** A collection a worker keeps in, with where its items are: `project` is its floor's id, or `_tower` for a tower-wide one. */
@@ -251,13 +256,11 @@ const keptIn = (board: Board, floor: Floor): KeptIn[] => [
 ]
 
 /** The brief of each running extension on the floor that guides the workers, one line each. */
-const guidanceLines = (board: Board, floor: Floor): string[] => {
-  const guiding = board.extensions.filter((e) => e.state === 'started' && e.guidance && !e.off?.includes(floor.id))
-  return guiding.length ? ['Extensions you can use (`tower x <name>` says when and how):', ...guiding.map((e) => `  ${e.provides}  ·  ${e.guidance!.brief}`)] : []
+const guidanceLines = (guiding: WorkerContext['guidance']): string[] => {
+  return guiding.length ? ['Extensions you can use (`tower x <name>` says when and how):', ...guiding.map((e) => `  ${e.provides}  ·  ${e.brief}`)] : []
 }
 
-const worktreeLines = (floor: Floor, { name, branch, from }: NonNullable<Card['worktree']>): string[] => {
-  const paths = floor.worktrees.find((w) => w.name === name)?.repos.map((r) => r.path) ?? []
+const worktreeLines = (paths: string[], { name, branch, from }: NonNullable<Card['worktree']>): string[] => {
   return [
     `You work in worktree ${name}, on ${branch ? `branch ${branch}` : 'a detached HEAD'}: ${paths.join(', ')}.`,
     ...(from ? [`It is a fork of checkout ${from}: it started as a snapshot of that checkout, uncommitted work included.`] : []),
@@ -373,7 +376,7 @@ const agent = (board: Board, card: Card, cards: Card[], briefs: Brief[], now: nu
   const [current, ...earlier] = briefParts(briefs)
   return [
     `${card.callsign}, session ${card.id}, on ${floorTitle(floor)}`,
-    `  ${cardFacts(card, board.runtimes, now).join('  ·  ')}`,
+    `  ${cardFacts(card, statusName(card), board.runtimes, now).join('  ·  ')}`,
     `  in ${card.cwd}`,
     ...(card.unresumable ? [`  ${UNRESUMABLE_TITLE[card.unresumable]}`] : []),
     ...(card.continuedBy ? [`  carried on by session ${card.continuedBy.id}: \`tower agent ${card.continuedBy.id}\``] : []),
@@ -496,7 +499,9 @@ const withStdin = async (at: string, word: Word, input: Record<string, unknown>)
 const withCallerFloor = async (word: Word, input: unknown): Promise<unknown> => {
   const open = word.scope === 'project' && word.fields.some((f) => f.name === 'project') && me !== undefined && typeof input === 'object' && input !== null && !('project' in input)
   if (!open) return input
-  const floor = (await readBoard()).floors.find((f) => f.cards.some((c) => c.id === me))
+  const summary: Reads['board/summary'] | Failure = await (await towerGet('/board/summary')).json()
+  if (isFailure(summary)) throw new CliError(`The tower can't build the board: ${summary.message}`)
+  const floor = summary.floors.find((f) => f.cards.some((c) => c.id === me))
   if (!floor) throw new CliError(`The tower has no session "${me}"`, `--project <id> names the floor`)
   return { ...input, project: floor.id }
 }
@@ -629,7 +634,7 @@ const itemLines = (collection: FloorCollection, item: FloorItem, title: string |
 ]
 
 /** A collection in a list of them: its id, label and what it is for. */
-export const collectionLine = (collection: FloorCollection): string =>
+export const collectionLine = (collection: CollectionInfo): string =>
   `  ${[collection.id, collection.label, collection.description ?? '(no description)'].join('  ·  ')}`
 
 const LATEST_KEPT = 5
@@ -920,13 +925,17 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     )
   },
   whoami: async () => {
-    console.log(whoami(await readBoard(), me).join('\n'))
+    const context = await readContext(ownSession(me))
+    if (!context) throw new CliError(`The tower has no session "${me}"`)
+    console.log(whoami(context).join('\n'))
   },
   agents: async ([all]) => {
-    const board = await readBoard()
-    const floors = all === '--all' ? board.floors.filter((f) => f.cards.some((c) => c.onDuty)) : [board.floors.find((f) => f.id === ownCard(board, me).project)!]
-    const hiresEverywhere = hiresBy(board.floors.flatMap((f) => f.cards))
-    console.log(floors.map((f) => floorLines(f, board.runtimes, hiresEverywhere, me, now).join('\n')).join('\n\n'))
+    const directory: WorkerDirectory | Failure = await (await towerGet('/board/workers')).json()
+    if (isFailure(directory)) throw new CliError(`The tower can't build the board: ${directory.message}`)
+    const session = all === '--all' ? undefined : ownSession(me)
+    const floors = directory.floors.filter((f) => session === undefined ? f.onDuty : f.sessions.includes(session))
+    if (session && !floors.length) throw new CliError(`The tower has no session "${session}"`)
+    console.log(floors.map((f) => floorLines(f, directory.runtimes, me, now).join('\n')).join('\n\n'))
   },
   agent: async ([callsign, conversation]) => {
     if (!callsign) throw new CliError(usageLine('agent'))
