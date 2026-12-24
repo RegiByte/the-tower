@@ -21,7 +21,6 @@
     "hub/src/bridge/board.ts#KeptBy",
     "hub/src/bridge/board.ts#keepers",
     "hub/src/shared/launch.ts#grantedDirs",
-    "hub/src/shared/launch.ts#towerBrief",
     "hub/src/shared/paths.ts#keptPaths",
     "hub/src/shared/paths.ts#projectCollectionsPath",
     "hub/extensions/drafts/client/drafts.ts#follow",
@@ -56,8 +55,8 @@ versions of one idea with nothing saying which was current.
   about an item is stored beside it.
 - To change a kept item, a worker edits its file in place and never keeps a second copy. Throwing an item away is
   the user's call: a worker deletes one only when the user said to, for that item (after a triage they approved),
-  never on its own judgment that it is done or stale. The brief ([`towerBrief`](ref:hub/src/shared/launch.ts#towerBrief)) and the
-  handbook say so. Where the floor has drafts, its extension adds the line that says to keep off-goal ideas and later
+  never on its own judgment that it is done or stale. The handbook says so.
+  Where the floor has drafts, its extension adds the line that says to keep off-goal ideas and later
   prompts with `tower keep drafts` and carry on ([[brief-first]]).
 - Every spawn and resume grants the project's collections directory and the tower-wide one, `_tower`
   ([`keptPaths`](ref:hub/src/shared/paths.ts#keptPaths)), as the session's

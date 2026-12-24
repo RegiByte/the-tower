@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": [
     "hub/src/messaging/words.ts#MESSAGING_WORDS",
     "hub/src/messaging/words.ts#requestOf",
@@ -22,8 +22,8 @@
   sending again. A second send may post twice." and never resends; one the tower refused the connection for says
   nothing was sent. `tower m` alone or with `--help` lists the words, then once what holds for every word: the
   refusals any of them can meet, and how to see what waits for the user (`pending --worker @user`) or whether a
-  message still waits with someone. `tower home` names how many messages the leaver still has pending: they stay. Workers learn it from one brief line
-  ([`MESSAGING_LINE`](ref:hub/src/shared/launch.ts#MESSAGING_LINE)) and the
+  message still waits with someone. `tower home` names how many messages the leaver still has pending: they stay. The brief
+  ([`MESSAGING_LINE`](ref:hub/src/shared/launch.ts#MESSAGING_LINE)) points to the
   [`tower:messaging` skill](ref:hub/src/mod/skills/messaging/SKILL.md).
 
 The [[messaging-desk|desk]] serves the [[messaging-log|log]]. See [[messaging-reach|send previews]] and [[messaging-threads|thread search]].

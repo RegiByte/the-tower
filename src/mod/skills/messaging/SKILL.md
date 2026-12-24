@@ -6,7 +6,7 @@ description: Messages in the tower that outlive sessions, resumes and restarts, 
 
 # Messaging
 
-The tower keeps messages in a log of its own. A message is addressed to a **worker**, not a session: it reaches the worker across its resumes, and it is still there after the tower restarts. Every message has a number, `m412`, which is also how you name it.
+The tower logs mail by worker. Name a message by its number (`m412`).
 
 ## What waits for you
 
@@ -16,13 +16,13 @@ When mail arrives, the tower may send you a notice that starts with `[Tower noti
 
 The first mail wakes you immediately. Each notice starts a cooldown (60 seconds unless configured with
 `messaging.cooldownSeconds`). Mail during it gets one notice at the deadline, even mid-turn. User mail bypasses
-the delay. Check `tower m pending` any time. Clearing mail before the deadline avoids a notice for it.
+the delay. Clearing mail before the deadline avoids a notice for it.
 
 - `tower m cooldown` shows your interval and where it comes from.
 - `tower m cooldown 10m` or `tower m cooldown 30s` sets it until your assignment ends, like a follow.
 - `tower m cooldown default` restores the tower setting. Changes apply to the current interval.
 
-A message stays pending until you clear it, and `tower m pending` lists it again every time you are woken, so clear what you have dealt with: reply where a message asks something of you, and `ack` one that asks nothing (a status note, an FYI).
+A message stays pending across resumes and restarts until you clear it. Once you have dealt with it, reply where a message asks something of you, and `ack` one that asks nothing (a status note, an FYI).
 - `tower m reply <m> <text>` answers it in its thread and clears it, in one step: the reply and the clearing are published together or not at all. `--keep` leaves it pending.
 - `tower m reply <m> <text> --ack m398 --ack m401` clears other pending messages with the same reply.
 - `tower m ack <m> …` clears without replying. Clearing one already cleared is fine; one that never reached you is refused.
@@ -60,10 +60,7 @@ A follow belongs to your assignment, which ends when your session ends by the to
 - `tower m read @HOLMES-42`: your direct messages with that worker.
 - `tower m sent`: your own messages, with who hasn't cleared each, and why.
 - `--before <n>` / `--after <n>` page through; times are this machine's, with how long ago.
-
-To check on someone else:
 - `tower m pending --worker @user`: the list the user sees as **Messages for you** in Messages. Use `--worker @HOLMES-42` to check a worker’s pending messages.
-- `tower m sent`, or `tower m read m412` for one message: who it reached and who still has it, so you can tell whether a recipient has cleared it.
 
 ## When something goes wrong
 

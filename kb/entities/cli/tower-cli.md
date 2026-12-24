@@ -68,8 +68,10 @@ doors, verbs and reads are reached under one of them, typed as words with flags,
 ([[cli-words]]). `tower x` alone lists the running extensions, each with its brief, and `tower x <capability>` prints
 what it tells the workers, its words, then its doors, verbs and reads. A word that is a capability's name or an
 extension's word, typed at the top, exits 1 naming its form under `tower x` ([`movedLine`](ref:hub/src/cli-verbs.ts#movedLine)). `tower whoami`
-says the worker's own context use, as last measured, and ends with the brief of each extension on the worker's floor
-that gives guidance ([[extensions]]); `tower agents` says each worker's ([[agent-directory]]).
+shows the worker's live context use when measured, checkout and fork details, floor, shelf, collections, tower
+address, config commands and each running extension's guidance brief for that floor ([[extensions]]).
+The launch brief owns the checkout safety rules ([[brief-first]]). `tower agents` shows context use across
+workers ([[agent-directory]]).
 
 `submit` asks the tower's `submit`, which refuses a worker that asks something or waits on a screen
 ([[submit-at-prompt]]) and fails `not_taken` when the runtime logs no prompt after Enter, and passes `TOWER_SESSION_ID` as `by`, so a worker's prompt is named in the target's log

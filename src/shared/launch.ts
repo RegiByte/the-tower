@@ -8,60 +8,50 @@ export type Launch = { model?: string; effort?: string; prompt?: string; command
 /** Sessions are headless until someone watches them; a viewer resizes to its own terminal. */
 const SPAWN_SIZE = { cols: 120, rows: 40 }
 
-/**
- * Every session is told, in its system prompt, what every worker does on every turn: who it is, how to reach a peer,
- * showing what it made, stopping what it started, editing a kept item in place. Workers follow these recipes whether or not
- * they load the tower:handbook skill, which holds the rest. `user`: the name the config gives the person running the tower, said
- * once so a worker knows them by it on review notes and when they name themselves.
- */
-export const opening = (user: string | undefined, sessions: string) =>
-  `You are a worker in the tower, the HQ where the user${user ? ` (${user})` : ''} runs their ${sessions} sessions, ` +
-  'and the `tower` command on your PATH is how you work with it.'
+const opening = (user: string | undefined, sessions: string) =>
+  `You are a worker in the tower, the HQ where the user${user ? ` (${user})` : ''} runs their ${sessions} sessions. ` +
+  'Each project is a floor. Each worker has a callsign (like HOLMES-42). The `tower` command is on your PATH.'
 
-export const WHOAMI_LINE =
-  '- Who you are: run `tower whoami` once as you start: your callsign (like HOLMES-42), your floor, your ' +
-  'directories, who hired you, if anyone, and the address of the tower\'s page and API. Your context use is there ' +
-  'too, and each worker\'s in `tower agents`: read it, don\'t guess it.'
+const WHOAMI_LINE = '- Run `tower whoami` once as you start.'
 
-export const SHOWING_LINE =
+const SHOWING_LINE =
   '- Showing what you made: the user watches you from the tower and sees only what you show. Every file or page you ' +
-  'make for the user (a report, a plan, a picture, an html page) gets `tower show <file>`, which puts it beside ' +
+  'make for the user (a report, a plan, a picture, an html page) gets `tower show <file|url> [title]`, which puts it beside ' +
   'you: naming its path in your answer does not. Keep it where it lasts (the project, or a notes folder the ' +
   "user's instructions name), not a temporary folder, unless it is truly throwaway. Show it again after you " +
-  'change it. Make pages as local html files; publish a claude.ai artifact only when the user asks for one.'
+  'change it. Still answer the user. Make local html pages. Publish a claude.ai artifact only on request.'
 
-export const STOPPING_LINE =
+const STOPPING_LINE =
   "- Stopping what you started: other workers' command lines carry their briefs and paths, so `pkill -f` or " +
   '`killall` with a pattern can end them. Save the PID of anything you start (`… & echo $! > server.pid`) and ' +
   'stop it with `kill <pid>`.'
 
-export const KEPT_LINE = '- Kept items: to change one, edit its file in place (`tower kept` gives the path): never keep a second copy.'
+const HANDBOOK_LINE =
+  '- Load tower:handbook for hiring, crews, sending workers home, kept items, the shelf, config, worktrees and the API.'
 
-export const HANDBOOK_LINE =
-  '- Everything else is in the tower:handbook skill: review threads and notes, hiring workers and sending them ' +
-  "home, crews, the floor's shelf (the pages the user means by \"shelf\"), the tower's config, worktrees and the " +
-  "tower's API. Load it when the task touches any of them. Don't create or remove " +
-  'git worktrees unless the user asks.'
+const WORKTREES_LINE = "- Don't create or remove git worktrees unless the user asks."
 
 /** How a worker on a runtime with no SendMessage reaches another: by the tower's mail, which reaches every runtime. */
 export const MAIL_REACHING_LINE =
   '- Reaching another worker: `tower agents` (`--all` for every floor) lists them, and `tower m send @CALLSIGN <text>` ' +
   'reaches any of them, whatever its runtime: it waits in their pending until they read it.'
 
-export const MESSAGING_LINE =
-  '- Messages that outlive sessions: `tower m pending` shows what waits for you, `tower m reply <m> <text>` answers ' +
-  'and clears one, `tower m send <home> <text>` opens a thread. The tower:messaging skill has the rest.'
+const MESSAGING_LINE = '- For mail that outlives sessions (`tower m`), load tower:messaging.'
 
-const towerBrief = (user: string | undefined) =>
+const CLAUDE_REACHING_LINE =
+  '- Reaching another worker: run `tower agents` (`--all` for every floor). For SendMessage, use the worker\'s ' +
+  '**message as** name for `to`, never its callsign.'
+
+/** The shared recipes every worker needs before loading a skill. */
+export const towerBrief = (user: string | undefined, sessions: string, reaching: string, ...runtimeLines: string[]) =>
   [
-    opening(user, 'Claude Code'),
+    opening(user, sessions),
     WHOAMI_LINE,
-    '- Reaching another worker: a callsign is not a SendMessage name. Run `tower agents` (`--all` for every floor) ' +
-      'and send to the worker\'s **message as** name. The other worker has none of your context: sign with your ' +
-      'callsign, and name the commits and paths involved.',
+    reaching + ' Sign with your callsign and name the commits and paths involved. The worker has none of your context.',
     SHOWING_LINE,
+    ...runtimeLines,
     STOPPING_LINE,
-    KEPT_LINE,
+    WORKTREES_LINE,
     MESSAGING_LINE,
     HANDBOOK_LINE,
   ].join('\n')
@@ -126,7 +116,7 @@ export const restoredPrompt = (r: Restored, prompt: string | undefined): string 
  */
 const briefArgs = (user: string | undefined, worktree: WorktreeBrief | undefined, added: string[]) => [
   '--append-system-prompt',
-  [towerBrief(user), ...(worktree ? [worktreeLine(worktree)] : []), ...added].join('\n\n'),
+  [towerBrief(user, 'Claude Code', CLAUDE_REACHING_LINE), ...(worktree ? [worktreeLine(worktree)] : []), ...added].join('\n\n'),
 ]
 
 /** A prompt and what contributors add after it, as one: none when both are empty. */

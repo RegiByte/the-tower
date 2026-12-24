@@ -2,10 +2,10 @@
 {
   "type": "container",
   "name": "tower mod",
-  "summary": "The Claude Code mod loaded into every Claude session, and its opencode plugin loaded into every opencode session, posting the runtime's events and a few derived ones to the host, and teaching the session the tower: the tower command on its PATH and two skills, tower:handbook and tower:guide.",
+  "summary": "The Claude Code mod loaded into every Claude session, and its opencode plugin loaded into every opencode session, posting the runtime's events and a few derived ones to the host, and teaching the session the tower: the tower command on its PATH and three skills, tower:handbook, tower:messaging and tower:guide.",
   "in": "host",
   "reviewed": "2026-12-24",
-  "refs": ["hub/src/mod/hooks/register.js#register", "hub/src/mod/hooks/register.js#pollNotices", "hub/src/mod/hooks/register.js#takeNotice", "hub/src/mod/hooks/register.js#forward", "hub/src/mod/hooks/hooks.json", "hub/src/mod/.claude-plugin/plugin.json", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/mod/skills/guide/SKILL.md", "hub/src/mod/opencode/index.js", "hub/src/mod/opencode/tui.ts", "hub/src/shared/launch-opencode.ts#configOf", "hub/src/shared/launch.ts#WHOAMI_LINE"],
+  "refs": ["hub/src/mod/hooks/register.js#register", "hub/src/mod/hooks/register.js#pollNotices", "hub/src/mod/hooks/register.js#takeNotice", "hub/src/mod/hooks/register.js#forward", "hub/src/mod/hooks/hooks.json", "hub/src/mod/.claude-plugin/plugin.json", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/mod/skills/guide/SKILL.md", "hub/src/mod/skills/messaging/SKILL.md", "hub/src/mod/opencode/index.js", "hub/src/mod/opencode/tui.ts", "hub/src/shared/launch-opencode.ts#configOf", "hub/src/shared/launch.ts#WHOAMI_LINE"],
   "links": [
     { "to": "host-daemon", "verb": "sends", "carries": "from the opencode plugin: opencode's bus events under their own types (tool output left out, a child session's lines with its parentID, a step's end with its model, a subagent call's first progress with the child it spawned, a session's usage with the total of it and its subagents), plugin.started (release, reloaded, models), tool.execute.before, mcp.status and plugin.failed, POST /hooks/<id> on hooks.sock" },
     { "to": "host-daemon", "verb": "sends", "carries": "mod events under Claude's names (turn.step with usage and the step's visible text, tool.call, session.measure, ...) and tower.tool.result / tower.tool.abandoned / tower.claude, POST /hooks/<id> on hooks.sock" },
@@ -15,7 +15,7 @@
   ]
 }
 ---
-The plugin `tower`, loaded add-only with `--plugin-dir src/mod`: its skills are `tower:handbook` and `tower:guide`, the names every runtime gives them ([[extension-skills]]). An event under Claude's name carries Claude's payload; what the
+The plugin `tower`, loaded add-only with `--plugin-dir src/mod`: its skills are `tower:handbook`, `tower:messaging` and `tower:guide`, the names every runtime gives them ([[extension-skills]]). An event under Claude's name carries Claude's payload; what the
 mod derives is posted under `tower.*`, a namespace Claude's own events never use. Payloads that would repeat the
 conversation are cut: `tool.check` leaves out the tool input its `tool.call` carries, and `session.compact`
 posts `trigger`, `instructions` and a `messageCount` in place of the messages it summarizes (the whole
@@ -47,13 +47,12 @@ socket. A classic hook also reaches the log when Claude's built-in `sec-default`
 mods, as it keeps `session.compact` inside an organization ([[claude-code]]). Each Claude reads that list from the plugin as it starts, so changing it needs no host restart
 ([[host-owns-ptys]]).
 
-The plugin's `bin/tower` is on the Bash tool's PATH in every session. The brief in the system prompt gives the
-everyday recipes (among them that `tower whoami` says the worker's context use and `tower agents` each worker's, so none
-guesses it), and the `tower:handbook` skill is the handbook beside it ([[brief-first]]): it tells Claude what the tower is, how to find itself and other workers, and how to reach one with `SendMessage` ([[agent-directory]]); how
-to show the user a page ([[agent-show]]) or open a file on their desktop ([[open-files]]), keep an item ([[workers-edit-kept-items]]), answer review notes and report to its hirer after ([[review-threads]]), hire
-a reviewer ([[reviewer]]) or a worker, within the floor's limits ([[hiring-limits]]), and send a crew home ([[crews]]); and, in a worktree the tower cut,
-how to keep to it ([[tower-cuts-worktrees]]). A reviewer starts on the reviews extension's own skill,
-`reviews:review`, not on one of the mod's. Its `guide` skill is for the user, not for work: when they ask how to use the
+The plugin's `bin/tower` is on the Bash tool's PATH in every session. The shared system prompt ([[brief-first]]) gives the
+startup command, peer contact ([[agent-directory]]), showing work ([[agent-show]]), stopping by PID and worktree
+boundaries ([[tower-cuts-worktrees]]). The handbook covers exceptions and tasks such as opening files ([[open-files]]),
+editing kept items ([[workers-edit-kept-items]]) and managing hires ([[hiring-limits]], [[crews]]).
+The messaging skill covers durable mail ([[messaging-cli]]). The reviews extension teaches its own threads and
+reviewers ([[review-threads]], [[reviewer]]). Its `guide` skill is for the user, not for work: when they ask how to use the
 tower or for a tour, the session reads [[docs-usage]] from the checkout, the capabilities and patterns the tips show
 (`src/shared/capabilities.ts`, `docs/patterns/`), and the live system (`whoami`, `agents --all`, `kept`), tours their
 own floors, and offers one live demo.

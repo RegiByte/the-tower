@@ -35,7 +35,6 @@
     "hub/extensions/reviews/client/reviews.ts#resolvedIn",
     "hub/extensions/reviews/client/reviews.ts#unseenBy",
     "hub/src/directory.ts",
-    "hub/src/mod/skills/handbook/SKILL.md",
     "hub/src/changes.ts#changesIn",
     "hub/src/worktrees.ts#cut",
     "hub/src/worktrees.ts#ownCommits",
