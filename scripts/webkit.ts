@@ -6,6 +6,7 @@
  *
  *   npm run tool:webkit -- <url> [--size 1280x800] step…
  *     --eval '<js>'   evaluate in the page, awaited; prints the result as JSON (fails the run on a throw)
+ *     --frame-eval '<js>'   like --eval in the first child frame, including a sandboxed renderer. Use --wait for a frame the page adds later.
  *     --hover <x,y>   move the pointer to the page’s CSS pixels x,y without pressing a button
  *     --click <x,y>   press and release the left button at the page's CSS pixels x,y: a real click, with user activation
  *     --rclick <x,y>  press and release the right button there: the page gets the `contextmenu` a right-click sends
