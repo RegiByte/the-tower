@@ -1,6 +1,6 @@
 import type { Board } from '../bridge/board.ts'
 import { actionId, actionWords, addedActions, commandUrl, glyphHtml, glyphOf, heldActions, isCommand, rankedActions, runVerb, viewGlyphOf } from './adds.ts'
-import { esc } from './cards.ts'
+import { esc } from './format.ts'
 import { domId } from './dom-id.ts'
 import { toolbarButtonHtml, toolbarHtml } from './elements.ts'
 import type { Action, Added } from './extensions.ts'

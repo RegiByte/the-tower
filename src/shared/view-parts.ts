@@ -1,4 +1,4 @@
-import { esc } from './cards.ts'
+import { esc } from './format.ts'
 import { ICON } from './icons.ts'
 import { keysHint, keyshortcuts, type Keys } from './keymap.ts'
 import { PANE_FIT } from './design.ts'

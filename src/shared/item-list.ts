@@ -1,4 +1,4 @@
-import { esc } from './cards.ts'
+import { esc } from './format.ts'
 import { ICON } from './icons.ts'
 import { morphPanel } from './panel-kit.ts'
 

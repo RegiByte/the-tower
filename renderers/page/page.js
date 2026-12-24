@@ -152,7 +152,7 @@ function tick() {
  * The page's machine: the board drawn, why there is none live and since when the tower is lost, the viewer's record,
  * what the main pane shows, what the viewer is told about waits and offers (`/lib/attend.js`, which also holds whether the
  * window has their eye and the worker the view is on, told by the `focus`, `visible` and `watch` events) and the waits
- * and offers N visited this round (`Heed` in cards.ts), and the workers it started that the board doesn't carry yet
+ * and offers N visited this round (`Heed` in waits.ts), and the workers it started that the board doesn't carry yet
  * (`started`), which it waits for as they arrive, and the viewer's own layout of this renderer's regions as `tower.store`
  * keeps it (`layout`). The view and the rings follow one selection because every handler that sets `view` does it
  * through `viewed`, which tells attention and says the selection to the tower (`tower.select`, the board's
@@ -1834,7 +1834,7 @@ function rowInView(id) {
   $('floors').querySelector(`.sess[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' })
 }
 
-/** To the worker a move key names, in the order every renderer moves in (src/shared/cards.ts). @param {Move | 'waiting'} move */
+/** To the worker a move key names, in the order every renderer moves in (src/shared/waits.ts). @param {Move | 'waiting'} move */
 function goMove(move) {
   if (move !== 'waiting') {
     const to = neighboursIn(board(), viewer().crewsOrder, selected(), heed())[move]

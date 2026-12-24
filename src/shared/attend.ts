@@ -1,5 +1,7 @@
 import type { Board } from '../bridge/board.ts'
-import { REMIND_MS, askTransitions, asksBeganLine, attentionOrder, dismissing, findCard, isAbout, ringingSound, transitions, waitsBeganLine, type Attended, type Ring, type Sound } from './cards.ts'
+import { findCard } from './crews.ts'
+import { REMIND_MS, ringingSound, type Ring, type Sound } from './rings.ts'
+import { askTransitions, asksBeganLine, attentionOrder, dismissing, isAbout, transitions, waitsBeganLine, type Attended } from './waits.ts'
 import type { Handlers, StateEffect, TimerEffect } from './loop.ts'
 import type { Viewer } from './viewer.ts'
 
