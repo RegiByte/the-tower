@@ -5,7 +5,7 @@
  *
  *   npm run drive -- <url> [--size 1280x800] [--scheme light|dark] [--motion reduce] [--touch] [--throttle 40,20000] step…
  *     --touch         a finger for a pointer, from before the navigation: `(pointer: coarse)` and `(hover: none)` match,
- *                     and the mouse steps (--hover, --down, --up) arrive as touches
+ *                     --hover positions the finger, --down left touches, --hover moves it and --up left lifts it
  *     --throttle <latencyMs>,<downKbps>   emulate a slower network from before the navigation: the latency added to
  *                     every request and the download rate in kilobits a second (40,20000 is 40 ms and 20 Mbit/s)
  *     --eval '<js>'   evaluate in the page, awaited; prints the result as JSON (fails the run on a throw)
@@ -214,10 +214,7 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false })
     const features = [scheme && { name: 'prefers-color-scheme', value: scheme }, motion && { name: 'prefers-reduced-motion', value: motion }].filter(Boolean)
     if (features.length) await cdp.send('Emulation.setEmulatedMedia', { features })
-    if (touch) {
-      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
-      await cdp.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
-    }
+    if (touch) await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
     if (timezone) await cdp.send('Emulation.setTimezoneOverride', { timezoneId: timezone })
     if (platform) await cdp.send('Emulation.setUserAgentOverride', { userAgent: (await cdp.send('Browser.getVersion')).userAgent, platform })
     if (throttle) {
@@ -248,6 +245,10 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
       },
       async mouse(x, y) {
         pointer = { x, y }
+        if (touch) {
+          if (buttons & 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pointer] })
+          return
+        }
         await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons, ...(buttons & 1 && { button: 'left' }) })
       },
       async wheel(deltaY) {
@@ -256,6 +257,10 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
       async press(chord, down) {
         const b = button(chord)
         buttons = down ? buttons | b.bit : buttons & ~b.bit
+        if (touch && b.button === 'left') {
+          await cdp.send('Input.dispatchTouchEvent', { type: down ? 'touchStart' : 'touchEnd', touchPoints: down ? [pointer] : [], modifiers: b.modifiers })
+          return
+        }
         if (down) {
           const again = pointer.x === lastPress.x && pointer.y === lastPress.y && Date.now() - lastPress.at < 500
           lastPress = { ...pointer, at: Date.now(), count: again ? lastPress.count + 1 : 1 }

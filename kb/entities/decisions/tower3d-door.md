@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": ["hub/extensions/tower3d/renderer/src/door.ts", "hub/extensions/tower3d/renderer/src/record.ts", "hub/extensions/tower3d/renderer/src/input.ts", "hub/extensions/tower3d/renderer/src/random.ts", "hub/extensions/tower3d/renderer/src/clock.ts", "hub/extensions/tower3d/renderer/src/walker.ts", "hub/extensions/tower3d/renderer/src/feed.ts#failStart", "hub/extensions/tower3d/renderer/src/fixtures.ts#startFixture", "hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower", "hub/scripts/tower3d-fixtures.ts#FIXTURES", "hub/extensions/tower3d/renderer/src/fixture-file.ts#FixtureFile", "hub/test/tower3d-fixtures.test.ts", "hub/src/bridge/life.ts#lifeOf", "hub/src/bridge/board.ts#withReports", "hub/extensions/tower3d/renderer/src/contract.ts#CONTRACT", "hub/scripts/drive.ts", "hub/scripts/sandbox.ts", "hub/scripts/frames.ts", "hub/scripts/frames.scenario.js", "hub/scripts/frames.panels.js", "hub/scripts/tower3d-boot.ts", "hub/test/models.test.ts"]
 }
 ---
