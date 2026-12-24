@@ -90,7 +90,7 @@
  * of a command or a read, answers `{t: 'error', code, message}` with the code's status (`ERROR_STATUS`).
  */
 import { defineResource, type StartedResource } from 'braided'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync, statSync, type Stats as FileStats } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import http from 'node:http'
@@ -116,7 +116,7 @@ import { fontFile, packageDir } from '../packages.ts'
 import { readPatterns } from '../patterns.ts'
 import { declaredOf, defaultName, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themedAs, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
 import { CLI_REGIONS } from '../shared/regions.ts'
-import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, READ_REPLIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type ApiError, type ErrorCode, type Query, type RouteInput } from '../shared/api.ts'
+import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, READ_REPLIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type ApiError, type Query, type RouteInput } from '../shared/api.ts'
 import { readStamps } from '../shared/versions.ts'
 import { FLOWS } from '../shared/flows.ts'
 import { megabytes, UPLOAD_LIMIT } from '../shared/uploads.ts'
@@ -137,7 +137,7 @@ import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, ses
 import type { Reads, ScreenMsg, TerminalMsg, VersionMsg } from '../shared/shelf-page.ts'
 import type { MessagingMsg } from '../messaging/reads.ts'
 import type { ShellStream } from '../shared/terms.ts'
-import { MEDIA_TYPES, mediaTypeOf, THUMBNAIL_TYPES, UNKNOWN_TYPE } from '../shared/media.ts'
+import { mediaTypeOf, THUMBNAIL_TYPES } from '../shared/media.ts'
 import { tagOf } from '../shared/tags.ts'
 import { headlineOf, titled, type Headline } from '../shared/titles.ts'
 import { realBeside, shelfFiles, shelfServes, shownReach } from '../shelf.ts'
@@ -156,45 +156,7 @@ import type { PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import { clientModule, CORE_VIEWS_DIR, FRAME_KEYS, FRAME_PICKS, hashedUrl, importMap, moduleEntries, moduleGraph, servedModule, towerClient, unhashedUrl, withImportMap, withModuleUrls, withPreloads } from './served.ts'
 import type { ConfigResource, MessagingResource, SystemResource } from './spine.ts'
-
-/**
- * The bytes a `Range` header asks of a body this long: one range, inclusive, or `unsatisfiable` when it starts past
- * the end. A header that isn't a single byte range is ignored, as HTTP allows, and the whole body is sent.
- */
-const byteRange = (header: string | undefined, size: number): { start: number; end: number } | 'unsatisfiable' | undefined => {
-  const [, first, last] = header?.match(/^bytes=(\d*)-(\d*)$/) ?? []
-  if (first === undefined || (!first && !last) || (first && last && Number(last) < Number(first))) return undefined
-  const start = first ? Number(first) : Math.max(0, size - Number(last))
-  const end = first && last ? Math.min(Number(last), size - 1) : size - 1
-  return start >= size ? 'unsatisfiable' : { start, end }
-}
-
-/** What a page run on its own shows in place of itself when it can't be served: a reader of it is in a browser tab. */
-const problemPage = (title: string, detail: string, fix: string): string => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Tower: ${esc(title)}</title>
-<link rel="stylesheet" href="/design.css">
-<style>
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--wall); color: var(--ink); font: var(--fs-xl)/1.5 var(--ui); }
-main { max-width: 640px; margin: var(--sp-xl); padding: var(--sp-2xl) var(--sp-3xl); background: var(--panel); border: 1px solid var(--broken); border-radius: var(--radius); }
-h1 { margin: 0 0 var(--sp-l); font: 800 var(--fs-2xl)/1.2 var(--display); }
-pre { margin: var(--sp-l) 0; padding: var(--sp-l); white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-m)/1.5 var(--mono); background: var(--panel-2); border-radius: var(--radius); }
-code { font: var(--fs-m) var(--mono); overflow-wrap: anywhere; }
-p { margin: var(--sp-l) 0 0; color: var(--muted); }
-</style>
-</head>
-<body>
-<main>
-<h1>${esc(title)}</h1>
-<pre>${esc(detail)}</pre>
-<p>${fix}</p>
-</main>
-</body>
-</html>
-`
+import { problemPage, ANY_ORIGIN, FRESH, revalidated, FRAME_KEYS_TAG, FILE_TYPES, sandboxed, htmlPage, serveFile, scriptRead, serveSandboxed, serveMade, keptFile, serveBytes, send, fail, type ReadReply, json, failed } from './http-replies.ts'
 
 type Deps = {
   'core:config': ConfigResource
@@ -222,23 +184,6 @@ export const httpServer = defineResource({
       '/marked.js': [path.join(packageDir('marked'), 'lib', 'marked.umd.js'), 'text/javascript'],
       '/frame-keys.js': [FRAME_KEYS, 'text/javascript'],
       '/frame-picks.js': [FRAME_PICKS, 'text/javascript'],
-    }
-
-    /** The design and the renderers reach framed pages too, at an opaque origin: fonts and modules load only with CORS. */
-    const ANY_ORIGIN = { 'access-control-allow-origin': '*' }
-
-    /** A response a browser must not keep: with no validators it may hold one for the life of its process. */
-    const FRESH = { 'cache-control': 'no-store' }
-
-    /** A validator naming `body` by its hash: the same bytes, the same tag, whichever tower serves them. */
-    const etagOf = (body: string | Buffer) => `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`
-
-    /** A text the browser keeps but asks about each time: answered 304 while its hash is the one it holds. */
-    function revalidated(req: http.IncomingMessage, res: http.ServerResponse, type: string, body: string | Buffer) {
-      const etag = etagOf(body)
-      const headers = { 'cache-control': 'no-cache', etag, ...ANY_ORIGIN }
-      if (req.headers['if-none-match'] === etag) return res.writeHead(304, headers).end()
-      return sendBody(req, res, 200, { 'content-type': type, ...headers }, body)
     }
 
     function design(req: http.IncomingMessage, res: http.ServerResponse, url: string) {
@@ -287,36 +232,6 @@ export const httpServer = defineResource({
       if (kept === undefined) return sendBody(req, res, 200, { 'content-type': 'text/javascript', ...FRESH, ...ANY_ORIGIN }, text)
       return immutableModule(req, res, kept)
     }
-
-    /**
-     * A shelved page runs its own scripts at an origin of its own, opened in a frame or a tab alike: it can't reach the
-     * tower's routes as the tower.
-     */
-    const SHELF_SANDBOX = 'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-pointer-lock'
-
-    /**
-     * What a sandboxed html page gets appended: its selection and its keys sent to the tower framing it, with no API and
-     * at its own origin.
-     */
-    const FRAME_KEYS_TAG = '\n<script src="/frame-picks.js"></script>\n<script src="/frame-keys.js"></script>\n'
-
-    /** The tower's own modules and styles, sent as their bare type. */
-    const SCRIPTS = ['text/javascript', 'text/css']
-
-    /** What a served file is sent as: its media type, with the charset of the text a worker writes. */
-    const FILE_TYPES: Record<string, string> = Object.fromEntries(
-      Object.entries(MEDIA_TYPES).map(([ext, type]) => [ext, type.startsWith('text/') && !SCRIPTS.includes(type) ? `${type}; charset=utf-8` : type]),
-    )
-
-    /**
-     * A served file's guard against running as the tower: the CSP sandbox, or for a video, a sound or a PDF, which run
-     * no script at the tower's origin and which a browser won't play or open as a sandboxed document, a type the browser
-     * may not second-guess.
-     */
-    const sandboxedAs = (type: string): http.OutgoingHttpHeaders =>
-      /^(video\/|audio\/|application\/pdf$)/.test(type) ? { 'x-content-type-options': 'nosniff' } : { 'content-security-policy': SHELF_SANDBOX }
-
-    const sandboxed = (file: string) => sandboxedAs(mediaTypeOf(file))
 
     /**
      * A viewer that stops reading (a suspended tab, a frozen web view) is closed once it has read nothing of what waits
@@ -666,8 +581,6 @@ export const httpServer = defineResource({
       const found = itemFile(projectId, collection, id)
       return found ? { file: found } : { message: `The shelf entry names "${entry.item}", and ${projectId}/${collection} holds no item "${id}"` }
     }
-
-    const htmlPage = (res: http.ServerResponse, status: number, page: string) => res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', ...FRESH }).end(page)
 
     /** A page opened in a browser tab, read with the config: a config it can't read shows as a page saying so. */
     function withConfig<T>(res: http.ServerResponse, serve: (config: Config) => T): T | undefined {
@@ -1056,20 +969,6 @@ export const httpServer = defineResource({
 
     const isDeclared = (project: string, collection: string) => collectionOn(readConfig(), project, collection, extensions.registry().stores) !== undefined
 
-    const serveFile = (res: http.ServerResponse, file: string, headers: http.OutgoingHttpHeaders) => serveBytes(res, file, headers, readFileSync)
-
-    /** Whether a script is reading the response (`sec-fetch-dest: empty`), not loading it as a page or a frame. */
-    const scriptRead = (req: http.IncomingMessage) => req.headers['sec-fetch-dest'] === 'empty'
-
-    /**
-     * A file served sandboxed: an html page with `/frame-picks.js` and `/frame-keys.js` appended after it, which keeps its doctype first;
-     * read by a script, the file as written.
-     */
-    const serveSandboxed = (req: http.IncomingMessage, res: http.ServerResponse, file: string) =>
-      mediaTypeOf(file) === 'text/html' && !scriptRead(req)
-        ? serveBytes(res, file, sandboxed(file), (f) => readFileSync(f, 'utf8') + FRAME_KEYS_TAG)
-        : serveFile(res, file, sandboxed(file))
-
     /**
      * A file the shown read serves, sandboxed: an html page loaded as a page with its local module scripts bundled into
      * it (`bundledPage`), since at the null origin it runs at no module beside it would load; any other file as written.
@@ -1100,41 +999,6 @@ export const httpServer = defineResource({
       return { html, modules: [...modules] }
     }
 
-    /** Bytes a read made, sent as they are with their type, under the headers a shown file of that type gets. */
-    const serveMade = (res: http.ServerResponse, { type, bytes }: ReadBytes) =>
-      res.writeHead(200, { 'content-type': type, 'content-length': bytes.byteLength, ...FRESH, ...sandboxedAs(type) }).end(bytes)
-
-    /** Media whose format is compressed already: gzip would spend the work and save nothing. */
-    const COMPRESSED = /^(image\/(?!svg)|video\/|audio\/|font\/)/
-
-    /**
-     * A file the browser keeps but asks about each time, answered 304 while the file's identity (inode, mtime, size)
-     * is the one it holds, so an edit on disk reaches the next load without the file read or hashed to know it:
-     * gzipped when its format isn't compressed already, the bytes a range asks for as they are.
-     */
-    const keptFile = (req: http.IncomingMessage, res: http.ServerResponse, file: string, headers: http.OutgoingHttpHeaders) => {
-      const { ino, mtimeNs, size } = statSync(file, { bigint: true })
-      const etag = `"${ino.toString(36)}-${mtimeNs.toString(36)}-${size.toString(36)}"`
-      const kept = { 'cache-control': 'no-cache', etag, ...headers }
-      if (req.headers['if-none-match'] === etag) return res.writeHead(304, kept).end()
-      const body = readFileSync(file)
-      const type = FILE_TYPES[path.extname(file)] ?? UNKNOWN_TYPE
-      if (req.headers.range !== undefined || COMPRESSED.test(type)) return serveBytes(res, file, kept, () => body)
-      return sendBody(req, res, 200, { 'content-type': type, 'accept-ranges': 'bytes', ...kept }, body)
-    }
-
-    const serveBytes = (res: http.ServerResponse, file: string, headers: http.OutgoingHttpHeaders, read: (file: string) => Buffer | string) => {
-      if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return fail(res, 'not_found', `"${file}" is not a file`)
-      const content = read(file)
-      const body = typeof content === 'string' ? Buffer.from(content) : content
-      const head = { 'content-type': FILE_TYPES[path.extname(file)] ?? UNKNOWN_TYPE, 'accept-ranges': 'bytes', ...FRESH, ...headers }
-      const range = byteRange(res.req.headers.range, body.length)
-      if (range === undefined) return res.writeHead(200, { ...head, 'content-length': body.length }).end(body)
-      if (range === 'unsatisfiable') return res.writeHead(416, { ...head, 'content-range': `bytes */${body.length}` }).end()
-      const slice = body.subarray(range.start, range.end + 1)
-      res.writeHead(206, { ...head, 'content-range': `bytes ${range.start}-${range.end}/${body.length}`, 'content-length': slice.length }).end(slice)
-    }
-
     /** The mux's verbs, which hold this server's connections: every other verb is the dispatch's. */
     const MUX: { [R in keyof typeof TRANSPORT]: (input: RouteInput[R], caller: Caller) => Answer | Promise<Answer> } = { 'mux/watch': muxWatch, 'mux/unwatch': muxUnwatch }
 
@@ -1160,23 +1024,8 @@ export const httpServer = defineResource({
         req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
       })
 
-    const send = (res: http.ServerResponse, answer: unknown) =>
-      res.writeHead(isApiError(answer) ? ERROR_STATUS[answer.code] : 200, { 'content-type': 'application/json' }).end(JSON.stringify(answer))
-
-    const fail = (res: http.ServerResponse, code: ErrorCode, message: string) => send(res, apiError(code, message))
-
     /** What a read is asked: its path's named groups, decoded (an optional group that didn't match is `undefined`), its query parsed, and who reads. */
     type Asked<Q> = { params: Record<string, string | undefined>; query: Q; caller: Caller }
-
-    /**
-     * What a read answers: a body sent as JSON, its status an error's when it is one; or a file, served sandboxed, with
-     * `shownBy`, the session whose shown read serves it, when that read's pages are served with their modules bundled.
-     */
-    type ReadReply = { t: 'json'; body: unknown; headers?: http.OutgoingHttpHeaders } | { t: 'file'; file: string; shownBy?: string }
-
-    const json = (body: unknown): ReadReply => ({ t: 'json', body })
-
-    const failed = (code: ErrorCode, message: string): ReadReply => json(apiError(code, message))
 
     /** A read's reply over HTTP: a file sandboxed as the request loads it, a page or a script's read. */
     const write = (req: http.IncomingMessage, res: http.ServerResponse, reply: ReadReply) => {
