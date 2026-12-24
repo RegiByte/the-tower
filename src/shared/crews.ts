@@ -169,7 +169,7 @@ export const liveHires = (cards: Card[], c: Card) => cards.filter((h) => h.live 
  * Why a worker may not hire now under its floor's `hiring`, as a sentence; `undefined` when it may. A hire a launch
  * contributor exempts, a reviewer among them, is never refused.
  */
-export const hireRefusal = (cards: Card[], f: Floor, c: Card): string | undefined => {
+export const hireRefusal = (cards: Card[], f: Pick<Floor, 'name' | 'hiring'>, c: Card): string | undefined => {
   const depth = hireDepth(cards, c)
   if (depth + 1 > f.hiring.depth) return `${c.callsign} stands ${plural(depth, 'hire')} deep, and ${f.name} lets hires stand at most ${f.hiring.depth} deep`
   const live = liveHires(cards, c)

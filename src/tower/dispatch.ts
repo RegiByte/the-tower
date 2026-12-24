@@ -42,6 +42,7 @@ import { withoutParentSession } from '../shared/env.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Answered, type Caller, type LaunchRequest, type SessionFact } from '../shared/extensions.ts'
 import {
   callsignsOf,
+  hiringConfig,
   commandNames,
   ConfigError,
   configuredUser,
@@ -902,7 +903,9 @@ export const dispatch = defineResource({
       await system.refreshLive()
       if (payload.hire && !payload.exempt.some((e) => e.from === 'hiring')) {
         const cards = everyCard(Date.now())
-        const limit = hireRefusal(cards, boardOf().floors.find((f) => f.id === payload.project)!, cards.find((c) => c.id === payload.by)!)
+        const config = readConfig()
+        const floor = { name: config.projects[payload.project].name, hiring: hiringConfig(config, payload.project) }
+        const limit = hireRefusal(cards, floor, cards.find((c) => c.id === payload.by)!)
         if (limit) return apiError('limited', `${limit} (the limits are \`hiring\` in the tower's config)`)
       }
       const answers = await chains.raise('tower/spawn.gate', payload, within)
