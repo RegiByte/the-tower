@@ -58,9 +58,8 @@ export const publisher = defineResource({
     let published = ''
     /** The board `published` carries, which the next change is taken from: none while the tower can't build one. */
     let publishedBoard: Board | undefined
-    /** When `published` was built, and whether a change or a viewer has moved since, which the next publish takes. */
-    let builtAt = 0
-    let stale = true
+    /** When `published` was built, forgotten if a publish was skipped for lack of readers. */
+    let builtAt: number | undefined
     /** Board clients waiting for the next publish to be sent their first board, with the clients they join then. */
     const starting = new Map<http.ServerResponse, { out: Writable; clients: Map<http.ServerResponse, Writable> }>()
     let waiting: PromiseWithResolvers<Board> | undefined
@@ -286,9 +285,11 @@ export const publisher = defineResource({
     }
 
     const publish = (cause: Cause) => {
-      if (!hasReaders()) return
+      if (!hasReaders()) {
+        builtAt = undefined
+        return
+      }
       const next = built(cause)
-      stale = false
       builtAt = Date.now()
       if (next.board) waiting?.resolve(next.board)
       else waiting?.reject(next.error)
@@ -317,7 +318,6 @@ export const publisher = defineResource({
 
     let publishTimer: NodeJS.Timeout | undefined
     const schedulePublish = (cause: Cause) => {
-      stale = true
       publishTimer ??= setTimeout(() => {
         publishTimer = undefined
         publish(cause)
@@ -336,12 +336,18 @@ export const publisher = defineResource({
     /** A `/board/changes` client: the whole board, then each change from it. */
     const streamChanges = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, changeClients)
 
+    /** Even a reader that accepts the pending debounce must not see a board left behind while nobody watched. */
+    const available = () => builtAt !== undefined && Date.now() - builtAt < CLOCK_PUBLISH_MS
+
+    /** The exemptions on GET /extensions can trail a change until the scheduled publish. */
+    const latestBoard = () => publishedBoard && available() ? publishedBoard : boardOf()
+
     /**
      * Whether the published board is the board now: built since the last change the system, the extensions or a viewer
      * reported, and within the clock, which moves the board on its own. With no reader, changes publish nothing, so it
      * goes stale until a client asks.
      */
-    const current = () => published !== '' && !stale && Date.now() - builtAt < CLOCK_PUBLISH_MS
+    const current = () => available() && publishTimer === undefined
 
     /** One-shot reads share the streams' next publish when the last one is missing, stale or failed. */
     const currentBoard = (): Promise<Board> => {
@@ -421,7 +427,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, currentBoard, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
+    return { board: boardOf, currentBoard, latestBoard, everyCard, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })
