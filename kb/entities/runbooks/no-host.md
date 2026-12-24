@@ -4,7 +4,7 @@
   "name": "No host answering",
   "summary": "Nothing answers on control.sock: the board shows the host down, running sessions turn lost, and every session verb fails as unavailable until a host is started.",
   "in": "host",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": ["hub/src/shared/paths.ts#systemPaths", "hub/src/shared/client.ts#connectHost", "hub/src/machine.ts#hostLive", "hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringDown", "hub/src/shared/socket.ts#claimSocket", "hub/src/bridge/status.ts#withLiveness", "hub/src/tower/dispatch.ts#daemon"]
 }
 ---
@@ -40,7 +40,7 @@ a tower started with another `TOWER_CONFIG` looks at another root.
 - A socket file left by a dead host does not count: liveness is a connect, not the file
   ([`hostLive`](ref:hub/src/machine.ts#hostLive)), and the next host removes it.
 
-**Fix.** `tower up` (or `npm run up`) starts whatever does not answer, detached; `npm run host` runs one in
+**Fix.** `tower up` starts whatever does not answer, detached; `npm run host` runs one in
 the foreground. Then resume the sessions that were running ([[resume]]). `tower down` stops only daemons `tower up`
 started: it trusts `host.pid` only while that pid still runs the host's script, and refuses a host started by
 hand, which is stopped where it runs ([`bringDown`](ref:hub/src/machine.ts#bringDown)). Never stop or restart

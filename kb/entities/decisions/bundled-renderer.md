@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-03",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": ["hub/package.json", "hub/extensions/tower3d/renderer/tsconfig.json", "hub/extensions/tower3d/renderer/src/api.ts", "hub/extensions/tower3d/renderer/src/cards.ts", "hub/extensions/tower3d/renderer/src/clients.ts", "hub/extensions/tower3d/renderer/src/files.ts#bytesOf", "hub/src/tower/http.ts#ANY_ORIGIN", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withImportMap", "hub/scripts/served-modules.ts#answerModule", "hub/scripts/tower3d-boot.ts"]
 }
 ---
