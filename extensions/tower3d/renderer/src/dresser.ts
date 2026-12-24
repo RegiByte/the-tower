@@ -2,6 +2,9 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { transformControls } from './gizmo.ts'
 import { copyText } from '/lib/view.js'
+import '/lib-ui/combobox.js'
+import { comboboxHtml } from '/lib/elements.js'
+import { morph } from '/lib/morph.js'
 import { esc } from '/lib/words.js'
 import { CHARACTERS, CLIPS, SLOTS, bodyOf, type ClipName, type Slot } from './contract.ts'
 import { avatar, fitted, place, seatedAt, type Avatar } from './avatar.ts'
@@ -467,8 +470,12 @@ function applyMix(text: string) {
   checked()
 }
 
-const options = (xs: readonly string[], on: string | undefined, bare?: string) =>
-  (bare === undefined ? '' : `<option value="">${bare}</option>`) + xs.map((x) => `<option ${x === on ? 'selected' : ''}>${esc(x)}</option>`).join('')
+const options = (xs: readonly string[]) => xs.map((value) => ({ value, label: value }))
+const partPicker = (slot: Slot) => {
+  const parts = options(partsFor(look, slot))
+  if (slot !== 'Head') parts.unshift({ value: '', label: '— bare —' })
+  return comboboxHtml({ place: 'dresser', name: slot, labelledby: slot, value: partIn(look, slot) ?? '', options: parts })
+}
 const DIE = `<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.3" cy="5.3" r="1.3"/><circle cx="10.7" cy="5.3" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="5.3" cy="10.7" r="1.3"/><circle cx="10.7" cy="10.7" r="1.3"/></svg>`
 const die = (data: string) => `<button class="die" title="roll" aria-label="roll" ${data}>${DIE}</button>`
 const swatches = (field: string, xs: readonly string[], on: string) =>
@@ -480,14 +487,14 @@ function renderLook() {
   const base = adv ? adv.body : 'bot'
   const names = Object.keys(wardrobe.outfits).sort()
   const kept = outfit !== undefined && adv && same(outfitOf(adv), wardrobe.outfits[outfit])
-  document.getElementById('look')!.innerHTML = `
+  morph(document.getElementById('look')!, `
     <h1>Dresser</h1>
     <h3>Start from</h3>
     <div class="bodies">${BASES.map((b) => `<button data-base="${b}" class="${b === base ? 'on' : ''}">${b}</button>`).join('')}</div>
     <button class="big" data-act="random">${DIE} Randomize the whole look</button>
     <h3>Parts</h3>
-    ${slotsOf(look).map((s) => `<label class="row"><span>${s}</span><select data-slot="${s}">${options(partsFor(look, s), partIn(look, s), s === 'Head' ? undefined : '— bare —')}</select>${die(`data-roll-slot="${s}"`)}</label>`).join('')}
-    ${adv ? `<label class="row"><span>Paint</span><select data-paint>${options(bodyOf(adv.body).paints, adv.paint)}</select></label>` : ''}
+    ${slotsOf(look).map((s) => `<div class="row"><span id="${s}">${s}</span>${partPicker(s)}${die(`data-roll-slot="${s}"`)}</div>`).join('')}
+    ${adv ? `<div class="row"><span id="paint">Paint</span>${comboboxHtml({ place: 'dresser', name: 'paint', labelledby: 'paint', value: adv.paint, options: options(bodyOf(adv.body).paints) })}</div>` : ''}
     <h3>Colours</h3>
     ${adv ? swatches('skin', mix.skins, adv.skin) + swatches('hair', mix.hairs, adv.hair) : `<label class="row"><span>Hue</span><span class="swatches"><i class="on" style="background:${look.species === 'bot' ? look.hue : ''}"></i></span>${die('data-roll-colour="hue"')}</label>`}
     ${swatches('wear', mix.wears, look.wear)}
@@ -502,7 +509,7 @@ function renderLook() {
     <details><summary>Advanced</summary>
       <div class="row"><input type="text" id="who" placeholder="a session id or CALLSIGN"><button data-act="who">Load worker</button></div>
       ${(['width', 'height'] as const).map((d) => `<label class="row"><span>${d[0].toUpperCase()}${d.slice(1)}</span><input type="range" min="0.85" max="1.15" step="0.01" data-build="${d}" value="${look.build[d]}"><code>${look.build[d].toFixed(2)}</code></label>`).join('')}
-    </details>`
+    </details>`)
 }
 
 function renderFit() {
@@ -545,13 +552,14 @@ function renderFit() {
 }
 
 function renderBar() {
-  document.getElementById('bar')!.innerHTML = `
+  morph(document.getElementById('bar')!, `
     <div class="group">${POSES.map((p) => `<button data-pose="${p}" class="${p === shown ? 'on' : ''}">${p}</button>`).join('')}</div>
-    <select data-clip style="flex: none; width: 150px"><option value="">clip…</option>${CLIPS.map((c) => `<option ${c === shown ? 'selected' : ''}>${c}</option>`).join('')}</select>
+    <span id="clip" hidden>Animation clip</span>
+    ${comboboxHtml({ place: 'dresser', name: 'clip', labelledby: 'clip', placeholder: 'clip…', value: isClip(shown) ? shown : null, options: options(CLIPS) })}
     <button data-act="play">${playing ? 'Pause' : 'Play'}</button>
     <input type="range" id="scrub" min="0" max="${LOOP}" step="0.01" value="${t % LOOP}">
     <span id="clock">${(t % LOOP).toFixed(2)} s</span>
-    <div class="group">${(Object.keys(VIEWS) as View[]).map((v) => `<button data-view="${v}" class="${v === view ? 'on' : ''}">${v}</button>`).join('')}</div>`
+    <div class="group">${(Object.keys(VIEWS) as View[]).map((v) => `<button data-view="${v}" class="${v === view ? 'on' : ''}">${v}</button>`).join('')}</div>`)
 }
 
 function renderPanels() {
@@ -631,12 +639,18 @@ document.body.addEventListener('input', (e) => {
   if (el.type === 'range' && label?.tagName === 'CODE') label.textContent = Number(el.value).toFixed(2)
 })
 
+document.body.addEventListener('valuechange', (e) => {
+  const name = (e.target as HTMLElement).getAttribute('name')
+  const { value } = (e as CustomEvent<{ value: string | null }>).detail
+  if (value === null) return e.preventDefault()
+  if (name === 'clip') return isClip(value) && setPose(value)
+  if (name === 'paint') return change({ ...look, paint: value } as Look)
+  change(withPart(look, name as Slot, value || undefined))
+})
+
 document.body.addEventListener('change', (e) => {
-  const el = e.target as HTMLSelectElement | HTMLInputElement
+  const el = e.target as HTMLInputElement
   const d = el.dataset
-  if (d.slot) change(withPart(look, d.slot as Slot, el.value || undefined))
-  if (d.paint !== undefined) change({ ...look, paint: el.value } as Look)
-  if (d.clip !== undefined && isClip(el.value)) setPose(el.value)
   if (el.type === 'range') (drawTags(), renderPanels())
   if (d.field && selected) {
     const inputs = [...document.querySelectorAll<HTMLInputElement>(`[data-field="${d.field}"]`)].map((i) => Number(i.value)) as Vec3
@@ -645,7 +659,7 @@ document.body.addEventListener('change', (e) => {
 })
 
 addEventListener('keydown', (e) => {
-  if ((e.target as HTMLElement).closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey || !selected) return
+  if ((e.target as HTMLElement).closest('input, textarea, tower-combobox') || e.metaKey || e.ctrlKey || e.altKey || !selected) return
   const mode = ({ t: 'translate', r: 'rotate', s: 'scale' } as const)[e.key.toLowerCase() as 't' | 'r' | 's']
   if (mode) (gizmo.setMode(mode), renderFit())
   else if (e.key === 'Escape') select(undefined)

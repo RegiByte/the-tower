@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { transformControls } from './gizmo.ts'
+import '/lib-ui/combobox.js'
+import { comboboxHtml } from '/lib/elements.js'
+import { morph } from '/lib/morph.js'
 import { esc } from '/lib/words.js'
 import { loadAtlases } from '../../kaykit/src/atlas.ts'
 import { fit, type Catalog, type Vec3 } from '../../kaykit/src/catalog.ts'
@@ -813,20 +816,26 @@ function statesPicker() {
     </div>`).join('')
 }
 
+const poses = POSES.map((value) => ({ value, label: value }))
+const thing = { value: '', label: 'thing' }
+
 function renderPanel() {
   if (picking) return renderPicker(picking)
   if (!trail.length) return void (panel.innerHTML = `<h1>Open a scene</h1><div class="muted">${message ? esc(message) : 'reading the scenes…'}</div>`)
   const e = selected ? elementShown(selected) : undefined
   const hits = query.trim() ? find(assets.catalog, { text: query }).slice(0, 14) : []
   const pending = changes()
-  panel.innerHTML = `
+  morph(panel, `
     <div class="row"><h1>Prefab editor</h1><button data-act="docs">open…</button></div>
     <div class="crumbs">${trail.map((t, i) => `<span>${i ? '› ' : ''}${esc(t.path.split('/').at(-1)!)}</span>`).join(' ')}${trail.length > 1 ? ' <button data-act="up">up</button>' : ''}</div>
     <div class="muted">${esc(doc().title ?? '')}</div>
     <h3>State</h3>
     <div class="group"><button data-state="" class="${shown.length ? '' : 'on'}">shared</button>${doc().groups ? '' : '<button data-act="new-state" data-group="" title="a new state">+</button>'}</div>
     ${statesPicker()}
-    ${edited ? `<label class="row"><span>shared edits</span><select id="scope"><option value="state" ${scopeTo === 'state' ? 'selected' : ''}>${esc(edited)} only</option><option value="shared" ${scopeTo === 'shared' ? 'selected' : ''}>every state</option></select></label>` : ''}
+    ${edited ? `<div class="row"><span id="scope">shared edits</span>${comboboxHtml({
+      place: 'editor', name: 'scope', labelledby: 'scope', value: scopeTo,
+      options: [{ value: 'state', label: `${edited} only` }, { value: 'shared', label: 'every state' }],
+    })}</div>` : ''}
     <h3>Selected</h3>
     ${e && selected ? `
       <div>${describe(e)}</div>
@@ -834,17 +843,17 @@ function renderPanel() {
       <div class="axes"><b>at</b>${e.at.map((v, i) => `<input type="number" step="0.01" data-at="${i}" value="${num(v)}">`).join('')}</div>
       <div class="axes"><b>turn</b><input type="number" step="1" id="turn" value="${num(e.turn ?? 0)}">${'name' in e || isBox(e) ? '' : `<b>scale</b><input type="number" step="0.05" id="scale" value="${Array.isArray(e.scale) ? '' : num(e.scale ?? 1)}" ${Array.isArray(e.scale) ? 'disabled' : ''}>`}</div>
       ${isBox(e) ? `<div class="axes"><b>size</b>${e.size.map((v, i) => `<input type="number" step="0.05" data-size="${i}" value="${num(v)}">`).join('')}</div>` : ''}
-      ${'name' in e ? `<label class="row"><span>pose</span><select id="pose"><option value="">thing</option>${POSES.map((p) => `<option ${e.pose === p ? 'selected' : ''}>${p}</option>`).join('')}</select><span>size</span><input type="number" step="0.05" id="size" value="${num(e.size ?? 1)}"></label>` : ''}
+      ${'name' in e ? `<div class="row"><span id="pose">pose</span>${comboboxHtml({ place: 'editor', name: 'pose', labelledby: 'pose', value: e.pose ?? '', options: [thing, ...poses] })}<label for="size">size</label><input type="number" step="0.05" id="size" value="${num(e.size ?? 1)}"></div>` : ''}
       <div class="row">${'scene' in e ? '<button data-act="enter">edit inside ↵</button>' : ''}<button data-act="drop">drop F</button><button data-act="delete">delete ⌫</button><button data-act="none">deselect</button></div>
     ` : '<div class="muted">click a model, a prefab, a box or a slot</div>'}
     <h3>Add</h3>
     <input type="text" id="find" placeholder="search the catalog: mug, lamp, cactus" value="${esc(query)}">
     <div class="hits">${hits.map((h) => `<button data-add="${esc(h.id)}">${esc(h.id)} <small>${h.size.map((v) => v.toFixed(2)).join('×')}</small></button>`).join('')}</div>
-    <div class="row"><input type="text" id="slot-name" placeholder="slot: seat, twin, logbook"><select id="slot-pose"><option value="sit">sit</option><option value="stand">stand</option><option value="">thing</option></select><button data-act="add-slot">+ slot</button></div>
+    <div class="row"><input type="text" id="slot-name" placeholder="slot: seat, twin, logbook"><span id="slot-pose" hidden>New slot pose</span>${comboboxHtml({ place: 'editor', name: 'slot-pose', labelledby: 'slot-pose', value: 'sit', options: [...poses, thing] })}<button data-act="add-slot">+ slot</button></div>
     <h3>Save</h3>
     ${confirming ? `<div class="confirm"><b>Write ${confirming.length} file${confirming.length > 1 ? 's' : ''}?</b>${confirming.map((c) => `<div class="from">${esc(c.path)}</div><pre>${c.lines.map(esc).join('\n')}</pre>`).join('')}<div class="row"><button data-act="write" class="on">Write</button><button data-act="cancel">Cancel</button></div></div>` : `<div class="row"><button data-act="save" class="on" ${pending.length ? '' : 'disabled'}>Save…</button><span class="muted">${pending.length ? `${pending.length} file${pending.length > 1 ? 's' : ''} changed` : 'as saved'}</span></div>`}
     ${message ? `<div class="muted">${esc(message)}</div>` : ''}
-  `
+  `)
   renderBar()
 }
 
@@ -886,9 +895,11 @@ panel.addEventListener('click', (ev) => {
   if (d.act === 'none') return run(select(undefined))
   if (d.act === 'new-state') return void ask('Name of the new state', 'Add', '').then((name) => name !== undefined && run(addState(name, d.group ?? '')))
   if (d.act === 'add-slot') {
-    const base = (document.getElementById('slot-name') as HTMLInputElement).value.trim()
-    const pose = (document.getElementById('slot-pose') as HTMLSelectElement).value as Slot['pose'] | ''
+    const field = panel.querySelector<HTMLInputElement>('#slot-name')!
+    const base = field.value.trim()
+    const pose = panel.querySelector('tower-combobox[name=slot-pose]')!.getAttribute('value') as Slot['pose'] | ''
     if (!base) return fail(new Error('a slot needs a name'))
+    field.value = ''
     return run(addSlot(/_\d+$/.test(base) || !/^[a-z]+$/.test(base) ? base : nextInSeries(base), pose || undefined))
   }
   if (d.act === 'save') return ((confirming = changes()), renderPanel())
@@ -896,22 +907,30 @@ panel.addEventListener('click', (ev) => {
   if (d.act === 'cancel') return ((confirming = undefined), renderPanel())
 })
 
+panel.addEventListener('valuechange', (ev) => {
+  const box = ev.target as HTMLElement
+  const { value } = (ev as CustomEvent<{ value: string | null }>).detail
+  if (value === null) return ev.preventDefault()
+  box.setAttribute('value', value)
+  const name = box.getAttribute('name')
+  if (name === 'scope') scopeTo = value as 'shared' | 'state'
+  if (name === 'pose' && selected) {
+    const src = selected
+    run(edit((scene) => Object.assign(located(scene, src).element, { pose: value || undefined })))
+  }
+})
+
 panel.addEventListener('change', (ev) => {
   const t = ev.target as HTMLInputElement
-  if (t.id === 'scope') return ((scopeTo = t.value as 'shared' | 'state'), renderPanel())
   if (!selected) return
   const e = elementShown(selected)
   if (t.dataset.at !== undefined) return run(place(selected, { at: e.at.map((v, i) => (i === Number(t.dataset.at) ? Number(t.value) : v)) as Vec3 }))
   if (t.id === 'turn') return run(place(selected, { turn: Number(t.value) }))
   if (t.id === 'scale') return run(place(selected, { scale: Number(t.value) }))
   if (t.dataset.size !== undefined && isBox(e)) return run(place(selected, { size: e.size.map((v, i) => (i === Number(t.dataset.size) ? Number(t.value) : v)) as Vec3 }))
-  if (t.id === 'pose' || t.id === 'size') {
+  if (t.id === 'size') {
     const src = selected
-    const value = t.id === 'size' ? Number(t.value) : t.value || undefined
-    return run(edit((scene) => {
-      const { element } = located(scene, src)
-      Object.assign(element, { [t.id]: value })
-    }))
+    return run(edit((scene) => Object.assign(located(scene, src).element, { size: Number(t.value) })))
   }
 })
 
@@ -949,7 +968,7 @@ canvas.addEventListener('pointerup', (e) => {
 canvas.addEventListener('dblclick', () => selected && located(doc(), selected).element && 'scene' in located(doc(), selected).element && run(enter(selected)))
 
 addEventListener('keydown', (e) => {
-  if ((e.target as HTMLElement).closest('input, select, textarea') || asking.open) return
+  if ((e.target as HTMLElement).closest('input, tower-combobox, textarea') || asking.open) return
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') return (e.preventDefault(), run(travel(e.shiftKey ? 1 : -1)))
   if (e.metaKey || e.ctrlKey) return
   const k = e.key.toLowerCase()
