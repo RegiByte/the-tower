@@ -157,7 +157,10 @@ What to draw for what (the helpers are `/lib/elements.js`'s):
 - **One of a few:** `choiceHtml`, a `<tower-choice>`; `attrs` carries your own mark to find it by.
 - **Tabs that keep their panels:** `tabsHtml`, a `<tower-tabs>`; fill each panel through `panel(value)`.
 - **The subject menu:** draw `subjectMenuHtml()` once per page, outside anything that redraws, and wrap each subject's
-  markup with `subjectHtml(place, key, label, row)` (or `subjectAreaHtml` and `subjectButtonHtml` apart). On
+  markup with `subjectHtml(place, key, label, row)` (or `subjectAreaHtml` and `subjectButtonHtml` apart).
+  `subjectMenus(menu, deps)` of `/lib/palette.js` (since 2.%NEXT:tower%) wires the element once. Supply board and
+  open-view readers, the groups and pins beside each subject, and the runners for picks. Its `runLine(key, id)`
+  runs a pinned line against the current board. To draw your own menu, on
   `payloadchange`, set the menu's `items` for `detail.value`, the subject's key, from `subjectMenu(board, key, context)`
   of `/lib/palette.js`, which says what the core's subjects offer; on `action`, and `checkedchange` for a checkbox,
   run `detail.value`.

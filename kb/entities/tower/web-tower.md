@@ -5,7 +5,7 @@
   "summary": "The tower page, the renderer / opens by default: projects as floors, sessions as terminals, shells docked as tabs, and each project's shelf.",
   "in": "tower-core",
   "reviewed": "2026-12-24",
-  "refs": ["hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/renderers/page/page.js#pageHandlers", "hub/renderers/page/kit.js", "hub/renderers/page/board.js#boardKit", "hub/renderers/page/sidebar.js#sidebar", "hub/src/lib-ui/split.ts#elements", "hub/renderers/page/added.js#drawCount", "hub/renderers/page/regions.js#regions", "hub/renderers/page/extensions-entry.js#extensionsEntry", "hub/renderers/page/view.js#hashOf", "hub/renderers/page/view.js#viewOf", "hub/renderers/page/page.js#go", "hub/tsconfig.page.json", "hub/scripts/page-boot.ts", "hub/src/shared/items.ts#collectionTrayHtml", "hub/src/shared/panel-kit.ts#keepingFocus", "hub/src/shared/waits.ts#waitsBeganLine", "hub/src/shared/press.ts#pressing", "hub/src/shared/toasts.ts#toaster", "hub/src/views/card.ts#mount", "hub/renderers/page/page.js#kitRegion", "hub/renderers/page/added.js#regionActionHtml", "hub/src/shared/panel-kit.ts#morphPanel", "hub/renderers/page/page.js#markSeen", "hub/renderers/page/fit.js#lineWidth", "hub/renderers/page/page.js#pinIn", "hub/renderers/page/page.js#pinChecks", "hub/renderers/page/page.js#screenIn", "hub/src/shared/settings.ts#screenSection", "hub/renderers/page/subject-menus.js#placedKey", "hub/src/shared/adds.ts#rankedActions", "hub/src/shared/viewer.ts#seenOf", "hub/renderers/page/page.js#subjectLeft", "hub/renderers/page/subject-menus.js#subjectMenus", "hub/renderers/page/page.js#doMenuPick", "hub/renderers/page/page.js#MENU_PICKS", "hub/src/shared/subject-menu.ts#subjectMenu", "hub/src/shared/spawn-form.ts#spawnFormHtml", "hub/src/shared/action-region.ts#addedButtonHtml"]
+  "refs": ["hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/renderers/page/page.js#pageHandlers", "hub/renderers/page/kit.js", "hub/renderers/page/board.js#boardKit", "hub/renderers/page/sidebar.js#sidebar", "hub/src/lib-ui/split.ts#elements", "hub/renderers/page/added.js#drawCount", "hub/renderers/page/regions.js#regions", "hub/renderers/page/extensions-entry.js#extensionsEntry", "hub/renderers/page/view.js#hashOf", "hub/renderers/page/view.js#viewOf", "hub/renderers/page/page.js#go", "hub/tsconfig.page.json", "hub/scripts/page-boot.ts", "hub/src/shared/items.ts#collectionTrayHtml", "hub/src/shared/panel-kit.ts#keepingFocus", "hub/src/shared/waits.ts#waitsBeganLine", "hub/src/shared/press.ts#pressing", "hub/src/shared/toasts.ts#toaster", "hub/src/views/card.ts#mount", "hub/renderers/page/page.js#kitRegion", "hub/renderers/page/added.js#regionActionHtml", "hub/src/shared/panel-kit.ts#morphPanel", "hub/renderers/page/page.js#markSeen", "hub/renderers/page/fit.js#lineWidth", "hub/renderers/page/page.js#pinIn", "hub/renderers/page/page.js#pinChecks", "hub/renderers/page/page.js#screenIn", "hub/src/shared/settings.ts#screenSection", "hub/src/shared/subject-menus.ts#placedKey", "hub/src/shared/adds.ts#rankedActions", "hub/src/shared/viewer.ts#seenOf", "hub/renderers/page/page.js#subjectLeft", "hub/src/shared/subject-menus.ts#subjectMenus", "hub/src/shared/subject-menus.ts#menuPicks", "hub/src/shared/subject-menu.ts#subjectMenu", "hub/src/shared/spawn-form.ts#spawnFormHtml", "hub/src/shared/action-region.ts#addedButtonHtml"]
 }
 ---
 Built to learn from and throw away ([[renderer-is-disposable]]): it draws the board the [[tower-server]] serves and
@@ -147,7 +147,7 @@ each redraw, so the fit marks them again before the frame is painted. It remembe
 ([`lineWidth`](ref:hub/renderers/page/fit.js#lineWidth)) and forgets the widths when the row's inline size changes,
 fonts load or the viewer's text size changes, never on the clock's tick (the pill's time has a reserved width). A
 region not drawn is neither measured nor fitted. Tucked items are reached through ⋯, which opens the subject's menu
-(below): its payload names the region's place too ([`placedKey`](ref:hub/renderers/page/subject-menus.js#placedKey)),
+(below): its payload names the region's place too ([`placedKey`](ref:hub/src/shared/subject-menus.ts#placedKey)),
 so the region adds what only it held ahead of the menu's own groups: the actions new as it opened, under New, this
 once; the view's tucked controls the menu doesn't list by name, as proxies pressing the original; the tucked badges,
 the lines past the budget and the cut text, said as lines that can't be picked; and a "Pin to the head" submenu, each
@@ -161,10 +161,10 @@ viewer runs it or it is drawn in place in a focused window ([`markSeen`](ref:hub
 tab's only while it is open and inside it, before its close: the tab's `role=tab` button names the showing, and its
 icons, ⋯ and close sit beside that button in one `.shown-tab`, since a button holds no other ([`regions`](ref:hub/renderers/page/regions.js#regions)). A
 right-click, the context-menu key, a long press or the ⋯ opens the page's one `<tower-menu>`
-([`subjectMenus`](ref:hub/renderers/page/subject-menus.js#subjectMenus)), filled from `subjectMenu` of `/lib/palette.js`
+([`subjectMenus`](ref:hub/src/shared/subject-menus.ts#subjectMenus)), filled from `subjectMenu` of `/lib/palette.js`
 as the board and the page's open views stand when it opens ([[command-palette]]). A line chosen runs by the runner of
 its kind (`MenuPick`'s `t`), one typed table where a kind with no runner fails the typecheck
-([`MENU_PICKS`](ref:hub/renderers/page/page.js#MENU_PICKS)), a palette pick's through the palette's handlers, and
+([`menuPicks`](ref:hub/src/shared/subject-menus.ts#menuPicks)), a palette pick's through the palette's handlers, and
 presses as itself: keyed by the subject and the line's id, the subject's areas busy meanwhile ([[press-feedback]]). A
 menu never offers what a click on its subject does already ([`subjectMenu`](ref:hub/src/shared/subject-menu.ts#subjectMenu)):
 a shown tab's menu has no Open, and goes to its worker's terminal, or its brief once the worker went home, by name; a
