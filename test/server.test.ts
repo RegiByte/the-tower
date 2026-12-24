@@ -2300,17 +2300,21 @@ test('server: a composer the log reads as holding text is read off the screen: d
   }
   /** Ends the fake's `turns`th turn as Claude's Stop would, once the fake has posted all of it. */
   const done = async (turns: number) => {
-    await settled(async () => {
-      // The host can answer spawn before its asynchronous log open completes.
-      if (turns === 1 && !lstatSync(file, { throwIfNoEntry: false })) return `waiting for ${file}`
-      return logged().split('"hook_event_name":"turn.complete"').length - 1
-    }, (n) => n === turns)
+    await settled(async () => logged().split('"hook_event_name":"turn.complete"').length - 1, (n) => n === turns)
     await hook({ hook_event_name: 'Stop', background_tasks: [], session_crons: [] })
     await statusIs('done')
   }
   const answer = await hostRequest(systemPaths(path.join(ROOT, 'config.json')), { t: 'spawn', id, project: 'bare', cwd: BARE, runtime: 'claude', argv: ['bash', '-c', FAKE_CLAUDE, 'session'], env: {}, cols: 80, rows: 24 })
   assert.equal(answer.t, 'spawned', JSON.stringify(answer))
   try {
+    // Spawn can precede log creation. The fake draws its first prompt after posting its hooks and entering raw mode.
+    const deadline = Date.now() + BOOT_MS
+    for (;;) {
+      const events = lstatSync(file, { throwIfNoEntry: false }) ? logged() : undefined
+      if (events?.includes('❯')) break
+      if (Date.now() >= deadline) assert.fail(`no composer within ${BOOT_MS} ms: ${events ?? `waiting for ${file}`}`)
+      await new Promise((done) => setTimeout(done, 50))
+    }
     await done(1)
     await typeHeld('x')
     await post('keys', { id, data: '\x7f' })
