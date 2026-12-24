@@ -72,16 +72,17 @@ export const tidyHandler = ({ paths, readConfig, system, boardOf, occupants, onW
         if (gone.length) return apiError('refused', `Tidy's list moved on: ${gone.join(', ')} no longer qualif${gone.length === 1 ? 'ies' : 'y'}`)
         if (plan.worktrees.length || plan.branches.length) await tidyable(project, projectId, occupants(), plan)
         const within = nestedIn(caller, 'tower/tidy')
-        const step = (verb: string, input: object) => call(`tower/${verb}`, input, within)
+        type Step = 'worktree/remove' | 'branch/delete' | 'reap/process' | 'kill'
+        const step = <V extends Step>(verb: V, input: RouteInput[V]) => call(`tower/${verb}`, input, within) as Promise<Replies[V] | ApiError>
         const skipped: string[] = []
         /** Each entry whose verb answered, its branches kept named in `skipped`; each refused, named with why. */
-        const applied = async <T>(entries: T[], verb: string, input: (entry: T) => object, what: (entry: T) => string): Promise<T[]> => {
+        const applied = async <T, V extends Step>(entries: T[], verb: V, input: (entry: T) => RouteInput[V], what: (entry: T) => string): Promise<T[]> => {
           const done: T[] = []
           for (const entry of entries) {
             const answer = await step(verb, input(entry))
-            if (answer.t === 'error') skipped.push(`${what(entry)}: ${(answer as ApiError).message}`)
+            if (answer.t === 'error') skipped.push(`${what(entry)}: ${answer.message}`)
             else done.push(entry)
-            skipped.push(...((answer as { kept?: string[] }).kept ?? []).map((why) => `branch ${why}`))
+            if ('kept' in answer) skipped.push(...(answer.kept ?? []).map((why) => `branch ${why}`))
           }
           return done
         }
