@@ -83,7 +83,8 @@ review threads has a pigeonhole holding them on the game room's outer wall, betw
 [`buildPigeonhole`](ref:hub/extensions/tower3d/renderer/src/pigeonhole.ts#buildPigeonhole), [[review-threads]]). A [[reviewer]] sits beside its author with a notebook, and notes new to a worker lie on its
 desk.
 
-The desk’s Send home asks first. Holding the world shortcut confirms the same shared action ([[renderer-shared-modules]]). Resume opens the arriving worker’s desk.
+The desk head runs extension verbs and commands. A command can open a dialog over the desk, as Export does
+on the worker whose button was pressed. The desk’s Send home asks first. Holding the world shortcut confirms the same shared action ([[renderer-shared-modules]]). Resume opens the arriving worker’s desk.
 
 **Panels and world** ([[design-system]]). The panels are the shared components of `/design.css` in the viewer's
 scheme and the page's theme (`themesOf: "page"`, [[themes]]): the HUD ([`hudHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#hudHtml); at the end of its limits, the views extensions

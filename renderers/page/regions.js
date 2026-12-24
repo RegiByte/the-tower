@@ -2,12 +2,12 @@ import { can, findCard, parentOf, shownSubject } from '/lib/board.js'
 import { shownFrom } from '/lib/brief.js'
 import { subjectAreaHtml, subjectButtonHtml } from '/lib/elements.js'
 import { heldActions, shownKey, shownTitle } from '/lib/cards.js'
-import { addedActions, dialogLabel, drawnActions, heldIn, offeredIn, ordered, overflowOf, paneShows, pickView, placedEntries, sectionViews, shownOf } from '/lib/layout.js'
+import { addedActions, drawnActions, heldIn, offeredIn, ordered, overflowOf, paneShows, pickView, placedEntries, sectionViews, shownOf } from '/lib/layout.js'
 import { panesOf } from '/lib/keys.js'
 import { domId } from '/lib/morph.js'
 import { menuPins, subjectMenu } from '/lib/palette.js'
 import { mountTermView, sessionIo, SHELL_SCROLLBACK, shellIo } from '/lib/terminal.js'
-import { ICON, keyedTip, morphPanel, viewHost } from '/lib/view.js'
+import { ICON, keyedTip, morphPanel, viewDialog, viewHost } from '/lib/view.js'
 import { ago, esc } from '/lib/words.js'
 import { actionsHtml, badgesHtml, iconActionsHtml } from './added.js'
 
@@ -1110,74 +1110,6 @@ export function regions(deps) {
     }
   }
 
-  /**
-   * The region over the page (`board.dialog`), drawn in the `<tower-dialog>` that names it: one view at a time, the one
-   * display asked for, mounted as it opens, updated with each board and closed with the dialog, however it closes, or
-   * once its subject leaves the board.
-   * `beside` (the toasts) goes inside the dialog while it is open and back after: what stands outside a modal is inert,
-   * so it could be seen but neither pressed nor heard by a screen reader.
-   * @param {string} id @param {HTMLElement} beside
-   */
-  function dialog(id, beside) {
-    const el = /** @type {HTMLElement & { open: boolean, body: HTMLElement }} */ (document.querySelector(`tower-dialog[data-region="${CSS.escape(id)}"]`))
-    const home = { parent: /** @type {HTMLElement} */ (beside.parentElement), next: beside.nextSibling }
-    /** @type {{ key: string, view: string, root: HTMLElement, hosted: Hosted } | undefined} */
-    let held
-
-    const drop = () => {
-      const was = held
-      held = undefined
-      if (!was) return
-      was.hosted.close()
-      was.root.remove()
-      home.parent.insertBefore(beside, home.next)
-      delete el.dataset.subject
-    }
-
-    /** Its own closing, not a list or a menu inside its view closing, whose `openchange` bubbles through it. */
-    el.addEventListener('openchange', (e) => {
-      if (e.target === el && !(/** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value)) drop()
-    })
-
-    /** Closes it from code, which fires no `openchange`, and closes its view. */
-    const shut = () => {
-      el.open = false
-      drop()
-    }
-
-    return {
-      /** Whether the dialog holds a view. */
-      isOpen: () => held !== undefined,
-      /**
-       * Opens it on `view` drawing `subject` with `options` over the layout's, the view already there kept when it is
-       * the same and handed `options` when given.
-       * @param {View} view @param {Subject} subject @param {Record<string, unknown>} [options]
-       */
-      open(view, subject, options) {
-        const laid = layout()[id]?.options?.[view.id] ?? {}
-        if (held?.view === view.id && held.key === subject.key) return void (options && held.hosted.options({ ...laid, ...options }))
-        drop()
-        const root = Object.assign(document.createElement('div'), { className: 'view-root' })
-        el.body.append(root)
-        el.setAttribute('label', dialogLabel(view, subject))
-        el.dataset.subject = subject.key
-        const hosted = hosting.mountView(view, root, subject, { scale: 'dialog', options: { ...laid, ...options } })
-        held = { key: subject.key, view: view.id, root, hosted }
-        el.body.append(beside)
-        el.open = true
-      },
-      /** Closes it, focus going back to where it was. */
-      close: shut,
-      /** The view it holds gets the board; one whose subject left it closes the dialog. */
-      update() {
-        if (!held) return
-        const at = subjectOf(held.key)
-        if (at) held.hosted.update(at)
-        else shut()
-      },
-    }
-  }
-
   /** The tabs region of the worker in `el`'s card, or of the main pane's: where a tab's chord acts. @param {Element | null} el @returns {TabsRegion | undefined} */
   const tabsAt = (el) => {
     const panels = /** @type {HTMLElement | null | undefined} */ (el?.closest('[data-view="tower/card"]'))
@@ -1257,7 +1189,8 @@ export function regions(deps) {
     slots: hosting.slots,
     sections,
     entries,
-    dialog,
+    /** @param {string} id @param {HTMLElement} beside */
+    dialog: (id, beside) => viewDialog(id, beside, { hosting: () => hosting, layout, subjectOf }),
     mountedView: () => open?.view,
     refont: () => terminals.forEach((t) => void t.refont()),
     rescheme: () => terminals.forEach((t) => t.rescheme()),

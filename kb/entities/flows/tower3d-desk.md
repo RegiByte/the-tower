@@ -82,15 +82,15 @@ sequenceDiagram
   the PTY ([`handle`](ref:hub/src/host/main.ts#handle)).
 - **The panel's head.** Beside the worker's callsign and status, what extensions add to its card
   ([`deskHeadHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#deskHeadHtml)): its exemptions, then the badges most severe
-  first, the lines and the actions its region holds, verbs alone as its `renderer.json` says (never a client command:
+  first, the lines and the actions its region holds, verbs and client commands (
   [`deskVerbs`](ref:hub/extensions/tower3d/renderer/src/desk-verbs.ts#deskVerbs)),
   ranked by the shared code over Tower 3D's own layout of `card.desk`
   ([`layoutNow`](ref:hub/extensions/tower3d/renderer/src/views.ts#layoutNow): its `renderer.json`'s, the config's less a region whose entry fails its
   check, then the viewer's `layout.tower3d`), pins first and the hidden left out ([[region-overflow]]). The region draws everything
-  (`wrap`, the one form [its `renderer.json`](ref:hub/extensions/tower3d/renderer/renderer.json) declares). A verb new to the
+  (`wrap`, the one form [its `renderer.json`](ref:hub/extensions/tower3d/renderer/renderer.json) declares). An action new to the
   viewer carries a dot and counts as seen once drawn in a focused window, the dot staying until the panel closes
   ([`sawDesk`](ref:hub/extensions/tower3d/renderer/src/hud.ts#sawDesk)), in the seen set every renderer of theirs writes. A
-  destructive verb asks first in the library's dialog with its words ([[press-feedback]]). A config layout change reaches the desk on reload; the viewer's, on the next board.
+  destructive action asks first in the library's dialog with its words ([[press-feedback]]). A config layout change reaches the desk on reload; the viewer's, on the next board.
 - **The panel's tabs.** Logbook ([[logbook]]: a past session picked there replaces the terminal with its last
   screen, [`replay`](ref:hub/extensions/tower3d/renderer/src/panels.ts#replay) and
   [`mountDeskScreen`](ref:hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen), until live is chosen again or Esc),

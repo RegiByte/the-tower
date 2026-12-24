@@ -133,7 +133,7 @@ export function startControls(started: ControlsDeps) {
 
   /** A key the building answered is taken (`preventDefault`): framed in the tower, the tower runs its own command only for a key left alone. */
   document.addEventListener('keydown', (e) => {
-    if (e.defaultPrevented || asking() || commandKey(e)) return
+    if (e.defaultPrevented || asking() || started.panels.dialogOpen() || commandKey(e)) return
     // A replayed screen takes no input, so Esc ends the replay even while that screen has focus.
     if (e.code === 'Escape' && replayNow() !== undefined && replayNow()!.id === atDesk()) return (e.preventDefault(), replay(replayNow()!.id, undefined))
     if (!boardNow() || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return

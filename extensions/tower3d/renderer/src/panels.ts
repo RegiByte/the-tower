@@ -1,19 +1,18 @@
 import { ask } from '/lib/chrome.js'
-import { pressOf } from '/lib/view.js'
 import * as THREE from 'three'
 import type { Deleted, Draft } from '../../../drafts/client/drafts.ts'
-import type { Call, VerbAction } from '/lib/extension.js'
+import type { Action, Added, Call } from '/lib/extension.js'
 import { byKind, keepsThreads, reviewAction, type Act, type ActOf, type ByKind, type Verb } from './acts.ts'
 import { briefKey, briefNewHtml, expandedSaid, measureFolds, tickSince, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
-import { keepShownTabs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
+import { keepShownTabs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, pressOf, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
 import { readViewer, seenOf } from '/lib/viewer.js'
-import { actionId, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
-import { type Lines, type Subject } from '/lib/board.js'
+import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
+import { cardSubject, type Lines, type Subject } from '/lib/board.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
-import { sendHome, can, runVerb, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
+import { sendHome, can, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import type { DeskTab } from './ui.ts'
 import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
@@ -670,6 +669,9 @@ export function startPanels(started: PanelsDeps) {
   /** Every stranded worker of a floor resumed, one after another. */
   const resumeAll = async (f: Floor) => toast(await resumeStranded(strandedOf(f), tower.run))
 
+  const runAction = (c: Card, action: Added<Action>, press: Press) =>
+    runAdded({ board: home.board, kit: started.views.kit, markSeen: (ids) => sawActions(home.board(), ids) }, press, cardSubject(c), action)
+
   /** A worker's verbs, wherever it stands: at its desk, on the wall, as a guest on the roof. */
   function runOnWorker(a: ActOf<'desk' | 'tile' | 'guest'>, verb: Verb) {
     const c = findCard(boardNow()!, a.id)
@@ -680,7 +682,7 @@ export function startPanels(started: PanelsDeps) {
     if (verb === 'let-go') return letWorkerGo(c)
     if (verb === 'review') {
       const review = reviewAction(boardNow()!, c)
-      return review ? tried(() => runVerb(review)) : toast(noLongerOffered(c.callsign, 'review'))
+      return review ? runAction(c, review, { key: `review ${c.id}`, marks: '[data-act="added"][data-added*="reviews/hire"]' }) : toast(noLongerOffered(c.callsign, 'review'))
     }
     if (verb === 'reap') return tried(() => tower.run(offeredCall(c, 'reap', c.callsign)))
     if (verb === 'hand') return tried(() => handOver(offeredCall(c, 'submit', c.callsign)))
@@ -1321,9 +1323,8 @@ export function startPanels(started: PanelsDeps) {
     if (what === 'let-go') return pressing(button, () => letWorkerGo(c))
     if (what === 'reap') return pressing(button, () => tried(() => tower.run(offeredCall(c, 'reap', c.callsign))))
     if (what === 'added') {
-      const { action } = JSON.parse(button.dataset.added!) as { action: VerbAction & { cap: string } }
-      sawActions(board, [actionId(action)])
-      return pressing(button, () => tried(() => runVerb(action)))
+      const { action } = JSON.parse(button.dataset.added!) as { action: Added<Action> }
+      return runAction(c, action, pressOf(button))
     }
   })
 
@@ -1685,5 +1686,5 @@ export function startPanels(started: PanelsDeps) {
     })
   }
 
-  return { listen, display, renderPanel, focusDesk, mountDeskScreen, replay, focusShell, run, LEAVE, ENTER, TAB_LEAVE, TAB_ENTER, drawPending, rereadViewer, redrawDeskBrief, drawWaits, runCommand, tickPet, freshLogbooks, followDraft, askDraw, draft: () => draft }
+  return { listen, dialogOpen: started.views.dialog.isOpen, display, renderPanel, focusDesk, mountDeskScreen, replay, focusShell, run, LEAVE, ENTER, TAB_LEAVE, TAB_ENTER, drawPending, rereadViewer, redrawDeskBrief, drawWaits, runCommand, tickPet, freshLogbooks, followDraft, askDraw, draft: () => draft }
 }

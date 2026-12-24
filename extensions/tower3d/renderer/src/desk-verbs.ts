@@ -6,7 +6,6 @@ import { heldActions } from '/lib/cards.js'
 export type DeskRegion = { holds: readonly Hold[]; entry: LayoutEntry | undefined }
 
 /**
- * The actions extensions offer on a card, as its desk draws them: those the desk holds (verbs alone: a client command
- * needs a renderer that imports modules), ranked under its layout entry, less the hidden.
+ * The actions extensions offer on a card, as its desk draws them: those the desk holds, ranked under its layout entry, less the hidden.
  */
 export const deskVerbs = (board: Board, c: Card, desk: DeskRegion): Ranked[] => rankedActions(heldActions(desk.holds, addedActions(board, cardSubject(c))), desk.entry)

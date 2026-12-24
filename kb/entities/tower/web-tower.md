@@ -154,7 +154,7 @@ the lines past the budget and the cut text, said as lines that can't be picked; 
 check pinning for the viewer ([`pinIn`](ref:hub/renderers/page/page.js#pinIn)), its label saying who pinned it when a
 layer below did ([`pinChecks`](ref:hub/renderers/page/page.js#pinChecks)): a read-modify-write of that region's entry in `layout.page`, so a
 choice another window made for another region stays. The page reads its layout (`layout.page` in `tower.store`, over
-the config's and its `renderer.json`'s) again on every board and every store event. An action is seen once the
+the config's and its `renderer.json`'s) again on every board and every store event. The page shares the extension action runner and dialog with Tower 3D ([[renderer-shared-modules]]). An action is seen once the
 viewer runs it or it is drawn in place in a focused window ([`markSeen`](ref:hub/renderers/page/page.js#markSeen)).
 
 **Subject menus.** Every floor's sign, worker row and shown tab is a `<tower-menu-area>` with a ⋯ button, a shown

@@ -2577,6 +2577,9 @@
         "runActionOn": {
           "since": "2.89"
         },
+        "runAdded": {
+          "since": "2.%NEXT:tower%"
+        },
         "runCommandWith": {
           "since": "2.0",
           "stability": "provisional"
@@ -3585,6 +3588,9 @@
         },
         "viewCss": {
           "since": "2.0"
+        },
+        "viewDialog": {
+          "since": "2.%NEXT:tower%"
         },
         "viewHost": {
           "since": "2.0"

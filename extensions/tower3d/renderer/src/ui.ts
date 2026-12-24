@@ -291,7 +291,7 @@ const cardLinesHtml = (board: Board, c: Card, entry: LayoutEntry | undefined) =>
 const FRESH_DOT = '<span class="fresh"></span>'
 
 /**
- * The verbs extensions offer on a card, each a button, one whose words say it destroys asking first, one new to the
+ * The actions extensions offer on a card, each a button, one whose words say it destroys asking first, one new to the
  * viewer (`fresh`) dotted.
  */
 const cardAddedHtml = (board: Board, c: Card, desk: DeskRegion, fresh: (id: string) => boolean) =>
@@ -301,9 +301,7 @@ const cardAddedHtml = (board: Board, c: Card, desk: DeskRegion, fresh: (id: stri
       const dot = fresh(id)
       const attrs = `data-act="added" data-added="${esc(JSON.stringify({ action }))}"${words.destructive ? ' class="danger"' : ''}${dot ? ' aria-description="new"' : ''}`
       const label = `${dot ? FRESH_DOT : ''}${esc(words.label)}`
-      return words.destructive
-        ? askingButton(attrs, label, words.hint ?? words.label, `${words.label}?`, words.label)
-        : `<button ${attrs}${words.hint ? ` data-tip="${esc(words.hint)}"` : ''}>${label}</button>`
+      return `<button ${attrs}${words.hint ? ` data-tip="${esc(words.hint)}"` : ''}>${label}</button>`
     })
     .join('')
 

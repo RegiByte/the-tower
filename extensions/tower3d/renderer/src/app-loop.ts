@@ -124,6 +124,7 @@ export function startAppLoop(started: AppLoopDeps) {
           (err: Error) => dispatch({ type: 'stats/failed', reading, message: err.message }),
         ),
       'world/apply': ({ was }) => {
+        started.views.dialog.update()
         desk.update(boardNow()!)
         rereadViewer()
         worldRebuilt(was)

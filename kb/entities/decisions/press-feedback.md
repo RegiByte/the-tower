@@ -78,7 +78,7 @@ them.
 - The tower page asks in a dialog of its own, drawn from the design's tokens, never the browser's `confirm()`
   ([`dialogs`](ref:hub/renderers/page/dialogs.js#dialogs)), its go-ahead button named for the verb.
 - Tower 3D's panels ask in the library's dialog ([`ask`](ref:hub/src/shared/ask.ts#ask), `/lib/chrome.js`), the same
-  one the page opens, found by its mark. Send home asks in its shared flow. A panel button with a fixed question carries its question and go-ahead verb as it was drawn
+  one the page opens, found by its mark. Send home and destructive extension actions ask in their shared flows. A panel button with a fixed question carries its question and go-ahead verb as it was drawn
   ([`askingButton`](ref:hub/extensions/tower3d/renderer/src/ui.ts#askingButton)), and each panel's press asks it before
   anything else runs ([`answered`](ref:hub/extensions/tower3d/renderer/src/hud.ts#answered)), so no verb can skip it. While
   the dialog is open the building takes no key, and its Escape stays in the page: framed, the tower would hear it and

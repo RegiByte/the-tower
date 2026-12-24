@@ -1,7 +1,8 @@
 import type { Board } from '../bridge/board.ts'
 import { commandOf, towerOf } from './added-commands.ts'
 import { actionId, actionWords, addedActions, commandUrl, isCommand, runVerb } from './adds.ts'
-import type { Added, CommandAction } from './extensions.ts'
+import { pressingAs, type Press } from './press.ts'
+import type { Action, Added, CommandAction } from './extensions.ts'
 import { importServed } from './import-served.ts'
 import type { Subject } from './subjects.ts'
 import { unlent } from './unlent.ts'
@@ -19,6 +20,22 @@ export const runCommandWith = async (board: Board, action: Added<CommandAction>,
   const run = module[command.export]
   if (typeof run !== 'function') throw new Error(`${commandUrl(action.cap, command.module)} exports no function ${command.export}`)
   return run({ tower: towerOf(), board, target: subject, args: action.args, kit })
+}
+
+/**
+ * Runs an extension action for a press, confirming destructive actions and marking accepted ones seen.
+ * A command needs its subject and the renderer's kit. Failures go to the kit's toast. @since 2.%NEXT:tower%
+ */
+export async function runAdded({ board, kit, markSeen }: {
+  board: () => Board
+  kit: CommandKit
+  markSeen: (ids: string[]) => void
+}, press: Press, subject: Subject | undefined, action: Added<Action>) {
+  if (isCommand(action) && !subject) return kit.toast('That is no longer on the board')
+  const words = actionWords(board(), action)
+  if (words.destructive && !(await kit.confirm(`${words.label}?`, words.label))) return
+  markSeen([actionId(action)])
+  await pressingAs(press, () => isCommand(action) ? runCommandWith(board(), action, subject!, kit) : runVerb(action)).catch((err: Error) => kit.toast(err.message))
 }
 
 /**
