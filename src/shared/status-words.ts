@@ -64,7 +64,7 @@ export const UNRESUMABLE_TITLE: Record<Unresumable, string> = {
  * A stranded worker is `lost` (broken: it never logged an exit) or `stopped` (quiet: with the host, or killed from
  * outside the tower), as its colour says, until the user lets it go, `mid-turn` when it was cut off (`cutOff`). A leaving worker is `going home` too.
  */
-export const statusName = (c: Card) =>
+export const statusName = (c: Pick<Card, 'status' | 'broken' | 'stranded' | 'letGoAt' | 'cutOff' | 'unresumable' | 'waitsOn' | 'stuck' | 'leaving'>) =>
   c.broken ? 'broken' : c.stranded ? `${c.letGoAt !== undefined ? 'let go' : c.status === 'lost' ? 'lost' : 'stopped'}${c.cutOff ? ' mid-turn' : ''}, ${c.unresumable ? UNRESUMABLE_NAME[c.unresumable] : 'resumable'}` : c.waitsOn ? `waiting on ${c.waitsOn.callsign}` : `${c.stuck ? 'stuck' : STATUS_NAME[c.status]}${c.leaving ? ', going home' : ''}`
 
 /** A worker's status in a word or two, for a row that has no room for more: a stranded worker is `stranded`, its `statusName` on hover. */
@@ -74,7 +74,7 @@ export const statusWord = (c: Card) => (c.stranded && !c.broken ? (c.letGoAt !==
 export const bubbleOf = (c: Card) => (c.broken ? '×' : c.stranded ? '' : c.status === 'needs_input' || c.status === 'blocked' ? '?' : c.waiting && c.status === 'failed' ? '×' : c.waiting ? '!' : c.status === 'idle' ? 'z' : '')
 
 /** The conversation a resume continues: the latest one Claude saved. */
-export const current = (c: Card) => c.conversations.at(-1)
+export const current = <T>(c: { conversations: T[] }) => c.conversations.at(-1)
 
 const LOUDNESS: Attention[] = ['needs', 'broken', 'ready', 'working', 'quiet']
 
@@ -88,7 +88,7 @@ export const loudest = (cards: Card[]) => LOUDNESS.find((a) => cards.some((c) =>
 export type Gist = { kind: 'broken' | 'blocked' | 'asks' | 'compacts' | 'runs' | 'answer' | 'prompt'; text: string }
 
 /** Why a broken worker's facts stopped: the event its log can't be read past, and the error it raised. */
-export const brokenText = (c: Card) =>
+export const brokenText = (c: Pick<Card, 'broken'>) =>
   c.broken!.code === 'header' ? `log unreadable from its start: ${c.broken!.message}` : `log unreadable past a${c.broken!.code === 'h' ? ' hook' : 'n event'} (${new Date(c.broken!.at).toLocaleTimeString()}): ${c.broken!.message}`
 
 /** What the user does about a broken worker. */
@@ -107,7 +107,7 @@ export const BLOCKED_TEXT: Record<BlockedKind, string> = {
 }
 
 /** What a worker that asks a question or wants its plan approved asks for: `a question`, `3 questions`; `undefined` for a permission, said by its tool. */
-const askedFor = (c: Card): string | undefined => {
+const askedFor = (c: Pick<Card, 'status' | 'asks'>): string | undefined => {
   if (c.status !== 'needs_input' || !c.asks) return undefined
   if (c.asks.kind === 'question') return (c.asks.questions ?? 1) > 1 ? `${c.asks.questions} questions` : 'a question'
   return c.asks.kind === 'plan' ? 'a plan to approve' : undefined
@@ -119,8 +119,12 @@ const askedFor = (c: Card): string | undefined => {
  */
 export const asksYou = (c: Card): string | undefined => (c.asks?.kind === 'plan' && askedFor(c) ? 'asks you to approve a plan' : askedFor(c) && `asks you ${askedFor(c)}`)
 
+type GistCard = Pick<Card, 'status' | 'broken' | 'startFailure' | 'eventsLost' | 'failure' | 'blocked' | 'tool' | 'asks' | 'compacting'> & {
+  conversations: Pick<Card['conversations'][number], 'prompt' | 'answer'>[]
+}
+
 /** A worker in one line, what matters most of it now (`Gist`); none while there is nothing to say. */
-export function gistOf(c: Card): Gist | undefined {
+export function gistOf(c: GistCard): Gist | undefined {
   const conv = current(c)
   if (c.broken) return { kind: 'broken', text: brokenText(c) }
   if (c.startFailure) return { kind: 'broken', text: c.startFailure }
@@ -140,10 +144,10 @@ export const speechOf = (c: Card): string[] => (c.status === 'working' && !c.bro
 /** The mark before a gist, by its kind. */
 export const GIST_MARK: Record<Gist['kind'], string> = { broken: '×', blocked: '⚠', asks: '⚠', compacts: '≡', runs: '⚙', answer: '↳', prompt: '❯' }
 
-const gistPrefix = (c: Card, gist: Gist) => gist.kind === 'prompt' && c.status !== 'working' ? 'Prompt:' : ''
+const gistPrefix = (c: Pick<Card, 'status'>, gist: Gist) => gist.kind === 'prompt' && c.status !== 'working' ? 'Prompt:' : ''
 
 /** The gist as plain text. A prompt shown outside a working turn starts with `Prompt:`; an absent gist is empty. */
-export const gistLine = (c: Card) => {
+export const gistLine = (c: GistCard) => {
   const gist = gistOf(c)
   if (!gist) return ''
   const prefix = gistPrefix(c, gist)
