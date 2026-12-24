@@ -68,7 +68,7 @@ const INTENT_MS = 350
 const WARM_MS = 300
 
 /** A control whose popup is open: a combobox's list, a menu button's menu. */
-const POPUP_OPEN = ':is([role="combobox"], [aria-haspopup]:not([aria-haspopup="false"]))[aria-expanded="true"]'
+export const POPUP_OPEN = ':is([role="combobox"], [aria-haspopup]:not([aria-haspopup="false"]))[aria-expanded="true"]'
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi))
 

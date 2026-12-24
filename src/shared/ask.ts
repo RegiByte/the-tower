@@ -1,3 +1,4 @@
+import { POPUP_OPEN } from './tips.ts'
 import { viewLayer } from './view-parts.ts'
 
 /**
@@ -21,14 +22,18 @@ dialog[data-tower-ask] button:focus-visible { outline: 2px solid var(--accent); 
 @media (pointer: coarse) { dialog[data-tower-ask] .actions button { min-height: 44px; padding-inline: var(--sp-xl); } }
 `
 
-/** Calls `pressed` for a press that begins and ends on `dialog`'s backdrop: a drag out of the dialog is no press. */
+/**
+ * Calls `pressed` for a press that begins and ends on `dialog`'s backdrop: a drag out of the dialog is no press, nor is
+ * one that began while a popup inside it was open (a combobox's list, a menu), which that press closes alone. The open
+ * popup is read in the window's capture phase, before the popup's own outside press closes it.
+ */
 export const onBackdropPress = (dialog: HTMLDialogElement, pressed: () => void) => {
   const outside = (e: MouseEvent) => {
     const r = dialog.getBoundingClientRect()
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
   }
   let pressedOutside = false
-  dialog.addEventListener('pointerdown', (e) => (pressedOutside = e.target === dialog && outside(e)))
+  window.addEventListener('pointerdown', (e) => (pressedOutside = e.target === dialog && outside(e) && !dialog.querySelector(POPUP_OPEN)), true)
   dialog.addEventListener('click', (e) => e.target === dialog && pressedOutside && outside(e) && pressed())
 }
 
