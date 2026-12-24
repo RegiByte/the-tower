@@ -15,8 +15,8 @@
     "hub/src/bridge/facts.ts#factsAfter",
     "hub/src/tower/dispatch.ts#hostRefused",
     "hub/src/tower/dispatch.ts#actedBy",
-    "hub/src/tower/dispatch.ts#namedFirst",
-    "hub/src/tower/dispatch.ts#submit",
+    "hub/src/tower/prompting.ts#namedFirst",
+    "hub/src/tower/prompting.ts#submit",
     "hub/src/bridge/launch.ts#promptedFacts",
     "hub/src/tower/dispatch.ts#kill",
     "hub/src/tower/dispatch.ts#inBurst",
@@ -45,7 +45,7 @@ then.
 
 **How.**
 - `submit`, `spawn`, `kill` and `keys` take an optional `by`, a session id the tower knows (an unknown one is refused
-  before anything happens). With it, [`namedFirst`](ref:hub/src/tower/dispatch.ts#namedFirst) (a kill: its own
+  before anything happens). With it, [`namedFirst`](ref:hub/src/tower/prompting.ts#namedFirst) (a kill: its own
   [`kill`](ref:hub/src/tower/dispatch.ts#kill)) has the host append
   `{"hook_event_name": "tower.prompt" | "tower.kill" | "tower.keys", "by": <id>}` to the target's log through the
   host's `fact` request ([`actedBy`](ref:hub/src/tower/dispatch.ts#actedBy)) before the act. A spawn is named only

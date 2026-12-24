@@ -10,13 +10,13 @@
   "refs": [
     "hub/src/shared/protocol.ts#promptPieces",
     "hub/src/shared/protocol.ts#imagePaste",
-    "hub/src/tower/dispatch.ts#typePrompt",
-    "hub/src/tower/dispatch.ts#attachImage",
-    "hub/src/tower/dispatch.ts#unsentPrompt",
-    "hub/src/tower/dispatch.ts#clearComposer",
+    "hub/src/tower/prompting.ts#typePrompt",
+    "hub/src/tower/prompting.ts#attachImage",
+    "hub/src/tower/prompting.ts#unsentPrompt",
+    "hub/src/tower/prompting.ts#clearComposer",
     "hub/src/bridge/composer.ts#COMPOSER_CLEARED",
-    "hub/src/tower/dispatch.ts#pressSubmitOf",
-    "hub/src/tower/dispatch.ts#prompting",
+    "hub/src/tower/prompting.ts#pressSubmitOf",
+    "hub/src/tower/prompting.ts#prompting",
     "hub/src/bridge/runtimes/claude-composer.ts#readClaudeComposer",
     "hub/src/bridge/normalize.ts#composerOf",
     "hub/src/bridge/events.ts#RuntimeReader",
@@ -48,11 +48,11 @@ it, by observing the runtime rather than sleeping.
   ([`isUpload`](ref:hub/src/machine.ts#isUpload)), wherever it stands, as a terminal pastes a file dragged in, or
   when it stands on a line made only of image paths, which Claude reads as attachments from any paste. Any other path
   stays text, so a worker naming a screenshot in a sentence still gives its path.
-- [`typePrompt`](ref:hub/src/tower/dispatch.ts#typePrompt) types the text as before and each image path as a paste
+- [`typePrompt`](ref:hub/src/tower/prompting.ts#typePrompt) types the text as before and each image path as a paste
   of its own. For a runtime whose reader draws its composer
   ([`composerOf`](ref:hub/src/bridge/normalize.ts#composerOf), Claude's
   [`readClaudeComposer`](ref:hub/src/bridge/runtimes/claude-composer.ts#readClaudeComposer): the rows between the
-  screen's last two rules), [`attachImage`](ref:hub/src/tower/dispatch.ts#attachImage) reads the composer off the
+  screen's last two rules), [`attachImage`](ref:hub/src/tower/prompting.ts#attachImage) reads the composer off the
   session's screen mirror before the paste, then polls it until it shows an image numbered past any it showed
   before (Claude numbers a session's images in order, so this holds when a tall composer, capped and scrolled to its
   caret, drops an earlier image out of view), or the path once more as
@@ -60,11 +60,11 @@ it, by observing the runtime rather than sleeping.
   is sent with the path, as the terminal would send it. Recorded on Claude 2.1.349: a slow image is drawn nowhere
   while it is read, never as its path.
 - Past 15 s it answers `not_attached` and Enter is not pressed. A composer not on the screen is `not_attached` too.
-- [`unsentPrompt`](ref:hub/src/tower/dispatch.ts#unsentPrompt) then deletes what the tower typed of the prompt, so
+- [`unsentPrompt`](ref:hub/src/tower/prompting.ts#unsentPrompt) then deletes what the tower typed of the prompt, so
   a prompt sent again starts on the composer as the tower found it. It clears only a composer the fold read as empty
   when the prompt started ([[submit-at-prompt]]'s `heldSince`, which `submit/at-prompt` refuses on; `submit`
   types after what the composer holds), that nobody typed into since (the fold's count of typed input, the tower's
-  own writes included), and that still has focus. [`clearComposer`](ref:hub/src/tower/dispatch.ts#clearComposer)
+  own writes included), and that still has focus. [`clearComposer`](ref:hub/src/tower/prompting.ts#clearComposer)
   presses nothing unless the screen draws the composer (keys would reach whatever covers it), then types one
   Backspace per character the tower typed, an image's path counted whole, and waits until the screen
   draws the composer empty: Backspace deletes an `[Image #N]` in one press and does nothing in an empty composer,
@@ -76,9 +76,9 @@ it, by observing the runtime rather than sleeping.
   (recorded: a file read after the clear lands as `[Image #N]`), in which case no fact is logged: the fold keeps
   reading the composer as holding text, so the next `submit/at-prompt` reads the screen and refuses while the late
   image sits there ([[submit-at-prompt]]).
-- [`pressSubmitOf`](ref:hub/src/tower/dispatch.ts#pressSubmitOf): after Enter on a prompt holding an image, the verb
+- [`pressSubmitOf`](ref:hub/src/tower/prompting.ts#pressSubmitOf): after Enter on a prompt holding an image, the verb
   answers once the composer is drawn empty (Claude read the images again and took the prompt) or not drawn at all
-  (the turn opened on a dialog), or after the same 15 s. Prompts to one session are typed one at a time ([`prompting`](ref:hub/src/tower/dispatch.ts#prompting)), so
+  (the turn opened on a dialog), or after the same 15 s. Prompts to one session are typed one at a time ([`prompting`](ref:hub/src/tower/prompting.ts#prompting)), so
   the next starts on an empty composer.
 - `submit/at-prompt` checks `not_plain` on the prompt's first text piece: one opening with an attached image opens
   with `[Image #1]` in the composer, not a command. The chat box ([`input.js`](ref:hub/extensions/chat/client/input.js))

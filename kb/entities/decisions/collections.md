@@ -17,7 +17,7 @@
     "hub/src/bridge/board.ts#FloorCollection",
     "hub/src/bridge/verbs.ts#cardVerbs",
     "hub/src/shared/protocol.ts#promptPastes",
-    "hub/src/tower/dispatch.ts#typePrompt",
+    "hub/src/tower/prompting.ts#typePrompt",
     "hub/src/shared/shelf-page.ts",
     "hub/src/shared/titles.ts",
     "hub/src/bridge/stores.ts#floorCollections",
@@ -72,7 +72,7 @@ primitives every renderer can reach.
 - `submit` is a card verb ([[board-verbs]]) on a worker at its composer (idle, working, watching, done or failed): a
   booting worker may be on a startup dialog, and one needing input on a question, so keys there would answer them,
   and the tower refuses it there too ([[submit-at-prompt]]).
-  [`typePrompt`](ref:hub/src/tower/dispatch.ts#typePrompt) types the text as the user would: bracketed pastes small
+  [`typePrompt`](ref:hub/src/tower/prompting.ts#typePrompt) types the text as the user would: bracketed pastes small
   enough to land as typed text ([`promptPastes`](ref:hub/src/shared/protocol.ts#promptPastes), whose comment says why),
   each image path pasted alone and waited on ([[prompt-images]]), then Enter as its own write once the host has
   written the last paste.
