@@ -6,7 +6,7 @@ import type { Board, Shell, Today, Wait } from './api.ts'
 import { duration, hours, usd, WEEKLY } from '/lib/stats.js'
 import { buildCork } from './cork.ts'
 import { buildWall } from './gallery.ts'
-import { WORLD, clockAt, pace, paceWords, weekElapsed } from './cards.ts'
+import { WORLD, LIMIT_HOT, clockAt, pace, paceWords, weekElapsed } from './cards.ts'
 import { waitingAt, type Level, type Plan } from './layout.ts'
 import { act } from './acts.ts'
 import { CORE, DOOR_WIDTH, LOBBY_HEIGHT, SHAFT_HEAD, SLAB, STOREY, WALL, bigScreens, coreFront, levelHeight, loungeSpots, rateLimitBoxes, receptionBox, type BigScreen } from './layout.ts'
@@ -372,7 +372,7 @@ function limitColumns(p: Plan, limits: RateLimit[], today: Today, now: number) {
     const b = boxes[i]
     const x = (b.minX + b.maxX) / 2
     const z = (b.minZ + b.maxZ) / 2
-    const color = r.percentUsed > 85 ? WORLD.broken : WORLD.quiet
+    const color = r.percentUsed > LIMIT_HOT ? WORLD.broken : WORLD.quiet
     g.add(block(1.6, 0.2, 1.6, toon('#20242e'), x, 0, z))
     g.add(mesh(new THREE.BoxGeometry(1.4, 3.8, 1.4), glass, x, 0.2 + 1.9, z))
     g.add(block(1.2, 0.15 + height(r.percentUsed), 1.2, glowing(color), x, 0.2, z))
@@ -381,7 +381,7 @@ function limitColumns(p: Plan, limits: RateLimit[], today: Today, now: number) {
     const resets = r.resetsAt ? `\nresets ${clockAt(Date.parse(r.resetsAt), now)}` : ''
     const paced = today.budget && pace(today.budget, today.budget.day, now)
     const left = r.kind === WEEKLY && today.budget?.usdLeft !== undefined ? `\n≈ ${usd(today.budget.usdLeft)} left${paced ? `\n${paceWords(paced, now).join('\n')}` : ''}` : ''
-    const tag = sprite(`${r.kind.replaceAll('_', ' ')} ${r.percentUsed}%${resets}${left}`, 0.42, { color: r.percentUsed > 85 ? '#fff' : WORLD.enamel, bg: color, px: 44 })
+    const tag = sprite(`${r.kind.replaceAll('_', ' ')} ${r.percentUsed}%${resets}${left}`, 0.42, { color: r.percentUsed > LIMIT_HOT ? '#fff' : WORLD.enamel, bg: color, px: 44 })
     tag.position.set(x, 4.6, z)
     g.add(tag)
   })

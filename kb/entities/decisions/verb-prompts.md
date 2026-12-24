@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-24",
-  "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/acts.ts#OFFERS", "hub/extensions/tower3d/renderer/src/acts.ts#KEY", "hub/extensions/tower3d/renderer/src/acts.ts#HELD", "hub/extensions/tower3d/renderer/src/acts.ts#heldWhy", "hub/src/shared/health.ts#whyNot", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/ui.ts#promptHtml", "hub/extensions/tower3d/renderer/index.html"]
+  "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/acts.ts#OFFERS", "hub/extensions/tower3d/renderer/src/acts.ts#KEY", "hub/extensions/tower3d/renderer/src/acts.ts#HELD", "hub/src/shared/health.ts#heldWhy", "hub/src/shared/health.ts#whyNot", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/ui.ts#promptHtml", "hub/extensions/tower3d/renderer/index.html"]
 }
 ---
 **Problem.** Each object in Tower 3D did one thing on E. Everything else (brief, resume, reap, kill, spawn, a
@@ -28,7 +28,7 @@ appear in a corner, each on its own button, consequential ones are held, and the
   releasing early cancels. The hold is the confirmation.
 - The mouse path: the wheel marks a verb and a click runs it.
 - A verb that needs a daemon stays listed while the daemon is down or the tower is lost, faded, with why under it
-  ([`heldWhy`](ref:hub/extensions/tower3d/renderer/src/acts.ts#heldWhy) over [`whyNot`](ref:hub/src/shared/health.ts#whyNot));
+  ([`heldWhy`](ref:hub/src/shared/health.ts#heldWhy) over [`whyNot`](ref:hub/src/shared/health.ts#whyNot));
   its key says why in a toast and runs nothing. The panels draw those verbs' buttons inert, as the tower page does.
 - A stopped worker offers resume first, then a read-only look at its last screen, then its brief.
 - An aimed verb's key comes before a global one ([`onKey`](ref:hub/extensions/tower3d/renderer/src/controls.ts#onKey)); the global

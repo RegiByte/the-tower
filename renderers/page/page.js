@@ -1,8 +1,9 @@
+import { otherScheme } from '/lib/design.js'
 import { attending, attendNext, watchedIn } from '/lib/attend.js'
 import { boardSubject, callOf, can, cardSubject, limitsSubject, rendererSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
 import { briefCss } from '/lib/brief.js'
 import { CAPABILITIES } from '/lib/capabilities.js'
-import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
+import { resumeAfterSendHome, addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
 import { ask, asking, closePopoversOnFramePress, toastsCss, watchTips } from '/lib/chrome.js'
 import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf, typedInto } from '/lib/keys.js'
 import { actionId, actionWords, addedActions, busOf, railCurrent, railEntries, declaredLayout, displayed, heldIn, offeredIn, drawnEntry, isOnScreen, exemptionsOf, fill, headRanked, isCommand, isFresh, layoutKey, layoutOf, lineId, offeredIds, openable, overflowOf, rankedActions, rankedBadges, rankedLines, regionsOf, replacingView, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
@@ -383,13 +384,11 @@ const { showLanding, showKeys } = dialogs({ board })
 
 const { alerts, playSound, showShownAlert, showAskAlert, showAlert } = alerting({ callsign, attend: attendTo, openShown: (c, s) => display(shownSubject(c, s)), floorOf, board, openAsk })
 
-/** The scheme a press of the brand row's button draws: the other one than drawn now. */
-const otherScheme = () => (tower.scheme() === 'dark' ? 'light' : 'dark')
-const flipScheme = () => tower.prefs.set({ scheme: otherScheme() })
+const flipScheme = () => tower.prefs.set({ scheme: otherScheme(tower.scheme()) })
 
 /** The button shows the scheme a press gives, and says so; its words are the shared tips'. */
 function paintSchemeFlip() {
-  const to = otherScheme()
+  const to = otherScheme(tower.scheme())
   const button = $('scheme-flip')
   button.innerHTML = ICON[to]
   button.setAttribute('aria-label', `${to} scheme`)
@@ -1926,9 +1925,8 @@ async function sendHome(press, c) {
   })
   /** @param {Card} h */
   const resumeIt = async (h) => {
-    const dead = cards().find((d) => d.id === h.id) ?? (await told(tower.archive(h.project)))?.find((d) => d.id === h.id)
-    const call = dead && callOf(dead, 'resume')
-    if (!call) return toast(`${h.callsign} can't be resumed now`)
+    const { call, why } = await resumeAfterSendHome(board(), h, (project) => told(tower.archive(project)))
+    if (!call) return toast(why)
     const reply = await told(tower.run(call))
     if (reply?.t === 'spawned') selectArriving(reply.id)
   }

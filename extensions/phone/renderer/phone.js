@@ -14,6 +14,7 @@
 import '/lib-ui/drawer.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
+import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, parentOf as subjectParent, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
 import { archivedCard, archivesMoved, archiveWant, lampOf, sendHomeAsk, shelfKind, shownTitle, statusWord, verbLabel, wordsOf } from '/lib/cards.js'
@@ -831,7 +832,7 @@ const runAdded = async (s, id) => {
  * tints its bars from the page as it loads and keeps that tint while the page stays, whatever the page then draws.
  */
 const flipScheme = async () => {
-  tower.prefs.set({ scheme: tower.scheme() === 'dark' ? 'light' : 'dark' })
+  tower.prefs.set({ scheme: otherScheme(tower.scheme()) })
   await moving(() => place.closeSheet())
   location.reload()
 }

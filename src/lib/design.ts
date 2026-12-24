@@ -4,6 +4,7 @@ export {
   documentCss,
   frameLook,
   /** @provisional */ mixOklab,
+  otherScheme,
   /** @provisional */ palettes,
   /** @provisional */ projectTones,
   skyAt,

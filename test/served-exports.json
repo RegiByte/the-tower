@@ -1290,6 +1290,9 @@
         "LIMITS_STALE_MS": {
           "since": "2.0"
         },
+        "LIMIT_HOT": {
+          "since": "2.%NEXT:tower%"
+        },
         "ON_DUTY_MEANS": {
           "since": "2.0"
         },
@@ -1387,6 +1390,9 @@
         "dismissing": {
           "since": "2.0"
         },
+        "editedRowAction": {
+          "since": "2.%NEXT:tower%"
+        },
         "editedRows": {
           "since": "2.0"
         },
@@ -1404,6 +1410,9 @@
         },
         "extraUsageLine": {
           "since": "2.0"
+        },
+        "fillOf": {
+          "since": "2.%NEXT:tower%"
         },
         "gistLine": {
           "since": "2.0"
@@ -1426,11 +1435,20 @@
         "heldActions": {
           "since": "2.0"
         },
+        "heldButtonHtml": {
+          "since": "2.%NEXT:tower%"
+        },
+        "heldWhy": {
+          "since": "2.%NEXT:tower%"
+        },
         "hostState": {
           "since": "2.0"
         },
         "isAsk": {
           "since": "2.0"
+        },
+        "keptBranchHtml": {
+          "since": "2.%NEXT:tower%"
         },
         "keptBranchLines": {
           "since": "2.0"
@@ -1443,6 +1461,9 @@
         },
         "lampOf": {
           "since": "2.0"
+        },
+        "landingButtonHtml": {
+          "since": "2.%NEXT:tower%"
         },
         "landingHtml": {
           "since": "2.0"
@@ -1531,6 +1552,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "resumeAfterSendHome": {
+          "since": "2.%NEXT:tower%"
+        },
         "resumeAllAsk": {
           "since": "2.0"
         },
@@ -1607,8 +1631,14 @@
         "tidyRowAsk": {
           "since": "2.0"
         },
+        "tidyRowHtml": {
+          "since": "2.%NEXT:tower%"
+        },
         "tidyRows": {
           "since": "2.0"
+        },
+        "toolHtml": {
+          "since": "2.%NEXT:tower%"
         },
         "transitions": {
           "since": "2.0"
@@ -1883,6 +1913,9 @@
         "mixOklab": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "otherScheme": {
+          "since": "2.%NEXT:tower%"
         },
         "palettes": {
           "since": "2.0",

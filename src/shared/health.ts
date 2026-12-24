@@ -60,3 +60,10 @@ export const untestedFlagHtml = (c: Pick<Card, 'runtime' | 'runtimeRelease' | 'r
   const r = board.runtimes[c.runtime]
   return `<span class="untested" data-tip="${esc(untestedTitle(r))}">${esc(r.label)} ${esc(c.runtimeRelease!)} untested</span>`
 }
+
+/** Why a lost connection or an unavailable daemon holds a verb back, or `undefined` when it can run. */
+export const heldWhy = (board: Pick<Board, 'hostUp' | 'termsUp'>, lost: boolean, verb: DaemonVerb) => (lost ? HOST_MEANS.unknown : whyNot(board, verb))
+
+/** An inert button whose tip explains why a daemon verb is unavailable. Pass trusted HTML for `inner`. */
+export const heldButtonHtml = (why: string | undefined, cls: string, label: string, inner: string) =>
+  `<button class="held ${cls}" aria-disabled="true" aria-label="${esc(label)}" data-tip="${esc(why)}">${inner}</button>`
