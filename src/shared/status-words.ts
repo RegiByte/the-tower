@@ -161,3 +161,9 @@ export const gistLineHtml = (c: Card) => {
   const prefix = gistPrefix(c, gist)
   return prefix ? `<span style="color: var(--faint)">${prefix}</span> ${esc(gist.text)}` : esc(gist.text)
 }
+
+/** A tool's name in bold followed by its target, both escaped. */
+export const toolHtml = (tool: string) => {
+  const [name, ...target] = tool.split(' ')
+  return `<b>${esc(name)}</b> ${esc(target.join(' '))}`
+}

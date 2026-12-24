@@ -10,6 +10,7 @@ export {
   letGoAsk,
   letGoneLine,
   offDutyVerb,
+  resumeAfterSendHome,
   resumeAllAsk,
   resumeStranded,
   sendHomeAsk,
@@ -22,6 +23,8 @@ export {
 } from '../shared/extension-words.ts'
 export {
   boardErrorTitle,
+  heldButtonHtml,
+  heldWhy,
   HOST_ATTENTION,
   HOST_MEANS,
   HOST_NAME,
@@ -33,6 +36,8 @@ export {
 export {
   /** @provisional */ extraUsageAmounts,
   extraUsageLine,
+  fillOf,
+  LIMIT_HOT,
   LIMITS_STALE_MS,
   limitsFromTitle,
   pace,
@@ -89,6 +94,7 @@ export {
   statusName,
   statusTitle,
   /** @provisional */ statusWord,
+  toolHtml,
   UNRESUMABLE_NAME,
   UNRESUMABLE_TITLE,
   /** @provisional */ WAITING_MEANS,
@@ -108,6 +114,7 @@ export {
   tidyAllAsk,
   tidyLine,
   tidyRowAsk,
+  tidyRowHtml,
   tidyRows,
 } from '../shared/tidy.ts'
 export {
@@ -146,10 +153,13 @@ export {
   carriedLine,
   discardAsk,
   discardedLine,
+  editedRowAction,
   editedRows,
   goneBases,
+  keptBranchHtml,
   keptBranchLines,
   keptLine,
+  landingButtonHtml,
   landingHtml,
   risky,
   WORKTREE_ASK,

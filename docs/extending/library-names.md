@@ -215,6 +215,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `duration` | `/lib/stats.js` | A duration in seconds, in the unit that reads best. |
 | `dutyOrderIn` | `/lib/board.js` | Workers on duty in the order every renderer steps through them: the top floor first, each floor's crews in the viewer's `order` (`crewTreeIn`). |
 | `EditedRow` | `/lib/cards.js` | A worktree or kept branch whose work landed as copies, some edited: what it is, how it landed, the `landing` read that shows what landing changed, and the call that removes it. |
+| `editedRowAction` | `/lib/cards.js` | The removal verb and checkout name for a single edited landing. |
 | `editedRows` | `/lib/cards.js` | A floor's worktrees and kept branches whose work landed edited, each with what removes it. |
 | `entity` | `/lib/modules.js` | An attribute's value as the browser reads it: the common named references and every numeric one decoded. |
 | `Entry` | `/lib/palette.js` | One line of the palette. |
@@ -246,6 +247,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `fileSpansHtml` | `/lib/view.js` | `fileButtonsHtml` for a place inside another button, such as a tab, where a button may not sit: the same controls as spans. |
 | `fileSubject` | `/lib/board.js` | A file of a worker's checkout, handed with its card and floor: a viewer subject, never on the board. |
 | `fill` | `/lib/layout.js` | How many of `widths` (rank order) a region draws in place in `room`, the menu control taking `menu` when any is left out: fewer than `was` as soon as they don't fit; more than `was` only with `margin` to spare, so a region at the edge doesn't flicker. |
+| `fillOf` | `/lib/cards.js` | A meter uses ink through `hot` and the broken colour above it. |
 | `findCard` | `/lib/board.js` | The worker whose session is `id`, where the board holds it. |
 | `Floor` | `/lib/board.js` | A project as a floor: its config, shelf included, its sessions' cards, its collections, and the tower's worktrees and kept branches in its repos. |
 | `FloorBranch` | `/lib/board.js` | A branch kept with no worktree, as its floor lists it. |
@@ -294,8 +296,10 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `heededAsks` | `/lib/cards.js` | The asks of extensions a viewer hasn't dismissed, oldest first. |
 | `heededWaits` | `/lib/cards.js` | The waits a viewer hasn't dismissed, in the board's order. |
 | `heldActions` | `/lib/cards.js` | The actions a region holding `holds` draws, as `landing` places them: a command where it holds commands, a verb where it holds verbs. |
+| `heldButtonHtml` | `/lib/cards.js` | An inert button whose tip explains why a daemon verb is unavailable. |
 | `heldHandlers` | `/lib/machine.js` | The machine of plain held reads: a renderer's loop runs it with an executor for each `ReadEffect`. |
 | `heldIn` | `/lib/layout.js` | The element inside `el` a view marked to hold `what` (`data-holds`: `badges`, `lines`, `actions`, `tabs` or `views`), in the same view as `el`; none where it marked none, and a fill then draws in `el` itself. |
+| `heldWhy` | `/lib/cards.js` | Why a lost connection or an unavailable daemon holds a verb back, or `undefined` when it can run. |
 | `highlightCss` | `/lib/view.js` | The syntax colours of highlighted code under `scope`, a selector. |
 | `highlightLines` | `/lib/view.js` | Lines of code in a fence language, as html with their syntax marked: one pass over them all. |
 | `hireBlocked` | `/lib/spawn.js` | Why a hire using the floor's default cannot start in its own worktree, or `undefined` if it can proceed. |
@@ -342,6 +346,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `keepingTyped` | `/lib/settings.js` | Runs `write`, which draws the settings into `el` (`morphPanel`), and keeps the text and caret of the pref field the viewer is typing in, whatever the html now says of its pref: another window changing the same pref doesn't take what they typed. |
 | `keepingViewedFileTop` | `/lib/changes.js` | `keepingFileTop` for a Viewed box ticked, which folds the file: while the file tree is drawn beside the diffs, the file always comes to the top, the next one right after it. |
 | `keepShownTabs` | `/lib/view.js` | Keeps a `.tab-row`'s `.shown-tabs` where the viewer left it through a redraw, scrolls a showing newly selected into view, marks the edges past which more showings hide (`more-before`, `more-after`) and turns a mouse wheel over it sideways. |
+| `keptBranchHtml` | `/lib/cards.js` | A kept branch with its state, landing comparison when carried and the renderer's action buttons. |
 | `keptBranchLines` | `/lib/cards.js` | A kept branch's repos, one line each: its base, what only it holds, and whether its work is in. |
 | `KeptBy` | `/lib/board.js` | The worker that kept an item (`tower keep`), in the conversation it was in. |
 | `keptLine` | `/lib/cards.js` | The branches a worktree or branch verb kept, each with why, to follow its line: `; tower/x in /repo: kept, …`. |
@@ -363,6 +368,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `lampOf` | `/lib/cards.js` | The classes a worker's lamp, pill or row takes: its attention, and `watching` while something it started can wake it, a quiet lamp that breathes. |
 | `landedByRecord` | `/lib/board.js` | Where a checkout's work stands once a record kept elsewhere says it landed (a thread Tidy filed): landed, unless its worktree is still there to say otherwise. |
 | `LandedState` | `/lib/board.js` | A checkout whose work has landed. |
+| `landingButtonHtml` | `/lib/cards.js` | A button that opens the range diff between each edited commit and its landed copy. |
 | `landingHtml` | `/lib/cards.js` | What landing changed, as html: per repo, each commit landed edited with its copy, and `git range-diff` between them. |
 | `LandingRead` | `/lib/board.js` | What landing changed on a branch: per repo holding it, the base it landed on and each commit that landed edited, with its copy and `git range-diff` between them. |
 | `landRead` | `/lib/machine.js` | The read `n` of `slot` landed with `value`; one a later read replaced is dropped. |
@@ -381,6 +387,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `LET_GO_MEANS` | `/lib/cards.js` | What letting a stranded worker go means, said before it is done. |
 | `letGoAsk` | `/lib/cards.js` | What a renderer asks before letting a worker go, and tells once it is done. |
 | `letGoneLine` | `/lib/cards.js` | What is said once a worker was let go. |
+| `LIMIT_HOT` | `/lib/cards.js` | Rate limit usage above this percentage takes the broken colour. |
 | `LIMITS_STALE_MS` | `/lib/cards.js` | A rate-limit reading refreshes only while some session runs a turn: past this age it may have moved. |
 | `limitsFromTitle` | `/lib/cards.js` | Whose reading the board's limits are, for the line that says how old they are. |
 | `limitsOf` | `/lib/board.js` | A named command's limits; none for a name `argv` doesn't hold. |
@@ -482,6 +489,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `ordered` | `/lib/layout.js` | `views` in a region's layout `order`, the rest after in their own. |
 | `orderMoving` | `/lib/board.js` | The viewer's `order` with the crew headed by the worker keyed `key` moved before the head keyed `before`, or to the end of its floor when `before` is unset: its floor's heads in their new order, then the keys `order` holds for workers on other floors still on the board. |
 | `originIcon` | `/lib/view.js` | A remote's icon: GitHub's mark for github.com, an outward arrow for any other host. |
+| `otherScheme` | `/lib/design.js` | The scheme a toggle will draw given the one currently on screen. |
 | `Overflow` | `/lib/layout.js` | A form a full region is drawn in: the rest behind a menu, a count, wrapped, or scrolled. |
 | `overflowOf` | `/lib/layout.js` | The form `region` is drawn in under `entry`: the layout's when the region offers it, else its default. |
 | `pace` | `/lib/cards.js` | The pace of the weekly budget at `now`, from `day`, the account's spend since the day's start (the board's `today.budget.day`). |
@@ -604,6 +612,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `repoName` | `/lib/files.js` | A repo as the Changes pane and anchors name it: the folder of its main checkout, also for its worktrees. |
 | `resetLine` | `/lib/cards.js` | `resets in 1h 12m`, `resets Sun 22:00`, or `reset since` the reading. |
 | `resetWhen` | `/lib/cards.js` | When a limit resets: `in 1h 12m` within a day, `Sun 22:00` further off; undefined once it has passed. |
+| `resumeAfterSendHome` | `/lib/cards.js` | The resume call for a worker just sent home or the reason it is unavailable. |
 | `resumeAllAsk` | `/lib/cards.js` | What a renderer asks before resuming every stranded worker of a floor (`strandedOf`), naming each and how it resumes. |
 | `RESUMED_IDLE` | `/lib/brief.js` | What a viewer reads beside a `resumedIdle` session: `mark` short, `means` in full. |
 | `resumedIdle` | `/lib/brief.js` | Whether a worker's session `n` (from 1) was a resume given no prompt of its own: its conversations hold only the turns it resumed, and its last screen reprints them. |
@@ -773,6 +782,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `TidyPlan` | `/lib/board.js` | A floor's Tidy, as listed: the removable worktrees and absorbed kept branches by name, the processes and workers to end (`prunable`), and the logs to archive (`oldLogs`): the floor's sessions', and the closed months (`oldStreams`) of the floor's own streams and of the system's, which every floor's Tidy lists. |
 | `TidyRow` | `/lib/cards.js` | Each thing a floor's Tidy would do, as a row: what it is, what happens to it, and the call that does only that, the floor's plan cut down to this row (`POST /tidy` applies any part of the plan as listed). |
 | `tidyRowAsk` | `/lib/cards.js` | What a renderer asks before doing one of Tidy's rows, or all of them. |
+| `tidyRowHtml` | `/lib/cards.js` | One Tidy or edited landing row followed by the renderer’s button HTML. |
 | `tidyRows` | `/lib/cards.js` | Each of the floor's Tidy rows: the core's, then each extension entry of `added` (`addedTidyOf`), applied by its extension. |
 | `TimerEffect` | `/lib/machine.js` | Fires `fire` once after `ms`, in place of any timer running under `id`; `timer/cancel` stops the one under `id`. |
 | `timers` | `/lib/machine.js` | The executors of `TimerEffect`s, each loop its own. |
@@ -789,6 +799,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `toolbarHtml` | `/lib/elements.js` | A `<tower-toolbar>` named `label`: put its buttons in its `body` once it is in the page, each through `toolbarButtonHtml`. |
 | `toolCallHtml` | `/lib/brief.js` | A tool call read (`tool/<id>/<call>`): each field of its input as given, the check it met, and how it ended. |
 | `toolCallSettled` | `/lib/brief.js` | Whether a tool call read is how it ended, to keep for every draw after: one still running is read again when opened. |
+| `toolHtml` | `/lib/cards.js` | A tool's name in bold followed by its target, both escaped. |
 | `Touches` | `/lib/board.js` | What a permission is about: the command it runs, the path, url or pattern it reads or writes, or, for a tool whose input names none of them (an MCP tool's), its whole `input` as indented JSON. |
 | `Tower` | `/lib/client.js` | `window.tower`, from `/tower.js`. |
 | `TowerIo` | `/lib/terminal.js` | What a terminal does through the tower, of what it asks (`TermViewIo`): the rest is the renderer's. |

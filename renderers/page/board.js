@@ -1,4 +1,4 @@
-import { heededWaits, HOST_MEANS, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, whyNot } from '/lib/cards.js'
+import { heededWaits, heldButtonHtml, heldWhy as reasonHeld, UNRESUMABLE_NAME, UNRESUMABLE_TITLE } from '/lib/cards.js'
 import { esc } from '/lib/words.js'
 import { keyedText } from './kit.js'
 
@@ -44,11 +44,10 @@ export function boardKit(deps) {
   const unresumableHtml = (why) => `<span class="unresumable" data-tip="${esc(UNRESUMABLE_TITLE[why])}">${UNRESUMABLE_NAME[why]}</span>`
 
   /** Why a daemon verb can't run now: the tower lost (its board is stale), or a daemon it needs down (`whyNot`). @param {DaemonVerb} verb */
-  const heldWhy = (verb) => (lostAt() ? HOST_MEANS.unknown : whyNot(board(), verb))
+  const heldWhy = (verb) => reasonHeld(board(), Boolean(lostAt()), verb)
 
   /** A verb `heldWhy` holds back: drawn, inert, its tip saying why. @param {DaemonVerb} verb @param {string} label @param {string} inner */
-  const heldHtml = (verb, label, inner, cls = '') =>
-    `<button class="held ${cls}" aria-disabled="true" aria-label="${esc(label)}" data-tip="${esc(heldWhy(verb))}">${inner}</button>`
+  const heldHtml = (verb, label, inner, cls = '') => heldButtonHtml(heldWhy(verb), cls, label, inner)
 
   /** @param {string} what @param {string} id */
   const withKeys = (what, id) => keyedText(board().keys, what, id)

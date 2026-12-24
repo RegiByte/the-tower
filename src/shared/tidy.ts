@@ -2,7 +2,8 @@ import type { Board, Card, Floor, TidyPlan } from '../bridge/board.ts'
 import type { Status } from '../bridge/status.ts'
 import type { Call, Replies } from './api.ts'
 import type { AddedTidy } from './extensions.ts'
-import { commandName, sizeOf, span } from './format.ts'
+import { commandName, esc, sizeOf, span } from './format.ts'
+import { withIcons } from './icons.ts'
 import { can } from './offered.ts'
 import { STATUS_NAME } from './status-words.ts'
 
@@ -141,3 +142,7 @@ export const reapAsk = (c: Card) => `End what ${c.callsign} left running?\n\n${c
 export const tidyRowAsk = (r: TidyRow) => `${r.what}: ${r.does}?\n\n${r.title}`
 /** What is asked before a floor is tidied whole: every row, and what is done to it. */
 export const tidyAllAsk = (f: Floor, now: number, added: AddedTidy[] = []) => `${tidyLine(f.tidy, added)}\n\n${tidyRows(f, now, added).map((r) => `${r.what}: ${r.does}`).join('\n')}\n\nDo all of it?`
+
+/** One Tidy or edited landing row followed by the renderer’s button HTML. */
+export const tidyRowHtml = (r: Pick<TidyRow, 'what' | 'does' | 'title'>, button: string) =>
+  `<div class="wt" data-tip="${esc(r.title)}"><span class="n"><b>${withIcons(esc(r.what))}</b></span><span class="st">${esc(r.does)}</span>${button}</div>`

@@ -2,6 +2,7 @@ import type { Floor } from '../bridge/board.ts'
 import type { Exposure, FloorWorktree, LandingRead, WorktreeState } from '../bridge/worktrees.ts'
 import type { Call, Replies } from './api.ts'
 import { base, esc } from './format.ts'
+import { ICON } from './icons.ts'
 import { callOf } from './offered.ts'
 import { VERB_WORDS } from './verb-words.ts'
 
@@ -135,3 +136,18 @@ export const keptBranchLines = (b: Floor['branches'][number]): string[] => [
   ...b.repos.map((r) => `${base(r.dir)}: from ${r.base}, ${r.unpushed} unpushed${r.absorbed ? ', absorbed' : r.carried ? `, ${carriedLine([r])}` : ''}`),
   ...goneBases(b.repos),
 ]
+
+/** A button that opens the range diff between each edited commit and its landed copy. */
+export const landingButtonHtml = (landing: EditedRow['landing']) =>
+  `<button class="icon-btn" data-landing="${esc(JSON.stringify(landing))}" aria-label="what landing changed on ${esc(landing.branch)}" data-tip="what landing changed: git range-diff of each edited commit and its copy">${ICON.diff}</button>`
+
+/** A kept branch with its state, landing comparison when carried and the renderer's action buttons. */
+export const keptBranchHtml = (project: string, b: Floor['branches'][number], buttons: string) =>
+  `<div class="wt" data-tip="${esc(keptBranchLines(b).join('\n'))}"><span class="n">${ICON.branch} ${esc(b.name)}</span><span class="st">${b.absorbed ? 'merged' : b.carried ? 'landed, edited' : 'kept'}</span>${
+    b.carried ? landingButtonHtml({ project, branch: b.name }) : ''}${buttons}</div>`
+
+/** The removal verb and checkout name for a single edited landing. */
+export const editedRowAction = (r: EditedRow) => ({
+  verb: r.call[0] === 'branch/delete' ? 'delete' : 'remove',
+  name: r.what.replace(/^⎇ /, ''),
+} as const)

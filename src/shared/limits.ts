@@ -76,3 +76,9 @@ export const extraUsageLine = (e: NonNullable<CommandLimits['extraUsage']>) =>
 /** Whose reading the board's limits are, for the line that says how old they are. */
 export const limitsFromTitle = (b: Pick<CommandLimits, 'rateLimitsFrom'>) =>
   b.rateLimitsFrom === 'probe' ? "read by the tower's quota probe, while no session's turn reads them" : "read during a session's turn; the quota probe reads them while none does"
+
+/** Rate limit usage above this percentage takes the broken colour. */
+export const LIMIT_HOT = 85
+
+/** A meter uses ink through `hot` and the broken colour above it. */
+export const fillOf = (pct: number, hot: number) => (pct > hot ? 'var(--broken)' : 'var(--ink)')

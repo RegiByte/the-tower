@@ -122,6 +122,9 @@ export const palettes = {
 /** A colour scheme: `light` or `dark`. */
 export type Scheme = keyof typeof palettes
 
+/** The scheme a toggle will draw given the one currently on screen. */
+export const otherScheme = (drawn: Scheme): Scheme => drawn === 'dark' ? 'light' : 'dark'
+
 /**
  * A project's colour from config (picked for dark backgrounds) and its mixes, in percent of the project colour: `text`
  * and `wash` with ink and panel, a sign's `plate` and `plateEdge` on panel and its name, `plateText`, on ink. A floor's

@@ -2,7 +2,7 @@ import type * as THREE from 'three'
 import type { ShelfEntry } from '/lib/board.js'
 import type { Board, Card, GalleryShowing } from './api.ts'
 import type { Added, VerbAction } from '/lib/extension.js'
-import { HOST_MEANS, addedActions, base, can, cardSubject, cardsOf, sentHome, current, defaultWhere, findCard, hireBlocked, landedRow, whyNot, type DaemonVerb, pictureOf, sendTarget, shelfKind, shownTitle, addedTidyOf, tidyLine, waitingCards } from './cards.ts'
+import { heldWhy, addedActions, base, can, cardSubject, cardsOf, sentHome, current, defaultWhere, findCard, hireBlocked, landedRow, type DaemonVerb, pictureOf, sendTarget, shelfKind, shownTitle, addedTidyOf, tidyLine, waitingCards } from './cards.ts'
 import { drawerLabel, type Archive } from './archive.ts'
 import type { Clients } from './clients.ts'
 import { gameItem } from './games.ts'
@@ -110,9 +110,6 @@ export type Carried = Held & { title: string; tag: string }
  * stopped answering, so the board on show can't say a daemon verb would run.
  */
 type Scene = { sharing: boolean; framed: boolean; music: boolean; carrying: Carried | undefined; beer: boolean; cats: CatNames; lost: boolean; galleries: GalleryShowing[]; now: number }
-
-/** Why a daemon verb can't run now: the tower lost (`lost`), or a daemon it needs down (`whyNot`). */
-export const heldWhy = (board: Board, lost: boolean, verb: DaemonVerb) => (lost ? HOST_MEANS.unknown : whyNot(board, verb))
 
 /** `offer` held back with its reason while `heldWhy` holds its verb. */
 const holding = (board: Board, scene: Scene, verb: DaemonVerb, offer: Offer): Offer => {

@@ -2,6 +2,7 @@
  * The ⋯ menus: what the phone offers on the worker it shows, on a document a worker showed, and on itself from its tabs'
  * screens, as entries drawn in a drawer from the bottom. Pure: the entries, and their html.
  */
+import { otherScheme } from '/lib/design.js'
 import { callOf } from '/lib/board.js'
 import { heldActions, verbLabel } from '/lib/cards.js'
 import { actionId, actionWords, addedActions, glyphHtml, glyphOf, rankedActions } from '/lib/layout.js'
@@ -45,7 +46,7 @@ export const workerMenu = (c) => [
  * @param {'light' | 'dark'} drawn @returns {MenuEntry[]}
  */
 export const phoneMenu = (drawn) => {
-  const to = drawn === 'dark' ? 'light' : 'dark'
+  const to = otherScheme(drawn)
   return [{ act: 'scheme', icon: ICON[to], label: to === 'dark' ? 'Dark scheme' : 'Light scheme' }]
 }
 

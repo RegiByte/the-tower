@@ -1,4 +1,4 @@
-import { asksYou, gistLineHtml, gistOf, shownHref, shownKey } from '/lib/cards.js'
+import { asksYou, toolHtml, gistLineHtml, gistOf, shownHref, shownKey } from '/lib/cards.js'
 import { closableNoticer, noticer, toaster } from '/lib/chrome.js'
 import { keysHint } from '/lib/keys.js'
 import { ICON, keyedTip } from '/lib/view.js'
@@ -34,14 +34,8 @@ const lineOf = (c) => {
   const gist = gistOf(c)
   if (!gist) return '<i>no prompt yet</i>'
   if (asksYou(c)) return esc(gist.text)
-  if (gist.kind === 'asks' || gist.kind === 'runs') return toolHtml(gist.text)
+  if (gist.kind === 'asks' || gist.kind === 'runs') return `<span class="tool">${toolHtml(gist.text)}</span>`
   return gistLineHtml(c)
-}
-
-/** `Bash npm test` → the tool's name in bold, then what it acts on. @param {string} tool */
-const toolHtml = (tool) => {
-  const [name, ...target] = tool.split(' ')
-  return `<span class="tool"><b>${esc(name)}</b> ${esc(target.join(' '))}</span>`
 }
 
 /**
@@ -57,9 +51,6 @@ const byStart = (a, b) => a.startedAt - b.startedAt
 /** A floor's sign: its number on the project's band, its name in caps, cut to the sign's width and whole in the tooltip. @param {number} n @param {string} name */
 const signHtml = (n, name, extra = '') =>
   `<div class="sign"><span class="num">${String(n).padStart(2, '0')}</span><span class="name" role="heading" aria-level="2" data-tip="${esc(name)}">${esc(name)}</span>${extra}</div>`
-
-/** A meter's fill: ink, broken past `hot`. @param {number} pct @param {number} hot */
-const fillOf = (pct, hot) => (pct > hot ? 'var(--broken)' : 'var(--ink)')
 
 /** What a control does with the chords of the command it shares, when it has any: `hide the sidebar (⌘B)`. @param {Keys} keys @param {string} what @param {string} id */
 const keyedText = (keys, what, id) => (keysHint(keys, id) ? `${what} (${keysHint(keys, id)})` : what)
@@ -115,4 +106,4 @@ const closableNotice = closableNoticer($('toasts'))
  */
 const told = (request) => request.catch((err) => (toast(err.message), undefined))
 
-export { onDuty, lineOf, toolHtml, when, $, byStart, signHtml, fillOf, keyedText, closeHomeHtml, shownKey, shownHref, sightAnchorOf, holdRow, announce, toast, notice, closableNotice, told }
+export { onDuty, lineOf, when, $, byStart, signHtml, keyedText, closeHomeHtml, shownKey, shownHref, sightAnchorOf, holdRow, announce, toast, notice, closableNotice, told }

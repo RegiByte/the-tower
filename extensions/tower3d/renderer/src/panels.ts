@@ -11,7 +11,7 @@ import { readViewer, seenOf } from '/lib/viewer.js'
 import { actionId, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { type Lines, type Subject } from '/lib/board.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
-import { can, runVerb, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, sentHome, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
+import { resumeAfterSendHome, can, runVerb, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, sentHome, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import type { DeskTab } from './ui.ts'
 import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
@@ -680,9 +680,8 @@ export function startPanels(started: PanelsDeps) {
 
   /** A worker sent home, resumed from the board or its floor's archive, read again. */
   async function resumeSentHome(c: Card) {
-    const dead = findCard(boardNow()!, c.id) ?? (await tower.archive(c.project).catch((err: Error) => (toast(err.message), [])))?.find((d) => d.id === c.id)
-    const call = dead && callOf(dead, 'resume')
-    if (!call) return toast(`${c.callsign} can't be resumed now`)
+    const { call, why } = await resumeAfterSendHome(boardNow()!, c, (project) => tower.archive(project).catch((err: Error) => (toast(err.message), [])))
+    if (!call) return toast(why)
     resume(call)
   }
 

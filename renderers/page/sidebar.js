@@ -1,12 +1,12 @@
 import { boardSubject, callOf, can, cardSubject, crewFoldsOf, crewTreeIn, floorSubject, goneHome, goneHomeLine, hiresBy, orderMoving, projectOfKey, workerKeyOf, workersIn } from '/lib/board.js'
-import { addedTidyOf, ATTENTION_NAME, branchLine, carriedLine, editedRows, extraUsageLine, goneBases, heededAsks, heededWaits, heldActions, keptBranchLines, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
+import { addedTidyOf, ATTENTION_NAME, branchLine, carriedLine, editedRows, extraUsageLine, goneBases, heededAsks, heededWaits, heldActions, keptBranchHtml, landingButtonHtml, editedRowAction, fillOf, LIMIT_HOT, tidyRowHtml, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
 import { subjectAreaHtml, subjectButtonHtml, subjectHtml } from '/lib/elements.js'
 import { keyshortcuts } from '/lib/keys.js'
 import { addedActions, badgesOf, drawnActions, exemptionsOf, isOnScreen, lineId, overflowOf, rankedBadges, rankedLines } from '/lib/layout.js'
 import { ICON, keyedTip, morphPanel, originIcon, SHELF_ICON, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { base, esc, noun, plural, span } from '/lib/words.js'
-import { onDuty, lineOf, $, fillOf, told } from './kit.js'
+import { onDuty, lineOf, $, told } from './kit.js'
 import { actionsHtml, asksHtml, badgeHtml, badgesHtml, drawCount, iconButtonsHtml, moreOf } from './added.js'
 
 /**
@@ -406,10 +406,6 @@ export async function sidebar(deps) {
     ? `<button class="danger" data-discard="${esc(JSON.stringify(call))}" data-wt-name="${esc(name)}" data-tip="Discard this work. The review thread records each branch’s last commit.">${WORKTREE_VERB_NAME[verb]}</button>`
     : `<button data-wt-call="${esc(JSON.stringify(call))}" data-wt-verb="${verb}" data-wt-name="${esc(name)}">${WORKTREE_VERB_NAME[verb]}</button>`
 
-  /** A button that opens what landing changed on a carried branch. @param {{ project: string, branch: string }} landing */
-  const landingButtonHtml = (landing) =>
-    `<button class="icon-btn" data-landing="${esc(JSON.stringify(landing))}" aria-label="what landing changed on ${esc(landing.branch)}" data-tip="what landing changed: git range-diff of each edited commit and its copy">${ICON.diff}</button>`
-
   /** @param {Floor} f @param {FloorWorktree} w */
   const worktreeHtml = (f, w) => {
     const risk = worktreeRisk(w)
@@ -428,15 +424,10 @@ export async function sidebar(deps) {
   </div>`
   }
 
-  /** @param {Floor} f @param {FloorBranch} b */
-  const keptBranchHtml = (f, b) =>
-    `<div class="wt" data-tip="${esc(keptBranchLines(b).join('\n'))}">
-    <span class="n">${ICON.branch} ${esc(b.name)}</span><span class="st">${b.absorbed ? 'merged' : b.carried ? 'landed, edited' : 'kept'}</span>${b.carried ? landingButtonHtml({ project: f.id, branch: b.name }) : ''}${b.actions.map((a) => wtVerbHtml(b.name, a)).join('')}</div>`
-
   /** The floor's worktrees and the branches the tower kept. @param {Floor} f */
   const worktreesHtml = (f) => `<div class="worktrees">
     <div class="part-head eyebrow">Worktrees</div>
-    ${f.worktrees.map((w) => worktreeHtml(f, w)).join('')}${f.branches.map((b) => keptBranchHtml(f, b)).join('')}</div>`
+    ${f.worktrees.map((w) => worktreeHtml(f, w)).join('')}${f.branches.map((b) => keptBranchHtml(f.id, b, b.actions.map((a) => wtVerbHtml(b.name, a)).join(''))).join('')}</div>`
 
   /**
    * Everything the floor's Tidy would do, listed before the press, which applies the list as shown; then what landed
@@ -445,17 +436,20 @@ export async function sidebar(deps) {
    */
   const tidyHtml = (f) => `<div class="worktrees">
     ${can(f, 'tidy') ? `<div class="part-head eyebrow">${esc(tidyLine(f.tidy, addedTidyOf(board(), f)))}<button class="tidy-all" data-tidy="${f.id}" data-tip="Run all the cleanup actions listed here.">${verbLabel('floor', 'tidy')}</button></div>
-    ${tidyRows(f, Date.now(), addedTidyOf(board(), f)).map(tidyRowHtml).join('')}` : ''}
+    ${tidyRows(f, Date.now(), addedTidyOf(board(), f)).map(tidyActionHtml).join('')}` : ''}
     ${editedRows(f).length ? `<div class="part-head eyebrow" data-tip="landed as copies, some edited on the way: not in Tidy all, look first and remove each on its own">landed edited</div>${editedRows(f).map(editedRowHtml).join('')}` : ''}</div>`
 
   /** A worktree or kept branch that landed edited: what landing changed, and a press that removes only it. @param {EditedRow} r */
-  const editedRowHtml = (r) => `<div class="wt" data-tip="${esc(r.title)}"><span class="n"><b>${withIcons(esc(r.what))}</b></span><span class="st">${esc(r.does)}</span>
+  const editedRowHtml = (r) => {
+    const { verb, name } = editedRowAction(r)
+    return tidyRowHtml(r, `
     ${landingButtonHtml(r.landing)}
-    <button class="icon-btn" data-wt-call="${esc(JSON.stringify(r.call))}" data-wt-verb="${r.call[0] === 'branch/delete' ? 'delete' : 'remove'}" data-wt-name="${esc(r.what.replace(/^⎇ /, ''))}" aria-label="${esc(`remove ${r.what}`)}" data-tip="remove only this, after looking at what landing changed">${ICON.tidy}</button></div>`
+    <button class="icon-btn" data-wt-call="${esc(JSON.stringify(r.call))}" data-wt-verb="${verb}" data-wt-name="${esc(name)}" aria-label="${esc(`remove ${r.what}`)}" data-tip="remove only this, after looking at what landing changed">${ICON.tidy}</button>`)
+  }
 
   /** One thing Tidy would do, with a button that does only it. @param {TidyRow} r */
-  const tidyRowHtml = (r) => `<div class="wt" data-tip="${esc(r.title)}"><span class="n"><b>${withIcons(esc(r.what))}</b></span><span class="st">${esc(r.does)}</span>
-    <button class="icon-btn" data-tidy-call="${esc(JSON.stringify(r.call))}" data-tidy-ask="${esc(tidyRowAsk(r))}" aria-label="${esc(`${r.does}: ${r.what}`)}" data-tip="${esc(`only this: ${r.does}`)}">${ICON.tidy}</button></div>`
+  const tidyActionHtml = (r) => tidyRowHtml(r, `
+    <button class="icon-btn" data-tidy-call="${esc(JSON.stringify(r.call))}" data-tidy-ask="${esc(tidyRowAsk(r))}" aria-label="${esc(`${r.does}: ${r.what}`)}" data-tip="${esc(`only this: ${r.does}`)}">${ICON.tidy}</button>`)
 
   /** @param {Floor} f @param {ShelfEntry} entry @param {number} n */
   const shelfEntryHtml = (f, entry, n) => shelfKind(entry) === 'link'
@@ -597,7 +591,7 @@ export async function sidebar(deps) {
     const pace = elapsed === undefined ? '' : `<s style="left:${elapsed}%"></s>`
     return `<div${elapsed === undefined ? '' : ` data-tip="${paceLine(pct, elapsed)}"`}><div class="row">${esc(r.kind.replaceAll('_', ' '))} <b>${pct}%</b>
     <small>${r.resetsAt ? resetLine(r.resetsAt, now) : ''}</small></div>
-    <div class="meter" style="--fill:${fillOf(pct, 85)}"><i style="width:${pct}%"></i>${pace}</div></div>`
+    <div class="meter" style="--fill:${fillOf(pct, LIMIT_HOT)}"><i style="width:${pct}%"></i>${pace}</div></div>`
   }
 
   /** Extra usage while it is on, as last read. @param {CommandLimits} entry @param {number} now */
@@ -628,7 +622,7 @@ export async function sidebar(deps) {
       .reduce((a, b) => (b.limit.percentUsed > a.limit.percentUsed ? b : a))
 
   /** A meter's tone as an attention class, by the thresholds `fillOf` colours it with. @param {number} pct */
-  const limitTone = (pct) => (pct > 85 ? 'broken' : 'quiet')
+  const limitTone = (pct) => (pct > LIMIT_HOT ? 'broken' : 'quiet')
 
   /** The limits folded into one chip: the tightest limit's name and percentage, loud once it is hot. @param {number} now */
   const limitsPill = (now) => {

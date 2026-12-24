@@ -1,5 +1,6 @@
-import type { Card, Floor } from '../bridge/board.ts'
+import type { Board, Card, Floor } from '../bridge/board.ts'
 import type { Call } from './api.ts'
+import { findCard } from './crews.ts'
 import { noun } from './format.ts'
 import { callOf, can, noLongerOffered } from './offered.ts'
 import { statusName } from './status-words.ts'
@@ -60,4 +61,11 @@ export const sendHomeAsk = (c: Card, sent: Card[]) => {
   const question = sent.some((h) => h.id === c.id) ? `Send ${c.callsign} home${sent.length > 1 ? ' with everyone under it that runs' : ''}?` : `Send home everyone under ${c.callsign} that runs?`
   return `${question}\n\n${sent.map((h) => `${h.callsign} · ${statusName(h)}`).join('\n')}${
     busy.length ? `\n\n${busy.map((h) => h.callsign).join(', ')} ${busy.length === 1 ? 'is' : 'are'} working right now.` : ''}\n\n${sent.length > 1 ? 'Each stays' : 'It stays'} ${KILL_COST}.`
+}
+
+/** The resume call for a worker just sent home or the reason it is unavailable. Reads the archive only if the worker has left the board. */
+export async function resumeAfterSendHome(board: Board, worker: Card, archive: (project: string) => Promise<Card[] | undefined>) {
+  const card = findCard(board, worker.id) ?? (await archive(worker.project))?.find((c) => c.id === worker.id)
+  const call = card && callOf(card, 'resume')
+  return call ? { call } : { why: `${worker.callsign} can't be resumed now` }
 }
