@@ -10,6 +10,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `actionId` | `/lib/layout.js` | The id an action is pinned, hidden and seen by (decision `region-overflow`): a command's `<cap>/<command>`, a verb's own qualified name. |
 | `actionRegion` | `/lib/layout.js` | A region of what extensions add on `subject`, in the `wrap` form: the actions `of.holds` takes, in the layout's order (`drawnActions`), drawn as buttons (`addedButtonHtml`) and redrawn on each `update`: into the element the view marked to hold them (`data-holds="actions"`) when `el` has one, the rest of `el` being the view's own, else into `el`, which then holds nothing else. |
 | `ActionRegionOf` | `/lib/layout.js` | What a region of actions reads as it draws: the board, its layout entry as the viewer has it, and what it holds. |
+| `actionsHtml` | `/lib/view.js` | Actions on a subject as buttons. |
 | `actionWords` | `/lib/layout.js` | An action in words: its own, as its fold gave them; else its verb's, as its provider's manifest says them, or its command's; its name when it has none. |
 | `Added` | `/lib/extension.js` | A contribution as the board carries it: tagged with the capability that made it. |
 | `ADDED` | `/lib/history.js` | An entry the renderer added, before the screen it stands for keeps anything. |
@@ -69,6 +70,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `badgeGlyphOf` | `/lib/layout.js` | The glyph a badge names, drawn with it in its ink; none when it names none. |
 | `badgeHtml` | `/lib/layout.js` | A badge as html (`badgeHtmlWith`, no attributes of its own). |
 | `badgeHtmlWith` | `/lib/layout.js` | A badge as html, with `attrs` among its attributes: a link when it has `href`, its glyph before its label when it names one, toned by its tone's class; `.badge` of `panelsCss` draws it. |
+| `badgesHtml` | `/lib/view.js` | A subject's badges: a link when one has `href`. |
 | `badgesOf` | `/lib/layout.js` | The badges extensions show beside `subject`: on a card, each exemption a launch contributor gave its worker, so no limit is lifted unseen; then what folds add, most severe first (`rankedBadges`). |
 | `bare` | `/lib/modules.js` | Whether a module specifier is bare: no relative or absolute path and no address, so only an import map resolves it. |
 | `base` | `/lib/words.js` | A path's last part. |
@@ -321,6 +323,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `hostState` | `/lib/cards.js` | How the host stands: up, up on older code, or down. |
 | `hours` | `/lib/stats.js` | Hours in words: `1.5 h`. |
 | `ICON` | `/lib/view.js` | The icons every renderer draws for the same things, as inline SVG in `currentColor`. |
+| `iconButtonsHtml` | `/lib/view.js` | Actions as buttons showing their glyph alone, their label when they name none, labelled by it for assistive tech. |
 | `IconName` | `/lib/view.js` | The name of one of `ICON`'s icons. |
 | `imagePath` | `/lib/markdown.js` | Where a markdown page served at `url` reads a relative image from, a path of the tower's; none for an absolute or remote one. |
 | `importsOf` | `/lib/modules.js` | An import map's `imports` as written, or none when it isn't one: a map that doesn't parse resolves nothing. |
@@ -514,6 +517,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `PANE_FIT` | `/lib/view.js` | How a view fits the pane holding it, declared on the view's element: the pane lends how far its content sits from its edges as `--pane-pad` (unlent, as in a dialog, `var(--sp-xl)`), and from it come `--fit-hair`, a border that vanishes when flush, `--fit-inner`, a corner never rounder than the gap, and `--fit-outer`, a corner that takes the pane's radius where it meets the pane. |
 | `panelsCss` | `/lib/view.js` | The panels' look, under `.changes-panel`, `.stats-panel`, `.extensions-panel` and `.extensions-list`: the renderer places and sizes the element they're painted in. |
 | `PANES` | `/lib/keys.js` | The commands that open a worker's tab, each with its view and name: every table of panes derives from these. |
+| `PaneScope` | `/lib/view.js` | The location owning a worker's current pane and receiving its tab picks. |
 | `paneSheetHtml` | `/lib/keys.js` | The keymap's sheet with a row for each of `panes` the keymap has none for, after its own panes: `panes` from `panesOf`. |
 | `paneShows` | `/lib/layout.js` | What a tab hosting `subject` below its own shows, as its pane names it: its key, and where in it, its `fragment`. |
 | `panesOf` | `/lib/keys.js` | Every pane on the board: those of the keymap, whether or not they are bound or their view runs, then each view of a started extension that is a worker's tab (`on` holds `card`, `scales` holds `pane`) with a chord bound in `keys`. |
@@ -769,6 +773,9 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `subsectionsOf` | `/lib/markdown.js` | A document's sub-sections, by the parse that cuts its sections, in source order: one for each top-level heading deeper than the level it is split at, but the one section 0 opens with, which titles it and is its part already. |
 | `subsectionSubject` | `/lib/board.js` | A sub-section of a document a renderer draws (`subsectionsOf` of `/lib/markdown.js`): a heading below the level its sections are cut at, with what it heads, a child of the subject whose document it is part of, beside its sections. |
 | `Tab` | `/lib/view.js` | A view's `tab` export. |
+| `tabRegions` | `/lib/view.js` | A view host's tabs fill. |
+| `tabRegionsCss` | `/lib/view.js` | The worker tab row, showing controls, overflow forms and panels. |
+| `TabRegionsDeps` | `/lib/view.js` | A renderer's readers and handlers for the worker tab row. |
 | `tabsHtml` | `/lib/elements.js` | A `<tower-tabs>` with the id `id`, named `label`, showing the tab `value` (the first when null); fill each panel by `panel(value)` once it is in the page. |
 | `TabsTab` | `/lib/elements.js` | A tab of a `<tower-tabs>`. |
 | `TabWords` | `/lib/view.js` | What a view's tab says beside its label in a tabs region: a tally (`text`, its own `tip`, `tone` `unseen` drawn louder) and the tab's tip (`hint`, over the view's words). |

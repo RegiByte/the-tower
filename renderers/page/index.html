@@ -176,7 +176,7 @@ body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
 .edge-call.up .icon { rotate: 180deg; }
 /* Hidden, an arrow keeps blinking unseen, so it shows again in step rather than starting its blink over. */
 .edge-call[data-gone] { visibility: hidden; }
-:is(.pane-tab.on, .tab.open, .tray.on, .side-views button[aria-current]) { color: var(--ink); background: var(--selected-fill); }
+:is(.tab.open, .tray.on, .side-views button[aria-current]) { color: var(--ink); background: var(--selected-fill); }
 .sess.sel { background: var(--selected-fill); border-color: var(--line-strong); }
 .sess.waits.needs.sel { background: color-mix(in oklab, var(--needs) 14%, var(--card-surface)); border-color: var(--needs); }
 .sess .top { display: flex; align-items: center; gap: var(--sp-m); }
@@ -341,75 +341,9 @@ dialog.palette[open] { display: flex; flex-direction: column; max-height: min(56
 .untested, .layout-problems { color: var(--muted); font-size: var(--fs-s); text-decoration: underline dotted; cursor: help; white-space: nowrap; }
 .side-notes .layout-problems { display: block; white-space: normal; }
 
-.pane-tab { min-height: var(--control); padding: 0 var(--sp-m); font-size: var(--fs-s); color: var(--muted); }
-.pane-tab .icon-btn, .tab .icon-btn { margin-block: -1px; }
-.pane-tab .icon-btn .icon, .tab .icon-btn .icon { width: var(--icon-s); height: var(--icon-s); }
-.pane-tab:has(> .icon-btn:last-child), .tab { padding-right: 0; }
-.pane-tab small { margin-left: var(--sp-xs); color: var(--faint); font-variant-numeric: tabular-nums; }
-.pane-tab small.unseen { color: var(--accent); font-weight: 700; }
-/* A shown tab: the button that opens it, then its icons, the open one's ⋯ and its close, drawn as one tab. */
-.pane-tab.shown-tab { padding-left: 0; font-weight: 700; cursor: pointer; }
-.pane-tab.shown-tab:hover { background: var(--hover); }
-.tab-row .shown-tab.on { grid-template-columns: minmax(2em, max-content); }
-.shown-tab > .shown-pick { display: flex; align-items: center; min-width: 0; min-height: calc(var(--control) - 2px); padding: 0 var(--sp-2xs) 0 var(--sp-m); border: 0; background: none; color: inherit; font: inherit; }
-.shown-pick > .shown-name { min-width: 0; max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
-.shown-pick > small { flex: none; }
-.shown-pick:focus-visible { outline-offset: -2px; }
-.shown-tab tower-menu-button button { min-width: calc(var(--control) - 2px); min-height: calc(var(--control) - 2px); }
-
-/* A worker's tablist owns its tabs from an element of its own, which takes no room in the row and lies over all of
-   it, so the tablist has a box around its tabs; presses go through it. */
-.tab-row:has(> .tab-owner) { position: relative; }
-.tab-row > .tab-owner { position: absolute; inset: 0; pointer-events: none; }
-
-/* A worker's tabs in the scroll form: past the pane commands' tabs, the rest scroll above a thin scrollbar that always
-   keeps its track, so the row is as tall whether or not they overflow, or there are any; its thumb shows while the
-   pointer is over them, and they fade at an edge past which more hide. The tabs keep a focus ring's room on each side,
-   the track below it. A head lends the room below its tab line (`--tabs-room`) to that ring and track; what it doesn't
-   lend is matched above the tabs, so they stay level with the pane commands' tabs. */
-.tab-row > .tab-set > .tab-scroll { --fade: 2.5em; --ring: 3px; --bar: 3px; --lent: min(calc(var(--ring) + var(--bar)), var(--tabs-room, 0px));
-  flex: 0 1 auto; min-width: 3em; display: flex; gap: var(--sp-s); overflow-x: scroll; overflow-y: hidden; overscroll-behavior-x: contain; scroll-padding-inline: var(--fade);
-  padding-block: calc(2 * var(--ring) + var(--bar) - var(--lent)) var(--ring); margin-block: calc(-1 * var(--ring)) calc(-1 * var(--lent));
-  min-height: calc(var(--control) + 3 * var(--ring) + 2 * var(--bar) - var(--lent)); scrollbar-width: auto; scrollbar-color: auto; }
-.tab-scroll .pane-tab { flex: none; max-width: 100%; }
-.tab-row > .tab-set > .tab-scroll:empty { min-width: 0; }
-/* A row too narrow for the panes' tabs and room for a tab past them, as a grid cell with heads hidden is: the scroller
-   starts at that room, or its tabs' width when less, never gives any of it up and grows into what the panes' tabs leave,
-   as wide as its tabs at most; the panes' tabs give way instead, their labels cut short, down to 3em each. */
-.tab-row > .tab-set.tabs-scroll > .tab-scroll:not(:empty) { flex: 1 0 7em; max-width: max-content; }
-.tab-row > .tab-set.tabs-scroll > .pane-tab { flex: 0 1 auto; min-width: 3em; display: inline-flex; align-items: center; overflow: hidden; }
-.tabs-scroll > .pane-tab .tab-word { min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; }
-.tab-scroll::-webkit-scrollbar { height: var(--bar); }
-.tab-scroll::-webkit-scrollbar-track { background: transparent; }
-/* The thumb paints the scroller's color, which only its tabs' own colors hide: WebKit repaints a scrollbar when that
-   color changes, not when the thumb's own style does. */
-.tab-row > .tab-set > .tab-scroll { color: transparent; }
-.tab-row > .tab-set > .tab-scroll:is(:hover, :focus-within) { color: var(--line-strong); }
-.tab-scroll::-webkit-scrollbar-thumb { background: none; border-radius: 2px; box-shadow: inset 0 0 0 var(--bar); }
-.tab-scroll::-webkit-scrollbar-thumb:hover { color: var(--muted); }
-@supports not selector(::-webkit-scrollbar) {
-  .tab-row > .tab-set > .tab-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-  .tab-row > .tab-set > .tab-scroll:is(:hover, :focus-within) { scrollbar-color: var(--line-strong) transparent; }
-}
-.tab-scroll:is(.more-before, .more-after) { mask-size: 100% calc(100% - var(--bar)), 100% var(--bar); mask-position: top, bottom; mask-repeat: no-repeat; }
-.tab-scroll.more-after { mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent), linear-gradient(#000, #000); }
-.tab-scroll.more-before { mask-image: linear-gradient(to left, #000 calc(100% - var(--fade)), transparent), linear-gradient(#000, #000); }
-.tab-scroll.more-before.more-after { mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent), linear-gradient(#000, #000); }
-
-/* A worker's tabs in the menu form: those that fit on one row, the rest behind "+n ▾" after the tablist. */
-.tab-row > .tab-set.tabs-menu { flex: 0 1 auto; min-width: 0; display: flex; gap: var(--sp-s); overflow: hidden; padding-block: 2px; margin-block: -2px; }
-.tabs-menu .pane-tab { flex: none; max-width: 100%; }
-.tab-row > .tab-set.tabs-menu.tight .pane-tab:not(.shown-tab) { flex: 0 1 auto; min-width: 3em; display: inline-flex; align-items: center; overflow: hidden; }
-.tabs-menu.tight .tab-word { min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; }
-.tab-row > .tab-set.tabs-menu.tight .shown-tab { flex: 0 1 auto; min-width: min-content; }
-.tab-row .tabs-more { color: var(--ink); }
-tower-menu-button:has(button[hidden]) { display: none; }
-.tabs-adds { display: contents; }
-.tabs-adds > * { flex: none; }
-
-/* A worker's tabs in the wrap form: every tab drawn, on as many rows as they take, the row growing. */
-.tab-row > .tab-set.tabs-wrap { flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-s); }
-.tabs-wrap .pane-tab { flex: none; max-width: 100%; }
+.tab .icon-btn { margin-block: -1px; }
+.tab .icon-btn .icon { width: var(--icon-s); height: var(--icon-s); }
+.tab { padding-right: 0; }
 .claude-term .xterm-viewport { overflow-y: hidden !important; }
 .claude-term .xterm-scrollable-element > .scrollbar { display: none; }
 
@@ -417,8 +351,6 @@ tower-menu-button:has(button[hidden]) { display: none; }
 .view-host { position: relative; }
 .view-root.kept { position: absolute; inset: 0; visibility: hidden; }
 .view-root.arriving { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.pane-panel { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.pane-panel:not(.on) { visibility: hidden; }
 #s-mode { position: absolute; top: 8px; right: 12px; z-index: 1; padding: var(--sp-2xs) var(--sp-m); border-radius: var(--radius-pill); background: var(--panel); color: var(--muted); font-size: var(--fs-s);
   box-shadow: var(--shadow); pointer-events: none; }
 #s-mode:empty, #s-mode.owner { display: none; }

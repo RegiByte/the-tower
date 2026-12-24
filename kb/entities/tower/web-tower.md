@@ -116,9 +116,9 @@ density follows its own width through a container query, so a grid cell and a na
 are morphed on each board, so focus on a head button and a selection in its open details stay; its buttons' ids carry
 the mount's scope (`<scope>/verb:send-home`), since one worker's head can be mounted in a grid cell and kept in the
 main pane at once. The head button and the page’s Send home command use the shared flow ([[renderer-shared-modules]]) and select the arriving worker on Resume. Under the
-head sits one tab row, the shared panels then the worker's showings ([[agent-show]]), drawn in the form the layout
-picks among `card.panes`' (`scroll`, `wrap`, `menu`: [`tabsScroll`](ref:hub/renderers/page/regions.js#tabsScroll),
-[`tabsWrap`](ref:hub/renderers/page/regions.js#tabsWrap), [`tabsMenu`](ref:hub/renderers/page/regions.js#tabsMenu)).
+head sits one tab row, the shared panels then the worker's showings ([[agent-show]]), drawn by the shared tabs fill in the form the layout
+picks among `card.panes`' (`scroll`, `wrap`, `menu`: [`tabsScroll`](ref:hub/src/shared/tab-regions.ts#tabsScroll),
+[`tabsWrap`](ref:hub/src/shared/tab-regions.ts#tabsWrap), [`tabsMenu`](ref:hub/src/shared/tab-regions.ts#tabsMenu)).
 The row is morphed on each board ([`morphPanel`](ref:hub/src/shared/panel-kit.ts#morphPanel)), the menu form's into
 the tabs' row and the adds it makes once, so where the scroll form's strip is scrolled, focus on a tab or on the open
 tab's ⋯, and "+n ▾"'s menu open (a `<tower-menu>` opened from that button, [[tower-elements]]) hold through boards. Its ids carry the mount's scope, as the head's do: a tab `<scope>/tab:<view>|<subject>`, a shown tab's area
