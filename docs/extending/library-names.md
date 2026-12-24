@@ -346,7 +346,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `keepingTyped` | `/lib/settings.js` | Runs `write`, which draws the settings into `el` (`morphPanel`), and keeps the text and caret of the pref field the viewer is typing in, whatever the html now says of its pref: another window changing the same pref doesn't take what they typed. |
 | `keepingViewedFileTop` | `/lib/changes.js` | `keepingFileTop` for a Viewed box ticked, which folds the file: while the file tree is drawn beside the diffs, the file always comes to the top, the next one right after it. |
 | `keepShownTabs` | `/lib/view.js` | Keeps a `.tab-row`'s `.shown-tabs` where the viewer left it through a redraw, scrolls a showing newly selected into view, marks the edges past which more showings hide (`more-before`, `more-after`) and turns a mouse wheel over it sideways. |
-| `keptBranchHtml` | `/lib/cards.js` | A kept branch with its state, landing comparison when carried and the renderer's action buttons. |
+| `keptBranchHtml` | `/lib/cards.js` | The renderer styles this `.wt` row and its `.n` and `.st` spans, supplies trusted button HTML and handles the `data-landing` press from `landingButtonHtml` on carried branches. |
 | `keptBranchLines` | `/lib/cards.js` | A kept branch's repos, one line each: its base, what only it holds, and whether its work is in. |
 | `KeptBy` | `/lib/board.js` | The worker that kept an item (`tower keep`), in the conversation it was in. |
 | `keptLine` | `/lib/cards.js` | The branches a worktree or branch verb kept, each with why, to follow its line: `; tower/x in /repo: kept, …`. |
@@ -368,7 +368,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `lampOf` | `/lib/cards.js` | The classes a worker's lamp, pill or row takes: its attention, and `watching` while something it started can wake it, a quiet lamp that breathes. |
 | `landedByRecord` | `/lib/board.js` | Where a checkout's work stands once a record kept elsewhere says it landed (a thread Tidy filed): landed, unless its worktree is still there to say otherwise. |
 | `LandedState` | `/lib/board.js` | A checkout whose work has landed. |
-| `landingButtonHtml` | `/lib/cards.js` | A button that opens the range diff between each edited commit and its landed copy. |
+| `landingButtonHtml` | `/lib/cards.js` | The renderer styles this `.icon-btn` and handles its press by reading `data-landing` as JSON `{ project, branch }` for `tower.landing`. |
 | `landingHtml` | `/lib/cards.js` | What landing changed, as html: per repo, each commit landed edited with its copy, and `git range-diff` between them. |
 | `LandingRead` | `/lib/board.js` | What landing changed on a branch: per repo holding it, the base it landed on and each commit that landed edited, with its copy and `git range-diff` between them. |
 | `landRead` | `/lib/machine.js` | The read `n` of `slot` landed with `value`; one a later read replaced is dropped. |
@@ -782,7 +782,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `TidyPlan` | `/lib/board.js` | A floor's Tidy, as listed: the removable worktrees and absorbed kept branches by name, the processes and workers to end (`prunable`), and the logs to archive (`oldLogs`): the floor's sessions', and the closed months (`oldStreams`) of the floor's own streams and of the system's, which every floor's Tidy lists. |
 | `TidyRow` | `/lib/cards.js` | Each thing a floor's Tidy would do, as a row: what it is, what happens to it, and the call that does only that, the floor's plan cut down to this row (`POST /tidy` applies any part of the plan as listed). |
 | `tidyRowAsk` | `/lib/cards.js` | What a renderer asks before doing one of Tidy's rows, or all of them. |
-| `tidyRowHtml` | `/lib/cards.js` | One Tidy or edited landing row followed by the renderer’s button HTML. |
+| `tidyRowHtml` | `/lib/cards.js` | A Tidy or edited landing row whose `.wt`, `.n` and `.st` classes the renderer styles. |
 | `tidyRows` | `/lib/cards.js` | Each of the floor's Tidy rows: the core's, then each extension entry of `added` (`addedTidyOf`), applied by its extension. |
 | `TimerEffect` | `/lib/machine.js` | Fires `fire` once after `ms`, in place of any timer running under `id`; `timer/cancel` stops the one under `id`. |
 | `timers` | `/lib/machine.js` | The executors of `TimerEffect`s, each loop its own. |

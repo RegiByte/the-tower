@@ -65,5 +65,5 @@ export const untestedFlagHtml = (c: Pick<Card, 'runtime' | 'runtimeRelease' | 'r
 export const heldWhy = (board: Pick<Board, 'hostUp' | 'termsUp'>, lost: boolean, verb: DaemonVerb) => (lost ? HOST_MEANS.unknown : whyNot(board, verb))
 
 /** An inert button whose tip explains why a daemon verb is unavailable. Pass trusted HTML for `inner`. */
-export const heldButtonHtml = (why: string | undefined, cls: string, label: string, inner: string) =>
+export const heldButtonHtml = (why: string, cls: string, label: string, inner: string) =>
   `<button class="held ${cls}" aria-disabled="true" aria-label="${esc(label)}" data-tip="${esc(why)}">${inner}</button>`

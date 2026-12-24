@@ -1,4 +1,4 @@
-import { heededWaits, heldButtonHtml, heldWhy as reasonHeld, UNRESUMABLE_NAME, UNRESUMABLE_TITLE } from '/lib/cards.js'
+import { heededWaits, heldWhy as reasonHeld, UNRESUMABLE_NAME, UNRESUMABLE_TITLE } from '/lib/cards.js'
 import { esc } from '/lib/words.js'
 import { keyedText } from './kit.js'
 
@@ -46,14 +46,11 @@ export function boardKit(deps) {
   /** Why a daemon verb can't run now: the tower lost (its board is stale), or a daemon it needs down (`whyNot`). @param {DaemonVerb} verb */
   const heldWhy = (verb) => reasonHeld(board(), Boolean(lostAt()), verb)
 
-  /** A verb `heldWhy` holds back: drawn, inert, its tip saying why. @param {DaemonVerb} verb @param {string} label @param {string} inner */
-  const heldHtml = (verb, label, inner, cls = '') => heldButtonHtml(heldWhy(verb), cls, label, inner)
-
   /** @param {string} what @param {string} id */
   const withKeys = (what, id) => keyedText(board().keys, what, id)
 
   /** @param {string} project */
   const floorOf = (project) => board().floors.find((f) => f.id === project)
 
-  return { callsign, cards, paint, waitsOnYou, floorsTopDown, unresumableHtml, heldWhy, heldHtml, withKeys, floorOf }
+  return { callsign, cards, paint, waitsOnYou, floorsTopDown, unresumableHtml, heldWhy, withKeys, floorOf }
 }

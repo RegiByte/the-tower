@@ -80,5 +80,5 @@ export const limitsFromTitle = (b: Pick<CommandLimits, 'rateLimitsFrom'>) =>
 /** Rate limit usage above this percentage takes the broken colour. */
 export const LIMIT_HOT = 85
 
-/** A meter uses ink through `hot` and the broken colour above it. */
-export const fillOf = (pct: number, hot: number) => (pct > hot ? 'var(--broken)' : 'var(--ink)')
+/** A meter uses ink through `hot` and the broken colour above it. The threshold defaults to `LIMIT_HOT` for rate limits. */
+export const fillOf = (pct: number, hot = LIMIT_HOT) => (pct > hot ? 'var(--broken)' : 'var(--ink)')

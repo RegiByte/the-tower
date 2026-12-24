@@ -143,6 +143,6 @@ export const tidyRowAsk = (r: TidyRow) => `${r.what}: ${r.does}?\n\n${r.title}`
 /** What is asked before a floor is tidied whole: every row, and what is done to it. */
 export const tidyAllAsk = (f: Floor, now: number, added: AddedTidy[] = []) => `${tidyLine(f.tidy, added)}\n\n${tidyRows(f, now, added).map((r) => `${r.what}: ${r.does}`).join('\n')}\n\nDo all of it?`
 
-/** One Tidy or edited landing row followed by the renderer’s button HTML. */
+/** A Tidy or edited landing row whose `.wt`, `.n` and `.st` classes the renderer styles. The renderer supplies trusted button HTML and handles its presses. */
 export const tidyRowHtml = (r: Pick<TidyRow, 'what' | 'does' | 'title'>, button: string) =>
   `<div class="wt" data-tip="${esc(r.title)}"><span class="n"><b>${withIcons(esc(r.what))}</b></span><span class="st">${esc(r.does)}</span>${button}</div>`
