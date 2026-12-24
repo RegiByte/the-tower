@@ -78,7 +78,7 @@ with no dialog; `-c approvals_reviewer="user"` in the config's `argv` makes each
 scenarios launch. The user lets it through with a rule of their own,
 `prefix_rule(pattern=["tower"], decision="allow")` in `~/.codex/rules/default.rules`: Codex then runs a command made
 of `tower …` alone outside its sandbox. The rule matches only what Codex can split into plain words (asked of 0.174.0): a
-heredoc, a redirect, `$(…)` or an escape inside a quote still asks, so the reviews skills have a Codex worker pass a note
+heredoc, a redirect, `$(…)` or an escape inside a quote still needs an approval, so the reviews skills have a Codex worker pass a note
 in one pair of single quotes. Rules load only from files, so no `-c` carries one per session; a per-session
 permission profile could allow one unix socket, but only on Codex's experimental network proxy and with the tower's API
 on a socket, so the tower doesn't. A contributor may pass no `-c` on Codex, since
@@ -118,7 +118,7 @@ to the next output line, which is read with it first. A prompt queued behind a
 request that fails for good joins its turn, which carries on and answers it, so nothing failed and Codex writes none.
 
 **Its asks.** Codex can settle a `PermissionRequest` automatically, with no dialog: its automatic review
-(`--approve-for-me`, the default since 0.180.0 when no reviewer is configured) settles the check itself. Checks are pending in the order their hooks came, as parallel calls
+(`--approve-for-me`, and since 0.180.0 the default reviewer of an eligible workspace-write session) settles the check itself. Checks are pending in the order their hooks came, as parallel calls
 can raise several, until each one's dialog shows, its call's `PostToolUse` answers it, or the turn ends. Only
 `state=blocked:app=codex:kind=permission` makes the oldest pending check a permission the user must answer; a
 question's blocked state (`kind=question`) is its call's own ask, and another dialog closing leaves the pending checks
