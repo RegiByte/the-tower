@@ -639,7 +639,7 @@ export const VERBS = {
       kept: z.array(z.string()).optional().describe("Each branch kept instead of deleted, with why (`<branch> in <dir>: kept, …`)."),
       x: z.record(z.string(), discardRecorded).optional().describe("Each extension's answer to `tower/discard.record`, by capability."),
       done: z
-        .record(z.string(), z.union([discardRecorded, z.object({ code: z.string(), message: z.string() }).describe('Why its answer failed: the discard is done regardless.')]))
+        .record(z.string(), z.union([answerFailed.describe('Why its answer failed: the discard is done regardless.'), discardRecorded]))
         .optional()
         .describe("Each extension's answer to `tower/discard.done`, by capability, once the worktree is gone. @since 1.94"),
     }),
