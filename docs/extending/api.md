@@ -75,9 +75,9 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
     a new `listener`, or a `direct` build without serialization (`bytes: null`).
   - `folds` keeps 512 extension totals by id and source (live board or archive), included in build or archive time.
   - `requests` keeps 256 matched HTTP handler times by method and route template, grouping assets by directory.
-    This measures stream setup for SSE and excludes time waiting before the handler starts and network delivery.
+    This measures stream setup for SSE (including the initial machine scan wait on `/board`) and excludes time waiting before the handler starts and network delivery.
   - `lag` keeps 60 one-second intervals of event-loop delay above the 10 ms sampling period (count, mean and peak).
-  The bundled `perf` extension summarizes these samples with `tower x perf`.
+  The bundled `perf` extension summarizes these samples with `tower x perf timings`.
 - **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `GET /board/changes` (the board as changes, which
   `tower.js` folds), `/board/summary` (the board once, as JSON cut down to how it stands: the health, each floor's
   counts and compact cards, every string a worker writes clipped; `?project=<id>` for one floor), `/renderers`,

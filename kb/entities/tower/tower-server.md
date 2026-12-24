@@ -181,7 +181,7 @@ as a renderer of its own; its redirect to the entry's page keeps the query (`?bo
 
 The publisher owns [server timings](ref:hub/src/tower/perf.ts#serverTimings). Reading `GET /perf` starts or extends
 one minute of observation. Only then do board builds, fold totals, HTTP handler times and event-loop delay enter
-fixed rings in memory. The bundled `perf` extension summarizes them for `tower x perf`.
+fixed rings in memory. The bundled `perf` extension summarizes them for `tower x perf timings`.
 
 One integration test ([`server.test.ts`](ref:hub/test/server.test.ts)) boots this file as its own process on a throwaway
 root, with no host or terms daemon (a session is a log written into the root), and drives it over HTTP.
