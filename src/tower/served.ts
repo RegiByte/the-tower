@@ -268,6 +268,10 @@ export function towerClient(served: Served) {
 /** Every import marked external as written, so a build reads a module's imports without resolving them. */
 const asWritten: Plugin = { name: 'as-written', setup: (b) => b.onResolve({ filter: /.*/ }, (args) => (args.kind === 'entry-point' ? undefined : { path: args.path, external: true })) }
 
+/**
+ * Each page load walks the module graph. Reuse esbuild's parse only for the same source text at the same URL,
+ * since relative imports resolve against it. Keep one parse per URL across edits. Dropping it only costs a reparse.
+ */
 const importsCache = new Map<string, { text: string; imports: string[] }>()
 
 /** The URLs a module served at `url` imports statically (`import`, `export … from`), each resolved against `url`. */
