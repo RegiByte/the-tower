@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "A feature nobody uses costs nothing",
-  "summary": "An extension that is off starts no code and contributes nothing, and work done for a view runs only while a client watches it, so the tower's cost at rest is what is in use, not everything it can do.",
+  "summary": "An extension turned off starts no code and contributes nothing, and work done for a view runs only while a client watches it, so the tower's cost at rest is what is in use, not everything it can do.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-24",
@@ -19,10 +19,12 @@ Keeping a capability shouldn't need a choice between its cost and removing it: w
 should cost nothing, so adding a capability is never a tax on the ones that are used.
 
 **How.**
-- *Off is off.* An extension that is off on every floor is refused before anything starts
+- *Off is off.* An extension turned off (`extensions.<id>.off`) is refused before anything starts
   ([`resolve`](ref:hub/src/bridge/extensions.ts#resolve)): no server code runs, and it contributes nothing to the board
   or a page beyond its line in the extensions list. A bundled one can ship off until the user turns it on
-  ([`OFF_UNTIL_ON`](ref:hub/src/shared/extensions.ts#OFF_UNTIL_ON), [[extensions]]).
+  ([`OFF_UNTIL_ON`](ref:hub/src/shared/extensions.ts#OFF_UNTIL_ON), [[extensions]]). Turned off per floor
+  (`projects.<p>.capabilities.<cap>.off`), it stays accepted: the floor loses its launch parts and skills, but its
+  server module and timers still run, even when every floor has it off. That is a known gap in this rule.
 - *Work for a view runs while it is watched.* A session's screen mirror is built when the first viewer opens it and
   dropped a grace period after the last leaves ([`screenMirrors`](ref:hub/src/tower/screens.ts#screenMirrors)); the
   system's `ps` scans and repo watches run only while a client observes it
