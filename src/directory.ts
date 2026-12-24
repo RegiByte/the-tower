@@ -997,8 +997,6 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       return
     }
     const e = running.find((x) => x.provides === cap)
-    const summary = !name && e?.words.find((w) => w.kind === 'read' && w.word === cap && w.scope === 'system' && !w.fields.length)
-    if (summary) return runWord(cap, summary, {})
     if (!name || name === '--help' || name === '-h') {
       if (!e) throw new CliError(`No running extension provides ${cap}: \`tower x\` lists the ones that do`)
       console.log([...(e.guidance ? [e.guidance.full ?? e.guidance.brief, ''] : []), ...wordLines(e), ...extensionCallLines(e)].join('\n'))
