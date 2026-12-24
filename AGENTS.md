@@ -103,8 +103,8 @@ also says how to act as a worker there).
 - The sandbox serves the playground at `/r/playground/`: every `tower-*` element and shared behavior as a scene from
   fixtures, in each theme and scheme, with a door for agents (`window.playground`, `renderers/playground/playground.js`).
   A new element or behavior adds its scene there.
-- A page change touching frames, focus or events also gets a WebKit run: `npm run tool:webkit -- <url> --click x,y …`
-  (Safari and Tower.app call no listener inside a frame where nothing runs; Chrome does). The tower page opens a
+- A page change touching frames, focus or events also gets a WebKit run: `npm run tool:webkit -- <url> --hover x,y --click x,y …`
+  (the invisible window has document focus. Safari and Tower.app call no listener inside a frame where nothing runs; Chrome does). The tower page opens a
   session at `/#<id>`; Tower 3D has a door for agents (`window.tower3d`, `extensions/tower3d/renderer/src/door.ts`).
 - A change to the phone renderer also gets a shot in real iOS Safari: `npm run tool:ios -- boot`, `open <url>`, `shot
   <file>` (taps, typing, pinches, the header of `scripts/ios.ts`); `shutdown` when done.
