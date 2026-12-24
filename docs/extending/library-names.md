@@ -41,6 +41,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `ArchiveSource` | `/lib/cards.js` | What a page reads past workers through: the floor's archive by project (`tower.archive`). |
 | `archivesSettled` | `/lib/cards.js` | Whether every floor's archive that holds workers was read, or failed to be, as `board` stands. |
 | `archiveWant` | `/lib/cards.js` | The read of a floor's archive as `board` stands. |
+| `AsideGroup` | `/lib/palette.js` | A named group of lines beside a subject. |
+| `AsideLine` | `/lib/palette.js` | A line the page adds: `run` what picking it does; one without is said, not picked. |
 | `ask` | `/lib/chrome.js` | Asks `text` (a question, then what it means after a blank line, as the shared asks are written) with `verb` on the button that goes ahead; answers whether it was pressed. |
 | `Ask` | `/lib/extension.js` | Something asking for the user, in the attention order beside the waits. |
 | `AskCall` | `/lib/board.js` | A tool call as the ask about it, in one shape for every runtime, which its reader fills from the call's own input: a `permission` to run `tool`, with what it touches, what it `writes` when it edits or writes a file, and the runtime's own `description` of the call when it gives one; a `question` tool's questions; a `plan`'s markdown. |
@@ -73,6 +75,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `bare` | `/lib/modules.js` | Whether a module specifier is bare: no relative or absolute path and no address, so only an import map resolves it. |
 | `base` | `/lib/words.js` | A path's last part. |
 | `base64Of` | `/lib/view.js` | A file's bytes, base64, as `upload` and `collection/create` take them. |
+| `Beside` | `/lib/palette.js` | What the page adds to a subject's menu from where it draws the subject: groups listed ahead of the menu's own (what a region tucked there), the menu's own lines those groups list already (`omit`), and the region its lines pin into. |
 | `BLOCKED_TEXT` | `/lib/cards.js` | What a screen that blocks a worker asks of you. |
 | `Board` | `/lib/board.js` | The whole system as one value: the floors with their workers, what waits on the user, and what each can be asked to do. |
 | `BoardAsk` | `/lib/extension.js` | An ask as the board carries it: its `key` qualified by its capability, `<cap>:<key>`, and its actions tagged. |
@@ -531,9 +534,11 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `PickResults` | `/lib/elements.js` | Ordered groups and a notice for the search box. |
 | `PickSources` | `/lib/elements.js` | Board, messaging results and context a host supplies for one search. |
 | `pickView` | `/lib/layout.js` | The view that draws `subject` among those a region offers (`offered`, in `viewsOf` order), by `order`, the region's layout order. |
+| `Pinning` | `/lib/palette.js` | The region drawn beside a subject that its menu pins into: its id, the words its submenu is named by, what can be pinned there, in groups, each checked where the layout pins it, and the regions there whose buttons the viewer keeps on screen or in the menu only (`screens`), each checked while on screen. |
 | `Place` | `/lib/history.js` | A renderer's place in the tab's history, as `placeIn` makes it. |
 | `Placed` | `/lib/view.js` | Where a view is mounted: its region's scale, its options, `showing` (`kit.showing`), its location's `args`, and `kept`, what it kept of itself when the viewer last left it there (`Mounted.kept`), handed as `ctx.kept`. |
 | `placedEntries` | `/lib/layout.js` | The entries a region that opens its views elsewhere (`Region.opens`) draws in place, and those behind its menu (decision `region-overflow`): the views it offers, the pinned first in their pinned order, then the rest in the region's order. |
+| `placedKey` | `/lib/palette.js` | The payload of a ⋯ that opens the subject menu for `key` drawn at `place`, a region's own: the menu asks the page what that place adds (`beside`). |
 | `placeIn` | `/lib/history.js` | A renderer's place in history, over the window `win`. |
 | `placements` | `/lib/layout.js` | The contributions a renderer can show, grouped by region before a subject is selected. |
 | `placeOnOpen` | `/lib/chrome.js` | A popover that stands by `anchor()` each time it opens, hidden until it does. |
@@ -751,6 +756,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `subjectMenu` | `/lib/palette.js` | The menu of the subject `key` names (`floor:<project>`, `card:<id>`, `shown:<card>/<at>`) as the board holds it now: its verbs, each run with the call the board offers; then what it holds: a floor its archive, collections, shelf, repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its showings, earlier conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions' actions. |
 | `SubjectMenu` | `/lib/palette.js` | A subject's menu: what it is called, and its groups, each with something in it. |
 | `subjectMenuHtml` | `/lib/elements.js` | The page's subject menu, drawn once: its owner fills it for the subject it opens for, on `payloadchange`. |
+| `subjectMenus` | `/lib/palette.js` | Wire the renderer's one `subjectMenuHtml()` element outside anything that redraws. |
+| `SubjectMenusDeps` | `/lib/palette.js` | What the renderer lends its subject menu, read when it opens or a pinned line runs. |
 | `subsectionsOf` | `/lib/markdown.js` | A document's sub-sections, by the parse that cuts its sections, in source order: one for each top-level heading deeper than the level it is split at, but the one section 0 opens with, which titles it and is its part already. |
 | `subsectionSubject` | `/lib/board.js` | A sub-section of a document a renderer draws (`subsectionsOf` of `/lib/markdown.js`): a heading below the level its sections are cut at, with what it heads, a child of the subject whose document it is part of, beside its sections. |
 | `Tab` | `/lib/view.js` | A view's `tab` export. |

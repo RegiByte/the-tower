@@ -23,8 +23,8 @@ import { ICON, passageKey, pressOf, componentsLayer, copyTelling, fileButtonsHtm
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
 import { esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
-import { subjectButtonHtml } from '/lib/elements.js'
-import { menuPins, subjectMenu as menuOf } from '/lib/palette.js'
+import { SUBJECT_MENU, subjectButtonHtml, subjectMenuHtml } from '/lib/elements.js'
+import { placedKey, subjectMenus, menuPins, subjectMenu as menuOf } from '/lib/palette.js'
 import { HOME, SKYLINE, cardIdOf, floorOfView, hashOf, isHome, located, mainClass, mainViewOf, sameRoom, viewOf } from './view.js'
 import { regions } from './regions.js'
 import { dialogs } from './dialogs.js'
@@ -34,7 +34,7 @@ import { shells } from './shells.js'
 import { tipStrip } from './tip.js'
 import { screen } from './screen.js'
 import { alerting } from './alerts.js'
-import { placedKey, subjectMenus } from './subject-menus.js'
+import '/lib-ui/menu.js'
 import { archive } from './archive.js'
 import { EXTENSIONS_VIEW, extensionsEntry } from './extensions-entry.js'
 import { boardKit } from './board.js'
@@ -53,11 +53,11 @@ import { gapBeside, isCut, lineWidth, roomOf } from './fit.js'
  * @import { KeyPress } from '/lib/keys.js'
  * @import { HeadItem, KitMember, Layout, Overflow, Ranked, Region } from '/lib/layout.js'
  * @import { Executors, Handlers, Loop, StateEffect, TimerEffect } from '/lib/machine.js'
- * @import { MenuLine, MenuPick, Opened, Openable, Pick, SubjectMenu } from '/lib/palette.js'
+ * @import { MenuLine, Opened, Openable, Pick, SubjectMenu } from '/lib/palette.js'
  * @import { SpawnEvent, Spawning, SpawnSource } from '/lib/spawn.js'
  * @import { Press, CommandKit, Placing } from '/lib/view.js'
  * @import { Viewer } from '/lib/viewer.js'
- * @import { AsideGroup, AsideLine, Beside, Pinning } from './subject-menus.js'
+ * @import { AsideGroup, AsideLine, Beside, Pinning } from '/lib/palette.js'
  * @import { MainView } from './view.js'
  */
 
@@ -509,32 +509,6 @@ function doPick(does, press) {
   if (verb === 'send-home') return void sendHome(press, c)
 }
 
-/**
- * The runner of each kind of line a subject menu holds (`subjectMenu` of `/lib/palette.js`), by its `t`: the menu's
- * own here, a palette entry's through `doPick`. A worker's terminal and brief open on that worker, whichever is
- * selected. A kind with no runner fails the typecheck.
- * @type {{ [T in MenuPick['t']]: (does: Extract<MenuPick, { t: T }>, press: Press) => void }}
- */
-const MENU_PICKS = {
-  display: (does) => display(does.subject),
-  link: (does) => void window.open(does.href, '_blank', 'noreferrer'),
-  file: (does) => void told(tower.run([does.verb, { path: does.path }])),
-  dir: (does, press) => {
-    const f = /** @type {Floor} */ (floorOf(does.project))
-    return does.verb === 'shell' ? void spawnShellAt(f.id, does.dir) : void openInEditor(press, f, does.dir)
-  },
-  action: (does, press) =>
-    does.subject === 'card' && (does.verb === 'drive' || does.verb === 'brief')
-      ? goTo({ view: WORKER, subject: `card:${does.id}`, pane: { view: does.verb === 'drive' ? 'tower/terminal' : 'tower/brief' } })
-      : doPick(does, press),
-  added: doPick,
-  open: doPick,
-  go: doPick,
-}
-
-/** Runs what a line of a subject menu does, by its runner (`MENU_PICKS`). @param {MenuPick} does @param {Press} press */
-const doMenuPick = (does, press) => /** @type {(does: MenuPick, press: Press) => void} */ (MENU_PICKS[does.t])(does, press)
-
 /** The views open in the main pane, each on its subject: the main view, and the tab open in it. @returns {Opened[]} */
 function openedViews() {
   const v = viewing('view')
@@ -593,7 +567,16 @@ const screensOf = (ids) =>
     return label ? [{ region: id, label, on: isOnScreen(layout()[id]) }] : []
   })
 
-const subjectMenu = subjectMenus({ board, opened: openedViews, origins, pick: doMenuPick, beside: menuBeside, pin: pinIn, screen: screenIn })
+document.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
+const subjectMenu = subjectMenus(/** @type {HTMLElement & { items: unknown }} */ (document.getElementById(SUBJECT_MENU)), {
+  board, opened: openedViews, origins, display, pick: doPick, beside: menuBeside, pin: pinIn, screen: screenIn,
+  pane: (id, view) => goTo({ view: WORKER, subject: `card:${id}`, pane: { view } }),
+  file: (does) => void told(tower.run([does.verb, { path: does.path }])),
+  dir: (does, press) => {
+    const f = /** @type {Floor} */ (floorOf(does.project))
+    return does.verb === 'shell' ? void spawnShellAt(f.id, does.dir) : void openInEditor(press, f, does.dir)
+  },
+})
 
 /** A capability shown: its words, with the verb it names on the selected worker's floor when that floor offers it. @param {string} id */
 function learnPick(id) {
