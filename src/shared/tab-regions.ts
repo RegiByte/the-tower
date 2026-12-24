@@ -161,8 +161,12 @@ export type TabRegionsDeps = Pick<HostDeps, 'board' | 'views' | 'layout' | 'decl
 }
 
 /**
- * A view host's tabs fill. Register a location scope before mounting a worker, and call `arrived` on module
- * arrival so waiting tabs redraw. The renderer handles clicks on data-unshow and data-added. @since 2.%NEXT:tower%
+ * A view host's tabs fill. Pass `tabs` as `fills.tabs`, supply the resulting host through `hosting` and register
+ * `arrived` with its `onArrival` so waiting tabs redraw. Include `rendererLayer(tabRegionsCss)` in the page.
+ * If the location owns the pane, call `scope(el, scope)` before mounting the worker on `el`. Otherwise the row
+ * keeps its own pick. Use `at(el)` to read the mounted row, open a pane or focus its terminal.
+ * Supply the subject menu's `runLine` for pinned lines. The renderer handles clicks on `data-added` and
+ * `data-unshow`, returning the latter's keys from `unshown`. @since 2.%NEXT:tower%
  */
 export function tabRegions(deps: TabRegionsDeps) {
   const { board, views, declared, layout, hosting, unshown } = deps
