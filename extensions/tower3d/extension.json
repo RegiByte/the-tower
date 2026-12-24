@@ -1,9 +1,9 @@
 {
   "id": "tower3d",
-  "version": "1.0",
+  "version": "1.%NEXT:tower3d%",
   "title": "Tower 3D",
   "description": "Walk through your floors and visit workers at their desks.",
-  "requires": { "tower": "2.183" },
+  "requires": { "tower": "2.%NEXT:tower%" },
   "wants": {
     "drafts": "1.2",
     "reviews": "2.2"

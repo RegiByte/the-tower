@@ -5,6 +5,7 @@ export {
 export {
   /** @provisional */ nameIn,
 } from '../shared/callsign.ts'
+export { sendHome } from '../shared/send-home.ts'
 export {
   LET_GO_MEANS,
   letGoAsk,

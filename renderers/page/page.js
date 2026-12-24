@@ -1,9 +1,9 @@
 import { otherScheme } from '/lib/design.js'
 import { attending, attendNext, watchedIn } from '/lib/attend.js'
-import { boardSubject, callOf, can, cardSubject, limitsSubject, rendererSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
+import { boardSubject, callOf, can, cardSubject, limitsSubject, rendererSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { briefCss } from '/lib/brief.js'
 import { CAPABILITIES } from '/lib/capabilities.js'
-import { resumeAfterSendHome, addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
+import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, sendHome as sendWorkerHome, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
 import { ask, asking, closePopoversOnFramePress, toastsCss, watchTips } from '/lib/chrome.js'
 import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf, typedInto } from '/lib/keys.js'
 import { actionId, actionWords, addedActions, busOf, railCurrent, railEntries, declaredLayout, displayed, heldIn, offeredIn, drawnEntry, isOnScreen, exemptionsOf, fill, headRanked, isCommand, isFresh, layoutKey, layoutOf, lineId, offeredIds, openable, overflowOf, rankedActions, rankedBadges, rankedLines, regionsOf, replacingView, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
@@ -1899,26 +1899,8 @@ async function tidyAll(press, f) {
 /** Opens one of a floor's dirs in the user's editor. @param {Press} press @param {Floor} f @param {string} dir */
 const openInEditor = (press, f, dir) => told(pressingAs(press, async () => tower.run(offeredCall(f, 'editor', f.name), { dir })))
 
-/**
- * Ends a worker with everyone under it that runs, asked first; the toast offers the resume of the one sent home when it
- * went alone, which is a hire of `c`'s when `c` is stranded. @param {Press} press @param {Card} c
- */
-async function sendHome(press, c) {
-  const sent = sentHome(cards(), c)
-  if (!(await ask(sendHomeAsk(c, sent), verbLabel('card', 'send-home')))) return
-  const ended = await pressingAs(press, async () => {
-    for (const call of callOf(c, 'send-home') ?? []) if (!(await told(tower.run(call)))) return false
-    return true
-  })
-  /** @param {Card} h */
-  const resumeIt = async (h) => {
-    const { call, why } = await resumeAfterSendHome(board(), h, (project) => told(tower.archive(project)))
-    if (!call) return toast(why)
-    const reply = await told(tower.run(call))
-    if (reply?.t === 'spawned') selectArriving(reply.id)
-  }
-  if (ended) toast(`Sent ${sent.map((h) => h.callsign).join(', ')} home`, sent.length === 1 ? { label: verbLabel('card', 'resume'), run: () => void resumeIt(sent[0]) } : undefined)
-}
+/** @param {Press} press @param {Card} c */
+const sendHome = (press, c) => sendWorkerHome({ board, tower, confirm: ask, toast, arriving: selectArriving }, press, c)
 
 /** @param {Press} press @param {Card} c */
 async function letGo(press, c) {

@@ -62,7 +62,7 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   the view over the screen)
   and every `<tower-drawer>` a view opens on its screen (heard by its `opened` and `closed`), is an entry of its own,
   so Back and the OS gesture close it first and nothing else.
-- *A worker and a document.* A worker opened is marked seen through the inbox's `seen`; Done goes through its `done`,
+- *A worker and a document.* Send home in the worker menu uses the shared confirmation and offers Resume for one worker, opening the resumed worker’s screen. A worker opened is marked seen through the inbox's `seen`; Done goes through its `done`,
   both only on the user's taps. A worker's Brief has its `card.composer` region at the foot; a shown file or a shelf
   entry is drawn on a screen that is its `board.main` region, in the view the tower picks for its type (`pickView`: a
   markdown file in `tower/document`, an image in `tower/image`, a shelf entry in `tower/shelf`), through the shared
