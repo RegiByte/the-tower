@@ -19,11 +19,11 @@ test('the fixtures hold PostToolUse with its tool response, which the fact filte
 
 for (const name of names) {
   test(`${name}: the fact filter folds the same facts as every event`, () => {
-    assert.deepEqual(factsOf(readLog(logPath(name), factEvents(fixture(name).header, BOOTING)).log), factsOf(fixture(name)))
+    assert.deepEqual(factsOf(readLog(logPath(name), factEvents(fixture(name).header, BOOTING, { escape: '' })).log), factsOf(fixture(name)))
   })
 
   test(`${name}: the fact filter passes every status the session went through`, () => {
-    assert.deepEqual(timeline(readLog(logPath(name), factEvents(fixture(name).header, BOOTING)).log), timeline(fixture(name)))
+    assert.deepEqual(timeline(readLog(logPath(name), factEvents(fixture(name).header, BOOTING, { escape: '' })).log), timeline(fixture(name)))
   })
 
   test(`${name}: the screen filter draws the same screen as every event`, async () => {
@@ -56,14 +56,14 @@ test('codex: a state escape cut across two output events reads as whole, whereve
   const whole = fixture('codex-permission')
   for (const [escape, after] of [['\x1b]7501;state=blocked'], ['\x1b]7501;state=working', '\x1b]7501;state=blocked']]) {
     for (const { cut, log, lines } of cutLogs('codex-permission', escape, after)) {
-      const events = filtered(lines, factEvents(log.header, BOOTING))
+      const events = filtered(lines, factEvents(log.header, BOOTING, { escape: '' }))
       assert.deepEqual(asksTimeline({ header: log.header, events: events as SessionLog['events'] }), asksTimeline(whole), `${JSON.stringify(escape)} cut at ${cut}`)
       assert.deepEqual(timeline({ header: log.header, events }), timeline(whole), `${JSON.stringify(escape)} cut at ${cut}`)
     }
   }
   const failed = fixture('codex-failed')
   for (const { cut, log, lines } of cutLogs('codex-failed', '\x1b]7501;state=error')) {
-    assert.deepEqual(timeline({ header: log.header, events: filtered(lines, factEvents(log.header, BOOTING)) }), timeline(failed), `error cut at ${cut}`)
+    assert.deepEqual(timeline({ header: log.header, events: filtered(lines, factEvents(log.header, BOOTING, { escape: '' })) }), timeline(failed), `error cut at ${cut}`)
     assert.deepEqual(filtered(lines, turnEvents(log.header)).map((e) => e[2]).join('').includes('\x1b]7501;state=error'), true, `error cut at ${cut}`)
   }
 })
