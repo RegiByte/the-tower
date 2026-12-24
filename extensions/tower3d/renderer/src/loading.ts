@@ -6,7 +6,7 @@ import { reducedMotion } from '/lib/viewer.js'
  * as it boots (boot.ts), so its frames are the same as a page that never had one.
  */
 
-export type Stage = 'settings' | 'models' | 'board' | 'building' | 'lighting'
+type Stage = 'settings' | 'models' | 'board' | 'building' | 'lighting'
 
 const screen = document.getElementById('loading')!
 

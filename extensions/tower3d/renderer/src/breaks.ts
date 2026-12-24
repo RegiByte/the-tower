@@ -17,7 +17,7 @@ import type { Prefabs } from './zones.ts'
  */
 
 /** How long an answer waits on its hirer before its worker leaves its desk: a quick reply keeps it there. */
-export const GRACE = 2 * 60_000
+const GRACE = 2 * 60_000
 
 /** When a worker waiting on its hirer leaves for the break room (epoch ms): never for a reviewer beside its author. */
 const leavesAt = (c: Card, seats: Seats) => (c.waitsOn && !('beside' in seats.get(c.id)!) ? c.enteredAt + GRACE : Infinity)

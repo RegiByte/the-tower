@@ -10,7 +10,7 @@ import type { Toasts } from './toasts.ts'
 import type { Assets } from './loads.ts'
 
 /** What the views are started with. */
-export type ViewsDeps = { tower: Tower; clock: Clock; port: Port; toasts: Toasts; assets: Assets }
+type ViewsDeps = { tower: Tower; clock: Clock; port: Port; toasts: Toasts; assets: Assets }
 
 export type Views = ReturnType<typeof startViews>
 

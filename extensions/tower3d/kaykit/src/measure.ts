@@ -272,7 +272,7 @@ function measureKayKit(source: string, atlases: string, ids: string[] | undefine
 }
 
 /** The forge's `catalog.json`, as much of it as the kit reads: how each material binds its textures, and every prop's sidecar. */
-export type ForgeCatalog = {
+type ForgeCatalog = {
   materials: Record<string, { map: string; emissiveMap?: string }>
   props: { id: string; name: string; category: string; glb: string; decals: string[] }[]
 }
@@ -286,7 +286,7 @@ export const forgeId = (id: string) => `${FORGE}/${id}`
  * The textures drawing `props` samples, by name, relative to the forge folder: the palette as the pack's atlas, its
  * emissive map, and the decal sheet only when one of them shows a decal (at 4096² it is most of the forge's GPU cost).
  */
-export function forgeTextures(forge: ForgeCatalog, props: ForgeCatalog['props']): Record<string, string> {
+function forgeTextures(forge: ForgeCatalog, props: ForgeCatalog['props']): Record<string, string> {
   const palette = forge.materials.forge_palette
   return { base: palette.map, emissive: palette.emissiveMap!, ...(props.some((p) => p.decals.length) && { decals: forge.materials.forge_decals.map }) }
 }
@@ -311,10 +311,10 @@ function measureForge(source: string, atlases: string, ids: string[] | undefined
 }
 
 /** A set of models measured and their meshes packed, with each pack's atlases copied: what a drawing loads. */
-export type Measured = { catalog: Catalog; meshes: MeshIndex; floats: Float32Array; ints: Uint32Array }
+type Measured = { catalog: Catalog; meshes: MeshIndex; floats: Float32Array; ints: Uint32Array }
 
 /** Where the models come from: a KayKit Bits folder and a forge `dist/`. */
-export type Sources = { kaykit: string; forge: string }
+type Sources = { kaykit: string; forge: string }
 
 /**
  * Measures the models `ids` names (every model when absent) from the KayKit and forge folders, packing their meshes in
@@ -336,7 +336,7 @@ export function measureKit(sources: Sources, atlases: string, ids?: string[]): M
 }
 
 /** Writes a measured set where `loadMeshes` and the catalog readers look: `catalog.json`, `meshes.json`, `meshes.bin`. */
-export function writeKit(out: string, { catalog, meshes, floats, ints }: Measured) {
+function writeKit(out: string, { catalog, meshes, floats, ints }: Measured) {
   fs.writeFileSync(path.join(out, 'catalog.json'), JSON.stringify(catalog, null, 1))
   fs.writeFileSync(path.join(out, 'meshes.json'), JSON.stringify({ floats: floats.length, ints: ints.length, models: meshes }))
   fs.writeFileSync(path.join(out, 'meshes.bin'), Buffer.concat([Buffer.from(floats.buffer), Buffer.from(ints.buffer)]))

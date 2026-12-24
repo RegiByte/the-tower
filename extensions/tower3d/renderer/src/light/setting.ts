@@ -12,7 +12,7 @@ import { lightRamp } from '../toon.ts'
  * alone; a page that never starts it (the lab) is off.
  */
 
-export const LIGHTING_KEY = 'tower3d.lighting'
+const LIGHTING_KEY = 'tower3d.lighting'
 
 /** The setting as this page draws it until it reloads (`lit`), its ramp banded, and `choose` keeping one for the next load. */
 function lighting(tower: Tower, lit: boolean) {

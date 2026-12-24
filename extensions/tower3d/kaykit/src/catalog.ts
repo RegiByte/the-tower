@@ -61,9 +61,9 @@ export const ROOM_PACKS: Pack[] = ['furniture', 'restaurant', 'prototype', 'hall
  * none and keep the vendor's scale (a 2 m tile, a 1.65 m three-storey building): a scene scales them per use. The
  * forge's props are real size, drawn larger for now beside the office's chunkier pieces.
  */
-export type Norm = { why: string; pack?: Pack[]; category?: Category[]; maxHeight?: number; scale?: number; surface?: true }
+type Norm = { why: string; pack?: Pack[]; category?: Category[]; maxHeight?: number; scale?: number; surface?: true }
 
-export const NORMS: Norm[] = [
+const NORMS: Norm[] = [
   {
     why: 'Room packs are modelled about 1.33× real size, on a 4 m grid: ×0.75 lands them on Tower meters (desk 0.75, door 2.1, wall 3, grid 3).',
     pack: ROOM_PACKS,
@@ -92,7 +92,7 @@ const matches = (n: Norm, m: Model) =>
   (!n.pack || n.pack.includes(m.pack)) && (!n.category || n.category.includes(m.category)) && (n.maxHeight === undefined || m.size[1] <= n.maxHeight)
 
 /** A model as placed at scale 1: the scale and lift applied to the shipped mesh, and the bounds that result, in meters. */
-export type Fit = { scale: number; lift: number; size: Vec3; min: Vec3; max: Vec3 }
+type Fit = { scale: number; lift: number; size: Vec3; min: Vec3; max: Vec3 }
 
 export function fit(m: Model): Fit {
   const norms = NORMS.filter((n) => matches(n, m))

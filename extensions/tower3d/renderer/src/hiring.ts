@@ -15,7 +15,7 @@ import { cutLine, type SpawnForm, type SpawnSource } from '/lib/spawn.js'
  * A floor's hire: its spawn waiting on the tower (`on`, the carried note it was hired on), then the worker it started
  * on its way to its desk. `name`: the floor's, for what is said of it.
  */
-export type Hire<D> = { t: 'spawning'; name: string; on: D | undefined } | { t: 'arriving'; name: string; id: string }
+type Hire<D> = { t: 'spawning'; name: string; on: D | undefined } | { t: 'arriving'; name: string; id: string }
 
 /** The hires in flight, by floor. `D`: a carried note, as the renderer holds it. */
 export type Hiring<D> = Readonly<Record<string, Hire<D>>>

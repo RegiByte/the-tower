@@ -19,7 +19,7 @@ import type { Clients } from './clients.ts'
 import type { Port } from './port.ts'
 
 /** What the hires are started with. */
-export type SpawnDeps = { tower: Tower; clients: Clients; titles: Titles; port: Port; toasts: Toasts; events: Events; world: World }
+type SpawnDeps = { tower: Tower; clients: Clients; titles: Titles; port: Port; toasts: Toasts; events: Events; world: World }
 
 /** A draft on its way to the form: its text, and the version that text was read at, or an older one. */
 type Sent = { note: Held; text: string; modifiedAt: number }

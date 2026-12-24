@@ -13,7 +13,7 @@ import type { Listener } from '/lib/machine.js'
 export type EventRecord = { n: number; loop: string; at: number; event: unknown; effects: readonly unknown[] }
 
 /** Anything JSON carries as it is: what `plain` makes of a value, so a read through JSON loses nothing silently. */
-export type Plain = null | boolean | number | string | Plain[] | { [key: string]: Plain }
+type Plain = null | boolean | number | string | Plain[] | { [key: string]: Plain }
 
 /** How many records the door keeps. */
 export const EVENTS_KEPT = 200
@@ -31,7 +31,7 @@ const flagged = (o: object) => {
  * A value met again inside itself is `{ $cycle: true }`; a number JSON can't carry is its string; `undefined` is left
  * out of objects and `null` in arrays, as JSON does.
  */
-export function plain(value: unknown, above: object[] = []): Plain {
+function plain(value: unknown, above: object[] = []): Plain {
   if (value === null || typeof value === 'boolean' || typeof value === 'string') return value
   if (typeof value === 'number') return Number.isFinite(value) ? value : String(value)
   if (value === undefined) return null

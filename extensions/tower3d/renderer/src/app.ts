@@ -63,13 +63,13 @@ export type Panel =
   | { kind: 'stats' }
   | GamePanel
 /** A verb whose key or button is held: it runs once held for long enough, `by` the key code, `mouse` or `door`. */
-export type Hold = { act: Act; verb: Verb; start: number; by: string }
+type Hold = { act: Act; verb: Verb; start: number; by: string }
 
 /** The tab a desk opens on once it opens: its brief, its review thread, or lines of its Changes. */
-export type PendingTab = { id: string; tab: 'brief' | 'reviews' } | { id: string; tab: 'changes'; lines: Lines }
+type PendingTab = { id: string; tab: 'brief' | 'reviews' } | { id: string; tab: 'changes'; lines: Lines }
 
 /** Where to go once the board shows it, and what a desk opens on once it opens. */
-export type Pending = {
+type Pending = {
   /** A desk or shell just spawned or resumed. */
   desk: string | undefined
   shell: string | undefined
@@ -79,7 +79,7 @@ export type Pending = {
 }
 
 /** A past session of a worker at a desk replayed on its monitor, and in its desk panel: its last screen, until back to live. */
-export type Replay = { id: string; session: string }
+type Replay = { id: string; session: string }
 
 /** A desk's tab to show: Changes scrolled to `lines` when given, a showing by itself. */
 export type TabTo = { tab: 'screen' } | { tab: 'brief' } | { tab: 'reviews' } | { tab: 'changes'; lines: Lines | undefined } | { tab: 'shown'; target: string }
@@ -91,9 +91,9 @@ export type Quat = readonly [number, number, number, number]
 /** The car riding from level `from` to `to` since `start`, in simulated ms: its doors shut, then it moves for `move` seconds. */
 export type Ride = { from: number; to: number; start: number; move: number }
 /** The camera flying from where it was to `to` over `ms` from `start`, in simulated ms, `then` fired once it lands. */
-export type Flight = { from: Vec3; to: Vec3; fromQ: Quat; toQ: Quat; start: number; ms: number; then: AppEvent | undefined }
+type Flight = { from: Vec3; to: Vec3; fromQ: Quat; toQ: Quat; start: number; ms: number; then: AppEvent | undefined }
 /** A cut to elsewhere in the building: out to black, there once `at` has passed, back in, `then` fired. */
-export type Cut = { at: number; level: number; spot: Standing; then: AppEvent }
+type Cut = { at: number; level: number; spot: Standing; then: AppEvent }
 
 /**
  * What moves on its own until it is done, each from when it started: the frames derive how far along it is and
@@ -124,7 +124,7 @@ export const actKey = (a: Act | undefined) => JSON.stringify(a ?? null)
  * elsewhere, the prompt emptied and the act last aimed at kept. Each act is kept with its key, so a frame compares keys
  * and dispatches only when one changes. What the prompt offers is derived (`offersOf`).
  */
-export type Aim = {
+type Aim = {
   aimed: Act | undefined
   aimedKey: string
   offered: Act | undefined
@@ -141,7 +141,7 @@ export const markedIn = (aim: Aim, count: number) => Math.min(aim.marked, Math.m
  * Whether walking has the mouse, as the page and the door report it: pointer lock, or the door's capture standing in
  * for it. `still`: the mouse let go with P, the view holding as it was, without the pause card, until it is taken again.
  */
-export type Capture = { locked: boolean; door: boolean; still: boolean }
+type Capture = { locked: boolean; door: boolean; still: boolean }
 
 /** Whether walking has the mouse. */
 export const captured = (c: Capture) => c.locked || c.door
@@ -153,16 +153,16 @@ export const captured = (c: Capture) => c.locked || c.door
 export type Building = { board: Board; self: ShelfSelf | undefined; archived: Archived; at: number }
 
 /** A board arrived and waiting for its floors' archives to be read at its keys, and the shelf entry this page is with it. */
-export type Waiting = { board: Board; self: ShelfSelf | undefined }
+type Waiting = { board: Board; self: ShelfSelf | undefined }
 
 /**
  * The Stats panel's read: the last read over the viewer's range and when, why it failed while none is held, the scope
  * shown, and the number of the read whose answer is taken; an answer to an earlier one lands on nothing.
  */
-export type StatsRead = { read: Stats | undefined; failed: string | undefined; at: number | undefined; scope: string; reading: number }
+type StatsRead = { read: Stats | undefined; failed: string | undefined; at: number | undefined; scope: string; reading: number }
 
 /** Which titles arrived: notes' (drafts), kept items', games'. */
-export type Titles = 'notes' | 'kept' | 'games'
+type Titles = 'notes' | 'kept' | 'games'
 
 export type Db = {
   building: Building | undefined
@@ -205,7 +205,7 @@ export type Db = {
   seen: readonly string[] | undefined
 }
 
-export type Hand = { t: 'empty' } | { t: 'note'; held: Held } | { t: 'beer' }
+type Hand = { t: 'empty' } | { t: 'note'; held: Held } | { t: 'beer' }
 
 /** The showings you have seen: known once the first board is taken, which primes them when nothing was kept. */
 export function seenIn(db: Db) {
@@ -219,7 +219,7 @@ export const heldIn = (hand: Hand) => (hand.t === 'note' ? hand.held : undefined
 const EMPTY: Hand = { t: 'empty' }
 
 /** A field of your record and its value, as it is kept. */
-export type Kept = { [K in keyof Viewer]: { field: K; value: Viewer[K] } }[keyof Viewer]
+type Kept = { [K in keyof Viewer]: { field: K; value: Viewer[K] } }[keyof Viewer]
 
 export type AppEvent =
   | AttendEvent
@@ -316,7 +316,7 @@ export type AppEvent =
   /** A beer from the roof's bar in your hand. */
   | { type: 'hand/beer' }
 
-export type AppEffect =
+type AppEffect =
   | AttendOut
   /** A field of your record written to `tower.store`. */
   | ({ type: 'keep' } & Kept)
@@ -473,7 +473,7 @@ const focuses = (p: Panel | undefined) => p !== undefined && FOCUSES.has(p.kind)
 const FOCUS_ON: Partial<Record<Panel['kind'], string>> = { 'shell-pick': '#shell-pick [data-shell-dir]', archive: '#archive-filter', draft: '#draft-text' }
 
 /** The worker whose desk is open. */
-export const atDesk = (db: Db) => (db.panel?.kind === 'desk' ? db.panel.id : undefined)
+const atDesk = (db: Db) => (db.panel?.kind === 'desk' ? db.panel.id : undefined)
 
 const tabName = (to: TabTo): DeskTab => (to.tab === 'shown' ? shownTab(to) : to.tab)
 
@@ -526,7 +526,7 @@ function went(db: Db, to: Panel | undefined): AppEffect[] {
  * What the handlers read of a board through an extension's client, and the building's plan, handed in once: pure reads
  * of the board's data.
  */
-export type AppReads = {
+type AppReads = {
   /** The building's plan, derived from what it took (memoized on it). */
   planOf: (b: Building) => Plan
   /** Whether the wall clock moves: a pinned one (`?at=`, a fixture) never replans. */

@@ -6,7 +6,7 @@ import type { Vec3 } from './catalog.ts'
  * keeps glTF's local TRS so a part can be posed by name; a primitive is a span of each array, with what it is drawn in:
  * its pack's atlas, glass, or the decal sheet.
  */
-export type Span = [start: number, length: number]
+type Span = [start: number, length: number]
 export type Surface = 'atlas' | 'glass' | 'decals'
 export type MeshNode = {
   name: string

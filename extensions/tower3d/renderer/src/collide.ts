@@ -1,6 +1,6 @@
 import type { Box } from './layout.ts'
 
-export const RADIUS = 0.3
+const RADIUS = 0.3
 
 const touches = (b: Box, x: number, z: number) => {
   const nx = Math.min(Math.max(x, b.minX), b.maxX)

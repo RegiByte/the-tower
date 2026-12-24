@@ -29,7 +29,7 @@ export const TABLE = 'prefabs/meeting_long.json'
 export type Place = { name: string; x: number; z: number; turn: number; stand: boolean }
 
 /** A state of the long table, and how many it seats, its head included. */
-export type TableState = { name: string; seats: number }
+type TableState = { name: string; seats: number }
 
 /** The meeting rooms' furniture as placed by hand: the long table's states, where it stands in each room, and every place in a room with the table in a state. */
 export type MeetingKit = {
@@ -40,7 +40,7 @@ export type MeetingKit = {
 }
 
 /** A crew gathered in a meeting room: its lead, the table's state, and where each of its members on duty sits or stands. */
-export type Meeting = { room: Room; lead: Card; state: string; seats: { card: Card; place: Place }[] }
+type Meeting = { room: Room; lead: Card; state: string; seats: { card: Card; place: Place }[] }
 
 export const series = (slots: FlatSlot[], base: string) => {
   const n = new RegExp(`^${base}_(\\d+)$`)

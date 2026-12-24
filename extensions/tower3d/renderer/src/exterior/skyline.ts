@@ -8,7 +8,7 @@ import { box, geometry, mesh, noBottom, place, poly, prism, rng, vertices, type 
  * face: drawn thinner, it blinks as the view moves.
  */
 
-export type Site = { i: number; x: number; z: number; w: number; h: number }
+type Site = { i: number; x: number; z: number; w: number; h: number }
 export type Layer = 'stone' | 'trim' | 'glass' | 'warm' | 'cool'
 type Paints = Record<Layer | 'shadow', Paint>
 export const LAYERS: Layer[] = ['stone', 'trim', 'glass', 'warm', 'cool']

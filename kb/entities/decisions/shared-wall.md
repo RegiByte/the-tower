@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "refs": [
     "hub/extensions/tower3d/renderer/src/layout.ts#wallFor",
     "hub/extensions/tower3d/renderer/src/layout.ts#HANG",

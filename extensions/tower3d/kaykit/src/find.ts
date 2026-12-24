@@ -5,7 +5,7 @@ import type { Category } from './rules.ts'
 export type Query = { text?: string; pack?: Pack[]; category?: Category[]; mount?: Mount[]; parts?: boolean; min?: Vec3; max?: Vec3 }
 
 /** What an agent needs to place a model without opening it: its bounds as placed, relative to the origin `at` puts down. */
-export type Found = {
+type Found = {
   id: string
   category: Category
   mount: Mount
@@ -19,7 +19,7 @@ export type Found = {
 
 const words = (m: Model) => [m.id, m.category, m.mount, m.variant.base, ...Object.values(m.variant.axes)].join(' ').toLowerCase()
 
-export function matches(m: Model, q: Query): boolean {
+function matches(m: Model, q: Query): boolean {
   const f = fit(m)
   const within = (bound: Vec3 | undefined, ok: (v: number, b: number) => boolean) => !bound || bound.every((b, k) => Number.isNaN(b) || ok(f.size[k], b))
   return (
@@ -33,7 +33,7 @@ export function matches(m: Model, q: Query): boolean {
   )
 }
 
-export const found = (m: Model): Found => {
+const found = (m: Model): Found => {
   const f = fit(m)
   return {
     id: m.id,

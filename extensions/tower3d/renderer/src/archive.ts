@@ -104,7 +104,7 @@ export type Archive = ReturnType<typeof startArchive>
 export type Drawer = { day: number; before: boolean; folders: Card[] }
 
 /** A floor's archive as drawers: a worker is its latest session, one nobody continued; by the day it started, the latest day first. */
-export function drawersOf(archive: Card[]): Drawer[] {
+function drawersOf(archive: Card[]): Drawer[] {
   const folders = archive.filter((c) => !c.continuedBy).toSorted((a, b) => b.startedAt - a.startedAt)
   const days = [...new Set(folders.map((c) => dayOf(c.startedAt)))]
   const kept = days.slice(0, FILING.drawers)

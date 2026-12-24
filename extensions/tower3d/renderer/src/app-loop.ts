@@ -30,7 +30,7 @@ import type { Music } from './music.ts'
 import type { Port } from './port.ts'
 
 /** What the app resource is started with. */
-export type AppLoopDeps = { walker: WalkerCell; clock: Clock; sim: Sim; tower: Tower; clients: Clients; archive: Archive; stage: Stage; input: Input; music: Music; port: Port; toasts: Toasts; events: Events; world: World; views: Views; spawn: Spawn; hud: Hud; navigation: Navigation; panels: Panels }
+type AppLoopDeps = { walker: WalkerCell; clock: Clock; sim: Sim; tower: Tower; clients: Clients; archive: Archive; stage: Stage; input: Input; music: Music; port: Port; toasts: Toasts; events: Events; world: World; views: Views; spawn: Spawn; hud: Hud; navigation: Navigation; panels: Panels }
 
 export type AppLoop = ReturnType<typeof startAppLoop>
 

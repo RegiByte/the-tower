@@ -10,7 +10,7 @@ import { box, geometry, mesh, noBottom, place, poly, prism, rng, vertices, type 
  */
 
 /** The sector it fills: angles (radians, atan2(z, x)) from the tower's centre, and how far out it reaches. */
-export const SECTOR = { from: (120 * Math.PI) / 180, to: (200 * Math.PI) / 180, out: 128 }
+const SECTOR = { from: (120 * Math.PI) / 180, to: (200 * Math.PI) / 180, out: 128 }
 
 const angleOf = (x: number, z: number) => {
   const a = Math.atan2(z, x)
@@ -33,8 +33,8 @@ const LANE_WIDTH = 4.5
 /** How much street each house's lot takes, along its row. */
 const LOT = 11
 
-export type Layer = 'wall' | 'roof' | 'glass' | 'warm'
-export const LAYERS: Layer[] = ['wall', 'roof', 'glass', 'warm']
+type Layer = 'wall' | 'roof' | 'glass' | 'warm'
+const LAYERS: Layer[] = ['wall', 'roof', 'glass', 'warm']
 type Layers = Record<Layer, Mesh>
 
 const WALLS: V[] = [[1, 0.93, 0.8], [0.78, 0.85, 0.92], [0.8, 0.87, 0.76], [0.86, 0.64, 0.54], [0.95, 0.95, 0.92], [0.98, 0.88, 0.64]]
@@ -166,7 +166,7 @@ const MID_RISES: { build: (L: Layers, r: () => number) => void; a: number; r: nu
 ]
 
 /** Every house and mid-rise placed, and each house lot's back yard (for a tree): one geometry per layer. */
-export function homes() {
+function homes() {
   const L = Object.fromEntries(LAYERS.map((k) => [k, mesh()])) as Layers
   const r = rng(4231)
   const yards: [number, number][] = []

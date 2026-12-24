@@ -11,7 +11,7 @@ import { KINDS, local, type Flat, type Scene } from './scene.ts'
 export type Issue = { level: 'error' | 'warn'; at: string; message: string }
 
 /** Largest plausible dimension, meters, as placed: past it a prop was likely placed at room scale. */
-export const SIZE_LIMITS: Partial<Record<Category, number>> = { food: 0.75, kitchenware: 0.8 }
+const SIZE_LIMITS: Partial<Record<Category, number>> = { food: 0.75, kitchenware: 0.8 }
 
 /** Categories that are the ground itself: they may sit below y = 0 and under everything else. */
 const GROUND: Category[] = ['floor', 'terrain', 'road']

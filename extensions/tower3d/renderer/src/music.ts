@@ -12,7 +12,7 @@ const SWING = 0.3
 const VOLUME = 0.4
 const DUCKED = 0.35
 
-export type Room = 'inside' | 'roof'
+type Room = 'inside' | 'roof'
 
 type Chord = { bass: number; notes: number[] }
 
@@ -77,7 +77,7 @@ function envelope(param: AudioParam, at: number, peak: number, attack: number, e
 }
 
 /** The instruments, wired into `out`, and what they play on each sixteenth. */
-export function band(ctx: BaseAudioContext, out: AudioNode) {
+function band(ctx: BaseAudioContext, out: AudioNode) {
   const tone = ctx.createBiquadFilter()
   tone.type = 'lowpass'
   tone.frequency.value = 2400
@@ -224,10 +224,10 @@ export function band(ctx: BaseAudioContext, out: AudioNode) {
 }
 
 /** How open the band's tone is in a room. */
-export const toneOf = (room: Room) => (room === 'roof' ? 7000 : 2400)
+const toneOf = (room: Room) => (room === 'roof' ? 7000 : 2400)
 
 /** When sixteenth `step` lands, from the song's start: the off-sixteenths a little late. */
-export const stepTime = (start: number, step: number) => start + step * SIXTEENTH + (step % 2 ? SWING * SIXTEENTH : 0)
+const stepTime = (start: number, step: number) => start + step * SIXTEENTH + (step % 2 ? SWING * SIXTEENTH : 0)
 
 type Engine = { ctx: AudioContext; level: GainNode; tone: BiquadFilterNode; start: number; step: number }
 

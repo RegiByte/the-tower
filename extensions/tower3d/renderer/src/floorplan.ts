@@ -16,7 +16,7 @@ export const STAIR = { width: 1.6, run: 5.4, risers: 18 }
 /** The wing's width from the left glass, how far the deck reaches from the back, and the stair's landing, from the back. */
 const WING = { width: 9, deck: 14, landing: { from: 9.2, to: 10.8 } }
 /** The archive under the deck, from the plate's back-left corner: as wide along x and as deep along z. */
-export const ARCHIVE = { width: 6.5, depth: 5 }
+const ARCHIVE = { width: 6.5, depth: 5 }
 /** The strip along the front glass the meeting rooms take, and the aisle before it. */
 export const STRIP = { depth: 8.2, aisle: 1.6 }
 /** How high the rooms under the deck stand, and the meeting rooms' walls, open above. */
@@ -29,7 +29,7 @@ const POST = 0.3
 /** Which surface a walker stands on: the floor, or the deck over it. */
 export type Layer = 'ground' | 'deck'
 /** A flight of stairs: its footprint, rising to the deck from its foot at the box's +z end toward -z. */
-export type Stair = { box: Box }
+type Stair = { box: Box }
 
 export type Loft = {
   /** The deck over the wing, from the back. */
@@ -111,7 +111,7 @@ export function roomsOf(p: { width: number; depth: number }): Room[] {
 export const roomOf = (rooms: Room[], id: RoomId) => rooms.find((r) => r.id === id)!
 
 /** A named point on a floor, `y` over its floor: zones are placed as offsets from these. */
-export type Anchor = { x: number; y: number; z: number }
+type Anchor = { x: number; y: number; z: number }
 export type Anchors = Record<
   'elevator.doors' | 'desks.first-row' | 'desks.last-row' | 'glass.front' | 'glass.left' | 'glass.right' | 'control.door' | 'stair.foot' | 'stair.top' | 'deck.rail' | 'lounge' | 'hero' | `${RoomId}.door`,
   Anchor

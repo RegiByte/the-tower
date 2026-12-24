@@ -143,7 +143,7 @@ function guides(flat: Flat) {
 }
 
 /** A person's height standing and sitting (a chair's base to the top of the head), meters, at size 1. */
-export const FIGURE = { stand: 1.75, sit: 1.3, across: 0.45 }
+const FIGURE = { stand: 1.75, sit: 1.3, across: 0.45 }
 
 /**
  * Slots as markers: a pawn as tall as a person in its pose for a person's place, a flat tile for a thing's, each with

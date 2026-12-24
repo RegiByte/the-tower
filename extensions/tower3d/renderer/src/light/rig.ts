@@ -45,7 +45,7 @@ export function rigRamp() {
 }
 
 /** Where the sun is at `hours`, toward it, and how much of the day's light it gives (0 under the horizon). */
-export function sunAt(hours: number) {
+function sunAt(hours: number) {
   const k = (hours - DAY.rise) / (DAY.set - DAY.rise)
   const elevation = DAY.top * Math.sin(Math.PI * k)
   const azimuth = Math.PI * k

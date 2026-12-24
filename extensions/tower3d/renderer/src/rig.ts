@@ -26,7 +26,7 @@ export const RIG_SCALES: Record<RigKind, number> = { medium: 0.68, large: 0.48 }
 export type ClipKey = ClipName | 'Type' | `${ClipName | 'Type'}:${'arms' | 'rest'}`
 
 /** One skeleton characters stand on, and the clips that pose it. */
-export type Skeleton = {
+type Skeleton = {
   /** The bones, without parts: what every worker's rig on this skeleton is copied from. */
   bones: THREE.Object3D
   /** The bones skinned parts are bound to, in order, and their inverse binds: the packs' rest pose. */
@@ -41,7 +41,7 @@ export type Skeleton = {
 }
 
 /** A part as its file holds it: skinned to its skeleton's bones, or rigid on the bone it hangs on; painted in an atlas, or glowing in its glow. */
-export type CastPart = { mesh: THREE.Mesh; rig: RigKind; bone?: string; atlas?: Atlas; glows?: true }
+type CastPart = { mesh: THREE.Mesh; rig: RigKind; bone?: string; atlas?: Atlas; glows?: true }
 
 export type Cast = {
   skeletons: Record<RigKind, Skeleton>

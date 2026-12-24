@@ -1,7 +1,7 @@
 import { mixOklab } from '/lib/design.js'
 
 /** The color of a project that names none. */
-export const NO_COLOR = '#8a9ab8'
+const NO_COLOR = '#8a9ab8'
 
 const probe = document.createElement('canvas').getContext('2d')!
 const hexes = new Map<string, string>()

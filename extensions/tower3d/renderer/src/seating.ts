@@ -7,7 +7,7 @@ import type { Card } from './api.ts'
  */
 
 /** A workstation of its own, numbered from the landing, or beside the worker it reports to by its crew edge (that worker's card id). */
-export type Seat = { n: number } | { beside: string }
+type Seat = { n: number } | { beside: string }
 
 /** Each seated worker's seat, by card id. */
 export type Seats = Map<string, Seat>
