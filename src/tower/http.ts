@@ -207,7 +207,7 @@ type Deps = {
 /** The server on the config's port as it is at start: it serves there until it is halted. */
 export const httpServer = defineResource({
   dependencies: ['core:config', 'core:system', 'core:perf', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens', 'core:messaging'],
-  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:perf': perf, 'core:publisher': { board: boardOf, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
+  start: async ({ 'core:config': { paths, read: readConfig, port: configPort, served: servedNow }, 'core:system': system, 'core:perf': perf, 'core:publisher': { currentBoard, everyCard, archivedCards, streamBoard, streamChanges }, 'core:dispatch': dispatch, 'core:extensions': extensions, 'core:screens': mirrors, 'core:messaging': messaging }: Deps) => {
     const PORT = configPort()
 
     const STATIC: Record<string, [file: string, type: string]> = {
@@ -382,16 +382,15 @@ export const httpServer = defineResource({
     /** About three months of hours: a series longer than any chart draws. */
     const MAX_BUCKETS = 2400
 
-    /** By default, the day `to` falls in and the six whole local days before it. */
-    /** What landing changed on a branch of a project, read from git now. */
-    function summaryRead({ project }: z.output<typeof QUERIES['board/summary']>): ReadReply {
-      const board = boardOf()
+    async function summaryRead({ project }: z.output<typeof QUERIES['board/summary']>): Promise<ReadReply> {
+      const board = await currentBoard()
       if (project === undefined) return json(boardSummary(board, servedNow, board.floors) satisfies Reads['board/summary'])
       const floor = board.floors.find((f) => f.id === project)
       if (!floor) return failed('not_found', `No floor "${project}" on the board: GET /board/summary lists every floor`)
       return json(boardSummary(board, servedNow, [floor]) satisfies Reads['board/summary'])
     }
 
+    /** What landing changed on a branch of a project, read from git now. */
     async function landingRead(query: z.output<typeof QUERIES.landing>): Promise<ReadReply> {
       const project = readConfig().projects[query.project]
       if (!project) return failed('not_found', `No project "${query.project}"`)
@@ -406,6 +405,7 @@ export const httpServer = defineResource({
     /** The weekly budget with its pace at `now`: a read is answered once, so it can carry what the board leaves to the renderer. */
     const budgetAt = (budget: WeeklyBudget | undefined, now: number) => budget && { ...budget, pace: pace(budget, budget.day, now) }
 
+    /** By default, the day `to` falls in and the six whole local days before it. */
     async function statsRead(query: z.output<typeof QUERIES.stats>): Promise<ReadReply> {
       const now = Date.now()
       const { to = now, bucket, project } = query
@@ -1354,9 +1354,9 @@ export const httpServer = defineResource({
       apiRead('config', { path: /^\/config$/, answer: () => json(readConfigFile(paths.config) satisfies Reads['config']) }),
       apiRead('extensions', {
         path: /^\/extensions$/,
-        answer: () => {
+        answer: async () => {
+          const cards = (await currentBoard()).floors.flatMap((f) => f.cards)
           const read = extensions.read()
-          const cards = boardOf().floors.flatMap((f) => f.cards)
           return json({ ...read, extensions: read.extensions.map((e) => ({ ...e, exempted: exemptionsBy(cards, e.provides), words: extensions.words(e.id) })) } satisfies Reads['extensions'])
         },
       }),
