@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { mock, test } from 'node:test'
@@ -7,7 +7,7 @@ import { deserialize } from 'node:v8'
 import { factsAfter, factsOf, initialFacts, type Facts } from '../src/bridge/facts.ts'
 import { FOLD, foldLog, sourceHash, sourcesOf, writeCheckpoint, type Checkpoint } from '../src/checkpoints.ts'
 import { gzipSync } from 'node:zlib'
-import { screenEvents, readLog } from '../src/tail.ts'
+import { factEvents, screenEvents, readLog } from '../src/tail.ts'
 import { fixture } from './replay.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures')
@@ -28,20 +28,47 @@ for (const name of names) {
     const log = fixture(name)
     const whole = factsOf(log)
     const starts = lineStarts(name)
-    const end = statSync(logPath(name)).size
+    const bytes = readFileSync(logPath(name))
     const cache = freshCache()
     const step = factsAfter(log.header)
     let facts = initialFacts(log.header)
+    const carry = { escape: '' }
+    const filter = factEvents(log.header, facts.state, carry)
     for (let k = 0; k <= log.events.length; k++) {
-      writeCheckpoint(cache, { fold: FOLD, header: log.header, offset: starts[k + 1], facts })
+      writeCheckpoint(cache, { fold: FOLD, header: log.header, offset: starts[k + 1], facts, escape: carry.escape })
       const folded = foldLog(cache, logPath(name))!
       assert.deepEqual(folded.session.facts, whole, `resumed after event ${k}`)
-      assert.equal(folded.offset, end)
-      if (k < log.events.length) facts = step(facts, log.events[k])
+      assert.equal(folded.offset, bytes.length)
+      if (k < log.events.length) {
+        filter(bytes.subarray(starts[k + 1], starts[k + 2] - 1))
+        facts = step(facts, log.events[k])
+      }
     }
     rmSync(cache, { recursive: true })
   })
 }
+
+test('a Codex error escape split across a checkpoint fails the turn on resume', () => {
+  const { header, events } = fixture('codex-failed')
+  const opening = '\x1b]7501;'
+  const failure = opening + 'state=error'
+  const at = events.findIndex((event) => event[1] === 'o' && event[2].includes(failure))
+  const [time, , output] = events[at]
+  assert.ok(typeof output === 'string')
+  const cut = output.indexOf(failure) + opening.length
+  const cache = freshCache()
+  const file = path.join(cache, 'codex-failed.jsonl')
+  const prefix = [header, ...events.slice(0, at), [time, 'o', output.slice(0, cut)]]
+  writeFileSync(file, prefix.map((line) => JSON.stringify(line) + '\n').join(''))
+  const before = foldLog(cache, file)!
+  assert.equal(before.session.facts.state.status, 'working')
+  assert.equal(before.escape, opening)
+  appendFileSync(file, JSON.stringify([time, 'o', output.slice(cut)]) + '\n')
+  const resumed = foldLog(cache, file)!
+  assert.equal(resumed.session.facts.state.status, 'failed')
+  assert.deepEqual(resumed, foldLog(path.join(cache, 'cold'), file))
+  rmSync(cache, { recursive: true })
+})
 
 /** The fixture as Tidy archives it: gzipped in place, `<name>.jsonl.gz`, in a dir of its own. */
 const archived = (name: string) => {
@@ -78,9 +105,9 @@ test('a log with no checkpoint is folded from its start, and leaves one at its e
 })
 
 for (const [why, checkpoint] of [
-  ['made by other fold code', { fold: 'other', header, offset: lineStarts(name)[1], facts: planted }],
-  ['past the end of its log', { fold: FOLD, header, offset: statSync(logPath(name)).size + 1, facts: planted }],
-  ['for another header', { fold: FOLD, header: { ...header, startedAt: header.startedAt + 1 }, offset: lineStarts(name)[1], facts: planted }],
+  ['made by other fold code', { fold: 'other', header, offset: lineStarts(name)[1], facts: planted, escape: '' }],
+  ['past the end of its log', { fold: FOLD, header, offset: statSync(logPath(name)).size + 1, facts: planted, escape: '' }],
+  ['for another header', { fold: FOLD, header: { ...header, startedAt: header.startedAt + 1 }, offset: lineStarts(name)[1], facts: planted, escape: '' }],
 ] satisfies [string, Checkpoint][]) {
   test(`a checkpoint ${why} is not used`, () => {
     const cache = freshCache()

@@ -6,7 +6,7 @@
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-21",
+  "reviewed": "2026-12-24",
   "refs": ["hub/src/checkpoints.ts#foldLog", "hub/src/checkpoints.ts#FOLD", "hub/src/checkpoints.ts#sourceHash", "hub/src/checkpoints.ts#writeCheckpoint", "hub/src/tail.ts#readHeader", "hub/src/tail.ts#readEvents", "hub/src/tail.ts#factEvents", "hub/src/system.ts#watchSystem", "hub/src/cli.ts", "hub/src/archive.ts#archiveLog", "hub/src/shared/paths.ts#systemPaths", "hub/test/checkpoints.test.ts"],
   "links": [
     { "to": "system-root", "verb": "writes", "carries": "cache/facts/<id>.v8: a checkpoint per log, moved to its last full line by each fold that read past it" }
@@ -22,7 +22,7 @@ kind of stored state ([[logs-are-facts]]).
 
 **How.** [`foldLog`](ref:hub/src/checkpoints.ts#foldLog) reads a log's header, takes the checkpoint at
 `cache/facts/<id>.v8` if it holds, folds the complete lines after its offset onto its facts, and moves the checkpoint
-to the new offset when it read anything. A checkpoint is `{fold, header, offset, facts}`:
+to the new offset when it read anything. A checkpoint is `{fold, header, offset, facts, escape}`:
 
 - **It holds** when `fold` is this code's hash, `offset` is within the log's size and `header` equals the log's.
   Otherwise, or when the file can't be deserialized (said in the reader's log), the log is folded from its start and a
@@ -36,8 +36,9 @@ to the new offset when it read anything. A checkpoint is `{fold, header, offset,
   code runs and is not followed, so a type reaching the board and `API_VERSION` doesn't retire every checkpoint at
   nearly every landing. An import mixing types and values (`import { type A, b }`) is followed.
 - **Resuming on a line boundary**: the fold continues with [`readEvents`](ref:hub/src/tail.ts#readEvents) from the
-  offset, its filter ([`factEvents`](ref:hub/src/tail.ts#factEvents)) seeded with the checkpoint's state, so it skips
-  exactly what a fold from the start skips. A live log's tail goes on from where its fold stopped.
+  offset, its filter ([`factEvents`](ref:hub/src/tail.ts#factEvents)) seeded with the checkpoint's state and
+  `escape`, the unfinished [[codex]] state escape from the last output line or the empty string. The live tail
+  takes both from the fold too. Losing the opening across either boundary can hide a failed turn or a dialog change.
 - **Format**: `node:v8` serialization, which round-trips the facts exactly (a key holding `undefined`, `NaN`), written
   whole to a dot file and renamed into place ([`writeCheckpoint`](ref:hub/src/checkpoints.ts#writeCheckpoint)).
 - **A broken log** ([[broken-logs]]): `broken` is a fact, so a checkpoint holds it. One made before the event the fold
