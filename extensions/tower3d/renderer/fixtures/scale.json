@@ -1,0 +1,3540 @@
+{
+  "at": "2026-10-04T15:00:00.000Z",
+  "boards": [
+    {
+      "board": {
+        "user": {
+          "name": "user"
+        },
+        "config": "/system/config.json",
+        "keys": {
+          "prev-worker": [
+            "Alt+ArrowUp"
+          ],
+          "next-worker": [
+            "Alt+ArrowDown"
+          ],
+          "next-waiting": [
+            "Alt+J",
+            "N"
+          ],
+          "home": [
+            "Escape"
+          ],
+          "sidebar": [
+            "Meta+B"
+          ],
+          "palette": [
+            "Meta+K"
+          ],
+          "note-passage": [
+            "Alt+Meta+M"
+          ],
+          "scheme": [],
+          "settings": [],
+          "theme": [],
+          "help": [
+            "?"
+          ],
+          "spawn": [],
+          "send-home": [
+            "Alt+W"
+          ],
+          "spawn-pick": [],
+          "pane-terminal": [
+            "Ctrl+Shift+1"
+          ],
+          "pane-brief": [
+            "Ctrl+Shift+2"
+          ],
+          "pane-changes": [
+            "Ctrl+Shift+3"
+          ],
+          "shell-here": [
+            "Meta+J",
+            "Ctrl+Backquote"
+          ],
+          "leave-terminal": [
+            "Alt+Escape"
+          ],
+          "newline": [
+            "Shift+Enter"
+          ],
+          "delete-word": [
+            "Ctrl+Backspace"
+          ],
+          "delete-to-start": [
+            "Meta+Backspace"
+          ],
+          "delete-to-end": [
+            "Meta+Delete"
+          ],
+          "line-start": [
+            "Meta+ArrowLeft"
+          ],
+          "line-end": [
+            "Meta+ArrowRight"
+          ],
+          "word-left": [
+            "Alt+ArrowLeft"
+          ],
+          "word-right": [
+            "Alt+ArrowRight"
+          ],
+          "save-draft": [
+            "Meta+S",
+            "Ctrl+S"
+          ],
+          "submit": [
+            "Meta+Enter",
+            "Ctrl+Enter"
+          ],
+          "cancel-pick": [
+            "Escape"
+          ],
+          "reviews/thread": [
+            "Ctrl+Shift+4"
+          ]
+        },
+        "collections": [],
+        "floors": [
+          {
+            "id": "atlas",
+            "name": "atlas",
+            "color": "hsl(0 60% 60%)",
+            "hub": "/work/atlas",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-atla",
+                "callsign": "TALOS-31",
+                "runtime": "claude",
+                "project": "atlas",
+                "cwd": "/work/atlas",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791121560000,
+                "startedAt": 1791121500000,
+                "tool": "Read",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-atla",
+                    "startedAt": 1791121500000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-atla-conversation",
+                    "startedAt": 1791121500000,
+                    "prompt": "Coordinate the atlas release",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-atla"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-atla"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "20261004-090007-atla",
+                "callsign": "ADLER-71",
+                "runtime": "claude",
+                "project": "atlas",
+                "cwd": "/work/atlas",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-atla",
+                  "callsign": "TALOS-31",
+                  "project": "atlas"
+                },
+                "enteredAt": 1791122460000,
+                "startedAt": 1791122400000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090007-atla",
+                    "startedAt": 1791122400000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090007-atla-conversation",
+                    "startedAt": 1791122400000,
+                    "prompt": "Update the documentation",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090007-atla"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090007-atla"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-atla"
+              },
+              {
+                "id": "20261004-090014-atla",
+                "callsign": "FELIX-21",
+                "runtime": "claude",
+                "project": "atlas",
+                "cwd": "/work/atlas",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "needs_input",
+                "live": true,
+                "leaving": false,
+                "waiting": true,
+                "attention": "needs",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-atla",
+                  "callsign": "TALOS-31",
+                  "project": "atlas"
+                },
+                "enteredAt": 1791123360000,
+                "startedAt": 1791123300000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090014-atla",
+                    "startedAt": 1791123300000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090014-atla-conversation",
+                    "startedAt": 1791123300000,
+                    "prompt": "Check the migration",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090014-atla"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-atla"
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "atlas"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "atlas"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "birch",
+            "name": "birch",
+            "color": "hsl(47 60% 60%)",
+            "hub": "/work/birch",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-birc",
+                "callsign": "RATATOSK-50",
+                "runtime": "claude",
+                "project": "birch",
+                "cwd": "/work/birch",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "idle",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "quiet",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791124260000,
+                "startedAt": 1791124200000,
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-birc",
+                    "startedAt": 1791124200000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-birc-conversation",
+                    "startedAt": 1791124200000,
+                    "prompt": "Read the birch plan",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-birc"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "prompt",
+                    "call": [
+                      "submit/at-prompt",
+                      {
+                        "id": "20261004-090000-birc"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
+                      {
+                        "id": "20261004-090000-birc"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-birc"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "birch"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "birch"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "cobalt",
+            "name": "cobalt",
+            "color": "hsl(94 60% 60%)",
+            "hub": "/work/cobalt",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-coba",
+                "callsign": "CHARLES-94",
+                "runtime": "claude",
+                "project": "cobalt",
+                "cwd": "/work/cobalt",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791121560000,
+                "startedAt": 1791121500000,
+                "tool": "Read",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-coba",
+                    "startedAt": 1791121500000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-coba-conversation",
+                    "startedAt": 1791121500000,
+                    "prompt": "Coordinate the cobalt release",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-coba"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-coba"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "20261004-090007-coba",
+                "callsign": "ENKI-66",
+                "runtime": "claude",
+                "project": "cobalt",
+                "cwd": "/work/cobalt",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-coba",
+                  "callsign": "CHARLES-94",
+                  "project": "cobalt"
+                },
+                "enteredAt": 1791122460000,
+                "startedAt": 1791122400000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090007-coba",
+                    "startedAt": 1791122400000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090007-coba-conversation",
+                    "startedAt": 1791122400000,
+                    "prompt": "Update the documentation",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090007-coba"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090007-coba"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-coba"
+              },
+              {
+                "id": "20261004-090014-coba",
+                "callsign": "CAESAR-15",
+                "runtime": "claude",
+                "project": "cobalt",
+                "cwd": "/work/cobalt",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "needs_input",
+                "live": true,
+                "leaving": false,
+                "waiting": true,
+                "attention": "needs",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-coba",
+                  "callsign": "CHARLES-94",
+                  "project": "cobalt"
+                },
+                "enteredAt": 1791123360000,
+                "startedAt": 1791123300000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090014-coba",
+                    "startedAt": 1791123300000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090014-coba-conversation",
+                    "startedAt": 1791123300000,
+                    "prompt": "Check the migration",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090014-coba"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-coba"
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "cobalt"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "cobalt"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "dune",
+            "name": "dune",
+            "color": "hsl(141 60% 60%)",
+            "hub": "/work/dune",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "dune"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "dune"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "ember",
+            "name": "ember",
+            "color": "hsl(188 60% 60%)",
+            "hub": "/work/ember",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-embe",
+                "callsign": "ICARUS-94",
+                "runtime": "claude",
+                "project": "ember",
+                "cwd": "/work/ember",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791121560000,
+                "startedAt": 1791121500000,
+                "tool": "Read",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-embe",
+                    "startedAt": 1791121500000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-embe-conversation",
+                    "startedAt": 1791121500000,
+                    "prompt": "Coordinate the ember release",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-embe"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-embe"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "20261004-090007-embe",
+                "callsign": "DUPIN-74",
+                "runtime": "claude",
+                "project": "ember",
+                "cwd": "/work/ember",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-embe",
+                  "callsign": "ICARUS-94",
+                  "project": "ember"
+                },
+                "enteredAt": 1791122460000,
+                "startedAt": 1791122400000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090007-embe",
+                    "startedAt": 1791122400000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090007-embe-conversation",
+                    "startedAt": 1791122400000,
+                    "prompt": "Update the documentation",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090007-embe"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090007-embe"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-embe"
+              },
+              {
+                "id": "20261004-090014-embe",
+                "callsign": "NEWTON-50",
+                "runtime": "claude",
+                "project": "ember",
+                "cwd": "/work/ember",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "needs_input",
+                "live": true,
+                "leaving": false,
+                "waiting": true,
+                "attention": "needs",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-embe",
+                  "callsign": "ICARUS-94",
+                  "project": "ember"
+                },
+                "enteredAt": 1791123360000,
+                "startedAt": 1791123300000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090014-embe",
+                    "startedAt": 1791123300000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090014-embe-conversation",
+                    "startedAt": 1791123300000,
+                    "prompt": "Check the migration",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090014-embe"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-embe"
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "ember"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "ember"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "fjord",
+            "name": "fjord",
+            "color": "hsl(235 60% 60%)",
+            "hub": "/work/fjord",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-fjor",
+                "callsign": "MORPHEUS-62",
+                "runtime": "claude",
+                "project": "fjord",
+                "cwd": "/work/fjord",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791121560000,
+                "startedAt": 1791121500000,
+                "tool": "Read",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-fjor",
+                    "startedAt": 1791121500000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-fjor-conversation",
+                    "startedAt": 1791121500000,
+                    "prompt": "Coordinate the fjord release",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-fjor"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-fjor"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "20261004-090007-fjor",
+                "callsign": "NOX-40",
+                "runtime": "claude",
+                "project": "fjord",
+                "cwd": "/work/fjord",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-fjor",
+                  "callsign": "MORPHEUS-62",
+                  "project": "fjord"
+                },
+                "enteredAt": 1791122460000,
+                "startedAt": 1791122400000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090007-fjor",
+                    "startedAt": 1791122400000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090007-fjor-conversation",
+                    "startedAt": 1791122400000,
+                    "prompt": "Update the documentation",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090007-fjor"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090007-fjor"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-fjor"
+              },
+              {
+                "id": "20261004-090014-fjor",
+                "callsign": "CABRAL-21",
+                "runtime": "claude",
+                "project": "fjord",
+                "cwd": "/work/fjord",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "done",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "quiet",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-fjor",
+                  "callsign": "MORPHEUS-62",
+                  "project": "fjord"
+                },
+                "enteredAt": 1791123360000,
+                "startedAt": 1791123300000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090014-fjor",
+                    "startedAt": 1791123300000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090014-fjor-conversation",
+                    "startedAt": 1791123300000,
+                    "prompt": "Check the migration",
+                    "answer": "Checked.",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090014-fjor"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "prompt",
+                    "call": [
+                      "submit/at-prompt",
+                      {
+                        "id": "20261004-090014-fjor"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
+                      {
+                        "id": "20261004-090014-fjor"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090014-fjor"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-fjor"
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "fjord"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "fjord"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "garnet",
+            "name": "garnet",
+            "color": "hsl(282 60% 60%)",
+            "hub": "/work/garnet",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-garn",
+                "callsign": "TABS-67",
+                "runtime": "claude",
+                "project": "garnet",
+                "cwd": "/work/garnet",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "idle",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "quiet",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791124260000,
+                "startedAt": 1791124200000,
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-garn",
+                    "startedAt": 1791124200000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-garn-conversation",
+                    "startedAt": 1791124200000,
+                    "prompt": "Read the garnet plan",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-garn"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "prompt",
+                    "call": [
+                      "submit/at-prompt",
+                      {
+                        "id": "20261004-090000-garn"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
+                      {
+                        "id": "20261004-090000-garn"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-garn"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "garnet"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "garnet"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "harbor",
+            "name": "harbor",
+            "color": "hsl(329 60% 60%)",
+            "hub": "/work/harbor",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-harb",
+                "callsign": "LESTRADE-24",
+                "runtime": "claude",
+                "project": "harbor",
+                "cwd": "/work/harbor",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791121560000,
+                "startedAt": 1791121500000,
+                "tool": "Read",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-harb",
+                    "startedAt": 1791121500000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-harb-conversation",
+                    "startedAt": 1791121500000,
+                    "prompt": "Coordinate the harbor release",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-harb"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-harb"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "20261004-090007-harb",
+                "callsign": "SNAKE-82",
+                "runtime": "claude",
+                "project": "harbor",
+                "cwd": "/work/harbor",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-harb",
+                  "callsign": "LESTRADE-24",
+                  "project": "harbor"
+                },
+                "enteredAt": 1791122460000,
+                "startedAt": 1791122400000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090007-harb",
+                    "startedAt": 1791122400000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090007-harb-conversation",
+                    "startedAt": 1791122400000,
+                    "prompt": "Update the documentation",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090007-harb"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090007-harb"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-harb"
+              },
+              {
+                "id": "20261004-090014-harb",
+                "callsign": "RANGER-84",
+                "runtime": "claude",
+                "project": "harbor",
+                "cwd": "/work/harbor",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "done",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "quiet",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-harb",
+                  "callsign": "LESTRADE-24",
+                  "project": "harbor"
+                },
+                "enteredAt": 1791123360000,
+                "startedAt": 1791123300000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090014-harb",
+                    "startedAt": 1791123300000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090014-harb-conversation",
+                    "startedAt": 1791123300000,
+                    "prompt": "Check the migration",
+                    "answer": "Checked.",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090014-harb"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "prompt",
+                    "call": [
+                      "submit/at-prompt",
+                      {
+                        "id": "20261004-090014-harb"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
+                      {
+                        "id": "20261004-090014-harb"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090014-harb"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-harb"
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "harbor"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "harbor"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "iris",
+            "name": "iris",
+            "color": "hsl(16 60% 60%)",
+            "hub": "/work/iris",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "iris"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "iris"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "juniper",
+            "name": "juniper",
+            "color": "hsl(63 60% 60%)",
+            "hub": "/work/juniper",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-juni",
+                "callsign": "HUDSON-53",
+                "runtime": "claude",
+                "project": "juniper",
+                "cwd": "/work/juniper",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791121560000,
+                "startedAt": 1791121500000,
+                "tool": "Read",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-juni",
+                    "startedAt": 1791121500000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-juni-conversation",
+                    "startedAt": 1791121500000,
+                    "prompt": "Coordinate the juniper release",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-juni"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-juni"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "20261004-090007-juni",
+                "callsign": "TEALC-09",
+                "runtime": "claude",
+                "project": "juniper",
+                "cwd": "/work/juniper",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-juni",
+                  "callsign": "HUDSON-53",
+                  "project": "juniper"
+                },
+                "enteredAt": 1791122460000,
+                "startedAt": 1791122400000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090007-juni",
+                    "startedAt": 1791122400000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090007-juni-conversation",
+                    "startedAt": 1791122400000,
+                    "prompt": "Update the documentation",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090007-juni"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090007-juni"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-juni"
+              },
+              {
+                "id": "20261004-090014-juni",
+                "callsign": "TENZING-05",
+                "runtime": "claude",
+                "project": "juniper",
+                "cwd": "/work/juniper",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "done",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "quiet",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-juni",
+                  "callsign": "HUDSON-53",
+                  "project": "juniper"
+                },
+                "enteredAt": 1791123360000,
+                "startedAt": 1791123300000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090014-juni",
+                    "startedAt": 1791123300000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090014-juni-conversation",
+                    "startedAt": 1791123300000,
+                    "prompt": "Check the migration",
+                    "answer": "Checked.",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090014-juni"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "prompt",
+                    "call": [
+                      "submit/at-prompt",
+                      {
+                        "id": "20261004-090014-juni"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
+                      {
+                        "id": "20261004-090014-juni"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090014-juni"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-juni"
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "juniper"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "juniper"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "kestrel",
+            "name": "kestrel",
+            "color": "hsl(110 60% 60%)",
+            "hub": "/work/kestrel",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-kest",
+                "callsign": "ALTAIR-31",
+                "runtime": "claude",
+                "project": "kestrel",
+                "cwd": "/work/kestrel",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791121560000,
+                "startedAt": 1791121500000,
+                "tool": "Read",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-kest",
+                    "startedAt": 1791121500000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-kest-conversation",
+                    "startedAt": 1791121500000,
+                    "prompt": "Coordinate the kestrel release",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-kest"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-kest"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "20261004-090007-kest",
+                "callsign": "OSIRIS-25",
+                "runtime": "claude",
+                "project": "kestrel",
+                "cwd": "/work/kestrel",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-kest",
+                  "callsign": "ALTAIR-31",
+                  "project": "kestrel"
+                },
+                "enteredAt": 1791122460000,
+                "startedAt": 1791122400000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090007-kest",
+                    "startedAt": 1791122400000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090007-kest-conversation",
+                    "startedAt": 1791122400000,
+                    "prompt": "Update the documentation",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090007-kest"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090007-kest"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-kest"
+              },
+              {
+                "id": "20261004-090014-kest",
+                "callsign": "ARIADNE-28",
+                "runtime": "claude",
+                "project": "kestrel",
+                "cwd": "/work/kestrel",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "needs_input",
+                "live": true,
+                "leaving": false,
+                "waiting": true,
+                "attention": "needs",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-kest",
+                  "callsign": "ALTAIR-31",
+                  "project": "kestrel"
+                },
+                "enteredAt": 1791123360000,
+                "startedAt": 1791123300000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090014-kest",
+                    "startedAt": 1791123300000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090014-kest-conversation",
+                    "startedAt": 1791123300000,
+                    "prompt": "Check the migration",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090014-kest"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-kest"
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "kestrel"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "kestrel"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "lumen",
+            "name": "lumen",
+            "color": "hsl(157 60% 60%)",
+            "hub": "/work/lumen",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-lume",
+                "callsign": "SMITH-39",
+                "runtime": "claude",
+                "project": "lumen",
+                "cwd": "/work/lumen",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "idle",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "quiet",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791124260000,
+                "startedAt": 1791124200000,
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-lume",
+                    "startedAt": 1791124200000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-lume-conversation",
+                    "startedAt": 1791124200000,
+                    "prompt": "Read the lumen plan",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-lume"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "prompt",
+                    "call": [
+                      "submit/at-prompt",
+                      {
+                        "id": "20261004-090000-lume"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "clear-and-prompt",
+                    "call": [
+                      "submit/after-clear",
+                      {
+                        "id": "20261004-090000-lume"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-lume"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "lumen"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "lumen"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "meadow",
+            "name": "meadow",
+            "color": "hsl(204 60% 60%)",
+            "hub": "/work/meadow",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-mead",
+                "callsign": "TENZING-46",
+                "runtime": "claude",
+                "project": "meadow",
+                "cwd": "/work/meadow",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791121560000,
+                "startedAt": 1791121500000,
+                "tool": "Read",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-mead",
+                    "startedAt": 1791121500000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-mead-conversation",
+                    "startedAt": 1791121500000,
+                    "prompt": "Coordinate the meadow release",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-mead"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-mead"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "20261004-090007-mead",
+                "callsign": "HICKEY-14",
+                "runtime": "claude",
+                "project": "meadow",
+                "cwd": "/work/meadow",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-mead",
+                  "callsign": "TENZING-46",
+                  "project": "meadow"
+                },
+                "enteredAt": 1791122460000,
+                "startedAt": 1791122400000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090007-mead",
+                    "startedAt": 1791122400000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090007-mead-conversation",
+                    "startedAt": 1791122400000,
+                    "prompt": "Update the documentation",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090007-mead"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090007-mead"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-mead"
+              },
+              {
+                "id": "20261004-090014-mead",
+                "callsign": "HANZ-41",
+                "runtime": "claude",
+                "project": "meadow",
+                "cwd": "/work/meadow",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "needs_input",
+                "live": true,
+                "leaving": false,
+                "waiting": true,
+                "attention": "needs",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-mead",
+                  "callsign": "TENZING-46",
+                  "project": "meadow"
+                },
+                "enteredAt": 1791123360000,
+                "startedAt": 1791123300000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090014-mead",
+                    "startedAt": 1791123300000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090014-mead-conversation",
+                    "startedAt": 1791123300000,
+                    "prompt": "Check the migration",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090014-mead"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-mead"
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "meadow"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "meadow"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "nimbus",
+            "name": "nimbus",
+            "color": "hsl(251 60% 60%)",
+            "hub": "/work/nimbus",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "nimbus"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "nimbus"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          },
+          {
+            "id": "onyx",
+            "name": "onyx",
+            "color": "hsl(298 60% 60%)",
+            "hub": "/work/onyx",
+            "repos": [],
+            "collections": [],
+            "worktrees": [],
+            "branches": [],
+            "git": true,
+            "bases": [],
+            "branchPrefix": "tower/",
+            "cutByDefault": true,
+            "hiring": {
+              "depth": 2,
+              "live": 3
+            },
+            "tidy": {
+              "worktrees": [],
+              "branches": [],
+              "prune": [],
+              "logs": [],
+              "streams": []
+            },
+            "cards": [
+              {
+                "id": "20261004-090000-onyx",
+                "callsign": "MAKER-04",
+                "runtime": "claude",
+                "project": "onyx",
+                "cwd": "/work/onyx",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "enteredAt": 1791121560000,
+                "startedAt": 1791121500000,
+                "tool": "Read",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090000-onyx",
+                    "startedAt": 1791121500000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090000-onyx-conversation",
+                    "startedAt": 1791121500000,
+                    "prompt": "Coordinate the onyx release",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090000-onyx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090000-onyx"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "20261004-090007-onyx",
+                "callsign": "WIZARD-95",
+                "runtime": "claude",
+                "project": "onyx",
+                "cwd": "/work/onyx",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "working",
+                "live": true,
+                "leaving": false,
+                "waiting": false,
+                "attention": "working",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-onyx",
+                  "callsign": "MAKER-04",
+                  "project": "onyx"
+                },
+                "enteredAt": 1791122460000,
+                "startedAt": 1791122400000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090007-onyx",
+                    "startedAt": 1791122400000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090007-onyx-conversation",
+                    "startedAt": 1791122400000,
+                    "prompt": "Update the documentation",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "submit",
+                    "call": [
+                      "submit",
+                      {
+                        "id": "20261004-090007-onyx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090007-onyx"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-onyx"
+              },
+              {
+                "id": "20261004-090014-onyx",
+                "callsign": "ATLAS-80",
+                "runtime": "claude",
+                "project": "onyx",
+                "cwd": "/work/onyx",
+                "checkout": "main",
+                "checkoutState": {
+                  "is": "live"
+                },
+                "status": "needs_input",
+                "live": true,
+                "leaving": false,
+                "waiting": true,
+                "attention": "needs",
+                "stuck": false,
+                "compacting": false,
+                "stranded": false,
+                "killed": false,
+                "cutOff": false,
+                "onDuty": true,
+                "hiredBy": {
+                  "session": "20261004-090000-onyx",
+                  "callsign": "MAKER-04",
+                  "project": "onyx"
+                },
+                "enteredAt": 1791123360000,
+                "startedAt": 1791123300000,
+                "tool": "Edit",
+                "says": [],
+                "subagents": 0,
+                "subagentRuns": [],
+                "turns": 0,
+                "lineage": [
+                  {
+                    "id": "20261004-090014-onyx",
+                    "startedAt": 1791123300000
+                  }
+                ],
+                "runtimeUntested": false,
+                "resources": [],
+                "shown": [],
+                "conversations": [
+                  {
+                    "id": "20261004-090014-onyx-conversation",
+                    "startedAt": 1791123300000,
+                    "prompt": "Check the migration",
+                    "actions": []
+                  }
+                ],
+                "actions": [
+                  {
+                    "verb": "drive"
+                  },
+                  {
+                    "verb": "brief"
+                  },
+                  {
+                    "verb": "kill",
+                    "call": [
+                      "kill",
+                      {
+                        "id": "20261004-090014-onyx"
+                      }
+                    ]
+                  }
+                ],
+                "reportsTo": "20261004-090000-onyx"
+              }
+            ],
+            "runtimes": {
+              "claude": {}
+            },
+            "actions": [
+              {
+                "verb": "spawn",
+                "call": [
+                  "spawn",
+                  {
+                    "project": "onyx"
+                  }
+                ]
+              },
+              {
+                "verb": "shell",
+                "call": [
+                  "shell/spawn",
+                  {
+                    "project": "onyx"
+                  }
+                ]
+              },
+              {
+                "verb": "editor",
+                "call": [
+                  "open",
+                  {}
+                ]
+              }
+            ],
+            "archived": 0
+          }
+        ],
+        "waiting": [
+          {
+            "id": "20261004-090014-atla",
+            "key": "20261004-090014-atla@1791123360000",
+            "reason": "asks",
+            "since": 1791123360000,
+            "detail": "Edit"
+          },
+          {
+            "id": "20261004-090014-coba",
+            "key": "20261004-090014-coba@1791123360000",
+            "reason": "asks",
+            "since": 1791123360000,
+            "detail": "Edit"
+          },
+          {
+            "id": "20261004-090014-embe",
+            "key": "20261004-090014-embe@1791123360000",
+            "reason": "asks",
+            "since": 1791123360000,
+            "detail": "Edit"
+          },
+          {
+            "id": "20261004-090014-kest",
+            "key": "20261004-090014-kest@1791123360000",
+            "reason": "asks",
+            "since": 1791123360000,
+            "detail": "Edit"
+          },
+          {
+            "id": "20261004-090014-mead",
+            "key": "20261004-090014-mead@1791123360000",
+            "reason": "asks",
+            "since": 1791123360000,
+            "detail": "Edit"
+          },
+          {
+            "id": "20261004-090014-onyx",
+            "key": "20261004-090014-onyx@1791123360000",
+            "reason": "asks",
+            "since": 1791123360000,
+            "detail": "Edit"
+          }
+        ],
+        "archiveAt": 0,
+        "limits": [
+          {
+            "rateLimits": []
+          }
+        ],
+        "extensions": [
+          {
+            "id": "reviews",
+            "provides": "reviews",
+            "version": "2.2",
+            "title": "Review threads",
+            "bundled": true,
+            "state": "started",
+            "problems": [],
+            "verbs": [],
+            "reads": [],
+            "facts": [],
+            "commands": [],
+            "slots": [],
+            "subjects": [
+              {
+                "kind": "reviews.thread",
+                "in": "floor",
+                "list": "threads"
+              }
+            ],
+            "views": [
+              {
+                "id": "reviews/thread",
+                "module": "thread.js",
+                "export": "mount",
+                "on": [
+                  "card"
+                ],
+                "scales": [
+                  "pane"
+                ],
+                "needs": [
+                  "display",
+                  "toast"
+                ],
+                "tab": "tab",
+                "keys": [
+                  "Ctrl+Shift+4"
+                ],
+                "words": {
+                  "label": "Reviews",
+                  "hint": "the review thread of the worker's checkout: notes from you, its workers and reviewers"
+                }
+              },
+              {
+                "id": "reviews/checkout-thread",
+                "module": "thread.js",
+                "export": "mountThread",
+                "on": [
+                  "reviews.thread"
+                ],
+                "scales": [
+                  "pane"
+                ],
+                "needs": [
+                  "display",
+                  "toast"
+                ],
+                "words": {
+                  "label": "Review thread",
+                  "hint": "a checkout's review thread: notes from you, its workers and reviewers"
+                }
+              },
+              {
+                "id": "reviews/composer",
+                "module": "composer.js",
+                "export": "mount",
+                "on": [
+                  "lines"
+                ],
+                "scales": [
+                  "row"
+                ],
+                "needs": [
+                  "toast"
+                ],
+                "words": {
+                  "label": "Note",
+                  "hint": "a note on these lines, on the review thread of the worker's checkout"
+                }
+              },
+              {
+                "id": "reviews/tray",
+                "module": "tray.js",
+                "export": "mount",
+                "on": [
+                  "collection.reviews"
+                ],
+                "scales": [
+                  "row"
+                ],
+                "needs": [
+                  "display"
+                ],
+                "words": {
+                  "label": "Review threads",
+                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
+                }
+              }
+            ],
+            "regions": []
+          }
+        ],
+        "viewers": {},
+        "themes": {},
+        "offeredThemes": {},
+        "adds": {},
+        "asks": [],
+        "today": {
+          "since": 1791072000000,
+          "spend": 0,
+          "agentHours": 0,
+          "waits": {
+            "n": 0,
+            "p50": 0
+          }
+        },
+        "hostUp": true,
+        "hostOutdated": false,
+        "runtimes": {
+          "claude": {
+            "label": "Claude Code",
+            "defaults": {},
+            "untested": [],
+            "tested": {
+              "lowest": "2.1.292",
+              "highest": "2.1.349"
+            },
+            "statuses": [
+              "booting",
+              "blocked",
+              "idle",
+              "working",
+              "needs_input",
+              "watching",
+              "done",
+              "failed",
+              "exited",
+              "lost"
+            ],
+            "models": [
+              {
+                "id": "fable",
+                "efforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "id": "opus",
+                "efforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "id": "sonnet",
+                "efforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "id": "haiku",
+                "efforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              }
+            ],
+            "absent": []
+          }
+        },
+        "shells": [],
+        "termsUp": true,
+        "jobs": [],
+        "jobsUp": true
+      },
+      "archive": []
+    }
+  ],
+  "threads": {},
+  "drafts": {},
+  "games": {},
+  "changes": {},
+  "anchors": {}
+}
