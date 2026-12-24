@@ -135,7 +135,7 @@ export function startNavigation(started: NavigationDeps) {
   const goLevel = (index: number) => arriveAt(index, { type: 'arrived', at: { kind: 'level' } })
 
   /**
-   * To the desk a move key names, in the order every renderer moves in (src/shared/cards.ts): N goes round the waits and
+   * To the desk a move key names, in the order every renderer moves in (src/shared/waits.ts): N goes round the waits and
    * the asks you haven't dismissed (`attentionOrder`), each once a round.
    */
   function goMove(m: Move) {

@@ -5,14 +5,18 @@
  * here runs anything.
  */
 import type { Board, Card, CardShown, Floor } from '../bridge/board.ts'
-import { actionId, heldActions } from './adds.ts'
+import { actionId, heldActions, actionWords, addedActions } from './adds.ts'
 import { shownTabHref } from './shown-tab.ts'
-import { actionWords, addedActions, base, can, cardSubject, floorSubject, offersReap, pastCount, reapLine, shownSubject, shownTitle } from './cards.ts'
+import { base } from './format.ts'
+import { can } from './offered.ts'
+import { pastCount } from './past.ts'
+import { offersReap, reapLine } from './tidy.ts'
+import { shownTitle } from './worker-details.ts'
 import { PANES } from './keymap.ts'
 import type { IconName } from './icons.ts'
 import type { ActionPick, AddedPick, GoTarget, OpenPick } from './palette.ts'
 import type { Hold } from './regions.ts'
-import type { Subject } from './subjects.ts'
+import { type Subject, cardSubject, floorSubject, shownSubject } from './subjects.ts'
 import { earlierLabel, VERB_WORDS, verbHint, verbId, type VerbId } from './verb-words.ts'
 
 /** Showing the subject a key names, in the view the renderer picks for it. */

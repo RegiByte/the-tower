@@ -48,8 +48,8 @@ contract if authors can find everything they need on it.
 - **Each module says where it runs.** Generic, browser or server, by the tsconfig under `test/runtimes/` that checks it.
   To make that true the data the board and the panels are made of left the I/O modules that declared them:
   `repo-changes.ts` holds a repo's commits, files and hunks, `model.ts` holds `SystemPaths`, `viewer.ts` the kinds a
-  viewer keeps, and `panel-html.ts` a panel's html, none of it reaching node or the DOM. A generic file imports the file
-  it means, never the `cards.ts` barrel, which reaches browser code. highlight.js's and xterm's types name the DOM's
+  viewer keeps, and `panel-html.ts` a panel's html, none of it reaching node or the DOM. A generic file imports its dependencies
+  directly to keep browser code out of its module graph. highlight.js's and xterm's types name the DOM's
   library, which would give every module in the same program the DOM's types: the generic check maps highlight.js to a
   small declaration, and fails if it ever reads `lib.dom.d.ts` or node's types.
 - **Server code stays in node.** `/lib/extension.js` and `/lib/modules.js` (a page's module scripts bundled with

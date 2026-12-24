@@ -2,7 +2,7 @@
  * The Finder and editor controls of a file, wherever a panel names one, and the call a click on them makes. Gathered by `panels.ts`.
  */
 import type { Call } from './api.ts'
-import { esc } from './cards.ts'
+import { esc } from './format.ts'
 import { ICON } from './icons.ts'
 
 /** The Finder and editor controls of a file, each opened by `open`, which names the element and its role. */

@@ -4,7 +4,7 @@
  */
 import type { CheckoutState } from '../bridge/checkouts.ts'
 import type { DiffFile, Hunk, RepoChanges } from './repo-changes.ts'
-import { esc, plural } from './cards.ts'
+import { esc, plural } from './format.ts'
 import { ICON } from './icons.ts'
 import { highlightLines, highlightOpen } from './highlight.ts'
 import { markRanges, wordRanges } from './words.ts'

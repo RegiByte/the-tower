@@ -1,7 +1,7 @@
 import type { FloorCollection, FloorItem } from '../bridge/board.ts'
 import { itemKey, itemSubject } from './subjects.ts'
 import type { Mounted, ViewCtx } from './views.ts'
-import { esc, span } from './cards.ts'
+import { esc, span } from './format.ts'
 import { domId } from './dom-id.ts'
 import { morphPanel } from './panel-kit.ts'
 import { viewLayer } from './view-parts.ts'

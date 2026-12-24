@@ -107,7 +107,7 @@ export const GIST_ICON: Record<Gist['kind'], string> = {
   broken: ICON.close, blocked: ICON.warn, asks: ICON.warn, compacts: ICON.compact, runs: ICON.settings, answer: ICON.answer, prompt: ICON.prompt,
 }
 
-/** The marks shared words carry as text (`⎇ tower/odin-07`, cards.ts), each with the icon drawn in its place. */
+/** The marks shared words carry as text (`⎇ tower/odin-07`, worker-details.ts), each with the icon drawn in its place. */
 const MARK_ICON: Record<string, string> = { '⎇': ICON.branch, '◇': ICON.thread, '▤': ICON.archive }
 
 /** Escaped html of shared words with their marks drawn as icons: a mark stands alone between spaces or at an edge. */

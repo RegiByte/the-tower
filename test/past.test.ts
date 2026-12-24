@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Card, Floor } from '../src/bridge/board.ts'
-import { pastCrews, pastMatching, pastSize, type PastCrew } from '../src/shared/cards.ts'
+import { pastCrews, pastMatching, pastSize, type PastCrew } from '../src/shared/past.ts'
 
 /** A past card with only what the archive's order reads: its start, whom it reports to, who carried it on, its prompt. */
 const card = (id: string, startedAt: number, more: Partial<Card> = {}): Card =>

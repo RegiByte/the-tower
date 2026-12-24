@@ -1,4 +1,4 @@
-import { esc } from './cards.ts'
+import { esc } from './format.ts'
 import { choiceHtml } from './elements.ts'
 import type { FloorSet, OfferedSetting, SettingChoice } from './settings-offered.ts'
 

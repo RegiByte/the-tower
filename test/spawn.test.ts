@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { spawnClosed, spawnHandlers, type SpawnEffect, type SpawnEvent, type Spawning } from '../src/shared/spawn.ts'
-import type { SpawnForm } from '../src/shared/cards.ts'
+import type { SpawnForm } from '../src/shared/spawn-form.ts'
 
 const h = spawnHandlers<string>()
 const form: SpawnForm = { runtime: 'claude', where: 'main', worktree: '', checkout: '/hub', callsign: '', name: '', branch: '', base: '', model: '', effort: '', command: '', prompt: 'go', x: {} }
