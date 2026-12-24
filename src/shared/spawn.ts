@@ -1,5 +1,6 @@
 import type { Board, Floor } from '../bridge/board.ts'
 import type { Call, Replies, Verbs } from './api.ts'
+import { onBackdropPress } from './ask.ts'
 import { branchPlaceholder, callsignRefusal, cutLine, cutNameOf, effortChoices, floorlessFormHtml, formFields, modelNote, type OpenedOn, promptPlaceholder, providerHtml, spawnCall, spawnForm, spawnFormHtml, spawnSummaryHtml, type SpawnForm } from './cards.ts'
 import { commandOf } from './keymap.ts'
 import { tagOf } from './tags.ts'
@@ -376,8 +377,8 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
 }
 
 /**
- * Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc as Cancel. The `cancel` of Attach's file input, its
- * picker closed with nothing picked, bubbles to the dialog too, and is not Esc.
+ * Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc and a press on its backdrop as Cancel. The `cancel` of
+ * Attach's file input, its picker closed with nothing picked, bubbles to the dialog too, and is not Esc.
  */
 export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> {
   const machine = spawnIn({ root: dialog, open: () => dialog.showModal(), close: () => dialog.close(), focus: (prompt) => prompt.focus() }, io)
@@ -386,6 +387,7 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
     e.preventDefault()
     machine.dispatch({ type: 'cancel' })
   })
+  onBackdropPress(dialog, () => machine.dispatch({ type: 'cancel' }))
   dialog.addEventListener('close', () => machine.dispatch(closedIn(dialog)))
   return machine
 }

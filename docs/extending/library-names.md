@@ -844,7 +844,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `whyNot` | `/lib/cards.js` | Why a verb can't run now because a daemon it needs is down, as a sentence: a renderer draws the verb disabled with it in place of leaving it out. |
 | `wireAttach` | `/lib/view.js` | Runs the attach button `attachHtml` drew in `root`: the files picked go up through `upload`, its status saying so while they go, and each batch's paths to `take` as it is through. |
 | `wirePrefs` | `/lib/settings.js` | Every setting `prefSections` draws in `el`: a choice on its `valuechange`, a face on its combobox's `valuechange` as Enter or a pick chooses, never as its box is emptied (Enter on the empty box is the shipped face), a field once its text differs from what it held when it took focus or last set its pref, on Enter, on leaving it and on `change` (a size's steppers). |
-| `wireSpawn` | `/lib/spawn.js` | Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc as Cancel. |
+| `wireSpawn` | `/lib/spawn.js` | Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc and a press on its backdrop as Cancel. |
 | `withFolded` | `/lib/layout.js` | The viewer's layer with view `view`'s section in region `id` folded to its heading, or open. |
 | `withIcons` | `/lib/view.js` | Escaped html of shared words with their marks drawn as icons: a mark stands alone between spaces or at an edge. |
 | `withOnScreen` | `/lib/layout.js` | The viewer's layer with region `id`'s buttons on screen or in the menu only: the key dropped where the layers below already say so. |
