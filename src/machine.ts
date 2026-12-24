@@ -119,14 +119,17 @@ const listeningSockets = async (): Promise<string> => {
   }
 }
 
-/** A host's command ends with its script, wherever the system root is: throwaway systems run the same host. */
-const HOST_SCRIPT = path.join(import.meta.dirname, 'host', 'main.ts')
+const HOST_SCRIPT = 'src/host/main.ts'
+
+/** A detached host from another checkout also owns a process tree. Its dated log import identifies the tower. */
+const runsHost = ({ command }: Process) =>
+  command.endsWith(`/${HOST_SCRIPT}`) && (command.endsWith(path.join(REPO, HOST_SCRIPT)) || / --import file:\/\/\S+\/src\/dated-log\.ts \//.test(command))
 
 export type ProcessScan = { procs: Process[]; hosts: Set<number> }
 
 export const scanProcesses = async (): Promise<ProcessScan> => {
   const procs = parseProcesses(...(await Promise.all([run('ps', ['-A', '-ww', '-o', 'pid=,ppid=,command=']), run('ps', ['-A', '-ww', platform().psEnvironment, '-o', 'pid=,command='])])))
-  return { procs, hosts: new Set(procs.filter((proc) => proc.command.endsWith(HOST_SCRIPT)).map((proc) => proc.pid)) }
+  return { procs, hosts: new Set(procs.filter(runsHost).map((proc) => proc.pid)) }
 }
 
 export const resourcesIn = async ({ procs, hosts }: ProcessScan): Promise<Resource[]> => resources(procs, parseListening(await listeningSockets()), hosts)
@@ -290,7 +293,7 @@ const towerHolder = (paths: SystemPaths, port: number) => async (): Promise<Hold
 
 /** The processes that outlive every renderer, then the tower on `port` (`towerPort`): in the order they come up. */
 export const daemons = (paths: SystemPaths, port: number): Daemon[] => [
-  { name: 'host', script: 'src/host/main.ts', config: paths.config, log: paths.hostLog, pid: paths.hostPid, where: paths.control, holder: socketHolder(paths.control) },
+  { name: 'host', script: HOST_SCRIPT, config: paths.config, log: paths.hostLog, pid: paths.hostPid, where: paths.control, holder: socketHolder(paths.control) },
   { name: 'terms', script: 'src/terms/main.ts', config: paths.config, log: paths.termsLog, pid: paths.termsPid, where: paths.terms, holder: socketHolder(paths.terms) },
   { name: 'jobs', script: JOBS_SCRIPT, config: paths.config, log: paths.jobsLog, pid: paths.jobsPid, where: paths.jobsSocket, holder: socketHolder(paths.jobsSocket) },
   { name: 'tower', script: TOWER_SCRIPT, config: paths.config, log: paths.towerLog, pid: paths.towerPid, where: `http://127.0.0.1:${port}`, holder: towerHolder(paths, port) },

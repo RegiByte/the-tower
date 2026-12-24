@@ -15,9 +15,10 @@ renderer lists them where it draws the card. `tower ls` sums them per session.
 **Where to look first.** `tower ps`: every [[leftover]] with its session, pid, `orphan` (re-parented out of
 the host's process tree) and listening ports. The list is read from `ps` and `lsof`
 ([`resourcesOf`](ref:hub/src/machine.ts#resourcesOf)), and the live system refreshes it every 5 s while a renderer holds the board, so a card lags
-a little; a reap reads it afresh when no renderer does. A host is recognized only by this checkout's script
-([`scanProcesses`](ref:hub/src/machine.ts#scanProcesses)): the host of another checkout, a sandbox's among them, is
-not one, so its children read as orphans here.
+a little. A reap reads it afresh when no renderer does. The scan recognizes this checkout's host script and
+detached hosts from other checkouts by the tower's dated log import and host script path
+([`runsHost`](ref:hub/src/machine.ts#runsHost)). A sandbox's runtime is excluded just like this system's own.
+Its descendants remain visible in the machine-wide list and count as orphans only outside the hosts' trees.
 
 **Likely causes.**
 - Killing a session hangs up its PTY. Its ordinary descendants die; whatever ignores SIGHUP or left the terminal's
