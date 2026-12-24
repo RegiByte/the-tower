@@ -230,15 +230,20 @@ const hookCwd: EventFilter<string> = (line) => {
   return typeof cwd === 'string' ? cwd : undefined
 }
 
+/** What the file name alone tells us when the archive itself cannot be read. */
+export const missingHeader = (logPath: string): SessionHeader => {
+  const id = logIdOf(path.basename(logPath))
+  return { id, project: '', cwd: '', argv: [], startedAt: startOfSessionId(id), cols: 80, rows: 24 }
+}
+
 /**
  * The header of a log whose first line holds none, from what is left: the id in the log's file name, the start in that
  * id, the directory in its first hook that names one (none: `''`), no floor (`project: ''`, `floorOf` finds it from
  * the directory) and no launch.
  */
-const lostHeader = (logPath: string, offset: number): SessionHeader => {
-  const id = logIdOf(path.basename(logPath))
-  return { id, project: '', cwd: readEvents(logPath, offset, hookCwd).events[0] ?? '', argv: [], startedAt: startOfSessionId(id), cols: 80, rows: 24 }
-}
+const lostHeader = (logPath: string, offset: number): SessionHeader => ({
+  ...missingHeader(logPath), cwd: readEvents(logPath, offset, hookCwd).events[0] ?? '',
+})
 
 const headOf = (logPath: string, line: Buffer): Head => {
   const offset = line.length + 1

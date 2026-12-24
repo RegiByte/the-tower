@@ -45,7 +45,7 @@ to the new offset when it read anything. A checkpoint is `{fold, header, offset,
   can't follow meets it again; one made after reads on with [`afterBreak`](ref:hub/src/tail.ts#afterBreak), folding
   only a `tower.letGo` ([[let-go]]).
 - **Failures**: a write the file system refuses (`ENOSPC`, `EDQUOT`, `EACCES`, `EPERM`, `EROFS`) is said once per
-  process and the fold goes on without it; any other error is thrown.
+  reader thread and the fold goes on without it; any other error is thrown.
 - **Archived logs**: [`archiveLog`](ref:hub/src/archive.ts#archiveLog) folds a log to its end before gzipping it, and
   that checkpoint holds without inflating the archive ([[log-retention]]).
 - **Readers**: [`watchSystem`](ref:hub/src/system.ts#watchSystem), `tower ls` and `tower kill`
@@ -72,4 +72,5 @@ in one pass. The suite also checks misses and the hash's coverage.
 - Checkpoints beside the logs: `sessions/` is the facts, and its directory watch would wake on them.
 
 **Impact.** Start time is proportional to what was appended since the last read; a cold start (no cache, or a fold
-code change) folds every log once and writes every checkpoint.
+code change) folds every log and writes its checkpoint. The [[live-system]] can spread cold archives across
+short-lived threads. A complete checkpoint passes the same header, size and hash checks on either path.

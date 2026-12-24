@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSyn
 import path from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { factsAfter, type Session } from './bridge/facts.ts'
+import { readArchive, replayArchives } from './replay.ts'
 import { foldLog } from './checkpoints.ts'
 import { streamFacts, type StreamFact, type StreamText } from './bridge/streams.ts'
 import { frozen } from './shared/frozen.ts'
@@ -311,17 +312,18 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
    */
   const track = (file: string) => {
     const logPath = path.join(paths.sessions, file)
-    const folded = foldLog(paths.cache, logPath)
-    if (!folded) return
-    const { session, offset } = folded
+    const archived = isArchived(file)
+    const folded = archived ? undefined : foldLog(paths.cache, logPath)
+    const session = archived ? archives.get(logPath) ?? readArchive(paths.cache, logPath) : folded?.session
+    if (!session) return
     const id = session.header.id
-    const measure = () => logs.set(id, { archived: isArchived(logPath), bytes: statSync(logPath).size })
+    const measure = () => logs.set(id, { archived, bytes: statSync(logPath).size })
     sessions.set(id, session)
     measure()
     awaited.get(id)?.()
-    if (session.facts.state.status === 'exited' || session.facts.broken || session.facts.letGoAt !== undefined || isArchived(logPath)) return
+    if (!folded || session.facts.state.status === 'exited' || session.facts.broken || session.facts.letGoAt !== undefined) return
     const step = factsAfter(session.header)
-    const stop = tailLog(logPath, offset, factEvents(session.header, session.facts.state, { escape: folded.escape }), (event) => {
+    const stop = tailLog(logPath, folded.offset, factEvents(session.header, session.facts.state, { escape: folded.escape }), (event) => {
       const facts = step(session.facts, event)
       if (facts.broken) {
         stop()
@@ -569,8 +571,11 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
     for (const file of logFilesIn(changed ? changed.map((file) => path.basename(file)) : readdirSync(paths.sessions))) refoldGrown(file)
     trackNew()
   }
+  mkdirSync(paths.sessions, { recursive: true })
+  const archives = await replayArchives(paths)
   await subscribed(paths.sessions, sessionsChanged)
   trackNew()
+  archives.clear()
   await subscribed(paths.collections, scheduleRescan)
   items = scanCollections(paths)
   await subscribed(systemStreamsPath(paths), scheduleStreams)
