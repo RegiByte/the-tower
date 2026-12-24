@@ -12,7 +12,9 @@ const opening = (user: string | undefined, sessions: string) =>
   `You are a worker in the tower, the HQ where the user${user ? ` (${user})` : ''} runs their ${sessions} sessions. ` +
   'Each project is a floor. Each worker has a callsign (like HOLMES-42). The `tower` command is on your PATH.'
 
-const WHOAMI_LINE = '- Run `tower whoami` once as you start.'
+const WHOAMI_LINE =
+  '- Run `tower whoami` as you start. Once measured, read your context use there and each worker\'s in `tower agents`. ' +
+  "Don't guess it."
 
 const SHOWING_LINE =
   '- Showing what you made: the user watches you from the tower and sees only what you show. Every file or page you ' +
@@ -26,6 +28,8 @@ const STOPPING_LINE =
   '`killall` with a pattern can end them. Save the PID of anything you start (`… & echo $! > server.pid`) and ' +
   'stop it with `kill <pid>`.'
 
+const KEPT_LINE = '- Edit kept items in place (`tower kept` gives the path). Never keep a second copy.'
+
 const HANDBOOK_LINE =
   '- Load tower:handbook for hiring, crews, sending workers home, kept items, the shelf, config, worktrees and the API.'
 
@@ -33,8 +37,7 @@ const WORKTREES_LINE = "- Don't create or remove git worktrees unless the user a
 
 /** How a worker on a runtime with no SendMessage reaches another: by the tower's mail, which reaches every runtime. */
 export const MAIL_REACHING_LINE =
-  '- Reaching another worker: `tower agents` (`--all` for every floor) lists them, and `tower m send @CALLSIGN <text>` ' +
-  'reaches any of them, whatever its runtime: it waits in their pending until they read it.'
+  '- Reaching another worker: run `tower agents` (`--all` for every floor), then `tower m send @CALLSIGN <text>`.'
 
 const MESSAGING_LINE = '- For mail that outlives sessions (`tower m`), load tower:messaging.'
 
@@ -52,6 +55,7 @@ export const towerBrief = (user: string | undefined, sessions: string, reaching:
     ...runtimeLines,
     STOPPING_LINE,
     WORKTREES_LINE,
+    KEPT_LINE,
     MESSAGING_LINE,
     HANDBOOK_LINE,
   ].join('\n')

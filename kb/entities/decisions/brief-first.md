@@ -17,12 +17,14 @@ keep its ideas and reach a peer correctly.
 
 **Decision.**
 - The tower brief ([`towerBrief`](ref:hub/src/shared/launch.ts#towerBrief)) is a short list, most important first:
-  run `tower whoami` as you start; reach a worker by its **message as** name from `tower agents`, signing with your
+  run `tower whoami` as you start and read context use there and in `tower agents` when measured;
+  reach a worker by its **message as** name from `tower agents`, signing with your
   callsign and naming commits and paths; every file or page made for the user gets `tower show` (a path named in
   an answer is not shown), kept where it lasts rather than in a temporary folder unless it is throwaway, shown
   again after a change, and made as a local html file rather than a claude.ai artifact unless the user asks for one; what it starts it stops by PID, since `pkill -f` or `killall` with a pattern matches other
   workers, whose command lines carry their briefs and paths. Every worker gets the rule against creating or removing
   worktrees unasked, even in a main checkout. A worker in a worktree also gets the paths and edit boundary.
+  Every worker learns to edit kept items in place before any extension teaches how to add one ([[workers-edit-kept-items]]).
   Where the floor has drafts, the drafts extension's launch contributor adds the line that sends off-goal ideas and
   later prompts to `tower keep drafts`. The last lines point to the messaging and handbook skills.
 - Codex and opencode have no SendMessage. Their reaching line
