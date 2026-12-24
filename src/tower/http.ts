@@ -1568,20 +1568,28 @@ export const httpServer = defineResource({
         return fail(res, 'invalid', 'The path has a malformed % escape')
       }
       const asset = STATIC[url]
-      if (perf.active && req.method === 'GET') {
-        const root = url.split(/[/?]/, 2)[1]
-        if (asset) perf.active.route(res, `GET ${url}`)
-        else if (root && ['tower.js', 'design.css', 'fonts', 'lib', 'lib-ui', 'shared', 'src', 'vendor'].includes(root)) perf.active.route(res, `GET /${root}`)
-      }
-      if (req.method === 'GET' && asset) {
-        revalidated(req, res, asset[1], readFileSync(asset[0]))
-        return
-      }
-      if (req.method === 'GET' && url.split('?')[0] === '/tower.js') return revalidated(req, res, 'text/javascript', towerClient(servedNow))
-      if (req.method === 'GET' && /^\/(design\.css|fonts\/)/.test(url)) return design(req, res, url)
-      if (req.method === 'GET' && /^\/(lib|lib-ui|shared|src|vendor)\//.test(url)) return served(req, res, url.split('?')[0])
       const [pathname, search] = url.split('?')
-      if (req.method === 'GET') return route(req, res, pathname, search === undefined ? '' : `?${search}`)
+      if (req.method === 'GET') {
+        if (asset) {
+          perf.active?.route(res, `GET ${url}`)
+          return revalidated(req, res, asset[1], readFileSync(asset[0]))
+        }
+        if (pathname === '/tower.js') {
+          perf.active?.route(res, 'GET /tower.js')
+          return revalidated(req, res, 'text/javascript', towerClient(servedNow))
+        }
+        const designAsset = /^\/(design\.css|fonts(?=\/))/.exec(url)
+        if (designAsset) {
+          perf.active?.route(res, `GET /${designAsset[1]}`)
+          return design(req, res, url)
+        }
+        const module = /^\/(lib|lib-ui|shared|src|vendor)\//.exec(pathname)
+        if (module) {
+          perf.active?.route(res, `GET /${module[1]}`)
+          return served(req, res, pathname)
+        }
+        return route(req, res, pathname, search === undefined ? '' : `?${search}`)
+      }
       if (req.method === 'POST') return command(req, res, pathname.slice(1))
       fail(res, 'not_found', `Nothing at "${pathname}"`)
     }
