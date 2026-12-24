@@ -211,7 +211,7 @@ const whoami = (board: WorkerContext): string[] => {
   return [
     `You are ${card.callsign}, session ${card.id}, a worker on ${floorTitle(floor)}.`,
     peerLine(board.runtime, card),
-    ...(card.context === undefined ? [] : [`You've used ${card.context}% of your context window, as last measured, which may trail your latest steps.`]),
+    ...(card.context === undefined ? [] : [`You've used ${card.context}% of your context window, as last measured, which may trail your latest steps. Read context use in \`tower agents\` for other workers.`]),
     ...(card.hiredBy ? [`${hirerWords(card)} hired you: \`tower agent ${card.hiredBy.callsign}\` says how to reach it.`] : []),
     ...(card.crew ? [`You are in ${card.crew.callsign}'s crew, by ${card.crew.by}: \`tower agent ${card.crew.callsign}\` says how to reach it.`] : []),
     ...(card.exempt ?? []).map((e) => `You are ${exemptionWords(e)}.`),
@@ -261,9 +261,8 @@ const guidanceLines = (guiding: WorkerContext['guidance']): string[] => {
 
 const worktreeLines = (paths: string[], { name, branch, from }: NonNullable<Card['worktree']>): string[] => {
   return [
-    `You work in worktree ${name}, on ${branch ? `branch ${branch}` : 'a detached HEAD'}: ${paths.join(', ')}.`,
+    `Worktree ${name} (${branch ?? 'detached HEAD'}): ${paths.join(', ')}.`,
     ...(from ? [`It is a fork of checkout ${from}: it started as a snapshot of that checkout, uncommitted work included.`] : []),
-    'Those are your copies of the floor\'s directories below, which belong to the user and other workers: edit only yours.',
   ]
 }
 

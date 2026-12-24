@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "The system prompt carries the everyday recipes; the tower:handbook skill is the handbook",
-  "summary": "The tower brief every worker gets in its system prompt says what it does on every turn, most important first: tower whoami, reaching a peer by its message-as name, tower show for every file or page made for the user, kept where it lasts, stopping what it started by PID, editing a kept item in place. The tower:handbook skill holds the rest: reviews, hiring, crews, kept items, the shelf and the config, worktrees and the API.",
+  "summary": "The three runtimes share a brief for startup, peer contact, showing work, stopping by PID and worktree safety. The directory gives current values. Skills and extension guidance teach tasks on demand.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
@@ -21,19 +21,18 @@ keep its ideas and reach a peer correctly.
   callsign and naming commits and paths; every file or page made for the user gets `tower show` (a path named in
   an answer is not shown), kept where it lasts rather than in a temporary folder unless it is throwaway, shown
   again after a change, and made as a local html file rather than a claude.ai artifact unless the user asks for one; what it starts it stops by PID, since `pkill -f` or `killall` with a pattern matches other
-  workers, whose command lines carry their briefs and paths; a kept item is changed by editing its file in place.
+  workers, whose command lines carry their briefs and paths. Every worker gets the rule against creating or removing
+  worktrees unasked, even in a main checkout. A worker in a worktree also gets the paths and edit boundary.
   Where the floor has drafts, the drafts extension's launch contributor adds the line that sends off-goal ideas and
-  later prompts to `tower keep drafts`. A last line names
-  what the skill holds and keeps the worktree rule.
-- An opencode worker's brief shares those lines but one: its runtime has no SendMessage, so its reaching line
+  later prompts to `tower keep drafts`. The last lines point to the messaging and handbook skills.
+- Codex and opencode have no SendMessage. Their reaching line
   ([`MAIL_REACHING_LINE`](ref:hub/src/shared/launch.ts#MAIL_REACHING_LINE)) names the tower's mail, `tower m send
   @CALLSIGN`, which reaches a worker on any runtime. The tower's opencode plugin adds it to every
   request, from the option its launch's config gives it
   ([`opencodeSpawn`](ref:hub/src/shared/launch-opencode.ts#opencodeSpawn)).
-- The skill (`SKILL.md`) is the handbook: the CLI in full, reaching out step by step, reviews, hiring and crews,
-  showing and keeping in detail, policies, the floor's shelf and the config, worktree rules, the API. It doesn't
-  repeat the brief's prose. Its description triggers on callsigns, workers and reaching another session, and on
-  reviews, hiring, crews, kept items, policies, the shelf and the config.
+- The handbook covers peer exceptions, hiring and crews, keeping, policies, shelf and config edits, worktree
+  practice and the API. Live values belong to `whoami` and `agents` ([[agent-directory]]). The messaging skill
+  teaches the mail commands ([[messaging-cli]]). The reviews extension owns review guidance ([[review-threads]]).
 - The brief's last line names the shelf and the config: a worker cold to the tower read the user's "shelf" as a
   collection, since neither text said the word.
 - Showing and stopping are tooling, not rules: they say how the tower sees a worker's files and what its command
@@ -49,6 +48,6 @@ keep its ideas and reach a peer correctly.
 - *The whole skill in the system prompt.* It is sent on every turn of every session, and most turns need none of
   reviews, hiring or the API.
 
-**Impact.** The brief is a little longer, and sent on every turn. A Claude session gets the brief its conversation
+**Impact.** One composer keeps the everyday lines in order across all three runtimes. A Claude session gets the brief its conversation
 started with: `--resume` ignores a new `--append-system-prompt`, so a changed brief reaches a resumed Claude worker
 only in a new conversation. An opencode resume composes its config again, so it carries the current brief.

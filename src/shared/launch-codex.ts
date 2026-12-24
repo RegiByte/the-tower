@@ -11,7 +11,7 @@
 import { createHash } from 'node:crypto'
 import { APP_SERVER_VERB } from './codex.ts'
 import {
-  flagName, HANDBOOK_LINE, hostStart, MAIL_REACHING_LINE, MESSAGING_LINE, KEPT_LINE, opening, promptOf, SHOWING_LINE, STOPPING_LINE, WHOAMI_LINE, worktreeLine,
+  flagName, hostStart, MAIL_REACHING_LINE, promptOf, towerBrief, worktreeLine,
   type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
 } from './launch.ts'
 import { SKILL_FILE, skillId } from './skills.ts'
@@ -75,19 +75,6 @@ const ASKING_LINE =
   "or end your turn with the question. Never ask with `request_user_input_async`: a question still open " +
   'when your turn ends is dropped.'
 
-const towerBrief = (user: string | undefined) =>
-  [
-    opening(user, 'coding agent'),
-    WHOAMI_LINE,
-    MAIL_REACHING_LINE,
-    SHOWING_LINE,
-    ASKING_LINE,
-    STOPPING_LINE,
-    KEPT_LINE,
-    MESSAGING_LINE,
-    HANDBOOK_LINE,
-  ].join('\n')
-
 /**
  * The session's skills, listed the way Codex lists its own: Codex loads skills only from folders it scans, so the model is
  * told each one's file and reads it when its description matches or a prompt names it. An entry is one line.
@@ -104,7 +91,7 @@ const skillsBlock = ({ skills }: Place) =>
 /** The tower's brief, the worktree line, what contributors add, and the skills: Codex reads them on every request. */
 const instructionsArgs = (s: Start, place: Place) => [
   '-c',
-  `developer_instructions=${toml([towerBrief(s.user), ...(s.worktree ? [worktreeLine(s.worktree)] : []), ...s.contributed.systemPrompt, skillsBlock(place)].join('\n\n'))}`,
+  `developer_instructions=${toml([towerBrief(s.user, 'coding agent', MAIL_REACHING_LINE, ASKING_LINE), ...(s.worktree ? [worktreeLine(s.worktree)] : []), ...s.contributed.systemPrompt, skillsBlock(place)].join('\n\n'))}`,
 ]
 
 /** Codex names a model's effort in its config, not by a flag. */

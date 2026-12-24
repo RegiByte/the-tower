@@ -26,7 +26,7 @@ worker that made it.
 - `kind` takes the shelf's words: `file` (drawn in place), `url` (framed in place), `link` (opened in a browser
   tab: one that refuses framing, such as a claude.ai artifact).
 - The tower brief (`launch.ts`) says that the user watches from the tower and that every file or page written for
-  them to read gets `tower show`, again after a change ([[brief-first]]). The `tower:handbook` skill says the rest. Showing adds to how a worker answers or
+  them to read gets `tower show`, again after a change ([[brief-first]]). The handbook covers `tower open`. Showing adds to how a worker answers or
   publishes, and replaces neither.
 - The bridge folds them into `facts.shown`, oldest first. Showing a target again moves it last with a new `at`,
   so a renderer shows it again, as news. The fold retains the session's earliest `firstAt` for the target too,
