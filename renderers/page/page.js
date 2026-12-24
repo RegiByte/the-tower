@@ -63,7 +63,7 @@ import { asksHtml } from './added.js'
  * @import { MainView } from './view.js'
  */
 
-document.head.append(Object.assign(document.createElement('style'), { textContent: rendererLayer(contributionsCss + tabRegionsCss) + componentsLayer(panelsCss + settingsCss + itemsCss + briefCss + markdownCss + toastsCss) }))
+document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(contributionsCss + panelsCss + settingsCss + itemsCss + briefCss + markdownCss + toastsCss) + rendererLayer(tabRegionsCss) }))
 watchTips(document)
 closePopoversOnFramePress(window)
 
