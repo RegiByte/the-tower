@@ -6,7 +6,7 @@
   "in": "tower-core",
   "reviewed": "2026-12-24",
   "involves": ["operator", "tower3d", "tower-server", "host-daemon", "claude-code", "system-root"],
-  "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/desk.ts#makeSeat", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/panels.ts#RUN", "hub/extensions/tower3d/renderer/src/navigation.ts#goDesk", "hub/extensions/tower3d/renderer/src/panels.ts#focusDesk", "hub/extensions/tower3d/renderer/src/term.ts#mountTerm", "hub/src/shared/term-view.ts#termHandlers", "hub/src/shared/term-view.ts#mountTermView", "hub/src/shared/termkeys.ts#terminalKeymap", "hub/src/tower/tower.js#keySender", "hub/src/tower/tower.js#keyWrites", "hub/src/tower/tower.js#relay", "hub/src/tower/http.ts#muxWatch", "hub/src/tower/http.ts#screenStream", "hub/src/tower/http.ts#terminalStream", "hub/src/tower/http.ts#command", "hub/extensions/tower3d/renderer/src/hosting.ts#deskViews", "hub/extensions/tower3d/renderer/src/panels.ts#openChanges", "hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen", "hub/extensions/tower3d/renderer/src/panels.ts#replay", "hub/extensions/tower3d/renderer/src/input.ts#startInput", "hub/src/machine.ts#hostRequest", "hub/src/host/main.ts#handle", "hub/extensions/tower3d/renderer/src/ui.ts#deskHeadHtml", "hub/extensions/tower3d/renderer/src/desk-verbs.ts#deskVerbs", "hub/extensions/tower3d/renderer/src/views.ts#layoutNow", "hub/extensions/tower3d/renderer/src/hud.ts#sawDesk", "hub/extensions/tower3d/renderer/renderer.json"]
+  "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/desk.ts#makeSeat", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/panels.ts#RUN", "hub/extensions/tower3d/renderer/src/navigation.ts#goDesk", "hub/extensions/tower3d/renderer/src/panels.ts#focusDesk", "hub/extensions/tower3d/renderer/src/term.ts#mountTerm", "hub/src/shared/term-view.ts#termHandlers", "hub/src/shared/term-view.ts#mountTermView", "hub/src/shared/termkeys.ts#terminalKeymap", "hub/src/tower/tower.js#keySender", "hub/src/tower/tower.js#keyWrites", "hub/src/tower/tower.js#relay", "hub/src/tower/http-streams.ts#muxWatch", "hub/src/tower/http-streams.ts#screenStream", "hub/src/tower/http-streams.ts#terminalStream", "hub/src/tower/http.ts#command", "hub/extensions/tower3d/renderer/src/hosting.ts#deskViews", "hub/extensions/tower3d/renderer/src/panels.ts#openChanges", "hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen", "hub/extensions/tower3d/renderer/src/panels.ts#replay", "hub/extensions/tower3d/renderer/src/input.ts#startInput", "hub/src/machine.ts#hostRequest", "hub/src/host/main.ts#handle", "hub/extensions/tower3d/renderer/src/ui.ts#deskHeadHtml", "hub/extensions/tower3d/renderer/src/desk-verbs.ts#deskVerbs", "hub/extensions/tower3d/renderer/src/views.ts#layoutNow", "hub/extensions/tower3d/renderer/src/hud.ts#sawDesk", "hub/extensions/tower3d/renderer/renderer.json"]
 }
 ---
 ```mermaid
@@ -57,11 +57,11 @@ sequenceDiagram
   ([`command`](ref:hub/src/tower/http.ts#command)) and relays it to the host over `control.sock`
   ([`hostRequest`](ref:hub/src/machine.ts#hostRequest)) ([[renderer-api]]).
 - **Snapshot, then tail.** The screen stream sends the screen rebuilt from the log, then each `o`, `r` and `x` the
-  host appends ([`screenStream`](ref:hub/src/tower/http.ts#screenStream)). A session that is no longer running
+  host appends ([`screenStream`](ref:hub/src/tower/http-streams.ts#screenStream)). A session that is no longer running
   sends only its snapshot: the terminal opens read-only, claims nothing and sends no keys.
 - **Claimed on open, when it is the only terminal.** One PTY, one size: the terminal the user acted on last owns it. The desk opens the
   `terminal/<id>` stream, whose snapshot says how many other terminals are open on the session
-  ([`terminalStream`](ref:hub/src/tower/http.ts#terminalStream); a monitor's `screen/<id>` stream is not one).
+  ([`terminalStream`](ref:hub/src/tower/http-streams.ts#terminalStream); a monitor's `screen/<id>` stream is not one).
   With none, [`mountTerm`](ref:hub/extensions/tower3d/renderer/src/term.ts#mountTerm) fits the terminal to the modal at the
   viewer's font (`tower.prefs`) and sends `resize` as soon as the snapshot arrives, so typing works at once. Beside
   another it reads "watching" at a font that fits, so opening never reflows the session under whoever is working.

@@ -90,22 +90,18 @@
  * of a command or a read, answers `{t: 'error', code, message}` with the code's status (`ERROR_STATUS`).
  */
 import { defineResource, type StartedResource } from 'braided'
-import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import path from 'node:path'
-import type { Writable } from 'node:stream'
 import { z } from 'zod'
 import { workerContext, workerDirectory } from '../bridge/workers.ts'
 import { boardSummary } from '../bridge/summary.ts'
 import { accountsOf } from '../bridge/rate-limits.ts'
 import { bucketStart, outsideIn, stats, weeklyBudget, weeklyRead, type Stats, type WeeklyBudget } from '../bridge/stats.ts'
 import { pace } from '../shared/limits.ts'
-import { eventStream, sendBody } from './encoding.ts'
-import { withLiveness } from '../bridge/status.ts'
+import { sendBody } from './encoding.ts'
 import { briefOf, toolCallOf, wholeConversation } from '../bridge/turns.ts'
-import { isLive } from '../bridge/verbs.ts'
 import { changesIn, goneChangesIn } from '../changes.ts'
 import { containedText, itemPath, itemsIn, itemVersion } from '../collections.ts'
 import { readLanded } from '../landed.ts'
@@ -114,7 +110,7 @@ import { fontFile, packageDir } from '../packages.ts'
 import { readPatterns } from '../patterns.ts'
 import { declaredOf, defaultName, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themedAs, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
 import { CLI_REGIONS } from '../shared/regions.ts'
-import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, READ_REPLIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type ApiError, type Query, type RouteInput } from '../shared/api.ts'
+import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, READ_REPLIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type Query } from '../shared/api.ts'
 import { readStamps } from '../shared/versions.ts'
 import { FLOWS } from '../shared/flows.ts'
 import { megabytes, UPLOAD_LIMIT } from '../shared/uploads.ts'
@@ -122,28 +118,22 @@ import boardSchema from '../shared/board.schema.json' with { type: 'json' }
 import { exemptionsBy } from '../shared/crews.ts'
 import { esc } from '../shared/format.ts'
 import { shelfKind, shelfPage } from '../shared/shelf-words.ts'
-import { attachJob, attachShell } from '../shared/client.ts'
 import { jobsNow } from '../bridge/jobs.ts'
-import type { JobStream } from '../shared/jobs.ts'
 import { designCss, fonts } from '../shared/design.ts'
 import { BUNDLED, MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
 import { BUNDLED_DIR, bundledClient, clientSource, isBundledDir, previewIn } from '../extensions.ts'
 import { inside } from '../inside.ts'
-import { fileVersions } from '../file-versions.ts'
 import { placedOn } from '../bridge/board.ts'
 import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, sessionDirs, shelfItem, towerHosts, worktreeName, type CollectionItem, type Config, type Project, type Renderer, type SessionLog, type ShelfEntry } from '../shared/model.ts'
-import type { Reads, ScreenMsg, TerminalMsg, VersionMsg } from '../shared/shelf-page.ts'
-import type { MessagingMsg } from '../messaging/reads.ts'
-import type { ShellStream } from '../shared/terms.ts'
+import type { Reads } from '../shared/shelf-page.ts'
 import { mediaTypeOf } from '../shared/media.ts'
 import { tagOf } from '../shared/tags.ts'
 import { headlineOf, titled, type Headline } from '../shared/titles.ts'
 import { shelfFiles, shelfServes } from '../shelf.ts'
-import { followPage } from '../page-versions.ts'
 import { readConfig as readConfigFile } from '../system.ts'
 import { logFileOf, readLog, turnEvents } from '../tail.ts'
 import { landingOf, WorktreeError } from '../worktrees.ts'
-import { errorOf, OK, type Answer } from './answers.ts'
+import { errorOf, type Answer } from './answers.ts'
 import type { DispatchResource } from './dispatch.ts'
 import { collectionItems, collectionOn, contributedTo, floorShelf } from '../bridge/stores.ts'
 import { contributedRenderers, heldRenderers, offeredThemes } from '../bridge/extensions.ts'
@@ -155,6 +145,7 @@ import { clientModule, CORE_VIEWS_DIR, FRAME_KEYS, FRAME_PICKS, hashedUrl, impor
 import type { ConfigResource, MessagingResource, SystemResource } from './spine.ts'
 import { problemPage, ANY_ORIGIN, FRESH, revalidated, FILE_TYPES, htmlPage, serveFile, serveSandboxed, serveMade, keptFile, send, fail, type ReadReply, json, failed } from './http-replies.ts'
 import { shownFiles } from './http-shown.ts'
+import { httpStreams } from './http-streams.ts'
 
 type Deps = {
   'core:config': ConfigResource
@@ -229,31 +220,6 @@ export const httpServer = defineResource({
       const kept = hashedUrl(base!, text) === url ? text : named.get(url)
       if (kept === undefined) return sendBody(req, res, 200, { 'content-type': 'text/javascript', ...FRESH, ...ANY_ORIGIN }, text)
       return immutableModule(req, res, kept)
-    }
-
-    /**
-     * A viewer that stops reading (a suspended tab, a frozen web view) is closed once it has read nothing of what waits
-     * for it this long, or once this much waits: a stream's bytes can't be skipped, and its client reconnects and starts
-     * again from a snapshot. A burst (every monitor's snapshot on one connection) can wait for a moment, well under both.
-     */
-    const STALL_MS = 30_000
-    const MAX_BEHIND = 64 * 1024 * 1024
-
-    /** Each event stream with writes waiting, and the timer that closes it unless they drain first. */
-    const stalls = new Map<Writable, NodeJS.Timeout>()
-
-    const unstall = (out: Writable) => {
-      clearTimeout(stalls.get(out))
-      stalls.delete(out)
-    }
-
-    const sse = (out: Writable, data: unknown) => {
-      if (out.writableEnded || out.destroyed) return
-      out.write(`data: ${JSON.stringify(data)}\n\n`)
-      if (out.writableLength > MAX_BEHIND) return void out.destroy()
-      if (!out.writableNeedDrain || stalls.has(out)) return
-      stalls.set(out, setTimeout(() => out.destroy(), STALL_MS))
-      out.once('drain', () => unstall(out))
     }
 
     function archive(project: string): ReadReply {
@@ -368,176 +334,11 @@ export const httpServer = defineResource({
       return json(Object.fromEntries(urls.filter(([, url]) => url)))
     }
 
-    type Stop = () => void
-
-    /**
-     * A snapshot of the session's screen, then its output as the host logs it; a session no longer running has only
-     * its snapshot, its last frame. `undefined` for a session nobody logged.
-     */
-    async function screenStream(id: string, send: (msg: ScreenMsg) => void): Promise<Stop | undefined> {
-      const session = system.session(id)
-      if (!session) return
-      const { facts } = session
-      const running = isLive(withLiveness(facts.state, id, system.live()?.ids ?? new Set()).status)
-      if (running) {
-        const stop = await mirrors.watch(id, {
-          snapshot: ({ data, cols, rows }) => send({ t: 'snapshot', data, cols, rows, exited: false }),
-          event: (event) => {
-            if (event[1] === 'o') send({ t: 'o', data: event[2] })
-            if (event[1] === 'r') send({ t: 'r', size: event[2] })
-            if (event[1] === 'x') send({ t: 'x', exitCode: event[2].exitCode })
-          },
-        })
-        if (stop) return stop
-      }
-      send({ t: 'snapshot', ...(await mirrors.lastFrame(id)), exited: true })
-      return () => {}
-    }
-
-    /** How many terminals are open on each session. */
-    const terminals = new Map<string, number>()
-
-    /** A session's screen stream, opened by an interactive terminal: its snapshot says how many others are open. */
-    async function terminalStream(id: string, send: (msg: TerminalMsg) => void): Promise<Stop | undefined> {
-      const others = terminals.get(id) ?? 0
-      terminals.set(id, others + 1)
-      let open = true
-      const close = () => {
-        if (!open) return
-        open = false
-        if (terminals.get(id) === 1) terminals.delete(id)
-        else terminals.set(id, terminals.get(id)! - 1)
-      }
-      const stop = await screenStream(id, (msg) => send(msg.t === 'snapshot' ? { ...msg, terminals: others } : msg)).catch((err) => {
-        close()
-        throw err
-      })
-      if (!stop) {
-        close()
-        return
-      }
-      return () => {
-        stop()
-        close()
-      }
-    }
-
-    const shellStream = (id: string, send: (msg: ShellStream) => void): Stop => attachShell(paths.terms, id, send)
-    const jobStream = (id: string, send: (msg: JobStream) => void): Stop => attachJob(paths.jobsSocket, id, send)
     /** The ids the jobs daemon holds; `undefined` while it doesn't run. */
     const heldIds = () => {
       const held = system.heldJobs()
       return held && new Set(held.map((j) => j.id))
     }
-
-    const openSse = (req: http.IncomingMessage, res: http.ServerResponse) => {
-      const out = eventStream(req, res)
-      return out.on('close', () => unstall(out))
-    }
-
-    async function streamScreen(id: string, req: http.IncomingMessage, res: http.ServerResponse) {
-      if (!system.session(id)) return fail(res, 'not_found', `No session "${id}"`)
-      const out = openSse(req, res)
-      let gone = false
-      let stop: Stop | undefined
-      req.on('close', () => ((gone = true), stop?.()))
-      stop = await screenStream(id, (msg) => sse(out, msg))
-      if (gone) stop?.()
-    }
-
-    /** A daemon's stream of a PTY, a shell's or a job's, until its end or an error, which close the response. */
-    function streamPty<M extends { t: string }>(stream: (id: string, send: (msg: M) => void) => Stop, id: string, req: http.IncomingMessage, res: http.ServerResponse) {
-      const out = openSse(req, res)
-      const stop = stream(id, (msg) => {
-        sse(out, msg)
-        if (msg.t === 'x' || msg.t === 'error') out.end()
-      })
-      req.on('close', stop)
-    }
-
-    /**
-     * Streams multiplexed onto one SSE connection per client: a browser holds at most six connections to a host, and
-     * every live screen would otherwise take one. The client opens `GET /mux`, learns its id from the first message,
-     * then adds and drops streams by `POST /mux/watch {mux, key, path}` and `/mux/unwatch {mux, key}`. Each event
-     * arrives as `{key, data}`, `data` being a message of the stream at `path` (src/shared/shelf-page.ts `Streams`).
-     */
-    type Mux = { out: Writable; streams: Map<string, Promise<Stop | undefined>> }
-    const muxes = new Map<string, Mux>()
-
-    function openMux(req: http.IncomingMessage, res: http.ServerResponse) {
-      const id = randomUUID()
-      const mux: Mux = { out: openSse(req, res), streams: new Map() }
-      muxes.set(id, mux)
-      sse(mux.out, { t: 'mux', id })
-      req.on('close', () => {
-        muxes.delete(id)
-        for (const stream of mux.streams.values()) void stream.then((stop) => stop?.())
-      })
-    }
-
-    const versions = fileVersions()
-
-    /**
-     * The versions of a shown html page as the shown read serves it (`followPage`): of the page and of every module file
-     * its bundle reads or would read but finds gone (`shownPage`), found again by the same bundling on each change.
-     */
-    const shownPageVersions = (id: string, page: string, send: (msg: VersionMsg) => void): Promise<Stop> =>
-      followPage(page, async () => {
-        const text = statSync(page, { throwIfNoEntry: false })?.isFile() ? readFileSync(page, 'utf8') : undefined
-        return text === undefined ? [] : (await shownPage(id, page, text)).modules
-      }, versions.watch, send)
-
-    /**
-     * The versions of the file a read serves (`version/shown/<id>/<path>`), the read answered first as over HTTP for
-     * `caller`: refused with its failure, or as `invalid` when what it answers is no file.
-     */
-    async function versionStream(read: string, send: (msg: VersionMsg) => void, caller: Caller): Promise<Stop | ApiError> {
-      const pathname = `/${read}`
-      for (const entry of READS) {
-        const match = 'read' in entry && entry.path.exec(pathname)
-        if (!match) continue
-        const params = Object.fromEntries(Object.entries(match.groups ?? {}).map(([name, value]) => [name, value === undefined ? undefined : decodeURIComponent(value)]))
-        const reply = await answered(entry, params, {}, caller)
-        if (reply.t === 'file') return reply.shownBy !== undefined && mediaTypeOf(reply.file) === 'text/html' ? shownPageVersions(reply.shownBy, reply.file, send) : versions.watch(reply.file, send)
-        if (isApiError(reply.body)) return reply.body
-        return apiError('invalid', `${read} answers no file: a version is a file's, of a read that serves one (shown, shelf, collection)`)
-      }
-      return apiError('not_found', `No read at "${read}" serves a file`)
-    }
-
-    const streamAt = (path: string, send: (msg: ScreenMsg | TerminalMsg | ShellStream | JobStream | VersionMsg | MessagingMsg) => void, caller: Caller): Promise<Stop | ApiError | undefined> => {
-      if (path === 'messaging/live') return Promise.resolve(messaging.live(send))
-      const version = /^version\/(.+)$/.exec(path)?.[1]
-      if (version) return versionStream(version, send, caller)
-      const screen = /^screen\/([\w-]+)$/.exec(path)?.[1]
-      if (screen) return screenStream(screen, send)
-      const terminal = /^terminal\/([\w-]+)$/.exec(path)?.[1]
-      if (terminal) return terminalStream(terminal, send)
-      const shell = /^shell\/([\w-]+)$/.exec(path)?.[1]
-      if (shell) return Promise.resolve(shellStream(shell, send))
-      const job = /^job\/([\w-]+)\/screen$/.exec(path)?.[1]
-      return Promise.resolve(job ? jobStream(job, send) : undefined)
-    }
-
-    async function muxWatch({ mux: muxId, key, path }: RouteInput['mux/watch'], caller: Caller): Promise<Answer> {
-      const mux = muxes.get(muxId)
-      if (!mux) return apiError('not_found', `No mux "${muxId}"`)
-      void mux.streams.get(key)?.then((stop) => stop?.())
-      const stream = streamAt(path, (data) => sse(mux.out, { key, data }), caller)
-      /** A stream that fails to open answers its watch with the failure, and the mux holds it as one with nothing to stop. */
-      mux.streams.set(key, stream.then((opened) => (typeof opened === 'function' ? opened : undefined), () => undefined))
-      const opened = await stream
-      if (!opened) return apiError('not_found', `Nothing streams at "${path}"`)
-      return typeof opened === 'function' ? OK : opened
-    }
-
-    function muxUnwatch({ mux: muxId, key }: RouteInput['mux/unwatch']): Answer {
-      const mux = muxes.get(muxId)
-      void mux?.streams.get(key)?.then((stop) => stop?.())
-      mux?.streams.delete(key)
-      return OK
-    }
-
     /** A floor's shelf entry `n`: of the config's entries, then the extensions' on the floor. */
     const shelfEntry = (config: Config, projectId: string, n: number): ShelfEntry | undefined =>
       config.projects[projectId] && floorShelf(config, projectId, extensions.registry().stores)[n]
@@ -826,9 +627,6 @@ export const httpServer = defineResource({
 
     const isDeclared = (project: string, collection: string) => collectionOn(readConfig(), project, collection, extensions.registry().stores) !== undefined
 
-    /** The mux's verbs, which hold this server's connections: every other verb is the dispatch's. */
-    const MUX: { [R in keyof typeof TRANSPORT]: (input: RouteInput[R], caller: Caller) => Answer | Promise<Answer> } = { 'mux/watch': muxWatch, 'mux/unwatch': muxUnwatch }
-
     /**
      * The largest command body read: an `upload` of the largest file it takes, base64, with room to spare. The other
      * large requests are a `collection/write` of a self-contained html item and a `reviews/append` carrying a diff.
@@ -1021,6 +819,18 @@ export const httpServer = defineResource({
     }
 
     const { shownFile, shownTitles, shownThumbnail, serveShown, shownPage } = shownFiles({ paths, system })
+
+    async function versionRead(read: string, caller: Caller): Promise<ReadReply | undefined> {
+      const pathname = `/${read}`
+      for (const entry of READS) {
+        const match = 'read' in entry && entry.path.exec(pathname)
+        if (!match) continue
+        const params = Object.fromEntries(Object.entries(match.groups ?? {}).map(([name, value]) => [name, value === undefined ? undefined : decodeURIComponent(value)]))
+        return answered(entry, params, {}, caller)
+      }
+    }
+
+    const { streamScreen, streamPty, shellStream, jobStream, openMux, MUX, clearStalls } = httpStreams({ paths, system, mirrors, messaging, shownPage, versionRead })
 
     /** Every GET route but the served files: reads, the streams, the renderers and the floors' pages. */
     const READS = [
@@ -1337,8 +1147,7 @@ export const httpServer = defineResource({
     const stop = async () => {
       const closed = new Promise<void>((resolve) => server.close(() => resolve()))
       server.closeAllConnections()
-      for (const timer of stalls.values()) clearTimeout(timer)
-      stalls.clear()
+      clearStalls()
       await closed
     }
 

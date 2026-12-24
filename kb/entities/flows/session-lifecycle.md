@@ -6,7 +6,7 @@
   "in": "tower",
   "reviewed": "2026-12-24",
   "involves": ["operator", "web-tower", "tower-server", "host-daemon", "claude-code", "system-root", "watcher-process", "live-system", "log-reductions"],
-  "refs": ["hub/src/shared/launches.ts#spawnRequest", "hub/src/host/main.ts#spawnSession", "hub/src/host/session.ts#sessionEnv", "hub/src/system.ts#watchSystem", "hub/src/bridge/facts.ts#factsAfter", "hub/src/tower/http.ts#streamScreen", "hub/src/shared/model.ts#sessionDirs", "hub/src/tower/spawning.ts#spawnCut", "hub/src/tower/spawning.ts#newLaunch", "hub/src/tower/spawning.ts#contribute"]
+  "refs": ["hub/src/shared/launches.ts#spawnRequest", "hub/src/host/main.ts#spawnSession", "hub/src/host/session.ts#sessionEnv", "hub/src/system.ts#watchSystem", "hub/src/bridge/facts.ts#factsAfter", "hub/src/tower/http-streams.ts#streamScreen", "hub/src/shared/model.ts#sessionDirs", "hub/src/tower/spawning.ts#spawnCut", "hub/src/tower/spawning.ts#newLaunch", "hub/src/tower/spawning.ts#contribute"]
 }
 ---
 ```mermaid
