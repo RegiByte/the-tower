@@ -108,7 +108,7 @@ import { readLanded } from '../landed.ts'
 import { originUrl, REPO, uploadedFile } from '../machine.ts'
 import { fontFile, packageDir } from '../packages.ts'
 import { readPatterns } from '../patterns.ts'
-import { declaredOf, defaultName, defaultRenderer, layoutReachOf, pickedThemeUrls, rendererFile, renderersOf, themeFile, themedAs, themesOf, themesPicking, themeSheet, themeUrls, withLayoutProblems, type Themes } from '../renderers.ts'
+import { defaultName, defaultRenderer, layoutReachOf, rendererFile, renderersOf, themedAs, themeUrls, withLayoutProblems } from '../renderers.ts'
 import { CLI_REGIONS } from '../shared/regions.ts'
 import { API_VERSION, apiError, ApiError as ApiErrorSchema, CALLER_HEADERS, ERROR_STATUS, HOOK_DEADLINE, HOOKS, isApiError, ITEM_ID, QUERIES, READ_REPLIES, refusal, TRANSPORT, VERBS, VIEWER_ID, VIEWER_RENDERER, type Query } from '../shared/api.ts'
 import { readStamps } from '../shared/versions.ts'
@@ -136,7 +136,7 @@ import { landingOf, WorktreeError } from '../worktrees.ts'
 import { errorOf, type Answer } from './answers.ts'
 import type { DispatchResource } from './dispatch.ts'
 import { collectionItems, collectionOn, contributedTo, floorShelf } from '../bridge/stores.ts'
-import { contributedRenderers, heldRenderers, offeredThemes } from '../bridge/extensions.ts'
+import { contributedRenderers, heldRenderers } from '../bridge/extensions.ts'
 import type { ExtensionsResource } from './extensions.ts'
 import type { PerfResource } from './perf.ts'
 import type { PublisherResource } from './publisher.ts'
@@ -146,6 +146,7 @@ import type { ConfigResource, MessagingResource, SystemResource } from './spine.
 import { problemPage, ANY_ORIGIN, FRESH, revalidated, FILE_TYPES, htmlPage, serveFile, serveSandboxed, serveMade, keptFile, send, fail, type ReadReply, json, failed } from './http-replies.ts'
 import { shownFiles } from './http-shown.ts'
 import { httpStreams } from './http-streams.ts'
+import { httpThemes } from './http-themes.ts'
 
 type Deps = {
   'core:config': ConfigResource
@@ -428,68 +429,6 @@ export const httpServer = defineResource({
         if (mediaTypeOf(full) !== 'text/html') return keptFile(req, res, full, ANY_ORIGIN)
         return preloaded(req, res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[themedAs(renderer)] ?? [])
       })
-
-    /** Each renderer's themes as the config and the accepted extensions give them now. */
-    const themesNow = (config: Config): Themes => themesOf(config, offeredThemes(extensions.accepted()))
-
-    /** The theme a query picks in place of the config's: `?theme=<id>`, `?theme=` for the renderer's own look; absent, none. */
-    const pickOf = (search: string): { theme: string | null } | undefined => {
-      const query = new URLSearchParams(search)
-      return query.has('theme') ? { theme: query.get('theme') || null } : undefined
-    }
-
-    /** Why a renderer's themes can't pick `theme`: no accepted extension offers it there. */
-    const notOffered = (res: http.ServerResponse, name: string, theme: string) =>
-      fail(res, 'not_found', `No extension the tower accepted offers the theme "${theme}" to the renderer "${name}": board.offeredThemes lists those it offers`)
-
-    /**
-     * `/renderers/<name>/themes.css`: the stylesheet importing the renderer's themes, empty when it has none; with
-     * `?theme=`, the themes picking that one in place of the config's (`themesPicking`), each imported with the same query.
-     */
-    const themesCss = (req: http.IncomingMessage, res: http.ServerResponse, name: string, search: string) =>
-      withConfig(res, (config) => {
-        const pick = pickOf(search)
-        if (!pick) return revalidated(req, res, 'text/css', themeSheet(themeUrls(themesNow(config))[name] ?? []))
-        const files = themesPicking(config, offeredThemes(extensions.accepted()), name, pick.theme)
-        if (!files) return notOffered(res, name, String(pick.theme))
-        return revalidated(req, res, 'text/css', themeSheet(pickedThemeUrls(name, files, pick.theme)))
-      })
-
-    /**
-     * Theme `n` of a renderer: its stylesheet alone, of the list `?theme=` picks when it names one. Only the renderer's
-     * pages and the frames they draw load it, at the tower's origin, so it carries no CORS header.
-     */
-    const themeServed = (res: http.ServerResponse, name: string, n: number, file: string, search: string) =>
-      withConfig(res, (config) => {
-        const pick = pickOf(search)
-        const files = pick ? themesPicking(config, offeredThemes(extensions.accepted()), name, pick.theme) : themesNow(config)[name]
-        if (pick && !files) return notOffered(res, name, String(pick.theme))
-        const theme = themeFile({ [name]: files ?? [] }, name, n, file)
-        const offered = Object.values(offeredThemes(extensions.accepted())).flat().find((t) => t.file === theme)
-        const full = theme && offered ? inside(offered.dir, theme) : theme
-        return full ? serveFile(res, full, {}) : fail(res, 'not_found', `The renderer "${name}" has no theme ${n} that serves "${file}"`)
-      })
-
-    /**
-     * `html` linking the stylesheet that imports a renderer's themes, naming their URLs: at the end of its head, or of
-     * the document when it writes no `</head>`, after `/design.css` either way, which declares the layers first.
-     */
-    const withThemes = (html: string, renderer: string, themes: string[]) => {
-      const link = `<link rel="stylesheet" href="/renderers/${encodeURIComponent(renderer)}/themes.css" data-tower-themes="${esc(themes.join(' '))}">\n`
-      return html.includes('</head>') ? html.replace('</head>', `${link}</head>`) : html + link
-    }
-
-    /**
-     * `html` naming the renderer whose themes its page draws in, when it draws in another's (`themesOf`), as
-     * `data-tower-themes-of` on its root, read by `/tower.js` as it loads: on its `<html>` tag, or on one put after
-     * its doctype when it writes none, whose attributes the parser gives the root.
-     */
-    const withThemesOf = (html: string, renderer: Renderer) => {
-      const of = declaredOf(renderer)?.themesOf
-      if (!of) return html
-      const attribute = ` data-tower-themes-of="${esc(of)}"`
-      return /<html\b/i.test(html) ? html.replace(/<html\b/i, (tag) => tag + attribute) : html.replace(/^(\s*<!doctype[^>]*>)?/i, (doctype) => `${doctype}<html${attribute}>`)
-    }
 
     /**
      * A renderer's html page with what its module scripts import, at any depth: an import map naming each file and
@@ -831,6 +770,7 @@ export const httpServer = defineResource({
     }
 
     const { streamScreen, streamPty, shellStream, jobStream, openMux, MUX, clearStalls } = httpStreams({ paths, system, mirrors, messaging, shownPage, versionRead })
+    const { themesNow, themesCss, themeServed, withThemes, withThemesOf } = httpThemes({ extensions, withConfig })
 
     /** Every GET route but the served files: reads, the streams, the renderers and the floors' pages. */
     const READS = [
