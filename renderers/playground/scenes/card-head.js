@@ -30,7 +30,7 @@ export const scene = {
     const root = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id))
     const noop = () => {}
     doc.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
-    doc.head.append(Object.assign(doc.createElement('style'), { textContent: componentsLayer('button { font: inherit; font-weight: 700; color: var(--ink); background: none; border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer; } button:hover { background: var(--hover); } button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }' + panelsCss) + rendererLayer(contributionsCss + tabRegionsCss) }))
+    doc.head.append(Object.assign(doc.createElement('style'), { textContent: componentsLayer('button { font: inherit; font-weight: 700; color: var(--ink); background: none; border: 1px solid transparent; border-radius: var(--radius-control); cursor: pointer; } button:hover { background: var(--hover); } button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }' + contributionsCss + panelsCss) + rendererLayer(tabRegionsCss) }))
     /** @returns {import('/lib/layout.js').Region[]} */
     const declared = () => [
       { id: 'card.head', subject: 'card', holds: ['verbs'], overflows: ['menu', 'wrap'] },
