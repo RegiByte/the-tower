@@ -398,7 +398,7 @@
             "reason"
           ],
           "additionalProperties": false,
-          "description": "The first directory whose refs prevent a cut and why."
+          "description": "When some directories have origin branches and others cannot cut, the first blocking directory and why."
         },
         "bases": {
           "type": "array",

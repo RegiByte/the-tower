@@ -294,7 +294,7 @@ function writeConfig(port: number) {
     extensions: { quota: { settings: { every: '1h' } }, pulse: { path: PULSE, settings: { every: 3_600_000 } }, chime: { path: CHIME }, tally: { path: TALLY }, roles: { path: ROLES }, tabline: { path: TABLINE }, typed: { path: TYPED }, handoff: { path: HANDOFF } },
     projects: {
       lab: { name: 'lab', hub: HUB, repos: [], shelf: [{ label: 'Report', html: 'report/index.html' }], hiring: { live: 0 } },
-      desk: { name: 'desk', hub: DESK, repos: [], worktrees: { cutByDefault: false }, capabilities: { handoff: { off: true } } },
+      desk: { name: 'desk', hub: DESK, repos: [], capabilities: { handoff: { off: true } } },
       bare: { name: 'bare', hub: BARE, repos: [], capabilities: { reviews: { off: true }, pulse: { off: true }, chime: { off: true }, tally: { off: true }, roles: { off: true } } },
     },
     collections: {
