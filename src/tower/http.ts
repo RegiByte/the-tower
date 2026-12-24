@@ -249,11 +249,22 @@ export const httpServer = defineResource({
         .end(readFileSync(fontFile(font)))
     }
 
-    /**
-     * Every hashed URL a page's import map named, with its text: a page still open asks for what its map named. It grows
-     * only as files change, by one text per change, for the life of the process.
-     */
+    /** The tower's own modules named by import maps, kept across changes for the life of the process. */
     const named = new Map<string, string>()
+
+    /** A renderer build can change filenames too. Keep two distinct graphs per HTML page for loads in flight. */
+    const rendererGraphs = new Map<string, Map<string, string>[]>()
+    const remember = (page: string, imports: Record<string, string>, modules: Map<string, string>) => {
+      const next = new Map<string, string>()
+      for (const [plain, hashed] of Object.entries(imports)) {
+        const texts = plain.startsWith('/r/') ? next : named
+        texts.set(hashed, modules.get(plain)!)
+      }
+      const current = rendererGraphs.get(page)?.[0]
+      if (!current && !next.size) return
+      if (current && current.size === next.size && [...next.keys()].every((url) => current.has(url))) return
+      rendererGraphs.set(page, current ? [next, current] : [next])
+    }
 
     const immutableModule = (req: http.IncomingMessage, res: http.ServerResponse, text: string) =>
       sendBody(req, res, 200, { 'content-type': 'text/javascript', 'cache-control': 'max-age=31536000, immutable', ...ANY_ORIGIN }, text)
@@ -687,9 +698,20 @@ export const httpServer = defineResource({
           return htmlPage(res, ERROR_STATUS.unavailable, problemPage(`${name} isn't built`, `${entry} doesn't exist`, `${how} and reload this page, or open one that is built: ${built}.`))
         }
         const full = servedFile(renderer, file || renderer.entry)
-        if (!full || !statSync(full, { throwIfNoEntry: false })?.isFile()) return fail(res, 'not_found', `The renderer "${name}" serves no "${file}"`)
-        const module = named.get(req.url!)
-        if (module !== undefined) return immutableModule(req, res, module)
+        const available = full && statSync(full, { throwIfNoEntry: false })?.isFile()
+        if (file.endsWith('.js') && /^\?tower-hash=[0-9a-f]{10}$/.test(query)) {
+          if (available) {
+            for (const graphs of rendererGraphs.values()) {
+              for (const graph of graphs) {
+                const text = graph.get(req.url!)
+                if (text !== undefined) return immutableModule(req, res, text)
+              }
+            }
+          }
+          res.setHeader('cache-control', 'no-store')
+          return fail(res, 'not_found', `This revision of "${file}" is no longer available. Reload the page to load the current version.`)
+        }
+        if (!available) return fail(res, 'not_found', `The renderer "${name}" serves no "${file}"`)
         if (mediaTypeOf(full) !== 'text/html') return keptFile(req, res, full, ANY_ORIGIN)
         return preloaded(req, res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[themedAs(renderer)] ?? [])
       })
@@ -777,7 +799,7 @@ export const httpServer = defineResource({
       const modules = await moduleGraph(entries.map((e) => e.url.pathname), textOf)
       const mapped = /<script\b[^>]*\btype\s*=\s*["']?importmap/i.test(html)
       const imports = mapped ? {} : importMap(modules)
-      for (const [plain, hashed] of Object.entries(imports)) named.set(hashed, modules.get(plain)!)
+      remember(`${renderer.name}:${file}`, imports, modules)
       const preloads = withPreloads(withModuleUrls(html, entries, imports), [...new Set([...modules.keys()].map((m) => imports[m] ?? m))])
       return sendBody(req, res, 200, { 'content-type': FILE_TYPES['.html'], ...FRESH, ...ANY_ORIGIN }, mapped ? preloads : withImportMap(preloads, imports))
     }

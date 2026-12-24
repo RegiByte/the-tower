@@ -33,6 +33,11 @@ writes, and the config adds the extension by its folder. `renderer` names the on
 - A name the core declares (`page`, `week`, `doc`) overrides that renderer's fields as an extension's does: `{ "week": { "settings": … } }`
   keeps its root. No extension may take one of those names.
 
+Use plain paths in module imports. Unless the page supplies its own import map, the tower adds one and can
+give renderer modules a `?tower-hash=…` query for immutable caching. You will see it in `import.meta.url`.
+Resolve nearby files with `new URL('./asset.svg', import.meta.url)`, which drops the query. Reload the page
+if a module revision has expired.
+
 A renderer says where it draws in `renderer.json` at its root, and `GET /renderers` serves what it declares beside its
 fields; a renderer with no file declares nothing. The tower page's is `renderers/page/renderer.json`:
 

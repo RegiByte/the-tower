@@ -617,6 +617,36 @@ test('server: each /lib/ URL exports what the list says, at one URL, and a brows
   assert.match(told, /import type/)
 })
 
+test('server: a renderer entry shares its immutable preload and keeps only the last two distinct graphs', async () => {
+  const plain = '/r/plain/entry.js'
+  writeFileSync(path.join(RENDERER, 'entry.html'), '<head><script type="module" src="./entry.js"></script></head>')
+  const revision = async (n: number) => {
+    writeFileSync(path.join(RENDERER, 'entry.js'), `export default ${n}`)
+    const html = (await get('/r/plain/entry.html')).body
+    const map = JSON.parse(/<script type="importmap">(.*?)<\/script>/.exec(html)![1]!) as { imports: Record<string, string> }
+    const url = map.imports[plain]!
+    assert.match(url, /^\/r\/plain\/entry\.js\?tower-hash=[0-9a-f]{10}$/)
+    assert.ok(html.includes(`<script type="module" src="${url}">`))
+    assert.ok(html.includes(`<link rel="modulepreload" href="${url}">`))
+    assert.match((await get(url)).headers['cache-control'] as string, /immutable/)
+    return url
+  }
+  const first = await revision(1)
+  const second = await revision(2)
+  assert.equal(await revision(2), second)
+  assert.equal((await get(first)).body, 'export default 1')
+  await revision(3)
+  assert.equal((await get(second)).body, 'export default 2')
+  const expired = await get(first)
+  assert.equal(expired.status, 404)
+  assert.equal(errorCode(expired), 'not_found')
+  assert.match(expired.body, /Reload/)
+  assert.equal(expired.headers['cache-control'], 'no-store')
+  const current = await get(plain)
+  assert.equal(current.body, 'export default 3')
+  assert.equal(current.headers['cache-control'], 'no-cache')
+})
+
 test('server: a page loading /lib/view.js and /lib/changes.js gets one press.ts, and the library keeps its hashed URLs and preloads', async () => {
   const page = (await get('/r/plain/library.html')).body
   const map = JSON.parse(/<script type="importmap">(.*?)<\/script>/.exec(page)![1]!) as { imports: Record<string, string> }

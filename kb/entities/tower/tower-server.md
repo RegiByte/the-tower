@@ -148,9 +148,11 @@ time. A renderer's own JavaScript modules carry the hash as a query so even a bu
 with hashes keeps its paths. The [entry script](ref:hub/src/tower/served.ts#withModuleUrls) gets the same URL
 as its preload because the browser resolves a script's `src` directly. A page with an import map of its own keeps
 it and its entry URLs. Modules keep importing the unhashed URLs and the map resolves them, so one file is still one module record. The
-tower keeps every hashed text it named, so a page left open across a change still gets what its map named; a hash it
-never named (an open page across a restart) answers the text as it is now, revalidated for a renderer file and
-uncached for a library module. Every other response from a file or
+tower keeps the last two distinct graphs of renderer modules per HTML page, so a load can finish across an edit.
+An expired renderer hash answers `not_found` with a request to reload. A listener installed before the first
+rewritten entry offers a Reload button if the graph fails to load, even when the renderer cannot start.
+The tower keeps its own hashed modules for the life of the process. An unknown library hash after a restart
+answers the current text uncached. Every other response from a file or
 built text carries `cache-control: no-store` (`FRESH`): pages, redirects, problem pages. The few large unhashed texts
 (`/tower.js`, `/design.css`, the unhashed module URLs, the vendored scripts) are `no-cache` with an `ETag` of their
 text ([`revalidated`](ref:hub/src/tower/http.ts#revalidated)), and unhashed files under `/r/<name>/` (except HTML pages) and `/x/<cap>/`
