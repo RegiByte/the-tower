@@ -21,16 +21,19 @@ dialog[data-tower-ask] button:focus-visible { outline: 2px solid var(--accent); 
 @media (pointer: coarse) { dialog[data-tower-ask] .actions button { min-height: 44px; padding-inline: var(--sp-xl); } }
 `
 
-/** A press that begins and ends on `dialog`'s backdrop closes it. */
-export const closeOnBackdrop = (dialog: HTMLDialogElement) => {
+/** Calls `pressed` for a press that begins and ends on `dialog`'s backdrop: a drag out of the dialog is no press. */
+export const onBackdropPress = (dialog: HTMLDialogElement, pressed: () => void) => {
   const outside = (e: MouseEvent) => {
     const r = dialog.getBoundingClientRect()
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
   }
   let pressedOutside = false
   dialog.addEventListener('pointerdown', (e) => (pressedOutside = e.target === dialog && outside(e)))
-  dialog.addEventListener('click', (e) => e.target === dialog && pressedOutside && outside(e) && dialog.close())
+  dialog.addEventListener('click', (e) => e.target === dialog && pressedOutside && outside(e) && pressed())
 }
+
+/** A press that begins and ends on `dialog`'s backdrop closes it. */
+export const closeOnBackdrop = (dialog: HTMLDialogElement) => onBackdropPress(dialog, () => dialog.close())
 
 /** The library's dialog, by a mark of its own, so an element a renderer names `confirm` is never taken for it. */
 const dialogNow = () => document.querySelector<HTMLDialogElement>('dialog[data-tower-ask]')
