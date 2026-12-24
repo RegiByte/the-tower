@@ -78,10 +78,13 @@ export const cutWhy = (f: Floor): string | undefined => {
   const failed = failedRead(f)
   if (failed) return failed
   const blocked = f.cutBlockedBy
-  if (!blocked) return 'its git is still being read'
+  if (!blocked) {
+    if (f.reading) return 'its git is still being read'
+    return f.git ? 'no repo has an origin branch' : 'a directory is not a git repo'
+  }
   return blocked.reason === 'not-git'
-    ? `${base(blocked.dir)} is not a git repo. Use a clone or remove it from the floor.`
-    : `${base(blocked.dir)} has no origin branch. Push a first commit or fetch an existing branch from origin.`
+    ? `${base(blocked.dir)} is not a git repo. Use a Git clone with an origin branch.`
+    : `${base(blocked.dir)} has no origin branch. Configure origin if needed, then push a first commit or fetch an existing branch.`
 }
 
 /** What git said of the first of `f`'s dirs whose first read failed, none when none did. */
@@ -95,8 +98,9 @@ export const hireBlocked = (f: Floor): string | undefined => {
   if (!f.cutByDefault || can(f, 'cut')) return undefined
   const failed = failedRead(f)
   if (failed) return `${f.name}'s repos can't all be read, so no worktree can be cut: ${failed}`
-  if (f.reading && !f.cutBlockedBy) return `${f.name}'s repos are still being read: hire again in a moment`
-  return `Cannot cut a worktree on ${f.name}: ${cutWhy(f)}`
+  if (f.cutBlockedBy) return `Cannot cut a worktree on ${f.name}: ${cutWhy(f)} To hire in the hub, set projects.${f.id}.worktrees.cutByDefault to false.`
+  if (f.reading) return `${f.name}'s repos are still being read: hire again in a moment`
+  return undefined
 }
 
 /** Where a worker starts unless told: its own worktree when the floor cuts by default and can cut now, else the hub. */

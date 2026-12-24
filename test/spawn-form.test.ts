@@ -3,10 +3,10 @@ import { test } from 'node:test'
 import { board } from '../src/bridge/board.ts'
 import { RUNTIMES, type Config } from '../src/shared/model.ts'
 import { can } from '../src/shared/offered.ts'
-import { cutWhy, hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnDefaults, spawnFormHtml } from '../src/shared/spawn-form.ts'
+import { cutWhy, defaultWhere, hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnDefaults, spawnFormHtml } from '../src/shared/spawn-form.ts'
 import type { FirstRead } from '../src/bridge/worktrees.ts'
 import { HOST_PROTOCOL } from '../src/shared/protocol.ts'
-import { repoRead } from './repos.ts'
+import { notGit, repoRead, reposOf } from './repos.ts'
 import { viewOf } from './view.ts'
 
 const SINGLE: Config = { runtimes: { claude: { argv: ['claude'] } }, env: {}, projects: { tower: { name: 'tower', hub: '/hub', repos: [] } } }
@@ -101,7 +101,16 @@ test("a hire left to the floor's default waits while its repos are read, says wh
   const repos = new Map([['/hub', repoRead('/hub', { bases: ['origin/main'] })], ['/api', repoRead('/api')]])
   const empty = board(viewOf(TWO_DIRS, { host: { ids: new Set(), protocol: HOST_PROTOCOL }, repos })).floors[0]
   assert.equal(empty.reading, undefined)
-  assert.match(hireBlocked(empty)!, /api has no origin branch.*Push a first commit/)
+  assert.match(hireBlocked(empty)!, /api has no origin branch.*push a first commit.*projects\.tower\.worktrees\.cutByDefault/)
   const hubFirst = { ...TWO_DIRS, projects: { tower: { ...TWO_DIRS.projects.tower, worktrees: { cutByDefault: false } } } }
   assert.equal(hireBlocked(board(viewOf(hubFirst, { host: { ids: new Set(), protocol: HOST_PROTOCOL } })).floors[0]), undefined, 'a floor that starts workers in the hub never waits')
+})
+
+test('a floor without any origin branches still hires into its hub by default', () => {
+  for (const hub of [notGit('/hub'), repoRead('/hub')]) {
+    const floor = board(viewOf(SINGLE, { host: { ids: new Set(), protocol: HOST_PROTOCOL }, repos: reposOf(hub) })).floors[0]
+    assert.equal(floor.reading, undefined)
+    assert.equal(defaultWhere(floor), 'main')
+    assert.equal(hireBlocked(floor), undefined)
+  }
 })

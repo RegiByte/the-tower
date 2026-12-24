@@ -57,8 +57,8 @@ again on every read; the pure fold
   ([`cutBlocker`](ref:hub/src/bridge/worktrees.ts#cutBlocker)), judged on each dir's refs as soon as they are read, before
   its checkouts are ([[live-system]]). While it isn't offered, the spawn form says why
   ([`cutWhy`](ref:hub/src/shared/spawn-form.ts#cutWhy)): the host is down, a dir's first read failed (what git said),
-  its git is still being read, or a dir is no repo or has no origin branch. `floor.cutBlockedBy` names the first
-  such directory and the reason, since 2.%NEXT:tower%. The floor's `bases` are the origin branches every repo has,
+  its git is still being read, or a dir is no repo or has no origin branch. When at least one repo has an origin branch,
+  `floor.cutBlockedBy` names the first blocking directory and the reason, since 2.%NEXT:tower%. The floor's `bases` are the origin branches every repo has,
   nameable for all at once ([`commonBases`](ref:hub/src/bridge/worktrees.ts#commonBases)), and `defaultBase` is the
   default they share, absent when their defaults differ or one isn't recorded
   ([`sharedDefault`](ref:hub/src/bridge/worktrees.ts#sharedDefault)). The spawn form's From names `defaultBase` as
@@ -90,9 +90,10 @@ again on every read; the pure fold
   worktree when the floor can cut, else the hub. Every start goes through one form,
   [`spawnFormHtml`](ref:hub/src/shared/spawn-form.ts#spawnFormHtml), whose defaults a quick hire sends too.
   A hire left to the default (`tower hire`, Tower 3D's one-press hire) on a floor that cuts by default is refused
-  whenever a cut is unavailable, including after the refs reveal a directory without an origin branch
+  while reads are pending or failed, or when some directories have origin branches and others cannot cut
   ([`hireBlocked`](ref:hub/src/shared/spawn-form.ts#hireBlocked)), naming which: started then, it would land in the hub
-  unseen. The form shows the hub picked and why New worktree isn't offered.
+  unseen. A floor without any origin branches still hires into the hub. That includes a single empty clone:
+  the refs read cannot distinguish it from a local-only repo. The form shows the hub picked and why New worktree isn't offered.
 - **Tidy is manual** ([`tidyable`](ref:hub/src/worktrees.ts#tidyable)): after a fetch, every `removable` name its
   list named is removed through `worktree/remove` (refused, before anything, when one no longer is: [[tidy]]) without
   `--force` and its branch deleted where absorbed; an unmerged branch is kept and listed as a kept branch. Every branch delete (Tidy, `remove`,
