@@ -126,8 +126,13 @@ export type ContributionsDeps = {
 }
 
 /**
- * Create one contributions fill per renderer. Share its frame across mounts and hand its `beside` the place
- * from the subject menu. Call `refocus` on focus and `remeasure` when fonts or the theme change. @since 2.%NEXT:tower%
+ * Create one contributions fill per renderer. Pass `contributions` as `fills.contributions` to the view host
+ * and include `componentsLayer(contributionsCss)` in the page. Call `beside(place, menu)` to add the region's
+ * groups and pins to its subject menu. In `runAddedAt`, resolve a key absent from the board with
+ * `viewerSubjectAt(el, key)`: only the region knows viewer subjects such as picked lines.
+ * Call `refocus` on window focus and `remeasure` when fonts or the theme change. For a permanent row of the
+ * renderer's own, `watch(row, placed)` registers its resize observer and includes it in those updates.
+ * Call `readNext(placed)` after drawing it to share the next measurement frame with all mounts. @since 2.%NEXT:tower%
  */
 export function contributionRegions({ board, layout, declared, seenAmong, markSeen, dismissHtml, pinChecks, screensOf, runAddedAt }: ContributionsDeps) {
   const besides = new Map<string, (menu: SubjectMenu) => Beside>()
