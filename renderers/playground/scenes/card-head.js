@@ -25,13 +25,13 @@ export const scene = {
       floors: [{ id: 'lab', name: 'Lab', hub: '/lab', cards }], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [], runtimes: {},
     }))
     const root = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id))
-    const tabs = (/** @type {string} */ id) => /** @type {HTMLElement & {value:string}} */ (root(id).querySelector('tower-tabs'))
+    const tabs = (/** @type {string} */ id) => /** @type {HTMLElement & {readonly value: string}} */ (root(id).querySelector('tower-tabs'))
     const noop = () => {}
     doc.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
     subjectMenus(/** @type {HTMLElement & {items:unknown}} */ (root(SUBJECT_MENU)), {
       board: () => board, opened: () => cards.map(({ id }) => ({ subject: 'card:' + id, view: tabs(id).value })),
       origins: () => ({}), beside: () => ({}), display: noop, file: noop, dir: noop, pick: noop, pin: noop, screen: noop,
-      pane: (id, view) => { tabs(id).value = view },
+      pane: (id, view) => tabs(id).setAttribute('value', view),
     })
     const host = viewHost({
       tower: /** @type {any} */ ({}), board: () => board, views: () => viewsOf(board), layout: () => ({}),
