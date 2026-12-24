@@ -2055,6 +2055,20 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
   assert.match(JSON.parse(again.body).message, /'s work can't be reviewed: it has no conversation yet$/)
 })
 
+test("server: a direct reviewer hired by a third worker reads and writes the author's thread", async () => {
+  const spawn = await post('spawn', { project: 'desk', cwd: DESK, by: DESK_SESSIONS.lark, hire: true, x: { reviews: { of: AUTHOR } } })
+  assert.equal(spawn.status, 200, spawn.body)
+  const { id } = JSON.parse(spawn.body) as Replies['spawn']
+  const reviewer = (b: Board) => b.floors.flatMap((f) => f.cards).find((c) => c.id === id)
+  const card = reviewer(await boardWhere((b) => reviewer(b)?.hiredBy?.session === DESK_SESSIONS.lark))!
+  assert.deepEqual([card.checkout, card.reportsTo], ['main', DESK_SESSIONS.author])
+  const headers = callerHeaders(id)
+  const note = await post('reviews/note', { project: 'desk', body: 'From the direct reviewer.' }, headers)
+  assert.equal(JSON.parse(note.body).id, 'odin-1.md', note.body)
+  const thread = await request('/reviews/thread/desk', { headers })
+  assert.match(JSON.parse(thread.body).said, /^# odin-1[\s\S]*From the direct reviewer\./)
+})
+
 test("server: reviews' words sign with their calling worker, default to its thread, and say what they did", async () => {
   const asWorker = { 'tower-session': LAB_AUTHOR, 'tower-client': 'cli' }
   const said = async (verb: string, input: unknown) => {
