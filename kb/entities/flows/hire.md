@@ -6,7 +6,7 @@
   "in": "tower",
   "reviewed": "2026-12-24",
   "involves": ["tower-mod", "tower-server", "host-daemon", "system-root", "log-reductions"],
-  "refs": ["hub/src/directory.ts#hireArgs", "hub/src/directory.ts#hireFloor", "hub/src/tower/dispatch.ts#hired", "hub/src/tower/dispatch.ts#gate", "hub/src/tower/dispatch.ts#inTurn", "hub/src/tower/hires.ts#hireSettled", "hub/src/system.ts#watchSystem", "hub/src/directory.ts#hiredLines", "hub/src/shared/crews.ts#hireRefusal", "hub/src/shared/crews.ts#hireDepth", "hub/src/shared/crews.ts#liveHires", "hub/src/shared/spawn-form.ts#spawnDefaults", "hub/src/shared/spawn-form.ts#spawnCall", "hub/src/shared/spawn-form.ts#spawnForm", "hub/src/shared/model.ts#hiringConfig", "hub/src/bridge/facts.ts", "hub/src/bridge/board.ts#hirersOf", "hub/src/tower/dispatch.ts#newLaunch"]
+  "refs": ["hub/src/directory.ts#hireArgs", "hub/src/directory.ts#hireFloor", "hub/src/tower/spawning.ts#hired", "hub/src/tower/spawning.ts#gate", "hub/src/tower/spawning.ts#inTurn", "hub/src/tower/hires.ts#hireSettled", "hub/src/system.ts#watchSystem", "hub/src/directory.ts#hiredLines", "hub/src/shared/crews.ts#hireRefusal", "hub/src/shared/crews.ts#hireDepth", "hub/src/shared/crews.ts#liveHires", "hub/src/shared/spawn-form.ts#spawnDefaults", "hub/src/shared/spawn-form.ts#spawnCall", "hub/src/shared/spawn-form.ts#spawnForm", "hub/src/shared/model.ts#hiringConfig", "hub/src/bridge/facts.ts", "hub/src/bridge/board.ts#hirersOf", "hub/src/tower/spawning.ts#newLaunch"]
 }
 ---
 ```mermaid
@@ -29,13 +29,13 @@ sequenceDiagram
 ```
 
 - **Limits and order live in the tower** ([[hiring-limits]]). A `spawn` with `hire` and `by` is `by`'s hire, whoever
-  sends it: [`hired`](ref:hub/src/tower/dispatch.ts#hired) takes it in the hirer's turn, and its gate
-  ([`gate`](ref:hub/src/tower/dispatch.ts#gate), `tower/spawn.gate`) weighs it with
+  sends it: [`hired`](ref:hub/src/tower/spawning.ts#hired) takes it in the hirer's turn, and its gate
+  ([`gate`](ref:hub/src/tower/spawning.ts#gate), `tower/spawn.gate`) weighs it with
   [`hireRefusal`](ref:hub/src/shared/crews.ts#hireRefusal) against the floor's `hiring`, the core's answer before any
   extension's, and past it answers `limited` (409), the command telling the worker to ask the user. An extension's
   gate may refuse it after, as `refused` or `limited` naming its gate; one that doesn't answer within the gate's 10 s
   has failed, and the hire goes on. A hirer's hires queue by its callsign
-  ([`inTurn`](ref:hub/src/tower/dispatch.ts#inTurn)), each holding the turn until the hire
+  ([`inTurn`](ref:hub/src/tower/spawning.ts#inTurn)), each holding the turn until the hire
   [settles](ref:hub/src/tower/hires.ts#hireSettled): the system counts it, so the next is weighed against it, or its
   log holds its exit.
 - **What is hired.** The same form the user's quick hire sends, everything left to its default
@@ -62,7 +62,7 @@ sequenceDiagram
 - **Reviews share the fact.** `tower x reviews review` hires through `reviews/hire`, a spawn with `hire` too ([[review-round]]);
   a hire a launch contributor exempts is never weighed against the limits, its `tower.exempt` logged before it starts,
   and reviews' exempts every reviewer it starts; any other hire is weighed, whatever its prompt. The weighing runs after the
-  contributors and before the cut ([`newLaunch`](ref:hub/src/tower/dispatch.ts#newLaunch), on the path the worktree
+  contributors and before the cut ([`newLaunch`](ref:hub/src/tower/spawning.ts#newLaunch), on the path the worktree
   will have), so a refused hire cuts nothing.
 - **Failure.** Without `TOWER_SESSION_ID` the command refuses (the Claude was not started by the tower); with the
   host down the floor offers no spawn and the command says to run `tower up`; a host older than the tower's protocol

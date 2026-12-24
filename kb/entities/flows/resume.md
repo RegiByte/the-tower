@@ -6,7 +6,7 @@
   "in": "tower",
   "reviewed": "2026-12-24",
   "involves": ["operator", "tower-server", "host-daemon", "claude-code", "system-root", "log-reductions"],
-  "refs": ["hub/src/shared/launches.ts#resumeRequest", "hub/src/shared/launch.ts#CARRY_ON", "hub/src/tower/dispatch.ts#resume", "hub/src/tower/dispatch.ts#resumeOnce", "hub/src/tower/dispatch.ts#gate", "hub/src/cli.ts#towerCommand", "hub/src/bridge/chains.ts#heldBy", "hub/src/bridge/chains.ts#runsAs", "hub/src/system.ts#watchSystem", "hub/src/bridge/board.ts#checkoutGone", "hub/src/bridge/conversation.ts#conversationsAfter", "hub/src/bridge/chains.ts#resumes", "hub/src/bridge/chains.ts#resumedBy", "hub/src/bridge/chains.ts#continues", "hub/src/bridge/chains.ts#lineage", "hub/src/bridge/chains.ts#resumeName", "hub/src/worktrees.ts#briefFor", "hub/src/bridge/board.ts#unresumableAt", "hub/src/shared/status-words.ts#UNRESUMABLE_NAME", "hub/src/bridge/worktrees.ts#restoreOf", "hub/src/bridge/worktrees.ts#readsSince", "hub/src/worktrees.ts#restoreWorktree", "hub/src/shared/launch.ts#Restored"]
+  "refs": ["hub/src/shared/launches.ts#resumeRequest", "hub/src/shared/launch.ts#CARRY_ON", "hub/src/tower/spawning.ts#resume", "hub/src/tower/spawning.ts#resumeOnce", "hub/src/tower/spawning.ts#gate", "hub/src/cli.ts#towerCommand", "hub/src/bridge/chains.ts#heldBy", "hub/src/bridge/chains.ts#runsAs", "hub/src/system.ts#watchSystem", "hub/src/bridge/board.ts#checkoutGone", "hub/src/bridge/conversation.ts#conversationsAfter", "hub/src/bridge/chains.ts#resumes", "hub/src/bridge/chains.ts#resumedBy", "hub/src/bridge/chains.ts#continues", "hub/src/bridge/chains.ts#lineage", "hub/src/bridge/chains.ts#resumeName", "hub/src/worktrees.ts#briefFor", "hub/src/bridge/board.ts#unresumableAt", "hub/src/shared/status-words.ts#UNRESUMABLE_NAME", "hub/src/bridge/worktrees.ts#restoreOf", "hub/src/bridge/worktrees.ts#readsSince", "hub/src/worktrees.ts#restoreWorktree", "hub/src/shared/launch.ts#Restored"]
 }
 ---
 ```mermaid
@@ -36,7 +36,7 @@ sequenceDiagram
   ([`heldBy`](ref:hub/src/bridge/chains.ts#heldBy)): its latest conversation, or, before Claude reports one, the one
   its header's argv resumes, so a resume holds its conversation from the moment the host starts it. The refusal names
   the holder by the callsign it runs under ([`runsAs`](ref:hub/src/bridge/chains.ts#runsAs)). The tower runs
-  resumes one at a time ([`resume`](ref:hub/src/tower/dispatch.ts#resume)), each until the system holds the session it
+  resumes one at a time ([`resume`](ref:hub/src/tower/spawning.ts#resume)), each until the system holds the session it
   started, so two requests at once start one session. `tower resume` asks the same queue through `POST /resume` ([`towerCommand`](ref:hub/src/cli.ts#towerCommand)), and fails with the fix `tower up` when no tower runs. Resuming a conversation
   a running session has left (by `/clear`) still forks.
 - **Same command.** A resume or fork starts under the `argv` command its source's header names, since each command
@@ -86,7 +86,7 @@ sequenceDiagram
   (one before a `/clear`) forks a new worker. The resume runs Claude under the name that follows
   ([`resumeName`](ref:hub/src/bridge/chains.ts#resumeName)), so its peer name stays the callsign.
 - **Gated as a new worker is.** Once the floor's launch contributors ran (kind `resume` or `fork`), the resume raises
-  `tower/spawn.gate` ([`gate`](ref:hub/src/tower/dispatch.ts#gate), [[extensions]]): no hire, so the core's limits
+  `tower/spawn.gate` ([`gate`](ref:hub/src/tower/spawning.ts#gate), [[extensions]]): no hire, so the core's limits
   pass it, and an extension's refusal refuses it before the host starts anything.
 - **A prompt rides along.** `resume` takes an optional `prompt`, passed after `--` as a spawn's is; a stranded worker
   cut off mid-turn offers `carry-on` ([[carry-on]]), and without a prompt it resumes idle. `tower resume <id>

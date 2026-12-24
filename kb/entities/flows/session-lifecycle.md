@@ -6,7 +6,7 @@
   "in": "tower",
   "reviewed": "2026-12-24",
   "involves": ["operator", "web-tower", "tower-server", "host-daemon", "claude-code", "system-root", "watcher-process", "live-system", "log-reductions"],
-  "refs": ["hub/src/shared/launches.ts#spawnRequest", "hub/src/host/main.ts#spawnSession", "hub/src/host/session.ts#sessionEnv", "hub/src/system.ts#watchSystem", "hub/src/bridge/facts.ts#factsAfter", "hub/src/tower/http.ts#streamScreen", "hub/src/shared/model.ts#sessionDirs", "hub/src/tower/dispatch.ts#spawnCut", "hub/src/tower/dispatch.ts#newLaunch", "hub/src/tower/dispatch.ts#contribute"]
+  "refs": ["hub/src/shared/launches.ts#spawnRequest", "hub/src/host/main.ts#spawnSession", "hub/src/host/session.ts#sessionEnv", "hub/src/system.ts#watchSystem", "hub/src/bridge/facts.ts#factsAfter", "hub/src/tower/http.ts#streamScreen", "hub/src/shared/model.ts#sessionDirs", "hub/src/tower/spawning.ts#spawnCut", "hub/src/tower/spawning.ts#newLaunch", "hub/src/tower/spawning.ts#contribute"]
 }
 ---
 ```mermaid
@@ -53,19 +53,19 @@ sequenceDiagram
 ```
 
 - **Triggers.** The `spawn` verb, from a renderer's spawn dialog or `tower spawn`. The tower draws the session id
-  ([`newWorker`](ref:hub/src/tower/dispatch.ts#newWorker), [[callsign-free-name]]) and builds the request with
+  ([`newWorker`](ref:hub/src/tower/spawning.ts#newWorker), [[callsign-free-name]]) and builds the request with
   [`spawnRequest`](ref:hub/src/shared/launches.ts#spawnRequest), which names Claude by its [[callsign]] and composes its
   `--settings` ([[repos-file-access-only]], [[fullscreen-tui]]), then the whole command line and env in the running
-  host's shape ([`start`](ref:hub/src/tower/dispatch.ts#start)); the host adds only its own wiring
-  ([`sessionEnv`](ref:hub/src/host/session.ts#sessionEnv)). Before it, [`newLaunch`](ref:hub/src/tower/dispatch.ts#newLaunch)
-  runs the floor's launch contributors ([`contribute`](ref:hub/src/tower/dispatch.ts#contribute), [[extensions]]): their
+  host's shape ([`start`](ref:hub/src/tower/spawning.ts#start)); the host adds only its own wiring
+  ([`sessionEnv`](ref:hub/src/host/session.ts#sessionEnv)). Before it, [`newLaunch`](ref:hub/src/tower/spawning.ts#newLaunch)
+  runs the floor's launch contributors ([`contribute`](ref:hub/src/tower/spawning.ts#contribute), [[extensions]]): their
   flags go before the core's, their text after the tower's brief and the first prompt, their env in `--settings`, a
   model or effort only where the spawn left it out, and the spawn's fields and the core facts they give are the
   `facts` the host logs before the PTY starts. A resume runs them too and logs nothing; a fork carries its lineage's
   `tower.x.*` facts.
 - **Where.** A session starts in a main checkout (`spawn {cwd}`, the hub's when `cwd` is left out), in a [[worktree]]
   the floor already has, or in a new one: `spawn {cut}`, never with a `cwd`, composes the launch at the hub's worktree path, then cuts the same name in every repo, then starts the worker in the hub's worktree, and rolls the cut
-  back if the spawn fails ([`spawnCut`](ref:hub/src/tower/dispatch.ts#spawnCut)). The host accepts a `cwd` only through
+  back if the spawn fails ([`spawnCut`](ref:hub/src/tower/spawning.ts#spawnCut)). The host accepts a `cwd` only through
   [`sessionDirs`](ref:hub/src/shared/model.ts#sessionDirs), which also gives the other directories the session may
   read; a spawn in a worktree whose folder is gone in any repo is refused as `lost` ([[tower-cuts-worktrees]]), and a
   resume restores it first ([[resume]]).

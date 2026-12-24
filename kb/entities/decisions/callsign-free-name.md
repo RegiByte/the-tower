@@ -9,7 +9,7 @@
   "reviewed": "2026-12-24",
   "refs": [
     "hub/src/shared/callsign.ts#freshId",
-    "hub/src/tower/dispatch.ts#unusedSessionId",
+    "hub/src/tower/spawning.ts#unusedSessionId",
     "hub/src/shared/callsign.ts#nameIn",
     "hub/src/shared/callsign.ts#callsignRefused",
     "hub/src/bridge/chains.ts#heldCallsigns",
@@ -18,9 +18,9 @@
     "hub/src/bridge/chains.ts#namer",
     "hub/src/bridge/chains.ts#resumeName",
     "hub/src/shared/launches.ts#spawnRequest",
-    "hub/src/tower/dispatch.ts#newWorker",
-    "hub/src/tower/dispatch.ts#workerIds",
-    "hub/src/tower/dispatch.ts#freeName"
+    "hub/src/tower/spawning.ts#newWorker",
+    "hub/src/tower/spawning.ts#workerIds",
+    "hub/src/tower/spawning.ts#freeName"
   ]
 }
 ---
@@ -41,12 +41,12 @@ deriving it again from a list that can change can say it wrongly.
   ([`nameIn`](ref:hub/src/shared/callsign.ts#nameIn)) is held ([`freshId`](ref:hub/src/shared/callsign.ts#freshId)), up
   to a bound past which nearly every name is held and the last draw stands, its number telling it apart. The held names
   are those of the tower's workers on duty with the host's live set
-  ([`workerIds`](ref:hub/src/tower/dispatch.ts#workerIds), [`heldCallsigns`](ref:hub/src/bridge/chains.ts#heldCallsigns)),
+  ([`workerIds`](ref:hub/src/tower/spawning.ts#workerIds), [`heldCallsigns`](ref:hub/src/bridge/chains.ts#heldCallsigns)),
   a session whose log isn't read yet holding its id's callsign, so a burst of spawns and a worker stranded by a host
   restart both count. `tower spawn` asks the tower, so it draws the same way.
-  Each id drawn is one no session's log holds ([`unusedSessionId`](ref:hub/src/tower/dispatch.ts#unusedSessionId)):
+  Each id drawn is one no session's log holds ([`unusedSessionId`](ref:hub/src/tower/spawning.ts#unusedSessionId)):
   ids minted in the same second differ only by two random bytes, and the host refuses an id whose log exists.
-  Spawns, worktree cuts (whose draw also needs a free worktree name, [`freeName`](ref:hub/src/tower/dispatch.ts#freeName)),
+  Spawns, worktree cuts (whose draw also needs a free worktree name, [`freeName`](ref:hub/src/tower/spawning.ts#freeName)),
   forking resumes, reviewers and policy runs draw; a resume that carries a worker on keeps its name.
 - *Typed.* A callsign typed as a worker starts (the spawn verb's `callsign`, the New worker dialog, `tower spawn
   --callsign`, `tower hire … callsign`) is checked by [`callsignRefused`](ref:hub/src/shared/callsign.ts#callsignRefused),
@@ -54,7 +54,7 @@ deriving it again from a list that can change can say it wrongly.
   has that very callsign, so it may share a name with another. A bare `NAME` takes its id's number at the spawn, so it
   follows the drawn rule: refused when a worker on duty has that name, whatever the number
   ([`heldCallsigns`](ref:hub/src/bridge/chains.ts#heldCallsigns), the tower's in
-  [`newWorker`](ref:hub/src/tower/dispatch.ts#newWorker)). The dialog checks it against the board's cards on duty as it is
+  [`newWorker`](ref:hub/src/tower/spawning.ts#newWorker)). The dialog checks it against the board's cards on duty as it is
   typed, the tower again at the spawn.
 - *Read from the log.* [`workerName`](ref:hub/src/bridge/chains.ts#workerName) takes the first session of the worker's
   lineage and reads its `tower.named` fact ([`runsAs`](ref:hub/src/bridge/chains.ts#runsAs)), or, in a log written
