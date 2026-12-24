@@ -57,7 +57,11 @@ import { gapBeside, isCut, lineWidth, roomOf } from './fit.js'
  * @import { SpawnEvent, Spawning, SpawnSource } from '/lib/spawn.js'
  * @import { Press, CommandKit, Placing } from '/lib/view.js'
  * @import { Viewer } from '/lib/viewer.js'
- * @import { AsideGroup, AsideLine, Beside, Pinning } from '/lib/palette.js'
+ * @import { SubjectMenusDeps } from '/lib/palette.js'
+ * @typedef {ReturnType<SubjectMenusDeps['beside']>} Beside
+ * @typedef {NonNullable<Beside['pinning']>} Pinning
+ * @typedef {NonNullable<Beside['first']>[number]} AsideGroup
+ * @typedef {AsideGroup['lines'][number]} AsideLine
  * @import { MainView } from './view.js'
  */
 

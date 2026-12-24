@@ -2911,7 +2911,8 @@
           "stability": "provisional"
         },
         "placedKey": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "rankPalette": {
           "since": "2.0",
@@ -2934,19 +2935,11 @@
           "stability": "provisional"
         },
         "subjectMenus": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         }
       },
       "types": {
-        "AsideGroup": {
-          "since": "2.%NEXT:tower%"
-        },
-        "AsideLine": {
-          "since": "2.%NEXT:tower%"
-        },
-        "Beside": {
-          "since": "2.%NEXT:tower%"
-        },
         "Entry": {
           "since": "2.0",
           "stability": "provisional"
@@ -2994,15 +2987,13 @@
         "Pick": {
           "since": "2.0"
         },
-        "Pinning": {
-          "since": "2.%NEXT:tower%"
-        },
         "SubjectMenu": {
           "since": "2.16",
           "stability": "provisional"
         },
         "SubjectMenusDeps": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         }
       }
     },

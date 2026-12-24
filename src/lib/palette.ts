@@ -28,5 +28,10 @@ export type {
   /** @provisional */ Opened,
   /** @provisional */ SubjectMenu,
 } from '../shared/subject-menu.ts'
-export { placedKey, subjectMenus } from '../shared/subject-menus.ts'
-export type { AsideGroup, AsideLine, Beside, Pinning, SubjectMenusDeps } from '../shared/subject-menus.ts'
+export {
+  /** @provisional */ placedKey,
+  /** @provisional */ subjectMenus,
+} from '../shared/subject-menus.ts'
+export type {
+  /** @provisional */ SubjectMenusDeps,
+} from '../shared/subject-menus.ts'

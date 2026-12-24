@@ -36,20 +36,20 @@ const menuPicks = ({ display, file, dir, pane, pick }: SubjectMenusDeps): Runner
 
 /**
  * What the page adds to a subject's menu from where it draws the subject: groups listed ahead of the menu's own (what a
- * region tucked there), the menu's own lines those groups list already (`omit`), and the region its lines pin into. @since 2.%NEXT:tower%
+ * region tucked there), the menu's own lines those groups list already (`omit`), and the region its lines pin into.
  */
 export type Beside = { first?: AsideGroup[], omit?: (line: MenuLine) => boolean, pinning?: Pinning }
 
-/** A line the page adds: `run` what picking it does; one without is said, not picked. @since 2.%NEXT:tower% */
+/** A line the page adds: `run` what picking it does; one without is said, not picked. */
 export type AsideLine = { label: string, destructive?: boolean, run?: () => void }
 
-/** A named group of lines beside a subject. @since 2.%NEXT:tower% */
+/** A named group of lines beside a subject. */
 export type AsideGroup = { label: string, lines: AsideLine[] }
 
 /**
  * The region drawn beside a subject that its menu pins into: its id, the words its submenu is named by, what can be
  * pinned there, in groups, each checked where the layout pins it, and the regions there whose buttons the viewer keeps
- * on screen or in the menu only (`screens`), each checked while on screen. @since 2.%NEXT:tower%
+ * on screen or in the menu only (`screens`), each checked while on screen.
  */
 export type Pinning = { region: string, label: string, groups: { label?: string, pins: { pin: string, label: string, checked: boolean }[] }[], screens: { region: string, label: string, on: boolean }[] }
 
