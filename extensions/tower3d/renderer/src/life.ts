@@ -41,7 +41,7 @@ export function walkPose(models: Models, a: Avatar, d: number, t: number) {
 }
 
 /** Standing about. */
-export function standPose(models: Models, a: Avatar, t: number) {
+function standPose(models: Models, a: Avatar, t: number) {
   a.body.position.set(0, 0, 0)
   a.body.rotation.set(0, 0, 0)
   pose(models.cast, a.rig, { layers: [{ clip: 'Idle_A', at: t }] }, t)
@@ -66,7 +66,7 @@ const TURNING = 0.4
  * `from` before its start and `to` past its end), so it turns corners over a stretch of its way and never snaps,
  * turning from `from` as it sets off and to `to` as it arrives. A function of the distance walked alone.
  */
-export function headingAt(path: THREE.Vector3[], d: number, from: number, to: number) {
+function headingAt(path: THREE.Vector3[], d: number, from: number, to: number) {
   const total = lengthOf(path)
   const [a, b] = [d - TURNING, d + TURNING]
   let x = 0
@@ -402,14 +402,14 @@ export function leaverPose(l: Leaver, inside: boolean, t: number) {
 export const CATS = ['tabby', 'calico', 'tuxedo'] as const
 export type CatName = (typeof CATS)[number]
 
-export type CatPose = 'walk' | 'sit' | 'groom' | 'nap'
+type CatPose = 'walk' | 'sit' | 'groom' | 'nap'
 const RESTS: CatPose[] = ['sit', 'sit', 'groom', 'nap', 'nap']
 
 /**
  * Where a cat is on its schedule: its level, its spot on it (level space), which way it faces, what it does, and how
  * many seconds it has left on that level.
  */
-export type CatPlace = { level: number; x: number; z: number; heading: number; pose: CatPose; left: number }
+type CatPlace = { level: number; x: number; z: number; heading: number; pose: CatPose; left: number }
 
 type Point = { x: number; z: number }
 /** A walk along `path` starting `start` seconds into a visit, taking `walk` seconds, then a rest in `pose`. */
@@ -598,7 +598,7 @@ function route(p: Plan, level: number, from: Point, to: Point) {
 }
 
 /** What a guest at the roof's party does: walks between legs, then dances, drinks at the bar or mingles. */
-export type GuestPose = 'walk' | 'dance' | 'drink' | 'mingle'
+type GuestPose = 'walk' | 'dance' | 'drink' | 'mingle'
 /**
  * Where a guest is at a time: its spot on the roof and how high off it (on a bar stool), which way it faces, what it
  * does, and for how many seconds.

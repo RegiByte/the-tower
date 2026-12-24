@@ -82,7 +82,7 @@ function tinted(atlas: THREE.Texture, skin: string, hair: string) {
 const BULB_LIFT = 0.42
 
 /** A rigid part a worker wears: what is placed on its bone, and where it was made to sit there, before its fit. */
-export type Worn = { object: THREE.Object3D; made: Placement }
+type Worn = { object: THREE.Object3D; made: Placement }
 
 const DEG = Math.PI / 180
 
@@ -212,7 +212,7 @@ const HELD_SCALE = 1.8
  * A seat in the space of the root of whoever sits on it, facing +z: its top's height, and the z of its back rest's
  * face. Without a back rest the hips sit over the seat's middle.
  */
-export type Seat = { y: number; back?: number }
+type Seat = { y: number; back?: number }
 
 /** Where `a`'s body stands in its root to sit on `seat`: its underside on the top, its back against the back rest. */
 export function seatedAt(cast: Cast, a: Avatar, seat: Seat) {

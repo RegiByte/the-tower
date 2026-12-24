@@ -53,14 +53,14 @@ export const RETURN = { width: 0.75 }
 /** From a desk's center to its worker's seat, behind the desk (desk space -z). */
 export const SEAT_OFFSET = 1.0
 /** Which way every workstation faces, degrees about +y from +z: +x, its back to the control room. */
-export const DESK_TURN = 90
+const DESK_TURN = 90
 /** Behind a worker's seat (desk space), where its way to the desk comes in. */
 const BEHIND_SEAT = 0.9
 /** How far out of the elevator's doors a worker's way runs across the landing, clear of the planters beside them. */
 const ACROSS_LANDING = 1.4
 
 const COLUMNS = 4
-export const COLUMN_SPACING = 5.8
+const COLUMN_SPACING = 5.8
 const ROW_SPACING = 4.8
 const MIN_ROWS = 2
 /** The rows of desks the plate is sized for, whatever the board draws: a floor keeps its shape until a fourth is needed. */
@@ -77,7 +77,7 @@ export const KIOSK_DEPTH = 1.2
 export const ROOM = { width: 9, depth: 9 }
 /** The room's door, in its glass front onto the terrace: centred this far in from the wing's edge. */
 const ROOM_DOOR_IN = 2.2
-export const ROOM_DOOR = 1.6
+const ROOM_DOOR = 1.6
 /** The control room's clear height: from the deck to the ceiling. */
 export const ROOM_HEIGHT = STOREY - SLAB - DECK.top
 /**
@@ -139,19 +139,19 @@ export type DeskSlot = StationSlot & { card: Card; beside?: string; meeting?: { 
 /** A worker's workstation while it is in a meeting room or the game room, with the room's name. */
 export type AwaySlot = StationSlot & { card: Card; room: string }
 /** A meeting room's long table on the level: its centre and turn, the state it is drawn in, the room's places with it so, and the floor it takes. */
-export type TableSlot = { room: RoomId; x: number; z: number; turn: number; state: string; places: Place[]; boxes: Box[] }
+type TableSlot = { room: RoomId; x: number; z: number; turn: number; state: string; places: Place[]; boxes: Box[] }
 
 /** A shell's kiosk on the control room's bench, facing +x: its centre, and how far it is scaled down so every shell's kiosk fits. */
-export type KioskSlot = { shell: Shell; x: number; z: number; scale: number }
+type KioskSlot = { shell: Shell; x: number; z: number; scale: number }
 /** A worker's screen on the video wall: its centre along the wall from the wall's middle, its height over the deck, and its size. */
-export type TileSlot = { card: Card; x: number; y: number; w: number; h: number }
+type TileSlot = { card: Card; x: number; y: number; w: number; h: number }
 /**
  * A shelf entry against one of the archive's walls: its centre on the floor, `width` along the wall, facing `turn`
  * degrees about +y (0 facing +z), and how far it is scaled down so every entry fits.
  */
 export type ShelfSlot = { entry: ShelfEntry; n: number; kind: keyof typeof SHELF_WIDTH; x: number; z: number; turn: number; width: number; scale: number }
 /** A draft's note on the corkboard: its center on the board's face, in level space. */
-export type NoteSlot = { id: string; tag: string; modifiedAt: number; x: number; y: number }
+type NoteSlot = { id: string; tag: string; modifiedAt: number; x: number; y: number }
 /** A floor's corkboard on its shared wall, facing +z: its center, the drafts it holds, and the notes it has room for. */
 export type CorkSlot = { x: number; y: number; z: number; count: number; notes: NoteSlot[] }
 type Shown = Card['shown'][number]
@@ -170,9 +170,9 @@ export type WallSlot = { minX: number; maxX: number; z: number; face: number; he
 export type PigeonholeSlot = { x: number; z: number; threads: FloorThread[]; more: number }
 
 /** A game's cabinet against the game room's front wall, facing into the room (-z): its center on the floor, and who kept it. */
-export type CabinetSlot = { id: string; tag: string; modifiedAt: number; keptBy: string | undefined; x: number; z: number }
+type CabinetSlot = { id: string; tag: string; modifiedAt: number; keptBy: string | undefined; x: number; z: number }
 /** A floor's arcade, when it keeps games: its cabinets, the newest by the door, as many as fit; `count` is all its games. */
-export type ArcadeSlot = { count: number; cabinets: CabinetSlot[] }
+type ArcadeSlot = { count: number; cabinets: CabinetSlot[] }
 /** The sign in an empty game room, on its front wall facing into it, saying how to fill it: `declared`, whether the floor keeps `games`. */
 export type ArcadeSignSlot = { x: number; z: number; declared: boolean }
 
@@ -187,7 +187,7 @@ export type Level =
  * What the plan reads beside the board: the extensions' reads, and what Tower 3D derives from each floor's history
  * (`historyOf`): every seated worker's seat (`seatsOf`) and each floor's gallery by project (`galleryOf`).
  */
-export type FloorReads = { draftsOf: typeof draftsOf; keepsThreads: typeof keepsThreads; floorThreadsOf: typeof floorThreadsOf; seats: Seats; galleries: Map<string, GalleryShowing[]> }
+type FloorReads = { draftsOf: typeof draftsOf; keepsThreads: typeof keepsThreads; floorThreadsOf: typeof floorThreadsOf; seats: Seats; galleries: Map<string, GalleryShowing[]> }
 
 export type Plan = {
   width: number
@@ -372,7 +372,7 @@ function packFloors(zone: Box, k: number) {
  * of the elevator and the rate limits (`limits` columns): the first on the DJ's side, the next on the bar's, and so on.
  * Past `MAX_DANCE_FLOORS` projects, the last floor is shared by all the rest.
  */
-export function danceFloors(p: Pick<Plan, 'width' | 'depth'>, withGuests: Floor[], limits: number): DanceFloor[] {
+function danceFloors(p: Pick<Plan, 'width' | 'depth'>, withGuests: Floor[], limits: number): DanceFloor[] {
   const own = withGuests.length > MAX_DANCE_FLOORS ? withGuests.slice(0, MAX_DANCE_FLOORS - 1) : withGuests
   const rest = withGuests.slice(own.length)
   const named = [
@@ -683,7 +683,7 @@ export function fromDesk(s: Pick<StationSlot, 'x' | 'z' | 'turn'>, dx: number, d
 }
 
 /** A footprint given in a workstation's desk space, as the box round it on the level. */
-export function turned(local: Box, s: Pick<StationSlot, 'x' | 'z' | 'turn'>): Box {
+function turned(local: Box, s: Pick<StationSlot, 'x' | 'z' | 'turn'>): Box {
   const corners = [[local.minX, local.minZ], [local.minX, local.maxZ], [local.maxX, local.minZ], [local.maxX, local.maxZ]].map(([x, z]) => fromDesk(s, x, z))
   const xs = corners.map((c) => c.x)
   const zs = corners.map((c) => c.z)
@@ -762,13 +762,13 @@ const CHAIR_FLOOR = box(0, -0.04, 0.75, 0.83)
 const sharedWall = (level: Extract<Level, { kind: 'floor' }>): Box => ({ minX: level.wall.minX, maxX: level.wall.maxX, minZ: level.wall.z - PARTITION.thick / 2, maxZ: level.wall.face + 0.1 })
 
 /** What stands on a level's floor and is walked round: the building's shell, the core, the shared wall, and the loft's stair and post. */
-export function walls(p: Plan, level: Level): Box[] {
+function walls(p: Plan, level: Level): Box[] {
   if (level.kind !== 'floor') return [...shellWalls(p), ...coreWalls(p)]
   return [...shellWalls(p), ...coreWalls(p), sharedWall(level), ...loftWalls(p.loft, 'ground')]
 }
 
 /** A box that stops sight, from `bottom` to `top` over its level's floor. */
-export type Solid = Box & { bottom: number; top: number }
+type Solid = Box & { bottom: number; top: number }
 
 /**
  * What a look across a level can't pass through: the shell and the core from floor to ceiling, the loft's deck and
@@ -865,7 +865,7 @@ function roomFront(p: Plan): Box[] {
 }
 
 /** The control room's glass walked into: its front but for the door, and its side toward the desks. */
-export function roomWalls(p: Plan): Box[] {
+function roomWalls(p: Plan): Box[] {
   const r = roomBox(p)
   return [...roomFront(p), { minX: r.maxX - WALL, maxX: r.maxX + WALL, minZ: r.minZ, maxZ: r.maxZ }]
 }

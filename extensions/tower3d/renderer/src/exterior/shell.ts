@@ -6,7 +6,7 @@ import { box, geometry, mesh, type Mesh, type Paint, type V } from './geo.ts'
  * coping. Each returns geometry in its level's frame; the caller paints it.
  */
 
-export type Plan = { width: number; depth: number }
+type Plan = { width: number; depth: number }
 
 const shade = (_: V, n: V) => (n[1] > 0.5 ? 1.08 : n[1] < -0.5 ? 0.7 : 1)
 const PAINT: Paint = { tint: [1, 1, 1], shade, lift: 1.25 }

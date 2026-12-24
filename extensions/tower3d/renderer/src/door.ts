@@ -70,7 +70,7 @@ export type Door = {
   events(after?: number): EventRecord[]
 }
 
-export type DoorState = {
+type DoorState = {
   seed: number
   /** Simulated time, ms: advances with every frame, live or stepped. */
   time: number
@@ -105,7 +105,7 @@ declare global {
 }
 
 /** What the door drives: the functions the page's own input and frames call. */
-export type Engine = {
+type Engine = {
   ready: Promise<void>
   pictured: () => Promise<void>
   /** The plan the building stands on. */
@@ -159,7 +159,7 @@ const isAncestor = (a: THREE.Object3D, o: THREE.Object3D): boolean => !!o.parent
 const actKey = (a: Act) => JSON.stringify(Object.entries(a).sort(([x], [y]) => x.localeCompare(y)))
 
 /** Fills the door the entry opened (`boot.ts`), so whoever held it from the first script on now holds the whole door. */
-export function installDoor(e: Engine, { camera, canvas, scene }: Pick<Stage, 'camera' | 'canvas' | 'scene'>) {
+function installDoor(e: Engine, { camera, canvas, scene }: Pick<Stage, 'camera' | 'canvas' | 'scene'>) {
   /**
    * The outermost object standing for `target`, among everything pickable that is drawn on its level (a desk's second
    * monitor is hidden until its worker shows something); a level you are not on still counts. A thing drawn twice
@@ -307,7 +307,7 @@ export function installDoor(e: Engine, { camera, canvas, scene }: Pick<Stage, 'c
 }
 
 /** What the door is started with: every resource whose functions it drives. */
-export type DoorDeps = { sim: Sim; walker: WalkerCell; pictures: Pictures; stage: Stage; input: Input; port: Port; events: Events; world: World; navigation: Navigation; panels: Panels; app: AppLoop; controls: Controls; frames: Frames; feed: Feed }
+type DoorDeps = { sim: Sim; walker: WalkerCell; pictures: Pictures; stage: Stage; input: Input; port: Port; events: Events; world: World; navigation: Navigation; panels: Panels; app: AppLoop; controls: Controls; frames: Frames; feed: Feed }
 
 /** The door filled, once every resource it drives has started (the `door` resource). */
 export function startDoor(started: DoorDeps) {

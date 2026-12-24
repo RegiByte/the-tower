@@ -20,7 +20,7 @@ import { isImage, isMarkdown, isVideo, type Shown } from './showing.ts'
 import { LOBBY_BAND } from './sign.ts'
 
 /** What the prompt reads beyond the board to name the aimed thing: the extensions' words, the archive's drawers, the titles. */
-export type PromptReads = Pick<Clients, 'draftItem' | 'draftsOf' | 'cardReviews' | 'floorThreadsOf' | 'reviewerOf'> & Pick<Archive, 'drawersAt'> & Pick<Titles, 'noteTitle' | 'gameTitle'>
+type PromptReads = Pick<Clients, 'draftItem' | 'draftsOf' | 'cardReviews' | 'floorThreadsOf' | 'reviewerOf'> & Pick<Archive, 'drawersAt'> & Pick<Titles, 'noteTitle' | 'gameTitle'>
 
 /** A worker's model, effort, context, cost, folder and pair, as its card's meta line says them. */
 const metaOf = (c: Card, reviewerOf: Clients['reviewerOf']) =>
@@ -270,7 +270,7 @@ export const levelForKey = (p: Plan, code: string) => {
 }
 
 /** Why a daemon verb is held back now, `undefined` while it can run (`heldWhy`). */
-export type HeldWhy = (verb: DaemonVerb) => string | undefined
+type HeldWhy = (verb: DaemonVerb) => string | undefined
 
 /** A button for a daemon verb held back: drawn, inert, its tip saying why. */
 const heldButton = (why: string, cls: string, label: string, inner: string) =>
@@ -450,7 +450,7 @@ export function shellHeadHtml(sh: Shell, floor: Floor | undefined) {
 }
 
 /** What a viewer opened in a drawn logbook (`openFolds`, `expandedSaid`, `openTools`), the tool calls read, how they read its words, and the words whose actions a touch opened. */
-export type BriefLook = Pick<BriefView, 'open' | 'expanded' | 'markdown' | 'openTools' | 'tools' | 'more'>
+type BriefLook = Pick<BriefView, 'open' | 'expanded' | 'markdown' | 'openTools' | 'tools' | 'more'>
 
 /**
  * The worker's conversations by session (`lineageBriefHtml`), their markdown safe in the panel, its ids under `scope`:

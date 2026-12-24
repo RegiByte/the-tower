@@ -109,7 +109,7 @@ export type Carried = Held & { title: string; tag: string }
  * What the building around you is doing, and what you carry, for the verbs that depend on them. `lost`: the tower
  * stopped answering, so the board on show can't say a daemon verb would run.
  */
-export type Scene = { sharing: boolean; framed: boolean; music: boolean; carrying: Carried | undefined; beer: boolean; cats: CatNames; lost: boolean; galleries: GalleryShowing[]; now: number }
+type Scene = { sharing: boolean; framed: boolean; music: boolean; carrying: Carried | undefined; beer: boolean; cats: CatNames; lost: boolean; galleries: GalleryShowing[]; now: number }
 
 /** Why a daemon verb can't run now: the tower lost (`lost`), or a daemon it needs down (`whyNot`). */
 export const heldWhy = (board: Board, lost: boolean, verb: DaemonVerb) => (lost ? HOST_MEANS.unknown : whyNot(board, verb))
@@ -138,7 +138,7 @@ const floorOf = (board: Board, project: string) => board.floors.find((f) => f.id
  * What an act's offers read beyond the board and the scene: the extensions' words (a draft, a worker's review notes,
  * a floor's threads) and the drawers its archive's latest read fills.
  */
-export type OfferReads = Pick<Clients, 'draftItem' | 'cardReviews' | 'floorThreadsOf' | 'keepsThreads' | 'threadCheckout'> & Pick<Archive, 'drawersAt'>
+type OfferReads = Pick<Clients, 'draftItem' | 'cardReviews' | 'floorThreadsOf' | 'keepsThreads' | 'threadCheckout'> & Pick<Archive, 'drawersAt'>
 
 /** Whether a floor keeps review threads. */
 export const keepsThreads = (board: Board, project: string, reads: Pick<OfferReads, 'keepsThreads'>) => {

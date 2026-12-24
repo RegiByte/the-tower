@@ -25,7 +25,7 @@ export const Fit = z.object({
   scale: z.union([z.number(), vec3]).optional().describe('times the part made scale, along its own axes'),
 })
 
-export const Rule = z.object({
+const Rule = z.object({
   chance: z.number().min(0).max(1).describe('of wearing something in the slot'),
   group: z.string().optional().describe('slots of one group share a roll, stacked in SLOTS order: at most one of them is worn'),
   seed: z.string().optional().describe('what the roll (without a group) and the choice hash under; the slot in lowercase by default. Changing it re-dresses the slot'),
@@ -47,7 +47,7 @@ export const Outfit = z.object({
 
 const slotRules = z.partialRecord(z.enum(SLOTS), Rule)
 
-export const Mix = z.object({
+const Mix = z.object({
   bot: z.object({ share: z.number().min(0).max(1), slots: slotRules }),
   named: z.record(z.string(), z.string()).describe('the outfit a worker wears whose callsign has this name (CLANKER for CLANKER-07), whatever its session id rolls'),
   outfits: z.object({
@@ -75,12 +75,12 @@ export const Wardrobe = z.object({
 
 export type Vec3 = z.infer<typeof vec3>
 export type Fit = z.infer<typeof Fit>
-export type Rule = z.infer<typeof Rule>
+type Rule = z.infer<typeof Rule>
 export type Outfit = z.infer<typeof Outfit>
-export type Mix = z.infer<typeof Mix>
+type Mix = z.infer<typeof Mix>
 export type Wardrobe = z.infer<typeof Wardrobe>
-export type Build = z.infer<typeof build>
-export type Shape = z.infer<typeof shape>
+type Build = z.infer<typeof build>
+type Shape = z.infer<typeof shape>
 
 /** Where a rigid part sits in its bone's space, as three composes it: position, then rotation, then scale. */
 export type Placement = { at: Vec3; quaternion: [number, number, number, number]; scale: Vec3 }
@@ -255,7 +255,7 @@ export const wornBy = (look: Look) => (look.species === 'bot' ? ['bot', ...look.
  * Whose override of a part's fit wins, by the slot of the part it is keyed by: a look wears one part per slot, so at
  * most one override per slot matches. The first in this list wins each field it sets, then the next, then `*`.
  */
-export const FIT_PRECEDENCE = ['bot', 'Head', 'Outfit', 'Body', 'Helm', 'Hat', 'Face', 'Cape', 'Prop', 'Gear'] as const
+const FIT_PRECEDENCE = ['bot', 'Head', 'Outfit', 'Body', 'Helm', 'Hat', 'Face', 'Cape', 'Prop', 'Gear'] as const
 
 const precedenceOf = (key: string, c: Catalogue) => FIT_PRECEDENCE.indexOf(key === 'bot' ? 'bot' : c.parts[key].slot)
 

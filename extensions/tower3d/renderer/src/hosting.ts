@@ -9,7 +9,7 @@ import type { Tower } from './api.ts'
  * holding no views is drawn by no one here, so a view asking for one fails saying so.
  */
 
-export type DeskViewsDeps = {
+type DeskViewsDeps = {
   tower: Tower
   /** The wall clock the views are lent. */
   now: () => number
@@ -28,7 +28,7 @@ export const CHANGES = 'tower/changes'
 /** The desk's Reviews, `reviews/thread`. */
 export const THREAD = 'reviews/thread'
 /** The reader's thread, `reviews/checkout-thread`, on a `reviews.thread` subject. */
-export const CHECKOUT_THREAD = 'reviews/checkout-thread'
+const CHECKOUT_THREAD = 'reviews/checkout-thread'
 
 /**
  * The one view host behind every view Tower 3D mounts, made the first time one is: the desk's and the reader's views

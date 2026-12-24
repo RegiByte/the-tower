@@ -3,8 +3,6 @@ import type { Heed } from './cards.ts'
 import type { Port } from './port.ts'
 
 /** What the app decided, read through the port, and the dispatches that are one event each: the same wherever they are read. */
-export type Now = ReturnType<typeof nowOf>
-
 export function nowOf(port: Port) {
   /** What the building took, the board it stands on and the shelf entry this page is. */
   const buildingNow = () => port.state().building

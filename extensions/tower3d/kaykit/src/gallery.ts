@@ -22,7 +22,7 @@ const HEADER = 0.45
 /** About how wide a label sets: the display face runs 0.5 em a character, mono 0.6. */
 const labelWidth = (text: string, h: number) => Math.max(...text.split('\n').map((l, i) => l.length * h * (i === 0 ? 0.55 : 0.62))) + h * 0.5
 
-export const plaque = (m: Model) => {
+const plaque = (m: Model) => {
   const f = fit(m)
   const facts = [`${f.size.map((v) => v.toFixed(2)).join(' × ')} m`, m.mount, m.parts.length > 1 ? `${m.parts.length} parts` : ''].filter(Boolean)
   return `${m.name}\n${facts.join(' · ')}`

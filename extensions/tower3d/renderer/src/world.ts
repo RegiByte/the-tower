@@ -25,7 +25,7 @@ import { screenMaterial } from './tv.ts'
 import { LOBBY_BAND, paintSign, signOf, signPlate } from './sign.ts'
 import type { Clients } from './clients.ts'
 
-export type Doors = { left: THREE.Object3D; right: THREE.Object3D }
+type Doors = { left: THREE.Object3D; right: THREE.Object3D }
 type RateLimit = CommandLimits['rateLimits'][number]
 
 /** The building around the desks: rebuilt when its shape changes, the desks living on through it. */
@@ -410,7 +410,7 @@ function statsStand(p: Plan, limits: number, face: World['statsBoard'], pickable
 }
 
 /** Today's numbers on the stats board: what was spent, the work done, how long workers waited on you, the week left. */
-export function paintStatsBoard(face: World['statsBoard'], today: Today, now: number) {
+function paintStatsBoard(face: World['statsBoard'], today: Today, now: number) {
   const g = face.canvas.getContext('2d')!
   const { width: W, height: H } = face.canvas
   g.fillStyle = WORLD.panel

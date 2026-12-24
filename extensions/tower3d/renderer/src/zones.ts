@@ -189,7 +189,7 @@ const RUNNER: Theme = { atlas: { furniture: 'alt_B' }, swaps: { furniture: [{ fr
 const RUNNER_UNIT = 2.25
 
 /** Where the lobby's waiting corner stands: by the entrance, right of the way in. */
-export const waitingSpot = (p: Plan) => ({ x: p.width / 2 - 7.5, z: p.depth / 2 - 5 })
+const waitingSpot = (p: Plan) => ({ x: p.width / 2 - 7.5, z: p.depth / 2 - 5 })
 
 /** The lobby's city model: a building per project on a table left of the way in, a slot each, its top at `top`. */
 const CITY = { slot: 0.95, margin: 0.5, top: 0.75, table: 2.25 }

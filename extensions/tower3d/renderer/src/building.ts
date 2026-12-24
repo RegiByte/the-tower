@@ -66,12 +66,12 @@ const NO_ROOMS = roomsOf(NO_PLATE)
 const NO_PLAN: Plan = { ...NO_PLATE, levels: [], galleries: [], loft: NO_LOFT, rooms: NO_ROOMS, anchors: anchorsOf(NO_PLATE, NO_LOFT, NO_ROOMS, 0, { x: 0, first: 0, last: 0 }, { x: 0, z: 0 }), until: Infinity }
 
 /** What the world is started with. */
-export type WorldDeps = { walker: WalkerCell; clock: Clock; sim: Sim; tower: Tower; assets: Assets; screens: Screens; pictures: Pictures; clients: Clients; titles: Titles; archive: Archive; stage: Stage; port: Port; toasts: Toasts }
+type WorldDeps = { walker: WalkerCell; clock: Clock; sim: Sim; tower: Tower; assets: Assets; screens: Screens; pictures: Pictures; clients: Clients; titles: Titles; archive: Archive; stage: Stage; port: Port; toasts: Toasts }
 
 export type World = ReturnType<typeof startWorld>
 
 /** The world's keyed layers, by worker, workstation, level, draft or showing, kept across boards in step with the plan; and the cats, made with the first board. */
-export type Layers = {
+type Layers = {
   desks: Map<string, Desk>
   stations: Map<string, Station>
   walls: Map<string, WallItem>

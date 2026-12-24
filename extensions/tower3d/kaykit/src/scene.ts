@@ -31,7 +31,7 @@ export const ModelItem = z.object({
   theme: Theme.optional().describe('laid over the theme the model is drawn in, for this model alone: a filing cabinet in grey'),
 })
 
-export const SceneItem = z.object({
+const SceneItem = z.object({
   id: id.describe('also what its slots are named under: <id>/<slot>'),
   scene: z.string().describe('path to another scene file, relative to this one'),
   states: z.array(z.string()).optional().describe('the states of that scene drawn here, applied in its own order'),
@@ -63,7 +63,7 @@ export const Label = z.object({
   bg: color.optional(),
 })
 
-export const Lamp = z.object({ id, at: vec3, color: color.optional(), intensity: z.number().optional(), distance: z.number().optional() })
+const Lamp = z.object({ id, at: vec3, color: color.optional(), intensity: z.number().optional(), distance: z.number().optional() })
 
 export const POSES = ['sit', 'stand'] as const
 
@@ -78,7 +78,7 @@ export const Slot = z
   })
   .describe('a named place, set by hand, that code fills from the board')
 
-export const BoxGuide = z
+const BoxGuide = z
   .object({ name: z.string(), size: vec3, at: vec3.describe('the centre of its base'), turn })
   .describe('a box standing for what the host draws itself, to place against: drawn as a ghost by the playground and the editor')
 
@@ -86,11 +86,11 @@ export const ModelGuide = z
   .object({ name: z.string(), model: z.string().describe('the host\'s own model by its name there: desk, one of Tower 3D\'s'), at: vec3.describe('where its origin goes'), turn })
   .describe('the model the host draws itself, drawn whole by a renderer that has it (the editor), by no other')
 
-export const Guide = z.union([BoxGuide, ModelGuide]).describe('what the host draws itself, to place against: never placed into a parent')
+const Guide = z.union([BoxGuide, ModelGuide]).describe('what the host draws itself, to place against: never placed into a parent')
 
 const Additions = z.object({ items: z.array(Item).optional(), boxes: z.array(Box).optional(), labels: z.array(Label).optional(), lamps: z.array(Lamp).optional(), slots: z.array(Slot).optional() })
 
-export const State = z
+const State = z
   .object({
     remove: z.array(z.string()).optional().describe('ids and slot names of the shared scene this state leaves out'),
     set: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('by id or slot name, fields laid over it in this state'),
@@ -137,22 +137,22 @@ export const Scene = z.object({
 })
 
 export type ModelItem = z.infer<typeof ModelItem>
-export type SceneItem = z.infer<typeof SceneItem>
+type SceneItem = z.infer<typeof SceneItem>
 export type Item = z.infer<typeof Item>
 export type Box = z.infer<typeof Box>
 export type Label = z.infer<typeof Label>
-export type Lamp = z.infer<typeof Lamp>
+type Lamp = z.infer<typeof Lamp>
 export type Theme = z.infer<typeof Theme>
 export type Camera = z.infer<typeof Camera>
 export type Slot = z.infer<typeof Slot>
-export type Guide = z.infer<typeof Guide>
-export type BoxGuide = z.infer<typeof BoxGuide>
+type Guide = z.infer<typeof Guide>
+type BoxGuide = z.infer<typeof BoxGuide>
 export type ModelGuide = z.infer<typeof ModelGuide>
-export type State = z.infer<typeof State>
+type State = z.infer<typeof State>
 export type Scene = z.infer<typeof Scene>
 
 /** Where a prefab's own frame sits in the world. */
-export type Frame = { at: Vec3; turn: number; scale: number }
+type Frame = { at: Vec3; turn: number; scale: number }
 
 /** The lists of a scene a state changes, in the order they are drawn. */
 export const KINDS = ['items', 'boxes', 'labels', 'lamps', 'slots'] as const
@@ -160,16 +160,16 @@ type Kind = (typeof KINDS)[number]
 type Element<K extends Kind> = NonNullable<Scene[K]>[number]
 
 /** An element of a resolved scene, with where its document writes it: `items/3`, `states/idle/add/items/0`. */
-export type Sourced<T> = T & { src: string }
+type Sourced<T> = T & { src: string }
 
 /** A scene in the states asked for: the shared scene with each state's changes applied, every element sourced. */
-export type Resolved = Omit<Scene, 'states' | Kind> & Lists
+type Resolved = Omit<Scene, 'states' | Kind> & Lists
 type Lists = { [K in Kind]: Sourced<Element<K>>[] }
 
 const SCHEMAS = { items: Item, boxes: Box, labels: Label, lamps: Lamp, slots: Slot }
 
 /** What a state names an element by: a slot's name, anything else's id. */
-export const keyOf = (e: { id?: string } | Slot) => ('name' in e ? e.name : e.id)
+const keyOf = (e: { id?: string } | Slot) => ('name' in e ? e.name : e.id)
 
 /**
  * The states of a scene by the group each excludes the others of: its `groups`, then each state outside them alone.
@@ -191,7 +191,7 @@ export const picks = (scene: Scene): string[][] =>
  * on, then adds. `doc` names the document in errors. A state the scene has not, two of one group, or a name nothing
  * answers to, is an error.
  */
-export function resolve(scene: Scene, names: string[], doc: string): Resolved {
+function resolve(scene: Scene, names: string[], doc: string): Resolved {
   const states = scene.states ?? {}
   for (const n of names) if (!(n in states)) throw new Error(`${doc}: no state "${n}" (its states: ${Object.keys(states).join(', ') || 'none'})`)
   for (const [group, members] of Object.entries(scene.groups ?? {})) {
@@ -240,7 +240,7 @@ export type FlatSlot = Slot & { from: string; via: string[]; turn: number; size:
  */
 export type Flat = Omit<Scene, 'items' | 'boxes' | 'slots' | 'states'> & { items: (ModelItem & { from: string; via: string[]; frame: Frame })[]; boxes: (Box & { from: string; via: string[] })[]; slots: FlatSlot[] }
 
-export const isModel = (it: Item): it is ModelItem => 'model' in it
+const isModel = (it: Item): it is ModelItem => 'model' in it
 
 /** A theme laid over another: per pack, the atlas and the swaps `over` names win. */
 export const layTheme = (under: Theme | undefined, over: Theme | undefined): Theme => ({

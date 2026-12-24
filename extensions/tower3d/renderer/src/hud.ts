@@ -31,7 +31,7 @@ import type { Port } from './port.ts'
 import type { WalkerCell } from './walker.ts'
 
 /** What the hud resource is started with. */
-export type HudDeps = { walker: WalkerCell; clock: Clock; tower: Tower; lighting: Lighting; clients: Clients; stage: Stage; music: Music; port: Port; toasts: Toasts; world: World; views: Views; spawn: Spawn }
+type HudDeps = { walker: WalkerCell; clock: Clock; tower: Tower; lighting: Lighting; clients: Clients; stage: Stage; music: Music; port: Port; toasts: Toasts; world: World; views: Views; spawn: Spawn }
 
 export type Hud = ReturnType<typeof startHud>
 

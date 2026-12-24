@@ -8,7 +8,7 @@ import { LAYERS, PIECES, type Layer } from './skyline.ts'
  * (the antenna's warning light).
  */
 
-export type Spot = { piece: keyof typeof PIECES | 'pipes'; at: V; turn: number }
+type Spot = { piece: keyof typeof PIECES | 'pipes'; at: V; turn: number }
 export type Finish = 'steel' | 'bronze' | 'concrete' | 'dark' | 'glow'
 export const FINISHES: Finish[] = ['steel', 'bronze', 'concrete', 'dark', 'glow']
 

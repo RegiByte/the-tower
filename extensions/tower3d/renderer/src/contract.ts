@@ -24,17 +24,17 @@ export type Bone = (typeof BONES)[number]
 
 /** The KayKit Adventurers whose bodies, heads and atlases a worker is dressed from. */
 export const ADVENTURERS = ['Knight', 'Mage', 'Rogue', 'Barbarian'] as const
-export type Adventurer = (typeof ADVENTURERS)[number]
+type Adventurer = (typeof ADVENTURERS)[number]
 
 /** The skinned parts every adventurer has, named `<Adventurer>_<part>`. */
-export const BODY_PARTS = ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight'] as const
+const BODY_PARTS = ['Body', 'ArmLeft', 'ArmRight', 'LegLeft', 'LegRight'] as const
 /** Heads, each in its adventurer's atlas: the rogue's comes hooded too. */
-export const HEADS = ['Knight_Head', 'Mage_Head', 'Rogue_Head', 'Rogue_Head_Hooded', 'Barbarian_Head'] as const
+const HEADS = ['Knight_Head', 'Mage_Head', 'Rogue_Head', 'Rogue_Head_Hooded', 'Barbarian_Head'] as const
 /** Rigid parts on the head bone, and capes on the chest bone. */
-export const HELMS = ['Knight_Helmet', 'Mage_Hat', 'Barbarian_Hat'] as const
-export const CAPES = ['Knight_Cape', 'Mage_Cape', 'Rogue_Cape', 'Barbarian_Cape'] as const
+const HELMS = ['Knight_Helmet', 'Mage_Hat', 'Barbarian_Hat'] as const
+const CAPES = ['Knight_Cape', 'Mage_Cape', 'Rogue_Cape', 'Barbarian_Cape'] as const
 /** Gear held in the right hand (`handslotr`), out while a worker stands. */
-export const GEAR = ['Mug', '1H_Wand', 'Spellbook', '1H_Sword', '1H_Axe', 'Knife'] as const
+const GEAR = ['Mug', '1H_Wand', 'Spellbook', '1H_Sword', '1H_Axe', 'Knife'] as const
 
 export const ADVENTURER_PARTS = [...ADVENTURERS.flatMap((a) => BODY_PARTS.map((p) => `${a}_${p}`)), ...HEADS, ...HELMS, ...CAPES, ...GEAR]
 
@@ -108,7 +108,7 @@ export type Character = (typeof CHARACTERS)[number]
  * What a character's body is: its rig, its skinned body parts, what it wears unless a look says otherwise (its own head,
  * and the Clanker his exhausts), and the atlases its body may be painted in.
  */
-export type Body = { rig: RigKind; atlas: Atlas; parts: string[]; wears: Partial<Record<Slot, string>> & { Head: string }; paints: Atlas[] }
+type Body = { rig: RigKind; atlas: Atlas; parts: string[]; wears: Partial<Record<Slot, string>> & { Head: string }; paints: Atlas[] }
 
 const isAdventurer = (c: Character): c is Adventurer => (ADVENTURERS as readonly string[]).includes(c)
 
@@ -175,7 +175,7 @@ const BOT = { nodes: ['hips', 'chest', 'head', 'upperarml', 'lowerarml', 'uppera
 /** A cat (models/catkit.py): pivots `head`, `tail` and its front paws, `paw_L` and `paw_R`, that its poses move. */
 const CAT = { nodes: ['head', 'tail', 'paw_L', 'paw_R'], materials: [] }
 
-export type Contract = { nodes: string[]; materials: string[] }
+type Contract = { nodes: string[]; materials: string[] }
 
 export const CONTRACT: Record<ModelName, Contract> = {
   bot: BOT,

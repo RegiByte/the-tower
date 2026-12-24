@@ -5,7 +5,7 @@ import type { Level } from './layout.ts'
 import { cssHex } from './palette.ts'
 
 /** A floor sign's facts: the key on its tile (a level's number, R for the roof), the name, the project colour. */
-export type Sign = { key: string; name: string; band: string }
+type Sign = { key: string; name: string; band: string }
 
 /** The band of the levels no project owns: the lobby and the roof. */
 export const LOBBY_BAND = '#ffb547'
@@ -47,7 +47,7 @@ export function fitted(g: CanvasRenderingContext2D, text: string, width: number)
 }
 
 /** How wide a sign `h` tall must be to show its whole name. */
-export function signWidth(g: CanvasRenderingContext2D, sign: Sign, h: number) {
+function signWidth(g: CanvasRenderingContext2D, sign: Sign, h: number) {
   const tile = tileWidth(g, h, sign.key)
   setName(g, h)
   return h * (S.pad + S.gap + S.end) + tile + g.measureText(sign.name.toUpperCase()).width

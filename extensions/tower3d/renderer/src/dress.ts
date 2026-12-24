@@ -25,10 +25,10 @@ export const PROPS = {
   'restaurant/pizzabox_closed': 0.7,
 } as const
 
-export type Prop = keyof typeof PROPS
+type Prop = keyof typeof PROPS
 
 /** `at` is (x, z) in desk space; `y` the height of its base, the desk top when absent; `turn` degrees about +Y. */
-export type Placement = { model: Prop; at: [x: number, z: number]; turn: number; y?: number }
+type Placement = { model: Prop; at: [x: number, z: number]; turn: number; y?: number }
 
 const OCTOBER = 9
 
@@ -39,7 +39,7 @@ export const DESK_DRESS = 'prefabs/desk_dress.json'
 const TOP = { x: DESK.width / 2 + RETURN.width / 2 }
 
 /** The desk dressing's state for a worker's status: what it puts on the desk's right end. */
-export function statusState(card: Card): string {
+function statusState(card: Card): string {
   switch (card.status) {
     case 'working':
     case 'booting':

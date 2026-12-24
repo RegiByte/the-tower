@@ -9,7 +9,7 @@ import { rng, type V } from './geo.ts'
  * `glow` finish (`mastLight`).
  */
 
-export type Top = { x: number; z: number; y: number; w: number; d: number; turn: number }
+type Top = { x: number; z: number; y: number; w: number; d: number; turn: number }
 
 const RED = new THREE.Color('#ff3b3b')
 /** Flashes a second (Hz), the share of each flash the light is on, and how bright it is at night and by day. */

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { esc } from './cards.ts'
 
 /** An arrow on the screen's edge toward something out of view: where it sits in CSS px, and its turn in radians. */
-export type Pointer = { id: string; x: number; y: number; angle: number }
+type Pointer = { id: string; x: number; y: number; angle: number }
 
 /** How far arrows keep from the screen's edge, clear of the HUD along the bottom. */
 const MARGIN = 44

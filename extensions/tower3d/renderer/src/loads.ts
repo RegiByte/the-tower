@@ -24,4 +24,4 @@ export function startAssets({ tower }: { tower: Tower }) {
 export type Assets = ReturnType<typeof startAssets>
 
 /** What every floor draws by, as loaded: the models, the kit, the viewer's kept record and the renderer's declared settings. */
-export type Loaded = { models: Models; kept: unknown; kit: Kit; declared: Renderer | null }
+type Loaded = { models: Models; kept: unknown; kit: Kit; declared: Renderer | null }

@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  */
 
 /** A chair on its level: where it stands, in building coordinates, and the way it faces (degrees about +y, 0 facing +z). */
-export type ChairAt = { x: number; y: number; z: number; turn: number }
+type ChairAt = { x: number; y: number; z: number; turn: number }
 
 /** The chair's meshes merged by material, in the chair's own frame. */
 export type ChairKit = { geometry: THREE.BufferGeometry; material: THREE.Material }[]

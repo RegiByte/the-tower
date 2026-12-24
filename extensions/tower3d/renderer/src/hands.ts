@@ -21,7 +21,7 @@ export type Hands = {
 }
 
 /** What a held note shows: its title on paper, under a pin in its floor's colour. */
-export type HeldNote = { title: string; tag: string; tint: string }
+type HeldNote = { title: string; tag: string; tint: string }
 
 /** A petting stroke's shape at one instant: how far the right hand is reached out (0–1), where along the cat's back it is (-1 head to 1 tail), how hard it presses (0–1). */
 export type Stroke = { reach: number; along: number; press: number }

@@ -36,7 +36,7 @@ export function poly(m: Mesh, verts: V[], out: V, paint: Paint, factor = 1) {
 
 /** Which of a box's elements to leave out, by the direction it faces: faces never seen cost nothing. */
 export type Skip = (out: V) => boolean
-export const keepAll: Skip = () => false
+const keepAll: Skip = () => false
 export const noBottom: Skip = (o) => o[1] < 0
 
 /**

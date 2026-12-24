@@ -36,7 +36,7 @@ const RULES: [Category, RegExp][] = [
  * The forge's categories (its sidecars' `category`, as vendored) in the catalog's: the forge files props by room,
  * the catalog by what a thing is, so each room takes the category most of its props are.
  */
-export const FORGE_CATEGORIES: Record<string, Category> = { kitchen: 'kitchenware', office: 'decor', living_room: 'seating', arcade: 'tech' }
+const FORGE_CATEGORIES: Record<string, Category> = { kitchen: 'kitchenware', office: 'decor', living_room: 'seating', arcade: 'tech' }
 
 export function forgeCategory(id: string, category: string): Category {
   const hit = FORGE_CATEGORIES[category]

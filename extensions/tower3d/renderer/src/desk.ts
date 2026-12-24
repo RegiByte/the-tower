@@ -75,7 +75,7 @@ type Marks = {
  * it, its second monitor, the frames for what it showed (`trophy_1…`), the cat's perch, and a reviewer sitting beside
  * it (`reviewer`, where its chair stands), its notebook and its subagents (`visitor_1…`).
  */
-export type DeskSlots = {
+type DeskSlots = {
   twin: FlatSlot; subagents: FlatSlot[]; logbook: FlatSlot; papers: FlatSlot; side: FlatSlot; trophies: FlatSlot[]; perch: FlatSlot
   reviewer: FlatSlot; notebook: FlatSlot; visitors: FlatSlot[]
 }
