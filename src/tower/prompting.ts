@@ -5,27 +5,15 @@ import { composerOf } from '../bridge/normalize.ts'
 import type { Status } from '../bridge/status.ts'
 import { isUpload, pressSubmit, typeText } from '../machine.ts'
 import { apiError, isApiError, type ApiError } from '../shared/api.ts'
-import { imagePaste, promptPastes, promptPieces, type FromHost, type PromptPiece, type ToHost } from '../shared/protocol.ts'
+import { imagePaste, promptPastes, promptPieces, type FromHost, type PromptPiece } from '../shared/protocol.ts'
 import { STATUS_NAME } from '../shared/status-words.ts'
 import { OK, type Answer } from './answers.ts'
-import type { ScreensResource } from './screens.ts'
-import type { ConfigResource, SystemResource } from './spine.ts'
+import type { SessionInput } from './dispatch.ts'
+import type { ConfigResource } from './spine.ts'
 
-type Act = () => Answer | Promise<Answer>
-
-type Deps = {
-  system: Pick<SystemResource, 'session' | 'until'>
-  screens: Pick<ScreensResource, 'grid'>
+type Deps = SessionInput & {
   paths: ConfigResource['paths']
-  host: (msg: ToHost) => Promise<Answer>
   daemon: (ask: () => Promise<FromHost>) => Promise<Answer>
-  hostRefused: (doing: string) => ApiError | undefined
-  actedBy: (id: string, act: string, by: string) => Promise<Answer>
-  withSession: (id: string, act: Act) => ReturnType<Act>
-  fromWorker: (by: string | undefined, act: Act) => ReturnType<Act>
-  nameOf: (id: string) => string
-  queue: () => <T>(key: string, act: () => Promise<T>) => Promise<T>
-  TRACK_TIMEOUT_MS: number
 }
 
 /** The three submit verbs share one queue per session across typing, clearing and pressing Enter. */

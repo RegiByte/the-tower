@@ -19,8 +19,8 @@
     "hub/src/tower/prompting.ts#submit",
     "hub/src/bridge/launch.ts#promptedFacts",
     "hub/src/tower/dispatch.ts#kill",
-    "hub/src/tower/dispatch.ts#inBurst",
-    "hub/src/tower/dispatch.ts#keyedBy",
+    "hub/src/tower/keys.ts#inBurst",
+    "hub/src/tower/keys.ts#keyedBy",
     "hub/src/shared/api.ts#VERBS",
     "hub/test/stats.test.ts"
   ],
@@ -63,8 +63,8 @@ then.
   (the latest worker that typed, with when).
 - Keys come a request per keystroke from a page, so a fact per request would outweigh the input it names. A `keys`
   request with `by` is named unless the latest `tower.keys` names the same worker and is less than a minute old
-  ([`inBurst`](ref:hub/src/tower/dispatch.ts#inBurst)); the tower waits for its fold of the fact before typing
-  ([`keyedBy`](ref:hub/src/tower/dispatch.ts#keyedBy)), so the burst's next request reads it.
+  ([`inBurst`](ref:hub/src/tower/keys.ts#inBurst)); the tower waits for its fold of the fact before typing
+  ([`keyedBy`](ref:hub/src/tower/keys.ts#keyedBy)), so the burst's next request reads it.
 - The `tower` CLI names its caller from `TOWER_SESSION_ID`: it sends it as a header on every request to the tower
   ([`callerHeaders`](ref:hub/src/shared/api.ts#callerHeaders)), and as `by` in `submit` and `home`, and `tower kill`, which speaks to the host directly, appends the fact itself first, unnamed when the user
   runs it. The user's page and terminal pass none, so the user's acts stay unnamed.
