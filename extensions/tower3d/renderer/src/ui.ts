@@ -299,7 +299,7 @@ const cardAddedHtml = (board: Board, c: Card, desk: DeskRegion, fresh: (id: stri
     .map(({ action, id }) => {
       const words = actionWords(board, action)
       const dot = fresh(id)
-      const attrs = `data-act="added" data-added="${esc(JSON.stringify({ action }))}"${words.destructive ? ' class="danger"' : ''}${dot ? ' aria-description="new"' : ''}`
+      const attrs = `data-act="added" data-of="${esc(c.id)}" data-added="${esc(JSON.stringify({ action }))}"${words.destructive ? ' class="danger"' : ''}${dot ? ' aria-description="new"' : ''}`
       const label = `${dot ? FRESH_DOT : ''}${esc(words.label)}`
       return `<button ${attrs}${words.hint ? ` data-tip="${esc(words.hint)}"` : ''}>${label}</button>`
     })
