@@ -248,6 +248,7 @@ const start: Start = (ctx) => {
         const re = typed === undefined ? undefined : noteNumber(typed)
         const card = callerCard(caller)
         if (!card) return apiError('refused', 'A note is signed by the worker that writes it: this call comes from no worker. `reviews/append` takes its author')
+        if (!body.trim()) return apiError('invalid', 'A note needs its body on stdin or as --body "Your note"')
         const checkout = on ?? threadCheckoutOf(card)
         const floor = floorOf(ctx.board(), project)!
         const anchors: Anchor[] = []
@@ -258,7 +259,6 @@ const start: Start = (ctx) => {
           if (isApiError(quoted)) return quoted
           anchors.push(quoted)
         }
-        if (!body.trim() && !anchors.length) return apiError('invalid', `A note needs its body on stdin: tower x reviews note${on === undefined ? '' : ` --on ${on}`} <<'EOF' … EOF`)
         const noted = (await call('reviews/append', { project, checkout, author: card.callsign, re, anchors, body })) as Appended | ApiError
         if (isApiError(noted)) return noted
         return { ...noted, said: `Noted as n${noted.n} on the thread of checkout ${checkout}${re ? `, answering n${re}` : ''}: ${fileLine(project, noted.id)}` }
