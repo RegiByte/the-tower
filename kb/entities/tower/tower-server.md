@@ -5,7 +5,7 @@
   "summary": "The HTTP server whose routes are the renderer API, and which serves the renderers at /r/<name>/: the board from the live system, commands relayed to the daemons, streams multiplexed per client.",
   "in": "tower-core",
   "reviewed": "2026-12-24",
-  "refs": ["hub/src/tower/perf.ts#serverTimings", "hub/src/tower/spine.ts#tower", "hub/src/tower/http-replies.ts#sandboxed", "hub/src/tower/http-replies.ts#byteRange", "hub/src/tower/http.ts#handle", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#describeReads", "hub/src/tower/http.ts#describeStreams", "hub/src/tower/http-streams.ts#versionStream", "hub/src/tower/http-streams.ts#shownPageVersions", "hub/src/page-versions.ts#followPage", "hub/src/file-versions.ts#fileVersions", "hub/src/tower/http.ts#route", "hub/src/tower/http.ts#readBody", "hub/src/tower/dispatch.ts#HANDLERS", "hub/src/tower/files.ts#inCollection", "hub/src/bridge/board.ts#board", "hub/src/tower/tower.js", "hub/src/tower/http-streams.ts#screenStream", "hub/src/tower/screens.ts#screenMirrors", "hub/src/tower/screens.ts#lastFrames", "hub/src/tower/http-streams.ts#openMux", "hub/src/tower/http-streams.ts#sse", "hub/src/tower/encoding.ts#eventStream", "hub/src/tower/encoding.ts#sendBody", "hub/src/tower/http.ts#run", "hub/src/tower/http.ts#rendered", "hub/src/tower/http-replies.ts#keptFile", "hub/src/tower/http.ts#clientFile", "hub/src/tower/http.ts#served", "hub/src/tower/http.ts#preloaded", "hub/src/tower/served.ts#clientModule", "hub/src/tower/served.ts#moduleGraph", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withModuleUrls", "hub/src/tower/publisher.ts#boardOf", "hub/src/tower/http.ts#home", "hub/src/renderers.ts#renderersOf", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/test/server.test.ts", "hub/src/views/shelf.ts#showPage", "hub/src/views/html.ts#mount", "hub/extensions/tower3d/renderer/src/ui.ts#relayedFrameHtml", "hub/src/tower/publisher.ts#send", "hub/src/tower/publisher.ts#take", "hub/src/tower/publisher.ts#openBoardStream", "hub/src/tower/publisher.ts#currentBoard", "hub/src/tower/publisher.ts#latestBoard", "hub/src/tower/publisher.ts#subscribe", "hub/src/shared/board-patch.ts#boardChange"],
+  "refs": ["hub/src/tower/perf.ts#serverTimings", "hub/src/tower/spine.ts#tower", "hub/src/tower/http-replies.ts#sandboxed", "hub/src/tower/http-replies.ts#byteRange", "hub/src/tower/http.ts#handle", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#describeReads", "hub/src/tower/http.ts#describeStreams", "hub/src/tower/http-streams.ts#versionStream", "hub/src/tower/http-streams.ts#shownPageVersions", "hub/src/page-versions.ts#followPage", "hub/src/file-versions.ts#fileVersions", "hub/src/tower/http.ts#route", "hub/src/tower/http.ts#readBody", "hub/src/tower/dispatch.ts#HANDLERS", "hub/src/tower/files.ts#inCollection", "hub/src/bridge/board.ts#board", "hub/src/tower/tower.js", "hub/src/tower/http-streams.ts#screenStream", "hub/src/tower/screens.ts#screenMirrors", "hub/src/tower/screens.ts#lastFrames", "hub/src/tower/http-streams.ts#openMux", "hub/src/tower/http-streams.ts#sse", "hub/src/tower/encoding.ts#eventStream", "hub/src/tower/encoding.ts#sendBody", "hub/src/tower/http.ts#run", "hub/src/tower/http-clients.ts#rendered", "hub/src/tower/http-replies.ts#keptFile", "hub/src/tower/http-clients.ts#clientFile", "hub/src/tower/http-clients.ts#served", "hub/src/tower/http-clients.ts#preloaded", "hub/src/tower/served.ts#clientModule", "hub/src/tower/served.ts#moduleGraph", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withModuleUrls", "hub/src/tower/publisher.ts#boardOf", "hub/src/tower/http-clients.ts#home", "hub/src/renderers.ts#renderersOf", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/test/server.test.ts", "hub/src/views/shelf.ts#showPage", "hub/src/views/html.ts#mount", "hub/extensions/tower3d/renderer/src/ui.ts#relayedFrameHtml", "hub/src/tower/publisher.ts#send", "hub/src/tower/publisher.ts#take", "hub/src/tower/publisher.ts#openBoardStream", "hub/src/tower/publisher.ts#currentBoard", "hub/src/tower/publisher.ts#latestBoard", "hub/src/tower/publisher.ts#subscribe", "hub/src/shared/board-patch.ts#boardChange"],
   "links": [
     { "to": "live-system", "verb": "uses", "carries": "watchSystem: sessions with facts, live set, shells, leftovers; onChange publishes the board" },
     { "to": "host-daemon", "verb": "calls", "carries": "spawn, write, resize, kill over control.sock" },
@@ -102,15 +102,15 @@ skipped, is closed once what waits for it hasn't drained within a time or a size
 ([`sse`](ref:hub/src/tower/http-streams.ts#sse)), and its client reconnects and starts again from a snapshot (`tower.js` re-watches every stream on a new mux). A stream that fails to open answers its
 watch with the failure and leaves nothing behind on the mux.
 
-Renderers are served at [`/r/<name>/`](ref:hub/src/tower/http.ts#rendered): the entry, or any file below the
+Renderers are served at [`/r/<name>/`](ref:hub/src/tower/http-clients.ts#rendered): the entry, or any file below the
 renderer's root that isn't hidden there (`.git`, `.env`) and that no link takes outside it, at the tower's origin and unsandboxed, since the user declared them; its files are readable from
 any origin, so a renderer framed on a shelf at an opaque origin still loads its modules. Framed at the tower's
 origin, as a shown URL, `tower.js` calls the routes itself; only a frame at an origin of its own is relayed. `/` redirects to the configured
-one ([`home`](ref:hub/src/tower/http.ts#home)), and `GET /renderers` lists every one
+one ([`home`](ref:hub/src/tower/http-clients.ts#home)), and `GET /renderers` lists every one
 ([`renderersOf`](ref:hub/src/renderers.ts#renderersOf)), built or not, those extensions contribute marked `from`
 ([[renderers-in-config]]). A renderer that
 isn't built, or a config that can't be read, shows as an HTML page saying so: a reader of `/` is in a browser tab.
-A running extension's `client` folder is served the same way at [`/x/<cap>/`](ref:hub/src/tower/http.ts#clientFile),
+A running extension's `client` folder is served the same way at [`/x/<cap>/`](ref:hub/src/tower/http-clients.ts#clientFile),
 readable from any origin: its commands' modules, which renderers import ([[extensions]]).
 
 The routes are the renderer API ([[renderer-api]]); the tower page (`renderers/page/`) is one renderer over them, and reaches them only
@@ -140,10 +140,10 @@ that throws answers `config` for a [`ConfigError`](ref:hub/src/shared/model.ts#C
 
 The design system's `/design.css` and faces, `/tower.js` and the shared modules
 ([[renderer-shared-modules]]) are served readable from any origin, each source file once at its own internal URL
-(`/shared/`, `/src/`, `/vendor/`, [`served`](ref:hub/src/tower/http.ts#served)) so a page holds one instance of
+(`/shared/`, `/src/`, `/vendor/`, [`served`](ref:hub/src/tower/http-clients.ts#served)) so a page holds one instance of
 every module, and the library, at `/lib/`, is served the same way ([[library]]), and so are the tower's elements at `/lib-ui/`, their SDK bundled once at `/lib-ui/sdk.js` ([[tower-elements]]), every one of them answered by [`servedModule`](ref:hub/src/tower/served.ts#servedModule); a core view or a bundled client's `.ts` is bundled with its own modules and packages, what it reaches
 below `src/` imported by URL, and the library, the elements, `/tower.js` and `/x/` kept as the URLs they are, in a checkout or out of it ([`clientModule`](ref:hub/src/tower/served.ts#clientModule)). A renderer's html page is
-served with its module scripts' static graph ([`preloaded`](ref:hub/src/tower/http.ts#preloaded),
+served with its module scripts' static graph ([`preloaded`](ref:hub/src/tower/http-clients.ts#preloaded),
 [`moduleGraph`](ref:hub/src/tower/served.ts#moduleGraph)): an import map
 ([`importMap`](ref:hub/src/tower/served.ts#importMap)) naming each file and package at the hash of its text, served
 `immutable`, and each served module at its file's hashed URL, so a reload asks again only for what changed; and a
