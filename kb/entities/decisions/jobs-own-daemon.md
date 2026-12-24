@@ -6,8 +6,8 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-04",
-  "reviewed": "2026-12-23",
-  "refs": ["hub/src/jobs/main.ts", "hub/src/shared/jobs.ts#JobStart", "hub/src/shared/jobs.ts#JobFact", "hub/src/bridge/jobs.ts#jobState", "hub/src/machine.ts#daemons", "hub/src/update.ts#updateJobs", "hub/src/tower/dispatch.ts#L1140-L1141"]
+  "reviewed": "2026-12-24",
+  "refs": ["hub/src/jobs/main.ts", "hub/src/shared/jobs.ts#JobStart", "hub/src/shared/jobs.ts#JobFact", "hub/src/bridge/jobs.ts#jobState", "hub/src/machine.ts#daemons", "hub/src/update.ts#updateJobs", "hub/src/tower/dispatch.ts#jobs", "hub/src/tower/dispatch.ts#ownerOf"]
 }
 ---
 **Problem.** Some work outlives a request: a `git clone`, a dependency install for a new floor, a build. Run as a
