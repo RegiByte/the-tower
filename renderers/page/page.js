@@ -346,7 +346,7 @@ const WORKER = 'tower/card'
 
 page.dispatch({ type: 'stored', viewer: viewer() })
 
-const { callsign, cards, paint, waitsOnYou, floorsTopDown, unresumableHtml, heldWhy, heldHtml, withKeys, floorOf } = boardKit({ findCard: (id) => findCard(id), board, heed, lostAt })
+const { callsign, cards, paint, waitsOnYou, floorsTopDown, unresumableHtml, heldWhy, withKeys, floorOf } = boardKit({ findCard: (id) => findCard(id), board, heed, lostAt })
 
 /** The colour of the floor `v` is on, for the element it draws in. @param {MainView} v @returns {string} */
 const floorPaint = (v) => paint(floorOfView(v, projectOfCard))
@@ -439,7 +439,7 @@ function noticeShown(all) {
   shownPrimed = true
 }
 
-const { origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, paintKeys, closeDrawer, toggleSide, fitSplit } = await sidebar({ render, selected, callsign, heldWhy, heldHtml, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml: (f) => trayRowsHtml(f), limitsFootHtml: (limits) => limitsFoot.slotHtml(limitsSubject(limits)), heed, withKeys, opensHtml: (subject) => opensHtml(subject), holdsOf: (region) => placing().regions.find((r) => r.id === region)?.holds ?? [], regionLayout: (region) => { const p = placing(); return { region: p.regions.find((r) => r.id === region), entry: p.layout[region] } } })
+const { origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, paintKeys, closeDrawer, toggleSide, fitSplit } = await sidebar({ render, selected, callsign, heldWhy, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml: (f) => trayRowsHtml(f), limitsFootHtml: (limits) => limitsFoot.slotHtml(limitsSubject(limits)), heed, withKeys, opensHtml: (subject) => opensHtml(subject), holdsOf: (region) => placing().regions.find((r) => r.id === region)?.holds ?? [], regionLayout: (region) => { const p = placing(); return { region: p.regions.find((r) => r.id === region), entry: p.layout[region] } } })
 watchCalls(/** @type {HTMLElement} */ (document.querySelector('.side')))
 wireCrewGrips($('floors'))
 
