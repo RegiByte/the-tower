@@ -7,12 +7,12 @@
   "status": "accepted",
   "date": "2026-10-03",
   "reviewed": "2026-12-24",
-  "refs": ["hub/package.json", "hub/extensions/tower3d/renderer/tsconfig.json", "hub/extensions/tower3d/renderer/src/api.ts", "hub/extensions/tower3d/renderer/src/cards.ts", "hub/extensions/tower3d/renderer/src/clients.ts", "hub/extensions/tower3d/renderer/src/files.ts#bytesOf", "hub/src/tower/http.ts#ANY_ORIGIN", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withImportMap", "hub/scripts/served-modules.ts#answerModule", "hub/scripts/tower3d-boot.ts"]
+  "refs": ["hub/package.json", "hub/extensions/tower3d/renderer/tsconfig.json", "hub/extensions/tower3d/renderer/src/api.ts", "hub/extensions/tower3d/renderer/src/cards.ts", "hub/extensions/tower3d/renderer/src/clients.ts", "hub/extensions/tower3d/renderer/src/files.ts#bytesOf", "hub/src/tower/http-replies.ts#ANY_ORIGIN", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withImportMap", "hub/scripts/served-modules.ts#answerModule", "hub/scripts/tower3d-boot.ts"]
 }
 ---
 **Context.** A first-person tower is too large for one html file. Framed in the tower, a page runs at an opaque
 origin: an `html` shelf page fetches nothing beside it and imports no module there, while a declared renderer's
-files carry CORS ([`ANY_ORIGIN`](ref:hub/src/tower/http.ts#ANY_ORIGIN), the rule and its cost in
+files carry CORS ([`ANY_ORIGIN`](ref:hub/src/tower/http-replies.ts#ANY_ORIGIN), the rule and its cost in
 [[renderers-in-config]]), so framed as a `renderer` shelf entry it loads what is below its root as it does at
 `/r/<name>/`. A renderer draws what the core and the extensions mean, so it must run the same code they serve
 ([[library]]): one instance of each library module, shared with the extension clients it draws.
@@ -48,7 +48,7 @@ named by a hash of their bytes; each import is the file's URL relative to the pa
   chunk would be neither hashed nor preloaded. Without splitting, esbuild hoists every `/lib/` import to the top of
   each page's module. What the four pages share besides the library is three.js and the loaders, and the lab,
   dresser and editor are seldom open together.
-- *Revalidating every module*: [`keptFile`](ref:hub/src/tower/http.ts#keptFile) saves the body of an unchanged
+- *Revalidating every module*: [`keptFile`](ref:hub/src/tower/http-replies.ts#keptFile) saves the body of an unchanged
   script, but a warm page still waited for 18 responses on a slow link. The tower hashes the renderer's own modules
   into its import map and entry URLs too. Unhashed file requests still revalidate by inode, mtime and size.
 - *Staying in one file*: rejected for size, even with no build step.

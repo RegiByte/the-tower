@@ -99,4 +99,4 @@ appearance and colour scheme, `prefs` and `scheme`, are [[viewer-prefs]].
 *page* is a disposable renderer. A page's remote scripts can type into PTYs. Both transports carry the API version
 `v`, checked by `tower.js`, and a breaking change to the routes or the board moves its major ([[renderer-api-contract]]).
 A framed page sits at an opaque origin, where modules load only with CORS: the tower serves its shared modules,
-stylesheet and faces to any origin ([`ANY_ORIGIN`](ref:hub/src/tower/http.ts#ANY_ORIGIN)).
+stylesheet and faces to any origin ([`ANY_ORIGIN`](ref:hub/src/tower/http-replies.ts#ANY_ORIGIN)).
