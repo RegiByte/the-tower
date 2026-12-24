@@ -27,10 +27,10 @@
     "hub/src/bridge/grid.ts",
     "hub/src/bridge/screen.ts#gridOf",
     "hub/src/tower/screens.ts#screens",
-    "hub/src/tower/dispatch.ts#answerAsk",
-    "hub/src/tower/dispatch.ts#trust",
-    "hub/src/tower/dispatch.ts#keyed",
-    "hub/src/tower/dispatch.ts#settled",
+    "hub/src/tower/keys.ts#answerAsk",
+    "hub/src/tower/keys.ts#trust",
+    "hub/src/tower/keys.ts#keyed",
+    "hub/src/tower/keys.ts#settled",
     "hub/src/shared/api.ts#VERBS",
     "hub/src/shared/api.ts#ERROR_CODES",
     "hub/test/asks.test.ts",
@@ -117,13 +117,13 @@ answer right matters more than always answering: a refusal leaves the dialog for
   ([`asksYou`](ref:hub/src/shared/status-words.ts#asksYou)) and never the question tool's name.
 - A session's dialog is answered by one verb at a time, `ask/answer` and `ask/trust` alike: two answerers (a phone
   and the page) would each read a screen the other's keys are moving.
-- [`answerAsk`](ref:hub/src/tower/dispatch.ts#answerAsk) refuses `moved` unless the worker's first ask is on `call`,
+- [`answerAsk`](ref:hub/src/tower/keys.ts#answerAsk) refuses `moved` unless the worker's first ask is on `call`,
   and when that ask names no call (Claude's calls alike, one tool and one input, in flight at once; a form no tool raised;
   a PreToolUse hook of the user's that rewrites the input, so the request's no longer matches the call's),
-  then runs [`keyed`](ref:hub/src/tower/dispatch.ts#keyed): read the screen as a grid with a style per cell
+  then runs [`keyed`](ref:hub/src/tower/keys.ts#keyed): read the screen as a grid with a style per cell
   (`core:screens`, [`gridOf`](ref:hub/src/bridge/screen.ts#gridOf)), have the runtime's table read the dialog, and
   let the pure [`moveOf`](ref:hub/src/bridge/asks.ts#moveOf) choose one key or refuse. After each key the screen must
-  change and then hold still for 120 ms ([`settled`](ref:hub/src/tower/dispatch.ts#settled): a runtime draws a dialog
+  change and then hold still for 120 ms ([`settled`](ref:hub/src/tower/keys.ts#settled): a runtime draws a dialog
   in several writes, and the comparison includes styles, since opencode moves its highlight by colour only). The key
   that sends (`final`) goes only once the highlight is on the answer, the typed text reads back, a review screen reads
   every answer, and the worker still waits on `call`.
