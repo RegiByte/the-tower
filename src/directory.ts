@@ -560,14 +560,17 @@ const pendingCount = async (card: Card): Promise<number | Failure> => {
  * What a leaver still has pending, said once the home is done: nothing when it has none, and a refused read said as a
  * line, since the home stands whatever messaging answers.
  */
-const leftPendingLine = (card: Card, n: number | Failure, mine: boolean): string | undefined => {
-  if (typeof n !== 'number') return `${mine ? 'Your' : `${card.callsign}'s`} pending messages can't be counted: ${n.message}`
+const leftPendingLine = (n: number | Failure, whose: string, line: (count: string, stays: string) => string): string | undefined => {
+  if (typeof n !== 'number') return `${whose} pending messages can't be counted: ${n.message}`
   if (!n) return undefined
-  const they = n === 1 ? 'it stays' : 'they stay'
-  return mine
-    ? `You still have ${plural(n, 'pending message')} (\`tower m pending\`): ${they} after you leave, so pass on before this turn ends what someone else should answer.`
-    : `${card.callsign} still has ${plural(n, 'pending message')}: ${they}, and \`tower m pending --worker @${card.callsign}\` lists ${n === 1 ? 'it' : 'them'}.`
+  return line(plural(n, 'pending message'), n === 1 ? 'it stays' : 'they stay')
 }
+
+const myPendingLine = (n: number | Failure) =>
+  leftPendingLine(n, 'Your', (count, stays) => `You still have ${count} (\`tower m pending\`): ${stays} after you leave, so pass on before this turn ends what someone else should answer.`)
+
+const workerPendingLine = (card: Card, n: number | Failure) =>
+  leftPendingLine(n, `${card.callsign}'s`, (count, stays) => `${card.callsign} still has ${count}: ${stays}, and \`tower m pending --worker @${card.callsign}\` lists ${n === 1 ? 'it' : 'them'}.`)
 
 /** A reply's body acking the message it answers, when that message waits in the caller's pending. */
 const withReplyAck = async (body: Record<string, unknown>): Promise<Record<string, unknown>> => {
@@ -1205,7 +1208,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       await command('fact', { name: 'leave' })
       const crew = crewOf(board.floors.flatMap((f) => f.cards), card).filter((c) => c.live)
       console.log(`You go home when this turn ends${crew.length ? `, with ${crew.map((c) => c.callsign).join(', ')} under you` : ''}; your last answer is kept, and you can be resumed. The user typing to you before then keeps you on duty.`)
-      const line = leftPendingLine(card, await pendingCount(card), true)
+      const line = myPendingLine(await pendingCount(card))
       if (line) console.log(line)
       return
     }
@@ -1215,7 +1218,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const sent = [card, ...crewOf(board.floors.flatMap((f) => f.cards), card)].filter((c) => calls.some(([, { id }]) => id === c.id))
     console.log(`Sent home ${sent.map((c) => c.callsign).join(', ')}: ${sent.length === 1 ? 'its session ended, and it can' : 'their sessions ended, and each can'} be resumed.`)
     for (const c of sent) {
-      const line = leftPendingLine(c, await pendingCount(c), false)
+      const line = workerPendingLine(c, await pendingCount(c))
       if (line) console.log(line)
     }
   },
