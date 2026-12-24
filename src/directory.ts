@@ -460,12 +460,16 @@ const doorsOf = (e: ExtensionView) => e.facts.filter((f) => f.writable)
 
 const isUrl = (target: string) => /^https?:\/\//.test(target)
 
-const shownOf = (command: 'show' | 'open', target: string | undefined, title: string | undefined): Omit<Shown, 'at'> => {
-  if (!target) throw new CliError(usageLine(command))
-  if (command === 'open') {
-    if (!isUrl(target)) throw new CliError(`"${target}" is no http(s) URL: \`tower show\` puts a file in front of the user`)
-    return { kind: 'link', target, title }
-  }
+type Showing = (target: string | undefined, title: string | undefined) => Omit<Shown, 'at'>
+
+const linkOf: Showing = (target, title) => {
+  if (!target) throw new CliError(usageLine('open'))
+  if (!isUrl(target)) throw new CliError(`"${target}" is no http(s) URL: \`tower show\` puts a file in front of the user`)
+  return { kind: 'link', target, title }
+}
+
+const shownOf: Showing = (target, title) => {
+  if (!target) throw new CliError(usageLine('show'))
   if (isUrl(target)) return { kind: 'url', target, title }
   const file = path.resolve(target)
   if (!existsSync(file)) throw new CliError(`No file at ${file}`)
@@ -880,13 +884,13 @@ const jobLine = (j: Job): string => {
   return `${j.id}  ${j.state}${end}  ${j.label}  · ${j.owner}, started ${ago(now - j.startedAt)} ago in ${j.cwd}`
 }
 
-const showOrOpen =
-  (verb: 'show' | 'open'): Run =>
+const showFact =
+  (parse: Showing, label: string): Run =>
   async ([target, ...title]) => {
     if (!me) throw new CliError('TOWER_SESSION_ID is not set: this Claude was not started by the tower')
-    const shown = shownOf(verb, target, title.join(' ') || undefined)
+    const shown = parse(target, title.join(' ') || undefined)
     await command('fact', { name: 'show', value: shown })
-    console.log(verb === 'show' ? `Shown to the user beside this session: ${shown.target}` : `The user is asked to open ${shown.target}`)
+    console.log(`${label} ${shown.target}`)
   }
 
 export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
@@ -1073,8 +1077,8 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const body = word.name === 'reply' && !input.keep ? await withReplyAck(request.body) : request.body
     console.log(printed(word, await sent(request.verb, body), Date.now(), input))
   },
-  show: showOrOpen('show'),
-  open: showOrOpen('open'),
+  show: showFact(shownOf, 'Shown to the user beside this session:'),
+  open: showFact(linkOf, 'The user is asked to open'),
   reveal: async ([target]) => {
     if (!target) throw new CliError(usageLine('reveal'))
     await command('reveal', { path: path.resolve(target) })
