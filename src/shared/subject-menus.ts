@@ -4,7 +4,7 @@ import { subjectMenu, type MenuLine, type MenuPick, type Opened, type SubjectMen
 
 type Runners = { [T in MenuPick['t']]: (does: Extract<MenuPick, { t: T }>, press: Press) => void }
 
-/** What the renderer lends its subject menu, read when it opens or a pinned line runs. @since 2.%NEXT:tower% */
+/** What the renderer lends its subject menu, read when it opens or a pinned line runs. @since 2.184 */
 export type SubjectMenusDeps = {
   board: () => Board
   opened: () => Opened[]
@@ -63,7 +63,7 @@ const PLACED = '\t'
 
 /**
  * The payload of a ⋯ that opens the subject menu for `key` drawn at `place`, a region's own: the menu asks the page what
- * that place adds (`beside`). @since 2.%NEXT:tower%
+ * that place adds (`beside`). @since 2.184
  */
 export const placedKey = (key: string, place: string) => `${key}${PLACED}${place}`
 
@@ -111,7 +111,7 @@ const linePress = (key: string, line: MenuLine): Press => ({ key: `menu ${key} $
  * `subjectMenu` for the subject it opens for, as the board and the page's open views stand then, and a chosen line run
  * through the renderer's runners as its press (`linePress`). What the page draws where the menu opened adds to it (`beside`): its
  * groups first, and a submenu pinning lines into the region there, each toggled through `pin`. A payload names the
- * subject alone, or it and the place its ⋯ is drawn at (`placedKey`). Answers what runs a line pinned beside its subject. @since 2.%NEXT:tower%
+ * subject alone, or it and the place its ⋯ is drawn at (`placedKey`). Answers what runs a line pinned beside its subject. @since 2.184
  */
 export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: SubjectMenusDeps) {
   const { board, opened, origins, beside, pin, screen } = deps

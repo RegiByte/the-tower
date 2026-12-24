@@ -2575,7 +2575,7 @@
           "since": "2.89"
         },
         "runAdded": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.184"
         },
         "runCommandWith": {
           "since": "2.0",
@@ -2914,7 +2914,7 @@
           "stability": "provisional"
         },
         "placedKey": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "rankPalette": {
@@ -2938,7 +2938,7 @@
           "stability": "provisional"
         },
         "subjectMenus": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         }
       },
@@ -2995,7 +2995,7 @@
           "stability": "provisional"
         },
         "SubjectMenusDeps": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         }
       }
@@ -3364,7 +3364,7 @@
       "runtime": "browser",
       "values": {
         "FIT_MARGIN": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "GIST_ICON": {
@@ -3380,7 +3380,7 @@
           "since": "2.0"
         },
         "actionsHtml": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "allFloorsRow": {
@@ -3394,7 +3394,7 @@
           "stability": "provisional"
         },
         "badgesHtml": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "base64Of": {
@@ -3416,11 +3416,11 @@
           "since": "2.26"
         },
         "contributionRegions": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "contributionsCss": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "copyLabel": {
@@ -3443,7 +3443,7 @@
           "since": "2.0"
         },
         "drawCount": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "drawPanel": {
@@ -3477,7 +3477,7 @@
           "since": "2.0"
         },
         "gapBeside": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "highlightCss": {
@@ -3488,11 +3488,11 @@
           "since": "2.0"
         },
         "iconButtonsHtml": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "isDrawn": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "itemFile": {
@@ -3539,7 +3539,7 @@
           "since": "2.0"
         },
         "lineWidth": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "linkReferences": {
@@ -3576,7 +3576,7 @@
           "since": "2.178"
         },
         "pinsForLines": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "pressOf": {
@@ -3612,17 +3612,17 @@
           "since": "2.90"
         },
         "sendHome": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.184"
         },
         "settledHtml": {
           "since": "2.0"
         },
         "tabRegions": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "tabRegionsCss": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "threadHome": {
@@ -3642,7 +3642,7 @@
           "since": "2.0"
         },
         "viewDialog": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.184"
         },
         "viewHost": {
           "since": "2.0"
@@ -3669,7 +3669,7 @@
           "since": "2.0"
         },
         "ContributionsDeps": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "DisplayOpts": {
@@ -3716,14 +3716,14 @@
           "stability": "provisional"
         },
         "PaneScope": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "Placed": {
           "since": "2.0"
         },
         "PlacedRegion": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "Placing": {
@@ -3747,7 +3747,7 @@
           "since": "2.0"
         },
         "TabRegionsDeps": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.184",
           "stability": "provisional"
         },
         "TabWords": {

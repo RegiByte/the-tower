@@ -14,7 +14,7 @@ import { placedKey, type AsideLine, type Beside, type Pinning } from './subject-
 import type { Subject } from './subjects.ts'
 import type { RegionHandle } from './views.ts'
 
-/** The rules for a contributions fill and its overflow menu. @since 2.%NEXT:tower% */
+/** The rules for a contributions fill and its overflow menu. @since 2.184 */
 export const contributionsCss = `
 .region-keep { display: contents; }
 [data-region] .added.fresh { position: relative; }
@@ -35,7 +35,7 @@ export const contributionsCss = `
  * `what` names the items (`noun`) and says each in words (`say`), so the ones left out can be listed; `pinned` says
  * which ones the layout pins. A region holding several kinds of item draws each through its own call and shows the
  * results together with `moreOf`.
- * @since 2.%NEXT:tower%
+ * @since 2.184
  */
 export const drawCount = <T>(items: T[], k: number, what: { noun: string; say: (item: T) => string; pinned: (item: T) => boolean }) => {
   const room = items.filter((item) => !what.pinned(item)).slice(0, k)
@@ -58,7 +58,7 @@ const regionActionHtml = (board: Board, place: string, item: string, key: string
 /** The first of `all` of each id. */
 const firstOfEach = <T>(all: T[], idOf: (item: T) => string) => all.filter((item, n) => all.findIndex((other) => idOf(other) === idOf(item)) === n)
 
-/** The lines a worker's row or head can pin, one per contributing capability. @since 2.%NEXT:tower% */
+/** The lines a worker's row or head can pin, one per contributing capability. @since 2.184 */
 export const pinsForLines = (lines: AddedLine[]) => firstOfEach(lines, lineId).map((l) => ({ pin: lineId(l), label: `${l.text} · ${l.cap}` }))
 
 /** Every line of a subject's menu, its submenus' included. */
@@ -75,13 +75,13 @@ const keptHtml = (dismiss: string, exemptions: Added<Badge>[]) => (dismiss || ex
 /** An extension's line on a worker. */
 const lineHtml = (line: AddedLine) => `<span class="adds-line" data-tip="${esc(line.text)}">${esc(line.text)}</span>`
 
-/** Whether `el` can be seen now, or the nearest element holding it that has a box can: a `display: contents` slot has none. @since 2.%NEXT:tower% */
+/** Whether `el` can be seen now, or the nearest element holding it that has a box can: a `display: contents` slot has none. @since 2.184 */
 export const isDrawn = (el: Element): boolean => (getComputedStyle(el).display === 'contents' && el.parentElement ? isDrawn(el.parentElement) : el.checkVisibility({ visibilityProperty: true }))
 
 /**
  * A region of contributions as each frame reads it: `prepare` writes what must be drawn before it is measured, `read`
  * reads it and answers the write that follows, which answers the actions new to the viewer it drew in place while the
- * window has focus; `remeasure` forgets what it measured, its room or the type having changed, and reads it next frame. @since 2.%NEXT:tower%
+ * window has focus; `remeasure` forgets what it measured, its room or the type having changed, and reads it next frame. @since 2.184
  */
 export type PlacedRegion = { prepare(): void, read(): (focused: boolean) => string[], remeasure(): void }
 
@@ -91,7 +91,7 @@ export type PlacedRegion = { prepare(): void, read(): (focused: boolean) => stri
  */
 const OWN_BUTTONS = { 'card.head': 'card.head-verbs' }
 
-/** The px a region must have to spare before it draws one more item in place, so a region at its edge doesn't flicker. @since 2.%NEXT:tower% */
+/** The px a region must have to spare before it draws one more item in place, so a region at its edge doesn't flicker. @since 2.184 */
 export const FIT_MARGIN = 24
 
 /** A subject by the name the page shows it by: a worker's callsign. */
@@ -112,7 +112,7 @@ const capitalized = (label: string) => label.replace(/^./, (l) => l.toUpperCase(
 type RegionForm = { name: Overflow, actionsAt: HTMLElement, paint(parts: RegionParts): void, prepare(): void, read(): () => HTMLElement[], remeasure(): void, close(): void }
 
 
-/** What the renderer supplies to draw and run contributions. @since 2.%NEXT:tower% */
+/** What the renderer supplies to draw and run contributions. @since 2.184 */
 export type ContributionsDeps = {
   board: () => Board
   layout: () => Layout
@@ -132,7 +132,7 @@ export type ContributionsDeps = {
  * `viewerSubjectAt(el, key)`: only the region knows viewer subjects such as picked lines.
  * Call `refocus` on window focus and `remeasure` when fonts or the theme change. For a permanent row of the
  * renderer's own, `watch(row, placed)` registers its resize observer and includes it in those updates.
- * Call `readNext(placed)` after drawing it to share the next measurement frame with all mounts. @since 2.%NEXT:tower%
+ * Call `readNext(placed)` after drawing it to share the next measurement frame with all mounts. @since 2.184
  */
 export function contributionRegions({ board, layout, declared, seenAmong, markSeen, dismissHtml, pinChecks, screensOf, runAddedAt }: ContributionsDeps) {
   const besides = new Map<string, (menu: SubjectMenu) => Beside>()

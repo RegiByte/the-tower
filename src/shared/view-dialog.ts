@@ -9,7 +9,7 @@ import { dialogLabel, type View } from './views.ts'
  * once its subject leaves the board.
  * `beside` (the toasts) goes inside the dialog while it is open and back after: what stands outside a modal is inert,
  * so it could be seen but neither pressed nor heard by a screen reader.
- * @since 2.%NEXT:tower%
+ * @since 2.184
  */
 export function viewDialog(id: string, beside: HTMLElement, { hosting, layout, subjectOf }: {
   hosting: () => ViewHost
