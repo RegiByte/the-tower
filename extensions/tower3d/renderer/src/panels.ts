@@ -8,8 +8,8 @@ import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
 import { keepShownTabs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, pressOf, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
-import { readViewer, seenOf } from '/lib/viewer.js'
-import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
+import { readViewer, seenMarker, seenOf } from '/lib/viewer.js'
+import { isFresh as isNewAction, runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { cardSubject, type Lines, type Subject } from '/lib/board.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
 import { sendHome, can, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
@@ -78,7 +78,7 @@ export function startPanels(started: PanelsDeps) {
   const { layers, directory, isFresh, planNow, lookQuaternion, flyTo, frameOn, frameCabinet, floorOf } = started.world
   const { desk, reader, deskNow } = started.views
   const { draftIo, hire, saving, handOver, hireOnNote, openSpawn, openSpawnOnNote } = started.spawn
-  const { held, answered, startMusic, toggleMusic, renderHud, renderElevator, showPaused, lock, seenSince, dottedNow, clearDots, sawActions, sawDesk, drawSettings } = started.hud
+  const { held, answered, startMusic, toggleMusic, renderHud, renderElevator, showPaused, lock, drawSettings } = started.hud
   const { repaint } = started.pictures
   const { see, lookAtNew, closeSide, sideClosed, unfocus, closePanels, goShown, goDesk, goShell, goLevel, goMove, nextWaiting, overview, offersNow, aimAt, openShown } = started.navigation
 
@@ -96,6 +96,16 @@ export function startPanels(started: PanelsDeps) {
     goDesk(lines.card)
   }
 
+  const markSeen = seenMarker(tower.store.get, () => offeredIds(boardNow()!), (value) => port.dispatch({ type: 'viewer/kept', field: 'seen', value }))
+
+  /** A new action keeps its dot until the desk closes, even once a focused window has shown it. */
+  const dotted = new Set<string>()
+  const markDeskSeen = () => {
+    if (!dotted.size || !document.hasFocus()) return
+    const seen = port.state().viewer.seen
+    markSeen([...dotted].filter((id) => !seen?.includes(id)))
+  }
+
   function renderPanel() {
     const board = boardNow()
     const panel = panelNow()
@@ -104,8 +114,14 @@ export function startPanels(started: PanelsDeps) {
       const c = findCard(board, panel.id)
       // The app closes a desk whose worker left once the building takes the board (`subjectLeft`): a draw before then draws nothing.
       if (!c) return
-      $('desk-head').innerHTML = deskHeadHtml(board, c, cardsOf(board), board.floors.find((f) => f.id === c.project), deskNow(board), dottedNow(board), held, tower.framed, wallNow())
-      sawDesk(board, c)
+      const offered = offeredIds(board)
+      const seen = seenOf(port.state().viewer.seen, offered)
+      const dot = (id: string) => {
+        if (isNewAction(offered, seen, id)) dotted.add(id)
+        return dotted.has(id)
+      }
+      $('desk-head').innerHTML = deskHeadHtml(board, c, cardsOf(board), board.floors.find((f) => f.id === c.project), deskNow(board), dot, held, tower.framed, wallNow())
+      markDeskSeen()
       $('desk-tabs').innerHTML = deskTabsHtml(c, board.floors.find((f) => f.id === c.project)!, deskTabNow(), (sh) => isFresh(c, sh), { changes: desk.tabOf(CHANGES, c), reviews: desk.tabOf(THREAD, c) }, reads, wallNow())
       keepShownTabs($('desk-tabs').parentElement!, c.id)
       $('desk-activity').innerHTML = activityHtml(c)
@@ -230,7 +246,7 @@ export function startPanels(started: PanelsDeps) {
 
   /** What leaving the focused room does: the terminal closes, and what the desk mounted and showed with it. */
   function focusLeft() {
-    clearDots()
+    dotted.clear()
     closeTerm($('desk-screen'))
     show('desk', false)
     show('desk-brief', false)
@@ -549,7 +565,7 @@ export function startPanels(started: PanelsDeps) {
    */
   function deskEntered({ id }: { id: string }) {
     sideClosed()
-    clearDots()
+    dotted.clear()
     show('paused', false)
     show('desk', true)
     show('desk-brief', false)
@@ -670,7 +686,7 @@ export function startPanels(started: PanelsDeps) {
   const resumeAll = async (f: Floor) => toast(await resumeStranded(strandedOf(f), tower.run))
 
   const runAction = (c: Card, action: Added<Action>, press: Press) =>
-    runAdded({ board: home.board, kit: started.views.kit, markSeen: (ids) => sawActions(home.board(), ids) }, press, cardSubject(c), action)
+    runAdded({ board: home.board, kit: started.views.kit, markSeen }, press, cardSubject(c), action)
 
   /** A worker's verbs, wherever it stands: at its desk, on the wall, as a guest on the roof. */
   function runOnWorker(a: ActOf<'desk' | 'tile' | 'guest'>, verb: Verb) {
@@ -831,8 +847,7 @@ export function startPanels(started: PanelsDeps) {
   /** Your record as `tower.store` keeps it now: another renderer of yours may have changed it. */
   function rereadViewer() {
     rereadLayout()
-    readViewer(tower.store.get).then((read) => {
-      const viewer = { ...read, seen: seenSince(read.seen, port.state().viewer.seen) }
+    readViewer(tower.store.get).then((viewer) => {
       port.dispatch({ type: 'stored', viewer })
       if (viewer.seen === null && boardNow()) port.dispatch({ type: 'viewer/kept', field: 'seen', value: seenOf(null, offeredIds(boardNow()!)) })
       renderHud()
@@ -1686,5 +1701,5 @@ export function startPanels(started: PanelsDeps) {
     })
   }
 
-  return { listen, dialogOpen: started.views.dialog.isOpen, display, renderPanel, focusDesk, mountDeskScreen, replay, focusShell, run, LEAVE, ENTER, TAB_LEAVE, TAB_ENTER, drawPending, rereadViewer, redrawDeskBrief, drawWaits, runCommand, tickPet, freshLogbooks, followDraft, askDraw, draft: () => draft }
+  return { listen, markDeskSeen, dialogOpen: started.views.dialog.isOpen, display, renderPanel, focusDesk, mountDeskScreen, replay, focusShell, run, LEAVE, ENTER, TAB_LEAVE, TAB_ENTER, drawPending, rereadViewer, redrawDeskBrief, drawWaits, runCommand, tickPet, freshLogbooks, followDraft, askDraw, draft: () => draft }
 }

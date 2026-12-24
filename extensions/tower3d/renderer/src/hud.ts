@@ -4,11 +4,8 @@ import { markdownCss } from '/lib/markdown.js'
 import { changesSection, faceInstalled, keepingTyped, markdownSection, prefSections, settingsCss, settingsHtml, soundSection, wirePrefs } from '/lib/settings.js'
 import { closePopoversOnFramePress, placeOnOpen, watchTips, toastsCss, ask } from '/lib/chrome.js'
 import { componentsLayer, ICON, morphPanel, panelsCss, itemsCss } from '/lib/view.js'
-import { sawAll, seenOf } from '/lib/viewer.js'
-import { isFresh as isNewAction, offeredIds } from '/lib/layout.js'
 import { defaultLimits, limitsSubject } from '/lib/board.js'
-import { deskVerbs } from './desk-verbs.ts'
-import type { Board, Card, Tower } from './api.ts'
+import type { Tower } from './api.ts'
 import { heldWhy, untestedHtml, heededWaits, heededAsks, type Ring, type Sound, type DaemonVerb } from './cards.ts'
 import { ring } from './life.ts'
 import { sharing } from './tv.ts'
@@ -36,7 +33,7 @@ export type Hud = ReturnType<typeof startHud>
 
 /**
  * What is drawn over the world outside the panels: the HUD, the elevator's panel, the pause card, the settings, the
- * music and frame-rate toggles, and the viewer's record of what was seen.
+ * music and frame-rate toggles.
  */
 export function startHud(started: HudDeps) {
   const { me } = started.walker
@@ -49,7 +46,7 @@ export function startHud(started: HudDeps) {
   const { boardNow, captured, unlock, panelNow, viewNow, motionNow, heed } = nowOf(port)
   const { toast } = started.toasts
   const { here, freshShown, planNow } = started.world
-  const { deskNow, foot } = started.views
+  const { foot } = started.views
   const { spawn } = started.spawn
 
   document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + briefCss + briefNewCss + markdownCss + settingsCss + toastsCss + itemsCss) }))
@@ -111,47 +108,6 @@ export function startHud(started: HudDeps) {
   function unlocked() {
     if (port.state().capture.door) port.dispatch({ type: 'capture', by: 'door', held: false })
     if (document.pointerLockElement) document.exitPointerLock()
-  }
-
-  /**
-   * The actions seen as `read` from the store, with what this page saw (`here`) kept: the set only grows, and a read
-   * sent before this page's last write may answer without it.
-   */
-  const seenSince = (read: string[] | null, here: string[] | null) => (read && here ? (sawAll(read, here) ?? read) : (read ?? here))
-
-  /** The actions you have seen, by `actionId`, across every renderer of yours. */
-  const seenNow = (board: Board) => seenOf(port.state().viewer.seen, offeredIds(board))
-
-  /** The actions the open desk drew with a "new" dot: drawn so until its panel closes, though seen once drawn. */
-  const dotted = new Set<string>()
-
-  /** The open desk's dots forgotten, as its panel closes. */
-  const clearDots = () => dotted.clear()
-
-  /** Whether the open desk draws an action's "new" dot: while it is new to you, and until the panel closes once it drew it so. */
-  const dottedNow = (board: Board) => {
-    const offered = offeredIds(board)
-    const seen = seenNow(board)
-    return (id: string) => dotted.has(id) || isNewAction(offered, seen, id)
-  }
-
-  /** `ids` seen by you, kept for every renderer of yours when that adds any. */
-  function sawActions(board: Board, ids: string[]) {
-    const seen = sawAll(seenNow(board), ids)
-    if (seen) port.dispatch({ type: 'viewer/kept', field: 'seen', value: seen })
-  }
-
-  /**
-   * The verbs new to you that worker `c`'s desk draws count as seen once drawn in a focused window; the desk keeps their
-   * dots until its panel closes, so you see them. Run at every paint of the desk and when the window gains focus.
-   */
-  function sawDesk(board: Board, c: Card) {
-    if (!document.hasFocus()) return
-    const offered = offeredIds(board)
-    const seen = seenNow(board)
-    const fresh = deskVerbs(board, c, deskNow(board)).map((r) => r.id).filter((id) => isNewAction(offered, seen, id))
-    for (const id of fresh) dotted.add(id)
-    sawActions(board, fresh)
   }
 
   function chooseRing(ring: Ring) {
@@ -234,5 +190,5 @@ export function startHud(started: HudDeps) {
     setInterval(() => boardNow() && renderHud(), 30_000)
   }
 
-  return { listen, held, answered, startMusic, toggleMusic, renderHud, renderElevator, showPaused, lock, unlocked, seenSince, dottedNow, clearDots, sawActions, sawDesk, drawSettings, toggleFps, turnMusic, showMeter }
+  return { listen, held, answered, startMusic, toggleMusic, renderHud, renderElevator, showPaused, lock, unlocked, drawSettings, toggleFps, turnMusic, showMeter }
 }

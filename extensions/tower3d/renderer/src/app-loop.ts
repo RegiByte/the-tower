@@ -47,14 +47,14 @@ export function startAppLoop(started: AppLoopDeps) {
   const { draftItem, draftsOf, floorThreadsOf } = started.clients
   const { camera, orbit } = started.stage
   const { releaseKeys } = started.input
-  const { boardNow, panelAs } = nowOf(port)
+  const { boardNow } = nowOf(port)
   const { toast } = started.toasts
   const { events } = started
   const { layers, celebrate, dressSides, dressReplays, planOf, planNow, shownArrives, worldRebuilt, worldFurnished, limitsRedrawn, flyHome, frameCabinet, floorY, syncNotes, syncCabinets, syncFilings } = started.world
   const { archivedAt, archivesSettled, drawersAt, readArchives } = started.archive
   const { desk } = started.views
   const { hiring } = started.spawn
-  const { renderHud, renderElevator, showPaused, lock, unlocked, sawDesk, turnMusic, showMeter } = started.hud
+  const { renderHud, renderElevator, showPaused, lock, unlocked, turnMusic, showMeter } = started.hud
   const { toDesk, toShell, goToAsk } = started.navigation
   const { display, focusDesk, mountDeskScreen, focusShell, LEAVE, ENTER, TAB_LEAVE, TAB_ENTER, drawPending, rereadViewer, redrawDeskBrief, drawWaits, freshLogbooks, followDraft, askDraw, draft: drafted } = started.panels
 
@@ -159,9 +159,7 @@ export function startAppLoop(started: AppLoopDeps) {
 
   addEventListener('focus', () => {
     app.dispatch({ type: 'focus', focused: true })
-    const desk = panelAs('desk')
-    const c = desk && boardNow() && findCard(boardNow()!, desk.id)
-    if (c) sawDesk(boardNow()!, c)
+    started.panels.markDeskSeen()
   })
 
   // The window blurs as focus moves into one of the page's own frames, where the document still has it once focus settles.
