@@ -5,7 +5,13 @@
 import AppKit
 import WebKit
 
-final class Delegate: NSObject, WKNavigationDelegate, WKUIDelegate {
+final class Delegate: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+  var child: WKFrameInfo?
+
+  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+    child = message.frameInfo
+  }
+
   var loaded: (() -> Void)?
 
   func webView(_ web: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -38,11 +44,19 @@ let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 let window = HarnessWindow(contentRect: NSRect(x: 0, y: 0, width: size[0], height: size[1]), styleMask: [.titled], backing: .buffered, defer: false)
 window.alphaValue = 0
-let web = WKWebView(frame: window.contentView!.bounds, configuration: WKWebViewConfiguration())
+let config = WKWebViewConfiguration()
+let delegate = Delegate()
+if args.contains("--frame-eval") {
+  // The isolated world gives the harness a frame handle without exposing a message handler to the page.
+  let world = WKContentWorld.defaultClient
+  let source = "if (parent === top && self !== top && self === parent.frames[0]) webkit.messageHandlers.child.postMessage(null)"
+  config.userContentController.add(delegate, contentWorld: world, name: "child")
+  config.userContentController.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
+}
+let web = WKWebView(frame: window.contentView!.bounds, configuration: config)
 // Nobody can see the window, and WebKit would hold the page hidden (no animation frames, `visibilityState` hidden):
 // Tower.app's page is seen, so the page here is held visible.
 web.setValue(false, forKey: "windowOcclusionDetectionEnabled")
-let delegate = Delegate()
 web.navigationDelegate = delegate
 web.uiDelegate = delegate
 window.contentView!.addSubview(web)
@@ -111,8 +125,11 @@ func run(_ i: Int) {
   let (flag, value) = steps[i]
   let next = { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { run(i + 1) } }
   switch flag {
-  case "--eval":
-    web.callAsyncJavaScript("return JSON.stringify(await (async () => (\(value)))())", arguments: [:], in: nil, in: .page) { result in
+  case "--eval", "--frame-eval":
+    let frame = flag == "--frame-eval" ? delegate.child : nil
+    if flag == "--frame-eval", frame == nil { fail("--frame-eval needs a child frame") }
+    let check = frame == nil ? "" : "if (self !== parent.frames[0]) throw Error('--frame-eval child frame changed')"
+    web.callAsyncJavaScript("\(check)\nreturn JSON.stringify(await (async () => (\(value)))())", arguments: [:], in: frame, in: .page) { result in
       switch result {
       case .success(let out): print("eval \(value)\n  \(out as? String ?? "undefined")")
       case .failure(let err): fail("eval \(value)\n  threw \(err)")

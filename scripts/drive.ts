@@ -9,6 +9,7 @@
  *     --throttle <latencyMs>,<downKbps>   emulate a slower network from before the navigation: the latency added to
  *                     every request and the download rate in kilobits a second (40,20000 is 40 ms and 20 Mbit/s)
  *     --eval '<js>'   evaluate in the page, awaited; prints the result as JSON (fails the run on a throw)
+ *     --frame-eval '<js>'   like --eval in the first child frame, including a sandboxed renderer. Use --wait for a frame the page adds later.
  *     --shot <file>   save a PNG of the page, DOM panels included
  *     --wait <ms>     wait in real time
  *     --hover <css>   move the mouse to the middle of the first element the selector finds, as a real pointer would
@@ -37,7 +38,7 @@ import { parseArgs } from 'node:util'
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
-const STEPS = ['eval', 'shot', 'wait', 'hover', 'wheel', 'down', 'up', 'key', 'type', 'drop', 'choose'] as const
+const STEPS = ['eval', 'frame-eval', 'shot', 'wait', 'hover', 'wheel', 'down', 'up', 'key', 'type', 'drop', 'choose'] as const
 type Step = { kind: (typeof STEPS)[number]; value: string }
 
 function parse(argv: string[]) {
@@ -48,7 +49,7 @@ function parse(argv: string[]) {
     options: { size: { type: 'string', default: '1280x800' }, scheme: { type: 'string' }, motion: { type: 'string' }, touch: { type: 'boolean' }, throttle: { type: 'string' }, ...Object.fromEntries(STEPS.map((s) => [s, { type: 'string', multiple: true }])) },
   })
   const url = tokens.find((t) => t.kind === 'positional')?.value
-  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--touch] [--throttle latencyMs,downKbps] [--eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file | --choose file]…')
+  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--touch] [--throttle latencyMs,downKbps] [--eval js | --frame-eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file | --choose file]…')
   const steps: Step[] = tokens.flatMap((t) => (t.kind === 'option' && (STEPS as readonly string[]).includes(t.name) ? [{ kind: t.name as Step['kind'], value: t.value! }] : []))
   const [width, height] = values.size.split('x').map(Number)
   return { url, steps, width, height, scheme: values.scheme, motion: values.motion, touch: values.touch === true, throttle: values.throttle === undefined ? undefined : throttleOf(values.throttle) }
@@ -118,10 +119,10 @@ function connect(url: string) {
   const opened = new Promise<void>((resolve, reject) => (ws.addEventListener('open', () => resolve()), ws.addEventListener('error', () => reject(new Error(`no CDP at ${url}`)))))
   return {
     opened,
-    send: (method: string, params: object = {}) => new Promise<any>((resolve, reject) => {
+    send: (method: string, params: object = {}, sessionId?: string) => new Promise<any>((resolve, reject) => {
       const id = ++next
       pending.set(id, { resolve, reject })
-      ws.send(JSON.stringify({ id, method, params }))
+      ws.send(JSON.stringify({ id, method, params, sessionId }))
     }),
     on: (method: string, fn: (params: any) => void) => listeners.set(method, [...(listeners.get(method) ?? []), fn]),
     close: () => ws.close(),
@@ -161,6 +162,7 @@ const describe = (details: any) => details.exception?.description ?? details.tex
 /** A page in headless Chrome: evaluate in it (awaited, by value), save a PNG of it with its DOM, or move the mouse to a point. */
 export type Page = {
   eval(expression: string): Promise<unknown>
+  frameEval(expression: string): Promise<unknown>
   shot(file: string): Promise<void>
   /** A PNG of one region of the page, in CSS pixels from its top left, at the page's scale. */
   clip(file: string, rect: { x: number; y: number; width: number; height: number }): Promise<void>
@@ -206,6 +208,14 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
     const requests: string[] = []
     cdp.on('Network.requestWillBeSent', (p) => requests.push(p.request.url))
     await cdp.send('Network.enable')
+    const contexts = new Map<string, string>()
+    cdp.on('Runtime.executionContextCreated', ({ context }) => {
+      if (context.auxData?.isDefault) contexts.set(context.auxData.frameId, context.uniqueId)
+    })
+    cdp.on('Runtime.executionContextDestroyed', ({ executionContextUniqueId }) => {
+      for (const [frame, id] of contexts) if (id === executionContextUniqueId) contexts.delete(frame)
+    })
+    cdp.on('Runtime.executionContextsCleared', () => contexts.clear())
     await cdp.send('Runtime.enable')
     await cdp.send('Log.enable')
     await cdp.send('Page.enable')
@@ -227,13 +237,32 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
     let buttons = 0
     /** The last press, so a second on the same spot within half a second counts as a double-click, as a real mouse's does. */
     let lastPress = { x: -1, y: -1, at: 0, count: 0 }
+    const evaluate = async (expression: string, { sessionId, uniqueContextId }: { sessionId?: string; uniqueContextId?: string }) => {
+      const r = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, uniqueContextId }, sessionId)
+      if (r.exceptionDetails) throw new Error(`${expression}\n  threw: ${describe(r.exceptionDetails)}`)
+      return r.result.value ?? null
+    }
     const result = await use({
       errors,
       requests,
-      async eval(expression) {
-        const r = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
-        if (r.exceptionDetails) throw new Error(`${expression}\n  threw: ${describe(r.exceptionDetails)}`)
-        return r.result.value ?? null
+      eval: (expression) => evaluate(expression, {}),
+      async frameEval(expression) {
+        const { root } = await cdp.send('DOM.getDocument')
+        const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'iframe,frame' })
+        if (!nodeId) throw new Error('--frame-eval needs a child frame')
+        const { node } = await cdp.send('DOM.describeNode', { nodeId })
+        const uniqueContextId = contexts.get(node.frameId)
+        if (uniqueContextId) return evaluate(expression, { uniqueContextId })
+        // A cross-process frame has its own target and evaluates in that target's default world.
+        const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type: 'iframe' }] })
+        const target = targetInfos.find((t: { targetId: string }) => t.targetId === node.frameId)
+        if (!target) throw new Error('--frame-eval needs a loaded frame. Try --wait before evaluating.')
+        const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: target.targetId, flatten: true })
+        try {
+          return await evaluate(expression, { sessionId })
+        } finally {
+          await cdp.send('Target.detachFromTarget', { sessionId })
+        }
       },
       async shot(file) {
         const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
@@ -300,6 +329,7 @@ async function main() {
       if (step.kind === 'wait') await sleep(Number(step.value))
       if (step.kind === 'shot') (await page.shot(step.value), console.log(`shot: ${step.value}`))
       if (step.kind === 'eval') console.log(JSON.stringify(await page.eval(step.value)))
+      if (step.kind === 'frame-eval') console.log(JSON.stringify(await page.frameEval(step.value)))
       if (step.kind === 'wheel') await page.wheel(Number(step.value))
       if (step.kind === 'down' || step.kind === 'up') await page.press(step.value, step.kind === 'down')
       if (step.kind === 'key') await page.key(step.value)
