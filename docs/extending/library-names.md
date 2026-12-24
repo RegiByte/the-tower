@@ -298,7 +298,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `heldIn` | `/lib/layout.js` | The element inside `el` a view marked to hold `what` (`data-holds`: `badges`, `lines`, `actions`, `tabs` or `views`), in the same view as `el`; none where it marked none, and a fill then draws in `el` itself. |
 | `highlightCss` | `/lib/view.js` | The syntax colours of highlighted code under `scope`, a selector. |
 | `highlightLines` | `/lib/view.js` | Lines of code in a fence language, as html with their syntax marked: one pass over them all. |
-| `hireBlocked` | `/lib/spawn.js` | Why a hire left to the floor's default can't start now, `undefined` once it can: the floor cuts by default, but its repos are still being read or a first read of one failed, so it offers no cut yet, and the hire would start in the hub instead of a worktree of its own. |
+| `hireBlocked` | `/lib/spawn.js` | Why a hire using the floor's default cannot start in its own worktree, or `undefined` if it can proceed. |
 | `hiresBy` | `/lib/board.js` | Each worker's hires by first start, `cards` indexed once: the lookup `hiresOf` makes per worker, linear over a floor's workers. |
 | `HistoryEntry` | `/lib/history.js` | One entry as the tower keeps it. |
 | `HistoryWindow` | `/lib/history.js` | The window parts a place stands on: `globalThis` in a page, a fake in a test. |

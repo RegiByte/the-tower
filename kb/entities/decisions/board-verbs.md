@@ -37,7 +37,7 @@ its type there (`CardVerb`, `ConversationVerb`, `FloorVerb`, `WorktreeVerb`, `Br
   whose folder is gone, read by [`checkoutGone`](ref:hub/src/bridge/board.ts#checkoutGone), that the resume can't
   restore under its name) ([[resume]]).
 - A floor ([`floorVerbs`](ref:hub/src/bridge/verbs.ts#floorVerbs)): `spawn` and `cut` while the host is up (`cut` while
-  every dir is a git repo with an origin), `shell` while the terms daemon is up, `editor` always, `tidy` while its Tidy
+  every dir is a git repo with an origin branch), `shell` while the terms daemon is up, `editor` always, `tidy` while its Tidy
   lists anything ([[tidy]]). Spawn, shell and editor apply to every dir of the floor and to its worktrees.
 - A floor's worktrees and kept branches ([`worktreeVerbs`](ref:hub/src/bridge/verbs.ts#worktreeVerbs),
   [`branchOffers`](ref:hub/src/bridge/verbs.ts#branchOffers)) by the states the fold decides ([[tower-cuts-worktrees]],

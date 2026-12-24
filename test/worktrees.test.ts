@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { worktreeOffers } from '../src/bridge/verbs.ts'
-import { carriedOf, commonBases, copiesOf, cuttable, floorBranches, floorWorktrees, parseTowerRecords, parseWorktreeList, sharedDefault, towerTreeName, type BranchRead, type RepoRead, type TreeRead } from '../src/bridge/worktrees.ts'
+import { carriedOf, commonBases, copiesOf, cutBlocker, floorBranches, floorWorktrees, parseTowerRecords, parseWorktreeList, sharedDefault, towerTreeName, type BranchRead, type RepoRead, type TreeRead } from '../src/bridge/worktrees.ts'
 import { notGit, repoRead, treeRead } from './repos.ts'
 import { callsOf, verbsOf } from './actions.ts'
 
@@ -112,9 +112,9 @@ test('a cut can start from the origin branches every repo has, in the hub order;
 test('a cut is possible when every dir is a git repo with an origin, though their default branches share no name', () => {
   const differing = [repo(HUB, [], [], ['origin/main']), repo(API, [], [], ['origin/development'])]
   assert.deepEqual(commonBases(differing), [])
-  assert.equal(cuttable(differing), true)
-  assert.equal(cuttable([...differing, repo('/w/bare', [], [], [])]), false)
-  assert.equal(cuttable([...differing, notGit('/w/notes')]), false)
+  assert.equal(cutBlocker(differing), undefined)
+  assert.deepEqual(cutBlocker([...differing, repo('/w/bare', [], [], [])]), { dir: '/w/bare', reason: 'no-origin-branch' })
+  assert.deepEqual(cutBlocker([...differing, notGit('/w/notes')]), { dir: '/w/notes', reason: 'not-git' })
 })
 
 test("a cut's default is named only when every repo has the same one recorded; a branch they share is not their default", () => {

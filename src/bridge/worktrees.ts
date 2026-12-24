@@ -286,8 +286,14 @@ export const floorBranches = (project: string, reads: RepoRead[]): FloorBranch[]
   })
 }
 
-/** Whether a cut can start in every dir of the project: each is a git repo with an origin, whichever default branch it has. */
-export const cuttable = (reads: RefsRead[]): boolean => reads.length > 0 && gitReads(reads).length === reads.length && gitReads(reads).every((r) => r.bases.length > 0)
+/** The first directory whose refs rule out a cut, once every directory's refs have been read. */
+export const cutBlocker = (reads: RefsRead[]) => {
+  for (const r of reads) {
+    if (!r.git) return { dir: r.dir, reason: 'not-git' as const }
+    if (!r.bases.length) return { dir: r.dir, reason: 'no-origin-branch' as const }
+  }
+  return undefined
+}
 
 /** Origin's default branch when every repo of the project has the same one recorded: where a cut naming no base starts each. */
 export const sharedDefault = (reads: RefsRead[]): string | undefined => {

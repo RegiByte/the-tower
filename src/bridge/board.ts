@@ -40,7 +40,7 @@ import type { Adds, BoardAsk, Doors, ExtensionView } from '../shared/extensions.
 import { answeredOn, collectionItems, contributedTo, floorCollections, floorShelf, towerCollections, type ExtensionStores, type FloorCollectionType } from './stores.ts'
 import { TOWER_WIDE } from '../shared/model.ts'
 import { checkoutState, mainCheckouts, type CheckoutsRead, type CheckoutState, type MainCheckouts } from './checkouts.ts'
-import { commonBases, cuttable, floorBranches, sharedDefault, floorWorktrees, projectReading, projectReads, projectRefs, readsSince, restoreOf, treeAt, type FirstRead, type FloorBranch, type FloorWorktree, type Occupant, type RepoRead } from './worktrees.ts'
+import { commonBases, cutBlocker, floorBranches, sharedDefault, floorWorktrees, projectReading, projectReads, projectRefs, readsSince, restoreOf, treeAt, type FirstRead, type FloorBranch, type FloorWorktree, type Occupant, type RepoRead } from './worktrees.ts'
 import { jobsNow, recentJobs, type Job, type JobRecord } from './jobs.ts'
 import type { HeldJob } from '../shared/jobs.ts'
 
@@ -344,6 +344,8 @@ export type Floor = Omit<Project, 'shelf' | 'collections' | 'worktrees' | 'hirin
    * refs are read, before its checkouts are. Absent once every dir was read. @since 2.1
    */
   reading?: { dir: string; failed?: string }[]
+  /** The first directory whose refs prevent a cut and why. @since 2.%NEXT:tower% */
+  cutBlockedBy?: { dir: string; reason: 'not-git' | 'no-origin-branch' }
   bases: string[]
   /** Origin's default branch, when every dir has the same one: where a cut naming no base starts. Absent when they differ. @since 1.96 */
   defaultBase?: string
@@ -1053,6 +1055,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
       const { worktrees, branches, main } = git
       const refs = projectRefs(projectDirs(project), repos, firstReads) ?? []
       const reading = projectReading(projectDirs(project), repos, firstReads)
+      const cutBlockedBy = cutBlocker(refs)
       const bases = commonBases(refs)
       const defaultBase = sharedDefault(refs)
       const floorCards = cards.filter((c) => c.project === id)
@@ -1078,6 +1081,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
         branches,
         ...(main && { main }),
         git: refs.length > 0 && refs.every((r) => r.git),
+        ...(cutBlockedBy && { cutBlockedBy }),
         bases,
         ...(defaultBase && { defaultBase }),
         branchPrefix: worktreesConfig(config, id).branchPrefix,
@@ -1086,7 +1090,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
         tidy,
         runtimes: Object.fromEntries(configuredRuntimes(config).map((r) => [r, floorRuntime(config, id, r)])),
         ...(reading.length && { reading }),
-        ...floorOffers(id, host !== undefined, shells !== undefined, cuttable(refs), tidy),
+        ...floorOffers(id, host !== undefined, shells !== undefined, refs.length > 0 && !cutBlockedBy, tidy),
       }
     }),
     waiting: waitingOrder(cards, asksOf(sessions)),

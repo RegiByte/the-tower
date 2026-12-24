@@ -70,15 +70,18 @@ export const EFFORTS = CLAUDE_EFFORTS
 
 /**
  * Why `f` offers no cut, `undefined` while it does: the host is down, a dir's first read failed (what git said), its
- * git is still being read, or a dir is no git repo or has no origin.
+ * git is still being read, or a dir is no git repo or has no origin branch.
  */
 export const cutWhy = (f: Floor): string | undefined => {
   if (can(f, 'cut')) return undefined
   if (!can(f, 'spawn')) return 'the host is down'
   const failed = failedRead(f)
   if (failed) return failed
-  if (f.reading) return 'its git is still being read'
-  return f.git ? 'a directory has no origin' : 'a directory is not a git repo'
+  const blocked = f.cutBlockedBy
+  if (!blocked) return 'its git is still being read'
+  return blocked.reason === 'not-git'
+    ? `${base(blocked.dir)} is not a git repo. Use a clone or remove it from the floor.`
+    : `${base(blocked.dir)} has no origin branch. Push a first commit or fetch an existing branch from origin.`
 }
 
 /** What git said of the first of `f`'s dirs whose first read failed, none when none did. */
@@ -87,15 +90,13 @@ const failedRead = (f: Floor): string | undefined => {
   return failed && `git couldn't read ${base(failed.dir)}: ${failed.failed}`
 }
 
-/**
- * Why a hire left to the floor's default can't start now, `undefined` once it can: the floor cuts by default, but its
- * repos are still being read or a first read of one failed, so it offers no cut yet, and the hire would start in the
- * hub instead of a worktree of its own.
- */
+/** Why a hire using the floor's default cannot start in its own worktree, or `undefined` if it can proceed. */
 export const hireBlocked = (f: Floor): string | undefined => {
-  if (!f.cutByDefault || can(f, 'cut') || !f.reading) return undefined
+  if (!f.cutByDefault || can(f, 'cut')) return undefined
   const failed = failedRead(f)
-  return failed ? `${f.name}'s repos can't all be read, so no worktree can be cut: ${failed}` : `${f.name}'s repos are still being read: hire again in a moment`
+  if (failed) return `${f.name}'s repos can't all be read, so no worktree can be cut: ${failed}`
+  if (f.reading && !f.cutBlockedBy) return `${f.name}'s repos are still being read: hire again in a moment`
+  return `Cannot cut a worktree on ${f.name}: ${cutWhy(f)}`
 }
 
 /** Where a worker starts unless told: its own worktree when the floor cuts by default and can cut now, else the hub. */
