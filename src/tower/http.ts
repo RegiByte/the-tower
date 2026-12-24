@@ -153,7 +153,7 @@ import type { ExtensionsResource } from './extensions.ts'
 import type { PerfResource } from './perf.ts'
 import type { PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
-import { clientModule, CORE_VIEWS_DIR, FRAME_KEYS, FRAME_PICKS, hashedUrl, importMap, moduleGraph, moduleScripts, servedModule, towerClient, unhashedUrl, withImportMap, withPreloads } from './served.ts'
+import { clientModule, CORE_VIEWS_DIR, FRAME_KEYS, FRAME_PICKS, hashedUrl, importMap, moduleEntries, moduleGraph, servedModule, towerClient, unhashedUrl, withImportMap, withModuleUrls, withPreloads } from './served.ts'
 import type { ConfigResource, MessagingResource, SystemResource } from './spine.ts'
 
 /**
@@ -255,6 +255,9 @@ export const httpServer = defineResource({
      */
     const named = new Map<string, string>()
 
+    const immutableModule = (req: http.IncomingMessage, res: http.ServerResponse, text: string) =>
+      sendBody(req, res, 200, { 'content-type': 'text/javascript', 'cache-control': 'max-age=31536000, immutable', ...ANY_ORIGIN }, text)
+
     /**
      * A file's URL answers its text as it is now; a hashed URL, the text it named, cached for good, or, for a hash this
      * tower never named (a page still open across a restart), the text as it is now, not cached.
@@ -270,7 +273,7 @@ export const httpServer = defineResource({
       const text = await now
       const kept = hashedUrl(base!, text) === url ? text : named.get(url)
       if (kept === undefined) return sendBody(req, res, 200, { 'content-type': 'text/javascript', ...FRESH, ...ANY_ORIGIN }, text)
-      return sendBody(req, res, 200, { 'content-type': 'text/javascript', 'cache-control': 'max-age=31536000, immutable', ...ANY_ORIGIN }, kept)
+      return immutableModule(req, res, kept)
     }
 
     /**
@@ -685,6 +688,8 @@ export const httpServer = defineResource({
         }
         const full = servedFile(renderer, file || renderer.entry)
         if (!full || !statSync(full, { throwIfNoEntry: false })?.isFile()) return fail(res, 'not_found', `The renderer "${name}" serves no "${file}"`)
+        const module = named.get(req.url!)
+        if (module !== undefined) return immutableModule(req, res, module)
         if (mediaTypeOf(full) !== 'text/html') return keptFile(req, res, full, ANY_ORIGIN)
         return preloaded(req, res, renderer, `/r/${name}/${file}`, full, themeUrls(themesNow(config))[themedAs(renderer)] ?? [])
       })
@@ -768,11 +773,12 @@ export const httpServer = defineResource({
         const found = servedFile(renderer, decodeURIComponent(module.slice(own.length)))
         return Promise.resolve(found && path.extname(found) === '.js' && statSync(found, { throwIfNoEntry: false })?.isFile() ? readFileSync(found, 'utf8') : undefined)
       }
-      const modules = await moduleGraph(moduleScripts(html, url), textOf)
+      const entries = moduleEntries(html, url)
+      const modules = await moduleGraph(entries.map((e) => e.url.pathname), textOf)
       const mapped = /<script\b[^>]*\btype\s*=\s*["']?importmap/i.test(html)
       const imports = mapped ? {} : importMap(modules)
       for (const [plain, hashed] of Object.entries(imports)) named.set(hashed, modules.get(plain)!)
-      const preloads = withPreloads(html, [...new Set([...modules.keys()].map((m) => imports[m] ?? m))])
+      const preloads = withPreloads(withModuleUrls(html, entries, imports), [...new Set([...modules.keys()].map((m) => imports[m] ?? m))])
       return sendBody(req, res, 200, { 'content-type': FILE_TYPES['.html'], ...FRESH, ...ANY_ORIGIN }, mapped ? preloads : withImportMap(preloads, imports))
     }
 

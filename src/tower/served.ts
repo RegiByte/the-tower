@@ -25,6 +25,7 @@ import { build, type BuildOptions, type Metafile, type Plugin } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { moduleScripts, tagText, type Tag } from '../page-modules.ts'
 import { API_VERSION } from '../shared/api.ts'
 import type { Served } from '../shared/shelf-page.ts'
 import { type } from '../shared/design.ts'
@@ -304,27 +305,44 @@ export async function moduleGraph(entries: string[], textOf: (url: string) => Pr
   return modules
 }
 
-/** The URLs of an html page's module scripts (`<script type="module" src>`, its attributes in any order and quoting), the page served at `url`. */
-export const moduleScripts = (html: string, url: string): string[] =>
-  [...html.matchAll(/<script\b([^>]*)>/gi)]
-    .map(([, attributes]) => attributes!)
-    .filter((attributes) => /\btype\s*=\s*["']?module\b/i.test(attributes))
-    .flatMap((attributes) => /\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i.exec(attributes)?.slice(1).filter(Boolean) ?? [])
-    .map((src) => new URL(src!, `http://tower${url}`).pathname)
+type Entry = { url: URL; tag: Tag }
 
-/** A file or package's URL with its text's hash in it: `/shared/press.js` as `/shared/press.3f9a0c21be.js`. */
-export const hashedUrl = (url: string, text: string) => url.replace(/\.js$/, `.${createHash('sha256').update(text).digest('hex').slice(0, 10)}.js`)
+/** Local module scripts whose addresses the page resolves against its own URL. */
+export const moduleEntries = (html: string, url: string): Entry[] =>
+  moduleScripts(html).flatMap(({ tag }) => {
+    const src = tag.attrs.get('src')
+    if (!src) return []
+    const address = new URL(src, `http://tower${url}`)
+    return address.origin === 'http://tower' ? [{ url: address, tag }] : []
+  })
+
+/** Import maps resolve imports but not a script's src. The entry and its preload must request the same URL. */
+export function withModuleUrls(html: string, entries: Entry[], imports: Record<string, string>): string {
+  for (const { url, tag } of entries.toReversed()) {
+    const hashed = imports[url.pathname]
+    if (!hashed || !url.pathname.startsWith('/r/') || url.search || url.hash) continue
+    const script = tagText(tag, new Map(tag.attrs).set('src', hashed))
+    html = html.slice(0, tag.at) + script + html.slice(tag.end)
+  }
+  return html
+}
+
+const contentHash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 10)
+
+/** A renderer can already ship files named with hashes of its own. Keep their paths intact. */
+export const hashedUrl = (url: string, text: string) =>
+  url.startsWith('/r/') ? `${url}?tower-hash=${contentHash(text)}` : url.replace(/\.js$/, `.${contentHash(text)}.js`)
 
 /** The unhashed URL a hashed one names, if it is one. */
 export const unhashedUrl = (url: string): string | undefined => /^(?<base>\/.+)\.[0-9a-f]{10}\.js$/.exec(url)?.groups?.base?.concat('.js')
 
 /**
- * What a page loads by an import map, from its static module graph: each file below `src/` and each package at the
+ * What a page loads by an import map, from its static module graph: each renderer module, file below `src/` and package at the
  * URL of its text's hash, a served module at its file's, so a page that loaded them once asks for none again until
  * one changes. Modules keep importing the unhashed URLs; the map resolves them, so each still has one record.
  */
 export function importMap(modules: Map<string, string>): Record<string, string> {
-  const own = (url: string) => /^\/(lib|lib-ui|shared|src|vendor)\//.test(url)
+  const own = (url: string) => /^\/(lib|lib-ui|shared|src|vendor|r)\//.test(url)
   return Object.fromEntries([...modules].filter(([url]) => own(url)).map(([url, text]) => [url, hashedUrl(url, text)]))
 }
 

@@ -48,10 +48,9 @@ named by a hash of their bytes; each import is the file's URL relative to the pa
   chunk would be neither hashed nor preloaded. Without splitting, esbuild hoists every `/lib/` import to the top of
   each page's module. What the four pages share besides the library is three.js and the loaders, and the lab,
   dresser and editor are seldom open together.
-- *Browser caching of the renderer's own hashed files*: the tower serves every renderer file `no-cache` with an ETag
-  of its inode, mtime and size, gzipped ([`keptFile`](ref:hub/src/tower/http.ts#keptFile)), so a reload asks for `out/tower3d.js` and
-  gets a 304 while it is unchanged. An immutable header for hashed renderer names, which would save that request, is a
-  server change to make only if a measurement asks for it.
+- *Revalidating every module*: [`keptFile`](ref:hub/src/tower/http.ts#keptFile) saves the body of an unchanged
+  script, but a warm page still waited for 18 responses on a slow link. The tower hashes the renderer's own modules
+  into its import map and entry URLs too. Unhashed file requests still revalidate by inode, mtime and size.
 - *Staying in one file*: rejected for size, even with no build step.
 - *Building it only where it was built before, or on `setup --tower3d`* (until 2026-12-16): a user met "not built yet"
   for a build of a second.
@@ -71,8 +70,8 @@ release would keep its stale files.
 **Consequences.** The renderer has a build step, and its output is git-ignored; `npm run tower3d` measures the
 KayKit kit into one file (`out/kaykit/kit.kaykit`, [[office-kaykit]]), then clears `out/assets/` so old hashes don't
 pile up: a kit that fails leaves the last build whole. A first load fetches the library as separate modules (about
-135 on a busy board, 1.6 MB), which a later load takes from the browser's cache; the page's own module is fetched
-each time. Tower 3D's fixture boards are data (`extensions/tower3d/renderer/fixtures/*.json`, [[tower3d-door]]), copied to
+135 on a busy board, 1.6 MB), which a later load takes from the browser's cache along with the page's own
+module while its content hash holds. Tower 3D's fixture boards are data (`extensions/tower3d/renderer/fixtures/*.json`, [[tower3d-door]]), copied to
 `out/fixtures/` by `npm run tower3d` and fetched only on a fixture page. No file of the core is bundled: what Tower 3D draws
 alike with the page comes from the library or is the page's own view, mounted ([[ui-model]]). Tower 3D sees code change under it as the page does, and
 standalone says so with a reload (framed, the page's own notice does). Models are files beside the pages or come
