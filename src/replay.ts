@@ -9,6 +9,8 @@ import { isArchived, logFilesIn, logSize, missingHeader, readHeader } from './ta
 
 /** Even a damaged gzip stream can be identified by its file name. */
 const brokenArchive = (file: string, err: unknown): Session => {
+  const code = (err as NodeJS.ErrnoException)?.code
+  if (code !== 'Z_DATA_ERROR' && code !== 'Z_BUF_ERROR') throw err
   console.error(`Cannot read archive ${file}:`, err)
   const header = missingHeader(file)
   return { header, facts: { ...initialFacts(header), broken: { code: 'header', at: 0, message: (err as Error).message } } }

@@ -111,9 +111,10 @@ initial ones and only `afterBreak` reads on. That code is the one a card tells i
 from its start: <error>` with no time, and its hover says nothing resumes it. A log with no whole line is still a log the host hasn't finished writing a
 header to, not a broken one.
 
-If even the gzip stream cannot be read, the [[live-system]] logs the failure and records a session
+If zlib reports corrupt or truncated gzip data, the [[live-system]] logs the failure and records a session
 broken from its start using only the file name ([`readArchive`](ref:hub/src/replay.ts#readArchive)). Its
-directory is unknown and the failure leaves no checkpoint.
+directory is unknown and the failure leaves no checkpoint. Other errors, including unexpected checkpoint
+I/O failures, propagate to the caller.
 
 What is left is derived from the log, so a checkpoint for it holds: the id from the file name, the start from that id
 ([`startOfSessionId`](ref:hub/src/shared/launch.ts#startOfSessionId)), the directory from its first hook that names
