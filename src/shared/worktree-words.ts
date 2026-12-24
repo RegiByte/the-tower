@@ -147,11 +147,17 @@ export const keptBranchLines = (b: Floor['branches'][number]): string[] => [
   ...goneBases(b.repos),
 ]
 
-/** The renderer styles this `.icon-btn` and handles its press by reading `data-landing` as JSON `{ project, branch }` for `tower.landing`. */
+/**
+ * A button that opens the range-diff between each edited commit and its landed copy.
+ * The renderer styles this `.icon-btn` and handles its press by reading `data-landing` as JSON `{ project, branch }` for `tower.landing`.
+ */
 export const landingButtonHtml = (landing: EditedRow['landing']) =>
   `<button class="icon-btn" data-landing="${esc(JSON.stringify(landing))}" aria-label="what landing changed on ${esc(landing.branch)}" data-tip="what landing changed: git range-diff of each edited commit and its copy">${ICON.diff}</button>`
 
-/** The renderer styles this `.wt` row and its `.n` and `.st` spans, supplies trusted button HTML and handles the `data-landing` press from `landingButtonHtml` on carried branches. */
+/**
+ * A row showing a kept branch's name and state (merged, landed with edits, or kept).
+ * The renderer styles this `.wt` row and its `.n` and `.st` spans, supplies trusted button HTML and handles the `data-landing` press from `landingButtonHtml` on carried branches.
+ */
 export const keptBranchHtml = (project: string, b: Floor['branches'][number], buttons: string) =>
   `<div class="wt" data-tip="${esc(keptBranchLines(b).join('\n'))}"><span class="n">${ICON.branch} ${esc(b.name)}</span><span class="st">${b.absorbed ? 'merged' : b.carried ? 'landed, edited' : 'kept'}</span>${
     b.carried ? landingButtonHtml({ project, branch: b.name }) : ''}${buttons}</div>`

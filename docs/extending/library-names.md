@@ -346,7 +346,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `keepingTyped` | `/lib/settings.js` | Runs `write`, which draws the settings into `el` (`morphPanel`), and keeps the text and caret of the pref field the viewer is typing in, whatever the html now says of its pref: another window changing the same pref doesn't take what they typed. |
 | `keepingViewedFileTop` | `/lib/changes.js` | `keepingFileTop` for a Viewed box ticked, which folds the file: while the file tree is drawn beside the diffs, the file always comes to the top, the next one right after it. |
 | `keepShownTabs` | `/lib/view.js` | Keeps a `.tab-row`'s `.shown-tabs` where the viewer left it through a redraw, scrolls a showing newly selected into view, marks the edges past which more showings hide (`more-before`, `more-after`) and turns a mouse wheel over it sideways. |
-| `keptBranchHtml` | `/lib/cards.js` | The renderer styles this `.wt` row and its `.n` and `.st` spans, supplies trusted button HTML and handles the `data-landing` press from `landingButtonHtml` on carried branches. |
+| `keptBranchHtml` | `/lib/cards.js` | A row showing a kept branch's name and state (merged, landed with edits, or kept). |
 | `keptBranchLines` | `/lib/cards.js` | A kept branch's repos, one line each: its base, what only it holds, and whether its work is in. |
 | `KeptBy` | `/lib/board.js` | The worker that kept an item (`tower keep`), in the conversation it was in. |
 | `keptLine` | `/lib/cards.js` | The branches a worktree or branch verb kept, each with why, to follow its line: `; tower/x in /repo: kept, …`. |
@@ -368,7 +368,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `lampOf` | `/lib/cards.js` | The classes a worker's lamp, pill or row takes: its attention, and `watching` while something it started can wake it, a quiet lamp that breathes. |
 | `landedByRecord` | `/lib/board.js` | Where a checkout's work stands once a record kept elsewhere says it landed (a thread Tidy filed): landed, unless its worktree is still there to say otherwise. |
 | `LandedState` | `/lib/board.js` | A checkout whose work has landed. |
-| `landingButtonHtml` | `/lib/cards.js` | The renderer styles this `.icon-btn` and handles its press by reading `data-landing` as JSON `{ project, branch }` for `tower.landing`. |
+| `landingButtonHtml` | `/lib/cards.js` | A button that opens the range-diff between each edited commit and its landed copy. |
 | `landingHtml` | `/lib/cards.js` | What landing changed, as html: per repo, each commit landed edited with its copy, and `git range-diff` between them. |
 | `LandingRead` | `/lib/board.js` | What landing changed on a branch: per repo holding it, the base it landed on and each commit that landed edited, with its copy and `git range-diff` between them. |
 | `landRead` | `/lib/machine.js` | The read `n` of `slot` landed with `value`; one a later read replaced is dropped. |
