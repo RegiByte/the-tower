@@ -71,7 +71,9 @@ and they are computable from the logs, so they are computed ([[logs-are-facts]])
 - *A read, not the board.* `GET /stats?from&to&bucket&project` ([`statsRead`](ref:hub/src/tower/http.ts#statsRead)),
   its query a schema in [`QUERIES`](ref:hub/src/shared/api.ts#QUERIES); `tower.stats(query)` reads it.
 - *Today on the board.* `board.today` ([`today`](ref:hub/src/bridge/stats.ts#today)): today's spend, agent-hours,
-  waits answered and the weekly budget. They move only with readings, turns and prompts, which already change the
+  waits answered and the weekly budget. For the local day, it sums spend and the seconds of turns started that day,
+  sorting only the durations of waits answered that day for their median. The series and overlaps belong to
+  `/stats` alone. These numbers move only with readings, turns and prompts, which already change the
   board, so they add no pushes. The budget's pace moves with the clock, so it is not on the board since API 2.12: each
   renderer computes it at its own `now` with `pace(budget, budget.day, now)` (`/lib/cards.js`), and a board equal to
   the last one sent is not sent again; a day that turns while nothing happens shows within a minute, as the tower

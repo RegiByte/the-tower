@@ -367,8 +367,17 @@ export type BoardBudget = WeeklyBudget & { pace?: Pace }
 
 export const today = (sessions: Session[], budget: WeeklyBudget | undefined, now: number): Today => {
   const from = bucketStart(now, 'day')
-  const { summary } = scopeStats(sessions, [], { from, to: nextBucket(from, 'day'), bucket: 'day' }, [from])
-  return { since: from, spend: summary.spend, agentHours: summary.agentHours, waits: { n: summary.waits.n, p50: summary.waits.p50 }, budget }
+  const inDay = within({ from, to: nextBucket(from, 'day') })
+  let spend = 0
+  let seconds = 0
+  const waits: number[] = []
+  for (const { facts } of sessions) {
+    for (const [at, usd] of facts.spend) if (inDay(at)) spend += usd
+    for (const [at, duration] of facts.turnSpans) if (inDay(at)) seconds += duration
+    for (const [at, duration] of facts.waits) if (inDay(at)) waits.push(duration)
+  }
+  waits.sort((a, b) => a - b)
+  return { since: from, spend, agentHours: seconds / 3600, waits: { n: waits.length, p50: waits.length ? rank(waits, 0.5) : 0 }, budget }
 }
 
 const sameItems = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => x === b[i])
