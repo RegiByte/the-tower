@@ -20,8 +20,8 @@
     "hub/src/bridge/verbs.ts#floorOffers",
     "hub/src/bridge/verbs.ts#withAddedTidy",
     "hub/src/bridge/folds.ts#foldBoard",
-    "hub/src/tower/dispatch.ts#tidyProject",
-    "hub/src/tower/dispatch.ts#movedOn",
+    "hub/src/tower/tidy.ts#tidyProject",
+    "hub/src/tower/tidy.ts#movedOn",
     "hub/src/worktrees.ts#tidyable",
     "hub/src/shared/api.ts#COMPOSITES",
     "hub/src/shared/api.ts#VERBS",
@@ -82,8 +82,8 @@ Ending a worker is not undoable the way a removed worktree is recut: the user se
   `prune`, `logs`, and `streams`, the closed months of the system's streams, the jobs log and the messaging log, which
   every floor lists, and of the floor's own ([[log-retention]]). `tidy` is offered while it lists anything, its call `['tidy', { project, plan }]`
   ([`floorOffers`](ref:hub/src/bridge/verbs.ts#floorOffers)).
-- [`tidyProject`](ref:hub/src/tower/dispatch.ts#tidyProject) checks the plan against the floor as read now
-  ([`movedOn`](ref:hub/src/tower/dispatch.ts#movedOn): processes, workers, logs, stream months) and git's part
+- [`tidyProject`](ref:hub/src/tower/tidy.ts#tidyProject) checks the plan against the floor as read now
+  ([`movedOn`](ref:hub/src/tower/tidy.ts#movedOn): processes, workers, logs, stream months) and git's part
   after its fetch ([`tidyable`](ref:hub/src/worktrees.ts#tidyable)), and answers `refused` before touching anything when an
   item no longer qualifies. It applies only what is listed, in order: worktrees removed and branches deleted, processes reaped (SIGTERM), workers killed, old logs and stream months archived. What another verb does it
   does through that verb, by the dispatch, for its caller with `tower/tidy` in `within`
