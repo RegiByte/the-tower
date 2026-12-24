@@ -27,11 +27,16 @@ final class Delegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   }
 }
 
+// Give WebKit a key window without taking focus from the app the user is working in.
+final class HarnessWindow: NSWindow {
+  override var isKeyWindow: Bool { true }
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 let size = args.firstIndex(of: "--size").map { args[$0 + 1].split(separator: "x").compactMap { Double($0) } } ?? [1280, 800]
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: size[0], height: size[1]), styleMask: [.titled], backing: .buffered, defer: false)
+let window = HarnessWindow(contentRect: NSRect(x: 0, y: 0, width: size[0], height: size[1]), styleMask: [.titled], backing: .buffered, defer: false)
 window.alphaValue = 0
 let web = WKWebView(frame: window.contentView!.bounds, configuration: WKWebViewConfiguration())
 // Nobody can see the window, and WebKit would hold the page hidden (no animation frames, `visibilityState` hidden):
@@ -114,6 +119,15 @@ func run(_ i: Int) {
       }
       next()
     }
+  case "--hover":
+    let xy = value.split(separator: ",", omittingEmptySubsequences: false).map { Double($0) }
+    guard xy.count == 2, let x = xy[0], x.isFinite, let y = xy[1], y.isFinite else { fail("--hover takes x,y in the page's CSS pixels") }
+    let event = mouse(.mouseMoved, at: NSPoint(x: x, y: y))
+    // WebKitTestRunner delivers non-drag moves directly to the web view through this selector.
+    let move = NSSelectorFromString("_simulateMouseMove:")
+    guard web.responds(to: move) else { fail("This WebKit cannot deliver --hover") }
+    web.perform(move, with: event)
+    next()
   case "--click":
     let xy = value.split(separator: ",").compactMap { Double($0) }
     guard xy.count == 2 else { fail("--click takes x,y in the page's CSS pixels") }

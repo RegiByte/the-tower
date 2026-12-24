@@ -1,11 +1,12 @@
 /**
- * A WebKit check for renderers: the WKWebView Tower.app runs on, in an invisible window, driven by real AppKit events.
+ * A WebKit check for renderers: the WKWebView Tower.app runs on, in an invisible key window, driven by real AppKit events.
  * Headless `drive` is Chrome, and WebKit differs where frames, focus and events meet (it calls no listener in a
  * document that can't run scripts, which the page's own Chrome checks never saw). Steps run in order once the page
  * has loaded; the page's navigations a link starts, and windows it opens, are printed as they happen:
  *
  *   npm run tool:webkit -- <url> [--size 1280x800] step…
  *     --eval '<js>'   evaluate in the page, awaited; prints the result as JSON (fails the run on a throw)
+ *     --hover <x,y>   move the pointer to the page’s CSS pixels x,y without pressing a button
  *     --click <x,y>   press and release the left button at the page's CSS pixels x,y: a real click, with user activation
  *     --rclick <x,y>  press and release the right button there: the page gets the `contextmenu` a right-click sends
  *     --drag <x,y,x2,y2>  press the left button at x,y, move to x2,y2 and release there: a real drag, which selects text
