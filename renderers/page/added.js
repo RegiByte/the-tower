@@ -1,42 +1,20 @@
 import { DISMISS_ASK_TITLE } from '/lib/cards.js'
-import { actionWords, addedButtonHtml, badgeHtml, badgeHtmlWith, badgesOf, glyphHtml, glyphOf } from '/lib/layout.js'
-import { ICON } from '/lib/view.js'
+import { actionWords, addedButtonHtml, badgeHtml, badgesOf, glyphHtml, glyphOf } from '/lib/layout.js'
+import { ICON, drawCount } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
-import { esc, plural, span } from '/lib/words.js'
+import { esc, span } from '/lib/words.js'
 
 /**
  * What extensions add to a subject, as the page draws it beside the core's own: badges, and actions as buttons whose
  * press the page runs through `runAddedAt`; and the asks, as rows beside the offers.
  * @import { Board, Subject } from '/lib/board.js'
- * @import { Action, Added, Badge, BoardAsk } from '/lib/extension.js'
+ * @import { Action, Added, BoardAsk } from '/lib/extension.js'
  */
 
-export { badgeHtml }
-
-/** One badge of a region that tucks what doesn't fit: `data-tucked` while it is behind ⋯. @param {Added<Badge>} b @param {boolean} tucked */
-export const tuckableBadgeHtml = (b, tucked) => badgeHtmlWith(b, tucked ? ' data-tucked' : '')
+export { badgeHtml, drawCount }
 
 /** A subject's badges: a link when one has `href`. @param {Board} board @param {Subject} subject */
 export const badgesHtml = (board, subject) => badgesOf(board, subject).map(badgeHtml).join('')
-
-/**
- * Draws a region's ranked items in the `count` form: the pinned and the first `k` of the rest, in rank, and the others
- * counted. Pinned items are not counted against `k`, `k` of `0` draws the pinned alone, and nothing left out is "+0".
- * `what` names the items (`noun`) and says each in words (`say`), so the ones left out can be listed; `pinned` says
- * which ones the layout pins. A region holding several kinds of item draws each through its own call and shows the
- * results together with `moreOf`.
- * @template T
- * @param {T[]} items ranked
- * @param {number} k
- * @param {{ noun: string, say: (item: T) => string, pinned: (item: T) => boolean }} what
- * @returns {{ drawn: T[], left: number, rest: string }} `rest`: what was left out in words, "3 lines: a, b, c"; empty when nothing was
- */
-export const drawCount = (items, k, what) => {
-  const room = items.filter((item) => !what.pinned(item)).slice(0, k)
-  const drawn = items.filter((item) => what.pinned(item) || room.includes(item))
-  const left = items.filter((item) => !drawn.includes(item))
-  return { drawn, left: left.length, rest: left.length ? `${plural(left.length, what.noun)}: ${left.map(what.say).join(', ')}` : '' }
-}
 
 /**
  * The "+n" of one or more `drawCount` results, as the region shows it: `mark` is the "+n" as plain text, not focusable and
@@ -59,16 +37,6 @@ export const moreOf = (id, counts) => {
 
 /** One action as a button: what its press runs is on it, with the key of the subject it runs on. @param {Board} board @param {string} key @param {Added<Action>} action */
 const actionHtml = (board, key, action) => addedButtonHtml(board, key, action, '', '')
-
-/**
- * One action as a region of contributions draws it, on the subject of key `key`: its id `domId(<place>/act, <key>/<item>)`,
- * `place` where the region is drawn (`v7/card.head`, `card.row`) and `item` its action id numbered among those of the same
- * id (`reviews/hire#0`); `fresh`, a dot and the description "new", while it is new to the viewer; `data-tucked` while it
- * is behind ⋯.
- * @param {Board} board @param {string} place @param {string} item @param {string} key @param {Added<Action>} action @param {{ fresh: boolean, tucked: boolean }} state
- */
-export const regionActionHtml = (board, place, item, key, action, state) =>
-  addedButtonHtml(board, key, action, state.fresh ? ' fresh' : '', ` id="${esc(domId(`${place}/act`, `${key}/${item}`))}"${state.fresh ? ' aria-description="new"' : ''}${state.tucked ? ' data-tucked' : ''}`)
 
 /** Actions on a subject as buttons. @param {Board} board @param {Subject} subject @param {Added<Action>[]} actions */
 export const actionsHtml = (board, subject, actions) => actions.map((a) => actionHtml(board, subject.key, a)).join('')

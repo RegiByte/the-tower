@@ -5,7 +5,7 @@
   "summary": "The tower page, the renderer / opens by default: projects as floors, sessions as terminals, shells docked as tabs, and each project's shelf.",
   "in": "tower-core",
   "reviewed": "2026-12-24",
-  "refs": ["hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/renderers/page/page.js#pageHandlers", "hub/renderers/page/kit.js", "hub/renderers/page/board.js#boardKit", "hub/renderers/page/sidebar.js#sidebar", "hub/src/lib-ui/split.ts#elements", "hub/renderers/page/added.js#drawCount", "hub/renderers/page/regions.js#regions", "hub/renderers/page/extensions-entry.js#extensionsEntry", "hub/renderers/page/view.js#hashOf", "hub/renderers/page/view.js#viewOf", "hub/renderers/page/page.js#go", "hub/tsconfig.page.json", "hub/scripts/page-boot.ts", "hub/src/shared/items.ts#collectionTrayHtml", "hub/src/shared/panel-kit.ts#keepingFocus", "hub/src/shared/waits.ts#waitsBeganLine", "hub/src/shared/press.ts#pressing", "hub/src/shared/toasts.ts#toaster", "hub/src/views/card.ts#mount", "hub/renderers/page/page.js#kitRegion", "hub/renderers/page/added.js#regionActionHtml", "hub/src/shared/panel-kit.ts#morphPanel", "hub/renderers/page/page.js#markSeen", "hub/renderers/page/fit.js#lineWidth", "hub/renderers/page/page.js#pinIn", "hub/renderers/page/page.js#pinChecks", "hub/renderers/page/page.js#screenIn", "hub/src/shared/settings.ts#screenSection", "hub/src/shared/subject-menus.ts#placedKey", "hub/src/shared/adds.ts#rankedActions", "hub/src/shared/viewer.ts#seenOf", "hub/renderers/page/page.js#subjectLeft", "hub/src/shared/subject-menus.ts#subjectMenus", "hub/src/shared/subject-menus.ts#menuPicks", "hub/src/shared/subject-menu.ts#subjectMenu", "hub/src/shared/spawn-form.ts#spawnFormHtml", "hub/src/shared/action-region.ts#addedButtonHtml"]
+  "refs": ["hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/renderers/page/page.js#pageHandlers", "hub/renderers/page/kit.js", "hub/renderers/page/board.js#boardKit", "hub/renderers/page/sidebar.js#sidebar", "hub/src/lib-ui/split.ts#elements", "hub/src/shared/contribution-regions.ts#drawCount", "hub/renderers/page/regions.js#regions", "hub/renderers/page/extensions-entry.js#extensionsEntry", "hub/renderers/page/view.js#hashOf", "hub/renderers/page/view.js#viewOf", "hub/renderers/page/page.js#go", "hub/tsconfig.page.json", "hub/scripts/page-boot.ts", "hub/src/shared/items.ts#collectionTrayHtml", "hub/src/shared/panel-kit.ts#keepingFocus", "hub/src/shared/waits.ts#waitsBeganLine", "hub/src/shared/press.ts#pressing", "hub/src/shared/toasts.ts#toaster", "hub/src/views/card.ts#mount", "hub/src/shared/contribution-regions.ts#contributionRegions", "hub/src/shared/contribution-regions.ts#regionActionHtml", "hub/src/shared/panel-kit.ts#morphPanel", "hub/renderers/page/page.js#markSeen", "hub/src/shared/fit.ts#lineWidth", "hub/renderers/page/page.js#pinIn", "hub/renderers/page/page.js#pinChecks", "hub/renderers/page/page.js#screenIn", "hub/src/shared/settings.ts#screenSection", "hub/src/shared/subject-menus.ts#placedKey", "hub/src/shared/adds.ts#rankedActions", "hub/src/shared/viewer.ts#seenOf", "hub/renderers/page/page.js#subjectLeft", "hub/src/shared/subject-menus.ts#subjectMenus", "hub/src/shared/subject-menus.ts#menuPicks", "hub/src/shared/subject-menu.ts#subjectMenu", "hub/src/shared/spawn-form.ts#spawnFormHtml", "hub/src/shared/action-region.ts#addedButtonHtml"]
 }
 ---
 Built to learn from and throw away ([[renderer-is-disposable]]): it draws the board the [[tower-server]] serves and
@@ -36,7 +36,7 @@ section that folds to its heading and tally, Waiting first ([[sidebar-regions]])
 center by default, as many in place after any pins as the layout's budget for the row allows and its one line fits, and the rest behind More…, each opening it there and marked while it is open ([`paintNav`](ref:hub/renderers/page/page.js#paintNav), [[sidebar-nav]]). Each project directory links the web page of its origin remote (`GET /origins`). Each floor lists
 its workers by crew ([[crews]]), each row with its lamp, callsign, status word
 ([`statusWord`](ref:hub/src/shared/status-words.ts#statusWord)), time in state, and what extensions add, drawn in the
-form the layout picks for `card.row` ([[region-overflow]], [`drawCount`](ref:hub/renderers/page/added.js#drawCount));
+form the layout picks for `card.row` ([[region-overflow]], [`drawCount`](ref:hub/src/shared/contribution-regions.ts#drawCount));
 running subagents hang under it as satellites ([`satellitesOf`](ref:hub/src/shared/subagents.ts#satellitesOf)), one
 that ended fading out on a row drawn once (`data-owned`, `sub:<agent id>`). The floors are morphed on each board
 ([`morphPanel`](ref:hub/src/shared/panel-kit.ts#morphPanel)), each floor, crew, directory and worktree by its id
@@ -130,12 +130,12 @@ of the row.
 A worker that runs opens on its terminal and a stopped one on its Brief; a terminal that ends while its tab is open,
 picked or not, gives way to the Brief, and pressing Terminal then shows the last screen.
 
-**Regions.** What extensions add to a region the page fills ([`kitRegion`](ref:hub/renderers/page/page.js#kitRegion))
+**Regions.** What extensions add to a region the page fills ([`contributionRegions`](ref:hub/src/shared/contribution-regions.ts#contributionRegions))
 comes in the ranked order every renderer shares, and a region too full for it overflows in the form the layout picks
-([[region-overflow]] owns the rules: ranking, pins, budgets, what is new). The page's part is measuring and
-remembering. Each region's holds are morphed ([`morphPanel`](ref:hub/src/shared/panel-kit.ts#morphPanel)), what is
+([[region-overflow]] owns the rules: ranking, pins, budgets, what is new). The shared fill measures the rows together. The page supplies its layout,
+viewer and action handlers. Each region's holds are morphed ([`morphPanel`](ref:hub/src/shared/panel-kit.ts#morphPanel)), what is
 new to the viewer (the `fresh` dot and the description "new") and what is tucked (`data-tucked`) drawn into their html
-([`regionActionHtml`](ref:hub/renderers/page/added.js#regionActionHtml), over the button every renderer draws,
+([`regionActionHtml`](ref:hub/src/shared/contribution-regions.ts#regionActionHtml), over the button every renderer draws,
 [`addedButtonHtml`](ref:hub/src/shared/action-region.ts#addedButtonHtml)), each action by its id
 `<place>/act:<subject key>/<action id>#<n>`, its place the region's id under the nearest mount's `data-scope`
 (`v7/card.head`, or `card.row` outside any view) and `n` its number among the actions of the same id, so no id
@@ -144,7 +144,7 @@ form's slot on a worker's head, holding the nodes ⋯ is made of, is `data-owned
 reads every region drawn in one frame: untucking them first when they must be measured afresh, reading them, then
 writing. It also tucks the view's own controls (`data-tuck`), which the view draws: a view updates its region after
 each redraw, so the fit marks them again before the frame is painted. It remembers each item's width while tucked
-([`lineWidth`](ref:hub/renderers/page/fit.js#lineWidth)) and forgets the widths when the row's inline size changes,
+([`lineWidth`](ref:hub/src/shared/fit.ts#lineWidth)) and forgets the widths when the row's inline size changes,
 fonts load or the viewer's text size changes, never on the clock's tick (the pill's time has a reserved width). A
 region not drawn is neither measured nor fitted. Tucked items are reached through ⋯, which opens the subject's menu
 (below): its payload names the region's place too ([`placedKey`](ref:hub/src/shared/subject-menus.ts#placedKey)),

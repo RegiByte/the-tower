@@ -164,6 +164,9 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `COMMANDS` | `/lib/keys.js` | Every command a key can run, with its words and its default chords. |
 | `componentsLayer` | `/lib/view.js` | The CSS of shared components a view or a renderer draws (`panelsCss`, `itemsCss`, `markdownCss`), in the design's cascade layer with the rest of them: under the renderer's own sheet, which may restyle them, and under the view's own rules. |
 | `Config` | `/lib/extension.js` | The whole system's configuration. |
+| `contributionRegions` | `/lib/view.js` | Create one contributions fill per renderer. |
+| `contributionsCss` | `/lib/view.js` | The rules for a contributions fill and its overflow menu. |
+| `ContributionsDeps` | `/lib/view.js` | What the renderer supplies to draw and run contributions. |
 | `conversationSubject` | `/lib/board.js` | One of a card's conversations, handed with the card it is on and its floor. |
 | `copyLabel` | `/lib/view.js` | The qualifier for a document outside the hub. |
 | `copyTelling` | `/lib/view.js` | Puts `text` on the clipboard and toasts the outcome: `Copied <what>`, or why it wasn't. |
@@ -207,6 +210,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `documentsBody` | `/lib/settings.js` | The sides a document drawn by sections keeps its contents and its gutter on, each a choice marked `data-doc-contents-side` or `data-doc-gutter-side`. |
 | `documentSubject` | `/lib/board.js` | A document across checkouts, by its discussion home. |
 | `domId` | `/lib/morph.js` | An element's id, by which the morph finds it again: `<place>:<key>`. |
+| `drawCount` | `/lib/view.js` | Draws a region's ranked items in the `count` form: the pinned and the first `k` of the rest, in rank, and the others counted. |
 | `drawerHtml` | `/lib/elements.js` | A `<tower-drawer>` titled `label`, coming from `side`; fill its `body` once it is in the page. |
 | `DrawerSide` | `/lib/elements.js` | The edge a `<tower-drawer>` comes from. |
 | `drawnActions` | `/lib/layout.js` | What a region draws of `actions` under its layout `entry`, ranked (`rankedActions`): less those it hides, its pins first, and in the menu only (`LayoutEntry.onScreen`), its pins alone. |
@@ -249,6 +253,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `fill` | `/lib/layout.js` | How many of `widths` (rank order) a region draws in place in `room`, the menu control taking `menu` when any is left out: fewer than `was` as soon as they don't fit; more than `was` only with `margin` to spare, so a region at the edge doesn't flicker. |
 | `fillOf` | `/lib/cards.js` | A meter uses ink through `hot` and the broken colour above it. |
 | `findCard` | `/lib/board.js` | The worker whose session is `id`, where the board holds it. |
+| `FIT_MARGIN` | `/lib/view.js` | The px a region must have to spare before it draws one more item in place, so a region at its edge doesn't flicker. |
 | `Floor` | `/lib/board.js` | A project as a floor: its config, shelf included, its sessions' cards, its collections, and the tower's worktrees and kept branches in its repos. |
 | `FloorBranch` | `/lib/board.js` | A branch kept with no worktree, as its floor lists it. |
 | `FloorCollection` | `/lib/board.js` | A floor's collection. |
@@ -277,6 +282,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `frameLook` | `/lib/design.js` | The frame look of the page `tower` serves. |
 | `FrameLook` | `/lib/design.js` | How a document drawn in a frame looks like the page around it: `root`, its root element's attributes (the viewer's appearance, `tower.prefs.attributes`), and `links`, the stylesheets it links: the design's tokens, then the renderer's themes as this screen draws them (`tower.theme`), its choice of theme included. |
 | `FromPage` | `/lib/client.js` | What a page framed by the tower posts to it. |
+| `gapBeside` | `/lib/view.js` | The gap `el` brings to the row it is drawn in: that of the nearest box holding it, past `display: contents` slots. |
 | `GIST_ICON` | `/lib/view.js` | The icon a gist's kind draws before its words, for `GIST_MARK`'s text marks (`/lib/cards.js`). |
 | `GIST_MARK` | `/lib/cards.js` | The mark before a gist, by its kind. |
 | `gistLine` | `/lib/cards.js` | The gist as plain text. |
@@ -322,6 +328,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `isApiError` | `/lib/extension.js` | Whether a reply is an `ApiError`: what an extension's handler answers to refuse. |
 | `isAsk` | `/lib/cards.js` | Whether what waits is an extension's ask, not a worker. |
 | `isCommand` | `/lib/layout.js` | A command's action, tagged with the capability whose client module runs it. |
+| `isDrawn` | `/lib/view.js` | Whether `el` can be seen now, or the nearest element holding it that has a box can: a `display: contents` slot has none. |
 | `isFolded` | `/lib/changes.js` | A file shows folded once viewed; a fold or unfold of the viewer's own turns that around. |
 | `isFresh` | `/lib/layout.js` | Whether `id` is new to the viewer: an extension declares it (`offered`) and `seen` doesn't hold it. |
 | `isModule` | `/lib/modules.js` | Whether a script's attributes make it a module script. |
@@ -399,6 +406,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `linesAt` | `/lib/board.js` | The lines a `lines` key names, read from the key alone (a location hands a view its key): its card, repo, path and range. |
 | `linesOf` | `/lib/diff.js` | A text's lines; a final newline ends the last line rather than starting an empty one. |
 | `linesSubject` | `/lib/board.js` | Lines of a worker's changes, handed with its card and floor: a viewer subject, never on the board. |
+| `lineWidth` | `/lib/view.js` | The width `el` takes laid out on one line: a flex row the sum of its boxes, the gaps between them and its own edges, any other box its width as drawn. |
 | `linkedFile` | `/lib/board.js` | The file of the same checkout that `href`, a link relative to `from` (`relativeHref` of `/lib/markdown.js`), names: its path resolved against `from`'s folder, read beside it, its type by its name, and its `#fragment`. |
 | `linkReferences` | `/lib/view.js` | Link resolved references in rendered Markdown. |
 | `Listbox` | `/lib/elements.js` | What a `<tower-listbox>` draws: its entries, the values chosen, its accessible name, whether several can be chosen, and `attrs`, more attributes of the page's own written as given, already escaped. |
@@ -531,10 +539,12 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `PickResults` | `/lib/elements.js` | Ordered groups and a notice for the search box. |
 | `PickSources` | `/lib/elements.js` | Board, messaging results and context a host supplies for one search. |
 | `pickView` | `/lib/layout.js` | The view that draws `subject` among those a region offers (`offered`, in `viewsOf` order), by `order`, the region's layout order. |
+| `pinsForLines` | `/lib/view.js` | The lines a worker's row or head can pin, one per contributing capability. |
 | `Place` | `/lib/history.js` | A renderer's place in the tab's history, as `placeIn` makes it. |
 | `Placed` | `/lib/view.js` | Where a view is mounted: its region's scale, its options, `showing` (`kit.showing`), its location's `args`, and `kept`, what it kept of itself when the viewer last left it there (`Mounted.kept`), handed as `ctx.kept`. |
 | `placedEntries` | `/lib/layout.js` | The entries a region that opens its views elsewhere (`Region.opens`) draws in place, and those behind its menu (decision `region-overflow`): the views it offers, the pinned first in their pinned order, then the rest in the region's order. |
 | `placedKey` | `/lib/palette.js` | The payload of a ⋯ that opens the subject menu for `key` drawn at `place`, a region's own: the menu asks the page what that place adds (`beside`). |
+| `PlacedRegion` | `/lib/view.js` | A region of contributions as each frame reads it: `prepare` writes what must be drawn before it is measured, `read` reads it and answers the write that follows, which answers the actions new to the viewer it drew in place while the window has focus; `remeasure` forgets what it measured, its room or the type having changed, and reads it next frame. |
 | `placeIn` | `/lib/history.js` | A renderer's place in history, over the window `win`. |
 | `placements` | `/lib/layout.js` | The contributions a renderer can show, grouped by region before a subject is selected. |
 | `placeOnOpen` | `/lib/chrome.js` | A popover that stands by `anchor()` each time it opens, hidden until it does. |

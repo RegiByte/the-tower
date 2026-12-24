@@ -3363,6 +3363,10 @@
     "/lib/view.js": {
       "runtime": "browser",
       "values": {
+        "FIT_MARGIN": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "GIST_ICON": {
           "since": "2.0"
         },
@@ -3403,6 +3407,14 @@
         "componentsLayer": {
           "since": "2.26"
         },
+        "contributionRegions": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
+        "contributionsCss": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "copyLabel": {
           "since": "2.167",
           "stability": "provisional"
@@ -3421,6 +3433,10 @@
         },
         "deleteAsk": {
           "since": "2.0"
+        },
+        "drawCount": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "drawPanel": {
           "since": "2.0"
@@ -3452,12 +3468,20 @@
         "foldTrayHtml": {
           "since": "2.0"
         },
+        "gapBeside": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "highlightCss": {
           "since": "2.0",
           "stability": "provisional"
         },
         "highlightLines": {
           "since": "2.0"
+        },
+        "isDrawn": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "itemFile": {
           "since": "2.0"
@@ -3502,6 +3526,10 @@
         "keyedTip": {
           "since": "2.0"
         },
+        "lineWidth": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "linkReferences": {
           "since": "2.167",
           "stability": "provisional"
@@ -3534,6 +3562,10 @@
         },
         "passageKey": {
           "since": "2.178"
+        },
+        "pinsForLines": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "pressOf": {
           "since": "2.17"
@@ -3616,6 +3648,10 @@
         "CommandKit": {
           "since": "2.0"
         },
+        "ContributionsDeps": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "DisplayOpts": {
           "since": "2.47"
         },
@@ -3661,6 +3697,10 @@
         },
         "Placed": {
           "since": "2.0"
+        },
+        "PlacedRegion": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "Placing": {
           "since": "2.0",

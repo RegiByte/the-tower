@@ -146,3 +146,19 @@ export {
 export type { DocumentLink, RefLinks } from '../shared/references.ts'
 export { viewDialog } from '../shared/view-dialog.ts'
 export { sendHome } from '../shared/send-home.ts'
+export {
+  /** @provisional */ contributionRegions,
+  /** @provisional */ contributionsCss,
+  /** @provisional */ drawCount,
+  /** @provisional */ pinsForLines,
+  /** @provisional */ FIT_MARGIN,
+  /** @provisional */ isDrawn,
+} from '../shared/contribution-regions.ts'
+export type {
+  /** @provisional */ ContributionsDeps,
+  /** @provisional */ PlacedRegion,
+} from '../shared/contribution-regions.ts'
+export {
+  /** @provisional */ gapBeside,
+  /** @provisional */ lineWidth,
+} from '../shared/fit.ts'
