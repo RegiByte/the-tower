@@ -133,8 +133,9 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
 - One concern per commit. A UI change carries screenshots and says what was and wasn't run. A host change says it
   kills running sessions when the host restarts.
 - On the coordinator's instruction, the lander runs `npm run tool:land <pr-number>` in a clean worktree for a trusted
-  `tower/<checkout>` PR into main. Resolve the checkout's review notes first (the latest verdict may stay open if
-  it is **ship**). The tool rebases detached, converts old stamps, regenerates served files, board schema and Tower 3D fixtures,
+  `tower/<checkout>` PR into main. Resolve the checkout's notes first, or on a callsign checkout have the author
+  answer each finding with `--re` and the reviewer close with `**ship** <full PR head SHA>` alone on the first line.
+  Later notes stay open. A changed head needs a fresh verdict or explicit resolutions. The tool rebases detached, converts old stamps, regenerates served files, board schema and Tower 3D fixtures,
   renders the kb, checks, pushes with an explicit lease and rebase-merges after CI. A stop leaves the checkout for
   inspection. See `scripts/land.ts` for recovery. Deployment and releases stay separate.
 - Tags and releases are the maintainer's: leave them unless asked to release. A release's notes are its annotated
