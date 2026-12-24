@@ -16,7 +16,7 @@ import { WORKTREE_NAME, WORKTREES_DIR } from '../shared/model.ts'
  */
 export type Stale = 'all' | StaleParts
 
-export type StaleParts = { repo: boolean; main: boolean; trees: string[]; branches: string[] }
+type StaleParts = { repo: boolean; main: boolean; trees: string[]; branches: string[] }
 
 export const NOTHING: StaleParts = { repo: false, main: false, trees: [], branches: [] }
 

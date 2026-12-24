@@ -180,7 +180,7 @@ const readQueued = (rows: Row[]): Dialog | undefined => {
   return { options: [...texts.slice(0, -1).map((label) => ({ label })), { label: 'Other', text: placeholder ? '' : texts.at(-1)!, open: true }], at, question }
 }
 
-export const readCodexDialog = (kind: AskKind, { rows }: ScreenGrid): Dialog | undefined => (kind === 'permission' ? readPermission(rows) : kind === 'question' ? (readQuestion(rows) ?? readQueued(rows)) : undefined)
+const readCodexDialog = (kind: AskKind, { rows }: ScreenGrid): Dialog | undefined => (kind === 'permission' ? readPermission(rows) : kind === 'question' ? (readQuestion(rows) ?? readQueued(rows)) : undefined)
 
 const ESC = '\x1b'
 

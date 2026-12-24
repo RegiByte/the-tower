@@ -34,7 +34,7 @@ export type Ask = { kind: AskKind; since: number; queued?: true; call?: string; 
  * with no check), and the folder its runtime resolves its relative paths against, where it names one.
  * `reviewed`: its runtime raised a permission check about it (`permission.review`), whose answer no event says.
  */
-export type CallInFlight = { call: string; tool: string; input: Record<string, unknown>; agent?: string; asked?: true; folder?: string; reviewed?: true }
+type CallInFlight = { call: string; tool: string; input: Record<string, unknown>; agent?: string; asked?: true; folder?: string; reviewed?: true }
 
 /**
  * `since` is when the session entered `status`, in seconds since its start. `blocked`: the screen a `blocked` session

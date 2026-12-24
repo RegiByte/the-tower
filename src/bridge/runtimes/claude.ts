@@ -212,7 +212,7 @@ const happeningOf = (hook: Hook): Happening => {
 const happeningsOf = (hook: Hook): Happening[] =>
   hook.hook_event_name === 'SessionStart' && hook.source !== 'compact' ? [{ t: 'ready', ...withAgent(hook) }, happeningOf(hook)] : [happeningOf(hook)]
 
-export const normalizeClaude = (_header: SessionHeader): Normalizer => (event: LogEvent) =>
+const normalizeClaude = (_header: SessionHeader): Normalizer => (event: LogEvent) =>
   event[1] === 'h' ? happeningsOf(event[2]).map((happening) => [event[0], 'e', happening]) : [event]
 
 /** Claude's tool calls in words: a path in a line relative to the session's folder. */

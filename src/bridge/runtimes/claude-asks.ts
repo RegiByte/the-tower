@@ -265,7 +265,7 @@ const readQuestion = (rows: Row[], y: number, questions: AskQuestion[]): Dialog 
   return { options: submit === -1 ? options : [...options.slice(0, boxes), { label: 'Submit', submit: true }, ...options.slice(boxes)], at, several: true, ...extras }
 }
 
-export const readClaudeDialog = (kind: AskKind, { rows }: ScreenGrid, asked: BoardAskCall | undefined): Dialog | undefined => {
+const readClaudeDialog = (kind: AskKind, { rows }: ScreenGrid, asked: BoardAskCall | undefined): Dialog | undefined => {
   const y = highlightedRow(rows)
   if (y === -1) return undefined
   if (kind !== 'question') return readChoice(kind, rows, y)
@@ -273,7 +273,7 @@ export const readClaudeDialog = (kind: AskKind, { rows }: ScreenGrid, asked: Boa
 }
 
 /** The trust screen: `❯` on one of two unnumbered options. */
-export const readClaudeTrust = ({ rows }: ScreenGrid): Dialog | undefined => {
+const readClaudeTrust = ({ rows }: ScreenGrid): Dialog | undefined => {
   const y = highlightedRow(rows)
   if (y === -1) return undefined
   const block = (step: 1 | -1) => {

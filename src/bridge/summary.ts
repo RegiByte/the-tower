@@ -8,7 +8,7 @@ import type { Served } from '../shared/shelf-page.ts'
 import { API_VERSION, SUMMARY_SAYS_CHARS, SUMMARY_TOOL_CHARS, type BoardSummary, type CardSummary, type FloorSummary } from '../shared/api.ts'
 import { clipped } from '../shared/format.ts'
 
-export const cardSummary = (c: Card): CardSummary => {
+const cardSummary = (c: Card): CardSummary => {
   const says = c.says.at(-1)
   return {
     id: c.id,
@@ -26,7 +26,7 @@ export const cardSummary = (c: Card): CardSummary => {
   }
 }
 
-export const floorSummary = (f: Floor): FloorSummary => ({
+const floorSummary = (f: Floor): FloorSummary => ({
   id: f.id,
   name: f.name,
   git: f.git,

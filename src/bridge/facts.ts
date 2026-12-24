@@ -21,7 +21,7 @@ export type Shown = { kind: 'file' | 'url' | 'link'; target: string; title?: str
  * An item the worker put in one of its floor's collections (`tower keep`), and the conversation it was in.
  * `at`: seconds since the session's start.
  */
-export type Kept = { project: string; collection: string; id: string; conversation?: string; at: number }
+type Kept = { project: string; collection: string; id: string; conversation?: string; at: number }
 
 /** Tokens of one model step: fresh input, output, and the prompt cache read and written. */
 export type Tokens = { input: number; output: number; cacheRead: number; cacheWrite: number }
@@ -281,7 +281,7 @@ export const NOTICED = 'tower.noticed'
 export const NOTICE_FAILED = 'tower.notice-failed'
 
 /** The fact a worker logs in its own log to go home once its turn ends (`tower home <its callsign>`). */
-export const LEAVE = 'tower.leave'
+const LEAVE = 'tower.leave'
 
 /** The worker asked to go home and no turn of its main loop runs: its latest answer is folded, so it can go. */
 export const leavesNow = (facts: Facts): boolean => facts.leaveAt !== undefined && facts.turnStartedAt === undefined

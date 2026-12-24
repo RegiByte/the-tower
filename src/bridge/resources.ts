@@ -99,7 +99,7 @@ export const resources = (procs: Process[], listening: Map<number, number[]>, ho
 /** `name`: the session name Claude Code's other sessions message this session's Claude by. */
 export type Peer = { session: string; name: string }
 
-export type SessionClaude = Process & { session: string }
+type SessionClaude = Process & { session: string }
 
 /** A session's own Claude is the host's child that carries the session's marker. */
 export const sessionClaudes = (procs: Process[], hosts: Set<number>): SessionClaude[] =>

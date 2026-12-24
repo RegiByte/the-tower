@@ -7,7 +7,7 @@ import { projectCollections, TOWER_WIDE, type CollectionItem, type CollectionTyp
 import { EXTENSION_FACTS, type Session } from './facts.ts'
 
 /** A file an extension contributes to a collection, as discovery read it: `modifiedAt` epoch ms. */
-export type ItemRead = { id: string; size: number; modifiedAt: number }
+type ItemRead = { id: string; size: number; modifiedAt: number }
 
 /**
  * The items an extension contributes, by collection: the folder each is read from (absolute), the extension's folder

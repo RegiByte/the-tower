@@ -8,7 +8,7 @@ import type { LimitFacts, Rise } from './rate-limits.ts'
 import { STUCK_MS } from './prunable.ts'
 import type { Pace } from '../shared/limits.ts'
 
-export type Bucket = 'hour' | 'day'
+type Bucket = 'hour' | 'day'
 
 /** A window, epoch ms from `from` (inclusive) to `to` (exclusive), cut into local hours or days. */
 export type StatsQuery = { from: number; to: number; bucket: Bucket }
@@ -23,7 +23,7 @@ export type Spread = { n: number; min: number; p50: number; avg: number; p90: nu
  * `busyHours`: the wall time in the window that any session ran a turn; `atOnce`: how many ran at once on average
  * over it, the turns' time within the window over `busyHours`.
  */
-export type Summary = {
+type Summary = {
   sessions: number
   worked: number
   resumes: number
@@ -48,23 +48,23 @@ export type Summary = {
  * time. `busyHours`, `atOnce` and `peak`: the summary's `busyHours` and `atOnce` within each bucket, and the most
  * turns running at once in it.
  */
-export type Series = {
+type Series = {
   spend: number[]; agentHours: number[]; turns: number[]; sessions: number[]; commits: number[]; added: number[]; removed: number[]
   busyHours: number[]; atOnce: number[]; peak: number[]
 }
 
 /** Lines a set of commits added and removed. */
-export type Churn = { added: number; removed: number }
+type Churn = { added: number; removed: number }
 
 /**
  * What landed on the default branches of a scope's repos in the window: the commits that reached them (a merge brings
  * several) and the merges among the landings, the lines they changed, by file extension too, and each repo's branch
  * (none when origin/HEAD isn't set).
  */
-export type GitSummary = Churn & { commits: number; merges: number; byExtension: Record<string, Churn>; repos: { dir: string; branch?: string }[] }
+type GitSummary = Churn & { commits: number; merges: number; byExtension: Record<string, Churn>; repos: { dir: string; branch?: string }[] }
 
 /** The most turns running at once in the window, and when that first happened (epoch ms). */
-export type Peak = { turns: number; at?: number }
+type Peak = { turns: number; at?: number }
 
 export type ScopeStats = {
   summary: Summary
@@ -103,7 +103,7 @@ export type Lasted = { at: number; seconds: number }
 export type SessionShare = { turns: number; agentHours: number; spend: number; longestTurn?: Lasted; longestWait?: Lasted }
 
 /** The weekly limit as last read in the window: the percent used then, of the week that resets at `resetsAt`. */
-export type WeeklyRead = { at: number; percentUsed: number; resetsAt: string }
+type WeeklyRead = { at: number; percentUsed: number; resetsAt: string }
 
 /** The system's numbers over a span of time (`/stats`), by bucket, and by floor and session. */
 export type Stats = StatsQuery & {
@@ -127,7 +127,7 @@ const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0)
 
 const rank = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]
 
-export const spread = (xs: number[]): Spread => {
+const spread = (xs: number[]): Spread => {
   if (!xs.length) return { n: 0, min: 0, p50: 0, avg: 0, p90: 0, max: 0 }
   const sorted = [...xs].sort((a, b) => a - b)
   return { n: xs.length, min: sorted[0], p50: rank(sorted, 0.5), avg: sum(xs) / xs.length, p90: rank(sorted, 0.9), max: sorted.at(-1)! }
@@ -149,7 +149,7 @@ export const nextBucket = (start: number, bucket: Bucket): number => {
 }
 
 /** The start of every bucket the window touches. */
-export const bucketsOf = ({ from, to, bucket }: StatsQuery): number[] => {
+const bucketsOf = ({ from, to, bucket }: StatsQuery): number[] => {
   const starts: number[] = []
   for (let at = bucketStart(from, bucket); at < to; at = nextBucket(at, bucket)) starts.push(at)
   return starts
@@ -163,7 +163,7 @@ const tally = (keys: string[]): Record<string, number> => keys.reduce<Record<str
 type Overlap = { busy: number; running: number; peak: Peak }
 
 /** Each span cut to [from, to), swept in time order: an end counts before a start at the same moment. */
-export const overlap = (spans: [at: number, seconds: number][], from: number, to: number): Overlap => {
+const overlap = (spans: [at: number, seconds: number][], from: number, to: number): Overlap => {
   const edges = spans
     .map(([at, seconds]) => [Math.max(at, from), Math.min(at + seconds * 1000, to)])
     .filter(([start, end]) => end > start)

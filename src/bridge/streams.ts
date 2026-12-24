@@ -7,7 +7,7 @@
 /** A stream's first line: each event's `t` is seconds since `startedAt` (epoch ms), the start of the file's UTC month. */
 export type StreamHeader = { stream: string; startedAt: number; version: 1 }
 
-export type StreamEvent<C extends string = string, F = unknown> = [t: number, code: C, fact: F]
+type StreamEvent<C extends string = string, F = unknown> = [t: number, code: C, fact: F]
 
 /** A fact at its moment, epoch ms, with its code. */
 export type StreamFact<C extends string = string, F = unknown> = [at: number, code: C, fact: F]

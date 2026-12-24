@@ -59,7 +59,7 @@ export type SubjectDecl = { in: 'board' | 'floor' | 'card'; list: string }
 export type FoldProblem = { id: string; problem: Omit<ExtensionProblem, 'at' | 'count'> }
 
 /** `cards`: every card the system holds, frozen, as `FoldCtx.cards()` gives them. */
-export type FoldInput = { board: Board; cards: Card[]; callsignOf: FoldCtx['callsignOf']; folders: Folder[]; subjects: Map<string, SubjectDecl>; now: number; clock: () => number }
+type FoldInput = { board: Board; cards: Card[]; callsignOf: FoldCtx['callsignOf']; folders: Folder[]; subjects: Map<string, SubjectDecl>; now: number; clock: () => number }
 
 const ActionShape = z.union([
   z.strictObject({ verb: z.string(), call: z.unknown(), words: WordsShape.optional() }).refine((a) => 'call' in a, { message: 'a verb action holds its call, the verb\'s input' }),

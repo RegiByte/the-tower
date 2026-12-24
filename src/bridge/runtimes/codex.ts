@@ -160,7 +160,7 @@ const outputOf = (output: string): Happening[] => [
   ...(output.includes(FAILED) ? [{ t: 'turn.ended', reason: 'error' } as const] : []),
 ]
 
-export const normalizeCodex = (_header: SessionHeader): Normalizer => (event: LogEvent) => {
+const normalizeCodex = (_header: SessionHeader): Normalizer => (event: LogEvent) => {
   if (event[1] === 'h') return happeningsOf(event[2]).map((happening) => [event[0], 'e', happening])
   if (event[1] === 'o') return [event, ...outputOf(event[2]).map((happening): [number, 'e', Happening] => [event[0], 'e', happening])]
   return [event]
@@ -197,7 +197,7 @@ const askedLine = (tool: string, input: Record<string, unknown>): string | undef
   tool === QUEUED_TOOL ? (input.questions as QueuedQuestion[]).map((q) => q.title).join(' · ') : tool === QUESTION_TOOL && listsQuestions(input) ? questionsLine(input) : undefined
 
 /** Codex's tool calls in words: a path under the session's folder relative to it, under either spelling of it. */
-export const codexTools = ({ cwd }: SessionHeader): ToolFormat => {
+const codexTools = ({ cwd }: SessionHeader): ToolFormat => {
   const roots = [`${cwd}/`, `/private${cwd}/`]
   const relative = (line: string) => roots.reduce((text, root) => text.replaceAll(root, ''), line)
   return {
@@ -222,7 +222,7 @@ const PATCH_TOOL = 'apply_patch'
 const PATCH_FILE = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.*)$/
 
 /** The files a patch names, in its order, each as its header writes it. */
-export const patchFiles = (patch: string): string[] => patch.split('\n').flatMap((line) => PATCH_FILE.exec(line)?.[1] ?? [])
+const patchFiles = (patch: string): string[] => patch.split('\n').flatMap((line) => PATCH_FILE.exec(line)?.[1] ?? [])
 
 /** A Codex tool call as the ask about it: a patch's with the files it names. */
 export const codexAskCall = (tool: string, input: Record<string, unknown>): AskCall | undefined => {

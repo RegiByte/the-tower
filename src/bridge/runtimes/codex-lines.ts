@@ -22,7 +22,7 @@ const CUT_BYTES = 80
 const UNCLOSED = /^[\]\w;=:]*$/
 
 /** Whether an output line says Codex's state: its work failed, or a dialog closed. */
-export const statedLine = (line: Buffer): boolean => line.includes(STATE_BYTES)
+const statedLine = (line: Buffer): boolean => line.includes(STATE_BYTES)
 
 /** Where the output of a line (`[t,"o","…"]`) starts. */
 const dataStart = (line: Buffer) => line.indexOf(OUTPUT_PREFIX) + OUTPUT_PREFIX.length

@@ -224,8 +224,6 @@ export type Card = {
 /** A session of a worker's lineage, and when it started (epoch ms). */
 export type LineageSession = { id: string; startedAt: number }
 
-export type { SessionRef }
-
 /** A hirer: the session it hired from, its callsign, and the floor it works on, which a hire on another floor doesn't share. */
 export type HiredBy = { session: string; callsign: string; project: string }
 
@@ -394,7 +392,7 @@ export type WaitReason = 'blocked' | 'asks' | 'failed' | 'done'
 export type Wait = { id: string; key: string; reason: WaitReason; since: number; detail?: string; ask?: AskKind; call?: string; asked?: BoardAskCall }
 
 /** A worker's first ask, with the call it asks about as the board carries it. */
-export type FirstAsk = Ask & { asked?: BoardAskCall }
+type FirstAsk = Ask & { asked?: BoardAskCall }
 
 /**
  * The renderer pages reading the board (`Board.viewers`): `active`, the viewer the user acted on last; `last`, by
@@ -564,7 +562,7 @@ const shownBy = (worker: Session[]): CardShown[] =>
  * dir of it was read once, when nothing is gone yet). A project dir is taken to exist; a worktree, while git lists it
  * with its folder in every repo of the project, as a resume or a fork needs them all.
  */
-export const checkoutGone = (project: Project, cwd: string, reads: RepoRead[] | undefined): boolean =>
+const checkoutGone = (project: Project, cwd: string, reads: RepoRead[] | undefined): boolean =>
   worktreeName(project, cwd) !== undefined && reads !== undefined && !sessionDirs(project, cwd).every((dir) => treeAt(reads, dir)?.present)
 
 /**

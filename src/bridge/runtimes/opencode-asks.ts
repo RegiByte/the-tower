@@ -85,7 +85,7 @@ const readQuestion = (rows: Row[]): Dialog | undefined => {
   return { options, at, ...(tabs && { tabs }), ...(numbered.some((n) => n.box !== undefined) && { several: true }) }
 }
 
-export const readOpencodeDialog = (kind: AskKind, { rows }: ScreenGrid): Dialog | undefined => (kind === 'permission' ? readButtons(rows) : readQuestion(rows))
+const readOpencodeDialog = (kind: AskKind, { rows }: ScreenGrid): Dialog | undefined => (kind === 'permission' ? readButtons(rows) : readQuestion(rows))
 
 const ESC = '\x1b'
 

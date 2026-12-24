@@ -8,7 +8,7 @@ import { isLive } from './verbs.ts'
 export type Attention = 'needs' | 'ready' | 'working' | 'quiet' | 'broken'
 
 /** `unread`: it holds what someone has to answer or read (`waitsOnSomeone`). A screen or a question needs a hand; an unread answer is ready. */
-export const attentionOf = (status: Status, unread: boolean): Attention => {
+const attentionOf = (status: Status, unread: boolean): Attention => {
   if (status === 'blocked' || status === 'needs_input') return 'needs'
   if (status === 'failed' || status === 'lost') return 'broken'
   if (unread) return 'ready'
@@ -22,7 +22,7 @@ export const attentionOf = (status: Status, unread: boolean): Attention => {
  * asked to go home, and the user hasn't typed to it since; `unresumableHere`: why it couldn't be resumed where it ran; `conversations`:
  * the ones it holds, in order, each with the session that resumed it, if one did.
  */
-export type LifeFacts = {
+type LifeFacts = {
   state: SessionState
   endedFrom: Status
   hostStopped: boolean
@@ -42,7 +42,7 @@ export type LifeFacts = {
  * the tower; cut off mid-turn or not, let go or not) or ended, and whether it waits on the user. Whom a waiting answer
  * waits on instead, and whom it reports to, are its crew's (`withReports`).
  */
-export type WorkerLife = Pick<
+type WorkerLife = Pick<
   Card,
   'status' | 'blocked' | 'live' | 'leaving' | 'waiting' | 'attention' | 'stuck' | 'compacting' | 'stranded' | 'killed' | 'cutOff' | 'letGoAt' | 'unresumable' | 'onDuty'
 >

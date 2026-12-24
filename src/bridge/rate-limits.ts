@@ -42,7 +42,7 @@ const risesTo = (rises: LimitFacts['rises'], before: Facts['rateLimits'], at: nu
   }, rises)
 
 /** One reading folded on, at its moment: a reading with no limits keeps the last, as one without extra usage does. */
-export const limitsStep = (facts: LimitFacts, at: number, { limits, extraUsage }: RateLimitsReading): LimitFacts => {
+const limitsStep = (facts: LimitFacts, at: number, { limits, extraUsage }: RateLimitsReading): LimitFacts => {
   const extra = extraUsage ? { at, ...extraUsage } : facts.extraUsage
   return {
     ...facts,
@@ -69,10 +69,10 @@ export const limitFacts = (facts: StreamFact[], reading: (code: string, fact: un
 export type LimitsFrom = 'session' | 'probe'
 
 /** One account's limits: the newest reading of its sessions' turns or its streams. */
-export type LimitsRead = Pick<CommandLimits, 'rateLimits' | 'rateLimitsAt' | 'rateLimitsFrom'>
+type LimitsRead = Pick<CommandLimits, 'rateLimits' | 'rateLimitsAt' | 'rateLimitsFrom'>
 
 /** The newest of the readings. */
-export const newestReading = (readings: Facts['rateLimits'][]): Facts['rateLimits'] =>
+const newestReading = (readings: Facts['rateLimits'][]): Facts['rateLimits'] =>
   readings.reduce<Facts['rateLimits']>((latest, r) => (r && (!latest || r.at > latest.at) ? r : latest), undefined)
 
 /**
@@ -96,13 +96,13 @@ export const accountLimits = (sessions: Pick<Facts, 'rateLimits'>[], streams: Li
 }
 
 /** The newest reading's extra usage among the streams'. */
-export const extraUsageOf = (streams: LimitFacts[]): { extraUsage?: ExtraUsage } => {
+const extraUsageOf = (streams: LimitFacts[]): { extraUsage?: ExtraUsage } => {
   const newest = streams.reduce<ExtraUsage | undefined>((a, s) => (s.extraUsage && (!a || s.extraUsage.at > a.at) ? s.extraUsage : a), undefined)
   return newest ? { extraUsage: newest } : {}
 }
 
 /** What one account's limits are read from: `command` in `argv`, absent in single-command mode. */
-export type Account<S> = { command?: string; sessions: S[]; streams: LimitFacts[] }
+type Account<S> = { command?: string; sessions: S[]; streams: LimitFacts[] }
 
 /**
  * Every command's sessions and streams of readings, in `argv`'s order, the default command's first. What names no
@@ -132,7 +132,7 @@ export const commandLimits = ({ command, sessions, streams }: Account<{ facts: P
 }
 
 /** A system stream whose facts hold rate-limit readings: its folder, and what of a fact is one (`undefined` for none). */
-export type ReadingStream = { folder: string; reading: (code: string, fact: unknown) => RateLimitsReading | undefined }
+type ReadingStream = { folder: string; reading: (code: string, fact: unknown) => RateLimitsReading | undefined }
 
 /**
  * Every system stream of `manifests` whose fact codes declare the kind, once per folder. Read from what the manifests
