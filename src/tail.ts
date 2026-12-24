@@ -108,13 +108,15 @@ export const turnEvents = (header: SessionHeader): EventFilter => {
 }
 
 /**
- * Everything a session's facts fold from, for one log read on from where its state was `state` (`BOOTING` at its
+ * Everything a session's facts fold from, for one log read on from where its state was `from` (`BOOTING` at its
  * start): output until the session starts (a blocking screen), then only the lines its runtime says something in
  * (`SAID_IN_OUTPUT`), and of a hook line what its runtime's skim keeps (Claude's `PostToolUse`, only its name). The filter folds the session's state over what
  * it keeps to know when it has started. An event whose state it can't follow is kept, and a line that holds no event
  * is read as `Unreadable`, for the fold to break on it (`factsAfter`); after it, only what `afterBreak` keeps.
+ * The filter updates `carry.escape` as it reads. Start with an empty string at the header and pass the resulting
+ * escape on with the facts and offset to resume from a checkpoint or continue in a live tail.
  */
-export const factEvents = (header: SessionHeader, from: SessionState, carry = { escape: '' }): EventFilter<FoldEvent> => {
+export const factEvents = (header: SessionHeader, from: SessionState, carry: { escape: string }): EventFilter<FoldEvent> => {
   const normalize = normalizerOf(header)
   const skim = skimOf(header)
   const said = SAID_IN_OUTPUT[runtimeOf(header)]?.(carry)
