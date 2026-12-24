@@ -2086,6 +2086,17 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
   const again = await post('reviews/hire', { project: 'lab', of: cardIn(hiredBoard, hired.id)!.callsign, by: SESSION })
   assert.equal(errorCode(again), 'refused')
   assert.match(JSON.parse(again.body).message, /'s work can't be reviewed: it has no conversation yet$/)
+
+  await boardWhen((b) => cardIn(b, hired.id)?.worktree?.from === author.checkout)
+  const note = await post('reviews/note', { project: 'lab', body: 'Ready to recheck.' }, callerHeaders(LAB_AUTHOR))
+  assert.equal(note.status, 200, note.body)
+  gitIn(c.cwd, 'switch', '--quiet', '--detach', 'HEAD')
+  await boardWhen((b) => {
+    const tree = cardIn(b, hired.id)?.worktree
+    return !!tree && !tree.gone && !tree.branch && !tree.from
+  })
+  const reply = await post('reviews/note', { project: 'lab', re: String(JSON.parse(note.body).n), body: 'Rechecked.' }, callerHeaders(hired.id))
+  assert.equal(JSON.parse(reply.body).id, `${author.checkout}.md`, reply.body)
 })
 
 test("server: a direct reviewer hired by a third worker reads and writes the author's thread", async () => {
