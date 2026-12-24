@@ -341,18 +341,6 @@ dialog.palette[open] { display: flex; flex-direction: column; max-height: min(56
 .untested, .layout-problems { color: var(--muted); font-size: var(--fs-s); text-decoration: underline dotted; cursor: help; white-space: nowrap; }
 .side-notes .layout-problems { display: block; white-space: normal; }
 
-.region-keep { display: contents; }
-[data-region] .added.fresh { position: relative; }
-[data-region] .added.fresh::after { content: ''; position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel); }
-[data-tucked] { display: none !important; }
-.region-items { display: contents; }
-.region-more { display: inline-flex; align-items: center; gap: var(--sp-xs); }
-.region-more[hidden] { display: none; }
-.region-more .n { min-width: 2ch; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-.region-more::before { content: ''; width: 7px; height: 7px; border-radius: 50%; }
-.region-more[data-dot]::before { background: var(--accent); }
-.region-more[data-dot="severe"]::before { background: var(--broken); }
-
 .pane-tab { min-height: var(--control); padding: 0 var(--sp-m); font-size: var(--fs-s); color: var(--muted); }
 .pane-tab .icon-btn, .tab .icon-btn { margin-block: -1px; }
 .pane-tab .icon-btn .icon, .tab .icon-btn .icon { width: var(--icon-s); height: var(--icon-s); }

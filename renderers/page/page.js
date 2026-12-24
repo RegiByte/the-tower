@@ -3,10 +3,10 @@ import { attending, attendNext, watchedIn } from '/lib/attend.js'
 import { boardSubject, callOf, can, cardSubject, limitsSubject, rendererSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, runVerb, sentHome, shownSubject, subjectAt } from '/lib/board.js'
 import { briefCss } from '/lib/brief.js'
 import { CAPABILITIES } from '/lib/capabilities.js'
-import { resumeAfterSendHome, addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, heldActions, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
+import { resumeAfterSendHome, addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorTitle, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, sendHomeAsk, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
 import { ask, asking, closePopoversOnFramePress, toastsCss, watchTips } from '/lib/chrome.js'
 import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf, typedInto } from '/lib/keys.js'
-import { actionId, actionWords, addedActions, busOf, railCurrent, railEntries, declaredLayout, displayed, heldIn, offeredIn, drawnEntry, isOnScreen, exemptionsOf, fill, headRanked, isCommand, isFresh, layoutKey, layoutOf, lineId, offeredIds, openable, overflowOf, rankedActions, rankedBadges, rankedLines, regionsOf, replacingView, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
+import { actionId, actionWords, busOf, railCurrent, railEntries, declaredLayout, displayed, offeredIn, isOnScreen, fill, isCommand, layoutKey, layoutOf, offeredIds, openable, rankedLines, regionsOf, replacingView, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
 import { loop, timers } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { settingsCss } from '/lib/settings.js'
@@ -19,12 +19,12 @@ import '/lib-ui/collapsible.js'
 import '/lib-ui/choice.js'
 import '/lib-ui/rail.js'
 import { loadTerminalFont } from '/lib/terminal.js'
-import { ICON, passageKey, pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
+import { contributionRegions, contributionsCss, pinsForLines, FIT_MARGIN, gapBeside, isDrawn, lineWidth, ICON, passageKey, pressOf, componentsLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
 import { esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
-import { SUBJECT_MENU, subjectButtonHtml, subjectMenuHtml } from '/lib/elements.js'
-import { placedKey, subjectMenus, menuPins, subjectMenu as menuOf } from '/lib/palette.js'
+import { SUBJECT_MENU, subjectMenuHtml } from '/lib/elements.js'
+import { subjectMenus, menuPins } from '/lib/palette.js'
 import { HOME, SKYLINE, cardIdOf, floorOfView, hashOf, isHome, located, mainClass, mainViewOf, sameRoom, viewOf } from './view.js'
 import { regions } from './regions.js'
 import { dialogs } from './dialogs.js'
@@ -40,8 +40,7 @@ import { EXTENSIONS_VIEW, extensionsEntry } from './extensions-entry.js'
 import { boardKit } from './board.js'
 import { onDuty, $, signHtml, sightAnchorOf, holdRow, announce, toast, notice, closableNotice, told } from './kit.js'
 import { palette } from './palette.js'
-import { asksHtml, badgeHtml, drawCount, regionActionHtml, tuckableBadgeHtml } from './added.js'
-import { gapBeside, isCut, lineWidth, roomOf } from './fit.js'
+import { asksHtml } from './added.js'
 
 /**
  * @import { AttendEffect, AttendEvent, Attending } from '/lib/attend.js'
@@ -49,23 +48,22 @@ import { gapBeside, isCut, lineWidth, roomOf } from './fit.js'
  * @import { Capability } from '/lib/capabilities.js'
  * @import { Attended, Heed, Move } from '/lib/cards.js'
  * @import { BoardError, FromPage } from '/lib/client.js'
- * @import { Action, Added, AddedLine, Badge, BoardAsk, Call } from '/lib/extension.js'
+ * @import { Action, Added, BoardAsk, Call } from '/lib/extension.js'
  * @import { KeyPress } from '/lib/keys.js'
- * @import { HeadItem, KitMember, Layout, Overflow, Ranked, Region } from '/lib/layout.js'
+ * @import { KitMember, Layout, Overflow, Region } from '/lib/layout.js'
  * @import { Executors, Handlers, Loop, StateEffect, TimerEffect } from '/lib/machine.js'
- * @import { MenuLine, Opened, Openable, Pick, SubjectMenu } from '/lib/palette.js'
+ * @import { Opened, Openable, Pick, SubjectMenu } from '/lib/palette.js'
  * @import { SpawnEvent, Spawning, SpawnSource } from '/lib/spawn.js'
- * @import { Press, CommandKit, Placing } from '/lib/view.js'
+ * @import { Press, CommandKit, PlacedRegion, Placing } from '/lib/view.js'
  * @import { Viewer } from '/lib/viewer.js'
  * @import { SubjectMenusDeps } from '/lib/palette.js'
  * @typedef {ReturnType<SubjectMenusDeps['beside']>} Beside
  * @typedef {NonNullable<Beside['pinning']>} Pinning
  * @typedef {NonNullable<Beside['first']>[number]} AsideGroup
- * @typedef {AsideGroup['lines'][number]} AsideLine
  * @import { MainView } from './view.js'
  */
 
-document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + settingsCss + itemsCss + briefCss + markdownCss + toastsCss) }))
+document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(contributionsCss + panelsCss + settingsCss + itemsCss + briefCss + markdownCss + toastsCss) }))
 watchTips(document)
 closePopoversOnFramePress(window)
 
@@ -521,16 +519,13 @@ function openedViews() {
   return [{ view: v.location.view, subject: v.location.subject ?? 'board' }, ...(tab ? [tab] : [])]
 }
 
-/** What each region drawn in its `menu` form adds to its subject's menu opened from its ⋯, by its place (`placedKey`). @type {Map<string, (m: SubjectMenu) => Beside>} */
-const besides = new Map()
-
 /**
  * What the page adds to the menu of the subject `key`: from a region's ⋯, what that region adds (`besides`); from
  * anywhere else, the pins of the region drawn beside the subject's own ⋯, an open shown tab's or a worker's row's.
  * @param {string} key @param {string | undefined} place @param {SubjectMenu} m @returns {Beside}
  */
 const menuBeside = (key, place, m) => {
-  if (place) return besides.get(place)?.(m) ?? {}
+  if (place) return fills.beside(place, m)
   if (key.startsWith('floor:')) return { first: floorAside(key) }
   return { pinning: key.startsWith('shown:') ? tabPinning(m) : key.startsWith('card:') ? rowPinning(key) : undefined }
 }
@@ -559,8 +554,8 @@ const tabPinning = (m) => {
  * @param {string} key @returns {Pinning}
  */
 const rowPinning = (key) => {
-  const lines = firstOfEach(rankedLines(board(), key.slice('card:'.length), undefined), lineId)
-  const pins = lines.length ? [{ pins: pinChecks('card.row', lines.map((l) => ({ pin: lineId(l), label: `${l.text} · ${l.cap}` }))) }] : []
+  const lines = pinsForLines(rankedLines(board(), key.slice('card:'.length), undefined))
+  const pins = lines.length ? [{ pins: pinChecks('card.row', lines) }] : []
   return { region: 'card.row', label: 'Pin to the row', groups: pins, screens: screensOf(['card.row', 'card.row-verbs']) }
 }
 
@@ -870,15 +865,6 @@ const pinChecks = (id, items) => {
   })
 }
 
-/** The first of `all` of each id. @template T @param {T[]} all @param {(item: T) => string} idOf */
-const firstOfEach = (all, idOf) => all.filter((item, n) => all.findIndex((other) => idOf(other) === idOf(item)) === n)
-
-/** Every line of a subject's menu, its submenus' included. @param {SubjectMenu} m @returns {MenuLine[]} */
-const menuLines = (m) => m.groups.flatMap((g) => g.lines.flatMap((l) => ('lines' in l ? l.lines : [l])))
-
-/** A badge as a menu says it: its label, its hint beside it. @param {Added<Badge>} b */
-const badgeLabel = (b) => (b.hint ? `${b.label} (${b.hint})` : b.label)
-
 /**
  * Keeps region `id`'s buttons on screen for the viewer, or in the menu only (`LayoutEntry.onScreen`): their layer of the
  * layout, written as `pinIn` writes it. A choice the layers below make already leaves their entry without the key.
@@ -907,504 +893,10 @@ function foldIn(id, view, on) {
   })
 }
 
-/** What a region draws among its badges and never tucks, marked so: a worker's Dismiss and its exemptions. @param {string} dismiss @param {Added<Badge>[]} exemptions */
-const keptHtml = (dismiss, exemptions) => (dismiss || exemptions.length ? `<span class="region-keep" data-keep>${dismiss}${exemptions.map(badgeHtml).join('')}</span>` : '')
-
-/** An extension's line on a worker. @param {AddedLine} line */
-const lineHtml = (line) => `<span class="adds-line" data-tip="${esc(line.text)}">${esc(line.text)}</span>`
-
-/** Whether `el` can be seen now, or the nearest element holding it that has a box can: a `display: contents` slot has none. @param {Element} el @returns {boolean} */
-const isDrawn = (el) => (getComputedStyle(el).display === 'contents' && el.parentElement ? isDrawn(el.parentElement) : el.checkVisibility({ visibilityProperty: true }))
-
-/**
- * A region of contributions as each frame reads it: `prepare` writes what must be drawn before it is measured, `read`
- * reads it and answers the write that follows, which answers the actions new to the viewer it drew in place while the
- * window has focus; `remeasure` forgets what it measured, its room or the type having changed, and reads it next frame.
- * @typedef {{ prepare(): void, read(): (focused: boolean) => string[], remeasure(): void }} PlacedRegion
- */
-
-/** The regions of contributions mounted now. @type {Set<PlacedRegion>} */
-const placedRegions = new Set()
-/** The regions drawn since the last frame. @type {Set<PlacedRegion>} */
-const unread = new Set()
-let reading = 0
-
-/** Reads `region` in the next frame, with every other region drawn meanwhile. @param {PlacedRegion} region */
-const readNext = (region) => {
-  unread.add(region)
-  reading ||= requestAnimationFrame(readAll)
-}
-
-/**
- * One frame's pass over the regions drawn since the last: every region prepared, then read, then written, so many
- * regions cost two layouts at most. An action new to the viewer that a region draws in place while the window has focus
- * is seen (decision `region-overflow`).
- */
-function readAll() {
-  reading = 0
-  const regions = [...unread]
-  unread.clear()
-  regions.forEach((r) => r.prepare())
-  const writes = regions.map((r) => r.read())
-  const focused = document.hasFocus()
-  markSeen(writes.flatMap((write) => write(focused)))
-}
-
-/** The inline size each measured row was last seen at, so its own height changing as it tucks is no reason to fit again. @type {WeakMap<Element, number>} */
-const widthSeen = new WeakMap()
-/** The region each measured row is the row of. @type {WeakMap<Element, PlacedRegion>} */
-const rowOf = new WeakMap()
-/** A region measured by its row's width fits again in the next frame once that width changes: the room it has did. */
-const resized = new ResizeObserver((entries) => {
-  for (const { target, contentBoxSize } of entries) {
-    const width = contentBoxSize[0].inlineSize
-    if (widthSeen.get(target) === width) continue
-    widthSeen.set(target, width)
-    rowOf.get(target)?.remeasure()
-  }
+const fills = contributionRegions({
+  board, layout, declared: () => placing().regions, markSeen, seenAmong, dismissHtml, pinChecks, screensOf,
+  runAddedAt: (el, added) => runAddedAt(el, added),
 })
-
-/**
- * The region of the page's own buttons that names a view's own controls (`data-tuck`) where the region `id` is drawn:
- * a worker's Resume, Let go, Send home and details, kept on screen or in the menu only apart from what extensions add.
- */
-const OWN_BUTTONS = { 'card.head': 'card.head-verbs' }
-
-/** The px a region must have to spare before it draws one more item in place, so a region at its edge doesn't flicker. */
-const FIT_MARGIN = 24
-
-/** A subject by the name the page shows it by: a worker's callsign. @param {Subject} s */
-const subjectName = (s) => (s.kind === 'card' ? /** @type {Card} */ (s.value).callsign : s.key)
-
-/** Whether a badge is one that asks for attention. @param {Added<Badge>} b */
-const isSevere = (b) => b.tone === 'broken' || b.tone === 'needs'
-
-/** `label` with its first letter up, as a menu lists it. @param {string} label */
-const capitalized = (label) => label.replace(/^./, (l) => l.toUpperCase())
-
-/**
- * A form a region of contributions is drawn in (decision `region-overflow`): `actionsAt`, where its action buttons are;
- * `paint`, each hold's html morphed into its place (`morphPanel`), only where it changed, what is fresh and what is
- * tucked drawn in it; the frame's `prepare` and `read`, as for a `PlacedRegion`, `read`'s write answering the action
- * buttons drawn in place; `remeasure`; `close`, the form undone.
- * @typedef {{ badges: (tucked: (key: string) => boolean) => string, lines: AddedLine[], actions: (tucked: (key: string) => boolean) => string }} RegionParts
- *   What a region draws: its badges' and its actions' html, each item tucked where `tucked` says by its key in the
- *   menu, and its lines ranked for the form to place.
- * @typedef {{ name: Overflow, actionsAt: HTMLElement, paint(parts: RegionParts): void, prepare(): void, read(): () => HTMLElement[], remeasure(): void, close(): void }} RegionForm
- */
-
-/**
- * One of the page's regions inside a view that holds what extensions add, on `subject`: drawn the page's way, its
- * badges, lines and actions as its holds say, each in the element marked to hold it (`data-holds="badges"`, `lines`,
- * `actions`) when `el` has one, else together in `el`; their presses run by the page's own clicks. Its badges come by
- * severity and its actions and lines in the layout's order (`rankedBadges`, `rankedActions`, `rankedLines`), less the
- * commands its options `omit` (`<cap>/<name>`). A worker's head holds the page's own Dismiss beside its badges, with
- * its exemptions, both kept (`data-keep`). An action new to the viewer carries a dot; once it has been drawn in place in
- * a focused window it is seen, and the region keeps its dot until its view is hidden or it closes. It is drawn in the
- * form its layout picks among those the region offers: `wrap` (`drawWrap`), else `menu` (`drawMenu`).
- * @param {HTMLElement} el @param {string} id @param {Subject} subject @param {{ omit?: string[] }} options
- * @returns {import('/lib/view.js').RegionHandle}
- */
-function kitRegion(el, id, subject, options) {
-  let at = subject
-  let omit = options.omit ?? []
-  const declaredRegion = () => placing().regions.find((r) => r.id === id)
-  /** Whether the view's own controls here (`data-tuck`) are on screen: the region naming them, where there is one (`OWN_BUTTONS`). */
-  const ownOnScreen = () => !(id in OWN_BUTTONS) || isOnScreen(layout()[OWN_BUTTONS[/** @type {keyof typeof OWN_BUTTONS} */ (id)]])
-  const holds = declaredRegion()?.holds ?? []
-  const slots = { badges: heldIn(el, 'badges'), lines: heldIn(el, 'lines'), actions: heldIn(el, 'actions') }
-  /** Where the region is drawn, its actions' ids' place: inside a mounted view, its mount's scope first (`data-scope`), since a view can be mounted twice at once. */
-  const scope = /** @type {HTMLElement | null} */ (el.closest('[data-scope]'))?.dataset.scope
-  const place = scope ? `${scope}/${id}` : id
-  const marked = Object.values(slots).filter((s) => s !== undefined)
-  /** The actions as the last draw ranked them, one button each in the form's `actionsAt`. @type {Ranked[]} */
-  let ranked = []
-  /** The badges as the last draw ranked them. @type {Added<Badge>[]} */
-  let badges = []
-  /** The actions this region drew with a dot that the viewer has seen since: their dot stays until the region is hidden. @type {Set<string>} */
-  const dotted = new Set()
-  /** @param {HTMLElement} at @param {Subject} s */
-  const mark = (at, s) => ((at.dataset.region = id), (at.dataset.subject = s.key), regionSubjects.set(at, s))
-  /** The actions the region draws on `s`: those its holds take, as `landing` places them, less what its options omit. @param {Subject} s */
-  const shownActions = (s) => heldActions(holds, addedActions(board(), s)).filter((a) => !(isCommand(a) && omit.includes(`${a.cap}/${a.command}`)))
-  /** The form the layout picks: the region's default when the viewer's pick is one it no longer offers, `wrap` where it offers none. @returns {Overflow} */
-  const formName = () => {
-    const r = declaredRegion()
-    return r?.overflows?.length ? overflowOf(/** @type {Region & { overflows: Overflow[] }} */ (r), layout()[id]) : 'wrap'
-  }
-  /** The buttons of the ranked actions, in their order. */
-  const actionEls = () => /** @type {HTMLElement[]} */ ([...form.actionsAt.querySelectorAll(':scope > [data-added]')])
-  /** Whether the action ranked `r` carries the dot. @param {Ranked} r @param {readonly string[]} offered @param {readonly string[]} had */
-  const dotOn = (r, offered, had) => dotted.has(r.id) || isFresh(offered, had, r.id)
-  /** Each ranked action by its id, numbered among the actions of the same id: `reviews/hire#0`. */
-  const actionItems = () => {
-    const seen = new Map()
-    return ranked.map((r) => {
-      const n = seen.get(r.id) ?? 0
-      seen.set(r.id, n + 1)
-      return `${r.id}#${n}`
-    })
-  }
-  /** Each ranked action's key in the menu. */
-  const actionKeys = () => actionItems().map((item) => `${at.key} ${item}`)
-  /** The key in the menu of the badge ranked `n`th. @param {number} n */
-  const badgeKey = (n) => `${at.key} badge:${n}`
-  /** What the last draw drew: the region's kept html (Dismiss and the exemptions), then its badges, lines and actions as ranked. */
-  let kept = ''
-  /** @type {RegionParts} */
-  let parts = { badges: () => '', lines: [], actions: () => '' }
-  /** The parts as drawn now, each action with its dot while it is new to the viewer or the region keeps it. @returns {RegionParts} */
-  const partsNow = (/** @type {AddedLine[]} */ lines) => ({
-    badges: (tucked) => kept + badges.map((b, n) => tuckableBadgeHtml(b, tucked(badgeKey(n)))).join(''),
-    lines,
-    actions: (tucked) => {
-      const offered = offeredIds(board())
-      const had = seenAmong(offered)
-      const items = actionItems()
-      return ranked.map((r, n) => regionActionHtml(board(), place, items[n], at.key, r.action, { fresh: dotOn(r, offered, had), tucked: tucked(`${at.key} ${items[n]}`) })).join('')
-    },
-  })
-  const hide = () => (dotted.clear(), form.paint(parts))
-  /** Each hold's html written in its place: `into` names the element a slot's html goes in. @param {(html: string, slot: HTMLElement, name: string) => void} into @param {{ badges: string, lines: string, actions: string }} parts */
-  const paintParts = (into, parts) => {
-    if (!marked.length) return into(`${parts.badges}${parts.actions}`, el, 'actions')
-    for (const [name, slot] of Object.entries(slots)) if (slot) into(parts[/** @type {keyof typeof parts} */ (name)], slot, name)
-  }
-
-  /** The `wrap` form: every item drawn in place, the region growing as they wrap. @returns {RegionForm} */
-  function drawWrap() {
-    const none = () => false
-    return {
-      name: 'wrap',
-      actionsAt: slots.actions ?? el,
-      paint: (parts) => paintParts((html, slot) => morphPanel(slot, html), { badges: parts.badges(none), lines: parts.lines.map(lineHtml).join(''), actions: parts.actions(none) }),
-      prepare: () => {},
-      read: () => {
-        const shown = actionEls().filter((b) => b.checkVisibility({ visibilityProperty: true }))
-        return () => shown
-      },
-      remeasure: () => {},
-      close: () => {},
-    }
-  }
-  /**
-   * The `menu` form: the ranked items that fit drawn in place on one row, the rest tucked behind ⋯, which opens the
-   * subject's menu (`subjectMenus`): what it offers already lists every verb and action on the subject, and the region
-   * adds, from its place (`placedKey`, `besides`), what only it held: the actions new to the viewer as the menu opened,
-   * under New, this once; the view's tucked controls the menu doesn't list by name; the tucked badges, the lines past
-   * the budget and the text the view lets go, said, not picked; and "Pin to the head", what can be pinned in the region.
-   * ⋯ is drawn whenever the region holds an action or a line to pin, tucked or not, so its pins are always reachable and
-   * ⋯ keeps its place, and whenever something is tucked; its width is then taken from the room before the fill, and it
-   * shows a count only of what it hides. The row is the one the region's badges and actions share; everything on it the
-   * region didn't draw is protected, and so is what it draws marked `data-keep`. The view's own controls marked
-   * `data-tuck` rank ahead of every contribution, the highest rank first, so they leave last. Each item's width is read
-   * while it is drawn and remembered while tucked; the region forgets them all when its room or the type changes, draws
-   * everything once more and measures it again.
-   * @returns {RegionForm}
-   */
-  function drawMenu() {
-    const host = slots.actions ?? el
-    const items = document.createElement('span')
-    items.className = 'region-items'
-    const more = document.createElement('span')
-    more.className = 'region-more'
-    more.hidden = true
-    more.innerHTML = `${subjectButtonHtml(place, at.key, `More on ${subjectName(at)}`)}<span class="n" aria-hidden="true"></span>`
-    const button = /** @type {HTMLElement} */ (more.querySelector('tower-menu-button'))
-    button.setAttribute('payload', placedKey(at.key, place))
-    const count = /** @type {HTMLElement} */ (more.querySelector('.n'))
-    host.replaceChildren(items, more)
-    /** The last fit's fill order and what it tucked, the text it found cut, and the lines past the budget. */
-    /** @type {ReturnType<typeof fillOrder>} */
-    let tuckedNow = []
-    /** @type {string[]} */
-    let textsNow = []
-    /** @type {AddedLine[]} */
-    let linesLeft = []
-    /** Whether the region holds anything to pin: ⋯ is drawn while it does, in a place that doesn't move. */
-    let holding = false
-    besides.set(place, (m) => beside(m))
-    const held = [slots.badges, slots.actions].filter((s) => s !== undefined)
-    /** The row the region's items share: the nearest element holding both its badges and its actions, else the region. */
-    let row = /** @type {HTMLElement} */ (held[0]?.parentElement ?? el)
-    while (row !== el && !held.every((s) => row.contains(s))) row = /** @type {HTMLElement} */ (row.parentElement)
-    /** Each item's width on the row, its gap beside it included, read while it was drawn. @type {WeakMap<Element, number>} */
-    let widths = new WeakMap()
-    let stale = true
-    /** How many items the last fit drew in place, and of which list. */
-    let was = 0
-    let sig = ''
-    rowOf.set(row, placed)
-    resized.observe(row)
-    /** ⋯ is busy while something tucked is. */
-    const showBusy = () => {
-      if (el.querySelector('[data-tucked][aria-busy="true"]')) more.setAttribute('aria-busy', 'true')
-      else more.removeAttribute('aria-busy')
-    }
-    /** A control busy or done: ⋯ says so at once. A control marked busy again while it already is changes nothing. */
-    const busy = new MutationObserver((records) => {
-      if (records.every((r) => r.target === more || r.oldValue === /** @type {Element} */ (r.target).getAttribute('aria-busy'))) return
-      showBusy()
-    })
-    busy.observe(el, { subtree: true, attributeFilter: ['aria-busy'], attributeOldValue: true })
-    const badgesAt = () => slots.badges ?? items
-    /** The view's controls the region may tuck, the highest rank first. */
-    const tuckable = () => /** @type {HTMLElement[]} */ ([...row.querySelectorAll('[data-tuck]')]).sort((a, b) => Number(b.dataset.tuck) - Number(a.dataset.tuck))
-    /**
-     * What the region fills the row with, in rank order: the view's tuckable controls, then the badges and actions in
-     * the head's order (`headRanked`), each with its element and the key it is known by while tucked.
-     * @returns {({ el: HTMLElement, key: string } & ({ t: 'core' } | HeadItem))[]}
-     */
-    const fillOrder = () => {
-      const actionButtons = actionEls()
-      const badgeEls = /** @type {HTMLElement[]} */ ([...badgesAt().children].filter((c) => !c.matches('[data-keep], [data-added]')))
-      const keys = actionKeys()
-      return [
-        ...tuckable().map((c) => ({ t: /** @type {const} */ ('core'), el: c, key: `${at.key} tuck:${c.dataset.tuck}` })),
-        ...headRanked(badges, ranked).map((item) =>
-          item.t === 'badge'
-            ? { ...item, el: badgeEls[badges.indexOf(item.badge)], key: badgeKey(badges.indexOf(item.badge)) }
-            : { ...item, el: actionButtons[ranked.indexOf(item.ranked)], key: keys[ranked.indexOf(item.ranked)] },
-        ),
-      ]
-    }
-    /**
-     * The items the layout's budgets let be drawn in place, in rank order: the view's controls while the viewer keeps
-     * them on screen and the pinned actions always, then at most `badges` badges and `actions` actions; `0` leaves only
-     * the pinned, as the menu only does (`drawnEntry`, decision `region-overflow`).
-     * @param {ReturnType<typeof fillOrder>} order
-     */
-    const budgeted = (order) => {
-      const entry = drawnEntry(layout()[id])
-      const drawn = { badge: 0, action: 0 }
-      return order.filter((i) => {
-        if (i.t === 'core') return ownOnScreen()
-        if (i.t === 'action' && i.ranked.pinned) return true
-        const budget = i.t === 'badge' ? entry?.badges : entry?.actions
-        return budget === undefined || drawn[i.t]++ < budget
-      })
-    }
-    /**
-     * What the region adds to its subject's menu as it opens from its ⋯: the tucked actions new to the viewer, seen as
-     * they are listed, under New; the view's tucked controls under the subject's name, pressing the original, less those
-     * the menu lists by the same name, the dangerous last; then what is tucked that can't be pressed; and its pins.
-     * @param {SubjectMenu} m @returns {Beside}
-     */
-    const beside = (m) => {
-      const offered = offeredIds(board())
-      const had = seenAmong(offered)
-      const news = tuckedNow.flatMap((i) => (i.t === 'action' && isFresh(offered, had, i.ranked.id) ? [i.ranked] : []))
-      markSeen(news.map((r) => r.id))
-      const listed = new Set(menuLines(m).map((l) => l.label.toLowerCase()))
-      const core = tuckedNow
-        .flatMap((t) => (t.t === 'core' ? [t.el] : []))
-        .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
-        .filter((c) => !listed.has((c.getAttribute('aria-label') ?? c.textContent ?? '').trim().toLowerCase()))
-        .sort((a, b) => Number(a.classList.contains('danger')) - Number(b.classList.contains('danger')))
-      /** @param {Ranked} r @returns {AsideLine} */
-      const actionLine = (r) => ({ label: actionWords(board(), r.action).label, destructive: actionWords(board(), r.action).destructive, run: () => void runAddedAt(button, { subject: at.key, action: r.action }) })
-      /** @param {HTMLElement} c @returns {AsideLine} */
-      const proxy = (c) => ({ label: capitalized(c.getAttribute('aria-label') ?? c.textContent ?? ''), destructive: c.classList.contains('danger'), ...(c.getAttribute('aria-disabled') !== 'true' && { run: () => c.click() }) })
-      const said = [
-        ...tuckedNow.flatMap((t) => (t.t === 'badge' ? [badgeLabel(t.badge)] : [])),
-        ...linesLeft.map((l) => l.text),
-        ...textsNow,
-      ].map((label) => ({ label }))
-      return {
-        first: [
-          ...(news.length ? [{ label: 'New', lines: news.map(actionLine) }] : []),
-          ...(core.length + said.length ? [{ label: `On ${subjectName(at)}'s head`, lines: [...core.map(proxy), ...said] }] : []),
-        ],
-        omit: (line) => {
-          const does = line.does
-          return does.t === 'added' && news.some((r) => r.id === actionId(does.action))
-        },
-        pinning: headPinning(),
-      }
-    }
-    /**
-     * What can be pinned in the region: under Actions every action drawn, one per id; under Lines each extension's
-     * lines, one per capability, named by the line's text with its extension beside it, so a line never reads as that
-     * extension's action.
-     * @returns {Pinning}
-     */
-    const headPinning = () => {
-      const lines = holds.includes('lines') && at.kind === 'card' ? rankedLines(board(), /** @type {Card} */ (at.value).id, undefined) : []
-      const drawn = new Set(ranked.map((r) => r.id))
-      const actionPins = firstOfEach(shownActions(at).filter((a) => drawn.has(actionId(a))), actionId).map((a) => ({ pin: actionId(a), label: actionWords(board(), a).label }))
-      const linePins = firstOfEach(lines, lineId).map((l) => ({ pin: lineId(l), label: `${l.text} · ${l.cap}` }))
-      return {
-        region: id,
-        label: 'Pin to the head',
-        groups: [
-          ...(actionPins.length ? [{ label: 'Actions', pins: pinChecks(id, actionPins) }] : []),
-          ...(linePins.length ? [{ label: 'Lines', pins: pinChecks(id, linePins) }] : []),
-        ],
-        screens: screensOf([id, ...(id in OWN_BUTTONS ? [OWN_BUTTONS[/** @type {keyof typeof OWN_BUTTONS} */ (id)]] : [])]),
-      }
-    }
-    /** ⋯ for what `tucked` holds: its name says how much, its count what it hides, its dot what is severe or new. @param {ReturnType<typeof fillOrder>} tucked */
-    const summarize = (tucked) => {
-      const offered = offeredIds(board())
-      const had = seenAmong(offered)
-      const actionCount = tucked.filter((t) => t.t !== 'badge').length
-      const tuckedBadges = tucked.flatMap((t) => (t.t === 'badge' ? [t.badge] : []))
-      const severe = tuckedBadges.filter(isSevere).length
-      const said = [
-        actionCount ? plural(actionCount, 'action') : '',
-        tuckedBadges.length ? plural(tuckedBadges.length, 'badge') : '',
-        linesLeft.length ? plural(linesLeft.length, 'line') : '',
-        severe ? `${severe} ${severe === 1 ? 'needs' : 'need'} attention` : '',
-      ].filter(Boolean)
-      const label = `More on ${subjectName(at)}${said.length ? `: ${said.join(', ')}` : ''}`
-      button.setAttribute('label', label)
-      button.setAttribute('payload', placedKey(at.key, place))
-      more.dataset.tip = label
-      count.textContent = tucked.length + linesLeft.length ? String(tucked.length + linesLeft.length) : ''
-      const fresh = tucked.some((t) => t.t === 'action' && dotOn(t.ranked, offered, had))
-      if (severe || fresh) more.dataset.dot = severe ? 'severe' : 'new'
-      else delete more.dataset.dot
-      showBusy()
-    }
-    return {
-      name: 'menu',
-      actionsAt: items,
-      paint: (parts) => {
-        const pins = layout()[id]?.pinned ?? []
-        const budget = drawnEntry(layout()[id])?.lines ?? parts.lines.length
-        const { drawn } = drawCount(parts.lines, budget, { noun: 'line', say: (l) => l.text, pinned: (l) => pins.includes(lineId(l)) })
-        linesLeft = parts.lines.filter((l) => !drawn.includes(l))
-        holding = parts.lines.length > 0 || ranked.length > 0
-        const tucked = new Set(tuckedNow.map((i) => i.key))
-        const isTucked = (/** @type {string} */ key) => tucked.has(key)
-        paintParts((html, slot, name) => morphPanel(name === 'actions' ? items : slot, html), { badges: parts.badges(isTucked), lines: drawn.map(lineHtml).join(''), actions: parts.actions(isTucked) })
-      },
-      prepare: () => {
-        if (!stale) return
-        for (const t of row.querySelectorAll('[data-tucked]')) t.removeAttribute('data-tucked')
-        more.hidden = false
-      },
-      read: () => {
-        const order = fillOrder()
-        const allowed = budgeted(order)
-        for (const item of order) if (!item.el.hasAttribute('data-tucked')) widths.set(item.el, lineWidth(item.el) + gapBeside(item.el))
-        if (!more.hidden) widths.set(more, lineWidth(more) + gapBeside(more))
-        const drawn = new Set(/** @type {Element[]} */ (order.map((i) => i.el)))
-        const kept = lineWidth(row, (e) => drawn.has(e) || e === more)
-        const room = roomOf(row) - kept - 1
-        const texts = /** @type {HTMLElement[]} */ ([...el.querySelectorAll('[data-tuck-text]')]).filter(isCut).map((t) => (t.textContent ?? '').trim())
-        stale = false
-        return () => {
-          const keys = allowed.map((i) => i.key).join('\n')
-          if (keys !== sig) was = allowed.length
-          const always = holding || texts.length > 0
-          const menuWidth = /** @type {number} */ (widths.get(more))
-          const fits = fill(allowed.map((i) => /** @type {number} */ (widths.get(i.el))), always ? room - menuWidth : room, always ? 0 : menuWidth, was, FIT_MARGIN)
-          was = fits
-          sig = keys
-          const inPlace = new Set(allowed.slice(0, fits))
-          const tucked = order.filter((i) => !inPlace.has(i))
-          const focused = document.activeElement
-          order.forEach((item) => item.el.toggleAttribute('data-tucked', !inPlace.has(item)))
-          more.hidden = !tucked.length && !always
-          if (focused && tucked.some((i) => i.el.contains(focused))) button.querySelector('button')?.focus({ preventScroll: true })
-          tuckedNow = tucked
-          textsNow = texts
-          summarize(tucked)
-          return [...inPlace].flatMap((i) => (i.t === 'action' ? [i.el] : []))
-        }
-      },
-      remeasure: () => ((widths = new WeakMap()), (stale = true)),
-      close: () => {
-        besides.delete(place)
-        resized.unobserve(row)
-        rowOf.delete(row)
-        widthSeen.delete(row)
-        busy.disconnect()
-        for (const t of row.querySelectorAll('[data-tucked]')) t.removeAttribute('data-tucked')
-        host.replaceChildren()
-      },
-    }
-  }
-
-  /** @type {PlacedRegion} */
-  const placed = {
-    prepare: () => form.prepare(),
-    read: () => {
-      if (!isDrawn(el)) return () => (hide(), [])
-      const placing = form.read()
-      return (focused) => {
-        const shown = placing()
-        if (!focused) return []
-        const offered = offeredIds(board())
-        const had = seenAmong(offered)
-        const buttons = actionEls()
-        const seen = shown.flatMap((b) => {
-          const r = ranked[buttons.indexOf(b)]
-          return r && isFresh(offered, had, r.id) ? [r.id] : []
-        })
-        seen.forEach((i) => dotted.add(i))
-        return seen
-      }
-    },
-    remeasure: () => (form.remeasure(), readNext(placed)),
-  }
-  const FORMS = /** @type {Partial<Record<Overflow, () => RegionForm>>} */ ({ wrap: drawWrap, menu: drawMenu })
-  /** @param {Overflow} name */
-  const formOf = (name) => {
-    const make = FORMS[name]
-    if (!make) throw new Error(`the page draws ${id} as wrap or menu, not ${name}: its renderer.json offers a form the page doesn't draw`)
-    return make()
-  }
-  let form = formOf(formName())
-  const draw = (/** @type {Subject} */ s) => {
-    at = s
-    const entry = layout()[id]
-    const name = formName()
-    /** In the menu only, the `wrap` form draws the pins alone: the `menu` form's budgets do so already. */
-    const pinsOnly = name === 'wrap' && !isOnScreen(entry)
-    ranked = rankedActions(shownActions(s), entry).filter((r) => !pinsOnly || r.pinned)
-    badges = holds.includes('badges') ? rankedBadges(board(), s) : []
-    kept = holds.includes('badges') ? keptHtml(id === 'card.head' ? dismissHtml(s.key) : '', exemptionsOf(board(), s)) : ''
-    const lines = holds.includes('lines') && s.kind === 'card' ? rankedLines(board(), /** @type {Card} */ (s.value).id, entry) : []
-    parts = partsNow(pinsOnly ? lines.filter((l) => entry?.pinned?.includes(lineId(l))) : lines)
-    if (form.name !== name) (form.close(), (form = formOf(name)))
-    el.dataset.overflow = form.name
-    for (const slot of marked.length ? marked : [el]) mark(slot, s)
-    form.paint(parts)
-    if (form.name === 'wrap') tuckOwn(s)
-    readNext(placed)
-  }
-  /**
-   * In the `wrap` form, which has no ⋯ of its own, the view's controls leave the screen while the viewer keeps them in
-   * the menu only, but only those the subject's menu lists by the same name: one it doesn't, a worker's details, stays.
-   * @param {Subject} s
-   */
-  function tuckOwn(s) {
-    const m = menuOf(board(), s.key, { open: [], origins: {} })
-    const listed = new Set(m ? menuLines(m).map((l) => l.label.toLowerCase()) : [])
-    for (const c of /** @type {NodeListOf<HTMLElement>} */ (el.querySelectorAll('[data-tuck]'))) c.toggleAttribute('data-tucked', !ownOnScreen() && listed.has((c.getAttribute('aria-label') ?? c.textContent ?? '').trim().toLowerCase()))
-  }
-  placedRegions.add(placed)
-  draw(subject)
-  const clear = (/** @type {HTMLElement} */ at) => (at.replaceChildren(), delete at.dataset.region, delete at.dataset.subject)
-  return {
-    update: draw,
-    options: (next) => ((omit = /** @type {{ omit?: string[] }} */ (next).omit ?? []), draw(at)),
-    visible: (on) => (on ? readNext(placed) : hide()),
-    close: () => (form.close(), placedRegions.delete(placed), unread.delete(placed), delete el.dataset.overflow, (marked.length ? marked : [el]).forEach(clear)),
-  }
-}
-
-/** The subject each region of contributions is drawn on: a viewer subject (picked lines) is in no read but its region's. @type {WeakMap<HTMLElement, Subject>} */
-const regionSubjects = new WeakMap()
-
-/** The viewer subject `key` names, as the region holding `el` was drawn on it. @param {HTMLElement} el @param {string} key */
-const viewerSubjectAt = (el, key) => {
-  const at = regionSubjects.get(/** @type {HTMLElement} */ (el.closest('[data-region]')))
-  return at?.key === key ? at : undefined
-}
-
 /** The tower the page lends its views: a worker one starts is one the page started, awaited as it arrives. */
 const viewTower = /** @type {typeof tower} */ (Object.assign(Object.create(tower), {
   /** @type {typeof tower.run} */
@@ -1430,7 +922,7 @@ const mainRegion = regions({
   run,
   commandKit: { ...commandKit, displays, go: (location) => void goTo(location), href: (to) => ('view' in to ? hashOf({ t: 'view', location: to }, board()) || '#' : linkHash(to)), location: () => viewing('view')?.location, spawn: (on, open) => spawnFor(on, open) },
   tower: viewTower,
-  contributions: kitRegion,
+  contributions: fills.contributions,
   subjectOf,
   unshown: () => unshown,
   mainPane: () => viewing('view')?.location.pane,
@@ -1571,7 +1063,7 @@ const paintNav = () => {
   navPlaced = { ...sidebarEntries.placed(), shown, form: sidebarEntries.form() }
   navRow.dataset.overflow = navPlaced.form
   morphPanel($('nav-entries'), sidebarEntries.html(navPlaced.inPlace, shown))
-  readNext(navFitting)
+  fills.readNext(navFitting)
 }
 
 /**
@@ -1626,11 +1118,9 @@ const navFitting = {
       return []
     }
   },
-  remeasure: () => readNext(navFitting),
+  remeasure: () => fills.readNext(navFitting),
 }
-placedRegions.add(navFitting)
-rowOf.set(navRow, navFitting)
-resized.observe(navRow)
+fills.watch(navRow, navFitting)
 
 // A section's view says its tally changed.
 $('sections').addEventListener('tab', () => paintSections())
@@ -1726,7 +1216,7 @@ const LEAVE = {
   view: () => mainRegion.leave(),
 }
 
-addEventListener('focus', () => (page.dispatch({ type: 'focus', focused: true }), placedRegions.forEach(readNext)))
+addEventListener('focus', () => (page.dispatch({ type: 'focus', focused: true }), fills.refocus()))
 // The window blurs as focus moves into one of the page's own frames, where the document still has it once focus settles.
 addEventListener('blur', () => setTimeout(() => page.dispatch({ type: 'focus', focused: document.hasFocus() })))
 document.addEventListener('visibilitychange', () => page.dispatch({ type: 'visible', visible: document.visibilityState === 'visible' }))
@@ -1801,7 +1291,7 @@ async function runAdded(press, subject, action) {
  * `el` is drawn in holds it.
  * @param {HTMLElement} el @param {{ subject: string, action: Added<Action> }} added
  */
-const runAddedAt = (el, { subject: key, action }) => runAdded(pressOf(el), subjectOf(key) ?? viewerSubjectAt(el, key), action)
+const runAddedAt = (el, { subject: key, action }) => runAdded(pressOf(el), subjectOf(key) ?? fills.viewerSubjectAt(el, key), action)
 
 /** The worker a key moved to, its sidebar row scrolled into view when it is out of sight. @param {string} id */
 function moveTo(id) {
@@ -2050,9 +1540,9 @@ function recolourTerminals() {
 }
 
 tower.onScheme(() => (recolourTerminals(), render()))
-tower.onThemes(() => (recolourTerminals(), placedRegions.forEach((r) => r.remeasure()), render()))
-tower.prefs.on(() => (applyTermFont(), recolourTerminals(), placedRegions.forEach((r) => r.remeasure()), render()))
-document.fonts.addEventListener('loadingdone', () => placedRegions.forEach((r) => r.remeasure()))
+tower.onThemes(() => (recolourTerminals(), fills.remeasure(), render()))
+tower.prefs.on(() => (applyTermFont(), recolourTerminals(), fills.remeasure(), render()))
+document.fonts.addEventListener('loadingdone', () => fills.remeasure())
 /** The keys of `tower.store` the page draws from: the viewer's record and their layout. A view's own keys, such as a draft saved as it is typed, never redraw the page. */
 const VIEWER_STORE_KEYS = new Set([...Object.values(VIEWER_KEYS), LAYOUT_KEY])
 // A view or a framed page set a key the viewer's record keeps, such as a dismissal.

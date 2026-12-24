@@ -144,3 +144,19 @@ export {
   /** @provisional */ threadHome,
 } from '../shared/references.ts'
 export type { DocumentLink, RefLinks } from '../shared/references.ts'
+export {
+  /** @provisional */ contributionRegions,
+  /** @provisional */ contributionsCss,
+  /** @provisional */ drawCount,
+  /** @provisional */ pinsForLines,
+  /** @provisional */ FIT_MARGIN,
+  /** @provisional */ isDrawn,
+} from '../shared/contribution-regions.ts'
+export type {
+  /** @provisional */ ContributionsDeps,
+  /** @provisional */ PlacedRegion,
+} from '../shared/contribution-regions.ts'
+export {
+  /** @provisional */ gapBeside,
+  /** @provisional */ lineWidth,
+} from '../shared/fit.ts'
