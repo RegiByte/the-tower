@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-03",
   "reviewed": "2026-12-24",
-  "refs": ["hub/src/shared/api.ts", "hub/src/shared/api.ts#QUERIES", "hub/src/shared/shelf-page.ts", "hub/src/tower/tower.js", "hub/src/tower/http-streams.ts#openMux", "hub/src/tower/http.ts#run", "hub/src/tower/tower.js#relay", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/tower/publisher.ts#streamChanges", "hub/src/shared/board-patch.ts#change", "hub/src/shared/board-patch.ts#changedBoard"]
+  "refs": ["hub/src/shared/api.ts", "hub/src/shared/api.ts#QUERIES", "hub/src/shared/shelf-page.ts", "hub/src/tower/tower.js", "hub/src/tower/http-streams.ts#openMux", "hub/src/tower/http-shelf.ts#run", "hub/src/tower/tower.js#relay", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/tower/publisher.ts#streamChanges", "hub/src/shared/board-patch.ts#change", "hub/src/shared/board-patch.ts#changedBoard"]
 }
 ---
 **Context.** Shelf pages and renderers need to read the system and act on it, or no renderer could ever do what
@@ -72,7 +72,7 @@ the routes. Streams are multiplexed on one SSE connection per client
 ([`openMux`](ref:hub/src/tower/http-streams.ts#openMux)): a browser holds at most six connections to a host, and a
 renderer with a live screen per desk would otherwise starve. The tower page itself streams through
 `tower.js`. A declared renderer runs at the tower's origin at `/r/<name>/` ([[renderers-in-config]]), and
-[`/run/<project>/<n>`](ref:hub/src/tower/http.ts#run) serves a shelf's `html` entry there too, so it runs on its
+[`/run/<project>/<n>`](ref:hub/src/tower/http-shelf.ts#run) serves a shelf's `html` entry there too, so it runs on its
 own, full screen. [[tower3d]] is a full-parity renderer.
 
 `get` answers JSON as data and anything else as text, `text` reads any read as text and `blob` as a `Blob` of its

@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-12-04",
   "reviewed": "2026-12-24",
-  "refs": ["hub/src/shared/item-list.ts#mountItemList", "hub/src/shared/item-list.ts#byMonth", "hub/src/shared/item-list.ts#dateInName", "hub/src/shared/titles.ts#headlineOf", "hub/src/shared/titles.ts#firstLineIn", "hub/src/tower/http.ts#shelfTitles", "hub/src/tower/http.ts#collectionTitles", "hub/src/views/collection.ts#mount", "hub/src/views/shelf.ts#mount"]
+  "refs": ["hub/src/shared/item-list.ts#mountItemList", "hub/src/shared/item-list.ts#byMonth", "hub/src/shared/item-list.ts#dateInName", "hub/src/shared/titles.ts#headlineOf", "hub/src/shared/titles.ts#firstLineIn", "hub/src/tower/http-shelf.ts#shelfTitles", "hub/src/tower/http-shelf.ts#collectionTitles", "hub/src/views/collection.ts#mount", "hub/src/views/shelf.ts#mount"]
 }
 ---
 **Problem.** A long collection (a floor's session logs on the shelf, its drafts) was a column of bare names, or under
@@ -19,8 +19,8 @@ is read ([[logs-are-facts]]: nothing about a file is stored beside it), and the 
 renderer, the phone first, lists alike ([[renderer-is-disposable]]).
 
 **How.**
-- [`titles/collection/<project>/<collection>`](ref:hub/src/tower/http.ts#collectionTitles) and
-  [`titles/shelf/<project>/<n>`](ref:hub/src/tower/http.ts#shelfTitles) answer each file as a `Headline`
+- [`titles/collection/<project>/<collection>`](ref:hub/src/tower/http-shelf.ts#collectionTitles) and
+  [`titles/shelf/<project>/<n>`](ref:hub/src/tower/http-shelf.ts#shelfTitles) answer each file as a `Headline`
   ([`headlineOf`](ref:hub/src/shared/titles.ts#headlineOf)): its title as the text names it (else its tag or file
   name), its first line after the title that is no heading and sits in no fenced block
   ([`firstLineIn`](ref:hub/src/shared/titles.ts#firstLineIn), so a policy's json header is passed over), and when it
