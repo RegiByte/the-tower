@@ -62,7 +62,7 @@ const parseWhole = (line: Buffer): LogEvent | undefined => {
 }
 
 /** The host writes each event as `[t,"code",data]`, with no spaces. */
-const codeOf = (line: Buffer): string => String.fromCharCode(line[line.indexOf(',') + 2])
+const codeOf = (line: Buffer): string => String.fromCharCode(line[line.indexOf(0x2c) + 2])
 
 export const everyEvent: EventFilter = parseWhole
 

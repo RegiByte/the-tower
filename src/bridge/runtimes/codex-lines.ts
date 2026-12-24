@@ -10,6 +10,7 @@ const asLogged = (text: string) => Buffer.from(JSON.stringify(text).slice(1, -1)
 const STATE_BYTES = asLogged(STATE)
 
 const ESC_BYTES = asLogged('\x1b')
+const OUTPUT_PREFIX = Buffer.from('"o","')
 
 /** What follows ESC as a state escape opens, `] 7501 ; state=`. */
 const OPENING = STATE.slice(1)
@@ -24,7 +25,7 @@ const UNCLOSED = /^[\]\w;=:]*$/
 export const statedLine = (line: Buffer): boolean => line.includes(STATE_BYTES)
 
 /** Where the output of a line (`[t,"o","…"]`) starts. */
-const dataStart = (line: Buffer) => line.indexOf('"o","') + 5
+const dataStart = (line: Buffer) => line.indexOf(OUTPUT_PREFIX) + OUTPUT_PREFIX.length
 
 /**
  * Where a line's output ends inside a state escape, at its ESC: the escape is open (the line could hold its opening
@@ -32,11 +33,16 @@ const dataStart = (line: Buffer) => line.indexOf('"o","') + 5
  */
 const cutAt = (line: Buffer): number | undefined => {
   const end = line.length - 2
-  if (line.toString('latin1', end) !== '"]') return undefined
-  const at = line.lastIndexOf(ESC_BYTES, end - 1)
-  if (at === -1 || at < dataStart(line) || end - at > CUT_BYTES) return undefined
-  const rest = line.toString('latin1', at + ESC_BYTES.length, end)
-  return OPENING.startsWith(rest) || (rest.startsWith(OPENING) && UNCLOSED.test(rest)) ? at : undefined
+  if (line[end] !== 0x22 || line[end + 1] !== 0x5d) return undefined
+  const start = Math.max(0, end - CUT_BYTES)
+  const cut = line.subarray(start, end).lastIndexOf(ESC_BYTES)
+  if (cut === -1) return undefined
+  const at = start + cut
+  const after = at + ESC_BYTES.length
+  if (after < end && line[after] !== OPENING.charCodeAt(0)) return undefined
+  const rest = line.toString('latin1', after, end)
+  const open = OPENING.startsWith(rest) || (rest.startsWith(OPENING) && UNCLOSED.test(rest))
+  return open && at >= dataStart(line) ? at : undefined
 }
 
 /** An output line as a started session's facts read it: whether it says Codex's state, and its output as read, when it differs. */
