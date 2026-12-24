@@ -10,7 +10,7 @@
   "refs": [
     "hub/src/worktrees.ts#fork",
     "hub/src/worktrees.ts#snapshot",
-    "hub/src/tower/dispatch.ts#spawnCut",
+    "hub/src/tower/spawning.ts#spawnCut",
     "hub/src/shared/api.ts",
     "hub/extensions/reviews/server.ts#launch",
     "hub/extensions/reviews/server.ts#unreviewable",

@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-12-12",
   "reviewed": "2026-12-24",
-  "refs": ["hub/src/skills.ts#skillsIn", "hub/src/skills.ts#linkedSkills", "hub/src/skills.ts#claudeOnlyIn", "hub/src/shared/skills.ts#skillId", "hub/src/shared/launches.ts#skillLinks", "hub/src/shared/launches.ts#skillPrompt", "hub/src/shared/launch.ts#claudeSkillLinks", "hub/src/shared/launch-opencode.ts#opencodeSkillLinks", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/tower/dispatch.ts#dispatch", "hub/src/extension-check.ts#checkFolder", "hub/examples/extensions/handoff/extension.json"]
+  "refs": ["hub/src/skills.ts#skillsIn", "hub/src/skills.ts#linkedSkills", "hub/src/skills.ts#claudeOnlyIn", "hub/src/shared/skills.ts#skillId", "hub/src/shared/launches.ts#skillLinks", "hub/src/shared/launches.ts#skillPrompt", "hub/src/shared/launch.ts#claudeSkillLinks", "hub/src/shared/launch-opencode.ts#opencodeSkillLinks", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/tower/spawning.ts#startingOn", "hub/src/extension-check.ts#checkFolder", "hub/examples/extensions/handoff/extension.json"]
 }
 ---
 **Problem.** An extension could teach only Claude, by a Claude plugin. The handbook sent every worker to
