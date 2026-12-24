@@ -15,9 +15,10 @@ const names = readdirSync(FIXTURES).filter((file) => file.endsWith('.jsonl') && 
 const logPath = (name: string) => path.join(FIXTURES, `${name}.jsonl`)
 const freshCache = () => mkdtempSync(path.join(os.tmpdir(), 'tower-checkpoints-'))
 
+const checkpointFile = (cache: string, id: string) => path.join(cache, 'facts', `${id}.v8`)
+
 /** The byte offset where each line of the log starts, the header's included, and the end of its last line. */
-const lineStarts = (name: string): number[] => {
-  const buf = readFileSync(logPath(name))
+const lineStarts = (buf: Buffer): number[] => {
   const starts = [0]
   for (let end = buf.indexOf(0x0a); end !== -1; end = buf.indexOf(0x0a, end + 1)) starts.push(end + 1)
   return starts
@@ -26,24 +27,32 @@ const lineStarts = (name: string): number[] => {
 for (const name of names) {
   test(`${name}: facts resumed from a checkpoint at any event boundary are the facts folded from the start`, () => {
     const log = fixture(name)
-    const whole = factsOf(log)
-    const starts = lineStarts(name)
+    const { header, events } = log
     const bytes = readFileSync(logPath(name))
+    const starts = lineStarts(bytes)
     const cache = freshCache()
-    const step = factsAfter(log.header)
-    let facts = initialFacts(log.header)
+    const file = path.join(cache, `${name}.jsonl`)
+    const checkpoint = checkpointFile(cache, header.id)
+    const step = factsAfter(header)
+    let facts = initialFacts(header)
     const carry = { escape: '' }
-    const filter = factEvents(log.header, facts.state, carry)
-    for (let k = 0; k <= log.events.length; k++) {
-      writeCheckpoint(cache, { fold: FOLD, header: log.header, offset: starts[k + 1], facts, escape: carry.escape })
-      const folded = foldLog(cache, logPath(name))!
-      assert.deepEqual(folded.session.facts, whole, `resumed after event ${k}`)
-      assert.equal(folded.offset, bytes.length)
-      if (k < log.events.length) {
-        filter(bytes.subarray(starts[k + 1], starts[k + 2] - 1))
-        facts = step(facts, log.events[k])
-      }
+    const filter = factEvents(header, facts.state, carry)
+    writeFileSync(file, bytes.subarray(0, starts[1]))
+    writeCheckpoint(cache, { fold: FOLD, header, offset: starts[1], facts, escape: carry.escape })
+    for (let k = 0; k < events.length; k++) {
+      const offset = starts[k + 2]
+      const line = bytes.subarray(starts[k + 1], offset)
+      appendFileSync(file, line)
+      const event = filter(line.subarray(0, -1))
+      if (event) facts = step(facts, event)
+      const folded = foldLog(cache, file)!
+      assert.deepEqual(folded.session.facts, facts, `resumed after event ${k}`)
+      assert.equal(folded.offset, offset)
+      assert.deepEqual(deserialize(readFileSync(checkpoint)), { fold: FOLD, header, offset, facts, escape: carry.escape }, `checkpoint after event ${k + 1}`)
     }
+    const resumed = foldLog(cache, file)!
+    assert.deepEqual(resumed.session.facts, factsOf(log), `resumed after event ${events.length}`)
+    assert.equal(resumed.offset, bytes.length)
     rmSync(cache, { recursive: true })
   })
 }
@@ -91,13 +100,13 @@ for (const name of names) {
 const name = names[0]
 const { header } = fixture(name)
 const whole = factsOf(fixture(name))
+const headerEnd = lineStarts(readFileSync(logPath(name)))[1]
 const planted: Facts = { ...initialFacts(header), turns: 999 }
-const checkpointFile = (cache: string) => path.join(cache, 'facts', `${header.id}.v8`)
 
 test('a log with no checkpoint is folded from its start, and leaves one at its end', () => {
   const cache = freshCache()
   assert.deepEqual(foldLog(cache, logPath(name))!.session.facts, whole)
-  const kept: Checkpoint = deserialize(readFileSync(checkpointFile(cache)))
+  const kept: Checkpoint = deserialize(readFileSync(checkpointFile(cache, header.id)))
   assert.equal(kept.offset, statSync(logPath(name)).size)
   assert.deepEqual(kept.facts, whole)
   rmSync(cache, { recursive: true })
@@ -105,9 +114,9 @@ test('a log with no checkpoint is folded from its start, and leaves one at its e
 })
 
 for (const [why, checkpoint] of [
-  ['made by other fold code', { fold: 'other', header, offset: lineStarts(name)[1], facts: planted, escape: '' }],
+  ['made by other fold code', { fold: 'other', header, offset: headerEnd, facts: planted, escape: '' }],
   ['past the end of its log', { fold: FOLD, header, offset: statSync(logPath(name)).size + 1, facts: planted, escape: '' }],
-  ['for another header', { fold: FOLD, header: { ...header, startedAt: header.startedAt + 1 }, offset: lineStarts(name)[1], facts: planted, escape: '' }],
+  ['for another header', { fold: FOLD, header: { ...header, startedAt: header.startedAt + 1 }, offset: headerEnd, facts: planted, escape: '' }],
 ] satisfies [string, Checkpoint][]) {
   test(`a checkpoint ${why} is not used`, () => {
     const cache = freshCache()
@@ -119,8 +128,8 @@ for (const [why, checkpoint] of [
 
 test('an unreadable checkpoint is a miss, said once', () => {
   const cache = freshCache()
-  mkdirSync(path.dirname(checkpointFile(cache)), { recursive: true })
-  writeFileSync(checkpointFile(cache), 'not a checkpoint')
+  mkdirSync(path.dirname(checkpointFile(cache, header.id)), { recursive: true })
+  writeFileSync(checkpointFile(cache, header.id), 'not a checkpoint')
   const said = mock.method(console, 'error', () => {})
   try {
     assert.deepEqual(foldLog(cache, logPath(name))!.session.facts, whole)
