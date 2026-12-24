@@ -48,7 +48,7 @@ EOF
 - **On Codex**, which asks for approval before a heredoc, pass the note in single quotes, one command per note, with ’ for every apostrophe in it: `tower x reviews note --at <repo>:<path>:<from>-<to> --body '…'`.
 - The severity comes first: **bug** (wrong behavior), **risk** (breaks under conditions worth naming), **nit** (worth a line, not a blocker). The category comes after it: correctness, goal, tests, simplification, efficiency.
 - The lines are quoted from your fork, the version you read. Anchor the smallest range that shows the problem.
-- Before closing, read the thread again for new findings. Write one unanchored closing note. Put only `**ship** <full SHA>`, `**fix first**` or `**rethink**` on the first line. For ship, replace `<full SHA>` with the full commit ID of the exact snapshot you reviewed in the hub (`git rev-parse HEAD` before making any commits of your own). A PR head that moved needs a fresh review. Below that line, describe what you checked and ran and identify the snapshots of any other repos you reviewed.
+- Before closing, read the thread again for new findings. Write one unanchored closing note. Put only `**ship** <full SHA>`, `**fix first**` or `**rethink**` on the first line. For ship, replace `<full SHA>` with the commit you reviewed. Run `git rev-parse HEAD` in the floor’s main repo **in your own worktree** before making any commits. If the tip is a `Snapshot of …` commit, it includes uncommitted work and cannot clear a PR. For a PR review, use `**fix first**` in that case and ask the author to commit the work for a fresh review. A changed PR head also needs a fresh review. Below that line, describe what you checked and ran and identify the snapshots of any other repos you reviewed.
 
 ## Deliver, then stop
 
