@@ -14,38 +14,43 @@ export const scene = {
   css: '.worker { position: relative; height: 170px; } .worker:not(:nth-child(2)) { width: 390px; } .tab-row { overflow-x: auto; }',
   html: () => cards.map(({ id }) => `<div class="worker" id="${id}"></div>`).join(''),
   async wire(doc) {
-    const { viewHost } = await import('/lib/view.js')
+    const { viewHost, contributionRegions, contributionsCss, componentsLayer } = await import('/lib/view.js')
     const { viewsOf } = await import('/lib/layout.js')
     const { cardSubject } = await import('/lib/board.js')
     const { subjectMenus } = await import('/lib/palette.js')
-    const { SUBJECT_MENU, subjectMenuHtml, subjectButtonHtml, tabsHtml } = await import('/lib/elements.js')
+    const { SUBJECT_MENU, subjectMenuHtml, tabsHtml } = await import('/lib/elements.js')
     await import('/lib-ui/tabs.js')
     await import('/lib-ui/menu.js')
     const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({
-      floors: [{ id: 'lab', name: 'Lab', hub: '/lab', cards }], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [], runtimes: {},
+      floors: [{ id: 'lab', name: 'Lab', hub: '/lab', cards }], keys: {}, adds: Object.fromEntries(cards.map(({ id }) => ['card:' + id, {
+        actions: ['Review', 'Export', 'Pin to sidebar'].map((label) => ({ cap: 'lab', verb: 'lab/' + label, words: { label }, call: {} })),
+      }])), themes: {}, offeredThemes: {}, extensions: [], runtimes: {},
     }))
     const root = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id))
     const tabs = (/** @type {string} */ id) => /** @type {HTMLElement & {readonly value: string}} */ (root(id).querySelector('tower-tabs'))
     const noop = () => {}
     doc.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
+    doc.head.append(Object.assign(doc.createElement('style'), { textContent: componentsLayer(contributionsCss) }))
+    /** @returns {import('/lib/layout.js').Region[]} */
+    const declared = () => [
+      { id: 'card.head', subject: 'card', holds: ['verbs'], overflows: ['menu', 'wrap'] },
+      { id: 'card.panes', subject: 'card', holds: ['views'], scale: 'pane', arity: 'tabs' },
+    ]
+    const regions = contributionRegions({
+      board: () => board, layout: () => ({}), declared, seenAmong: () => [], markSeen: noop, dismissHtml: () => '',
+      pinChecks: () => [], screensOf: () => [], runAddedAt: noop,
+    })
     subjectMenus(/** @type {HTMLElement & {items:unknown}} */ (root(SUBJECT_MENU)), {
       board: () => board, opened: () => cards.map(({ id }) => ({ subject: 'card:' + id, view: tabs(id).value })),
-      origins: () => ({}), beside: () => ({}), display: noop, file: noop, dir: noop, pick: noop, pin: noop, screen: noop,
+      origins: () => ({}), beside: (_, place, menu) => place ? regions.beside(place, menu) : {}, display: noop, file: noop, dir: noop, pick: noop, pin: noop, screen: noop,
       pane: (id, view) => tabs(id).setAttribute('value', view),
     })
     const host = viewHost({
       tower: /** @type {any} */ ({}), board: () => board, views: () => viewsOf(board), layout: () => ({}),
-      declared: () => [
-        { id: 'card.head', subject: 'card', holds: ['commands'] },
-        { id: 'card.panes', subject: 'card', holds: ['views'], scale: 'pane', arity: 'tabs' },
-      ],
+      declared,
       kit: ['region', 'display', 'run', 'toast', 'confirm'], lent: { display: noop, run: async () => false, toast: noop, confirm: async () => false },
       fills: {
-        contributions(el, id, subject) {
-          const actions = /** @type {HTMLElement} */ (el.querySelector('[data-holds=actions]'))
-          actions.innerHTML = subjectButtonHtml(id, subject.key, 'Worker menu')
-          return { update: noop, close: () => actions.replaceChildren() }
-        },
+        contributions: regions.contributions,
         tabs(el, id, subject) {
           const row = /** @type {HTMLElement} */ (el.querySelector('[data-holds=tabs]'))
           const labels = ['Terminal', 'Brief', 'Changes']
@@ -57,6 +62,9 @@ export const scene = {
     })
     const view = /** @type {import('/lib/view.js').View} */ (viewsOf(board).find((v) => v.id === 'tower/card'))
     await Promise.all(cards.map((card) => host.mountView(view, root(card.id), cardSubject(/** @type {any} */ (card)), { scale: 'pane', options: {} }).settled()))
-    return { panes: () => cards.map(({ id }) => tabs(id).value) }
+    return {
+      tucked: () => cards.map(({ id }) => root(id).querySelectorAll('[data-tucked]').length),
+      panes: () => cards.map(({ id }) => tabs(id).value),
+    }
   },
 }
