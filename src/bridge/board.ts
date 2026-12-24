@@ -344,7 +344,7 @@ export type Floor = Omit<Project, 'shelf' | 'collections' | 'worktrees' | 'hirin
    * refs are read, before its checkouts are. Absent once every dir was read. @since 2.1
    */
   reading?: { dir: string; failed?: string }[]
-  /** When some directories have origin branches and others cannot cut, the first blocking directory and why. @since 2.%NEXT:tower% */
+  /** When some directories have origin branches and others cannot cut, the first blocking directory and why. @since 2.183 */
   cutBlockedBy?: { dir: string; reason: 'not-git' | 'no-origin-branch' }
   bases: string[]
   /** Origin's default branch, when every dir has the same one: where a cut naming no base starts. Absent when they differ. @since 1.96 */

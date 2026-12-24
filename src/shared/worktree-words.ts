@@ -69,7 +69,7 @@ export const carriedLine = (repos: (Pick<Exposure, 'absorbed' | 'carried' | 'aga
  * that shows what landing changed, and the call that removes it. Never in Tidy's plan: each goes by its own press.
  */
 export type EditedRow = {
-  /** The worktree or kept branch name used for removal. @since 2.%NEXT:tower% */
+  /** The worktree or kept branch name used for removal. @since 2.183 */
   name: string
   what: string
   does: string

@@ -58,7 +58,7 @@ again on every read; the pure fold
   its checkouts are ([[live-system]]). While it isn't offered, the spawn form says why
   ([`cutWhy`](ref:hub/src/shared/spawn-form.ts#cutWhy)): the host is down, a dir's first read failed (what git said),
   its git is still being read, or a dir is no repo or has no origin branch. When at least one repo has an origin branch,
-  `floor.cutBlockedBy` names the first blocking directory and the reason, since 2.%NEXT:tower%. The floor's `bases` are the origin branches every repo has,
+  `floor.cutBlockedBy` names the first blocking directory and the reason, since 2.183. The floor's `bases` are the origin branches every repo has,
   nameable for all at once ([`commonBases`](ref:hub/src/bridge/worktrees.ts#commonBases)), and `defaultBase` is the
   default they share, absent when their defaults differ or one isn't recorded
   ([`sharedDefault`](ref:hub/src/bridge/worktrees.ts#sharedDefault)). The spawn form's From names `defaultBase` as
