@@ -25,6 +25,7 @@ export const CODEX_SURFACES: { surface: string; read: string }[] = [
   { surface: 'the same escape as a dialog shows (state=blocked, its kind=permission or kind=question) and closes (any other state), one dialog at a time, its hook first, no blocked state for automatic review or queued questions', read: 'src/bridge/runtimes/codex.ts' },
   { surface: 'the queued question tool request_user_input_async: its questions (title, options), the reply it submits as a prompt (send_user_message_question_reply, questionItemId), dropping those left as a turn ends', read: 'src/bridge/runtimes/codex.ts' },
   { surface: 'a queued question as drawn, closed and open, and its keys (Shift+Left, Shift+Right)', read: 'src/bridge/runtimes/codex-asks.ts' },
+  { surface: 'the default approvals reviewer: automatic review for eligible workspace-write sessions since 0.180.0, which draws no permission dialog, and approvals_reviewer="user", which the permission scenarios launch with', read: 'scripts/runtime-check.codex.scenarios.ts' },
   { surface: 'the permission dialog and the question dialog (its notes, "None of the above") as drawn, and the keys each takes', read: 'src/bridge/runtimes/codex-asks.ts' },
 ]
 
