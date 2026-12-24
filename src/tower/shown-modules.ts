@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { bundleGraph, importsOf, isModule, moduleEntries, moduleScripts, ownMeta, scriptSafe, tagsOf, type ModulePlace, type Tag, type Unresolved, type Where } from '../page-modules.ts'
+import { bundleGraph, importsOf, isModule, moduleEntries, moduleScripts, ownMeta, scriptSafe, tagsOf, tagText, type ModulePlace, type Unresolved, type Where } from '../page-modules.ts'
 
 /**
  * A shown page: its absolute path, the address it is served under (`/shown/<session>`), why the shown read won't serve
@@ -59,10 +59,6 @@ const placeOf = (page: ShownPage, from: string | null, ref: string): ModulePlace
 const whyOf = (u: Unresolved<string>) => u.why.t === 'unmapped' ? 'a bare name the page\'s import map doesn\'t map' : u.why.reason
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
-const attrEsc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
-
-/** A start tag written again from its attributes, as the browser reads them. */
-const tagText = (tag: Tag, attrs: ReadonlyMap<string, string>) => `<${tag.name}${[...attrs].map(([k, v]) => ` ${k}="${attrEsc(v)}"`).join('')}>`
 
 /** The bar written at the top of a page whose module scripts can't all run in the tower, styled so the page's own CSS can't hide it. */
 const barOf = (scripts: number, lines: readonly string[]) => {

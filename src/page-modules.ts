@@ -16,6 +16,11 @@ const NAMED: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<',
 export const entity = (s: string) => s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|quot|apos|lt|gt|nbsp));/gi, (m, dec?: string, hex?: string, name?: string) =>
   dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : NAMED[name!.toLowerCase()] ?? m)
 
+const attrEsc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+
+/** A start tag written again from its attributes, as the browser reads them. */
+export const tagText = (tag: Tag, attrs: ReadonlyMap<string, string>) => `<${tag.name}${[...attrs].map(([k, v]) => ` ${k}="${attrEsc(v)}"`).join('')}>`
+
 /** Text blanked to spaces, its line breaks kept, so places in it are places in the text. */
 const blank = (text: string) => text.replace(/[^\n]/g, ' ')
 
