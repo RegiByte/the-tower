@@ -114,7 +114,10 @@ the session that ran it. The lines with this protocol's escapes are the only lin
 session's output its facts read, found in the log's bytes without parsing any other
 ([`statedLines`](ref:hub/src/bridge/runtimes/codex-lines.ts#statedLines)). An escape the terminal's reads cut across two
 output lines is read whole: a line whose output ends inside one, its opening begun and no terminator, gives that end
-to the next output line, which is read with it first. A prompt queued behind a
+to the next output line, which is read with it first. The reader searches the whole output for a state change.
+Only the last 80 bytes of the JSON-encoded output can hold an unfinished escape that fits the carry limit, so
+[`cutAt`](ref:hub/src/bridge/runtimes/codex-lines.ts#cutAt) searches just that suffix for the final ESC.
+A prompt queued behind a
 request that fails for good joins its turn, which carries on and answers it, so nothing failed and Codex writes none.
 
 **Its asks.** Codex can settle a `PermissionRequest` automatically, with no dialog: its automatic review
