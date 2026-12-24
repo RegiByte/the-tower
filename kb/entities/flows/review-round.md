@@ -56,6 +56,8 @@ sequenceDiagram
   new to the target ([`unseenBy`](ref:hub/extensions/reviews/client/reviews.ts#unseenBy)) and how to read and answer them; it
   is typed into the author's composer, so the author must be at it (the card's `submit` call). To a hired
   author it ends with whom to report to once the notes are answered: its hirer (`card.hiredBy`).
+  An author can also send answers back with `tower x reviews send <REVIEWER>`. The recipient's default thread
+  determines the checkout and its new notes, so both directions use the author's thread even for a direct hire.
 - **One round.** The reviewer stops after delivering; a re-review is a new hire. The author answers with
   `tower x reviews note --on <checkout> --re <k>`; a note once dealt with is resolved by a note marking it
   (`reviews/resolve`, `tower x reviews resolve <k>`), so it no longer counts as new ([[review-threads]]).
@@ -64,4 +66,4 @@ sequenceDiagram
   is ready: the thread alone reaches no one who isn't reading it (the `review` skill and the handbook's Reviews). The reviewer reports to its author, so sending the author home sends it too
   ([[crews]]); once the checkout's work lands, [[tidy]] files the thread.
 - **Failure.** `tower x reviews review` fails when the hire is refused, saying which of those is missing, or when the
-  tower is down. A send is refused while the author isn't at its composer.
+  tower is down. A send is refused while the recipient isn't at its composer.
