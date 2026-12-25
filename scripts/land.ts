@@ -3,8 +3,8 @@
  *
  * On the coordinator's word, in a clean lander's worktree with npm ci installed.
  * LAND_PROJECT names the tower floor (default the-tower).
- * For a trusted tower/<checkout> branch on origin targeting main, or tower/<callsign>-<topic>
- * for one of several PRs from a callsign checkout, read on that checkout's thread. Runs its code.
+ * For a trusted tower/<checkout> branch on origin targeting main, or tower/<checkout>-<topic>
+ * for one of several PRs from a checkout, read on that checkout's thread. Runs its code.
  * Checks the tower review thread, rebases detached (the author can have the branch
  * checked out), regenerates, checks, pushes with a lease, waits up to 30 minutes
  * for CI and rebase-merges the checked commit. No deploy, restart, tag or release.
@@ -56,15 +56,35 @@ export type Pull = {
 const pull = (number: string): Pull =>
   JSON.parse(read('gh', 'pr', 'view', number, '--json', 'state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,url'))
 
-// A callsign checkout opening several PRs names each branch tower/<callsign>-<topic>; all share the checkout's one thread.
-const callsignBranch = /^([a-z][a-z0-9]*-\d+)(?:-.+)?$/
-
-export function checkoutOf(pr: Pull) {
+export function branchOf(pr: Pull) {
   const name = pr.headRefName.slice('tower/'.length)
   if (pr.state !== 'OPEN' || pr.isDraft || pr.isCrossRepository || pr.baseRefName !== 'main' || !pr.headRefName.startsWith('tower/') || !WORKTREE_NAME.test(name))
-    throw new Error(`${pr.url}: expected an open, ready tower/<checkout> or tower/<callsign>-<topic> PR from this repository into main`)
-  return callsignBranch.exec(name)?.[1] ?? name
+    throw new Error(`${pr.url}: expected an open, ready tower/<checkout> or tower/<checkout>-<topic> PR from this repository into main`)
+  return name
 }
+
+/** The checkouts a branch name can belong to: the whole name, then each shorter name it extends as `<checkout>-<topic>`. */
+export const checkoutsOfBranch = (name: string) =>
+  name.split('-').map((_, i, parts) => parts.slice(0, parts.length - i).join('-')).filter(c => WORKTREE_NAME.test(c))
+
+const callsignTopic = /^[a-z][a-z0-9]*-\d+-./
+
+/**
+ * A checkout that opens several PRs names each branch `<checkout>-<topic>`, all on its one thread. `threaded`: those of
+ * `checkoutsOfBranch(branch)` whose thread has notes. A thread-less branch shaped `<callsign>-<topic>` is refused, so a
+ * name that only looks like a callsign's never lands unreviewed.
+ */
+export function checkoutOf(branch: string, threaded: string[]) {
+  if (threaded.includes(branch)) return branch
+  if (threaded.length > 1)
+    throw new Error(`Branch tower/${branch} could belong to the review threads of ${threaded.join(', ')}. Rename it tower/<checkout> or tower/<checkout>-<topic> after the checkout that wrote it.`)
+  if (threaded.length) return threaded[0]
+  if (callsignTopic.test(branch))
+    throw new Error(`Branch tower/${branch} has no review thread under ${checkoutsOfBranch(branch).join(' or ')}. Have the checkout that wrote it note on its thread, or name the branch tower/<checkout>.`)
+  return branch
+}
+
+export const threadless = (checkout: string, text: string) => text.startsWith(`No notes on checkout ${checkout} yet.`)
 
 const firstLine = (m: Message) => m.body.split('\n', 1)[0]
 const callsign = /^[A-Z][A-Z0-9]*-\d+$/
@@ -77,7 +97,7 @@ const verdict = (m: Message) => {
 }
 
 export function reviewProblems(checkout: string, head: string, text: string) {
-  if (text.startsWith(`No notes on checkout ${checkout} yet.`)) return []
+  if (threadless(checkout, text)) return []
   const thread = parseThread(text)
   if (thread.checkout !== checkout || !thread.messages.length) throw new Error(`Could not read review thread for ${checkout}`)
   const author = checkout.toUpperCase()
@@ -251,7 +271,8 @@ async function land(number: string) {
   if (!start) throw new Error('Detached HEAD. Inspect git status, finish or abort any rebase, save changes and git switch <your-branch> before retrying.')
   clean()
   const pr = pull(number)
-  const checkout = checkoutOf(pr)
+  const branch = branchOf(pr)
+  const checkout = checkoutOf(branch, checkoutsOfBranch(branch).filter(c => !threadless(c, reviewThread(c))))
   reviewed(checkout, pr.headRefOid, reviewThread(checkout))
   const ref = 'refs/heads/' + pr.headRefName
   run('git', 'fetch', 'origin', 'main', pr.headRefName)
@@ -279,7 +300,7 @@ async function land(number: string) {
     progress = `Pushed ${head} to origin/${pr.headRefName}.`
     await waitForCI(number, pr.headRefOid, head)
     const latest = pull(number)
-    if (checkoutOf(latest) !== checkout || latest.headRefOid !== head) throw new Error('PR changed before merge')
+    if (branchOf(latest) !== branch || latest.headRefOid !== head) throw new Error('PR changed before merge')
     run('git', 'fetch', 'origin', 'main')
     if (sha('origin/main') !== base) throw new Error('main advanced during landing. Switch back and rerun.')
     const beforeMerge = reviewThread(checkout)
