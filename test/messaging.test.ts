@@ -8,7 +8,7 @@ import { initialFacts, type Session } from '../src/bridge/facts.ts'
 import type { SessionHeader } from '../src/shared/model.ts'
 import { check, type World } from '../src/messaging/check.ts'
 import { parseFact, type Draft, type Fact } from '../src/messaging/facts.ts'
-import { clearedAt, fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.ts'
+import { clearedAt, enriched, fold, pairOf, pending, thread, type Line } from '../src/messaging/fold.ts'
 import { readLines } from '../src/messaging/log.ts'
 import { cooldownOf } from '../src/messaging/wakes.ts'
 import { MESSAGING_WORDS, printed, requestOf } from '../src/messaging/words.ts'
@@ -102,6 +102,14 @@ test('M078: follows reach while they hold, an address reaches without one, a rep
   for (const w of [M, S, 'user']) assert.deepEqual(state.involved.get(w) ?? [], [...state.msgs].filter(([, msg]) => msg.w === w || msg.reach.has(w)).map(([n]) => n))
   const acked = fold(asLines([...facts, { n: 12, at: '2026-12-21T11:11:00.000Z', t: 'ack', by: M, w: M, ids: [10] }]))
   assert.equal(clearedAt(acked, 10, M), Date.parse('2026-12-21T11:11:00.000Z'))
+})
+
+test("a reply in a thread a worker opened in its own inbox reaches it once for each reason, as a direct message's owner and author both", () => {
+  const facts: Fact[] = [
+    { n: 1, at: '2026-12-21T12:00:00.000Z', t: 'post', by: M, w: M, home: `inbox:${M}`, text: 'Notes to self.' },
+    { n: 2, at: '2026-12-21T12:01:00.000Z', t: 'reply', by: S, w: S, re: 1, text: 'Seen.' },
+  ]
+  assert.deepEqual(enriched(fold(asLines(facts)), facts[1]).reach, { [M]: ['direct', 'reply'] })
 })
 
 test('a reaction already in the log clears the message for whoever reacted, only for them, and taking it back clears nothing again', () => {
