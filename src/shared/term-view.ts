@@ -350,7 +350,7 @@ export const mountTermView = (host: HTMLElement, xterm: Xterm, io: TermViewIo): 
  */
 export const mountTermViewUnfocused = (host: HTMLElement, xterm: Xterm, io: TermViewIo): TermViewHandle => mountTerm(host, xterm, io, () => {})
 
-/** The view both mounts run, `opened` given each live PTY's terminal as a snapshot opens it. */
+/** The view both mounts run, `opened` given each live PTY's terminal as a snapshot opens it, unless the viewer had focused the one it replaces. */
 function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (term: Terminal) => void): TermViewHandle {
   let term: Terminal | undefined
   let fit: FitAddon | undefined
@@ -366,6 +366,8 @@ function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (ter
     execute: {
       ...timing,
       open: ({ data, cols, rows, exited }) => {
+        /** A stream that reconnects opens a fresh terminal: one the viewer had focused keeps it. */
+        const held = term !== undefined && document.activeElement === term.textarea
         term?.dispose()
         const font = io.font()
         recolour = !host.isConnected
@@ -389,7 +391,8 @@ function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (ter
         term.attachCustomKeyEventHandler(terminalKeymap(io.keymap, io.run, typed))
         term.onData(typed)
         if (io.wheelReports) reportWheel(term, (data) => machine.dispatch({ type: 'wheeled', data }))
-        opened(term)
+        if (held) term.focus()
+        else opened(term)
       },
       fit: ({ then }, dispatch) => {
         if (!hasBox()) return dispatch({ type: 'unfitted', then })
