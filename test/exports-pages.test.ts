@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -296,28 +297,48 @@ test("a page's module scripts are bundled as one graph from the carried files al
   assert.deepEqual([...left.keys()].toSorted(), [2, 3, 7], 'a script by src that is not carried, online or missing, is neither joined nor left: it stays as written')
 })
 
-test('a module graph reads nothing from disk, an import of a computed name included', async () => {
+test('an import of a computed name fails its script; one esbuild leaves alone, or the pattern in a comment, stays as written', async () => {
+  for (const [html, file, line] of [['glob', 'lib/glob.js', 1], ['concat', 'lib/concat.js', 2], ['split', 'lib/split.js', 2]] as const) {
+    const { bundle, left } = await graphOf(`<script type="module">import './lib/${html}.js'</script>`)
+    assert.equal(bundle, undefined)
+    assert.deepEqual(left.get(0), { t: 'failed', why: `an import of a computed name (${file}, line ${line})`, reached: [file] })
+  }
+  const runtime = ['import(`https://cdn.example/${n}.js`)', "import('/abs/' + n)", 'import(`${base}/x.js`)', 'import(n)']
+  const kept = await graphOf('<script type="module">import \'./lib/c.js\'\n' + `globalThis.later = [${runtime.map((r) => `() => ${r}`).join(', ')}]` + '</script>')
+  assert.equal(kept.left.size, 0, 'a computed name esbuild leaves alone stays an import() that runs as written')
+  for (const r of runtime) assert.ok(kept.bundle!.text.includes(r.replace(/'/g, '"')), r)
+  const told = await graphOf('<script type="module">import { told } from \'./lib/told.js\'\nglobalThis.told = told</script>')
+  assert.deepEqual([told.left.size, told.bundle?.used], [0, ['lib/told.js']], 'the pattern in a comment or a string is only text')
+})
+
+/**
+ * `bundleGraph` run by a node started in `cwd`, as the tower is started in some folder: esbuild searches the folder its
+ * process started in, which a later `process.chdir` doesn't move. Each file is carried by its name.
+ */
+const graphStartedIn = (cwd: string, files: Record<string, string>, src: string) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
+import { bundleGraph } from ${JSON.stringify(new URL('../src/page-modules.ts', import.meta.url).href)}
+const files = ${JSON.stringify(files)}
+const place = (ref) => Object.hasOwn(files, ref.slice(2)) ? { t: 'file', file: ref.slice(2) } : { t: 'refused', reason: ref }
+const { bundle, left } = await bundleGraph([{ t: 'src', src: ${JSON.stringify(src)} }], {}, { place, read: (f) => files[f], name: (f) => f })
+console.log(JSON.stringify({ bundle: bundle?.text, left: [...left] }))
+`], { cwd, encoding: 'utf8' })) as unknown
+
+test('a module graph reads nothing from the folder the tower was started in, an import of a computed name included', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'modules-'))
-  const was = process.cwd()
   try {
-    mkdirSync(path.join(dir, 'lib/dir'), { recursive: true })
-    for (const f of ['lib/dir/secret.js', 'lib/c.js', 'up.js']) writeFileSync(path.join(dir, f), "export default 'DISK SECRET'")
-    process.chdir(path.join(dir, 'lib'))
-    for (const [html, file, line] of [['glob', 'lib/glob.js', 1], ['concat', 'lib/concat.js', 2], ['split', 'lib/split.js', 2]] as const) {
-      const { bundle, left } = await graphOf(`<script type="module">import './lib/${html}.js'</script>`)
-      assert.equal(bundle, undefined)
-      assert.deepEqual(left.get(0), { t: 'failed', why: `an import of a computed name (${file}, line ${line})`, reached: [file] })
+    mkdirSync(path.join(dir, 'dir'))
+    for (const f of ['dir/secret.js', 'secret.js']) writeFileSync(path.join(dir, f), "export default 'DISK SECRET'")
+    writeFileSync(path.join(dir, 'settings.json'), '{ // a comment esbuild would fail on\n}')
+    const computed = {
+      'glob.js': 'export const load = (n) => import(`./dir/${n}.js`)',
+      'concat.js': "export const load = (n) => require('./dir/' + n)",
+      'any.js': 'export const load = (n) => import(`./${n}`)',
     }
-    const runtime = ['import(`https://cdn.example/${n}.js`)', "import('/abs/' + n)", 'import(`${base}/x.js`)', 'import(n)']
-    const kept = await graphOf('<script type="module">import \'./lib/c.js\'\n' + `globalThis.later = [${runtime.map((r) => `() => ${r}`).join(', ')}]` + '</script>')
-    assert.equal(kept.left.size, 0, 'a computed name esbuild leaves alone stays an import() that runs as written')
-    for (const r of runtime) assert.ok(kept.bundle!.text.includes(r.replace(/'/g, '"')), r)
-    const { bundle } = await graphOf('<script type="module">import { c } from \'./lib/c.js\'\nimport \'./lib/out.js\'</script><script type="module">import \'./lib/c.js\'</script>')
-    assert.ok(bundle && !bundle.text.includes('DISK SECRET'), 'carried bytes, never the files of the working directory')
-    const told = await graphOf('<script type="module">import { told } from \'./lib/told.js\'\nglobalThis.told = told</script>')
-    assert.deepEqual([told.left.size, told.bundle?.used], [0, ['lib/told.js']], 'the pattern in a comment or a string is only text')
+    for (const file of Object.keys(computed)) {
+      assert.deepEqual(graphStartedIn(dir, computed, `./${file}`),
+        { left: [[0, { t: 'failed', why: 'an import of a computed name', where: { file, line: 1 }, reached: [file] }]] }, file)
+    }
   } finally {
-    process.chdir(was)
     rmSync(dir, { recursive: true, force: true })
   }
 })

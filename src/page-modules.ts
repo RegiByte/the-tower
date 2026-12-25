@@ -190,9 +190,13 @@ const JOINT = 'joint'
 const isBuildFailure = (e: unknown): e is BuildFailure => e instanceof Error && Array.isArray((e as Partial<BuildFailure>).errors)
 
 /**
- * esbuild's failure for an import it would expand into every file a pattern matches (``import(`./x/${n}.js`)``,
- * `require('./x/' + n)`): with no `resolveDir` it has no folder to search, and names the pattern with a `*`.
+ * The `resolveDir` every module is given: a path that is never a folder. esbuild expands an import of a pattern
+ * (``import(`./x/${n}.js`)``, `require('./x/' + n)`) into every file below a module's `resolveDir` that matches it,
+ * read from disk without asking a plugin, and searches a module given none from the folder the process started in.
  */
+const NO_FOLDER = '/dev/null'
+
+/** esbuild's failure for an import of a pattern that matched no file, the pattern named with a `*`. */
 const GLOB = /^Could not resolve (?:import|require)\(".*\*.*"\)$/
 
 /** How one import resolves: a placed file or an inline module to read, or a specifier left as written. */
@@ -203,18 +207,18 @@ type Built<R> = { t: 'built'; text: string; used: readonly string[]; unresolved:
 
 /**
  * One esbuild build whose only entry is `contents`, every import answered by `resolve` and every module read through
- * the source or from the page's inline text. No module is given a `resolveDir`, so esbuild reads nothing from disk on
+ * the source or from the page's inline text. Every module sits in `NO_FOLDER`, so esbuild reads nothing from disk on
  * its own: an import it would expand from a pattern fails, named as an import of a computed name.
  */
 const built = async <R>(contents: string, source: ModuleSource<R>, idOf: (name: string) => string, entries: readonly ModuleEntry[], resolve: Resolve<R>): Promise<Built<R>> => {
   const used = new Set<string>()
   const unresolved: Unresolved<R>[] = []
-  const load = (text: string) => ({ contents: text, loader: 'js' as const })
+  const load = (text: string) => ({ contents: text, loader: 'js' as const, resolveDir: NO_FOLDER })
   const plugin: Plugin = {
     name: 'placed-only',
     setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => a.kind === 'entry-point' ? { path: 'entry', namespace: JOINT } : resolve(a.path, a.namespace, a.importer, unresolved))
-      b.onLoad({ filter: /.*/, namespace: JOINT }, () => ({ contents, loader: 'js' }))
+      b.onLoad({ filter: /.*/, namespace: JOINT }, () => load(contents))
       b.onLoad({ filter: /.*/, namespace: PAGE }, (a) => {
         const entry = entries[Number(a.path)]!
         return load(entry.t === 'inline' ? entry.text : '')
