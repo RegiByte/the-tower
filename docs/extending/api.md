@@ -77,7 +77,8 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   lines and guidance. A session absent from the board answers `not_found`.
 - **A worker's timeline** (since 2.%NEXT:tower%). `GET /timeline/<id>` reads each session the worker ran as up to
   `<id>` from the logs, oldest first (`SessionTimeline` in `/lib/board.js`): its `id`, `startedAt`, each `status` it
-  entered (`{at, status, blocked?}`, as the card's `status` and `enteredAt` read then) and each change of its
+  entered (`{at, status, blocked?}`, as the card's `status` and `enteredAt` read then, and a blocked worker's change
+  of screen at the time it showed) and each change of its
   `context` use (`{at, percent}`), times in epoch ms. It replays what the board shows only as it stands now. `lost` is
   the tower's reading of liveness, not a fact of the log, so it never appears.
 - **Server timings** (since 2.183). Read `GET /perf` before a workload and again within a minute.
