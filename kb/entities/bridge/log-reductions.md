@@ -94,7 +94,8 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   ([[brief-turns]]).
 - [`timelineOf`](ref:hub/src/bridge/timeline.ts#timelineOf): a worker's past, which the board keeps only as it stands
   now. It steps the facts fold over each session of the worker's lineage, from the same events, and records each status
-  the session entered (with when, as the card's `enteredAt` read then) and each change of its context use. It is read
+  the session entered (with when, as the card's `enteredAt` read then; a change of screen while `blocked` at the event
+  that showed it) and each change of its context use. It is read
   from the logs when `GET /timeline/<id>` asks, never kept; `lost`, which liveness adds from outside the log, is not in
   it.
 - [`waitsOnSomeone`](ref:hub/src/bridge/status.ts#waitsOnSomeone): see [[waiting-on-you]].
