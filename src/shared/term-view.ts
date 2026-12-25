@@ -346,7 +346,7 @@ export const mountTermView = (host: HTMLElement, xterm: Xterm, io: TermViewIo): 
  * Opens a view of a PTY's stream in `host` as `mountTermView` does, the terminal taking focus only as the viewer gives
  * it: a press in it, or the renderer's `term()?.focus()` once they ask to type. For a terminal shown inside a view of
  * the renderer's own (a dialog, a viewer), whose keys would otherwise reach the PTY: an Escape meant to close it
- * interrupts Claude. @since 2.%NEXT:tower%
+ * interrupts Claude. @since 2.186
  */
 export const mountTermViewUnfocused = (host: HTMLElement, xterm: Xterm, io: TermViewIo): TermViewHandle => mountTerm(host, xterm, io, () => {})
 

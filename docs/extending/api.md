@@ -105,7 +105,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   device, a folder), a shown file whose path now leads elsewhere through a link, or an image a markdown report pulls in whose links lead out
   of the report's real folder or into something hidden there. What a shown html page pulls in is read with its links
   followed. A file gone is `not_found`. Every read and every file the tower serves (a renderer's, `/lib/`,
-  `/design.css`) answers `HEAD` as it answers `GET`, without the body, since 2.%NEXT:tower%; a stream refuses it as
+  `/design.css`) answers `HEAD` as it answers `GET`, without the body, since 2.186; a stream refuses it as
   `invalid`, since a reply to `HEAD` ends at its headers.
 - **Streams**: a session's screen, an interactive terminal, a shell (`screen/<id>`, `terminal/<id>`, `shell/<id>`),
   and the version of a file a read serves (`version/<read>`, such as `version/shown/<id>/<path>`), multiplexed on one

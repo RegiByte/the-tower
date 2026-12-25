@@ -427,7 +427,7 @@ passes `keymap: () => board.keys` and `run: () => false`, which sends every key 
 
 `mountTermView`'s terminal takes focus as it opens, so the keys the viewer presses next reach the PTY. That suits a
 pane where the terminal is the point. A terminal shown inside a view of your own, such as a dialog or a viewer with
-keys of its own, mounts with `mountTermViewUnfocused` (since 2.%NEXT:tower%): it takes focus only when the viewer
+keys of its own, mounts with `mountTermViewUnfocused` (since 2.186): it takes focus only when the viewer
 presses in it, or when you call `view.term()?.focus()` once they ask to type. Otherwise an Escape meant to close your
 view interrupts the worker.
 
