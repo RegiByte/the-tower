@@ -166,6 +166,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `COMMANDS` | `/lib/keys.js` | Every command a key can run, with its words and its default chords. |
 | `componentsLayer` | `/lib/view.js` | The CSS of shared components a view or a renderer draws (`panelsCss`, `itemsCss`, `markdownCss`), in the design's cascade layer with the rest of them: under the renderer's own sheet, which may restyle them, and under the view's own rules. |
 | `Config` | `/lib/extension.js` | The whole system's configuration. |
+| `ContextChange` | `/lib/board.js` | The percent of its context window a session used from `at` (epoch ms), as its runtime last measured it. |
 | `contributionRegions` | `/lib/view.js` | Create one contributions fill per renderer. |
 | `contributionsCss` | `/lib/view.js` | The rules for a contributions fill and its overflow menu. |
 | `ContributionsDeps` | `/lib/view.js` | What the renderer supplies to draw and run contributions. |
@@ -681,6 +682,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `sessionLabel` | `/lib/brief.js` | "session 2 of 3 · Oct 6, 21:40" |
 | `SessionRef` | `/lib/board.js` | A session by id, with the callsign of the worker it ran as. |
 | `SessionShare` | `/lib/stats.js` | One session's part of the window, counted as the summary counts them: its main loop's turns that started in it and their hours, its spend, its longest such turn and its longest wait on the user answered in it (from its `Stop`). |
+| `SessionTimeline` | `/lib/board.js` | One session of a worker's lineage over its log: each status it entered, as the card's `status` and `enteredAt` read while it ran, and each change of its context use, oldest first. |
 | `sessionWhen` | `/lib/brief.js` | A session's start as "Oct 6, 21:40", in the viewer's time zone. |
 | `SettingChoice` | `/lib/settings.js` | One value a setting takes among a few: the value, the word on it, and what choosing it does. |
 | `SETTINGS_TABS` | `/lib/board.js` | The tabs of the settings dialog (`tower/settings`), each the place of its region `settings.<tab>`. |
@@ -749,6 +751,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `statsQuery` | `/lib/stats.js` | The `/stats` query of a range ending now: every project's, so the All tab can stack them. |
 | `StatsRange` | `/lib/stats.js` | How far back the Stats panel reads: today by hour, or the last 7 or 30 local days by day. |
 | `Status` | `/lib/board.js` | What a worker does now. |
+| `StatusChange` | `/lib/board.js` | The status a session entered, when (epoch ms): `blocked` names the screen a `blocked` session shows. |
 | `statusLegendHtml` | `/lib/cards.js` | A legend of the counts by status, as two cells a row (a chip, then its meaning) for a grid of two columns. |
 | `statusName` | `/lib/cards.js` | A stranded worker is `lost` (broken: it never logged an exit) or `stopped` (quiet: with the host, or killed from outside the tower), as its colour says, until the user lets it go, `mid-turn` when it was cut off (`cutOff`). |
 | `statusTitle` | `/lib/cards.js` | What a worker's status says on hover. |

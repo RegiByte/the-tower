@@ -297,6 +297,7 @@ const CORE_READS: string[] = Object.keys({
   'conversations/<id>': true,
   'conversations/<id>/<conversation>': true,
   'conversations/<id>/tool/<call>': true,
+  'timeline/<id>': true,
   'archive/<project>': true,
   'board/workers': true,
   'board/workers/<id>': true,

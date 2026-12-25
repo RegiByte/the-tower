@@ -973,6 +973,9 @@
         "CommandLimits": {
           "since": "2.0"
         },
+        "ContextChange": {
+          "since": "2.%NEXT:tower%"
+        },
         "Floor": {
           "since": "2.0"
         },
@@ -1021,6 +1024,9 @@
         "SessionRef": {
           "since": "2.0"
         },
+        "SessionTimeline": {
+          "since": "2.%NEXT:tower%"
+        },
         "SettingsTab": {
           "since": "2.47",
           "stability": "provisional"
@@ -1030,6 +1036,9 @@
         },
         "Status": {
           "since": "2.0"
+        },
+        "StatusChange": {
+          "since": "2.%NEXT:tower%"
         },
         "Subject": {
           "since": "2.0"

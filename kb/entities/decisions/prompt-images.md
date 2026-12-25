@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-18",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-25",
   "refs": [
     "hub/src/shared/protocol.ts#promptPieces",
     "hub/src/shared/protocol.ts#imagePaste",

@@ -12,6 +12,7 @@ import type { KeysChange } from './board-patch.ts'
 import type { Stats, StatsQuery } from '../bridge/stats.ts'
 import type { LandingRead } from '../bridge/worktrees.ts'
 import type { Brief, ToolCall } from '../bridge/turns.ts'
+import type { SessionTimeline } from '../bridge/timeline.ts'
 import type { RepoChanges } from './repo-changes.ts'
 import type { API_VERSION, BoardSummary, ServerTimings, Call, ErrorCode, Replies, Verb, Verbs } from './api.ts'
 import type { Scheme } from './design.ts'
@@ -41,6 +42,11 @@ export type Reads = MessagingReads & {
   'conversations/<id>/<conversation>': Brief
   /** One tool call of the session, by its `Step` id: its input as logged, the permission check it met, how it ended, how long it ran. @since 1.133 */
   'conversations/<id>/tool/<call>': ToolCall
+  /**
+   * Each session the worker ran as up to this one, oldest first, with each status it entered and each change of its
+   * context use, read from the logs when asked (`SessionTimeline`). @since 2.%NEXT:tower%
+   */
+  'timeline/<id>': SessionTimeline[]
   /** A project's cards the board leaves out (`onBoard`), newest first: the same cards, read again when `board.archiveAt` or the floor's `archived` moves. */
   'archive/<project>': Card[]
   /**

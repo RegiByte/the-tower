@@ -125,6 +125,11 @@ export type {
   Status,
 } from '../bridge/status.ts'
 export type {
+  ContextChange,
+  SessionTimeline,
+  StatusChange,
+} from '../bridge/timeline.ts'
+export type {
   CheckoutTip,
   FloorBranch,
   FloorWorktree,
