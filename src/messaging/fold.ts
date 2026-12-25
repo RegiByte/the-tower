@@ -74,11 +74,14 @@ const pushed = <K>(map: Map<K, number[]>, key: K, n: number) => updated(map, key
 export const placeIn = (state: State, m: Message): { root: number; home: string } =>
   m.t === 'post' ? { root: m.n, home: m.home } : { root: state.msgs.get(m.re)!.root, home: state.msgs.get(m.re)!.home }
 
-/** Every worker a message reaches, each with its reasons, its author left out. */
+/** Every worker a message reaches, each with its reasons, each reason once, its author left out. */
 export const reachOf = (state: State, m: Message): Map<string, string[]> => {
   const { root, home } = placeIn(state, m)
   const reasons = new Map<string, string[]>()
-  const add = (w: string, reason: string) => reasons.set(w, [...(reasons.get(w) ?? []), reason])
+  const add = (w: string, reason: string) => {
+    const held = reasons.get(w) ?? []
+    if (!held.includes(reason)) reasons.set(w, [...held, reason])
+  }
   const thread = threadKey(root)
   for (const [w, ons] of state.follows) {
     if (ons.has(home)) add(w, `follow ${home}`)
