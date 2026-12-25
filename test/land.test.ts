@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { printThread, type Message } from '../extensions/reviews/client/reviews.ts'
-import { reviewProblems } from '../scripts/land.ts'
+import { checkoutOf, reviewProblems, type Pull } from '../scripts/land.ts'
 
 const head = 'a'.repeat(40)
 const reviewer = 'OWL-03'
@@ -41,4 +41,16 @@ test('landing: explicit resolution covers earlier replies in the discussion with
   const resolved = note(author, '**Resolved:** n1')
   assert.deepEqual(problems(finding, followUp, resolved), [])
   assert.ok(problems(finding, resolved, followUp).length)
+})
+
+test('landing: a callsign checkout reads its one thread for each of its branches', () => {
+  const pull = (headRefName: string): Pull => ({
+    state: 'OPEN', isDraft: false, isCrossRepository: false, baseRefName: 'main', headRefName, headRefOid: head, url: 'pr',
+  })
+  assert.equal(checkoutOf(pull('tower/odin-42')), 'odin-42')
+  assert.equal(checkoutOf(pull('tower/odin-42-topic')), 'odin-42')
+  assert.equal(checkoutOf(pull('tower/odin-42-two-words')), 'odin-42')
+  assert.equal(checkoutOf(pull('tower/plucky-tulip')), 'plucky-tulip')
+  assert.equal(checkoutOf(pull('tower/odin-42x')), 'odin-42x')
+  assert.throws(() => checkoutOf(pull('feature/odin-42')), /expected an open, ready/)
 })

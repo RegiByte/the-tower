@@ -3,7 +3,8 @@
  *
  * On the coordinator's word, in a clean lander's worktree with npm ci installed.
  * LAND_PROJECT names the tower floor (default the-tower).
- * For a trusted tower/<checkout> branch on origin targeting main. Runs its code.
+ * For a trusted tower/<checkout> branch on origin targeting main, or tower/<callsign>-<topic>
+ * for one of several PRs from a callsign checkout, read on that checkout's thread. Runs its code.
  * Checks the tower review thread, rebases detached (the author can have the branch
  * checked out), regenerates, checks, pushes with a lease, waits up to 30 minutes
  * for CI and rebase-merges the checked commit. No deploy, restart, tag or release.
@@ -42,7 +43,7 @@ const clean = () => {
   if (status) throw new Error('Commit or clear changes first:\n' + status)
 }
 
-type Pull = {
+export type Pull = {
   state: string
   isDraft: boolean
   isCrossRepository: boolean
@@ -55,11 +56,14 @@ type Pull = {
 const pull = (number: string): Pull =>
   JSON.parse(read('gh', 'pr', 'view', number, '--json', 'state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,url'))
 
-function checkoutOf(pr: Pull) {
-  const checkout = pr.headRefName.slice('tower/'.length)
-  if (pr.state !== 'OPEN' || pr.isDraft || pr.isCrossRepository || pr.baseRefName !== 'main' || !pr.headRefName.startsWith('tower/') || !WORKTREE_NAME.test(checkout))
-    throw new Error(`${pr.url}: expected an open, ready tower/<checkout> PR from this repository into main`)
-  return checkout
+// A callsign checkout opening several PRs names each branch tower/<callsign>-<topic>; all share the checkout's one thread.
+const callsignBranch = /^([a-z][a-z0-9]*-\d+)(?:-.+)?$/
+
+export function checkoutOf(pr: Pull) {
+  const name = pr.headRefName.slice('tower/'.length)
+  if (pr.state !== 'OPEN' || pr.isDraft || pr.isCrossRepository || pr.baseRefName !== 'main' || !pr.headRefName.startsWith('tower/') || !WORKTREE_NAME.test(name))
+    throw new Error(`${pr.url}: expected an open, ready tower/<checkout> or tower/<callsign>-<topic> PR from this repository into main`)
+  return callsignBranch.exec(name)?.[1] ?? name
 }
 
 const firstLine = (m: Message) => m.body.split('\n', 1)[0]

@@ -133,7 +133,8 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
 - One concern per commit. A UI change carries screenshots and says what was and wasn't run. A host change says it
   kills running sessions when the host restarts.
 - On the coordinator's instruction, the lander runs `npm run tool:land <pr-number>` in a clean worktree for a trusted
-  `tower/<checkout>` PR into main. Resolve the checkout's notes first, or on a callsign checkout have the author
+  `tower/<checkout>` PR into main, or `tower/<callsign>-<topic>` for one of several PRs from a callsign checkout, read
+  on that checkout's review thread. Resolve the checkout's notes first, or on a callsign checkout have the author
   answer each finding with `--re` and the reviewer close with `**ship** <full PR head SHA>` alone on the first line.
   Later notes stay open. Approval carries through this run's rebase only for identical ordered patches, an
   unchanged thread, no conflicts and no generated changes. The tool rebases detached, converts old stamps, regenerates served files, board schema and Tower 3D fixtures,

@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-25",
   "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/.github/workflows/ci.yml", "hub/scripts/stamps.ts", "hub/scripts/land.ts", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
 }
 ---
@@ -18,8 +18,9 @@ their sessions; an update has to tell them what it asks of them, and never end t
 
 **How.**
 - **Landing a pull request.** Parallel branches can touch the same generated files. On instruction, the lander runs
-  `npm run tool:land <pr-number>` ([`land.ts`](ref:hub/scripts/land.ts)) in a clean worktree. It checks the branch's
-  review thread, rebases a detached copy onto origin/main, converts old stamps, regenerates served files, board
+  `npm run tool:land <pr-number>` ([`land.ts`](ref:hub/scripts/land.ts)) in a clean worktree. It checks the review thread
+  of the branch's checkout (`tower/<checkout>`, or `tower/<callsign>-<topic>` for one of several PRs from a callsign
+  checkout, all on that checkout's one thread), rebases a detached copy onto origin/main, converts old stamps, regenerates served files, board
   schema and Tower 3D fixtures, then renders the kb after committing changes. Regeneration keeps main's historical served versions when the lists conflict.
   A source conflict stays in the lander's checkout for judgment. After local checks, an explicit lease protects
   author pushes and the rebase merge names the commit that passed CI.
