@@ -19,8 +19,8 @@ export const runCheck = async (run: StartCtx['run'], line: string, cwd: string):
     return { ms: Date.now() - started, error: `could not start: ${(err as Error).message}` }
   }
   const { exit, signal, ms, timedOut } = ran
-  const out = ran.stdout.slice(0, OUT_MAX).trim()
-  const err = ran.stderr.slice(-STDERR_MAX).trim()
+  const out = ran.stdout.slice(0, OUT_MAX).toWellFormed().trim()
+  const err = ran.stderr.slice(-STDERR_MAX).toWellFormed().trim()
   const stderr = err ? { stderr: err } : {}
   if (timedOut) return { ms, error: `timed out after ${CHECK_TIMEOUT_MS / 1000}s`, ...stderr }
   if (exit === null) return { ms, error: `ended by ${signal}`, ...stderr }
