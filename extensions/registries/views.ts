@@ -67,7 +67,7 @@ export const contributesOf = (manifest: Record<string, unknown>, skills: string[
 export const oneLine = (text: unknown, max: number): string | undefined => {
   if (typeof text !== 'string') return undefined
   const line = unseenEscaped(text.replace(/[\s\x00-\x1f\x7f-\x9f]+/g, ' ').trim())
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line || undefined
+  return line.length > max ? `${line.slice(0, max - 1).toWellFormed()}…` : line || undefined
 }
 
 /** A version as compared with another: `v1.2.0`, `1.2.0` and `1.2` are one. */

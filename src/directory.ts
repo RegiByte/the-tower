@@ -304,7 +304,11 @@ const dialogLines = (turn: Turn): string[] =>
 
 /** A provider's error can hold a whole page: past this it is cut, and the Brief holds the rest. */
 const ERROR_CHARS = 1000
-const clippedError = (error: string) => (error.length > ERROR_CHARS ? `${sliceWhole(error, ERROR_CHARS)}… ${error.length - ERROR_CHARS} more characters in its Brief` : error)
+const clippedError = (error: string) => {
+  if (error.length <= ERROR_CHARS) return error
+  const kept = sliceWhole(error, ERROR_CHARS)
+  return `${kept}… ${error.length - kept.length} more characters in its Brief`
+}
 
 /**
  * A turn's answer, or what stands in for it: the worker still on it, when `working` (its latest turn, the worker mid-turn,

@@ -50,7 +50,7 @@ const ANSWER_LINES = 15
 const ANSWER_CHARS = 1500
 
 const answerLines = (answer: string): string[] => {
-  const cut = answer.length > ANSWER_CHARS ? answer.slice(0, ANSWER_CHARS) : answer
+  const cut = answer.length > ANSWER_CHARS ? answer.slice(0, ANSWER_CHARS).toWellFormed() : answer
   const lines = cut.trimEnd().split('\n')
   const shown = lines.slice(0, ANSWER_LINES)
   return [...shown.map((l) => `        │ ${l}`), ...(shown.length < lines.length || cut !== answer ? ['        │ … (cut: `tower agent <CALLSIGN>` reads it whole)'] : [])]
