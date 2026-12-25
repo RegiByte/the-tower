@@ -336,8 +336,22 @@ const themeAt = (el: HTMLElement) =>
     ansi: Object.fromEntries(Object.keys(ansi).map((name) => [name, computedColor(el, ansiToken(name))])) as Ansi,
   })
 
-/** Opens a view of a PTY's stream in `host`, which it fits and watches for resizes, until `close`. */
-export function mountTermView(host: HTMLElement, xterm: Xterm, io: TermViewIo): TermViewHandle {
+/**
+ * Opens a view of a PTY's stream in `host`, which it fits and watches for resizes, until `close`. The terminal takes
+ * focus as each snapshot opens it, a live PTY's: the view is where the viewer types.
+ */
+export const mountTermView = (host: HTMLElement, xterm: Xterm, io: TermViewIo): TermViewHandle => mountTerm(host, xterm, io, (term) => term.focus())
+
+/**
+ * Opens a view of a PTY's stream in `host` as `mountTermView` does, the terminal taking focus only as the viewer gives
+ * it: a press in it, or the renderer's `term()?.focus()` once they ask to type. For a terminal shown inside a view of
+ * the renderer's own (a dialog, a viewer), whose keys would otherwise reach the PTY: an Escape meant to close it
+ * interrupts Claude. @since 2.%NEXT:tower%
+ */
+export const mountTermViewUnfocused = (host: HTMLElement, xterm: Xterm, io: TermViewIo): TermViewHandle => mountTerm(host, xterm, io, () => {})
+
+/** The view both mounts run, `opened` given each live PTY's terminal as a snapshot opens it. */
+function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (term: Terminal) => void): TermViewHandle {
   let term: Terminal | undefined
   let fit: FitAddon | undefined
   let fontShown = io.font()
@@ -375,7 +389,7 @@ export function mountTermView(host: HTMLElement, xterm: Xterm, io: TermViewIo): 
         term.attachCustomKeyEventHandler(terminalKeymap(io.keymap, io.run, typed))
         term.onData(typed)
         if (io.wheelReports) reportWheel(term, (data) => machine.dispatch({ type: 'wheeled', data }))
-        term.focus()
+        opened(term)
       },
       fit: ({ then }, dispatch) => {
         if (!hasBox()) return dispatch({ type: 'unfitted', then })

@@ -425,6 +425,12 @@ as `any` and call the object an `Xterm`. `io.run` gets the id of each command a 
 `<cap>/<name>` too, and answers whether it did something; when it didn't, the key goes on to the terminal. A command
 passes `keymap: () => board.keys` and `run: () => false`, which sends every key to the PTY.
 
+`mountTermView`'s terminal takes focus as it opens, so the keys the viewer presses next reach the PTY. That suits a
+pane where the terminal is the point. A terminal shown inside a view of your own, such as a dialog or a viewer with
+keys of its own, mounts with `mountTermViewUnfocused` (since 2.%NEXT:tower%): it takes focus only when the viewer
+presses in it, or when you call `view.term()?.focus()` once they ask to type. Otherwise an Escape meant to close your
+view interrupts the worker.
+
 ## Contributing surfaces
 
 A capability often starts as a config key and moves into an extension once it is worth sharing. Four of the config's
