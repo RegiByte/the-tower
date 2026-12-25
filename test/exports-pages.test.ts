@@ -297,16 +297,18 @@ test("a page's module scripts are bundled as one graph from the carried files al
   assert.deepEqual([...left.keys()].toSorted(), [2, 3, 7], 'a script by src that is not carried, online or missing, is neither joined nor left: it stays as written')
 })
 
-test('an import of a computed name fails its script; one esbuild leaves alone, or the pattern in a comment, stays as written', async () => {
-  for (const [html, file, line] of [['glob', 'lib/glob.js', 1], ['concat', 'lib/concat.js', 2], ['split', 'lib/split.js', 2]] as const) {
+test('an import of a computed relative name fails its script; any other computed name, a require, or the pattern in a comment, stays as written', async () => {
+  for (const [html, file, line] of [['glob', 'lib/glob.js', 1], ['split', 'lib/split.js', 2]] as const) {
     const { bundle, left } = await graphOf(`<script type="module">import './lib/${html}.js'</script>`)
     assert.equal(bundle, undefined)
     assert.deepEqual(left.get(0), { t: 'failed', why: `an import of a computed name (${file}, line ${line})`, reached: [file] })
   }
-  const runtime = ['import(`https://cdn.example/${n}.js`)', "import('/abs/' + n)", 'import(`${base}/x.js`)', 'import(n)']
-  const kept = await graphOf('<script type="module">import \'./lib/c.js\'\n' + `globalThis.later = [${runtime.map((r) => `() => ${r}`).join(', ')}]` + '</script>')
-  assert.equal(kept.left.size, 0, 'a computed name esbuild leaves alone stays an import() that runs as written')
-  for (const r of runtime) assert.ok(kept.bundle!.text.includes(r.replace(/'/g, '"')), r)
+  const runtime = ['`https://cdn.example/${n}.js`', "'/abs/' + n", '`${base}/x.js`', 'n']
+  const kept = await graphOf('<script type="module">import \'./lib/c.js\'\nimport { load } from \'./lib/concat.js\'\n'
+    + `globalThis.later = [load, ${runtime.map((r) => `() => import(${r})`).join(', ')}]` + '</script>')
+  assert.equal(kept.left.size, 0, 'a computed name that is not relative stays an import() that runs as written')
+  for (const r of runtime) assert.ok(kept.bundle!.text.includes(`((name) => name)(${r.replace(/'/g, '"')}))`), r)
+  assert.match(kept.bundle!.text, /\(0, globalThis\.require\)\("\.\/dir\/" \+ \w+\)/, 'a require is the global it is in a browser')
   const told = await graphOf('<script type="module">import { told } from \'./lib/told.js\'\nglobalThis.told = told</script>')
   assert.deepEqual([told.left.size, told.bundle?.used], [0, ['lib/told.js']], 'the pattern in a comment or a string is only text')
 })
@@ -321,22 +323,34 @@ const files = ${JSON.stringify(files)}
 const place = (ref) => Object.hasOwn(files, ref.slice(2)) ? { t: 'file', file: ref.slice(2) } : { t: 'refused', reason: ref }
 const { bundle, left } = await bundleGraph([{ t: 'src', src: ${JSON.stringify(src)} }], {}, { place, read: (f) => files[f], name: (f) => f })
 console.log(JSON.stringify({ bundle: bundle?.text, left: [...left] }))
-`], { cwd, encoding: 'utf8' })) as unknown
+`], { cwd, encoding: 'utf8', timeout: 15_000 })) as unknown
 
-test('a module graph reads nothing from the folder the tower was started in, an import of a computed name included', () => {
+test('a module graph reads nothing from disk on its own, an import of a pattern that climbs or that esbuild folds included', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'modules-'))
   try {
     mkdirSync(path.join(dir, 'dir'))
     for (const f of ['dir/secret.js', 'secret.js']) writeFileSync(path.join(dir, f), "export default 'DISK SECRET'")
     writeFileSync(path.join(dir, 'settings.json'), '{ // a comment esbuild would fail on\n}')
-    const computed = {
+    const relative = {
       'glob.js': 'export const load = (n) => import(`./dir/${n}.js`)',
-      'concat.js': "export const load = (n) => require('./dir/' + n)",
       'any.js': 'export const load = (n) => import(`./${n}`)',
+      'parent.js': 'export const load = (n) => import(`../${n}`)',
+      'climb.js': `export const load = (n) => import(\`../../..${dir}/dir/\${n}.js\`)`,
+      'concat.js': "export const load = (n) => import(('./dir/') + n)",
     }
-    for (const file of Object.keys(computed)) {
-      assert.deepEqual(graphStartedIn(dir, computed, `./${file}`),
+    for (const file of Object.keys(relative)) {
+      assert.deepEqual(graphStartedIn(dir, relative, `./${file}`),
         { left: [[0, { t: 'failed', why: 'an import of a computed name', where: { file, line: 1 }, reached: [file] }]] }, file)
+    }
+    const kept = {
+      'folded.js': "globalThis.a = (n) => import('' + './dir/' + n)",
+      'filled.js': "globalThis.b = (n) => import(`${''}../dir/${n}.js`)",
+      'required.js': "globalThis.c = (n) => require('./dir/' + n)",
+    }
+    for (const file of Object.keys(kept)) {
+      const { bundle, left } = graphStartedIn(dir, kept, `./${file}`) as { bundle: string; left: unknown[] }
+      assert.deepEqual(left, [], file)
+      assert.ok(!bundle.includes('DISK SECRET') && !bundle.includes('__glob'), `${file}: runs as written, nothing from disk`)
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
