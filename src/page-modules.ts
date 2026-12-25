@@ -204,7 +204,9 @@ const relative = (i: DynamicImport, text: string) => i.glob ? i.specifier!.start
  * (``import(`./x/${n}.js`)``, folded from `'' + './x/' + n` too) into every file below the module's folder that
  * matches it, read from disk without asking a plugin, from the folder the process started in when a module has none,
  * and a climb (`../`) reaches any folder from any. So every computed name passes through a function as it runs, which
- * esbuild never expands, and one that starts from a relative path is withheld. A module the lexer can't read is given
+ * esbuild never expands, and one that starts from a relative path is withheld. Only a name led by its relative
+ * literal is withheld (one behind a ternary or folded from `'' + './'` is kept, to resolve against the page): the
+ * wrap is what keeps esbuild off the disk, the withholding a best effort. A module the lexer can't read is given
  * as written when esbuild can't parse it either, since it then fails before resolving anything, in esbuild's words.
  */
 const forBuild = async (text: string): Promise<{ t: 'text'; text: string } | { t: 'withheld'; withheld: Withheld }> => {
