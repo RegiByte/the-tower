@@ -44,7 +44,7 @@ export type Reads = MessagingReads & {
   'conversations/<id>/tool/<call>': ToolCall
   /**
    * Each session the worker ran as up to this one, oldest first, with each status it entered and each change of its
-   * context use, read from the logs when asked (`SessionTimeline`). @since 2.%NEXT:tower%
+   * context use, read from the logs when asked (`SessionTimeline`). @since 2.185
    */
   'timeline/<id>': SessionTimeline[]
   /** A project's cards the board leaves out (`onBoard`), newest first: the same cards, read again when `board.archiveAt` or the floor's `archived` moves. */

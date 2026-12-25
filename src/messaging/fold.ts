@@ -302,7 +302,7 @@ export const isWorkerInbox = (home: string): boolean => {
 /**
  * A fact as the facts read gives it: a message, or a reaction or label on one, with its thread's root and home; a
  * message also with every worker it reached, by worker key, and why (`reachOf`'s reasons: `to`, `reply`, `inbox`,
- * `direct`, `follow <home or thread>`), its author never among them (@since 2.%NEXT:tower%).
+ * `direct`, `follow <home or thread>`), its author never among them (@since 2.185).
  */
 export type Enriched = Fact & { root?: number; home?: string; reach?: Record<string, string[]> }
 
