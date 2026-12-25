@@ -8,7 +8,7 @@ import { API_STAMP, API_VERSION, HOOKS } from '../src/shared/api.ts'
 import { designCss } from '../src/shared/design.ts'
 import { CHARACTER_WORDS, PALETTE_WORDS, SCALE_WORDS, type TokenWords } from '../src/shared/design-words.ts'
 import { ADDS, BADGE_TONES, BUNDLED, CTX_SINCE, MANIFEST_SCHEMA, PROBLEM_CODES, RESERVED } from '../src/shared/extensions.ts'
-import { clientModule, towerClient } from '../src/tower/served.ts'
+import { clientModule, staticImports, towerClient } from '../src/tower/served.ts'
 import { FACT_KINDS } from '../src/shared/rate-limits.ts'
 import { CLI_REGIONS, type Region } from '../src/shared/regions.ts'
 import { declaredAt } from '../src/renderers.ts'
@@ -261,4 +261,20 @@ test("a bundled client's imports of the library, /tower.js and an extension's cl
     rmSync(outside, { recursive: true })
     rmSync(inside, { recursive: true })
   }
+})
+
+test("a page module's static imports are what its page preloads, its dynamic imports of any shape left to run", async () => {
+  const source = [
+    "import { greet } from './static.js'",
+    "import '/lib/words.js'",
+    "export { b } from '../shared/b.js'",
+    "export * from './all.js'",
+    "const part = 'hello'",
+    "await import(`./parts/${part}.js`)",
+    "await import(`./${part}`)",
+    "await import('./literal.js')",
+    "console.log(import.meta.url, \"import './in-a-string.js'\")",
+    "// import './in-a-comment.js'",
+  ].join('\n')
+  assert.deepEqual(await staticImports('/r/page/main.js', source), ['/r/page/static.js', '/lib/words.js', '/r/shared/b.js', '/r/page/all.js'])
 })

@@ -21,6 +21,7 @@
  * hashed forms a renderer's import map names) are internal, not contract: renderers import the library's names.
  */
 import { execFileSync } from 'node:child_process'
+import { init as initLexer, parse as lexModule } from 'es-module-lexer'
 import { build, type BuildOptions, type Metafile, type Plugin } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -265,24 +266,24 @@ export function towerClient(served: Served) {
   }, readFileSync(FRAME_KEYS, 'utf8') + readFileSync(path.join(import.meta.dirname, 'tower.js'), 'utf8'))
 }
 
-/** Every import marked external as written, so a build reads a module's imports without resolving them. */
-const asWritten: Plugin = { name: 'as-written', setup: (b) => b.onResolve({ filter: /.*/ }, (args) => (args.kind === 'entry-point' ? undefined : { path: args.path, external: true })) }
-
 /**
- * Each page load walks the module graph. Reuse esbuild's parse only for the same source text at the same URL,
+ * Each page load walks the module graph. Reuse a module's lex only for the same source text at the same URL,
  * since relative imports resolve against it. Keep one parse per URL across edits. Dropping it only costs a reparse.
  */
 const importsCache = new Map<string, { text: string; imports: string[] }>()
 
-/** The URLs a module served at `url` imports statically (`import`, `export … from`), each resolved against `url`. */
+/**
+ * The URLs a module served at `url` imports statically (`import`, `export … from`), each resolved against `url`.
+ * Its dynamic imports, of any shape, are skipped, and reading them reads no other file.
+ */
 export async function staticImports(url: string, text: string): Promise<string[]> {
   const hit = importsCache.get(url)
   if (hit?.text === text) return hit.imports
-  const { metafile } = await build({ stdin: { contents: text, loader: 'js' }, bundle: true, format: 'esm', write: false, metafile: true, logLevel: 'silent', plugins: [asWritten] })
-  const imports = Object.values(metafile.inputs)
-    .flatMap((input) => input.imports)
-    .filter((i) => i.kind === 'import-statement')
-    .map((i) => new URL(i.path, `http://tower${url}`).pathname)
+  await initLexer()
+  const [records] = lexModule(text)
+  const imports = records
+    .flatMap((r) => (r.type === 'static' || r.type === 'reexport-star' ? [r.specifier] : []))
+    .map((specifier) => new URL(specifier, `http://tower${url}`).pathname)
   importsCache.set(url, { text, imports })
   return imports
 }
