@@ -974,7 +974,7 @@
           "since": "2.0"
         },
         "ContextChange": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.185"
         },
         "Floor": {
           "since": "2.0"
@@ -1025,7 +1025,7 @@
           "since": "2.0"
         },
         "SessionTimeline": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.185"
         },
         "SettingsTab": {
           "since": "2.47",
@@ -1038,7 +1038,7 @@
           "since": "2.0"
         },
         "StatusChange": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.185"
         },
         "Subject": {
           "since": "2.0"

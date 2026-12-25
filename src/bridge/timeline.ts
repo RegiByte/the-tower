@@ -16,7 +16,7 @@ export type ContextChange = { at: number; percent: number }
 /**
  * One session of a worker's lineage over its log: each status it entered, as the card's `status` and `enteredAt` read
  * while it ran, and each change of its context use, oldest first. A status the tower adds from outside the log
- * (`lost`) is not in it. @since 2.%NEXT:tower%
+ * (`lost`) is not in it. @since 2.185
  */
 export type SessionTimeline = { id: string; startedAt: number; status: StatusChange[]; context: ContextChange[] }
 
@@ -46,7 +46,7 @@ const sessionTimeline = (header: SessionHeader, events: FoldEvent[]): SessionTim
 
 /**
  * Each session the worker `session` ran as, up to it, oldest first, with its timeline. `eventsOf`: a session's events as
- * its facts fold them (`factEvents`). @since 2.%NEXT:tower%
+ * its facts fold them (`factEvents`). @since 2.185
  */
 export const timelineOf = (session: Session, sessions: Session[], eventsOf: (s: Session) => FoldEvent[]): SessionTimeline[] => {
   const continued = continuations(sessions, chainsOf(sessions))

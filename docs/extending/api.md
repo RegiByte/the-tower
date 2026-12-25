@@ -75,7 +75,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
 - **Worker context** (since 2.183). `GET /board/workers/<id>` includes the
   worker's identity, runtime, floor, checkout paths, shelf, collection descriptions, config path and extension
   lines and guidance. A session absent from the board answers `not_found`.
-- **A worker's timeline** (since 2.%NEXT:tower%). `GET /timeline/<id>` reads each session the worker ran as up to
+- **A worker's timeline** (since 2.185). `GET /timeline/<id>` reads each session the worker ran as up to
   `<id>` from the logs, oldest first (`SessionTimeline` in `/lib/board.js`): its `id`, `startedAt`, each `status` it
   entered (`{at, status, blocked?}`, as the card's `status` and `enteredAt` read then, and a blocked worker's change
   of screen at the time it showed) and each change of its
@@ -113,7 +113,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   file's folder only while someone listens. Messaging as it is written (`messaging/live`, `MessagingMsg`) gives the
   log's last `n` as the watch begins, then each fact as it is written; `tower.messaging(after, fn)` hands `fn` every
   fact past your cursor `after`, in order and once each, reading `/messaging/facts` up to that `n` first and again after
-  a reconnect. A post or reply fact carries `reach` (since 2.%NEXT:tower%): each worker it reached, by worker key, with
+  a reconnect. A post or reply fact carries `reach` (since 2.185): each worker it reached, by worker key, with
   why (`to`, `reply`, `inbox`, `direct`, `follow <home or thread>`), as the tower resolved it when it was written, so
   a reader need not fold the log from the start to know an audience. Keep the last `n` you handled as your cursor. Neither opens the board, so a page reading messages is no
   board viewer.

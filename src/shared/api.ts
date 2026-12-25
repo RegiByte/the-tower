@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.185'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -826,7 +826,7 @@ const MESSAGING_QUERIES = {
       limit: z.coerce.number().int().min(1).max(1000).default(500),
       home: z.string().optional().describe('Only messages, reactions and labels at homes starting with this.'),
     })
-    .describe("The log's facts in order, a message's, a reaction's and a label's (since 2.134) with their thread's `root` and `home`, a message's with `reach`, each worker it reached and why (since 2.%NEXT:tower%). @since 2.105"),
+    .describe("The log's facts in order, a message's, a reaction's and a label's (since 2.134) with their thread's `root` and `home`, a message's with `reach`, each worker it reached and why (since 2.185). @since 2.105"),
   'messaging/channels': z.object({}).describe('Every channel, with its current name and description. @since 2.105'),
   'messaging/cooldown': z.object({}).describe('The mail cooldown in seconds and its source for the calling worker. @since 2.159'),
   'messaging/follows': z.object({ worker }).describe('What a worker follows, each with the session that followed it last. @since 2.106'),
