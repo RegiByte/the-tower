@@ -2464,7 +2464,9 @@ test("server: messaging posts at a channel and an inbox, a worker's reply clears
   const history = JSON.parse((await get(`/messaging/history?home=${encodeURIComponent('#releases')}`)).body)
   assert.deepEqual([history.home, history.messages.map((m: { text: string }) => m.text)], [`channel:${channel.n}`, ['Hold the release.', 'Holding.']])
   const facts = JSON.parse((await get(`/messaging/facts?after=0&home=${encodeURIComponent('inbox:')}`)).body)
-  assert.deepEqual(facts.facts.map((f: { n: number; home: string }) => [f.n, f.home]), [[ask.n, 'inbox:user']])
+  assert.deepEqual(facts.facts.map((f: { n: number; home: string; reach: Record<string, string[]> }) => [f.n, f.home, f.reach]), [[ask.n, 'inbox:user', { user: ['inbox'] }]])
+  const answered = JSON.parse((await get(`/messaging/facts?after=${answer.n - 1}&limit=1`)).body).facts[0]
+  assert.deepEqual(answered.reach, Object.fromEntries(reply.reached.map(({ w, reasons }: { w: string; reasons: string[] }) => [w, reasons])), 'a message fact says whom it reached and why, as the preview did')
   assert.deepEqual(JSON.parse((await get('/messaging/channels')).body).channels.map((c: { name: string }) => c.name), ['releases'])
   assert.equal(errorCode(await get('/messaging/thread/9999')), 'not_found')
   assert.equal(errorCode(await get('/messaging/history?home=channel:9999')), 'not_found', 'a channel key that names no channel is not_found')

@@ -99,7 +99,7 @@ test('M078: follows reach while they hold, an address reaches without one, a rep
   const successor = '20261223-100000-0a0b'
   assert.deepEqual([thread(state, 2, { after: 0, limit: 50 }), pending(state, successor)], [[2, 5, 7, 9, 10, 11], []])
   assert.deepEqual([clearedAt(state, 5, M), clearedAt(state, 7, M), clearedAt(state, 10, M)], [Date.parse(facts[10].at), Date.parse(facts[10].at), undefined])
-  for (const w of [M, S, 'user']) assert.deepEqual(state.involved.get(w) ?? [], [...state.msgs].filter(([, msg]) => msg.w === w || msg.reached.includes(w)).map(([n]) => n))
+  for (const w of [M, S, 'user']) assert.deepEqual(state.involved.get(w) ?? [], [...state.msgs].filter(([, msg]) => msg.w === w || msg.reach.has(w)).map(([n]) => n))
   const acked = fold(asLines([...facts, { n: 12, at: '2026-12-21T11:11:00.000Z', t: 'ack', by: M, w: M, ids: [10] }]))
   assert.equal(clearedAt(acked, 10, M), Date.parse('2026-12-21T11:11:00.000Z'))
 })

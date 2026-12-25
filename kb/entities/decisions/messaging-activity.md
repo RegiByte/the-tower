@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-22",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-25",
   "refs": [
     "hub/src/messaging/fold.ts#cleared",
     "hub/src/messaging/fold.ts#labelsChanged"

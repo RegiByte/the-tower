@@ -29,7 +29,7 @@
 - *Its API* ([`MESSAGING_VERBS`](ref:hub/src/shared/api.ts#MESSAGING_VERBS),
   [`MESSAGING_QUERIES`](ref:hub/src/shared/api.ts#MESSAGING_QUERIES), [`MessagingReads`](ref:hub/src/messaging/reads.ts#MessagingReads)):
   `messaging/channel`, `describe`, `post`, `reply`, `ack`, `react`, `unreact`, `label`, `unlabel`, `follow`, `unfollow`
-  and `retire` each write one fact (a post or reply can also write a separate [[messaging-reach|author follow]]); `pending`, `sent`, `activity`, `threads`, `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, filtered by a
+  and `retire` each write one fact (a post or reply can also write a separate [[messaging-reach|author follow]]); `pending`, `sent`, `activity`, `threads`, `thread/<m>`, `history`, `facts` (enriched with `root` and `home`, a message's with its `reach` by worker and reason as the fold kept it, filtered by a
   home prefix, from a cursor), `channels`, `follows` and `followers` read. A follow target is a home as a post names
   it or a thread by its root's number (`m412`). A message as read carries its author's and addressees' names, whether each is on duty and whether
   its session runs (`live`), read now, never stored; `post` and `reply` answer who they reached, so mail to an

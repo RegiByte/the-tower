@@ -42,7 +42,7 @@ const refRefusal = (state: State, ref: Ref): Refusal | undefined => (ref.t === '
 
 const ackRefusal = (state: State, w: string, ids: number[]): Refusal | undefined => {
   for (const id of ids) {
-    const reachedYou = state.pending.get(w)?.has(id) || state.msgs.get(id)?.reached.includes(w)
+    const reachedYou = state.pending.get(w)?.has(id) || state.msgs.get(id)?.reach.has(w)
     if (!reachedYou) return refusal('never-reached', `${messageLabel(id)} never reached you: acknowledge only what you were sent`)
   }
   return undefined

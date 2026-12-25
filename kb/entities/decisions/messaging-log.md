@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-25",
   "refs": [
     "hub/src/messaging/facts.ts#Fact",
     "hub/src/messaging/facts.ts#parseFact",
@@ -67,7 +67,7 @@ seams. Its routes, its `tower m` words and its extension access came in later pa
   hears of a fact before it is durable, so a power loss can't make `n` name two things anyone saw.
 - *The fold.* [`step`](ref:hub/src/messaging/fold.ts#step) reads nothing but the line: the writer's live state and a
   cold fold of the same log are equal. The [`State`](ref:hub/src/messaging/fold.ts#State) is an index with no bodies:
-  each message's thread, home, author and line (`month`, `offset`), who it reached, what each worker still has
+  each message's thread, home, author and line (`month`, `offset`), who it reached and why, what each worker still has
   pending and why, follows, reactions, labels and the retired sessions.
 - *Identity is a fact.* `w` is resolved when written, from the worker's lineage (`workerKeyOf`, the lineage's first
   session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,

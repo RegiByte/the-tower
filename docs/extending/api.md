@@ -113,7 +113,9 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   file's folder only while someone listens. Messaging as it is written (`messaging/live`, `MessagingMsg`) gives the
   log's last `n` as the watch begins, then each fact as it is written; `tower.messaging(after, fn)` hands `fn` every
   fact past your cursor `after`, in order and once each, reading `/messaging/facts` up to that `n` first and again after
-  a reconnect. Keep the last `n` you handled as your cursor. Neither opens the board, so a page reading messages is no
+  a reconnect. A post or reply fact carries `reach` (since 2.%NEXT:tower%): each worker it reached, by worker key, with
+  why (`to`, `reply`, `inbox`, `direct`, `follow <home or thread>`), as the tower resolved it when it was written, so
+  a reader need not fold the log from the start to know an audience. Keep the last `n` you handled as your cursor. Neither opens the board, so a page reading messages is no
   board viewer.
 - **Errors** are data: `{t: 'error', code, message}`. Branch on `code` (`invalid`, `not_found`, `refused`,
   `unavailable`, `not_at_prompt`…, all of them in `/schema`'s `error`), never on `message`.
