@@ -43,6 +43,7 @@ import { checkoutState, mainCheckouts, type CheckoutsRead, type CheckoutState, t
 import { commonBases, cutBlocker, floorBranches, sharedDefault, floorWorktrees, projectReading, projectReads, projectRefs, readsSince, restoreOf, treeAt, type FirstRead, type FloorBranch, type FloorWorktree, type Occupant, type RepoRead } from './worktrees.ts'
 import { jobsNow, recentJobs, type Job, type JobRecord } from './jobs.ts'
 import type { HeldJob } from '../shared/jobs.ts'
+import { sliceWhole } from '../shared/format.ts'
 
 /** A board goes out whenever its text changes, so the keystrokes of someone typing have to read as one moment. */
 const TYPED_GRAIN_MS = 5000
@@ -51,7 +52,7 @@ const typedGrain = (at: number) => at - (at % TYPED_GRAIN_MS)
 /** Excerpts: the board goes to every viewer on every change; the full text is asked for per session. */
 const EXCERPT_CHARS = 280
 
-const excerpt = (text: string | undefined) => (text && text.length > EXCERPT_CHARS ? `${text.slice(0, EXCERPT_CHARS)}…` : text)
+const excerpt = (text: string | undefined) => (text && text.length > EXCERPT_CHARS ? `${sliceWhole(text, EXCERPT_CHARS)}…` : text)
 
 /** `promptBy`: the hirer whose prompt its latest is, while that is still the prompt the worker was hired on; else the prompt is the user's. */
 export type CardConversation = Pick<Thread, 'id' | 'prompt' | 'answer' | 'resumes' | 'resumedBy'> & { promptBy?: string; startedAt: number; actions: ConversationAction[] }

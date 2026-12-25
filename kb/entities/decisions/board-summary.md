@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-19",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-25",
   "refs": ["hub/src/bridge/summary.ts#boardSummary", "hub/src/bridge/summary.ts#floorSummary", "hub/src/bridge/summary.ts#cardSummary", "hub/src/shared/api.ts#BOARD_SUMMARY", "hub/src/shared/api.ts#READ_REPLIES", "hub/src/shared/api.ts#SUMMARY_SAYS_CHARS", "hub/src/tower/http.ts#summaryRead", "hub/src/tower/http.ts#describeReads", "hub/src/shared/format.ts#clipped", "hub/test/server.test.ts"],
   "links": [
     { "to": "renderer-api", "verb": "refines", "carries": "a one-shot JSON read of the board beside its streams (API 2.103)" }

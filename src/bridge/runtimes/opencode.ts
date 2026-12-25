@@ -14,6 +14,7 @@ import { RESUMES, towerFactOf, type Happening, type Normalizer, type RuntimeMode
 import type { Tokens } from '../facts.ts'
 import { askOption, listsQuestions, permissionAsk, withWrites, type AskCall, type WritesFields } from '../asks.ts'
 import { opencodeAsks } from './opencode-asks.ts'
+import { sliceWhole } from '../../shared/format.ts'
 
 type Line = ModEvent & { data?: Record<string, unknown>; parentID?: string; model?: ModelRef; spawned?: Spawned; total?: number }
 
@@ -157,7 +158,7 @@ const LINE_CHARS = 160
 
 const LABEL_CHARS = 280
 
-const clipped = (text: string, chars: number) => (text.length > chars ? `${text.slice(0, chars - 1)}…` : text)
+const clipped = (text: string, chars: number) => (text.length > chars ? `${sliceWhole(text, chars - 1)}…` : text)
 
 /** Whether a value runs past its first line or a line's length. */
 const longerThanLine = (value: string) => value.includes('\n') || value.length > LINE_CHARS

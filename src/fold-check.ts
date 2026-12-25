@@ -9,6 +9,7 @@ import type { CompiledFold, LoadProblem } from './bridge/extensions.ts'
 import { capabilityOf, type ExtensionView, type Fold, type FoldCtx, type Manifest, type Started } from './shared/extensions.ts'
 import { frozen } from './shared/frozen.ts'
 import { cardSubject, floorSubject, itemKey } from './shared/subjects.ts'
+import { sliceWhole } from './shared/format.ts'
 
 type Held = { x?: Record<string, unknown> }
 
@@ -71,7 +72,7 @@ const emptyStores = (manifest: Manifest, started: Started) => {
 /** The most said of one fold: a wrong field in a list is an issue for each of its entries. */
 const SAID_MAX = 400
 
-const cut = (message: string) => (message.length > SAID_MAX ? `${message.slice(0, SAID_MAX)}…` : message)
+const cut = (message: string) => (message.length > SAID_MAX ? `${sliceWhole(message, SAID_MAX)}…` : message)
 
 const MAY_BE_THE_CHECK = "the check's ctx reaches no tower, and the fold's stores are empty, so the throw may be the check's own doing"
 

@@ -20,6 +20,7 @@ import { codexAsks } from './codex-asks.ts'
 import { RESUMES, towerFactOf, type Happening, type Normalizer, type RuntimeModel, type RuntimeReader, type ToolFormat } from '../events.ts'
 import type { Tokens } from '../facts.ts'
 import { identityOf } from '../status.ts'
+import { sliceWhole } from '../../shared/format.ts'
 
 /** The fact the tower logs the models a Codex reported in, before its session starts (`src/codex.ts`). */
 const MODELS = 'tower.codex.models'
@@ -177,7 +178,7 @@ const LINE_CHARS = 160
 
 const LABEL_CHARS = 280
 
-const clipped = (text: string, chars: number) => (text.length > chars ? `${text.slice(0, chars - 1)}…` : text)
+const clipped = (text: string, chars: number) => (text.length > chars ? `${sliceWhole(text, chars - 1)}…` : text)
 
 /** Whether a value runs past its first line or a line's length. */
 const longerThanLine = (value: string) => value.includes('\n') || value.length > LINE_CHARS
