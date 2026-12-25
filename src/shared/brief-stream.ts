@@ -15,6 +15,7 @@
  */
 import type { Brief, BriefSession, PeerFrom, PromptOrigin, Step, Turn } from '../bridge/turns.ts'
 import { absorbed, messageKey, type StreamMessage } from './brief-messages.ts'
+import { sliceWhole } from './format.ts'
 
 export type ToolStep = Extract<Step, { t: 'tool' }>
 export type ShownStep = Extract<Step, { t: 'shown' }>
@@ -336,7 +337,7 @@ const TOOL_CHARS = 24
 /** A tool's name as a line says it: an MCP tool by its own name, without its server's prefix, cut past `TOOL_CHARS`. */
 export const toolName = (tool: string) => {
   const own = tool.startsWith('mcp__') ? tool.split('__').at(-1)! : tool
-  return own.length > TOOL_CHARS ? `${own.slice(0, TOOL_CHARS - 1)}…` : own
+  return own.length > TOOL_CHARS ? `${sliceWhole(own, TOOL_CHARS - 1)}…` : own
 }
 
 /** The tools a run calls, in the order it first calls them, each in full. */

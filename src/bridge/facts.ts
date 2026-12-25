@@ -7,6 +7,7 @@ import { heldAfter } from './composer.ts'
 import { isTyped } from './input.ts'
 import { delivered } from './messages.ts'
 import { BOOTING, nextState, type SessionState, type Status } from './status.ts'
+import { sliceWhole } from '../shared/format.ts'
 
 /** One of an account's limits: its window (`kind`), the percent used and when it starts again. */
 export type RateLimit = { kind: string; percentUsed: number; resetsAt?: string }
@@ -331,7 +332,7 @@ export const HIRED = 'tower.hire'
 const SAYS_KEPT = 3
 const LINE_CHARS = 280
 
-const clip = (text: string) => (text.length > LINE_CHARS ? `${text.slice(0, LINE_CHARS - 1)}…` : text)
+const clip = (text: string) => (text.length > LINE_CHARS ? `${sliceWhole(text, LINE_CHARS - 1)}…` : text)
 
 /**
  * A runtime's cost is its conversation's running total: what a reading adds is its increase on the conversation's

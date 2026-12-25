@@ -47,7 +47,7 @@ import { contributedRefusal } from './bridge/stores.ts'
 import { isMidTurn } from './bridge/status.ts'
 import { CliError } from './cli-error.ts'
 import { checkFolder, freezeFolder } from './extension-check.ts'
-import { plural, when, ago, sizeOf, base, modelName } from './shared/format.ts'
+import { plural, when, ago, sizeOf, base, modelName, sliceWhole } from './shared/format.ts'
 import { workerKeyOf, exemptionWords, crewOf, hiresOf, holdersOf, workerAt } from './shared/crews.ts'
 import type { MessagingReads } from './messaging/reads.ts'
 import { usageLine, type Run, type VerbOf, type WordOwner } from './cli-verbs.ts'
@@ -304,7 +304,7 @@ const dialogLines = (turn: Turn): string[] =>
 
 /** A provider's error can hold a whole page: past this it is cut, and the Brief holds the rest. */
 const ERROR_CHARS = 1000
-const clippedError = (error: string) => (error.length > ERROR_CHARS ? `${error.slice(0, ERROR_CHARS)}… ${error.length - ERROR_CHARS} more characters in its Brief` : error)
+const clippedError = (error: string) => (error.length > ERROR_CHARS ? `${sliceWhole(error, ERROR_CHARS)}… ${error.length - ERROR_CHARS} more characters in its Brief` : error)
 
 /**
  * A turn's answer, or what stands in for it: the worker still on it, when `working` (its latest turn, the worker mid-turn,
@@ -400,7 +400,7 @@ const firstPrompt = async (card: Card): Promise<string | undefined> => {
 
 const FIRST_PROMPT_CHARS = 200
 
-const cutTo = (text: string, chars: number) => (text.length > chars ? `${text.slice(0, chars - 1)}…` : text)
+const cutTo = (text: string, chars: number) => (text.length > chars ? `${sliceWhole(text, chars - 1)}…` : text)
 
 /** A worker that carried a callsign: its session, floor and span on one line, its first prompt cut to one line under it. */
 const holderLines = (board: Board, card: Card, prompt: string | undefined): string[] => {

@@ -16,10 +16,19 @@ export const sizeOf = (bytes: number) => {
   return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`
 }
 
+/**
+ * The first `end` UTF-16 units of `text`, one fewer where the cut would fall inside a surrogate pair: a lone half of a
+ * character is no Unicode, and a strict JSON parser refuses a whole reply that holds one.
+ */
+export const sliceWhole = (text: string, end: number) => {
+  const last = text.charCodeAt(end - 1)
+  return text.slice(0, last >= 0xd800 && last <= 0xdbff ? end - 1 : end)
+}
+
 /** `text` on one line of at most `chars`: its whitespace runs one space each, cut with `…`. */
 export const clipped = (text: string, chars: number) => {
   const line = text.replace(/\s+/g, ' ').trim()
-  return line.length > chars ? `${line.slice(0, chars - 1).trimEnd()}…` : line
+  return line.length > chars ? `${sliceWhole(line, chars - 1).trimEnd()}…` : line
 }
 
 /** Markdown on one line: emphasis and code marks only get in the way. */
