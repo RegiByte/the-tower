@@ -67,12 +67,14 @@ worker that made it.
   Bundling changes no answer about who reads what. The bundling is the library's `/lib/modules.js`
   ([`bundleGraph`](ref:hub/src/page-modules.ts#bundleGraph)), which the exports extension bundles a page's carried
   files with; the route gives it where a reference leads and how a file is read. The bundler reads a module only through
-  [`shownFile`](ref:hub/src/tower/http-shown.ts#shownFile), the route's own rule, and only a JavaScript file. esbuild is told
-  every module sits in a path that is never a folder ([`NO_FOLDER`](ref:hub/src/page-modules.ts#NO_FOLDER)), so it
-  reads nothing else from disk: it expands an import of a pattern (``import(`./x/${n}.js`)``, `require('./x/' + n)`)
-  into the files below a module's folder without asking a plugin, from the folder the tower was started in when a
-  module has none, and here the pattern matches nothing, so the script is left as written, named as an import of a
-  computed name. Imports resolve as the browser resolves them against the page's
+  [`shownFile`](ref:hub/src/tower/http-shown.ts#shownFile), the route's own rule, and only a JavaScript file. Nothing
+  else is read from disk: esbuild expands an import of a pattern (``import(`./x/${n}.js`)``, folded from
+  `'' + './x/' + n` too) into every matching file below a module's folder, from the folder the tower was started in
+  when a module has none, without asking a plugin, and a climb (`../`) leaves any folder. So each module is lexed
+  before esbuild sees it ([`forBuild`](ref:hub/src/page-modules.ts#forBuild)): a computed name that starts from a
+  relative path leaves the script as written, named as an import of a computed name, and every other computed name
+  passes through a function as it runs, which esbuild never expands. `require` is read as the global it is in a
+  browser. Imports resolve as the browser resolves them against the page's
   address under `/shown/<session>`, a bare name through the page's import map. A bundled module's `import.meta`
   (its `url` and `resolve`, held in a name or not) answers for its own address, replaced by esbuild as an expression, so an asset it finds
   beside itself (`new URL('./icon.png', import.meta.url)`) is found where it is on disk. A module script inside a
