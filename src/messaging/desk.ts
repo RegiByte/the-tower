@@ -398,7 +398,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     if (isError(got)) return got
     const files = temporaryFiles(got.fact)
     const followed = got.then?.t === 'follow' ? { followed: got.then.on } : {}
-    return { t: 'written' as const, n: got.fact.n, reached: got.state.msgs.get(got.fact.n)!.reached.map(partyOf), ...followed, ...(files.length && { worktreeOnly: files }) }
+    return { t: 'written' as const, n: got.fact.n, reached: [...got.state.msgs.get(got.fact.n)!.reach.keys()].map(partyOf), ...followed, ...(files.length && { worktreeOnly: files }) }
   }
   const factAnswer = (got: Answer<{ fact: Fact; state: State }>) => (isError(got) ? got : { t: 'written' as const, n: got.fact.n })
   const followAnswer = (got: Answer<{ fact: Fact; state: State }>) => {
@@ -591,7 +591,7 @@ export const messagingDesk = (deps: DeskDeps) => {
         return (q.since === undefined || at >= q.since) && (q.until === undefined || at < q.until)
       })
       const messages = pageViews(state, paged(within, pageOf(q))).map((m) => ({
-        ...m, reached: state.msgs.get(m.n)!.reached.map((w) => {
+        ...m, reached: [...state.msgs.get(m.n)!.reach.keys()].map((w) => {
           const at = clearedAt(state, m.n, w)
           return { ...partyOf(w), ...(at !== undefined && { clearedAt: at }) }
         }), threadSize: state.threads.get(m.root)!.length,

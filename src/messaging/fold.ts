@@ -12,8 +12,8 @@ export type Line = { fact: Fact; month: string; offset: number }
 /** A label on a message: the worker that set it last, when, and what it points at. */
 export type Label = { w: string; at: string; ref?: Ref }
 
-/** An indexed message: where its thread is, who wrote it, where its line is, and every worker it reached. */
-export type Indexed = { at: number; root: number; home: string; w: string; month: string; offset: number; reached: string[] }
+/** An indexed message: where its thread is, who wrote it, where its line is, and every worker it reached with why (`reachOf`). */
+export type Indexed = { at: number; root: number; home: string; w: string; month: string; offset: number; reach: ReadonlyMap<string, string[]> }
 
 export type State = {
   /** The last `n` folded: the writer's next fact is one past it. */
@@ -142,7 +142,7 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
     case 'reply': {
       const { root, home } = placeIn(state, fact)
       const reach = reachOf(state, fact)
-      state.msgs.set(fact.n, { at: Date.parse(fact.at), root, home, w: fact.w, month, offset, reached: [...reach.keys()] })
+      state.msgs.set(fact.n, { at: Date.parse(fact.at), root, home, w: fact.w, month, offset, reach })
       pushed(state.threads, root, fact.n)
       if (root === fact.n) pushed(state.homes, home, fact.n)
       pushed(state.authored, fact.w, fact.n)
@@ -252,7 +252,7 @@ export const history = (state: State, home: string, page: Page): number[] =>
 
 /** The peers paired with an inbox owner by the root of a direct conversation. */
 export const peersOf = (msg: Indexed, owner: string): string[] =>
-  msg.w === owner ? msg.reached : [msg.w]
+  msg.w === owner ? [...msg.reach.keys()] : [msg.w]
 
 /**
  * The direct messages between two workers, or a worker and the user: the threads in either's inbox the other opened, or
@@ -280,7 +280,7 @@ export const clearedAt = (state: State, m: number, w: string): number | undefine
 
 /** Who a message reached, and who of them still has it. */
 export const reach = (state: State, m: number): { reached: string[]; pending: string[] } => {
-  const reached = state.msgs.get(m)!.reached
+  const reached = [...state.msgs.get(m)!.reach.keys()]
   return { reached, pending: reached.filter((w) => state.pending.get(w)?.has(m)) }
 }
 
@@ -296,13 +296,20 @@ export const isWorkerInbox = (home: string): boolean => {
   return place.t === 'inbox' && place.owner !== USER
 }
 
-/** A fact as the facts read gives it: a message, or a reaction or label on one, with its thread's root and home. */
-export type Enriched = Fact & { root?: number; home?: string }
+/**
+ * A fact as the facts read gives it: a message, or a reaction or label on one, with its thread's root and home; a
+ * message also with every worker it reached, by worker key, and why (`reachOf`'s reasons: `to`, `reply`, `inbox`,
+ * `direct`, `follow <home or thread>`), its author never among them (@since 2.%NEXT:tower%).
+ */
+export type Enriched = Fact & { root?: number; home?: string; reach?: Record<string, string[]> }
 
-/** `fact` with its thread's root and home, when it is a message or names one. */
+/** `fact` with its thread's root and home, when it is a message or names one, and a message's reach. */
 export const enriched = (state: State, fact: Fact): Enriched => {
-  const m = fact.t === 'post' || fact.t === 'reply' ? fact.n : fact.t === 'react' || fact.t === 'unreact' || fact.t === 'label' || fact.t === 'unlabel' ? fact.m : undefined
-  const msg = m === undefined ? undefined : state.msgs.get(m)
+  if (fact.t === 'post' || fact.t === 'reply') {
+    const msg = state.msgs.get(fact.n)!
+    return { ...fact, root: msg.root, home: msg.home, reach: Object.fromEntries(msg.reach) }
+  }
+  const msg = fact.t === 'react' || fact.t === 'unreact' || fact.t === 'label' || fact.t === 'unlabel' ? state.msgs.get(fact.m) : undefined
   return msg ? { ...fact, root: msg.root, home: msg.home } : fact
 }
 
