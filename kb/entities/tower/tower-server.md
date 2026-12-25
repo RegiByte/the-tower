@@ -129,7 +129,9 @@ holds no such shell), one that doesn't answer `unavailable`. A spawn, a resume o
 after `TRACK_TIMEOUT_MS` without it, answering `spawned` all the same ([`host`](ref:hub/src/tower/dispatch.ts#host)). Every GET but the served files (`/tower.js`, the
 design, the modules, the vendored scripts) is an entry of [`READS`](ref:hub/src/tower/http.ts#READS), matched by
 [`route`](ref:hub/src/tower/http.ts#route): an API read answers as data, so an extension's `ctx.read` takes the same
-reply ([[extensions]]), and pages, streams and the schema are served on the response itself. The typecheck refuses an
+reply ([[extensions]]), and pages, streams and the schema are served on the response itself. A HEAD takes the same
+path as a GET, Node dropping the body, except on a stream, which it refuses as `invalid`: a HEAD reply ends at its
+headers, so a client would send its next request on a connection the stream still holds. The typecheck refuses an
 entry naming a read the API doesn't declare and a declared read with no entry. Reads answer their failures as the same `{t: 'error', code, message}` ([[renderer-api-contract]]).
 [`/schema`](ref:hub/src/tower/http.ts#apiSchema) serves every verb's input and reply, every entry of `READS` as a read
 (its path with named params, its kind, its query's schema, and its reply's where the API declares one in

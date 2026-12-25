@@ -433,8 +433,8 @@ export const httpServer = defineResource({
 
     /**
      * Any page open in the browser can reach the tower: through DNS rebinding, under a foreign Host, or with a
-     * cross-site POST, which browsers send without a preflight but always mark with its Origin. A GET passes on its Host
-     * alone: no read changes the system (what it writes is `cache/`), and a page at another origin can't read the answer.
+     * cross-site POST, which browsers send without a preflight but always mark with its Origin. A GET or HEAD passes on its
+     * Host alone: no read changes the system (what it writes is `cache/`), and a page at another origin can't read the answer.
      */
     const isFromTower = (req: http.IncomingMessage): boolean => {
       const host = req.headers.host ?? ''
@@ -735,7 +735,9 @@ export const httpServer = defineResource({
       for (const entry of READS) {
         const match = entry.path.exec(pathname)
         if (!match) continue
-        perf.active?.route(res, `GET ${pathOf(entry.path)}`)
+        perf.active?.route(res, `${req.method} ${pathOf(entry.path)}`)
+        /** A HEAD reply ends at its headers, so a client would send its next request on a connection the stream still holds. */
+        if (req.method === 'HEAD' && 'kind' in entry && entry.kind === 'stream') return fail(res, 'invalid', `${pathOf(entry.path)} is a stream, which HEAD can't answer without opening it: GET it`)
         const params = Object.fromEntries(Object.entries(match.groups ?? {}).map(([name, value]) => [name, value === undefined ? undefined : decodeURIComponent(value)]))
         if ('read' in entry) return write(req, res, await answered(entry, params, Object.fromEntries(new URLSearchParams(search)), callerOf(req)))
         return entry.serve({ req, res, params, search })
@@ -744,7 +746,7 @@ export const httpServer = defineResource({
       const found = rest.length ? await dispatch.readAt(cap, rest.join('/'), callerOf(req)) : undefined
       if (!found) return fail(res, 'not_found', `Nothing at "${pathname}"`)
       if ('t' in found) return send(res, found)
-      perf.active?.route(res, `GET /${cap}/${found.name}`)
+      perf.active?.route(res, `${req.method} /${cap}/${found.name}`)
       deprecate(res, dispatch.deprecationOf(cap, found.name))
       const answer = await dispatch.read(cap, found.name, found.params, Object.fromEntries(new URLSearchParams(search)), callerOf(req))
       if (found.serves === 'file' && !isApiError(answer)) return serveSandboxed(req, res, (answer as { file: string }).file)
@@ -781,23 +783,23 @@ export const httpServer = defineResource({
       }
       const asset = STATIC[url]
       const [pathname, search] = url.split('?')
-      if (req.method === 'GET') {
+      if (req.method === 'GET' || req.method === 'HEAD') {
         if (asset) {
-          perf.active?.route(res, `GET ${url}`)
+          perf.active?.route(res, `${req.method} ${url}`)
           return revalidated(req, res, asset[1], readFileSync(asset[0]))
         }
         if (pathname === '/tower.js') {
-          perf.active?.route(res, 'GET /tower.js')
+          perf.active?.route(res, `${req.method} /tower.js`)
           return revalidated(req, res, 'text/javascript', towerClient(servedNow))
         }
         const designAsset = /^\/(design\.css|fonts(?=\/))/.exec(url)
         if (designAsset) {
-          perf.active?.route(res, `GET /${designAsset[1]}`)
+          perf.active?.route(res, `${req.method} /${designAsset[1]}`)
           return design(req, res, url)
         }
         const module = /^\/(lib|lib-ui|shared|src|vendor)\//.exec(pathname)
         if (module) {
-          perf.active?.route(res, `GET /${module[1]}`)
+          perf.active?.route(res, `${req.method} /${module[1]}`)
           return served(req, res, pathname)
         }
         return route(req, res, pathname, search === undefined ? '' : `?${search}`)

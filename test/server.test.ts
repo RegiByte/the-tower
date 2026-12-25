@@ -546,6 +546,15 @@ test('server: every read answers', async () => {
   assert.deepEqual(Object.keys((await firstEvent('/mux')) as object), ['t', 'id'])
 })
 
+test("server: HEAD answers what GET does without the body, and refuses a stream, which it can't answer without opening", async () => {
+  for (const pathname of ['/r/plain/', '/r/plain/missing.js']) {
+    const [got, head] = [await get(pathname), await request(pathname, { method: 'HEAD' })]
+    assert.deepEqual([head.status, head.type, head.body], [got.status, got.type, ''], pathname)
+  }
+  const stream = await request('/board', { method: 'HEAD' })
+  assert.deepEqual([stream.status, stream.body], [400, ''])
+})
+
 /**
  * Each `src/shared` file holding state at its top level, with what declares it as the tower serves it: a `let`, or a
  * `new Map`, `Set`, `WeakMap` or `WeakSet` assigned. A bundle may suffix the name to keep it apart (`inFlight2`).
