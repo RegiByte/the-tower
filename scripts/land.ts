@@ -88,16 +88,20 @@ export function reviewProblems(checkout: string, head: string, text: string) {
     byNumber.set(m.n, m)
   }
   const resolved = resolvedIn(thread)
-  const last = thread.messages.findLast(m => m.author !== author && verdict(m))
-  const ship = last && callsign.test(author) && firstLine(last) === `**ship** ${head}` ? last : undefined
+  const ships = callsign.test(author) ? thread.messages.filter(m => m.author !== author && verdict(m) && firstLine(m).startsWith('**ship** ')) : []
+  const ship = ships.findLast(m => firstLine(m) === `**ship** ${head}`)
+  // A checkout's PRs share its thread and notes name no PR, so the thread's last ship, on any head, covers the notes
+  // before it. A negative verdict stays until its own reviewer ships, or this PR's ship follows it.
+  const cover = ships.at(-1)
+  const withdrawn = (m: Message) => firstLine(m).startsWith('**ship** ') || ships.some(s => s.n > m.n && (s === ship || s.author === m.author))
   const answered = new Set<number>()
   for (const m of thread.messages) {
-    if (m === ship) break
+    if (m === cover) break
     if (m.author === author && m.re !== undefined && m.body && !resolvesOf(m).length) answered.add(m.re)
   }
   const open = thread.messages.filter(m => {
     if (resolved.has(m.n) || resolvesOf(m).length) return false
-    if (ship) return m.n > ship.n || !(m.author === author || verdict(m) || answered.has(m.n))
+    if (ship && cover) return m.n > cover.n || !(m.author === author || (verdict(m) && withdrawn(m)) || answered.has(m.n))
     if (verdictOf(m)) return true
     let parent = m
     while (parent.re !== undefined) {

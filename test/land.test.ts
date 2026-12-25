@@ -54,3 +54,33 @@ test('landing: a callsign checkout reads its one thread for each of its branches
   assert.equal(checkoutOf(pull('tower/odin-42x')), 'odin-42x')
   assert.throws(() => checkoutOf(pull('feature/odin-42')), /expected an open, ready/)
 })
+
+test('landing: each PR of a checkout lands on its own ship, the last ship covering the notes before it', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map(x => x.repeat(40))
+  const shipOf = (reviewer: string, sha: string, re?: number) => note(reviewer, `**ship** ${sha}\nChecked the range.`, re)
+  const thread = [
+    note(author, 'Goal for the first PR'),
+    note('OWL-03', 'A finding on the first PR'),
+    shipOf('OWL-03', '0'.repeat(40)),
+    note(author, 'Fixed', 2),
+    shipOf('OWL-03', a, 4),
+    note(author, 'Goal for the second PR'),
+    note('OWL-04', 'A finding on the second PR'),
+    note(author, 'Fixed', 7),
+    shipOf('OWL-04', b),
+    note(author, 'Goal for the third PR'),
+    note('OWL-05', 'A finding on the third PR'),
+    note('OWL-05', '**fix first**'),
+    note(author, 'Fixed', 11),
+    shipOf('OWL-05', c),
+  ]
+  const landing = (sha: string, messages: Omit<Message, 'n'>[]) =>
+    reviewProblems('odin-42', sha, printThread({ checkout: 'odin-42', messages: messages.map((m, i) => ({ ...m, n: i + 1 })) }))
+  for (const sha of [a, b, c]) assert.deepEqual(landing(sha, thread), [], sha)
+  assert.ok(landing('d'.repeat(40), thread).length)
+  assert.ok(landing(a, [...thread, note('OWL-03', 'A later finding')]).length)
+  assert.ok(landing(a, thread.slice(0, -1)).length)
+  const objected = [...thread, note('OWL-03', '**fix first**'), shipOf('OWL-04', b)]
+  assert.ok(landing(a, objected).length)
+  assert.deepEqual(landing(b, objected), [])
+})
