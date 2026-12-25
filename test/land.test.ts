@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { printThread, type Message } from '../extensions/reviews/client/reviews.ts'
-import { checkoutOf, reviewProblems, type Pull } from '../scripts/land.ts'
+import { branchOf, checkoutOf, checkoutsOfBranch, reviewProblems, threadless, type Pull } from '../scripts/land.ts'
 
 const head = 'a'.repeat(40)
 const reviewer = 'OWL-03'
@@ -43,16 +43,22 @@ test('landing: explicit resolution covers earlier replies in the discussion with
   assert.ok(problems(finding, resolved, followUp).length)
 })
 
-test('landing: a callsign checkout reads its one thread for each of its branches', () => {
+test('landing: a branch reads the thread of the checkout that wrote it, and refuses one it cannot place', () => {
   const pull = (headRefName: string): Pull => ({
     state: 'OPEN', isDraft: false, isCrossRepository: false, baseRefName: 'main', headRefName, headRefOid: head, url: 'pr',
   })
-  assert.equal(checkoutOf(pull('tower/odin-42')), 'odin-42')
-  assert.equal(checkoutOf(pull('tower/odin-42-topic')), 'odin-42')
-  assert.equal(checkoutOf(pull('tower/odin-42-two-words')), 'odin-42')
-  assert.equal(checkoutOf(pull('tower/plucky-tulip')), 'plucky-tulip')
-  assert.equal(checkoutOf(pull('tower/odin-42x')), 'odin-42x')
-  assert.throws(() => checkoutOf(pull('feature/odin-42')), /expected an open, ready/)
+  assert.equal(branchOf(pull('tower/odin-42-topic')), 'odin-42-topic')
+  assert.throws(() => branchOf(pull('feature/odin-42')), /expected an open, ready/)
+  assert.deepEqual(checkoutsOfBranch('odin-42-two-words'), ['odin-42-two-words', 'odin-42-two', 'odin-42', 'odin'])
+  assert.equal(checkoutOf('odin-42', ['odin-42']), 'odin-42')
+  assert.equal(checkoutOf('odin-42-topic', ['odin-42']), 'odin-42')
+  assert.equal(checkoutOf('wave-2-cleanup', ['wave-2-cleanup', 'wave-2']), 'wave-2-cleanup')
+  assert.equal(checkoutOf('plucky-tulip-topic', ['plucky-tulip']), 'plucky-tulip')
+  assert.equal(checkoutOf('odin-42', []), 'odin-42')
+  assert.equal(checkoutOf('plucky-tulip', []), 'plucky-tulip')
+  assert.throws(() => checkoutOf('wave-2-cleanup', []), /no review thread under wave-2-cleanup or wave-2 or wave/)
+  assert.throws(() => checkoutOf('odin-42-topic', ['odin-42', 'odin']), /could belong to the review threads of odin-42, odin/)
+  assert.ok(threadless('odin-42', 'No notes on checkout odin-42 yet. `tower x reviews note` writes the first.'))
 })
 
 test('landing: each PR of a checkout lands on its own ship, the last ship covering the notes before it', () => {
