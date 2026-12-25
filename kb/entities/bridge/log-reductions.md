@@ -5,7 +5,7 @@
   "summary": "Pure functions over session logs and streams: status, facts, screens, conversations, briefs, resume chains, messages, leftovers and peer names, rate-limit readings, stats, and the board that gathers them for every renderer.",
   "in": "bridge",
   "reviewed": "2026-12-25",
-  "refs": ["hub/src/bridge/defaults.ts#runtimeDefaults", "hub/src/bridge/defaults.ts#reportedModels", "hub/src/bridge/status.ts#nextState", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/status.ts#tied", "hub/src/bridge/status.ts#identityOf", "hub/src/bridge/blocked.ts#blockedBy", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/rate-limits.ts#accountLimits", "hub/src/bridge/stats.ts#stats", "hub/src/bridge/messages.ts#deliveries", "hub/src/bridge/messages.ts#delivered", "hub/src/bridge/messages.ts#receipts", "hub/test/stats.test.ts", "hub/src/bridge/screen.ts#snapshot", "hub/src/bridge/screen.ts#lastFrame", "hub/src/bridge/status.ts#withLiveness", "hub/src/bridge/turns.ts#briefOf", "hub/src/bridge/screen.ts#mirrorOf", "hub/src/bridge/screen.ts#headlessTerminal", "hub/test/screen.test.ts", "hub/src/bridge/conversation.ts#conversationsAfter", "hub/src/bridge/chains.ts#threads", "hub/src/bridge/resources.ts#resources", "hub/src/bridge/resources.ts#sessionClaudes", "hub/src/bridge/resources.ts#registrationFile", "hub/src/bridge/board.ts#board", "hub/src/bridge/folds.ts#foldBoard", "hub/src/bridge/life.ts#lifeOf", "hub/src/bridge/verbs.ts", "hub/src/bridge/checkouts.ts", "hub/src/bridge/worktrees.ts", "hub/src/bridge/retention.ts", "hub/src/bridge/landed.ts"]
+  "refs": ["hub/src/bridge/defaults.ts#runtimeDefaults", "hub/src/bridge/defaults.ts#reportedModels", "hub/src/bridge/status.ts#nextState", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/status.ts#tied", "hub/src/bridge/status.ts#identityOf", "hub/src/bridge/blocked.ts#blockedBy", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/rate-limits.ts#accountLimits", "hub/src/bridge/stats.ts#stats", "hub/src/bridge/messages.ts#deliveries", "hub/src/bridge/messages.ts#delivered", "hub/src/bridge/messages.ts#receipts", "hub/test/stats.test.ts", "hub/src/bridge/screen.ts#snapshot", "hub/src/bridge/screen.ts#lastFrame", "hub/src/bridge/status.ts#withLiveness", "hub/src/bridge/turns.ts#briefOf", "hub/src/bridge/timeline.ts#timelineOf", "hub/src/bridge/screen.ts#mirrorOf", "hub/src/bridge/screen.ts#headlessTerminal", "hub/test/screen.test.ts", "hub/src/bridge/conversation.ts#conversationsAfter", "hub/src/bridge/chains.ts#threads", "hub/src/bridge/resources.ts#resources", "hub/src/bridge/resources.ts#sessionClaudes", "hub/src/bridge/resources.ts#registrationFile", "hub/src/bridge/board.ts#board", "hub/src/bridge/folds.ts#foldBoard", "hub/src/bridge/life.ts#lifeOf", "hub/src/bridge/verbs.ts", "hub/src/bridge/checkouts.ts", "hub/src/bridge/worktrees.ts", "hub/src/bridge/retention.ts", "hub/src/bridge/landed.ts"]
 }
 ---
 `src/bridge`. Each reduction is written as a fold step, so a log can be folded whole, from a checkpoint
@@ -92,6 +92,11 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   the sessions it was resumed from and by ([[resume]]). [`briefOf`](ref:hub/src/bridge/turns.ts#briefOf) gathers a
   worker's saved conversations and their last turns from the logs when a brief is asked for, never kept
   ([[brief-turns]]).
+- [`timelineOf`](ref:hub/src/bridge/timeline.ts#timelineOf): a worker's past, which the board keeps only as it stands
+  now. It steps the facts fold over each session of the worker's lineage, from the same events, and records each status
+  the session entered (with when, as the card's `enteredAt` read then) and each change of its context use. It is read
+  from the logs when `GET /timeline/<id>` asks, never kept; `lost`, which liveness adds from outside the log, is not in
+  it.
 - [`waitsOnSomeone`](ref:hub/src/bridge/status.ts#waitsOnSomeone): see [[waiting-on-you]].
 - [`lifeOf`](ref:hub/src/bridge/life.ts#lifeOf): a worker's lifecycle as its card spells it
   ([`WorkerLife`](ref:hub/src/bridge/life.ts#WorkerLife)), from one session's facts, the one derivation of those flags: Tower 3D's fixture boards take theirs from it too.

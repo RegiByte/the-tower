@@ -32,6 +32,8 @@
  *   GET  /conversations/<id>/<conversation>  one of the session's saved conversations with every one of its turns
  *   GET  /conversations/<id>/tool/<call>  one tool call of the session: its input as logged, its permission check, how it ended
  *                                         and `ask`, the call as the ask about it, one shape for every runtime
+ *   GET  /timeline/<id>  each session its worker ran as up to it, oldest first, with each status it entered and each change of its
+ *                        context use, read from the logs (src/bridge/timeline.ts)
  *   GET  /archive/<project>  the project's cards the board leaves out, newest first (src/bridge/board.ts `onBoard`)
  *   GET  /landing?project&branch  what landing changed on a branch: each commit landed as an edited copy, and git range-diff
  *   GET  /changes/<id>  what changed in each of the session's repos, as git reads it now, `?scope=all|uncommitted|<commit>`; once its
@@ -101,6 +103,9 @@ import { accountsOf } from '../bridge/rate-limits.ts'
 import { bucketStart, outsideIn, stats, weeklyBudget, weeklyRead, type Stats, type WeeklyBudget } from '../bridge/stats.ts'
 import { pace } from '../shared/limits.ts'
 import { briefOf, toolCallOf, wholeConversation } from '../bridge/turns.ts'
+import { timelineOf } from '../bridge/timeline.ts'
+import { BOOTING } from '../bridge/status.ts'
+import type { Session } from '../bridge/facts.ts'
 import { changesIn, goneChangesIn } from '../changes.ts'
 import { readLanded } from '../landed.ts'
 import { originUrl, uploadedFile } from '../machine.ts'
@@ -122,7 +127,7 @@ import { briefConfig, callsignsOf, ConfigError, outsideProject, projectDirs, ses
 import type { Reads } from '../shared/shelf-page.ts'
 import { mediaTypeOf } from '../shared/media.ts'
 import { readConfig as readConfigFile } from '../system.ts'
-import { logFileOf, readLog, turnEvents } from '../tail.ts'
+import { factEvents, logFileOf, readLog, turnEvents } from '../tail.ts'
 import { landingOf, WorktreeError } from '../worktrees.ts'
 import { errorOf, type Answer } from './answers.ts'
 import type { DispatchResource } from './dispatch.ts'
@@ -201,6 +206,13 @@ export const httpServer = defineResource({
       const read = toolCallOf(logsRead()(id), call)
       if (!read) return failed('not_found', `Session "${id}" logged no tool call "${call}"`)
       return json(read satisfies Reads['conversations/<id>/tool/<call>'])
+    }
+
+    function timeline(id: string): ReadReply {
+      const session = system.session(id)
+      if (!session) return failed('not_found', `No session "${id}"`)
+      const eventsOf = ({ header }: Session) => readLog(logFileOf(paths, header.id), factEvents(header, BOOTING, { escape: '' })).log.events
+      return json(timelineOf(session, system.sessions(), eventsOf) satisfies Reads['timeline/<id>'])
     }
 
     async function changes(id: string, { scope }: z.output<(typeof QUERIES)['changes/<id>']>): Promise<ReadReply> {
@@ -572,6 +584,7 @@ export const httpServer = defineResource({
       apiRead('conversations/<id>', { path: /^\/conversations\/(?<id>[\w-]+)$/, answer: ({ params }) => conversations(params.id!) }),
       apiRead('conversations/<id>/<conversation>', { path: /^\/conversations\/(?<id>[\w-]+)\/(?<conversation>[\w-]+)$/, answer: ({ params }) => conversation(params.id!, params.conversation!) }),
       apiRead('conversations/<id>/tool/<call>', { path: /^\/conversations\/(?<id>[\w-]+)\/tool\/(?<call>[\w-]+)$/, answer: ({ params }) => toolCall(params.id!, params.call!) }),
+      apiRead('timeline/<id>', { path: /^\/timeline\/(?<id>[\w-]+)$/, answer: ({ params }) => timeline(params.id!) }),
       apiRead('changes/<id>', { path: /^\/changes\/(?<id>[\w-]+)$/, answer: ({ params, query }) => changes(params.id!, query) }),
       plain('stream', { path: /^\/screen\/(?<id>[\w-]+)$/, serve: ({ req, res, params }) => streamScreen(params.id!, req, res) }),
       plain('stream', { path: /^\/shell\/(?<id>[\w-]+)$/, serve: ({ req, res, params }) => streamPty(shellStream, params.id!, req, res) }),

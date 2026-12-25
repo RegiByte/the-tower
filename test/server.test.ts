@@ -451,6 +451,7 @@ test("server: a log that lost its header costs its own session: the tower starts
   assert.match(lost.broken!.message, /^its first line isn't JSON/)
   assert.equal((await get(`/conversations/${HEADLESS}`)).status, 200)
   assert.equal((await get(`/conversations/${FLOORLESS}`)).status, 404)
+  assert.equal((await get(`/timeline/${HEADLESS}`)).status, 200)
 })
 
 test('server: one board event is a BoardMsg by the committed schema', async () => {
@@ -508,6 +509,7 @@ test('server: every read answers', async () => {
     ['/origins', 'application/json', has()],
     ['/config', 'application/json', has('runtimes', 'projects')],
     [`/conversations/${SESSION}`, 'application/json', isArray],
+    [`/timeline/${SESSION}`, 'application/json', isArray],
     ['/archive/lab', 'application/json', isArray],
     ['/landing?project=lab&branch=feature', 'application/json', has('branch', 'repos')],
     [`/changes/${SESSION}`, 'application/json', isArray],

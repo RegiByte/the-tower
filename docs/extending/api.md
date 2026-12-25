@@ -75,6 +75,11 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
 - **Worker context** (since 2.183). `GET /board/workers/<id>` includes the
   worker's identity, runtime, floor, checkout paths, shelf, collection descriptions, config path and extension
   lines and guidance. A session absent from the board answers `not_found`.
+- **A worker's timeline** (since 2.%NEXT:tower%). `GET /timeline/<id>` reads each session the worker ran as up to
+  `<id>` from the logs, oldest first (`SessionTimeline` in `/lib/board.js`): its `id`, `startedAt`, each `status` it
+  entered (`{at, status, blocked?}`, as the card's `status` and `enteredAt` read then) and each change of its
+  `context` use (`{at, percent}`), times in epoch ms. It replays what the board shows only as it stands now. `lost` is
+  the tower's reading of liveness, not a fact of the log, so it never appears.
 - **Server timings** (since 2.183). Read `GET /perf` before a workload and again within a minute.
   Each read extends observation for one minute. After that the monitor stops and the samples disappear.
   The reply (`ServerTimings` in `/lib/extension.js`) gives `since`, `until` and four independent rings, oldest
@@ -90,7 +95,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
 - **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `GET /board/changes` (the board as changes, which
   `tower.js` folds), `/board/summary` (the board once, as JSON cut down to how it stands: the health, each floor's
   counts and compact cards, every string a worker writes clipped; `?project=<id>` for one floor), `/renderers`,
-  `/stats` (`Stats` in `/lib/stats.js`), `/changes/<id>`, `/conversations/<id>`,
+  `/stats` (`Stats` in `/lib/stats.js`), `/changes/<id>`, `/conversations/<id>`, `/timeline/<id>`,
   `/archive/<project>` (the floor's cards the board leaves out, the board's `Card` shape), `/collection/…`,
   `/titles/…`, `/thumbnail/<id>/<path>`, `/landing`, `/origins`, `/patterns`, `/extensions`, and the extensions' reads
   (`/reviews/history/<project>`, `/policies/runs/<project>`). `/thumbnail` draws only on macOS and answers
