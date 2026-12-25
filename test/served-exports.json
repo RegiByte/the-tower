@@ -3285,6 +3285,9 @@
         "mountTermView": {
           "since": "2.0"
         },
+        "mountTermViewUnfocused": {
+          "since": "2.%NEXT:tower%"
+        },
         "sessionIo": {
           "since": "2.88"
         },

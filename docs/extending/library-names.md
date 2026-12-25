@@ -468,6 +468,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `mountItemList` | `/lib/view.js` | The list mounted in `host`: a search box labelled by `label` (the collection's name) over the rows, filtered as the user types. |
 | `mountKeptTray` | `/lib/view.js` | A collection as a tray in a floor's row of them, the shape of `tower/tray` and of an extension's tray for its own collection: its count, unfolding to its newest items (`collectionPeekHtml`), the one the renderer has open marked, then a way to every item in `tower/collection`. |
 | `mountTermView` | `/lib/terminal.js` | Opens a view of a PTY's stream in `host`, which it fits and watches for resizes, until `close`. |
+| `mountTermViewUnfocused` | `/lib/terminal.js` | Opens a view of a PTY's stream in `host` as `mountTermView` does, the terminal taking focus only as the viewer gives it: a press in it, or the renderer's `term()?.focus()` once they ask to type. |
 | `Move` | `/lib/cards.js` | A way of moving between workers: to the one before, the one after, or the next that waits. |
 | `MOVE_COMMAND` | `/lib/keys.js` | The command each move between workers runs (`neighbours`' `prev`, `next` and `waiting`). |
 | `nameIn` | `/lib/cards.js` | A callsign's name, its number left out. |
