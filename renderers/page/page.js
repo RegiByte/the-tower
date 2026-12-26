@@ -306,6 +306,19 @@ const page = loop({
     'look-up': ({ id }) => void lookUp(id).then((c) => page.dispatch({ type: 'looked-up', id, found: c !== undefined })),
   },
 })
+/**
+ * The notice that says which worker the page is looking up, standing while `looking` names it: a fresh load of a past
+ * worker's link reads every floor's archive first, which takes a while on a slow link.
+ * @type {{ id: string, shown: import('/lib/chrome.js').Notice } | undefined}
+ */
+let lookingNotice
+page.subscribe(() => {
+  const id = page.state().looking?.id
+  if (lookingNotice?.id === id) return
+  lookingNotice?.shown.close()
+  lookingNotice = id === undefined ? undefined : { id, shown: notice(`Looking up worker ${id}…`) }
+})
+
 /** The main pane goes to `view`: the view open is left, unless `view` is the same place, and `view` entered. @param {MainView} view */
 const go = (view) => page.dispatch({ type: 'go', view })
 /** The main pane opens `view` afresh, even where it already is. @param {MainView} view */
