@@ -24,11 +24,27 @@ export const ICON = {
   folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>',
 }
 
-/** A document's route: its subject, and the file of a shelf entry shown in it. @param {string} key @param {string | undefined} [arg] */
-export const docHash = (key, arg) => `#d/${encodeURIComponent(key)}${arg === undefined ? '' : `~${encodeURIComponent(arg)}`}`
+/**
+ * A location's args as a route writes them after `~`, each encoded and joined by `/`: none, one (the file of a shelf
+ * entry, an image of a document by its read), or several (a Messages thread and the message in it). Undefined for none.
+ * @param {(string | undefined)[]} args
+ */
+export const argsPart = (args) => {
+  const given = args.filter((a) => a !== undefined)
+  return given.length ? given.map(encodeURIComponent).join('/') : undefined
+}
 
-/** A subject's route in a view the location names, with an arg (an image of a document by its read). @param {string} view @param {string} key @param {string | undefined} [arg] */
-export const viewHash = (view, key, arg) => `#v/${view}/${encodeURIComponent(key)}${arg === undefined ? '' : `~${encodeURIComponent(arg)}`}`
+/** A route's args read back from what `argsPart` wrote. @param {string | undefined} part @returns {string[]} */
+export const argsOf = (part) => (part === undefined ? [] : part.split('/').map(decodeURIComponent))
+
+/** @param {string | undefined} part */
+const tail = (part) => (part === undefined ? '' : `~${part}`)
+
+/** A document's route: its subject, and the args of the view it is drawn in. @param {string} key @param {(string | undefined)[]} args */
+export const docHash = (key, ...args) => `#d/${encodeURIComponent(key)}${tail(argsPart(args))}`
+
+/** A subject's route in a view the location names, with its args. @param {string} view @param {string} key @param {(string | undefined)[]} args */
+export const viewHash = (view, key, ...args) => `#v/${view}/${encodeURIComponent(key)}${tail(argsPart(args))}`
 
 /** A list's route: a collection's (`collection:<project>/<id>`) or a markdown shelf entry's (`shelf:<project>/<n>`). @param {string} key */
 export const listHash = (key) => `#l/${encodeURIComponent(key)}`
