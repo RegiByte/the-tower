@@ -336,6 +336,7 @@ async function act(scenario: Scenario, dir: string, vars: Record<string, string>
   if ('keys' in what) return post('keys', { id: live.id, data: what.keys })
   if ('submit' in what) return post('submit', { id: live.id, text: text(what.submit) })
   if ('atPrompt' in what) return promptAt(live.id, what.atPrompt, what.refused)
+  if ('afterClear' in what) return postRefused('submit/after-clear', { id: live.id, text: text(what.afterClear) }, undefined)
   if ('answer' in what) return postRefused('ask/answer', { id: live.id, call: live.tail.facts?.state.asks?.[0]?.call ?? '', answer: what.answer }, what.refused)
   if ('trust' in what) return postRefused('ask/trust', { id: live.id }, undefined)
   if ('killOutside' in what) return killOutside(live, sessions)
