@@ -16,8 +16,12 @@ export type ExtensionView = Board['extensions'][number]
 /** A review whose reviewer is on duty and hasn't given its verdict, as the board shows it. */
 export type Reviewing = { review: string; url: string; dir: string; commit: string; content: string; base?: string; callsign: string }
 
-/** A review whose reviewer ended without a verdict, as the board shows it. */
-export type Stopped = { review: string; url: string; dir: string; commit: string; content: string; base?: string; at: number }
+/** A review that stopped without a verdict, as the board shows it, and why: its hire refused, unanswered, or its reviewer ended. */
+export type Stopped = { review: string; url: string; dir: string; commit: string; content: string; base?: string; at: number; why: { t: 'refused'; message: string } | { t: 'unanswered' } | { t: 'ended' } }
+
+/** Why a review stopped, as a line of the view says it after "stopped:". */
+export const stoppedWords = (s: Stopped): string =>
+  s.why.t === 'refused' ? `its reviewer couldn\u2019t be hired: ${s.why.message}` : s.why.t === 'unanswered' ? 'its reviewer\u2019s hire went unanswered, so no reviewer ran' : 'the reviewer ended without a verdict'
 
 /** Registries' part of the board. */
 export type Part = {
@@ -72,7 +76,7 @@ export const MARKS = {
   pass: { icon: 'shieldCheck', tone: 'ok', label: 'Reviewed', tip: 'No problem found', tab: 'review' },
   concerns: { icon: 'warn', tone: 'warn', label: 'Concerns', tip: 'Something to weigh before installing', tab: 'review' },
   block: { icon: 'shieldX', tone: 'bad', label: 'Failed review', tip: 'A reviewer found a problem', tab: 'review' },
-  stopped: { icon: 'shieldDash', label: 'Review stopped', tip: 'The reviewer ended without a verdict', tab: 'review' },
+  stopped: { icon: 'shieldDash', label: 'Review stopped', tip: 'It stopped without a verdict', tab: 'review' },
   newer: { icon: 'tower', faint: true, label: 'Needs newer tower', tip: 'It needs a newer tower than this one' },
   unreadable: { icon: 'info', faint: true, label: "Can't be read", tip: 'Open it to see why' },
 } as const satisfies Record<string, Mark>

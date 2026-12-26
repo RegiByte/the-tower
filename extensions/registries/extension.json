@@ -1,6 +1,6 @@
 {
   "id": "registries",
-  "version": "1.8",
+  "version": "1.%NEXT:registries%",
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
@@ -935,6 +935,14 @@
                 "at": {
                   "type": "integer",
                   "description": "When the reviewer was hired."
+                },
+                "why": {
+                  "description": "Why it stopped: `refused`, its hire was refused, with the tower's message; `unanswered`, its hire went unanswered; `ended`, its reviewer ended without a verdict. In the first two no reviewer ran.",
+                  "oneOf": [
+                    { "type": "object", "additionalProperties": false, "required": ["t", "message"], "properties": { "t": { "const": "refused" }, "message": { "type": "string" } } },
+                    { "type": "object", "additionalProperties": false, "required": ["t"], "properties": { "t": { "const": "unanswered" } } },
+                    { "type": "object", "additionalProperties": false, "required": ["t"], "properties": { "t": { "const": "ended" } } }
+                  ]
                 }
               }
             }
