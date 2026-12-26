@@ -174,5 +174,8 @@ export const badgeHtmlWith = (badge: Added<Badge>, attrs: string): string => {
 /** A badge as html (`badgeHtmlWith`, no attributes of its own). @since 2.125 */
 export const badgeHtml = (badge: Added<Badge>): string => badgeHtmlWith(badge, '')
 
+/** A subject's badges: a link when one has `href`. @since 2.184 */
+export const badgesHtml = (board: Board, subject: Subject) => badgesOf(board, subject).map(badgeHtml).join('')
+
 /** Calls a verb an extension offers, with its call: no subject needed, the call holds what it acts on. */
 export const runVerb = (action: VerbAction): Promise<unknown> => towerOf().call(action.verb as never, action.call as never)

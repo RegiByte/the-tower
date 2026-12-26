@@ -1,6 +1,6 @@
 import type { Board, Card, CardShown } from '../bridge/board.ts'
-import { actionWords, addedActions, badgeHtml, badgesOf, glyphHtml, glyphOf, heldActions } from './adds.ts'
-import { addedButtonHtml, drawnActions, heldIn } from './action-region.ts'
+import { addedActions, badgesHtml, heldActions } from './adds.ts'
+import { actionsHtml, drawnActions, heldIn, iconActionsHtml } from './action-region.ts'
 import { shownFrom } from './brief.ts'
 import { domId } from './dom-id.ts'
 import { subjectAreaHtml, subjectButtonHtml } from './elements.ts'
@@ -93,46 +93,6 @@ tower-menu-button:has(button[hidden]) { display: none; }
 .pane-panel { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .pane-panel:not(.on) { visibility: hidden; }
 `
-
-/** A subject's badges: a link when one has `href`. @since 2.184 */
-export const badgesHtml = (board: Board, subject: Subject) => badgesOf(board, subject).map(badgeHtml).join('')
-/** One action as a button: what its press runs is on it, with the key of the subject it runs on. */
-const actionHtml = (board: Board, key: string, action: Added<Action>) => addedButtonHtml(board, key, action, '', '')
-
-/** Actions on a subject as buttons. @since 2.184 */
-export const actionsHtml = (board: Board, subject: Subject, actions: Added<Action>[]) => actions.map((a) => actionHtml(board, subject.key, a)).join('')
-
-/** An action drawn as its glyph alone: its attributes, its label as the tip with its hint, and what it shows. */
-const iconOf = (board: Board, subject: Subject, a: Added<Action>) => {
-  const words = actionWords(board, a)
-  const glyph = glyphOf(board, a)
-  return {
-    words,
-    attrs: `class="icon-btn added${words.destructive ? ' danger' : ''}" data-added="${esc(JSON.stringify({ subject: subject.key, action: a }))}" data-tip="${esc(words.hint ? `${words.label} · ${words.hint}` : words.label)}"`,
-    face: glyph ? glyphHtml(glyph) : `<small>${esc(words.label)}</small>`,
-  }
-}
-
-/**
- * Actions inside a control that is itself pressed (a tab): each its glyph alone, its label when it names none, its
- * words the tip; hidden from assistive tech as the control's own icons are, the palette running each by keyboard.
- */
-const iconActionsHtml = (board: Board, subject: Subject, actions: Added<Action>[]) =>
-  actions
-    .map((a) => {
-      const { attrs, face } = iconOf(board, subject, a)
-      return `<span ${attrs} aria-hidden="true">${face}</span>`
-    })
-    .join('')
-
-/** Actions as buttons showing their glyph alone, their label when they name none, labelled by it for assistive tech. @since 2.184 */
-export const iconButtonsHtml = (board: Board, subject: Subject, actions: Added<Action>[]) =>
-  actions
-    .map((a) => {
-      const { words, attrs, face } = iconOf(board, subject, a)
-      return `<button ${attrs} aria-label="${esc(words.label)}">${face}</button>`
-    })
-    .join('')
 
 /** How many tab rows have drawn their "+n ▾" menu on this page: each one's menu gets an id of its own. */
 let tabMenus = 0
