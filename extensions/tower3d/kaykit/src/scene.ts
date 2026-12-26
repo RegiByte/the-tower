@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { PACKS, turnXZ, type Vec3 } from './catalog.ts'
+import { LABEL_HEIGHT } from './scene-data.ts'
 
 /**
  * A scene: plain JSON, in Tower meters, +Y up, everything facing +Z at turn 0. The gallery, a single model shot and a
@@ -145,8 +146,8 @@ type Lamp = z.infer<typeof Lamp>
 export type Theme = z.infer<typeof Theme>
 export type Camera = z.infer<typeof Camera>
 export type Slot = z.infer<typeof Slot>
-type Guide = z.infer<typeof Guide>
-type BoxGuide = z.infer<typeof BoxGuide>
+export type Guide = z.infer<typeof Guide>
+export type BoxGuide = z.infer<typeof BoxGuide>
 export type ModelGuide = z.infer<typeof ModelGuide>
 type State = z.infer<typeof State>
 export type Scene = z.infer<typeof Scene>
@@ -242,13 +243,6 @@ export type Flat = Omit<Scene, 'items' | 'boxes' | 'slots' | 'states'> & { items
 
 const isModel = (it: Item): it is ModelItem => 'model' in it
 
-/** A theme laid over another: per pack, the atlas and the swaps `over` names win. */
-export const layTheme = (under: Theme | undefined, over: Theme | undefined): Theme => ({
-  atlas: { ...under?.atlas, ...over?.atlas },
-  swaps: { ...under?.swaps, ...over?.swaps },
-})
-export const isBoxGuide = (g: Guide): g is BoxGuide => 'size' in g
-export const isModelGuide = (g: Guide): g is ModelGuide => 'model' in g
 
 const place = (f: Frame, p: Vec3): Vec3 => {
   const [x, z] = turnXZ(p[0] * f.scale, p[2] * f.scale, f.turn)
@@ -292,7 +286,6 @@ export async function flatten(scene: Scene, name: string, read: (ref: string, fr
   return out
 }
 
-export const LABEL_HEIGHT = 0.12
 
 /** A scene's errors as one message per problem, each with its path in the document. */
 export function parseScene(json: unknown, name: string): Scene {
