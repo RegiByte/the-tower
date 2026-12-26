@@ -105,7 +105,9 @@ sentence the user picked.
   it is the `passage.acts` region (views and commands at `row` scale), drawn in a `<tower-popover>` of the page's own
   document opened at the passage in the top layer (`openAt`, its anchor the first line's start and the passage's
   height, read every frame): over the passage, or under it where the frame (and what scrolls it) has no room above,
-  set aside while the passage is out of their sight. The tower page declares the region of arity `toolbar`
+  set aside while the passage is out of their sight. On a touch screen the toolbar's room reaches the viewport's top,
+  since iOS Safari opens its own menu under a selection and would cover a toolbar there; a view opened from it keeps
+  to the frame's room. The tower page declares the region of arity `toolbar`
   ([[tower-elements]]' `<tower-toolbar>`): a button per view and command, each its glyph (a view's or command's
   `words.icon`) or its label, the label its tip, wrapping past `TOOLBAR_WRAP_PX`. The popover carries its side as
   `data-tip-side`, so the tips stand on that side of the buttons too, off the passage. A command runs on its press and the
