@@ -78,7 +78,7 @@ export const MESSAGING_WORDS: Word[] = [
 export type Request = { t: 'verb'; verb: string; body: Record<string, unknown> } | { t: 'read'; path: string }
 
 /** What was wrong with a word's input, and what to do. */
-export type Bad = { t: 'bad'; message: string; fix: string }
+type Bad = { t: 'bad'; message: string; fix: string }
 
 const numberOf = (text: string): number | Bad => messageNumber(text) ?? { t: 'bad', message: `"${text}" is no message number`, fix: 'write it as `412` or `m412`, as `tower m pending` shows them' }
 

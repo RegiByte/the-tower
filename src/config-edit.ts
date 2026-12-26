@@ -133,7 +133,7 @@ const problemKey = (p: ConfigProblem) => `${p.level}\n${p.key.replace(/\[\d+\]/g
  * The problems `after` has that `before` didn't, of any level, counted as a multiset: what an edit would break. Pure
  * but for reading extensions' folders.
  */
-export const newProblems = (before: Config, after: Config): ConfigProblem[] => {
+const newProblems = (before: Config, after: Config): ConfigProblem[] => {
   const had = new Map<string, number>()
   for (const p of configProblems(before)) had.set(problemKey(p), (had.get(problemKey(p)) ?? 0) + 1)
   return configProblems(after).filter((p) => {

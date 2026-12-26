@@ -643,7 +643,7 @@ const itemLines = (collection: FloorCollection, item: FloorItem, title: string |
 ]
 
 /** A collection in a list of them: its id, label and what it is for. */
-export const collectionLine = (collection: CollectionInfo): string =>
+const collectionLine = (collection: CollectionInfo): string =>
   `  ${[collection.id, collection.label, collection.description ?? '(no description)'].join('  ·  ')}`
 
 const LATEST_KEPT = 5

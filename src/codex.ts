@@ -8,7 +8,7 @@ import type { RuntimeModel } from './bridge/events.ts'
 import type { ModEvent, SessionCommand } from './shared/model.ts'
 
 /** The fact the models a Codex reported are logged as, before its session starts. */
-export const CODEX_MODELS = 'tower.codex.models'
+const CODEX_MODELS = 'tower.codex.models'
 
 /** A model as `codex debug models` prints it: those it hides are not offered. */
 type DebugModel = { slug: string; visibility: string; context_window: number; supported_reasoning_levels: { effort: string }[] }

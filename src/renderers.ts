@@ -14,7 +14,7 @@ import { MENU_LINE_IDS } from './shared/subject-menu.ts'
 import { addsLinesOn, BUDGETS, HOLDS, KIT_MEMBERS, MADE_FOR, OVERFLOWS, overflowOf, REGION_ID, SCALES, type Declared, type Hold, type Layout, type LayoutEntry, type LayoutProblem, type Overflow, type Region, type RendererRegions } from './shared/regions.ts'
 
 /** The default of `renderer` in the config. */
-export const DEFAULT_RENDERER = 'page'
+const DEFAULT_RENDERER = 'page'
 
 const RENDERERS_DIR = path.join(import.meta.dirname, '..', 'renderers')
 
@@ -29,7 +29,7 @@ const BUILT_INS: Record<(typeof BUILT_IN_RENDERERS)[number], RendererConfig> = {
 }
 
 /** A name that is one path segment of `/r/<name>/`: a word, or two joined by a dot, as an extension's `<provides>.<name>`. */
-export const RENDERER_NAME = /^[\w-]+(\.[\w-]+)?$/
+const RENDERER_NAME = /^[\w-]+(\.[\w-]+)?$/
 
 /** The renderers extensions contribute, by name: none unless the caller read them from the accepted extensions. */
 export type Contributed = Record<string, ContributedRenderer>
@@ -75,7 +75,7 @@ export const renderersOf = (config: Config, contributed: Contributed): Renderer[
   })
 
 /** The file a renderer declares its regions in, at its root. */
-export const DECLARED_FILE = 'renderer.json'
+const DECLARED_FILE = 'renderer.json'
 
 const RegionSchema: z.ZodType<Region> = z.strictObject({
   id: z.string().regex(REGION_ID, 'a subject kind and a place: card.head, item.head, reviews.thread.head'),
@@ -109,7 +109,7 @@ const Budget = z.number().int().min(0).optional()
  * A layout: per region id, the order of its views, those hidden, the tab it opens on, each view's options, and the
  * user's pins, form and budgets for what extensions contribute there.
  */
-export const LayoutSchema: z.ZodType<Layout> = z.record(
+const LayoutSchema: z.ZodType<Layout> = z.record(
   z.string(),
   z.strictObject({
     order: z.array(z.string()).optional(),
@@ -132,10 +132,10 @@ export const LayoutSchema: z.ZodType<Layout> = z.record(
  * What a renderer's layout is checked against of the extensions that would start: the regions they declare, the ids a
  * pin can name, and every view's id, the core's among them (@since 2.32), with what says where it is offered.
  */
-export type LayoutReach = { regions: Region[]; offered: string[]; views: ReachedView[] }
+type LayoutReach = { regions: Region[]; offered: string[]; views: ReachedView[] }
 
 /** A view as a layout's checks read it: where it is offered. */
-export type ReachedView = { id: string; on: readonly string[]; scales: readonly string[]; optsInto?: readonly string[] }
+type ReachedView = { id: string; on: readonly string[]; scales: readonly string[]; optsInto?: readonly string[] }
 
 /** What `manifests`, those of the extensions that would start, give a layout's checks: their regions, their verbs', commands' and lines' ids, and the views' ids with the core's. */
 export const layoutReachOf = (manifests: Manifest[]): LayoutReach => ({
@@ -411,7 +411,7 @@ const tweaks = (renderer: string, themes: unknown): string[] => {
 }
 
 /** Where theme `n` of `renderer` is served: its own name below a path of its own. */
-export const themeUrl = (renderer: string, n: number, file: string): string =>
+const themeUrl = (renderer: string, n: number, file: string): string =>
   `/renderers/${encodeURIComponent(renderer)}/themes/${n}/${encodeURIComponent(path.basename(file))}`
 
 /**
@@ -422,7 +422,7 @@ export const pickedThemeUrls = (renderer: string, files: string[], theme: string
   files.map((file, n) => `${themeUrl(renderer, n, file)}?${themeQuery(theme)}`)
 
 /** The query naming a pick of theme: `theme=<id>`, empty for the renderer's own look. */
-export const themeQuery = (theme: string | null): string => new URLSearchParams({ theme: theme ?? '' }).toString()
+const themeQuery = (theme: string | null): string => new URLSearchParams({ theme: theme ?? '' }).toString()
 
 /** The URLs of each renderer's themes, in order: what the board carries, so a page follows a change of them live. */
 export const themeUrls = (themes: Themes): Themes =>

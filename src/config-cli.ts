@@ -6,9 +6,9 @@
 import { usageLine } from './cli-verbs.ts'
 import type { Edited } from './config-edit.ts'
 
-export type ConfigSub = 'check' | 'get' | 'add' | 'append' | 'set' | 'remove'
+type ConfigSub = 'check' | 'get' | 'add' | 'append' | 'set' | 'remove'
 
-export const CONFIG_USAGE: Record<ConfigSub, string> = {
+const CONFIG_USAGE: Record<ConfigSub, string> = {
   check: 'Usage: tower config check',
   get: 'Usage: tower config get [key] [--key-json]',
   add: 'Usage: tower config add <key> [json] [--key-json]',
@@ -18,9 +18,9 @@ export const CONFIG_USAGE: Record<ConfigSub, string> = {
 }
 
 /** A parsed key path beside the form the caller typed, for error hints. */
-export type ConfigKeyRef = { key: string[]; raw: string; keyJson: boolean }
+type ConfigKeyRef = { key: string[]; raw: string; keyJson: boolean }
 
-export type ConfigParsed =
+type ConfigParsed =
   | { t: 'help'; usage: string }
   | { t: 'bad'; message: string; fix?: string }
   | { t: 'check' }

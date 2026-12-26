@@ -38,7 +38,7 @@ const RETIRE_GATHER_MS = 150
 /** A session id, which is also a worker key when it is its lineage's first. */
 const SESSION_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/
 
-export type DeskDeps = {
+type DeskDeps = {
   paths: SystemPaths
   readConfig: () => Config
   sessions: () => Session[]
