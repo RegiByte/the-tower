@@ -76,18 +76,21 @@ flowchart LR
 ## The life of an extension
 
 1. **Found.** [`discover`](ref:hub/src/extensions.ts#discover) reads the bundled folders, then each folder the config
-   names. A config entry with a bundled id takes its place. A folder a registry installed under `installations/`
-   runs only once the config names it ([[registries]]).
-2. **Read.** [`readOne`](ref:hub/src/bridge/extensions.ts#readOne) parses `extension.json` against the strict
-   manifest: an unknown key is `invalid`, and a key newer than this tower is `too-new`. It also checks the settings
-   and guidance, and compiles the folds.
+   names. A config entry with a bundled id configures that extension (`off`, `settings`, `guidance`). Replacing a
+   bundled extension takes one of its own id, `provides` naming the capability, with the bundled one off. A folder a
+   registry installed under `installations/` runs only once the config names it ([[registries]]).
+2. **Read.** [`readOne`](ref:hub/src/bridge/extensions.ts#readOne) refuses a `requires.tower` this tower can't meet
+   before it reads any key: `too-new` for a newer tower, `too-old` for an older major. It then parses
+   `extension.json` against the strict manifest, where an unknown key is `invalid`. It also checks the settings and
+   guidance, and compiles the folds.
 3. **Resolved.** [`resolve`](ref:hub/src/bridge/extensions.ts#resolve) settles the whole graph before anything runs:
    - an extension turned off is refused as `off`;
    - two that provide one capability `conflict`;
    - an unmet `requires` is `unmet`, matched by [`meets`](ref:hub/src/shared/extensions.ts#meets): the same major,
      at least the minor;
    - a cycle over `requires` and `wants` is `cycle`;
-   - whatever requires a refused one is `skipped`;
+   - whatever requires a refused one is `skipped`, or `unmet` when no provider stands for the capability: a manifest
+     that couldn't name it (not a JSON object, or naming no `id` or `provides`), or a conflict with no bundled winner;
    - a missing `wants` only leaves `ctx.deps.<cap>` undefined.
 4. **Started.** [`runExtensions`](ref:hub/src/tower/extensions.ts#runExtensions) makes each accepted extension the
    braided resource `x:<cap>`, after the core and the `x:` resources it requires ([[spine]]).
@@ -117,7 +120,8 @@ flowchart LR
   floor ([`offOn`](ref:hub/src/bridge/stores.ts#offOn)): its folds, links, project verbs and triggers are skipped
   there.
 - **Broken.** One broken extension costs only itself and what stands on it:
-  - A manifest that can't be read refuses that extension and skips its dependents.
+  - A manifest that can't be read refuses that extension. Its dependents are skipped, or `unmet` when it couldn't
+    even name its capability.
   - A start that throws, or one that returns what the manifest didn't declare, fails that resource while the core and
     the others run.
   - A fold that throws loses that extension's part on that subject, and the board still builds ([[board-errors]]).
