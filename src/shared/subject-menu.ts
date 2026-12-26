@@ -4,9 +4,10 @@
  * open. A renderer draws it in its own menu and runs a line's `does` through the same handlers as its buttons; nothing
  * here runs anything.
  */
-import type { Board, Card, CardShown, Floor } from '../bridge/board.ts'
+import type { Board, Card, CardShown, Floor, FloorCollection, FloorItem } from '../bridge/board.ts'
 import { actionId, heldActions, actionWords, addedActions } from './adds.ts'
 import { shownTabHref } from './shown-tab.ts'
+import { itemFile, itemPath } from './items.ts'
 import { base } from './format.ts'
 import { can } from './offered.ts'
 import { pastCount } from './past.ts'
@@ -16,7 +17,7 @@ import { PANES } from './keymap.ts'
 import type { IconName } from './icons.ts'
 import type { ActionPick, AddedPick, GoTarget, OpenPick } from './palette.ts'
 import type { Hold } from './regions.ts'
-import { type Subject, cardSubject, floorSubject, shownSubject } from './subjects.ts'
+import { type Subject, cardSubject, floorSubject, itemSubject, shownSubject } from './subjects.ts'
 import { earlierLabel, UNLISTED_VERBS, VERB_WORDS, verbHint, verbId, type VerbId } from './verb-words.ts'
 
 /** Showing the subject a key names, in the view the renderer picks for it. */
@@ -28,6 +29,9 @@ export type DirPick = { t: 'dir'; verb: 'shell' | 'editor'; project: string; dir
 /** A file a worker showed, revealed in Finder or opened in the user's editor: the `reveal` or `edit` call on its path. @since 2.24 */
 export type FilePick = { t: 'file'; verb: 'reveal' | 'edit'; path: string }
 
+/** A kept item deleted for good, once the user agrees: the `collection/delete` call on it. @since 2.%NEXT:tower% */
+export type UnkeepPick = { t: 'unkeep'; project: string; collection: string; id: string }
+
 /** A page of the web, opened beside the renderer. */
 export type LinkPick = { t: 'link'; href: string }
 
@@ -38,7 +42,7 @@ export type GoPick = { t: 'go'; target: GoTarget }
  * What picking a line of a subject's menu does, tagged by `t`: a verb the board offers, an extension's action, a view
  * opened or a place gone to, as the palette's entries do; or one of the menu's own.
  */
-export type MenuPick = ActionPick | AddedPick | OpenPick | GoPick | DisplayPick | DirPick | FilePick | LinkPick
+export type MenuPick = ActionPick | AddedPick | OpenPick | GoPick | DisplayPick | DirPick | FilePick | LinkPick | UnkeepPick
 
 /**
  * One line: its `id`, unique in the menu; `open`, on what can be open, whether the renderer has it open (a tick),
@@ -193,6 +197,29 @@ const shownMenu = (board: Board, c: Card, s: CardShown): SubjectMenu => ({
   ),
 })
 
+/**
+ * A kept item's menu, which a click on its row opens already: its file in Finder and the editor, the item on its own in
+ * a browser tab, deleting it unless an extension contributes it, and extensions' actions on its collection's items.
+ */
+const itemMenu = (board: Board, project: string, c: FloorCollection, item: FloorItem): SubjectMenu => {
+  const file = itemFile(c, item.id)
+  return {
+    title: item.tag,
+    groups: groups(
+      {
+        label: item.tag,
+        lines: [
+          { id: 'reveal', label: 'Reveal in Finder', hint: file, icon: 'finder', does: { t: 'file', verb: 'reveal', path: file } },
+          { id: 'edit', label: 'Open in your editor', hint: file, icon: 'editor', does: { t: 'file', verb: 'edit', path: file } },
+          { id: 'out', label: 'Open in a browser tab', hint: item.id, icon: 'remote', does: { t: 'link', href: `/${itemPath(project, c.id, item.id)}` } },
+          ...(item.from ? [] : [{ id: 'unkeep', label: 'Delete…', hint: `The file is deleted for good from ${c.label}.`, destructive: true, does: { t: 'unkeep', project, collection: c.id, id: item.id } } as const]),
+        ],
+      },
+      { label: 'Extensions', lines: addedLines(board, itemSubject(project, c.id, item)) },
+    ),
+  }
+}
+
 /** Every line of `m`, its submenus' included. */
 const linesOf = (m: SubjectMenu): MenuLine[] => m.groups.flatMap((g) => g.lines.flatMap((l) => ('lines' in l ? l.lines : [l])))
 
@@ -223,11 +250,13 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
 }
 
 /**
- * The menu of the subject `key` names (`floor:<project>`, `card:<id>`, `shown:<card>/<at>`) as the board holds it now:
+ * The menu of the subject `key` names (`floor:<project>`, `card:<id>`, `shown:<card>/<at>`, a kept item's
+ * `item.<collection>:<project>/<id>`, @since 2.%NEXT:tower%) as the board holds it now:
  * its verbs, each run with the call the board offers; then what it holds: a floor its archive, collections, shelf,
  * repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its showings, earlier
  * conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions'
- * actions. A menu never offers what a click on its subject does already. Ticks (`open`) for what `ctx.open` holds.
+ * actions; a kept item its file, a browser tab, deleting it and extensions' actions. A menu never offers what a click
+ * on its subject does already. Ticks (`open`) for what `ctx.open` holds.
  * Each line's id is its own in the menu, and a menu that would hold two alike throws. Undefined for a key the board
  * doesn't hold, or of another kind.
  */
@@ -239,6 +268,12 @@ export const subjectMenu = (board: Board, key: string, ctx: MenuContext): Subjec
   if (kind === 'floor') {
     const f = board.floors.find((g) => g.id === rest)
     return f && unique(key, floorMenu(board, f, ctx))
+  }
+  if (kind.startsWith('item.')) {
+    const slash = rest.indexOf('/')
+    const c = board.floors.find((f) => f.id === rest.slice(0, slash))?.collections.find((d) => d.id === kind.slice('item.'.length))
+    const item = c?.items.find((i) => i.id === rest.slice(slash + 1))
+    return c && item && unique(key, itemMenu(board, rest.slice(0, slash), c, item))
   }
   const cards = board.floors.flatMap((f) => f.cards)
   if (kind === 'card') {

@@ -10,9 +10,10 @@ import { morphPanel } from './panel-kit.ts'
 
 /**
  * One row: `key` what a press on it names, `meta` what it is called besides its title (a kept item's tag and keeper, a
- * file's name), `at` its date in epoch ms, `undefined` for a row with none.
+ * file's name), `at` its date in epoch ms, `undefined` for a row with none; `area`, what makes the row's markup the
+ * place its subject's menu opens, as a renderer's `kit.menuArea` does (@since 2.%NEXT:tower%).
  */
-export type ListRow = { key: string; title: string; line: string; meta: string; at: number | undefined }
+export type ListRow = { key: string; title: string; line: string; meta: string; at: number | undefined; area?: (html: string) => string }
 
 /** A run of rows of one month, in the order given; `month` is empty for undated rows. */
 export type MonthGroup = { month: string; rows: ListRow[] }
@@ -46,7 +47,9 @@ const dayOf = (at: number) => {
   return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-const rowHtml = (row: ListRow, open: string | undefined) =>
+const rowHtml = (row: ListRow, open: string | undefined) => (row.area ? row.area(buttonHtml(row, open)) : buttonHtml(row, open))
+
+const buttonHtml = (row: ListRow, open: string | undefined) =>
   `<button class="item-row${row.key === open ? ' sel' : ''}" data-row="${esc(row.key)}"${row.key === open ? ' aria-current="true"' : ''}>` +
   `<span class="t">${esc(row.title)}</span>${row.at === undefined ? '' : `<span class="at">${dayOf(row.at)}</span>`}` +
   (row.line ? `<span class="line">${esc(row.line)}</span>` : '') +
@@ -64,6 +67,7 @@ export const itemGroupsHtml = (rows: ListRow[], query: string, open: string | un
 
 /** The list's look, from the design's tokens: the search box stays put, the rows scroll under sticky month headings. */
 export const itemListCss = `
+.item-group > tower-menu-area { display: block; }
 .item-list { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .item-search { flex: none; display: flex; align-items: center; gap: var(--sp-xs); margin: var(--sp-s) var(--sp-m); padding: 0 var(--sp-m); min-height: var(--control);
   border: var(--fit-hair, 1px) solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--faint); }
