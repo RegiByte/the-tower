@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -17,8 +18,9 @@ import { libUiUrls } from '../src/tower/served.ts'
 
 /**
  * Holds what the tower serves to `test/served-exports.json`, and what extensions build on beside it: a removal without a
- * major, or any other difference from the list, fails. `npm run served:update` (`UPDATE_SERVED=1`) rewrites the list from what is served now, a new
- * library name stamped with `API_STAMP` (pending between releases, `src/shared/versions.ts`), a known one keeping its `since`; commit it.
+ * major, or any other difference from the list, fails. `npm run served:update` (`UPDATE_SERVED=1`) rewrites the list from what is served now, a
+ * library name new since the branch left origin/main stamped with `API_STAMP` (pending between releases,
+ * `src/shared/versions.ts`), one listed there keeping its `since`; commit it.
  */
 
 /** What renderers may build on, by URL, as of the API major it was written at: the tower's elements by tag. */
@@ -95,12 +97,37 @@ function servedNow(): Record<string, string[]> {
 const elementNames = (tags: LibUi[string] | undefined): string[] =>
   Object.entries(tags ?? {}).flatMap(([tag, kinds]) => Object.entries(kinds).flatMap(([kind, names]) => Object.keys(names).map((name) => `${tag} ${kind} ${name}`)))
 
+/**
+ * `names` without those `base` doesn't hold: a name is an object with a `since`, kept only where `base` has one at its
+ * place, so a name new since `base` is stamped again with `API_STAMP`.
+ */
+const heldIn = <T>(names: T, base: unknown): T =>
+  Object.fromEntries(
+    Object.entries(names as Record<string, unknown>).flatMap(([key, value]) => {
+      const was = (base as Record<string, unknown> | undefined)?.[key]
+      if (typeof value !== 'object' || value === null) return [[key, value]]
+      if ('since' in value) return was === undefined ? [] : [[key, value]]
+      return [[key, heldIn(value, was)]]
+    }),
+  ) as T
+
+/** The list as this branch's base on origin/main holds it: a name it lacks is new on the branch, whatever `since` it was first written with. */
+function baseList(): Served {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  try {
+    return JSON.parse(git('show', `${git('merge-base', 'HEAD', 'origin/main').trim()}:${path.relative(REPO, LIST)}`))
+  } catch (err) {
+    throw new Error(`${UPDATE} reads ${path.relative(REPO, LIST)} where this branch leaves origin/main, to tell a new name from a listed one, and git could not: ${(err as Error).message.trim()}. Fetch origin first.`)
+  }
+}
+
 test('the served modules keep every export renderers may import, until the API major moves', async () => {
   const listed: Served = JSON.parse(readFileSync(LIST, 'utf8'))
   const now = servedNow()
   const major = Number(API_VERSION.split('.')[0])
-  const library = libraryNow(listed.library, API_STAMP)
-  const libUi = await libUiNow(listed.libUi, API_STAMP)
+  const base = process.env.UPDATE_SERVED ? baseList() : listed
+  const library = libraryNow(heldIn(listed.library, base.library), API_STAMP)
+  const libUi = await libUiNow(heldIn(listed.libUi, base.libUi), API_STAMP)
   const heldBy = (mod: Library[string] | undefined) => ({ ...mod?.values, ...mod?.types })
   const gone = [
     ...Object.entries(listed.served).flatMap(([url, names]) => names.filter((n) => !now[url]?.includes(n)).map((n) => `  ${url}  ${n}`)),

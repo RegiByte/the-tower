@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": ["hub/src/lib/words.ts", "hub/src/shared/view-parts.ts", "hub/src/lib/extension.ts", "hub/src/lib/modules.ts", "hub/src/page-modules.ts#bundleGraph", "hub/src/tower/served.ts#LIBRARY", "hub/src/tower/served.ts#SERVER_ONLY", "hub/src/tower/served.ts#serverOnlyModule", "hub/src/lent-modules.ts", "hub/src/types.ts#writeTypes", "hub/test/types.test.ts", "hub/tsconfig.types.json", "hub/test/library.ts#shapeOf", "hub/test/library.ts#reachNow", "hub/test/library.ts#libraryInCore", "hub/test/library.test.ts", "hub/test/runtimes/generic.json"]
 }
 ---
@@ -58,7 +58,7 @@ contract if authors can find everything they need on it.
   ([`serverOnlyModule`](ref:hub/src/tower/served.ts#serverOnlyModule)), still exporting its names so that the browser
   doesn't stop first at a missing name.
 - **Versioned by `API_VERSION`.** `test/served-exports.json`'s `library` holds each module's runtime, each name's
-  `since`. `served:update` stamps a new name with `API_VERSION`, pending until the release writes its number, and keeps a known name's `since`. A name removed under the same major fails
+  `since`. `served:update` stamps a name new since the branch left origin/main with `API_STAMP`, pending until the release writes its number, on every run, and keeps the `since` of a name origin/main lists. A name removed under the same major fails
   the test. What a name's type means is for the pull request to call a minor or a major.
 - **Five checks in `npm test`** ([`library.test.ts`](ref:hub/test/library.test.ts)): shape, with once across modules;
   declarations; reach, nothing in `extensions/`, `examples/`, `renderers/` and `apps/` importing the core by path, nor through
