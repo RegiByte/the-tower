@@ -162,8 +162,14 @@ export const pastReadsOf = (source: ArchiveSource): PastReads => {
 /** A filter's words, lower-cased. */
 export const wordsOf = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean)
 
-/** Whether every word is in a worker's callsign or in one of its conversations' prompt and answer. */
+/**
+ * Whether every word is in a worker's callsign or one of its conversations' prompt and answer, or begins its session
+ * id, a conversation's id or one of their `-` parts. Ids hold dates and hex, so a number or a few letters anywhere
+ * inside one would match workers by accident.
+ */
 export const matchesWords = (c: Card, words: string[]) => {
   const text = [c.callsign, ...c.conversations.flatMap((conv) => [conv.prompt, conv.answer])].filter(Boolean).join('\n').toLowerCase()
-  return words.every((w) => text.includes(w))
+  const ids = [c.id, ...c.conversations.map((conv) => conv.id)].filter(Boolean).map((id) => id.toLowerCase())
+  const startsAnId = (w: string) => ids.some((id) => id.startsWith(w) || id.split('-').some((part) => part.startsWith(w)))
+  return words.every((w) => text.includes(w) || startsAnId(w))
 }
