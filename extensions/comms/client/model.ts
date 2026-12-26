@@ -236,8 +236,7 @@ export const unreadIn = (messages: readonly MessageView[], seen: Seen, home: str
  */
 export const ATTACHMENTS = 'comms.attachments'
 
-/** The project a tower-wide collection's items are named under by the verbs and reads (`TOWER_WIDE`). */
-export const TOWER_WIDE = '_tower'
+export { TOWER_WIDE } from '/lib/board.js'
 
 /** Where the attachments collection keeps its files, as the board has it. */
 export const attachmentsDir = (board: Board): string | undefined => board.collections.find((c) => c.id === ATTACHMENTS)?.dir

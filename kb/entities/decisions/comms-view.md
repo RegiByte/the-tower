@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/shared/references.ts#messageReferences",
     "hub/extensions/comms/extension.json"

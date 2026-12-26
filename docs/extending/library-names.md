@@ -833,6 +833,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `toolHtml` | `/lib/cards.js` | A tool's name in bold followed by its target, both escaped. |
 | `Touches` | `/lib/board.js` | What a permission is about: the command it runs, the path, url or pattern it reads or writes, or, for a tool whose input names none of them (an MCP tool's), its whole `input` as indented JSON. |
 | `Tower` | `/lib/client.js` | `window.tower`, from `/tower.js`. |
+| `TOWER_WIDE` | `/lib/board.js` | The folder under the collections root that holds the tower-wide collections, those of no one floor. |
 | `TowerIo` | `/lib/terminal.js` | What a terminal does through the tower, of what it asks (`TermViewIo`): the rest is the renderer's. |
 | `transitions` | `/lib/cards.js` | The waits that began and the waits that ended between two boards. |
 | `traysInOrder` | `/lib/view.js` | A floor's collections as its trays are laid out: by `order`, the lowest first, those with none after, as the board lists them. |

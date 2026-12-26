@@ -7,8 +7,7 @@
 /** The collection the guides live in, tower-wide. */
 export const GUIDES = 'guides'
 
-/** The floor id that names the tower-wide collections in the API's paths. */
-export const TOWER_WIDE = '_tower'
+export { TOWER_WIDE } from '/lib/board.js'
 
 /** A guide's header: `keywords` a search matches besides the title, `category` the group it is listed under, `order` its place there. */
 export type Header = { keywords: string[]; category: string; order: number }

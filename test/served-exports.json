@@ -734,6 +734,9 @@
           "since": "2.47",
           "stability": "provisional"
         },
+        "TOWER_WIDE": {
+          "since": "2.%NEXT:tower%"
+        },
         "boardSubject": {
           "since": "2.0",
           "stability": "provisional"
