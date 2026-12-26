@@ -19,11 +19,11 @@ import '/lib-ui/collapsible.js'
 import '/lib-ui/choice.js'
 import '/lib-ui/rail.js'
 import { loadTerminalFont } from '/lib/terminal.js'
-import { sendHome as sendWorkerHome, contributionRegions, contributionsCss, tabRegionsCss, pinsForLines, FIT_MARGIN, gapBeside, isDrawn, lineWidth, ICON, passageKey, pressOf, componentsLayer, rendererLayer, copyTelling, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
+import { sendHome as sendWorkerHome, contributionRegions, contributionsCss, tabRegionsCss, pinsForLines, FIT_MARGIN, gapBeside, isDrawn, lineWidth, ICON, passageKey, pressOf, componentsLayer, rendererLayer, copyTelling, deleteAsk, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
 import { esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
-import { SUBJECT_MENU, subjectMenuHtml } from '/lib/elements.js'
+import { SUBJECT_MENU, subjectAreaHtml, subjectMenuHtml } from '/lib/elements.js'
 import { subjectMenus, menuPins } from '/lib/palette.js'
 import { HOME, SKYLINE, cardIdOf, floorOfView, hashOf, isHome, located, mainClass, mainViewOf, sameRoom, viewOf } from './view.js'
 import { regions } from './regions.js'
@@ -571,6 +571,15 @@ const subjectMenu = subjectMenus(/** @type {HTMLElement & { items: unknown }} */
   board, opened: openedViews, origins, display, pick: doPick, beside: menuBeside, pin: pinIn, screen: screenIn,
   pane: (id, view) => goTo({ view: WORKER, subject: `card:${id}`, pane: { view } }),
   file: (does) => void told(tower.run([does.verb, { path: does.path }])),
+  unkeep: async (does, press) => {
+    const c = floorOf(does.project)?.collections.find((d) => d.id === does.collection)
+    const item = c?.items.find((i) => i.id === does.id)
+    if (!c || !item) return toast('That item is no longer kept')
+    const titles = await told(tower.get(/** @type {'titles/collection/<project>/<collection>'} */ (`titles/collection/${does.project}/${c.id}`)))
+    if (!titles) return
+    const title = titles.find((t) => t.id === item.id)?.title ?? item.tag
+    if (await ask(deleteAsk(c, item, title), 'Delete')) told(pressingAs(press, () => tower.call('collection/delete', { project: does.project, collection: c.id, id: item.id })))
+  },
   dir: (does, press) => {
     const f = /** @type {Floor} */ (floorOf(does.project))
     return does.verb === 'shell' ? void spawnShellAt(f.id, does.dir) : void openInEditor(press, f, does.dir)
@@ -920,7 +929,7 @@ const mainRegion = regions({
   kit: KIT,
   termFont,
   run,
-  commandKit: { ...commandKit, displays, go: (location) => void goTo(location), href: (to) => ('view' in to ? hashOf({ t: 'view', location: to }, board()) || '#' : linkHash(to)), location: () => viewing('view')?.location, spawn: (on, open) => spawnFor(on, open) },
+  commandKit: { ...commandKit, displays, go: (location) => void goTo(location), href: (to) => ('view' in to ? hashOf({ t: 'view', location: to }, board()) || '#' : linkHash(to)), location: () => viewing('view')?.location, spawn: (on, open) => spawnFor(on, open), menuArea: subjectAreaHtml },
   tower: viewTower,
   contributions: fills.contributions,
   subjectOf,

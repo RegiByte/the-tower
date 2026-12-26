@@ -56,6 +56,7 @@ export type {
 } from '../shared/item-list.ts'
 export {
   collectionTrayHtml,
+  deletable,
   deleteAsk,
   foldTrayHtml,
   itemFile,
@@ -63,6 +64,8 @@ export {
   itemPath,
   itemsCss,
   /** @provisional */ itemTextHtml,
+  keptFile,
+  keptFolder,
   keptOf,
   keptTitles,
   /** @provisional */ keptTrayTitles,

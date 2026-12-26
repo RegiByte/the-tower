@@ -1,6 +1,6 @@
 import { documentCss, type FrameLook } from '/lib/design.js'
 import type { Draft } from '../../../drafts/client/drafts.ts'
-import { type TabWords, collectionTrayHtml, deleteAsk, itemFile, itemKind, itemPath, itemsCss, itemTextHtml, failedHtml, fileButtonsHtml, fileSpansHtml, ICON, SHELF_ICON, originIcon } from '/lib/view.js'
+import { type TabWords, collectionTrayHtml, deletable, deleteAsk, itemKind, itemPath, itemsCss, keptFile, itemTextHtml, failedHtml, fileButtonsHtml, fileSpansHtml, ICON, SHELF_ICON, originIcon } from '/lib/view.js'
 import { type FloorCollection, type FloorItem, defaultLimits } from '/lib/board.js'
 import { usd } from '/lib/stats.js'
 import { documentHtml, markdownKept } from '/lib/markdown.js'
@@ -745,13 +745,14 @@ export function docHeadHtml(f: Floor, entry: ShelfEntry, framed: boolean) {
 
 /** A kept item's head in the reader: its collection, tag, floor, title, keeper and age; a new tab, Delete, close. */
 export function keptHeadHtml(f: Floor, c: FloorCollection, item: FloorItem, title: string, now: number) {
+  const file = keptFile(c, item)
   const acts = [
     `<button data-out="/${esc(itemPath(f.id, c.id, item.id))}" data-tip="open it on its own">${ICON.remote} new tab</button>`,
-    askingButton(`data-act="delete" data-of="${esc(item.id)}" class="danger"`, 'Delete', 'the file is deleted for good', deleteAsk(c, item, title), 'Delete'),
+    deletable(c, item) && askingButton(`data-act="delete" data-of="${esc(item.id)}" class="danger"`, 'Delete', 'the file is deleted for good', deleteAsk(c, item, title), 'Delete'),
     closeButton,
-  ].join('')
+  ].filter(Boolean).join('')
   return `${swatch(f.color ?? NO_BAND)}<span class="call">${esc(c.label)}</span>
-    <span class="meta" data-tip="${esc(itemFile(c, item.id))}">${esc(item.tag)} · ${esc(f.name)} · ${esc(title)}${esc(keptByText(item.keptBy))} · changed ${ago(now - item.modifiedAt)} ago</span><span class="acts">${acts}</span>`
+    <span class="meta"${file ? ` data-tip="${esc(file)}"` : ''}>${esc(item.tag)} · ${esc(f.name)} · ${esc(title)}${esc(keptByText(item.keptBy))} · changed ${ago(now - item.modifiedAt)} ago</span><span class="acts">${acts}</span>`
 }
 
 /**
@@ -762,7 +763,8 @@ export function keptFileHtml(c: FloorCollection, item: FloorItem, url: string) {
   const kind = itemKind(item.id)
   if (kind === 'html') return `<iframe class="doc-frame" title="${esc(item.tag)}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-pointer-lock" allow="clipboard-write" src="${esc(url)}?v=${item.modifiedAt}"></iframe>`
   if (kind === 'image') return `<div class="kept-image"><img src="${esc(url)}?v=${item.modifiedAt}" alt="${esc(item.tag)}"></div>`
-  return `<div class="kept-none">the tower shows no ${esc(item.id.split('.').pop()!)} file: reveal it in Finder or open it in your editor ${fileButtonsHtml(itemFile(c, item.id))}</div>`
+  const file = keptFile(c, item)
+  return `<div class="kept-none">the tower shows no ${esc(item.id.split('.').pop()!)} file${file ? `: reveal it in Finder or open it in your editor ${fileButtonsHtml(file)}` : ''}</div>`
 }
 
 /** A markdown or text item, in a frame where nothing runs, its root's attributes `root` (`tower.prefs.attributes`). */
