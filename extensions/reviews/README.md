@@ -53,6 +53,9 @@ tower x reviews review GAGARIN-40 --tell
 `tower x reviews review <CALLSIGN> --tell` hires a reviewer that mails that worker its notes when done (`tower x reviews send`),
 copying the worker's hirer on the mail that carries its verdict.
 
+A reviewer outlives an author that goes home before its verdict: it moves up to the author's hirer, and both get
+mail saying so. Once it has given its verdict, it goes home with whoever it reports to.
+
 For a direct hire with a custom brief, use `tower hire x.reviews.of <CALLSIGN>` on the author's floor.
 Include `x.roles.role reviewer` if the floor uses that role. The callsign sets the default thread for
 `thread`, `note` and `resolve`. A direct hire still needs instructions to fetch the work it reviews.

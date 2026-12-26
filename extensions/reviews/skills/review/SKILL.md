@@ -55,4 +55,6 @@ EOF
 - With `tell`: once at least one note was written, `tower x reviews send <CALLSIGN>` mails the author a pointer to your notes. When the author was hired (`hired by` in `tower agent <CALLSIGN>`), add `--cc <HIRER>`: this send carries your verdict, so the hirer knows the review is in even if the author stalls. If a note was refused, fix it and write it again before sending; never send after a failed note.
 - Without it, leave the notes: the user reads them in the Reviews tab and sends them on. When the author was hired, still tell its hirer the verdict, in one line: your callsign, the author's, the verdict and the thread (`tower x reviews thread`), with `tower m send @<HIRER>`.
 
+If your author goes home before your verdict, you stay on duty under its hirer, and mail tells you both: finish the review and send it as that mail says.
+
 Then stop. A review is one round: never wait for the author's answers, and never review again unless you are asked. A re-review is a new request.

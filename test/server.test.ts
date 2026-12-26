@@ -2083,7 +2083,7 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
     ['h', { hook_event_name: 'tower.named', callsign: cardIn(await boardWhen((b) => cardIn(b, hired.id) !== undefined), hired.id)!.callsign }],
     ['h', { hook_event_name: 'tower.x.reviews.of', value: author.callsign }],
     ['h', { hook_event_name: 'tower.exempt', from: 'hiring', by: 'reviews' }],
-    ['h', { hook_event_name: 'tower.reports-to', callsign: author.callsign, session: LAB_AUTHOR, by: 'reviews' }],
+    ['h', { hook_event_name: 'tower.reports-to', callsign: author.callsign, session: LAB_AUTHOR, by: 'reviews', stays: true }],
   ])
 
   const hiredBoard = await boardWhen((b) => cardIn(b, hired.id)?.reportsTo === LAB_AUTHOR)
