@@ -14,7 +14,7 @@
 import { CLAUDE_EFFORTS, CLAUDE_LABEL, CLAUDE_MODELS, CLAUDE_TESTED } from '../src/shared/claude.ts'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { archiveAtOf, onBoard, waitingOrder, withReports } from '../src/bridge/board.ts'
+import { archiveAtOf, pastEntryOf, onBoard, waitingOrder, withReports } from '../src/bridge/board.ts'
 import { awaitsResume, lifeOf } from '../src/bridge/life.ts'
 import { bucketStart } from '../src/bridge/stats.ts'
 import { prunable, STUCK_MS } from '../src/bridge/prunable.ts'
@@ -293,7 +293,7 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
       return { ...f, cards: present, archived: cards.length - present.length }
     }),
     waiting: waitingOrder(seated, () => undefined),
-    archiveAt: archiveAtOf(seated, seated.filter((c) => !kept(c))),
+    archiveAt: archiveAtOf(seated.filter((c) => !kept(c)).map((c) => pastEntryOf(c, new Map(seated.map((s) => [s.id, s.startedAt]))))),
     limits: [{ rateLimits: extra.rateLimits ?? [], rateLimitsAt: extra.rateLimitsAt, ...(extra.extraUsage && { extraUsage: extra.extraUsage }) }],
     ...(extra.quota && { x: { quota: { ...extra.quota, commands: [extra.quota] } satisfies QuotaPart } }),
     extensions: [startedOnBoard(REVIEWS), ...(extra.quota ? [startedOnBoard('quota')] : [])],

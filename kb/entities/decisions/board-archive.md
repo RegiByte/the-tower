@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-06",
   "reviewed": "2026-12-26",
-  "refs": ["hub/src/bridge/board.ts#board", "hub/src/bridge/board.ts#onBoard", "hub/src/bridge/board.ts#allCards", "hub/src/bridge/board.ts#archiveOf", "hub/src/bridge/board.ts#archiveAtOf", "hub/src/tower/http-reads.ts#archive", "hub/src/tower/publisher.ts#archivedCards", "hub/src/tower/publisher.ts#archiveCore", "hub/src/shared/past.ts#pastOf", "hub/src/shared/past.ts#archiveKey", "hub/src/bridge/chains.ts#threads", "hub/src/bridge/chains.ts#SessionRef", "hub/src/shared/status-words.ts#bubbleOf", "hub/src/shared/crews.ts#findCard", "hub/src/directory.ts#everyCard", "hub/src/directory.ts#readArchive", "hub/renderers/page/index.html", "hub/renderers/page/page.js"]
+  "refs": ["hub/src/bridge/board.ts#board", "hub/src/bridge/board.ts#onBoard", "hub/src/bridge/board.ts#allCards", "hub/src/bridge/board.ts#presentCards", "hub/src/bridge/board.ts#archiveOf", "hub/src/bridge/board.ts#archiveAtOf", "hub/src/tower/http-reads.ts#archive", "hub/src/tower/publisher.ts#archivedCards", "hub/src/tower/publisher.ts#archiveCore", "hub/src/shared/past.ts#pastOf", "hub/src/shared/past.ts#archiveKey", "hub/src/bridge/chains.ts#threads", "hub/src/bridge/chains.ts#SessionRef", "hub/src/shared/status-words.ts#bubbleOf", "hub/src/shared/crews.ts#findCard", "hub/src/directory.ts#everyCard", "hub/src/directory.ts#readArchive", "hub/renderers/page/index.html", "hub/renderers/page/page.js"]
 }
 ---
 **Problem.** The board is pushed whole, to every client, on every change. Holding every session ever run, it grows
@@ -29,10 +29,17 @@ board and the archive.
 - Tower 3D derives its seats and gallery itself, over the board's cards and the archive read beside it, which are
   every card again ([[workstations]], [[shared-wall]]): a seat is `{n}` a workstation or `{beside}` the author's id,
   a gallery the floor's last showings, newest first, each `{worker: {id, callsign}, shown}`.
-- [`allCards`](ref:hub/src/bridge/board.ts#allCards) derives every card (crews and Tidy's plan run over all of
-  them); [`board`](ref:hub/src/bridge/board.ts#board) keeps those
+- [`board`](ref:hub/src/bridge/board.ts#board) keeps the cards
   [`onBoard`](ref:hub/src/bridge/board.ts#onBoard): on duty, waiting, holding leftovers, or started since the start
-  of the host's local day. It carries `floor.archived` (a count) and `board.archiveAt`
+  of the host's local day. A build makes only the cards that can be on it
+  ([`presentCards`](ref:hub/src/bridge/board.ts#presentCards)): the sessions whose facts allow it (`mayBeOnBoard`, a
+  superset of `onBoard`, since git can still keep a stranded worker off), and every session their crews are derived
+  from (`kinOf`: each such worker's lineage, its hires and crew members and theirs, and the lineage of whoever each
+  reports to), each the card [`allCards`](ref:hub/src/bridge/board.ts#allCards), every card, makes of it. The cost of
+  a build follows what can be present, not history: on 1,623 real sessions it built 44 cards, and
+  `test/board.test.ts` checks the board cut from them is the board cut from every card. What the board reads of the
+  sessions it leaves out comes from their facts (`pastEntries`: off the board a session is neither live nor on duty).
+  It carries `floor.archived` (a count) and `board.archiveAt`
   ([`archiveAtOf`](ref:hub/src/bridge/board.ts#archiveAtOf)): the latest of each archived card's end,
   the end of the day it started (when it left the board), and the start of any session that resumed one of its
   conversations. A card can also leave the board when its last leftover is reaped or its hirer stops running, at no
@@ -42,7 +49,8 @@ board and the archive.
   [`archiveOf`](ref:hub/src/bridge/board.ts#archiveOf) over `allCards` (`Card[]`, newest first, the same card
   shape), typed in `Reads` and as `tower.archive`. Its cards are folded as the board's are
   ([`archivedCards`](ref:hub/src/tower/publisher.ts#archivedCards): each running extension's card folds), so an archived card carries `x` too ([[extensions]]). Reads arriving
-  together share one build of every card and the core's board, the last one a board or a read made, while its key
+  together share one build of the core's board and of every card, the cards made at the first read that needs them,
+  the last build a board or a read made, while its key
   holds (`changes` reported, the config's text, the viewers, the day) for at most `ARCHIVE_SHARE_MS` (1 s): each read
   folds its own floor on it, served as a read at the instant the build was made
   ([`archiveCore`](ref:hub/src/tower/publisher.ts#archiveCore)). A cache, dropped once that second is over.

@@ -125,7 +125,7 @@ export const foldProblems = (
   const cards = core.floors.flatMap((f) => f.cards)
   const { problems } = foldBoard({
     board: core,
-    cards,
+    cards: () => cards,
     callsignOf: (session) => cards.find((c) => c.lineage.some((s) => s.id === session))?.callsign,
     folders: [...[...requires, ...wants].map((name) => standIn(name, board, parts)), folder],
     subjects,

@@ -44,7 +44,8 @@ times over: compressing keeps every fact readable and gives back most of the spa
 
 **How.**
 - *What is eligible is derived* ([`oldLogs`](ref:hub/src/bridge/retention.ts#oldLogs)), per floor: a plain log
-  whose worker, as it runs now (the card at the end of its resume chain), ended more than `retention.days` ago:
+  whose worker, as it runs now (the card at the end of its resume chain, or for a session the board leaves out the
+  same fields read from its facts), ended more than `retention.days` ago:
   not live, and not on duty (stranded with its latest conversation waiting to be resumed). A worker's sessions go
   together, so a chain still in use keeps every log its brief reads plain. The end is the card's `enteredAt`, when
   it exited or was lost. `retention.days` ([`RetentionConfig`](ref:hub/src/shared/model.ts#RetentionConfig)) is
