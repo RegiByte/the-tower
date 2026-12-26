@@ -22,7 +22,7 @@ export const PALETTE_WORDS: TokenWords[] = [
   { tokens: ['enamel'], sets: "a terminal's background" },
   { tokens: ['enamel-2'], sets: 'a surface on `--enamel`' },
   { tokens: ['needs', 'offered', 'ready', 'working', 'quiet', 'broken'], sets: "a worker's attention (`card.attention`), as a fill" },
-  { tokens: ['needs-text', 'ready-text', 'working-text', 'broken-text'], sets: 'the same hues readable as text on `--panel`' },
+  { tokens: ['needs-text', 'ready-text', 'working-text', 'broken-text'], sets: 'the same hues readable as text on `--panel` and `--wall`' },
   { tokens: ['on-needs', 'on-offered', 'on-ready', 'on-working', 'on-quiet', 'on-broken'], sets: 'text on each of those fills' },
   { tokens: ['added', 'removed'], sets: "a diff's added and removed lines, as text and marks" },
   { tokens: ['added-wash', 'removed-wash'], sets: 'behind an added or removed line of code' },
