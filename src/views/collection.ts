@@ -1,6 +1,6 @@
 import { type Board, type Floor, type FloorCollection, itemKey, itemSubject } from '/lib/board.js'
 import { viewsOf } from '/lib/layout.js'
-import { closeHtml, ICON, itemListCss, type ListRow, type Mount, mountItemList, paintOnce, viewCss, componentsLayer } from '/lib/view.js'
+import { closeHtml, fileButtonsHtml, fileCall, ICON, itemListCss, type ListRow, type Mount, mountItemList, paintOnce, viewCss, componentsLayer } from '/lib/view.js'
 import type { Headline } from '../shared/titles.ts'
 import { esc, plural } from '/lib/words.js'
 
@@ -8,7 +8,8 @@ import { esc, plural } from '/lib/words.js'
  * `tower/collection`, a collection's view: every item it keeps as a list to search (`mountItemList`), newest first and
  * grouped by month, each titled and summed up by its first line as the tower reads them
  * (`titles/collection/<project>/<collection>`), read again when the items change, opened where the renderer displays it.
- * A view on that one collection (`collection.<id>`), such as the drafts editor's new draft, is its `+`. A row opens its
+ * Its head reveals its folder in Finder and opens it in the editor. A view on that one collection (`collection.<id>`),
+ * such as the drafts editor's new draft, is its `+`. A row opens its
  * item's menu where the renderer lends `kit.menuArea`.
  */
 
@@ -71,7 +72,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     const make = maker()
     const label = make && `new ${make.words.label.toLowerCase()}`
     const plus = make ? `<button data-make aria-label="${esc(label!)}" data-tip="${esc(label!)}">${ICON.plus}</button>` : ''
-    paintOnce(head, `<span class="label">${esc(c.label)}</span><span class="dim">${esc(f.name)}</span><span class="actions"><small class="dim">${plural(c.items.length, 'item')}</small>${plus}${closeHtml(board.keys)}</span>`)
+    paintOnce(head, `<span class="label">${esc(c.label)}</span>${fileButtonsHtml(c.dir)}<span class="dim">${esc(f.name)}</span><span class="actions"><small class="dim">${plural(c.items.length, 'item')}</small>${plus}${closeHtml(board.keys)}</span>`)
     list.draw(rows(c))
     readTitles()
   }
@@ -79,6 +80,8 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   host.addEventListener('click', (e) => {
     const target = e.target as Element
     if (target.closest('[data-home]')) return kit.display('board')
+    const file = fileCall(target)
+    if (file) return void tower.run(file).catch((err: Error) => kit.toast(err.message))
     const make = target.closest('[data-make]') && maker()
     if (make) return kit.display(subject.key, { view: make.id })
   })
