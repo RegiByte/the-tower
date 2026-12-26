@@ -203,6 +203,8 @@ ${highlightCss('.changes-panel')}
 .extension-entry .whose { margin-left: auto; }
 .extension-entry .state, .extension-row .state { color: var(--c-text); font-size: var(--fs-s); }
 .extension-entry .ids, .extension-entry .declared, .extension-entry .on-disk { margin-top: var(--sp-2xs); color: var(--faint); font-size: var(--fs-s); }
+.extension-entry .on-disk .reload { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.extension-entry .on-disk .reload:hover { text-decoration: underline; }
 .extension-entry .ids code { font: var(--fs-s) var(--mono); color: var(--muted); }
 .extension-entry .brief { margin: var(--sp-xs) 0 0; color: var(--muted); }
 .extension-entry .problems { margin: var(--sp-s) 0 0; padding: 0; list-style: none; display: grid; gap: var(--sp-xs); }
