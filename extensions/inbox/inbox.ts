@@ -10,7 +10,7 @@ import type { Board, Card, CardShown, Floor } from '/lib/board.js'
 import { cardsOf, workerKeyOf } from '/lib/board.js'
 import { shownKey } from '/lib/cards.js'
 import { isNews, readSince, unreadOf, type Marks, type Read } from './marks.ts'
-import type { Forgotten } from './retention.ts'
+import { workerCard, type Forgotten } from './retention.ts'
 
 /**
  * One item of the Inbox. Every item has `key`, which names it alone and is what Done keeps; `at`, when it happened (epoch
@@ -66,6 +66,15 @@ export const answerKey = (workerKey: string, turns: number) => `answer:${workerK
 export const answerRead = (key: string): { worker: string; turns: number } | undefined => {
   const m = /^answer:(.+)@(\d+)$/.exec(key)
   return m ? { worker: m[1], turns: Number(m[2]) } : undefined
+}
+
+/**
+ * Whether an answer's key still stands for a read, though its item may have moved on since the viewer saw it (its
+ * worker answered again): its worker is known and has run at least those turns. `card`: one session's card (`ctx.card`).
+ */
+export const answerHeld = (key: string, card: (session: string) => Card | undefined): boolean => {
+  const read = answerRead(key)
+  return read !== undefined && read.turns <= (workerCard(card, read.worker)?.turns ?? -1)
 }
 
 /** A review thread as the reviews extension's floor part carries it (`floor.x.reviews.threads[]`), what the Inbox reads of it. */
