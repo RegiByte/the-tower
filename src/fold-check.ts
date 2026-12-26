@@ -4,7 +4,7 @@
  */
 import { z } from 'zod'
 import { foldBoard, type Folder, type OwnAt, type SubjectDecl } from './bridge/folds.ts'
-import type { Board } from './bridge/board.ts'
+import { homeSince, type Board } from './bridge/board.ts'
 import type { CompiledFold, LoadProblem } from './bridge/extensions.ts'
 import { capabilityOf, type ExtensionView, type Fold, type FoldCtx, type Manifest, type Started } from './shared/extensions.ts'
 import { frozen } from './shared/frozen.ts'
@@ -127,6 +127,7 @@ export const foldProblems = (
     board: core,
     cards: () => cards,
     card: (session) => cards.find((c) => c.id === session),
+    cardsSince: (at) => cards.filter(homeSince(at)),
     callsignOf: (session) => cards.find((c) => c.lineage.some((s) => s.id === session))?.callsign,
     folders: [...[...requires, ...wants].map((name) => standIn(name, board, parts)), folder],
     subjects,
