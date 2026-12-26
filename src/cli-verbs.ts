@@ -134,6 +134,11 @@ export const CLI_VERBS = {
     usage: 'home <CALLSIGN>',
     help: "send a worker home with everyone under it: each that runs is killed, the deepest first, except a worker whose crew edge stays, which moves up to the worker's own lead (its card's `send-home`); naming this session's own callsign, it goes home once its turn ends (`tower.leave`)",
   },
+  crew: {
+    of: 'worker',
+    usage: 'crew move <CALLSIGN> <LEAD-CALLSIGN> [--stays]',
+    help: "move a running worker into another worker's crew (`crew/move`, named as your act in its log): it reports to that lead from then on, and its lead's send-home takes it. --stays: when that lead is sent home, it moves up to the lead's own lead instead of going home with it. A lead in the worker's own crew is refused",
+  },
   'let-go': {
     of: 'worker',
     usage: 'let-go <CALLSIGN>',

@@ -94,7 +94,8 @@ coordinator handing out work, or a conversation that just says hi. The model is 
 - *Moving between crews.* The crew edge is a fact a worker's log can hold again: `crew/move` (API 2.%NEXT:tower%) logs a
   new `tower.reports-to` in a running worker's log through the host, naming the new lead, keeping the capability its
   last edge named (`tower` when it had none) and the worker that moved it as `movedBy`; the card reads the lineage's
-  latest edge. A lead that is the worker or anyone under it is refused: a crew is a tree. An edge can say `stays`
+  latest edge. A lead that is the worker or anyone under it is refused: a crew is a tree. A worker moves one with
+  `tower crew move <CALLSIGN> <LEAD-CALLSIGN> [--stays]`, named as its act. An edge can say `stays`
   (a launch contributor's `stays` beside `reportsTo`, or `crew/move`'s): when its lead is sent home and the lead's own
   lead runs, `send-home`'s list moves the worker up to that lead first and leaves it and everyone under it out of the
   kills, its edge no longer staying, so the next lead's going home takes it. A worker that stays under a top-level lead,
