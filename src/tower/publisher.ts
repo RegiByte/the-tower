@@ -10,7 +10,7 @@ import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
 import type { PerfResource, Cause } from './perf.ts'
 import { logged } from '../logged.ts'
-import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, placedOn, type Board, type Card, type SystemView, type Viewers } from '../bridge/board.ts'
+import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, placedOn, presentCards, type Board, type Card, type SystemView, type Viewers } from '../bridge/board.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
 import { bucketStart } from '../bridge/stats.ts'
 import { API_VERSION, apiError, type ApiError } from '../shared/api.ts'
@@ -210,18 +210,19 @@ export const publisher = defineResource({
     }
 
     /**
-     * The last build of the system, by a board or an archive read: every card and the core's board. Archive reads at most
+     * The last build of the system, by a board or an archive read: the core's board, and every card once something reads
+     * them (`cards`, the ones the board leaves out included, built on the first call). Archive reads at most
      * `ARCHIVE_SHARE_MS` after it fold on it while its key holds, each then served as a read at the instant it was built.
      * A cache, dropped once that time is over.
      */
-    let shared: { key: ArchiveKey; view: SystemView; cards: Card[]; core: Board } | undefined
+    let shared: { key: ArchiveKey; view: SystemView; cards: () => Card[]; core: Board } | undefined
     let sharedUntil: NodeJS.Timeout | undefined
     const keyOf = (view: SystemView): ArchiveKey => ({ changes, config: JSON.stringify(view.config), viewers: JSON.stringify(view.viewers), day: bucketStart(view.now, 'day') })
 
-    /** Every card and the core's board of `view`, kept as the last build. */
+    /** The core's board of `view`, from the cards it can hold (`presentCards`), and every card on demand, kept as the last build. */
     const coreBuilt = (view: SystemView, key: ArchiveKey) => {
-      const cards = frozen(allCards(view))
-      shared = { key, view, cards, core: boardFrom(view, cards) }
+      let every: Card[] | undefined
+      shared = { key, view, cards: () => (every ??= frozen(allCards(view))), core: boardFrom(view, frozen(presentCards(view))) }
       clearTimeout(sharedUntil)
       sharedUntil = setTimeout(() => (shared = undefined), ARCHIVE_SHARE_MS).unref()
       return shared
@@ -250,7 +251,7 @@ export const publisher = defineResource({
       if (folding) throw new Error('an archive was read inside a fold: a fold reads the board as its ctx.board')
       const { view, cards, core } = archiveCore(at)
       const { now } = view
-      const archived = archiveOf(cards, project, now)
+      const archived = archiveOf(cards(), project, now)
       const floors = core.floors.map((f) => (f.id === project ? { ...f, cards: [...f.cards, ...archived] } : f))
       const folders = extensions.folders().map((f) => ({ ...f, folds: Object.fromEntries(Object.entries(f.folds).filter(([kind]) => kind === 'card')) }))
       folding = true

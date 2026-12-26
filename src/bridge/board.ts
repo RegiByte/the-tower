@@ -11,12 +11,12 @@ import { OPENCODE_LABEL, OPENCODE_TESTED } from '../shared/opencode.ts'
 import type { SessionHeader, SystemPaths } from '../shared/model.ts'
 import { shellActivity, type Shell } from '../shared/terms.ts'
 import { reportedModels, runtimeDefaults, type ModelChoice, type RuntimeDefaults } from './defaults.ts'
-import { chainsOf, continuations, lineage, namer, threads, type Chains, type SessionRef, type Thread } from './chains.ts'
+import { chainsOf, continuations, lineage, namer, resumedBy, threads, type Chains, type SessionRef, type Thread } from './chains.ts'
 import { accountsOf, commandLimits, type ExtraUsage, type LimitFacts, type LimitsFrom } from './rate-limits.ts'
 import { killedByHost, killedOutside, type CrewEdge, type Exemption, type RateLimit, type Session, type Shown, type StartedFrom, type SubagentRun } from './facts.ts'
 import type { Peer, Resource } from './resources.ts'
 import { bucketStart, keptToday, nextBucket, type Today } from './stats.ts'
-import { withLiveness, type Ask, type Status } from './status.ts'
+import { isOutcome, withLiveness, type Ask, type Status } from './status.ts'
 import type { AskKind } from './events.ts'
 import { boardAskOf, withFilesIn, type BoardAskCall } from './asks.ts'
 import { askCallOf, composerOf, toolFormatOf } from './normalize.ts'
@@ -28,6 +28,7 @@ import {
   cardOffers,
   conversationOffers,
   floorOffers,
+  isLive,
   resourceOffers,
   sendHomeActions,
   type CardAction,
@@ -750,7 +751,7 @@ const keepers = (sessions: Session[], nameOf: (s: Session) => string): Map<strin
   )
 
 /** A session's card as it runs now: the card of the session that carries it on, through every resume. */
-export const carriedOn = (byId: Map<string, Card>, id: string): Card | undefined => {
+export const carriedOn = <C extends { continuedBy?: { id: string } }>(byId: Map<string, C>, id: string): C | undefined => {
   const c = byId.get(id)
   return c?.continuedBy ? carriedOn(byId, c.continuedBy.id) : c
 }
@@ -852,20 +853,12 @@ export const archiveOf = (cards: Card[], project: string, now: number): Card[] =
 
 /**
  * When an archived card last changed, as its facts tell: it ended, its day ended (it left the board), or a session
- * resumed one of its conversations.
+ * resumed one of its conversations (`resumedAt`, when each resumer started).
  */
-const changedAt = (c: Card, startedAtOf: (id: string) => number) =>
-  Math.max(
-    c.enteredAt,
-    nextBucket(bucketStart(c.startedAt, 'day'), 'day'),
-    ...c.conversations.flatMap((conv) => (conv.resumedBy ? [startedAtOf(conv.resumedBy.id)] : [])),
-  )
+const changedAt = (c: PastEntry) => Math.max(c.enteredAt, nextBucket(bucketStart(c.startedAt, 'day'), 'day'), ...c.resumedAt)
 
-/** The latest change to any of the `archived` cards (`changedAt`); 0 with none. `cards`: every card, the resumers among them. */
-export const archiveAtOf = (cards: Card[], archived: Card[]) => {
-  const startedAt = new Map(cards.map((c) => [c.id, c.startedAt]))
-  return Math.max(0, ...archived.map((c) => changedAt(c, (id) => startedAt.get(id)!)))
-}
+/** The latest change to any of the `archived` sessions (`changedAt`); 0 with none. */
+export const archiveAtOf = (archived: PastEntry[]) => Math.max(0, ...archived.map(changedAt))
 
 /** Whether something on the floor records a discard: `discard` is offered only there, as it is refused elsewhere. */
 const recordsDiscards = (config: Config, projectId: string, stores: ExtensionStores[]) => answeredOn(config, projectId, stores, 'tower/discard.record')
@@ -934,16 +927,25 @@ export const callsignLookup = ({ config, sessions }: Pick<SystemView, 'config' |
  * project dir (`src/worktrees.ts`), by dir. `shells`: the terms daemon's, which hold a worktree in use as a session
  * does. `now`: epoch ms.
  */
-export const allCards = ({ config, sessions, host, processes, peers, shells, repos, stores, now }: SystemView): Card[] => {
+export const allCards = (view: SystemView): Card[] => cardsAmong(view, indicesOf(view), view.sessions)
+
+/** What every card is derived with, over every session: the resume chains, who continues whom, the names, the hirers. */
+type Indices = { chains: Chains; continued: Map<Session, Session>; nameOf: (s: Session) => string; hirers: Map<string, HiredBy> }
+
+const indicesOf = ({ config, sessions }: Pick<SystemView, 'config' | 'sessions'>): Indices => {
   const chains = chainsOf(sessions)
   const continued = continuations(sessions, chains)
-  const reads = [...repos.values()]
   const nameOf = namer(continued, callsignsOf(config))
-  const hirers = hirersOf(sessions, nameOf)
+  return { chains, continued, nameOf, hirers: hirersOf(sessions, nameOf) }
+}
+
+/** The cards of `among`, a part of `view`'s sessions closed under what crews read (`kinOf`), in their order. */
+const cardsAmong = ({ config, host, processes, peers, shells, repos, stores, now }: SystemView, { chains, continued, nameOf, hirers }: Indices, among: Session[]): Card[] => {
+  const reads = [...repos.values()]
   const projectRead = (p: Project | undefined) => p && projectReads(projectDirs(p), repos)
   const sessionRead = ({ project, startedAt }: Session['header']) => readsSince(projectRead(config.projects[project]), startedAt)
   const unresumableOf = (header: Session['header']) => unresumableAt(config.projects[header.project], header.cwd, sessionRead(header))
-  const placed = sessions.map((s) =>
+  const placed = among.map((s) =>
     card(
       s,
       chains,
@@ -959,6 +961,128 @@ export const allCards = ({ config, sessions, host, processes, peers, shells, rep
     ),
   )
   return withCrews(withCheckouts(config, placed, shells, repos, stores))
+}
+
+/**
+ * Whether a session's card can be on the board (`onBoard`), read from its facts without building the card: true for
+ * every card the board keeps, and for a few it leaves out (a conversation git says can't be resumed here, a waiting
+ * answer typed to since, a leaving worker's outcome). Each clause stands for one of `onBoard`'s, through `lifeOf`.
+ */
+const mayBeOnBoard = (session: Session, chains: Chains, liveIds: Set<string>, running: Set<string>, dayStart: number): boolean => {
+  const { header, facts } = session
+  if (header.startedAt >= dayStart || running.has(header.id)) return true
+  const { status } = withLiveness(facts.state, header.id, liveIds)
+  if (isLive(status) || status === 'blocked' || status === 'needs_input' || isOutcome(status)) return true
+  const stranded = status === 'lost' || facts.hostStopped === true || killedOutside(facts)
+  const last = facts.conversations.findLast((c) => c.saved)
+  return stranded && facts.letGoAt === undefined && last !== undefined && !resumedBy(session, last, chains)
+}
+
+/**
+ * `seeds` and every session their cards' crews are derived from (`withCrews`): each worker's whole lineage, those it
+ * hired or took into its crew and theirs in turn, and the lineage of each worker one of them reports to.
+ */
+const kinOf = (sessions: Session[], { continued, hirers }: Indices, seeds: Session[]): Set<Session> => {
+  const byId = new Map(sessions.map((s) => [s.header.id, s]))
+  const after = Map.groupBy([...continued].map(([later, before]) => ({ later, before })), (l) => l.before)
+  const members = Map.groupBy(
+    sessions.filter((s) => s.facts.reportsTo),
+    (s) => s.facts.reportsTo!.session,
+  )
+  const hiredBy = Map.groupBy(
+    [...hirers].flatMap(([id, by]) => (byId.has(id) ? [{ hire: byId.get(id)!, by: by.session }] : [])),
+    (h) => h.by,
+  )
+  const kin = new Set<Session>()
+  const lineOf = (s: Session): Session[] => {
+    const line = new Set<Session>()
+    const walk = (at: Session) => {
+      if (line.has(at)) return
+      line.add(at)
+      const before = continued.get(at)
+      if (before) walk(before)
+      for (const { later } of after.get(at) ?? []) walk(later)
+    }
+    walk(s)
+    return [...line]
+  }
+  const addLine = (id: string | undefined) => {
+    const s = id === undefined ? undefined : byId.get(id)
+    if (s) for (const at of lineOf(s)) kin.add(at)
+  }
+  const crewed = new Set<Session>()
+  const addCrew = (s: Session) => {
+    if (crewed.has(s)) return
+    for (const at of lineOf(s)) {
+      crewed.add(at)
+      kin.add(at)
+      addLine(hirers.get(at.header.id)?.session)
+      addLine(at.facts.reportsTo?.session)
+      for (const { hire } of hiredBy.get(at.header.id) ?? []) addCrew(hire)
+      for (const member of members.get(at.header.id) ?? []) addCrew(member)
+    }
+  }
+  for (const s of seeds) addCrew(s)
+  return kin
+}
+
+/**
+ * The cards the board is cut from (`onBoard`): those of the sessions that can be on it (`mayBeOnBoard`) and of the
+ * sessions their crews are derived from (`kinOf`), each the card `allCards` makes of it, which `boardOf` takes alike.
+ */
+export const presentCards = (view: SystemView): Card[] => {
+  const { sessions, host, processes, now } = view
+  const indices = indicesOf(view)
+  const liveIds = host?.ids ?? new Set<string>()
+  const running = new Set(processes.map((r) => r.session))
+  const dayStart = bucketStart(now, 'day')
+  const kin = kinOf(sessions, indices, sessions.filter((s) => mayBeOnBoard(s, indices.chains, liveIds, running, dayStart)))
+  return cardsAmong(view, indices, sessions.filter((s) => kin.has(s)))
+}
+
+/**
+ * What the board reads of a session whose card it leaves out: when it last changed and whether its log can be
+ * archived. Off the board, a session is neither live nor on duty.
+ */
+export type PastEntry = Pick<Card, 'id' | 'project' | 'startedAt' | 'enteredAt' | 'live' | 'onDuty'> & { continuedBy?: { id: string }; resumedAt: number[] }
+
+/** A card as `PastEntry`. `startedAt`: when each session started, by id, its resumers' among them. */
+export const pastEntryOf = (c: Card, startedAt: Map<string, number>): PastEntry => ({
+  id: c.id,
+  project: c.project,
+  startedAt: c.startedAt,
+  enteredAt: c.enteredAt,
+  live: c.live,
+  onDuty: c.onDuty,
+  continuedBy: c.continuedBy,
+  resumedAt: c.conversations.flatMap((conv) => (conv.resumedBy ? [startedAt.get(conv.resumedBy.id)!] : [])),
+})
+
+/** Every session as `PastEntry`: from its card when `cards` holds it, else from its facts as `card` reads them. */
+const pastEntries = (sessions: Session[], chains: Chains, continued: Map<Session, Session>, cards: Card[]): PastEntry[] => {
+  const byId = new Map(cards.map((c) => [c.id, c]))
+  const after = new Map<Session, Session>()
+  for (const [later, before] of continued) if (!after.has(before)) after.set(before, later)
+  const startedAt = new Map(sessions.map((s) => [s.header.id, s.header.startedAt]))
+  return sessions.map((s) => {
+    const c = byId.get(s.header.id)
+    if (c) return pastEntryOf(c, startedAt)
+    const { header, facts } = s
+    const later = after.get(s)
+    return {
+      id: header.id,
+      project: header.project,
+      startedAt: header.startedAt,
+      enteredAt: header.startedAt + facts.state.since * 1000,
+      live: false,
+      onDuty: false,
+      continuedBy: later && { id: later.header.id },
+      resumedAt: facts.conversations.flatMap((conv) => {
+        const by = resumedBy(s, conv, chains)
+        return by ? [by.header.startedAt] : []
+      }),
+    }
+  })
 }
 
 /**
@@ -1027,17 +1151,20 @@ const keysOf = (config: Config, extensions: ExtensionView[], keeps: string[], no
   return { keys: { ...core, ...keys }, extensions: withDropped(extensions, dropped, now) }
 }
 
-export const board = (view: SystemView): Board => boardOf(view, allCards(view))
+export const board = (view: SystemView): Board => boardOf(view, presentCards(view))
 
 /** Today and the weekly budget, the same until the facts they read change, the day turns or the budget's window resets. */
 const todayOf = keptToday()
 
-/** The board of `view` from its cards (`allCards`), built once by a caller that reads them too. */
+/** The board of `view` from its cards: `presentCards`, or every card (`allCards`) when a caller reads them too. */
 export const boardOf = (view: SystemView, cards: Card[]): Board => {
   const { config, sessions, host, shells, items, repos, firstReads, logFiles, readings, streams, stores, paths, keeps, themes, offeredThemes, viewers, now } = view
   const { keys, extensions } = keysOf(config, view.extensions, keeps, now)
-  const continued = continuations(sessions, chainsOf(sessions))
+  const chains = chainsOf(sessions)
+  const continued = continuations(sessions, chains)
   const kept = onBoard(bucketStart(now, 'day'))
+  const entries = pastEntries(sessions, chains, continued, cards)
+  const presentIds = new Set(cards.filter(kept).map((c) => c.id))
   const keptBy = keepers(sessions, namer(continued, callsignsOf(config)))
   const occupants = occupantsOf(cards, shells)
   const accounts = accountsOf(config, sessions, readings)
@@ -1068,7 +1195,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
         worktrees: worktrees.filter((w) => w.state === 'removable').map((w) => w.name),
         branches: branches.filter((b) => b.absorbed).map((b) => b.name),
         prune: prunable(floorCards, worktrees, cards),
-        logs: oldLogs(floorCards, logFiles, config.retention?.days, now),
+        logs: oldLogs(entries.filter((e) => e.project === id), logFiles, config.retention?.days, now),
         streams: [...systemStreams, ...oldStreams(streams.filter((m) => m.file.startsWith(`projects/${id}/`)), config.retention?.days, now)],
       }
       return {
@@ -1077,7 +1204,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
         context: project.context?.budget === undefined ? config.context : project.context,
         ...(shelf.length && { shelf }),
         cards: present,
-        archived: floorCards.length - present.length,
+        archived: entries.filter((e) => e.project === id && !presentIds.has(e.id)).length,
         collections: collectionsOf(collections, id, paths.collections, items, keptBy, (c) => contributedTo(config, id, c, stores)),
         worktrees,
         branches,
@@ -1096,7 +1223,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
       }
     }),
     waiting: waitingOrder(cards, asksOf(sessions)),
-    archiveAt: archiveAtOf(cards, cards.filter((c) => !kept(c))),
+    archiveAt: archiveAtOf(entries.filter((e) => !presentIds.has(e.id))),
     limits,
     extensions,
     adds: absentAdds(config, stores),

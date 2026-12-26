@@ -4,6 +4,9 @@
  */
 import { carriedOn, type Card } from './board.ts'
 
+/** What `oldLogs` reads of a session: a card, or the board's entry for a session it leaves out. */
+type Ended = Pick<Card, 'id' | 'startedAt' | 'enteredAt' | 'live' | 'onDuty'> & { continuedBy?: { id: string } }
+
 /** A session's log on disk: archived (gzipped) or plain, and its size in bytes on disk. */
 export type LogFile = { archived: boolean; bytes: number }
 
@@ -17,11 +20,11 @@ const DAY_MS = 86_400_000
  * stranded with a conversation waiting to be resumed. A worker's sessions go together, so a resume chain in use keeps
  * every log it reads its brief from plain. Oldest first. `days` unset: none.
  */
-export const oldLogs = (cards: Card[], logs: Map<string, LogFile>, days: number | undefined, now: number): OldLog[] => {
+export const oldLogs = (sessions: Ended[], logs: Map<string, LogFile>, days: number | undefined, now: number): OldLog[] => {
   if (days === undefined) return []
-  const byId = new Map(cards.map((c) => [c.id, c]))
-  const ended = (c: Card) => !c.live && !c.onDuty && c.enteredAt <= now - days * DAY_MS
-  return cards
+  const byId = new Map(sessions.map((c) => [c.id, c]))
+  const ended = (c: Ended) => !c.live && !c.onDuty && c.enteredAt <= now - days * DAY_MS
+  return sessions
     .filter((c) => logs.get(c.id)?.archived === false && ended(carriedOn(byId, c.id)!))
     .sort((a, b) => a.startedAt - b.startedAt)
     .map((c) => ({ id: c.id, bytes: logs.get(c.id)!.bytes }))

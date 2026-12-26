@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { foldLog } from '../src/checkpoints.ts'
 import { factsOf } from '../src/bridge/facts.ts'
-import { board, placedOn, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
+import { allCards, board, boardOf, onBoard, placedOn, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
+import { bucketStart } from '../src/bridge/stats.ts'
 import { heldBy, resumeName } from '../src/bridge/chains.ts'
 import { CALLSIGNS, callsigns } from '../src/shared/callsign.ts'
 import { gistLine, statusName, statusTitle } from '../src/shared/status-words.ts'
@@ -662,4 +663,32 @@ test("an event the fold can't follow breaks its session there: its facts stop, t
   const [letGo] = cardsOf([{ ...log, events: [...log.events, [20, 'h', { hook_event_name: 'tower.letGo' }]] }])
   assert.equal(letGo.onDuty, false)
   assert.equal(letGo.broken?.code, 'h')
+})
+
+test('presentCards: the board cut from the cards that can be on it is the board cut from every card', () => {
+  const names = readdirSync(path.join(import.meta.dirname, 'fixtures')).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -'.jsonl'.length))
+  const sessions = names.map(fixture).filter((log) => log.header.argv).map((log) => {
+    const project = log.header.project in CONFIG.projects ? log.header.project : 'tower'
+    const header = { ...log.header, project, cwd: CONFIG.projects[project].hub }
+    return { header, facts: factsOf({ ...log, header }) }
+  })
+  const done = sessions.filter((s) => s.facts.state.status === 'exited' && s.header.project === 'tower')
+  const running = sessions.filter((s) => s.facts.state.status !== 'exited')
+  const [upper, lower, gone] = done
+  const [lead, hire, orphan] = running
+  gone.facts = { ...gone.facts, hired: [orphan.header.id] }
+  lead.facts = { ...lead.facts, hired: [upper.header.id] }
+  upper.facts = { ...upper.facts, hired: [lower.header.id] }
+  lower.facts = { ...lower.facts, hired: [hire.header.id] }
+  const crewLive = [lead.header.id, hire.header.id, orphan.header.id]
+  const starts = sessions.map((s) => s.header.startedAt).sort((a, b) => a - b)
+  const logFiles = new Map(sessions.map((s, i) => [s.header.id, { archived: i % 3 === 0, bytes: 1 }]))
+  for (const now of [starts[0], starts[starts.length >> 1], starts.at(-1)! + 86_400_000 * 9])
+    for (const host of [undefined, hostWith(...sessions.filter((_, i) => i % 2).map((s) => s.header.id)), hostWith(...crewLive)]) {
+      const view = viewOf({ ...CONFIG, retention: { days: 3 } }, { sessions, host, logFiles, processes: [{ pid: 1, session: sessions[5].header.id, command: 'node', ports: [], orphan: true }], now })
+      assert.deepEqual(board(view), boardOf(view, allCards(view)))
+      const kept = onBoard(bucketStart(now, 'day'))
+      const present = new Map(presentCards(view).map((c) => [c.id, c]))
+      for (const c of allCards(view).filter(kept)) assert.deepEqual(present.get(c.id), c)
+    }
 })
