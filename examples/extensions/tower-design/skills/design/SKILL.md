@@ -120,3 +120,9 @@ tokens (`src/shared/design.ts`) or a shared rule, never on one screen: the same 
     is the first of several, not the only one.
     *Anti-pattern:* Export pressed in a thread's head opens a form asking for the thread's number; Ask on a document
     refuses because "no worker showed this document".
+34. **An opened fold draws exactly the whole item.** A row that folds (one line, "Show all", a collapsed event line)
+    opens into what the same item draws when it was never folded: the same head, marks, spacing and body, once. The
+    folded summary's parts are replaced, not kept above the opened body. Check it with a shot of the item folded then
+    opened beside the same item drawn whole: the two match pixel for pixel apart from position.
+    *Anti-pattern:* an acknowledged message opened in place that sits 20 px low and loses its ✓; a scheduled prompt
+    opened with its first line in both the head and the body.
