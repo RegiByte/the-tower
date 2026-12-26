@@ -7,7 +7,7 @@ import { briefKey, briefNewHtml, expandedSaid, measureFolds, tickSince, followEx
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
-import { sendHome, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
+import { sendHome, deleteAsk, pressingAs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
 import { readViewer, seenOf } from '/lib/viewer.js'
 import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Subject } from '/lib/board.js'
@@ -736,6 +736,12 @@ export function startPanels(started: PanelsDeps) {
         const f = floorOf(does.project)
         if (does.verb === 'shell') return void tried(() => spawnShell(offeredCall(f, 'shell', f.name), does.dir))
         void tried(() => tower.run(offeredCall(f, 'editor', f.name), { dir: does.dir }))
+      },
+      async unkeep(does, press) {
+        const c = floorOf(does.project).collections.find((c) => c.id === does.collection)
+        const item = c?.items.find((i) => i.id === does.id)
+        if (!c || !item) return toast('That item is no longer kept')
+        if (await ask(deleteAsk(c, item, keptTitle(does.project, c.id, item)), 'Delete')) void pressingAs(press, () => call('collection/delete', { project: does.project, collection: c.id, id: item.id }))
       },
       pick: menuPick,
       pane: (id, view) => desk.toPane(id, view),
