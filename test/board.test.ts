@@ -592,7 +592,7 @@ test('a watching worker is quiet and waits on nobody; the turn that ends done wa
   assert.deepEqual(at(50).waiting.map((w) => w.reason), ['done'])
 })
 
-test('a hire’s answer to its hirer’s prompt waits on the hirer while it runs; else, and for a prompt of the user’s, on you', () => {
+test('a hire’s answer to its hirer’s prompt waits on the hirer while it runs, or on its lead once moved under another; else, and for a prompt of the user’s, on you', () => {
   const answered = until(fixture('resumed'), 20)
   const prompt = factsOf(answered).conversations.at(-1)!.prompt!
   const hire = { ...answered, header: { ...answered.header, argv: [...answered.header.argv, '--', prompt] } }
@@ -610,6 +610,14 @@ test('a hire’s answer to its hirer’s prompt waits on the hirer while it runs
   assert.deepEqual([hirerGone.card.waiting, hirerGone.card.waitsOn, hirerGone.waits], [true, undefined, [hire.header.id]])
   const usersPrompt = at([answered, { ...hirer, events: [...idle.events, [110, 'h', { hook_event_name: 'tower.hire', id: answered.header.id }]] } as SessionLog], both)
   assert.deepEqual([usersPrompt.card.waiting, usersPrompt.card.attention, usersPrompt.waits], [true, 'ready', [hire.header.id]])
+  const lead = { ...idle, header: { ...idle.header, id: `${idle.header.id}-lead` } } as SessionLog
+  const edge = (movedBy?: string) => ({ ...hire, events: [...hire.events, [20, 'h', { hook_event_name: 'tower.reports-to', callsign: callsign(lead.header.id), session: lead.header.id, by: 'tower', ...(movedBy && { movedBy }) }]] }) as SessionLog
+  const moved = at([edge(hirer.header.id), hirer, lead], [...both, lead.header.id])
+  assert.deepEqual([moved.card.waiting, moved.card.waitsOn, moved.card.reportsTo], [false, { id: lead.header.id, callsign: callsign(lead.header.id) }, lead.header.id])
+  const leadGone = at([edge(hirer.header.id), hirer, lead], both)
+  assert.deepEqual([leadGone.card.waiting, leadGone.card.waitsOn, leadGone.waits], [true, undefined, [hire.header.id]])
+  const placed = at([edge(), hirer, lead], [...both, lead.header.id])
+  assert.deepEqual([placed.card.waitsOn, placed.card.reportsTo], [{ id: hirer.header.id, callsign: callsign(hirer.header.id) }, lead.header.id])
 })
 
 test("a log that lost its header reads broken on the floor its directory is on, with a real time, offers nothing that needs its facts, and leaves other sessions alone", () => {

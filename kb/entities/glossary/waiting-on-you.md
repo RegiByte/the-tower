@@ -2,19 +2,20 @@
 {
   "type": "term",
   "name": "Waiting on you",
-  "summary": "A session held by a screen (blocked) or a question (needs_input), or holding an answer or failure that nobody has typed into the session since it arrived, unless the answer is a hire's to its running hirer's prompt; on the board, one wait per such session, in the order to go to them.",
+  "summary": "A session held by a screen (blocked) or a question (needs_input), or holding an answer or failure that nobody has typed into the session since it arrived, unless the answer is a hire's to its hirer's prompt while its hirer (or, once moved by a worker, its new lead) runs; on the board, one wait per such session, in the order to go to them.",
   "in": "tower",
   "reviewed": "2026-12-26",
-  "refs": ["hub/src/bridge/status.ts#waitsOnSomeone", "hub/src/bridge/life.ts#attentionOf", "hub/src/bridge/board.ts#waitingOrder", "hub/src/shared/waits.ts#transitions", "hub/src/shared/waits.ts#nextWait", "hub/src/shared/waits.ts#heededWaits"]
+  "refs": ["hub/src/bridge/status.ts#waitsOnSomeone", "hub/src/bridge/board.ts#withReports", "hub/src/bridge/life.ts#attentionOf", "hub/src/bridge/board.ts#waitingOrder", "hub/src/shared/waits.ts#transitions", "hub/src/shared/waits.ts#nextWait", "hub/src/shared/waits.ts#heededWaits"]
 }
 ---
 [`waitsOnSomeone`](ref:hub/src/bridge/status.ts#waitsOnSomeone) decides from the log that a session waits; typing into
 the session ends an answer's or a failure's wait. A `watching` session ([[watching-status]]) never waits: something it
 started will wake it. Nor does a `leaving` one's outcome, as it goes home when its turn ends; its screens and questions still wait ([[leave]]). Whom it waits on is the board's: an answer is read by whoever asked, so a hire's answer to its
-hirer's prompt (`promptBy` on its latest conversation) waits on its hirer while the hirer runs. The card then has
-`waiting: false` and `waitsOn` (the hirer's current card and callsign), its status word says "waiting on
+hirer's prompt (`promptBy` on its latest conversation) waits on its hirer while the hirer runs, or, once a worker moved
+it under another lead with `crew/move` (its crew edge names `movedBy`, [[crews]]), on that lead while it runs. The card
+then has `waiting: false` and `waitsOn` (that worker's current card and callsign), its status word says "waiting on
 <CALLSIGN>", and it leaves `board.waiting`, the rings, N and the counts. A screen, a question or a failure of a hire still
-waits on you (only someone at its terminal answers those), as does its answer once its hirer stops running, or to a
+waits on you (only someone at its terminal answers those), as does its answer once that worker stops running, or to a
 prompt you typed it. Either way the card's attention ([`attentionOf`](ref:hub/src/bridge/life.ts#attentionOf)) is
 `needs` for a screen or a question, `broken` for a failure, `ready` for an answer (decision [[attention-list]]). `board.waiting` lists one **wait** per waiting card
 ([`waitingOrder`](ref:hub/src/bridge/board.ts#waitingOrder)): `reason` (`blocked`, `asks`, `failed`, `done`, ranked

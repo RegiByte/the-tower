@@ -94,7 +94,9 @@ coordinator handing out work, or a conversation that just says hi. The model is 
 - *Moving between crews.* The crew edge is a fact a worker's log can hold again: `crew/move` (API 2.187) logs a
   new `tower.reports-to` in a running worker's log through the host, naming the new lead, keeping the capability its
   last edge named (`tower` when it had none) and the worker that moved it as `movedBy`; the card reads the lineage's
-  latest edge. A lead that is the worker or anyone under it is refused: a crew is a tree. A worker moves one with
+  latest edge. A moved hire's answer to its hire prompt then waits on its new lead, not its hirer
+  ([`withReports`](ref:hub/src/bridge/board.ts#withReports), [[waiting-on-you]]); an edge without `movedBy` (a reviewer's,
+  or a move the user made) leaves that wait on the hirer. A lead that is the worker or anyone under it is refused: a crew is a tree. A worker moves one with
   `tower crew move <CALLSIGN> <LEAD-CALLSIGN> [--stays]`, named as its act. An edge can say `stays`
   (a launch contributor's `stays` beside `reportsTo`, or `crew/move`'s): when its lead is sent home and the lead's own
   lead runs, `send-home`'s list moves the worker up to that lead first and leaves it and everyone under it out of the
