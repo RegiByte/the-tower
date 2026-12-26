@@ -48,7 +48,7 @@ import { isMidTurn } from './bridge/status.ts'
 import { CliError } from './cli-error.ts'
 import { checkFolder, freezeFolder } from './extension-check.ts'
 import { plural, when, ago, sizeOf, base, modelName, sliceWhole } from './shared/format.ts'
-import { workerKeyOf, exemptionWords, crewOf, hiresOf, sentHome, holdersOf, workerAt } from './shared/crews.ts'
+import { workerKeyOf, exemptionWords, hiresOf, sentHome, holdersOf, workerAt } from './shared/crews.ts'
 import type { MessagingReads } from './messaging/reads.ts'
 import { usageLine, type Run, type VerbOf, type WordOwner } from './cli-verbs.ts'
 import { SHELF_KINDS } from './shelf.ts'
@@ -1213,8 +1213,11 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const card = await cardAt(board, callsign)
     if (card.id === me) {
       await command('fact', { name: 'leave' })
-      const crew = crewOf(board.floors.flatMap((f) => f.cards), card).filter((c) => c.live)
-      console.log(`You go home when this turn ends${crew.length ? `, with ${crew.map((c) => c.callsign).join(', ')} under you` : ''}; your last answer is kept, and you can be resumed. The user typing to you before then keeps you on duty.`)
+      const cards = board.floors.flatMap((f) => f.cards)
+      const crew = sentHome(cards, card).filter((c) => c.id !== card.id)
+      const moved = new Set((callOf(card, 'send-home') ?? []).flatMap(([verb, { id }]) => (verb === 'crew/move' ? [id] : [])))
+      const staying = cards.filter((c) => moved.has(c.id))
+      console.log(`You go home when this turn ends${crew.length ? `, with ${crew.map((c) => c.callsign).join(', ')} under you` : ''}${staying.length ? `; ${staying.map((c) => c.callsign).join(', ')} stay on duty, moving up a crew` : ''}; your last answer is kept, and you can be resumed. The user typing to you before then keeps you on duty.`)
       const line = myPendingLine(await pendingCount(card))
       if (line) console.log(line)
       return
