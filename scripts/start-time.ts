@@ -14,16 +14,18 @@
  * they are in it: the first cold run after the logs were last read from disk is the slow case, and this tool can't
  * empty the page cache.
  */
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { bringDown, daemons, REPO, startDetached } from '../src/machine.ts'
-import { systemPaths } from '../src/shared/paths.ts'
+import { DEFAULT_CONFIG, systemPaths } from '../src/shared/paths.ts'
 
 const ROOT = process.env.TOWER_SANDBOX
 const URL = process.env.TOWER_URL
 if (!ROOT || !URL) throw new Error('tool:start runs only on a sandbox: start one (`npm run sandbox -- up`) and run it as `npm run -s sandbox -- run npm run -s tool:start -- …`')
 const CONFIG = path.join(ROOT, 'config.json')
 if (!existsSync(CONFIG)) throw new Error(`TOWER_SANDBOX ${ROOT} has no config.json: it is not a sandbox`)
+if (existsSync(DEFAULT_CONFIG) && realpathSync(CONFIG) === realpathSync(DEFAULT_CONFIG))
+  throw new Error(`TOWER_SANDBOX ${ROOT} is the real system, and tool:start restarts its tower and, cold, deletes its fold checkpoints: start a sandbox (\`npm run sandbox -- up\`) and run it inside \`npm run -s sandbox -- run\``)
 const port = (JSON.parse(readFileSync(CONFIG, 'utf8')) as { port: number }).port
 if (URL !== `http://127.0.0.1:${port}`) throw new Error(`TOWER_URL ${URL} is not the sandbox's tower (http://127.0.0.1:${port}): run it inside \`npm run -s sandbox -- run\``)
 
@@ -53,7 +55,7 @@ const until = async <T>(what: string, attempt: () => Promise<T | undefined>): Pr
 
 /** When the first event of `/board` begins to arrive, its first chunk read. */
 const firstBoard = async (): Promise<void> => {
-  const res = await fetch(`${URL}/board`)
+  const res = await fetch(`${URL}/board`, { signal: AbortSignal.timeout(WAIT_MS) })
   const reader = res.body!.getReader()
   const decoder = new TextDecoder()
   let text = ''
