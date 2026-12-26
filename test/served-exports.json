@@ -551,6 +551,7 @@
       "bundled.pins",
       "bundled.policies",
       "bundled.quota",
+      "bundled.quote",
       "bundled.registries",
       "bundled.reviews",
       "bundled.themes",
