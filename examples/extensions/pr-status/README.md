@@ -31,10 +31,16 @@ The badges in the head of a worker's desk panel.
 
 ### The `tower` command
 
-Workers aren't told about it: the badge keeps itself current, asked again as a worker's turn ends, so a worker has
+Workers aren't told about the badge: it keeps itself current, asked again as a worker's turn ends, so a worker has
 nothing to do for it. `tower x pr-status prs` lists every branch it has asked about, with its pull request, none, or
 why GitHub couldn't be asked, and when it asks next (`dueAt`); `tower x pr-status ask-now` asks about every
 branch at once.
+
+### Workers' system prompt
+
+Every worker started, resumed or forked on a floor where it is on is told to name a pull request by its full link
+(`https://github.com/<owner>/<repo>/pull/<n>`) when it addresses the user and in messages, never by `#<n>` alone: a
+bare number can't be opened, and beside several repos' pull requests it can mean the wrong one.
 
 ## Add it
 
