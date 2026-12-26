@@ -94,7 +94,9 @@ sentence the user picked.
   (a click in the document). A pick moves no focus: the popover opens without taking it, so the focus and the
   selection stay where the user left them and the passage can be copied (Cmd+C) as it is. Pressing a toolbar button
   leaves the frame's selection as it was; pressing a view's button focuses the view's first field, since the press
-  asked for it. A held pick that a new selection grows out of (keys extending it, or a press in the frame starting
+  asked for it. A tap presses a toolbar's button as it ends, on the mouse's release: iOS Safari sends no click for a
+  tap in the page while the frame shows its selection's handles, only dismissing them, so the first tap would do
+  nothing. A held pick that a new selection grows out of (keys extending it, or a press in the frame starting
   another) puts the popover aside until the new one settles, so it moves to the new pick once rather than flickering.
 - *Nothing of the renderer's goes in the frame.* The passage is lit by the CSS Custom Highlight API, registered on
   the frame's window from the page (`::highlight(tower-passage)`), so the document's DOM is untouched. The frame's
@@ -103,7 +105,9 @@ sentence the user picked.
   it is the `passage.acts` region (views and commands at `row` scale), drawn in a `<tower-popover>` of the page's own
   document opened at the passage in the top layer (`openAt`, its anchor the first line's start and the passage's
   height, read every frame): over the passage, or under it where the frame (and what scrolls it) has no room above,
-  set aside while the passage is out of their sight. The tower page declares the region of arity `toolbar`
+  set aside while the passage is out of their sight. On a touch screen the toolbar's room reaches the viewport's top,
+  since iOS Safari opens its own menu under a selection and would cover a toolbar there; a view opened from it keeps
+  to the frame's room. The tower page declares the region of arity `toolbar`
   ([[tower-elements]]' `<tower-toolbar>`): a button per view and command, each its glyph (a view's or command's
   `words.icon`) or its label, the label its tip, wrapping past `TOOLBAR_WRAP_PX`. The popover carries its side as
   `data-tip-side`, so the tips stand on that side of the buttons too, off the passage. A command runs on its press and the
