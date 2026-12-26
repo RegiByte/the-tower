@@ -61,6 +61,17 @@ export const argsOf = ({ home, open, at }: Place): string[] =>
 /** Whether a home is the direct messages with a worker, named by its key. */
 export const isDirect = (home: string) => home.startsWith('@')
 
+/**
+ * A document's discussion as the tower names a document: by its file's name, and where it lives, its floor and its path
+ * in its repo for a `doc:<floor>/<repo>/<path>` home, its absolute path for a `path:` one. Undefined for any other home.
+ */
+export const documentWords = (home: string): { name: string; where: string } | undefined => {
+  if (home.startsWith('path:')) return { name: home.slice('path:'.length).split('/').at(-1)!, where: home.slice('path:'.length) }
+  if (!home.startsWith('doc:')) return undefined
+  const [floor, , ...path] = home.slice('doc:'.length).split('/')
+  return { name: path.at(-1)!, where: `${floor} · ${path.join('/')}` }
+}
+
 /** Whether the user can follow a home: a channel, a document or a path; never an inbox or the direct messages. */
 export const followable = (home: string) => /^(channel|doc|path):/.test(home)
 

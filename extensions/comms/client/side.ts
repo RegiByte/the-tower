@@ -6,7 +6,7 @@ import { clientOf } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type TabWords, type ViewCtx, ICON, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { type MessageView, type Party, type Seen, WAITING, argsOf, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
+import { type MessageView, type Party, type Seen, WAITING, argsOf, documentWords, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
 
 const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined; isMuted(board: Board, home: string): boolean }>('/x/inbox/inbox.js', {
   homesSeenOn: () => undefined,
@@ -86,8 +86,6 @@ const writtenIn = async (tower: Tower) => {
 
 const notedHomes = (notes: Record<string, number>) => Object.keys(notes).filter((home) => notes[home])
 
-const documentName = (home: string) => home.startsWith('doc:') ? `./${home.split('/').slice(2).join('/')}` : home.slice(5)
-
 /** How many of `messages` wait in each place. */
 const waitsByPlace = (messages: readonly MessageView[], placeOf: (m: MessageView) => string): Map<string, number> => {
   const by = new Map<string, number>()
@@ -117,13 +115,12 @@ const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[]): 
   ])
   const placeOf = placesOf([...inbox.messages, ...pending.messages])
   const waits = waitsByPlace(pending.messages, placeOf)
-  const named = { ...follows.names, ...pending.names }
   const documents = [...new Set([...follows.follows.map((f) => f.on), ...pending.messages.map((m) => m.home), ...homes])].filter((h) => /^(doc|path):/.test(h))
   const recent = (entries: Entry[]) => (seen ? withRecent(tower, entries, seen) : entries)
   const [listed, direct, docs] = await Promise.all([
     recent(channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name))),
     recent(partnersOf(inbox.messages, pending.messages, placeOf).map((p) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p }))),
-    recent(documents.map((h) => ({ home: h, name: named[h] ?? documentName(h), waits: waits.get(h) ?? 0 }))),
+    recent(documents.map((h) => ({ home: h, name: documentWords(h)!.name, waits: waits.get(h) ?? 0 }))),
   ])
   return { waiting: pending.messages.length, channels: listed, direct, documents: docs }
 }
@@ -164,6 +161,11 @@ export const mount: Mount = (host, ctx) => {
     return at?.view === HOME ? placeOf(at.args).home : undefined
   }
   const href = (home: string) => esc(kit.href?.({ view: HOME, subject: 'board', args: argsOf({ home }) }) ?? '#')
+  /** A document's row says where it lives in its tip. */
+  const tipOf = (home: string) => {
+    const doc = documentWords(home)
+    return doc ? ` title="${esc(doc.where)}"` : ''
+  }
   const row = (open: string | undefined, e: Entry, pre: string, sub = '') => {
     const seen = inbox.homesSeenOn(board)
     const fresh = e.waits ? '' : newWords(newIn(e, seen))
@@ -171,7 +173,7 @@ export const mount: Mount = (host, ctx) => {
     const tally = e.waits ? `<span class="count">${e.waits}</span>` : muted ? `<span class="mute">${MUTED}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
     const count = notes[e.home]
     const unsent = count ? `<span class="new">${esc(String(count))} unsent</span>` : ''
-    return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}${muted}"${muted && ' title="Muted"'} href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name"${/^(doc|path):/.test(e.home) ? ` title="${esc(e.name)}"` : ''}>${esc(e.name)}${sub}</span>${unsent}${tally}</a>`
+    return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}${muted}"${muted && ' title="Muted"'} href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name"${tipOf(e.home)}>${esc(e.name)}${sub}</span>${unsent}${tally}</a>`
   }
 
   const draw = () => {
@@ -194,7 +196,7 @@ export const mount: Mount = (host, ctx) => {
       `<div class="group">${row(open, { home: WAITING, name: 'Messages for you', waits: read.waiting }, INBOX)}</div>
       <div class="group"><h2>Channels</h2>${read.channels.map((e) => row(open, e, '#')).join('')}${newChannel}${said ? `<p class="said">${esc(said)}</p>` : ''}</div>
       ${read.direct.length ? `<div class="group"><h2>Direct messages</h2>${read.direct.map((e) => row(open, direct(e), lamp(e.party!), offDuty(e.party!))).join('')}</div>` : ''}
-      ${documents.length ? `<div class="group"><h2>Documents</h2>${documents.map((e) => row(open, e, '¶')).join('')}</div>` : ''}`,
+      ${documents.length ? `<div class="group"><h2>Documents</h2>${documents.map((e) => row(open, e, ICON.doc)).join('')}</div>` : ''}`,
     )
     const made = opening && list.querySelector<HTMLAnchorElement>(`a[data-go="${CSS.escape(opening)}"]`)
     if (made) ((opening = undefined), made.click())
