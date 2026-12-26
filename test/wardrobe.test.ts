@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { STAFF, fitFrom, formatWardrobe, parseWardrobe, type Catalogue, type CataloguePart } from '../extensions/tower3d/renderer/src/wardrobe.ts'
+import { STAFF, fitFrom, type Catalogue, type CataloguePart } from '../extensions/tower3d/renderer/src/wardrobe.ts'
+import { formatWardrobe, parseWardrobe } from '../extensions/tower3d/renderer/src/wardrobe-schema.ts'
 
 const FILE = new URL('../extensions/tower3d/renderer/wardrobe.json', import.meta.url)
 

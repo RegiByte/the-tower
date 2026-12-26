@@ -24,7 +24,7 @@
     "hub/scripts/dresser.ts#saveWardrobe",
     "hub/extensions/tower3d/renderer/src/avatar.ts#fitted",
     "hub/extensions/tower3d/renderer/src/wardrobe.ts#fitFrom",
-    "hub/extensions/tower3d/renderer/src/wardrobe.ts#formatWardrobe",
+    "hub/extensions/tower3d/renderer/src/wardrobe-schema.ts#formatWardrobe",
     "hub/extensions/tower3d/renderer/src/system.ts",
     "hub/package.json"
   ],
@@ -64,7 +64,7 @@ that data by eye, and the same surface for agents, so a fit is judged from a pic
 - Saving ([`save`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#save)) first lists what writing would change in the file
   as it is now ([`changesOf`](ref:hub/extensions/tower3d/renderer/src/dresser.ts#changesOf)), checks the wardrobe's `problems`
   against the page's catalogue, and PUTs it to [`tool:dresser serve`](ref:hub/scripts/dresser.ts), which parses it
-  and writes it through [`formatWardrobe`](ref:hub/extensions/tower3d/renderer/src/wardrobe.ts#formatWardrobe)
+  and writes it through [`formatWardrobe`](ref:hub/extensions/tower3d/renderer/src/wardrobe-schema.ts#formatWardrobe)
   ([`saveWardrobe`](ref:hub/scripts/dresser.ts#saveWardrobe)), so a save diffs by what changed. With no serve behind
   it, the page asks for the JSON to be copied. The serve rebuilds Tower 3D on each load of the page.
 - Agents drive the same page through `window.dresser`, and `tool:dresser shot` renders a look, a pose or the line-up

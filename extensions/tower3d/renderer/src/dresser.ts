@@ -13,7 +13,8 @@ import { WARDROBE } from './closet.ts'
 import { instance, loadModels, type Models } from './models.ts'
 import { pose, type ClipKey, type Pose } from './rig.ts'
 import { block, dispose, toon } from './toon.ts'
-import { fitFrom, fitOf, fitsRig, formatWardrobe, lookNamed, lookOf, parseWardrobe, problems, rigOfLook, STAFF, wornBy, type Catalogue, type Fit, type Look, type Outfit, type Placement, type Vec3, type Wardrobe } from './wardrobe.ts'
+import { formatWardrobe, parseWardrobe } from './wardrobe-schema.ts'
+import { fitFrom, fitOf, fitsRig, lookNamed, lookOf, problems, rigOfLook, STAFF, wornBy, type Catalogue, type Fit, type Look, type Outfit, type Placement, type Vec3, type Wardrobe } from './wardrobe.ts'
 
 /**
  * The dresser (dresser.html): a worker on a stand, dressed by the wardrobe as Tower 3D dresses it. Start from a body
