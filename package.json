@@ -60,6 +60,7 @@
     "tool:ios": "tsx scripts/ios.ts",
     "tool:lib-ui": "tsx scripts/lib-ui-check.ts",
     "tool:extension-shots": "tsx scripts/extension-shots.ts",
+    "tool:start": "tsx scripts/start-time.ts",
     "tool:stress": "tsx scripts/stress.ts",
     "tool:act": "tsx scripts/act.ts"
   },
