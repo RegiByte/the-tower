@@ -11,9 +11,6 @@ import type { Prefs } from './prefs.ts'
 /** A terminal's face and its size in px. */
 export type TermFont = { family: string; size: number }
 
-/** A cell's width and height per px of font size. */
-export type Cell = { width: number; height: number }
-
 type Box = { clientWidth: number; clientHeight: number }
 
 /** The smallest a watched terminal draws, however big its PTY. */
@@ -28,20 +25,6 @@ export const terminalFont = (prefs: Prefs): TermFont => ({
 /** Loads the face, regular and bold, before a terminal measures its cells: xterm measures once, as it opens or its font changes. */
 export const loadTerminalFont = ({ family, size }: TermFont) =>
   Promise.all([`${size}px ${family}`, `700 ${size}px ${family}`].map((font) => document.fonts.load(font)))
-
-/**
- * A cell of `family` per px of font size: a run of W in a span at 100 px, scaled. Not xterm's cell at a given size:
- * a face's ascent and descent round per size, so a scaled height overshoots. `fitSize` measures each size as xterm does.
- * @deprecated A watched terminal's size is `fitSize`'s.
- */
-export function cellOf(family: string): Cell {
-  const span = Object.assign(document.createElement('span'), { textContent: 'W'.repeat(32) })
-  span.style.cssText = `position: absolute; visibility: hidden; white-space: pre; font: 100px/normal ${family}`
-  document.body.append(span)
-  const { width, height } = span.getBoundingClientRect()
-  span.remove()
-  return { width: width / 32 / 100, height: height / 100 }
-}
 
 /**
  * The quiet between wheel events that ends a stroke: three display frames at 60 Hz. Inside a stroke, events come a

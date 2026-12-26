@@ -74,7 +74,6 @@ const REQUIRED: Record<Fact['t'], string[]> = {
   retire: ['session', 'end'],
 }
 
-export const isMessage = (fact: Fact): fact is Message => fact.t === 'post' || fact.t === 'reply'
 
 /** A line of the log as its fact. A line that isn't one of the closed set throws, naming what it lacks. */
 export const parseFact = (line: string): Fact => {

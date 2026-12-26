@@ -11,7 +11,6 @@ import type { StreamFact } from '/lib/extension.js'
 export const REVIEWS = 'reviews'
 
 export type Verdict = 'pass' | 'concerns' | 'block'
-export const VERDICTS: readonly Verdict[] = ['pass', 'concerns', 'block']
 
 /**
  * A review started: what it reviews (`copy` the review copy's folder name), its runtime and who asked, then the session

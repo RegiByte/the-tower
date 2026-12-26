@@ -75,6 +75,7 @@ export async function openDraft(io: DraftIo, project: string, item: Item): Promi
 /**
  * The draft kept as `id` as a new worker's form opens on it, its text read as it is on disk now; else why not, for the
  * renderer to say: it is gone, or it can't be read.
+ * @deprecated until 3.0: nothing opens a new worker's form on a draft any more; open one with `draftItem` and `openDraft`.
  */
 export async function draftToStart(io: DraftIo, floors: Floor[], project: string, id: string): Promise<Draft | string> {
   const item = draftItem(floors, project, id)

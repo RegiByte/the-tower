@@ -1,7 +1,6 @@
 import type { Board, BoardRuntime, Floor } from '../bridge/board.ts'
 import type { Call, Replies, Verbs } from './api.ts'
 import { callsignRefused } from './callsign.ts'
-import { CLAUDE_EFFORTS, CLAUDE_MODELS } from './claude.ts'
 import { comboboxHtml, type ComboboxOption } from './elements.ts'
 import { base, esc, modelName } from './format.ts'
 import type { SpawnOption, Words } from './extensions.ts'
@@ -64,9 +63,6 @@ export const formFields = (board: Board, f: Floor): FormField[] =>
         return { cap: e.provides, name: field.name, words: field.words, ...(field.options !== undefined && { options: Array.isArray(options) ? (options as SpawnOption[]) : [] }) }
       }),
     )
-
-export const MODELS = CLAUDE_MODELS
-export const EFFORTS = CLAUDE_EFFORTS
 
 /**
  * Why `f` offers no cut, `undefined` while it does: the host is down, a dir's first read failed (what git said), its
