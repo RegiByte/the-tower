@@ -49,6 +49,7 @@ import { serial } from './queue.ts'
 import type { RepoLayout, Stale } from './bridge/repo-changes.ts'
 import type { ErrorCode } from './shared/api.ts'
 import { worktreeBrief, type Restored, type WorktreeBrief } from './shared/launch.ts'
+import { keepNewest } from './shared/newest.ts'
 import { checkoutDirs, MAIN_CHECKOUT, projectDirs, worktreeName, worktreePath, WORKTREES_DIR, type Project } from './shared/model.ts'
 
 /** A fetch longer than this counts as offline: a base must be fresh. */
@@ -114,18 +115,11 @@ const REMEMBERED = 1024
 
 /**
  * Answers kept by the commits and refs they were asked about, which always give the same answer. Past `REMEMBERED`,
- * the one asked for longest ago is forgotten: a `Map` iterates in the order its keys were set, and an answer asked for
- * again is set again.
+ * the one asked for longest ago is forgotten.
  */
 const remembered = <T>() => {
   const known = new Map<string, T>()
-  const keep = (key: string, value: T) => {
-    known.delete(key)
-    known.set(key, value)
-    if (known.size > REMEMBERED) known.delete(known.keys().next().value!)
-    return value
-  }
-  return async (key: string, answer: () => Promise<T>): Promise<T> => keep(key, known.has(key) ? known.get(key)! : await answer())
+  return async (key: string, answer: () => Promise<T>): Promise<T> => keepNewest(known, key, known.has(key) ? known.get(key)! : await answer(), REMEMBERED)
 }
 
 /** Landings by `dir`, `rev`'s commit and its base's commit. */

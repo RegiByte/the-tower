@@ -17,6 +17,7 @@ import { Marked, Renderer, type MarkedExtension, type Token, type Tokens, type T
 import { esc } from './format.ts'
 import { fenceLang, highlightCss, highlightLines } from './highlight.ts'
 import { mentionExtension, type MentionToken } from './mentions.ts'
+import { keepNewest } from './newest.ts'
 import { sourceMark, type SourceLines } from './source-lines.ts'
 
 /** Where a relative URL is resolved for checking: a path of the tower's, whatever origin the tower answers at. */
@@ -282,12 +283,7 @@ const markdowns = new Map<string, string>()
 
 /** A text as `markdownHtml` draws it, a pure function of the text, kept for the texts this page drew most lately. @since 2.22 */
 export function markdownKept(text: string) {
-  const kept = markdowns.get(text)
-  markdowns.delete(text)
-  const html = kept ?? markdownHtml(text)
-  markdowns.set(text, html)
-  if (markdowns.size > MARKDOWN_KEPT) markdowns.delete(markdowns.keys().next().value!)
-  return html
+  return keepNewest(markdowns, text, markdowns.get(text) ?? markdownHtml(text), MARKDOWN_KEPT)
 }
 
 /** A markdown file served at `url` as html for a frame without scripts: raw HTML kept as written, markdown links `safeHref`, relative images read beside it. */

@@ -6,6 +6,7 @@ import type { CheckoutState } from '../bridge/checkouts.ts'
 import type { DiffFile, Hunk, RepoChanges } from './repo-changes.ts'
 import { esc, plural } from './format.ts'
 import { ICON } from './icons.ts'
+import { keepNewest } from './newest.ts'
 import { highlightLines, highlightOpen } from './highlight.ts'
 import { markRanges, wordRanges } from './words.ts'
 import type { AddedMark } from './extensions.ts'
@@ -155,9 +156,7 @@ function rowCode(f: DiffFile): string[] {
     code[s.old] = markRanges(code[s.old], words.old, 'word')
     code[s.now] = markRanges(code[s.now], words.now, 'word')
   }
-  highlighted.set(id, code)
-  if (highlighted.size > HIGHLIGHTED_KEPT) highlighted.delete(highlighted.keys().next().value!)
-  return code
+  return keepNewest(highlighted, id, code, HIGHLIGHTED_KEPT)
 }
 
 const CHANGE_MARK: Record<DiffFile['change'], string> = { added: 'A', deleted: 'D', modified: 'M', renamed: 'R' }
