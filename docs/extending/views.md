@@ -47,8 +47,10 @@ needs one keeps it in the script or command its settings name.
 (`update` on each board, `close`, and optionally `show`, `visible`, `tab`, `options`, `kept`). A view without `options`
 is mounted afresh when its options change. `ctx` is a `ViewCtx`, `kit` a `Kit`: their JSDoc says what each member is
 for, and [renderers.md](renderers.md#your-own-renderer) lists the kit members a renderer lends. A view uses the
-optional members (`href`, `showing`, `location`, `spawn`, `now`, `displays`) as `kit.x?.(…)`, so a renderer without
-them still hosts it. A view that can be
+optional members (`href`, `showing`, `location`, `spawn`, `now`, `displays`, `menuArea`) as `kit.x?.(…)`, so a
+renderer without them still hosts it. `menuArea(place, key, html)` makes a row's markup the place its subject's menu
+opens (a right-click, the context-menu key, a long press): the core's tray and collection views draw each kept item's
+row through it (since 2.%NEXT:tower%). A view that can be
 mounted twice at once (a worker in the main pane and in a grid cell) puts `ctx.scope` first in every id it spells,
 `domId(scope + '/row', key)`.
 

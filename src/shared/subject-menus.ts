@@ -12,6 +12,8 @@ export type SubjectMenusDeps = {
   display: (subject: string) => void
   file: Runners['file']
   dir: Runners['dir']
+  /** Deletes a kept item once the user agrees. @since 2.%NEXT:tower% */
+  unkeep: Runners['unkeep']
   pane: (id: string, view: 'tower/terminal' | 'tower/brief') => void
   pick: (does: Extract<MenuPick, { t: 'action' | 'added' | 'open' | 'go' }>, press: Press) => void
   beside: (key: string, place: string | undefined, menu: SubjectMenu) => Beside
@@ -20,11 +22,12 @@ export type SubjectMenusDeps = {
 }
 
 /** A worker's terminal and brief open on that worker, whichever is selected. */
-const menuPicks = ({ display, file, dir, pane, pick }: SubjectMenusDeps): Runners => ({
+const menuPicks = ({ display, file, dir, unkeep, pane, pick }: SubjectMenusDeps): Runners => ({
   display: (does) => display(does.subject),
   link: (does) => void window.open(does.href, '_blank', 'noreferrer'),
   file,
   dir,
+  unkeep,
   action: (does, press) =>
     does.subject === 'card' && (does.verb === 'drive' || does.verb === 'brief')
       ? pane(does.id, does.verb === 'drive' ? 'tower/terminal' : 'tower/brief')
