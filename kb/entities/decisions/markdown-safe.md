@@ -98,7 +98,7 @@ would reach for a markdown library's `parse` and draw it inline.
   and keys to check this, since `drive` is Chrome only.
 - Briefs and review notes in every renderer use `markdownHtml` as their `said` ([[brief-turns]]); shown, shelf and
   kept docs use `documentHtml` in the tower page (`tower/document`, [[ui-model]]); Tower 3D mounts the page's
-  `tower/shelf` for a shelf entry, draws a kept item's markdown with `markdownHtml`, and a shown document with
+  `tower/shelf` for a shelf entry and the view by type for a kept item, and draws a shown document with
   `documentHtml` in a frame where no script runs, `allow-same-origin` like the page's document frames so the panel
   keeps where it was scrolled when the file is drawn again ([`mdPage`](ref:hub/extensions/tower3d/renderer/src/ui.ts#mdPage)). `/marked.js` is served outside the
   contract; Tower 3D keeps marked's lexer to typeset pages on canvas.

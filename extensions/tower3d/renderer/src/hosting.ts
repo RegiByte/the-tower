@@ -1,5 +1,5 @@
 import { cardSubject, subjectAt, type Board, type Card, type Renderer, type Subject } from '/lib/board.js'
-import { regionsOf, viewsOf, type Layout } from '/lib/layout.js'
+import { pickView, regionsOf, viewOn, viewsOf, type Layout } from '/lib/layout.js'
 import { contributionRegions, tabRegions, viewHost, type CommandKit, type Hosted, type Kit, type Pane, type ViewHost } from '/lib/view.js'
 import { SUBJECT_MENU, subjectMenuHtml } from '/lib/elements.js'
 import { subjectMenus, type SubjectMenusDeps } from '/lib/palette.js'
@@ -195,6 +195,12 @@ export function readerView(deps: { board: () => Board }, hosting: Hosting) {
     },
     /** The view mounted, while one is. */
     at: () => held?.view,
+    /** The view at pane scale that draws the subject `key` names, as the page picks one for a subject with no layout of its own. */
+    typed(key: string) {
+      const subject = subjectAt(deps.board(), key)!
+      const offered = viewsOf(deps.board()).filter((v) => viewOn(v.on, subject) && v.scales.includes('pane'))
+      return pickView(deps.board(), offered, undefined, subject)!.id
+    },
     /** The board as it stands, handed to the view while its thread is on it: false once it isn't. */
     update(b: Board) {
       if (!held) return true

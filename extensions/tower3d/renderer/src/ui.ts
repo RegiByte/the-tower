@@ -1,7 +1,7 @@
 import { documentCss, type FrameLook } from '/lib/design.js'
 import type { Draft } from '../../../drafts/client/drafts.ts'
-import { collectionTrayHtml, deleteAsk, itemFile, itemKind, itemPath, itemsCss, itemTextHtml, failedHtml, fileButtonsHtml, ICON, SHELF_ICON, originIcon } from '/lib/view.js'
-import { type FloorCollection, type FloorItem, defaultLimits } from '/lib/board.js'
+import { collectionTrayHtml, failedHtml, fileButtonsHtml, ICON, SHELF_ICON, originIcon } from '/lib/view.js'
+import { defaultLimits } from '/lib/board.js'
 import { usd } from '/lib/stats.js'
 import { documentHtml, markdownKept } from '/lib/markdown.js'
 import { boardFaces, foldedBriefHtml as lineageBriefHtml, RESUMED_IDLE, resumedIdle, sessionLabel, sessionWhen, type BriefView } from '/lib/brief.js'
@@ -617,33 +617,6 @@ export const gameHtml = (project: string, id: string) =>
 
 export const draftNoteHtml = `<span>Someone else changed this draft while you were editing it.</span>
   <button data-act="take">Take theirs</button><button data-act="keep">Keep mine</button>`
-
-/** A kept item's head in the reader: its collection, tag, floor, title, keeper and age; a new tab, Delete, close. */
-export function keptHeadHtml(f: Floor, c: FloorCollection, item: FloorItem, title: string, now: number) {
-  const acts = [
-    `<button data-out="/${esc(itemPath(f.id, c.id, item.id))}" data-tip="open it on its own">${ICON.remote} new tab</button>`,
-    askingButton(`data-act="delete" data-of="${esc(item.id)}" class="danger"`, 'Delete', 'the file is deleted for good', deleteAsk(c, item, title), 'Delete'),
-    closeButton,
-  ].join('')
-  return `${swatch(f.color ?? NO_BAND)}<span class="call">${esc(c.label)}</span>
-    <span class="meta" data-tip="${esc(itemFile(c, item.id))}">${esc(item.tag)} · ${esc(f.name)} · ${esc(title)}${esc(keptByText(item.keptBy))} · changed ${ago(now - item.modifiedAt)} ago</span><span class="acts">${acts}</span>`
-}
-
-/**
- * A kept item whose text isn't read to show it: an html item framed at an origin of its own with no API, an image
- * shown, any other file left to Finder and the editor.
- */
-export function keptFileHtml(c: FloorCollection, item: FloorItem, url: string) {
-  const kind = itemKind(item.id)
-  if (kind === 'html') return `<iframe class="doc-frame" title="${esc(item.tag)}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-pointer-lock" allow="clipboard-write" src="${esc(url)}?v=${item.modifiedAt}"></iframe>`
-  if (kind === 'image') return `<div class="kept-image"><img src="${esc(url)}?v=${item.modifiedAt}" alt="${esc(item.tag)}"></div>`
-  return `<div class="kept-none">the tower shows no ${esc(item.id.split('.').pop()!)} file: reveal it in Finder or open it in your editor ${fileButtonsHtml(itemFile(c, item.id))}</div>`
-}
-
-/** A markdown or text item, in a frame where nothing runs, its root's attributes `root` (`tower.prefs.attributes`). */
-export const keptTextHtml = (item: FloorItem, text: string, look: FrameLook) =>
-  `<iframe class="doc-frame" title="${esc(item.tag)}" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(`<!doctype html><html ${look.root}><meta charset="utf-8"><base target="_blank">${look.links}
-    <style>${documentCss}${itemsCss}</style><article>${itemTextHtml(item.id, text)}</article>`)}"></iframe>`
 
 /** A gallery picture in the reader: who showed it and when, its way to the worker's desk while on duty, and to a browser tab. */
 export function pictureHeadHtml(worker: SessionRef, onDuty: boolean, sh: Shown, color: string, now: number) {

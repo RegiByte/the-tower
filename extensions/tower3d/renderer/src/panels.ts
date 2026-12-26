@@ -6,7 +6,7 @@ import { byKind, keepsThreads, reviewAction, type Act, type ActOf, type ByKind, 
 import { briefKey, briefNewHtml, expandedSaid, measureFolds, tickSince, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
-import { sendHome, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
+import { sendHome, morphPanel, keepingFocus, fileCall, pressing, type Press, keptOf, writeSince } from '/lib/view.js'
 import { readViewer, seenOf } from '/lib/viewer.js'
 import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Subject } from '/lib/board.js'
@@ -24,7 +24,7 @@ import { bigScreens, cabinetOf, kioskOf, levelY } from './layout.ts'
 import { isMarkdown, type Pictures, type Shown } from './showing.ts'
 import { shellIo, type TowerIo } from '/lib/terminal.js'
 import { pastIo as pastIoOf } from './term.ts'
-import { mdPage, activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookTabsHtml, sessionsHtml, stampHtml, directoryHtml, shellPickHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, threadHeadHtml, type LogbookTab } from './ui.ts'
+import { mdPage, activityHtml, archiveListHtml, archiveSideHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookTabsHtml, sessionsHtml, stampHtml, directoryHtml, shellPickHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, threadHeadHtml, type LogbookTab } from './ui.ts'
 import { commandOf, panesOf } from '/lib/keys.js'
 import type { Clock } from './clock.ts'
 import type { Sim } from './sim.ts'
@@ -80,7 +80,6 @@ export function startPanels(started: PanelsDeps) {
   const { port } = started
   const { AUTOSAVE_MS, DRAFTS, discard: discardDraft, discardItem, restore: restoreDraft, draftItem, draftsOf, edit, follow, keepsApart, leave, newDraft, openDraft, readDraft, save, sendable, settle, titleOf, THE_USER, floorThreadsOf, threadCheckout } = started.clients
   const { camera, scene } = started.stage
-  const { keptText, keptTitle } = started.titles
   const { archivedOf, archiveFailure, archiveOf, drawersAt, rereadArchive } = started.archive
   const reads = { ...started.clients, ...started.titles, drawersAt }
   const { pause } = started.music
@@ -196,13 +195,8 @@ export function startPanels(started: PanelsDeps) {
     }
     // The app closes a shelf entry the board no longer holds once the building takes it (`subjectLeft`).
     if (panel.kind === 'doc') reader.update(board)
-    if (panel.kind === 'kept') {
-      const f = board.floors.find((f) => f.id === panel.project)
-      const c = f?.collections.find((c) => c.id === panel.collection)
-      const item = c?.items.find((i) => i.id === panel.id)
-      if (!f || !c || !item) return
-      $('doc-head').innerHTML = keptHeadHtml(f, c, item, keptTitle(f.id, c.id, item), wallNow())
-    }
+    // The app closes a kept item deleted once the building takes the board (`subjectLeft`).
+    if (panel.kind === 'kept') reader.update(board)
   }
 
   /**
@@ -395,39 +389,15 @@ export function startPanels(started: PanelsDeps) {
     if (k.collection === GAMES) return openGame(k.project, k.id)
     const item = boardNow()!.floors.find((f) => f.id === k.project)?.collections.find((c) => c.id === k.collection)?.items.find((i) => i.id === k.id)
     if (!item) return toast('The item was deleted')
-    go({ kind: 'kept', ...k, drawn: item.modifiedAt })
+    go({ kind: 'kept', ...k })
   }
 
-  /**
-   * Entering a kept item: its body read, a text read that fails said with Read again. Entered again from itself, as the
-   * item changes or is read again, the reader stays open on the body it shows until the new one is read.
-   */
-  async function keptEntered(panel: Extract<Panel, { kind: 'kept' }>, from: Panel | undefined) {
-    if (from?.kind !== 'kept') readerEntered(panel, from)
-    const c = floorOf(panel.project).collections.find((c) => c.id === panel.collection)!
-    const item = c.items.find((i) => i.id === panel.id)!
-    if (!readsText(itemKind(item.id))) return ($('doc-body').innerHTML = keptFileHtml(c, item, `/${itemPath(panel.project, c.id, item.id)}`))
-    const text = await keptText(panel.project, c.id, item.id).catch((err: Error) => {
-      if (panelNow() === panel) $('doc-body').innerHTML = failedHtml(item.tag, err.message, 'data-kept-read')
-    })
-    if (text === undefined || panelNow() !== panel) return
-    $('doc-body').innerHTML = keptTextHtml(item, text, frameLook(tower))
-  }
-
-  /** The kept item open, read afresh. */
-  function redrawKept() {
-    const kept = panelAs('kept')
-    if (kept) go(kept)
-  }
-
-  /** Deleting is the user's, asked on a second press: the reader closes before the file goes. */
-  async function deleteKept(panel: Extract<Panel, { kind: 'kept' }>) {
-    const c = floorOf(panel.project).collections.find((c) => c.id === panel.collection)!
-    const item = c.items.find((i) => i.id === panel.id)
-    if (!item) return toast(noLongerOffered('this item', 'Delete'))
-    closeDoc()
-    lock()
-    if (await call('collection/delete', { project: panel.project, collection: panel.collection, id: panel.id })) toast(`Deleted ${item.tag} from ${c.label}`)
+  /** Entering a kept item: the view by its type mounted in the reader, its head (Delete, a new tab, what extensions add) the view's own. */
+  function keptEntered(panel: Extract<Panel, { kind: 'kept' }>, from: Panel | undefined) {
+    readerEntered(panel, from)
+    show('doc-head', false)
+    const key = `item.${panel.collection}:${panel.project}/${panel.id}`
+    reader.open($('doc-body'), reader.typed(key), key, [], {})
   }
 
   /** A gallery's picture in the reader where you stand, as its desk's tab shows it; it counts as seen once opened. */
@@ -1184,7 +1154,6 @@ export function startPanels(started: PanelsDeps) {
 
   $('doc-head').addEventListener('click', async (e) => {
     const button = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
-    const kept = panelAs('kept')
     if (button && !(await answered(button))) return
     const what = button?.dataset.act
     if (what === 'close') return (closeDoc(), lock())
@@ -1192,10 +1161,6 @@ export function startPanels(started: PanelsDeps) {
     if (picture) {
       if (openOut(e)) return
       if (what === 'desk') return goShown(picture.id, picture.target)
-    }
-    if (kept) {
-      if (openOut(e)) return
-      if (what === 'delete') return pressing(button!, () => deleteKept(kept))
     }
   })
 
@@ -1206,7 +1171,6 @@ export function startPanels(started: PanelsDeps) {
 
   $('doc-body').addEventListener('click', (e) => {
     if (panelNow()?.kind === 'picture') return openOut(e)
-    if (panelNow()?.kind === 'kept' && (e.target as HTMLElement).closest('[data-kept-read]')) return redrawKept()
     const logbook = panelAs('logbook')
     if (logbook) {
       const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab
@@ -1461,7 +1425,6 @@ export function startPanels(started: PanelsDeps) {
    * attaches, so none can run before it.
    */
   function listen() {
-    onAppearance(tower, () => redrawKept())
 
     onAppearance(tower, () => {
       const picture = panelAs('picture')

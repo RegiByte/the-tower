@@ -38,8 +38,8 @@ export type Panel =
   /** A floor's past workers, filtered by `words`. */
   | { kind: 'archive'; id: string; words: string[] }
   | { kind: 'doc'; project: string; n: number; file?: string }
-  /** An item of any collection in the reader; `drawn`: the `modifiedAt` its body was read for. */
-  | { kind: 'kept'; project: string; collection: string; id: string; drawn: number }
+  /** An item of any collection in the reader, the view by its type mounted on it. */
+  | { kind: 'kept'; project: string; collection: string; id: string }
   /** A gallery's picture in the reader, by its worker and target. */
   | { kind: 'picture'; id: string; target: string }
   | { kind: 'directory' }
@@ -579,13 +579,6 @@ const keptItem = (board: Board, k: Extract<Panel, { kind: 'kept' }>) =>
 /** What closing a panel whose subject left says: a kept item deleted, since nothing else shows it went. */
 const leftSaid = (panel: Panel | undefined): AppEffect[] => (panel?.kind === 'kept' ? [{ type: 'toast', text: 'The item was deleted' }] : [])
 
-/** The kept item open, as `board` holds it now when it changed since its body was read: entered again, it is read again. */
-function keptChanged(panel: Panel | undefined, board: Board): Panel | undefined {
-  if (panel?.kind !== 'kept') return undefined
-  const item = keptItem(board, panel)
-  return item && item.modifiedAt !== panel.drawn ? { ...panel, drawn: item.modifiedAt } : undefined
-}
-
 /** What is pending, less what `board` no longer holds: a tab of a worker gone, a showing withdrawn. */
 const pendingOn = (pending: Pending, board: Board): Pending => ({
   ...pending,
@@ -603,12 +596,11 @@ function steps(db: Db, ...each: ((db: Db) => AppEffect[])[]): AppEffect[] {
   })
 }
 
-/** What the building's board leaves of the db: what is pending it no longer holds dropped, the panel whose subject left closed, a kept item changed read again. */
+/** What the building's board leaves of the db: what is pending it no longer holds dropped, the panel whose subject left closed. */
 function applied(db: Db, board: Board, plan: Plan, reads: AppReads): AppEffect[] {
   const next = { ...db, pending: pendingOn(db.pending, board) }
   if (subjectLeft(next.panel, board, plan, reads)) return [...went(next, undefined), ...leftSaid(next.panel)]
-  const kept = keptChanged(next.panel, board)
-  return kept ? went(next, kept) : [into(next), DRAW]
+  return [into(next), DRAW]
 }
 
 /** The game open follows its cabinet: closed once the arcade no longer stands it, framed again where a game kept since moved it along. */
