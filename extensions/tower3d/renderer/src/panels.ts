@@ -94,9 +94,10 @@ export function startPanels(started: PanelsDeps) {
   const { see, lookAtNew, closeSide, sideClosed, unfocus, goShown, goDesk, goShell, goLevel, goMove, nextWaiting, overview, offersNow, aimAt } = started.navigation
 
   /**
-   * Places a subject a mounted view hands Tower 3D (the kit's `display`): the board walks away from the desk, a worker
-   * opens its desk, a worker's lines show in its desk's Changes, at the open desk or by going to the worker's; anything
-   * else is said in a toast, as the page says what it can't place.
+   * Places a subject a mounted view hands Tower 3D (the kit's `display`): the board walks away from the desk and closes
+   * the reader, a worker opens its desk, a shelf entry opens where `openShelf` opens it (a relayed page's
+   * `tower.ui('shelf')`), a worker's lines show in its desk's Changes, at the open desk or by going to the worker's;
+   * anything else is said in a toast, as the page says what it can't place.
    */
   function display(target: Subject | string) {
     const key = typeof target === 'string' ? target : target.key
@@ -104,6 +105,11 @@ export function startPanels(started: PanelsDeps) {
     if (key.startsWith('card:')) {
       const id = key.slice('card:'.length)
       return findCard(boardNow()!, id) ? goDesk(id) : toast(`${key} is no longer on the board`)
+    }
+    if (key.startsWith('shelf:')) {
+      const entry = key.slice('shelf:'.length)
+      const slash = entry.lastIndexOf('/')
+      return openShelf(entry.slice(0, slash), Number(entry.slice(slash + 1)))
     }
     if (typeof target === 'string' || target.kind !== 'lines') return toast(`Nothing here shows ${key}`)
     const lines = target.value as Lines
