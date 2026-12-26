@@ -6,6 +6,7 @@
 import type { Board, Card, Floor, FloorItem } from '../bridge/board.ts'
 import type { CardVerb, ConversationVerb, FloorVerb, ResourceVerb } from '../bridge/verbs.ts'
 import type { Capability } from './capabilities.ts'
+import { findCard } from './crews.ts'
 import { actionWords, addedActions, unboundCommands } from './adds.ts'
 import { gistLine } from './status-words.ts'
 import { offersReap, reapLine } from './tidy.ts'
@@ -156,7 +157,7 @@ const capitalized = (text: string) => text.replace(/^./, (c) => c.toUpperCase())
 const commandHint = (capabilities: readonly Capability[], id: string, otherwise: string) =>
   capabilities.filter((c) => c.command === id).map((c) => c.text).join(' ') || otherwise
 
-const cardOf = (board: Board, id: string | undefined): Card | undefined => (id === undefined ? undefined : board.floors.flatMap((f) => f.cards).find((c) => c.id === id))
+const cardOf = (board: Board, id: string | undefined): Card | undefined => (id === undefined ? undefined : findCard(board, id))
 
 /**
  * The selected worker's verbs: those a keymap command does run as that command, with its chords; of Send home and Let go,

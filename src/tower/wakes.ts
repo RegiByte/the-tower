@@ -4,9 +4,10 @@
  * session's tower mod or plugin then takes the notice from `GET /messaging/notice`.
  */
 import { defineResource } from 'braided'
-import type { Board, Card } from '../bridge/board.ts'
+import type { Card } from '../bridge/board.ts'
 import { towerFact } from '../bridge/events.ts'
 import { WAKE } from '../bridge/facts.ts'
+import { cardsOf } from '../shared/crews.ts'
 import { hostRequest } from '../machine.ts'
 import { loop, timers, type StateEffect, type TimerEffect } from '../shared/loop.ts'
 import { wakeAt, lastPending, wakeableOf, wakeDue } from '../messaging/wakes.ts'
@@ -34,8 +35,6 @@ const wakeClock = (refresh: () => void) => loop<number, ClockEvent, ClockEffect>
   },
   execute: { ...timers<ClockEvent>(), refresh },
 })
-
-const cardsOf = (board: Board): Card[] => board.floors.flatMap((f) => f.cards)
 
 export const wakes = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher', 'core:messaging'],

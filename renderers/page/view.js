@@ -1,3 +1,4 @@
+import { findCard } from '/lib/board.js'
 import { PANES } from '/lib/keys.js'
 import { hashOf as locationHash, locationOf } from '/lib/layout.js'
 
@@ -54,7 +55,7 @@ export function hashOf(v, board) {
   if (!pane) return `#${id}`
   if (PANE_NAMES[pane.view]) return `#${id}/${PANE_NAMES[pane.view]}`
   const at = pane.subject?.slice(pane.subject.lastIndexOf('/') + 1)
-  const shown = board.floors.flatMap((f) => f.cards).find((c) => c.id === id)?.shown.find((s) => String(s.at) === at)
+  const shown = findCard(board, id)?.shown.find((s) => String(s.at) === at)
   const short = shown && `#${id}/${encodeURIComponent(`shown:${shown.target}`)}`
   return short && locationOf(short, board)?.pane?.view === pane.view ? short : locationHash(v.location)
 }
