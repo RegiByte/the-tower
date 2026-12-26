@@ -25,8 +25,8 @@
     "hub/src/shared/brief.ts#withWholesRead",
     "hub/src/shared/brief.ts#toolCallSettled",
     "hub/src/shared/brief.ts#saidWhat",
-    "hub/src/tower/http.ts#conversation",
-    "hub/src/tower/http.ts#toolCall",
+    "hub/src/tower/http-reads.ts#conversation",
+    "hub/src/tower/http-reads.ts#toolCall",
     "hub/src/tail.ts#turnEvents",
     "hub/src/bridge/turns.ts#briefOf",
     "hub/src/bridge/turns.ts#Turn",
@@ -54,7 +54,7 @@
     "hub/src/shared/highlight.ts#highlightCss",
     "hub/extensions/reviews/client/panel.ts#reviewsHtml",
     "hub/src/shared/model.ts#briefConfig",
-    "hub/src/tower/http.ts#conversations",
+    "hub/src/tower/http-reads.ts#conversations",
     "hub/src/directory.ts#threadLines",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
     "hub/extensions/tower3d/renderer/src/ui.ts#logbookHtml",
@@ -94,7 +94,7 @@ reply: the last turns are the useful window. A worker is its lineage of sessions
 renderer can draw the brief alike, inline.
 
 **Decision.**
-- *Turns, from the logs.* `GET /conversations/<id>` ([`conversations`](ref:hub/src/tower/http.ts#conversations))
+- *Turns, from the logs.* `GET /conversations/<id>` ([`conversations`](ref:hub/src/tower/http-reads.ts#conversations))
   serves each conversation with every one of its turns, oldest first. `brief.pairs`
   ([`briefConfig`](ref:hub/src/shared/model.ts#briefConfig)), deprecated since 2.56 and gone at 3.0, cuts each to its
   last that many, with `earlier` when it holds turns before them. A whole conversation costs little: the fold reads
@@ -112,7 +112,7 @@ renderer can draw the brief alike, inline.
   parses only what they fold from ([`turnEvents`](ref:hub/src/tail.ts#turnEvents)), the log's hook lines and the output
   lines that carry Codex terminal states ([[codex]]): the rest of the output, most of a log's bytes, is skipped unparsed, so a read stays cheap on a long session.
   [`wholeConversation`](ref:hub/src/bridge/turns.ts#wholeConversation) gives every turn of one conversation, at
-  `GET /conversations/<id>/<conversation>` ([`conversation`](ref:hub/src/tower/http.ts#conversation)). `tower agent`
+  `GET /conversations/<id>/<conversation>` ([`conversation`](ref:hub/src/tower/http-reads.ts#conversation)). `tower agent`
   prints the brief, and where a conversation's `earlier` is set, the exact `tower agent <session> <conversation>` that
   prints every turn, oldest first (by session, which a later holder of the callsign never takes over): a reviewer takes a worker's goal from it, and the goal is often before the last
   turns. An earlier session's conversations each get that command, since it shows none of their turns. The prompt
@@ -136,7 +136,7 @@ renderer can draw the brief alike, inline.
   pending goes before its words. A `SendMessage` after a slow `Bash` in one message would otherwise put the message
   after the answer's words, which were then drawn as a step and again as the answer. The answer is not a step. A subagent's events stay out, its steps counted on the `Agent` call that started it (`agent.spawn`). A call
   reads in full on demand at `GET /conversations/<id>/tool/<call>` ([`toolCallOf`](ref:hub/src/bridge/turns.ts#toolCallOf),
-  [`toolCall`](ref:hub/src/tower/http.ts#toolCall)): its input as logged, its permission check, how it ended, its
+  [`toolCall`](ref:hub/src/tower/http-reads.ts#toolCall)): its input as logged, its permission check, how it ended, its
   error. The tool's output is not in the log (the host leaves it out), so it is not served. A question dialog
   (`AskUserQuestion`) is the exception that carries its answer in the input: Claude logs `answers` (question to label
   chosen) and `annotations` only in `PostToolUse`'s `tool_input`, so its line reads each question, led by its header, with the
