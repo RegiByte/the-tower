@@ -1,4 +1,4 @@
-import { can, cardSubject, floorSettingsOf, floorSubject, settingsOf } from '/lib/board.js'
+import { can, cardSubject, findCard, floorSettingsOf, floorSubject, settingsOf } from '/lib/board.js'
 import { heededWaits, lampOf, statusName } from '/lib/cards.js'
 import { ICON, viewLayer } from '/lib/view.js'
 import { VIEWER_KEYS } from '/lib/viewer.js'
@@ -104,7 +104,7 @@ export async function mount(host, { tower, board, subject, kit, state }) {
   let dismissed = await dismissedNow()
   const unhear = tower.store.on((k) => k === VIEWER_KEYS.dismissed && void dismissedNow().then((d) => ((dismissed = d), draw())))
 
-  const cardOf = (id) => now.floors.flatMap((f) => f.cards).find((c) => c.id === id)
+  const cardOf = (id) => findCard(now, id)
   /** A board carries no settings for an extension the tower refuses while its view is open: the cells stay, unflashing. */
   const flashNow = () => /** @type {{ flash: string } | undefined} */ (key === 'board' ? settingsOf(now, CAP) : floorSettingsOf(now, CAP, subject.project))?.flash ?? 'off'
   /** The next mode, kept where the mode in force comes from: the floor's own value, or else the system's. */
