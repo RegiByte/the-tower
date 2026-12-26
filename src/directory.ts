@@ -1235,6 +1235,15 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       if (line) console.log(line)
     }
   },
+  crew: async ([sub, callsign, leadCallsign, ...flags]) => {
+    const stays = flags.includes('--stays')
+    if (sub !== 'move' || !callsign || !leadCallsign || flags.some((f) => f !== '--stays')) throw new CliError(usageLine('crew'))
+    const board = await readBoard()
+    const worker = await cardAt(board, callsign)
+    const lead = await cardAt(board, leadCallsign)
+    await command('crew/move', { id: worker.id, to: lead.id, ...(stays && { stays: true }), by: me })
+    console.log(`${worker.callsign} now reports to ${lead.callsign}${stays ? ", and moves up to its lead's lead if it is sent home" : ''}: \`tower agents --all\` shows the crew.`)
+  },
   'let-go': async ([callsign]) => {
     if (!callsign) throw new CliError(usageLine('let-go'))
     const card = await cardAt(await readBoard(), callsign)
