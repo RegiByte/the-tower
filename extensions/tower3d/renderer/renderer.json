@@ -1,7 +1,7 @@
 {
   "regions": [
     { "id": "board.dialog", "subject": "board", "holds": ["views"], "scale": "dialog", "arity": "one", "description": "a view a command opens over the desk" },
-    { "id": "card.desk", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "overflows": ["wrap"], "description": "deprecated until 3.0: an alias of card.head, whose entry wins each field both set" },
+    { "id": "card.desk", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "overflows": ["wrap"], "description": "deprecated until 3.0: an alias of card.head; within one layer of the layout, card.head's entry wins each field both set" },
     { "id": "card.head", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "overflows": ["menu", "wrap"], "description": "the worker's head at its desk", "label": "Extensions on a worker's head" },
     { "id": "card.panes", "subject": "card", "holds": ["views"], "scale": "pane", "arity": "tabs", "overflows": ["scroll", "menu", "wrap"], "description": "the worker's tabs at its desk (terminal, brief, changes, reviews, shown files)" },
     { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief at its desk: what writes to the worker" },
