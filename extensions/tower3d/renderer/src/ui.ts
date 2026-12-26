@@ -10,7 +10,7 @@ import { CAT_CARDS, catName, HELD, KEY, type Act, type CatNames, type Offer } fr
 import type { Board, Brief, Card, Floor, GalleryShowing, KeptBy, SessionRef, Shell, Wait } from './api.ts'
 import { verbLabel } from '/lib/cards.js'
 import { keysLabel, MOVE_COMMAND } from '/lib/keys.js'
-import { badgeHtml, badgesOf, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, shownHref, base, callOf, can, cardsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, pictureOf, rendererUrl, risky, shelfKind, shelfPaths, shelfSource, onDisk, keptBranchHtml, landingButtonHtml, editedRowAction, heldButtonHtml, toolHtml, fillOf, mainUnreadHtml, commandName, esc, findCard, gistLine, gistLineHtml, gistOf, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, tidyLine, tidyRows, tidyRowHtml, landedRow, KILL_COST, type DaemonVerb, weekElapsed, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, resumeAllAsk, strandedOf, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf } from './cards.ts'
+import { badgeHtml, badgesOf, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, shownHref, base, callOf, can, cardsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, pictureOf, rendererUrl, risky, shelfKind, keptBranchHtml, landingButtonHtml, editedRowAction, heldButtonHtml, toolHtml, fillOf, mainUnreadHtml, commandName, esc, findCard, gistLine, gistLineHtml, gistOf, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, tidyLine, tidyRows, tidyRowHtml, landedRow, KILL_COST, type DaemonVerb, weekElapsed, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, resumeAllAsk, strandedOf, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf } from './cards.ts'
 import { waitingAt, type Level, type Plan } from './layout.ts'
 import type { Titles } from './titles.ts'
 import type { Clients } from './clients.ts'
@@ -583,8 +583,6 @@ export function directoryHtml(p: Plan, held: HeldWhy, heeded: Wait[], now: numbe
     <div class="go" data-go="${roof.index}">${sign('R', 'Roof', LOBBY_BAND, '<small>rate limits</small>')}</div>`
 }
 
-type ShelfEntry = NonNullable<Floor['shelf']>[number]
-
 const keptByText = (keptBy: KeptBy | undefined) => (keptBy ? ` · kept by ${keptBy.callsign}` : '')
 
 /** The draft editor's head: whose draft and how it stands, and what can be done with it. */
@@ -619,19 +617,6 @@ export const gameHtml = (project: string, id: string) =>
 
 export const draftNoteHtml = `<span>Someone else changed this draft while you were editing it.</span>
   <button data-act="take">Take theirs</button><button data-act="keep">Keep mine</button>`
-
-export function docHeadHtml(f: Floor, entry: ShelfEntry, framed: boolean) {
-  const where = shelfSource(entry)
-  const paths = shelfPaths(f, entry)
-  const acts = [
-    paths.file && fileButtonsHtml(paths.file),
-    paths.folder && fileButtonsHtml(paths.folder),
-    framed && `<button data-act="tower" data-tip="open in the tower's own view">${ICON.remote} tower</button>`,
-    closeButton,
-  ].filter(Boolean).join('')
-  return `${swatch(f.color ?? NO_BAND)}<span class="call">${esc(entry.label)}</span>
-    <span class="meta" data-tip="${esc(where)}">${esc(f.name)} · ${esc(where)}</span><span class="acts">${acts}</span>`
-}
 
 /** A kept item's head in the reader: its collection, tag, floor, title, keeper and age; a new tab, Delete, close. */
 export function keptHeadHtml(f: Floor, c: FloorCollection, item: FloorItem, title: string, now: number) {
@@ -671,15 +656,6 @@ export function pictureHeadHtml(worker: SessionRef, onDuty: boolean, sh: Shown, 
   const meta = `${worker.callsign} showed ${sh.target} · ${ago(now - sh.at)} ago`
   return `${swatch(color)}<span class="call">${esc(shownTitle(sh))}</span>
     <span class="meta" data-tip="${esc(meta)}">${esc(meta)}</span><span class="acts">${acts}</span>`
-}
-
-/** A shelf entry's body: a page in a frame, or a markdown collection's files beside the open one, rendered without scripts. */
-/** An `html` entry's frame, its page loaded by `tower.relay`. */
-export const relayedFrameHtml = '<iframe class="doc-frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-pointer-lock" allow="clipboard-write"></iframe>'
-
-export function docHtml(doc: { files: string[]; file?: string; text: string; url: string; hub: string }, look: FrameLook) {
-  const list = doc.files.map((f) => `<div class="doc-file-row"><button class="doc-file${f === doc.file ? ' on' : ''}" data-file="${esc(f)}"${f === doc.file ? ' aria-current="true"' : ''} data-tip="${esc(f)}">${esc(base(f).replace(/\.md$/, ''))}</button>${fileButtonsHtml(onDisk(doc.hub, f))}</div>`).join('')
-  return `<div class="doc-files">${list || '<i>no files</i>'}</div><iframe class="doc-frame" sandbox="${MD_SANDBOX}" srcdoc="${esc(mdPage(doc.text, doc.url, look))}"></iframe>`
 }
 
 /**

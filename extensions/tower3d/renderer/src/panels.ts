@@ -12,8 +12,8 @@ import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Subject } from '/lib/board.js'
 import type { MenuPick } from '/lib/palette.js'
 import { esc } from '/lib/words.js'
-import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
-import { pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
+import { type Board, type Brief, type Card, type Floor, type Tower } from './api.ts'
+import { pictureOf, rendererUrl, renderersHtml, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import { loop, type Loop } from '/lib/machine.js'
 import { hueOf } from './avatar.ts'
@@ -24,7 +24,7 @@ import { bigScreens, cabinetOf, kioskOf, levelY } from './layout.ts'
 import { isMarkdown, type Pictures, type Shown } from './showing.ts'
 import { shellIo, type TowerIo } from '/lib/terminal.js'
 import { pastIo as pastIoOf } from './term.ts'
-import { mdPage, activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookTabsHtml, sessionsHtml, stampHtml, directoryHtml, shellPickHtml, docHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, threadHeadHtml, type LogbookTab } from './ui.ts'
+import { mdPage, activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookTabsHtml, sessionsHtml, stampHtml, directoryHtml, shellPickHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, threadHeadHtml, type LogbookTab } from './ui.ts'
 import { commandOf, panesOf } from '/lib/keys.js'
 import type { Clock } from './clock.ts'
 import type { Sim } from './sim.ts'
@@ -57,6 +57,9 @@ const THREAD = 'reviews/thread'
 /** The reader's thread, on a checkout's `reviews.thread` subject where no desk is. */
 const CHECKOUT_THREAD = 'reviews/checkout-thread'
 const STATS = 'tower/stats'
+const SHELF = 'tower/shelf'
+/** The reader's control that opens what it reads in the tower's own view, while Tower 3D is framed. */
+const OWN_VIEW = { id: 'tower', label: 'tower', tip: "open in the tower's own view", icon: 'remote' as const }
 const DESK_PANES: Record<string, string> = { screen: TERMINAL, brief: BRIEF, changes: CHANGES, reviews: THREAD }
 
 /** What the panels resource is started with. */
@@ -89,7 +92,7 @@ export function startPanels(started: PanelsDeps) {
   const { draftIo, hire, saving, handOver, hireOnNote, openSpawn, openSpawnOnNote } = started.spawn
   const { held, answered, startMusic, toggleMusic, renderHud, renderElevator, showPaused, lock, drawSettings } = started.hud
   const { repaint } = started.pictures
-  const { see, lookAtNew, closeSide, sideClosed, unfocus, closePanels, goShown, goDesk, goShell, goLevel, goMove, nextWaiting, overview, offersNow, aimAt } = started.navigation
+  const { see, lookAtNew, closeSide, sideClosed, unfocus, goShown, goDesk, goShell, goLevel, goMove, nextWaiting, overview, offersNow, aimAt } = started.navigation
 
   /**
    * Places a subject a mounted view hands Tower 3D (the kit's `display`): the board walks away from the desk, a worker
@@ -191,12 +194,8 @@ export function startPanels(started: PanelsDeps) {
       if (!f || !gameItem([f], panel.project, panel.id)) return
       $('game-head').innerHTML = gameHeadHtml(f, panel.project, panel.id, reads)
     }
-    if (panel.kind === 'doc') {
-      const f = board.floors.find((f) => f.id === panel.project)
-      const entry = f?.shelf?.[panel.n]
-      if (!f || !entry) return
-      $('doc-head').innerHTML = docHeadHtml(f, entry, tower.framed)
-    }
+    // The app closes a shelf entry the board no longer holds once the building takes it (`subjectLeft`).
+    if (panel.kind === 'doc') reader.update(board)
     if (panel.kind === 'kept') {
       const f = board.floors.find((f) => f.id === panel.project)
       const c = f?.collections.find((c) => c.id === panel.collection)
@@ -246,7 +245,6 @@ export function startPanels(started: PanelsDeps) {
     if (open.kind === 'logbook') (readerFollow?.unwatch(), (readerFollow = undefined))
     show('doc', false)
     readerFile.stop()
-    closeDocRelay()
     reader.close()
     $('doc-body').innerHTML = ''
     show('doc-head', true)
@@ -329,7 +327,7 @@ export function startPanels(started: PanelsDeps) {
   function statsEntered(panel: Extract<Panel, { kind: 'stats' }>, from: Panel | undefined) {
     readerEntered(panel, from)
     show('doc-head', false)
-    reader.open($('doc-body'), STATS, panel.key)
+    reader.open($('doc-body'), STATS, panel.key, [], {})
   }
 
   /**
@@ -380,46 +378,15 @@ export function startPanels(started: PanelsDeps) {
     go({ kind: 'doc', project, n, file })
   }
 
-  /** Entering a shelf entry in the reader: an `html` entry's page relayed, else its files listed and one read, the first unless `file` names one. */
-  async function docEntered(panel: Extract<Panel, { kind: 'doc' }>, from: Panel | undefined) {
+  /**
+   * Entering a shelf entry in the reader: `tower/shelf` mounted on it, its head the view's own, at `file` when the
+   * panel names one. Framed, its head carries "tower", which opens the entry in the tower's own view.
+   */
+  function docEntered(panel: Extract<Panel, { kind: 'doc' }>, from: Panel | undefined) {
     readerEntered(panel, from)
+    show('doc-head', false)
     const { project, n, file } = panel
-    const entry = boardNow()!.floors.find((f) => f.id === project)!.shelf![n]
-    if (shelfKind(entry) === 'html') return relayDoc(shelfUrl(project, n, shelfPage(entry)), { project, n })
-    const files = await shelfFiles(tower, project, n).catch((err: Error) => (toast(err.message), []))
-    const shown = file ?? files[0]
-    const still = () => {
-      const doc = panelAs('doc')
-      return doc?.project === project && doc.n === n && (doc.file === undefined || doc.file === shown)
-    }
-    if (shown && still()) readerFile.follow(shelfUrl(project, n, shown).slice(1), (_, latest) => void shelfChanged(project, n, shown, latest))
-    const text = shown ? await shelfText(tower, project, n, shown).catch((err: Error) => `*${err.message}*`) : ''
-    const doc = panelAs('doc')
-    if (doc?.project !== project || doc.n !== n) return
-    patchPanel({ ...doc, file: shown })
-    $('doc-body').innerHTML = docHtml({ files, file: shown, text, url: shelfUrl(project, n, shown ?? ''), hub: boardNow()!.floors.find((f) => f.id === project)!.hub }, frameLook(tower))
-  }
-
-  /** The shelf file open in the reader changed on disk: read and set again where it was scrolled to. */
-  async function shelfChanged(project: string, n: number, file: string, latest: () => boolean) {
-    const text = await shelfText(tower, project, n, file).catch((err: Error) => `*${err.message}*`)
-    const doc = panelAs('doc')
-    if (!latest() || doc?.project !== project || doc.n !== n || doc.file !== file) return
-    redrawMd($('doc-body').querySelector('iframe'), mdPage(text, shelfUrl(project, n, file), frameLook(tower)))
-  }
-
-  /** The open `html` entry's page, given the board and the API. Tower 3D reads what it keeps in `tower.store` as it boots. */
-  let docRelay: { close(): void } | undefined
-
-  const closeDocRelay = () => (docRelay?.close(), (docRelay = undefined))
-
-  function relayDoc(url: string, self: ShelfSelf) {
-    $('doc-body').innerHTML = relayedFrameHtml
-    docRelay = tower.relay($('doc-body').querySelector('iframe')!, url, {
-      self,
-      ui: { select: ({ id }) => goDesk(id), home: () => closePanels(), shelf: ({ project, n }) => openShelf(project, n) },
-      stored: () => {},
-    })
+    reader.open($('doc-body'), SHELF, `shelf:${project}/${n}`, file === undefined ? [] : [file], tower.framed ? { acts: [OWN_VIEW] } : {})
   }
 
   /** Opens a kept item where it lives: a draft in its editor, a game at its cabinet, anything else in the reader. */
@@ -1122,7 +1089,7 @@ export function startPanels(started: PanelsDeps) {
     readerEntered(panel, from)
     const { project, checkout } = panel
     const t = floorThreadsOf(floorOf(project)).find((t) => t.checkout === checkout)!
-    reader.open($('doc-body'), CHECKOUT_THREAD, threadSubjectKey(project, t.key))
+    reader.open($('doc-body'), CHECKOUT_THREAD, threadSubjectKey(project, t.key), [], {})
   }
 
   /**
@@ -1230,8 +1197,6 @@ export function startPanels(started: PanelsDeps) {
       if (openOut(e)) return
       if (what === 'delete') return pressing(button!, () => deleteKept(kept))
     }
-    const doc = panelAs('doc')
-    if (doc && what === 'tower') return tower.ui('shelf', { project: doc.project, n: doc.n })
   })
 
   $('game-head').addEventListener('click', (e) => {
@@ -1251,9 +1216,12 @@ export function startPanels(started: PanelsDeps) {
       patchPanel({ ...logbook, on: session })
       return showLogbookScreen(logbook.card, session)
     }
-    const file = (e.target as HTMLElement).closest<HTMLElement>('[data-file]')?.dataset.file
+  })
+
+  /** The reader's view's own controls Tower 3D gave it: "tower" opens the shelf entry in the tower's own view. */
+  $('doc-body').addEventListener('act', (e) => {
     const doc = panelAs('doc')
-    if (file && doc) openShelf(doc.project, doc.n, file)
+    if (doc && (e as CustomEvent<{ id: string }>).detail.id === OWN_VIEW.id) void tower.ui('shelf', { project: doc.project, n: doc.n })
   })
 
   $('side').addEventListener('click', async (e) => {
@@ -1493,11 +1461,6 @@ export function startPanels(started: PanelsDeps) {
    * attaches, so none can run before it.
    */
   function listen() {
-    onAppearance(tower, () => {
-      const doc = panelAs('doc')
-      if (doc?.file) openShelf(doc.project, doc.n, doc.file)
-    })
-
     onAppearance(tower, () => redrawKept())
 
     onAppearance(tower, () => {

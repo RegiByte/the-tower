@@ -244,6 +244,8 @@ export type AppEvent =
   | { type: 'titles/arrived'; of: Titles }
   /** The view open in the reader displays itself on the subject `key`: the reader's panel, opened again on it. */
   | { type: 'reader/subject'; key: string }
+  /** The view open in the reader went to its location's `args`, drawn by itself: a shelf entry's file, named in its panel. */
+  | { type: 'reader/located'; args: string[] }
   /** The plan stops holding by time alone at wall time `until`: its timer fired, maybe late. */
   | { type: 'replan-due'; until: number }
   /** The building plans its board again at wall time `at`, `until` or later when the timer fired late. */
@@ -741,6 +743,7 @@ export const appHandlers = (reads: AppReads): Handlers<Db, AppEvent, AppEffect> 
   'archive/failed': (_, { message }) => [{ type: 'toast', text: `The archive can't be read: ${message}` }],
   'titles/arrived': (_, { of }) => [...TITLED[of], DRAW],
   'reader/subject': (db, { key }) => (db.panel?.kind === 'stats' ? went(db, { ...db.panel, key }) : []),
+  'reader/located': (db, { args: [file] }) => (db.panel?.kind === 'doc' ? [into({ ...db, panel: { ...db.panel, file } })] : []),
   'replan-due': (_db, { until }) => [{ type: 'replan/at', until }],
   'limits-due': () => [{ type: 'limits' }, ...limitsDue(reads)],
   /** The same board planned again at `at`, its archive as read for it kept: only a new board takes a new read. */

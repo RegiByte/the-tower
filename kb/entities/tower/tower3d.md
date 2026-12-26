@@ -91,8 +91,9 @@ scheme and the page's theme (`themesOf: "page"`, [[themes]]): the HUD ([`hudHtml
 draw on them, [`limitsFoot`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#limitsFoot)), the prompt card, the elevator list, the
 floor panel and directory, the desk panel (the page's `tower/card`: its head and its tabs, Terminal, Brief, Changes, Reviews and a tab per
 showing, each the page's view, mounted through the library's view host,
-[`deskCard`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#deskCard), [[tower3d-desk]]) and the reader (a checkout's review thread where no
-worker is on duty: the reviews extension's `reviews/checkout-thread` view, mounted through the same view host,
+[`deskCard`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#deskCard), [[tower3d-desk]]) and the reader (one view on a subject, its head
+the view's own, mounted through the same view host: the reviews extension's `reviews/checkout-thread` on a checkout's
+thread where no worker is on duty, the page's `tower/stats` and a shelf entry's `tower/shelf`,
 [`readerView`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#readerView)). What is drawn into the scene keeps one palette with them, and the building's
 signage is the panels' floor sign painted on canvas
 ([`paintSign`](ref:hub/extensions/tower3d/renderer/src/sign.ts#paintSign),

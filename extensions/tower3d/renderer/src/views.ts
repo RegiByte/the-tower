@@ -1,7 +1,7 @@
 import '/lib-ui/dialog.js'
 import '/lib-ui/menu.js'
 import { ask, noticer } from '/lib/chrome.js'
-import { viewDialog, pressOf, type CommandKit, type Pane } from '/lib/view.js'
+import { viewDialog, pressOf, type CommandKit, type Kit, type Pane } from '/lib/view.js'
 import { $ } from './dom.ts'
 import { findCard, subjectAt } from '/lib/board.js'
 import { busOf, offeredIn, runActionOn, runAdded, viewsOf, declaredLayout, layoutOf, offeredIds, usableConfigLayout, type Layout } from '/lib/layout.js'
@@ -74,11 +74,12 @@ export function startViews(started: ViewsDeps) {
   /** The showings the viewer closed at a desk (×), by key, until the page reloads. */
   const unshown = new Set<string>()
 
-  const kit: CommandKit = {
+  const kit: CommandKit & Pick<Kit, 'go'> = {
     toast,
     notice: noticer($('toasts')),
     confirm: ask,
     bus: busOf(),
+    go: (location) => (location.view === reader.at() ? port.dispatch({ type: 'reader/located', args: location.args ?? [] }) : toast(`Nothing here goes to ${location.view}`)),
     run: async (command, on) => (await runActionOn(board(), command, on, kit)) || toPaneOf(command),
     display(target, options) {
       const key = typeof target === 'string' ? target : target.key

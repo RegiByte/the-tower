@@ -1,6 +1,6 @@
 import { cardSubject, subjectAt, type Board, type Card, type Renderer, type Subject } from '/lib/board.js'
 import { regionsOf, viewsOf, type Layout } from '/lib/layout.js'
-import { contributionRegions, tabRegions, viewHost, type CommandKit, type Hosted, type Pane, type ViewHost } from '/lib/view.js'
+import { contributionRegions, tabRegions, viewHost, type CommandKit, type Hosted, type Kit, type Pane, type ViewHost } from '/lib/view.js'
 import { SUBJECT_MENU, subjectMenuHtml } from '/lib/elements.js'
 import { subjectMenus, type SubjectMenusDeps } from '/lib/palette.js'
 import type { TermViewHandle } from '/lib/terminal.js'
@@ -26,7 +26,7 @@ type HostingDeps = {
   board: () => Board
   layout: () => Layout
   declared: () => Renderer
-  kit: CommandKit
+  kit: CommandKit & Pick<Kit, 'go'>
   /** The terminal of `terminal/<id>`, `shell/<id>` or `job/<id>` in `host`. */
   terminal: (host: HTMLElement, path: `terminal/${string}` | `shell/${string}` | `job/${string}`) => TermViewHandle
   /** What the panels lend, once they started: read as the host is made, the first time a view mounts. */
@@ -184,14 +184,14 @@ export function readerView(deps: { board: () => Board }, hosting: Hosting) {
   }
 
   return {
-    /** The view `id` on the subject `key` names in `into`, mounted afresh. */
-    open(into: HTMLElement, id: string, key: string) {
+    /** The view `id` on the subject `key` names in `into`, at its location's `args`, with its `options`, mounted afresh. */
+    open(into: HTMLElement, id: string, key: string, args: string[], options: Record<string, unknown>) {
       close()
       const view = viewsOf(deps.board()).find((v) => v.id === id)!
       const el = document.createElement('div')
       el.className = 'view-root'
       into.append(el)
-      held = { view: id, key, hosted: hosting.host().mountView(view, el, subjectAt(deps.board(), key)!, { scale: 'pane', options: {} }) }
+      held = { view: id, key, hosted: hosting.host().mountView(view, el, subjectAt(deps.board(), key)!, { scale: 'pane', options, args }) }
     },
     /** The view mounted, while one is. */
     at: () => held?.view,
