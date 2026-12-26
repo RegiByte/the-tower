@@ -1,5 +1,6 @@
 import { offeredCall } from '/lib/board.js'
 import { shellWhere, whyNot } from '/lib/cards.js'
+import { chordLabel } from '/lib/keys.js'
 import { shellPlaces } from '/lib/spawn.js'
 import { mountTermView, shellIo } from '/lib/terminal.js'
 import { ICON, morphPanel, pressing } from '/lib/view.js'
@@ -8,7 +9,7 @@ import { esc } from '/lib/words.js'
 import { $, byStart, toast, told } from './kit.js'
 
 /**
- * @import { Board, Floor } from '/lib/board.js'
+ * @import { Board, Card, Floor } from '/lib/board.js'
  * @import { TermFont, TermMode, TermViewHandle } from '/lib/terminal.js'
  */
 
@@ -16,6 +17,7 @@ import { $, byStart, toast, told } from './kit.js'
  * @typedef {{
  *   board: () => Board,
  *   floorInView: () => string,
+ *   selectedCard: () => Card | undefined,
  *   paint: (projectId: string | undefined) => string,
  *   floorOf: (project: string) => Floor | undefined,
  *   termFont: () => TermFont,
@@ -31,7 +33,7 @@ import { $, byStart, toast, told } from './kit.js'
  * @param {ShellsDeps} deps
  */
 export function shells(deps) {
-  const { board, floorInView, paint, floorOf, termFont, run, showMode, unstage } = deps
+  const { board, floorInView, selectedCard, paint, floorOf, termFont, run, showMode, unstage } = deps
 
   /** The shell open in the dock: its id and terminal view. @type {{ id: string, view: TermViewHandle } | undefined} */
   let shell
@@ -44,18 +46,38 @@ export function shells(deps) {
 
   const shellAddHtml = () => shellPlaces(board().floors).length ? `<tower-popover-button for="shell-pick"><button class="tab-add" data-owned="attributes" aria-label="new shell" data-tip="new shell: pick a directory">${ICON.plus}</button></tower-popover-button>` : ''
 
-  /** The directories a new shell can start in, the floor in view first, each floor under its name. */
+  /** The selected worker, and the directory a new shell can start in that is its own, when it has one. */
+  const workerPlace = () => {
+    const c = selectedCard()
+    const place = c && shellPlaces(board().floors).find((p) => p.dir === c.cwd)
+    return c && place ? { c, place } : undefined
+  }
+
+  /** @param {import('/lib/spawn.js').ShellPlace} p */
+  const placeHtml = (p) => `<button data-shell-project="${esc(p.project)}" data-shell-dir="${esc(p.dir)}" data-tip="${esc(p.dir)}">${esc(p.name)}${p.worktree ? ` <small>${ICON.branch} ${esc(p.worktree)}</small>` : ''}</button>`
+
+  /** The directories a new shell can start in: the selected worker's first, under its callsign, then the floor in view, each floor under its name. */
   function shellPickHtml() {
-    const places = shellPlaces(board().floors, floorInView())
-    return [...new Set(places.map((p) => p.project))].map((project) => `<div class="pick-floor eyebrow" style="${paint(project)}">${esc(/** @type {Floor} */ (floorOf(project)).name)}</div>` +
-      places.filter((p) => p.project === project).map((p) => `<button data-shell-project="${esc(p.project)}" data-shell-dir="${esc(p.dir)}" data-tip="${esc(p.dir)}">${esc(p.name)}${p.worktree ? ` <small>${ICON.branch} ${esc(p.worktree)}</small>` : ''}</button>`).join('')).join('')
+    const own = workerPlace()
+    const places = shellPlaces(board().floors, floorInView()).filter((p) => p.dir !== own?.place.dir)
+    const worker = own ? `<div class="pick-floor eyebrow" style="${paint(own.c.project)}">${esc(own.c.callsign)}</div>${placeHtml(own.place)}` : ''
+    return worker + [...new Set(places.map((p) => p.project))].map((project) => `<div class="pick-floor eyebrow" style="${paint(project)}">${esc(/** @type {Floor} */ (floorOf(project)).name)}</div>` +
+      places.filter((p) => p.project === project).map(placeHtml).join('')).join('')
+  }
+
+  /** What the dock says with no shell: the selected worker's directory by its chord, when it has one, and the + for any floor's. */
+  function noShellsText() {
+    const own = workerPlace()
+    const chord = board().keys['shell-here']?.[0]
+    if (!own || !chord) return `no shells · ${ICON.plus} starts one in a floor's directory`
+    return `no shells · ${esc(chordLabel(chord))} opens one in ${esc(own.c.callsign)}'s directory, ${ICON.plus} in any floor's`
   }
   $('shell-pick').addEventListener('openchange', (e) => /** @type {CustomEvent<{ value: boolean }>} */ (e).detail.value && ($('shell-pick').body.innerHTML = shellPickHtml()))
 
   /** The dock's tabs, each shell's by its id. */
   function dockHtml() {
     if (!board().termsUp) return `<span>shells: ${esc(whyNot(board(), 'shell'))}</span>`
-    if (!board().shells.length) return `${shellAddHtml()}<span>no shells · ${ICON.plus} starts one in a floor's directory</span>`
+    if (!board().shells.length) return `${shellAddHtml()}<span>${noShellsText()}</span>`
     return shellAddHtml() + [...board().shells].sort(byStart).map((sh) =>
       `<button class="tab ${sh.id === shell?.id ? 'open' : ''}" id="${esc(domId('shell', sh.id))}" style="${paint(sh.project)}" data-shell="${sh.id}" data-tip="${esc(sh.cwd)}">
       <span class="where">${esc(shellWhere(shellFloor(sh), sh))}</span><span class="what">${esc(sh.activity)}</span>
