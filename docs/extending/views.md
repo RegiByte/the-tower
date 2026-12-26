@@ -531,11 +531,11 @@ the config's `argv` command passes, an env key the config's `env` sets, and a fl
 10 s, or returns what the runtime can't place refuses a spawn that carries its fields (an undeclared field or a value
 off its schema drops every part it gave), and otherwise is left out with a `launch` problem. `exempt` and `reportsTo`
 are logged as core facts (`tower.exempt`, `tower.reports-to`) before the worker starts, shown on its card and by `tower
-whoami`. `restricts: true` (since 2.%NEXT:tower%) says what the contributor gave confines the session, such as a
+whoami`. `restricts: true` (since 2.187) says what the contributor gave confines the session, such as a
 locked-down profile: it is logged as `tower.restricted`, and a later resume or fork of that lineage is refused, naming
 why and the fix, unless the same contributor runs on the floor and restricts that launch too. An extension that is off,
 not running or throwing can't then let a confined session go on under the user's own settings.
-`stays: true` beside `reportsTo` (since 2.%NEXT:tower%) keeps the worker when that lead is sent home: it moves up
+`stays: true` beside `reportsTo` (since 2.187) keeps the worker when that lead is sent home: it moves up
 to the lead's own lead, if one runs, instead of going home with it. `crew/move` moves a worker into another crew later,
 with or without `stays`, and keeps the capability its edge named. `skills` gives every session on floors where it is on the extension's skills, whatever its runtime:
 [An extension's skills](extensions.md#an-extensions-skills).

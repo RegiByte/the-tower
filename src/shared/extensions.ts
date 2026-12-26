@@ -466,14 +466,14 @@ export type LaunchParts = {
   args?: Partial<Record<Runtime, string[]>>
   exempt?: 'hiring'[]
   reportsTo?: string
-  /** @since 2.%NEXT:tower% */
+  /** @since 2.187 */
   stays?: true
   /** @since 1.167 */
   fields?: Record<string, unknown>
   /**
    * What it gave confines the session (a locked-down profile): a resume or fork of the lineage is refused, with the fix,
    * unless this contributor runs on the floor and restricts that launch too, so an extension that is off, broken or
-   * throwing never lets the session go on under the user's own settings. @since 2.%NEXT:tower%
+   * throwing never lets the session go on under the user's own settings. @since 2.187
    */
   restricts?: true
 }

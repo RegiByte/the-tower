@@ -91,7 +91,7 @@ coordinator handing out work, or a conversation that just says hi. The model is 
   first, so every kill can be resumed. A worker with nobody running under it ends alone: its
   call is its own `kill`. `sentHome` (shared, `cards.ts`) names the cards those calls kill, the worker first, then its
   crew; both renderers read it over every floor's cards.
-- *Moving between crews.* The crew edge is a fact a worker's log can hold again: `crew/move` (API 2.%NEXT:tower%) logs a
+- *Moving between crews.* The crew edge is a fact a worker's log can hold again: `crew/move` (API 2.187) logs a
   new `tower.reports-to` in a running worker's log through the host, naming the new lead, keeping the capability its
   last edge named (`tower` when it had none) and the worker that moved it as `movedBy`; the card reads the lineage's
   latest edge. A lead that is the worker or anyone under it is refused: a crew is a tree. A worker moves one with
