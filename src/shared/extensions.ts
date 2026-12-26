@@ -389,6 +389,11 @@ export type FoldCtx = {
    * extension's part, frozen. What a fold needs of a worker gone from the board, such as when it went home. @since 2.75
    */
   cards(): Card[]
+  /**
+   * The card of the session `session`, as `cards()` holds it, built alone; none for a session no log holds. A continued
+   * session's card names who carries it on (`continuedBy`). @since 2.%NEXT:tower%
+   */
+  card(session: string): Card | undefined
   own: { streams: Record<string, unknown>; collections: Record<string, ParsedItem[]>; facts?: SessionFact[] }
 }
 
@@ -707,6 +712,8 @@ export type CallCtx = StartCtx & {
   caller: Caller
   /** Every card the system holds, the ones the board leaves out included, as the core builds them: no extension's part. @since 1.107 */
   cards(): Card[]
+  /** The card of the session `session`, as `cards()` holds it, built alone; none for a session no log holds. @since 2.%NEXT:tower% */
+  card(session: string): Card | undefined
 }
 
 /** A verb's handler: its input parsed by the manifest's schema, its reply checked against it. */
@@ -788,7 +795,7 @@ type SinceOf<T> = {
 
 export const CTX_SINCE: {
   start: SinceOf<StartCtx>
-  call: SinceOf<Pick<CallCtx, 'caller' | 'cards'>>
+  call: SinceOf<Pick<CallCtx, 'caller' | 'cards' | 'card'>>
   fold: SinceOf<Omit<FoldCtx, 'board'>> & { board: string }
   launch: SinceOf<LaunchCtx>
 } = {
@@ -820,8 +827,8 @@ export const CTX_SINCE: {
     runtime: SINCE,
     commands: SINCE,
   },
-  call: { caller: { t: SINCE, id: SINCE, of: '2.107', via: SINCE, within: SINCE }, cards: SINCE },
-  fold: { now: SINCE, settings: SINCE, board: SINCE, callsignOf: SINCE, cards: '2.75', own: { streams: SINCE, collections: SINCE, facts: SINCE } },
+  call: { caller: { t: SINCE, id: SINCE, of: '2.107', via: SINCE, within: SINCE }, cards: SINCE, card: '2.%NEXT:tower%' },
+  fold: { now: SINCE, settings: SINCE, board: SINCE, callsignOf: SINCE, cards: '2.75', card: '2.%NEXT:tower%', own: { streams: SINCE, collections: SINCE, facts: SINCE } },
   launch: { settings: SINCE, read: SINCE, collections: { list: SINCE, read: SINCE } },
 }
 

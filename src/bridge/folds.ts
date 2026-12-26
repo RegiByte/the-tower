@@ -58,8 +58,11 @@ export type SubjectDecl = { in: 'board' | 'floor' | 'card'; list: string }
 /** A problem a fold found, by the id of the extension it counts against. */
 export type FoldProblem = { id: string; problem: Omit<ExtensionProblem, 'at' | 'count'> }
 
-/** `cards`: every card the system holds, frozen, as `FoldCtx.cards()` gives them, built on a fold's first call. */
-type FoldInput = { board: Board; cards: () => Card[]; callsignOf: FoldCtx['callsignOf']; folders: Folder[]; subjects: Map<string, SubjectDecl>; now: number; clock: () => number }
+/**
+ * `cards`: every card the system holds, frozen, as `FoldCtx.cards()` gives them, built on a fold's first call; `card`,
+ * one session's, as `FoldCtx.card` gives it.
+ */
+type FoldInput = { board: Board; cards: () => Card[]; card: (session: string) => Card | undefined; callsignOf: FoldCtx['callsignOf']; folders: Folder[]; subjects: Map<string, SubjectDecl>; now: number; clock: () => number }
 
 const ActionShape = z.union([
   z.strictObject({ verb: z.string(), call: z.unknown(), words: WordsShape.optional() }).refine((a) => 'call' in a, { message: 'a verb action holds its call, the verb\'s input' }),
@@ -145,7 +148,7 @@ const kindOrder = (kinds: string[]): string[] => {
  * The board with every running extension's folds on it, the problems they found, and the ms each extension's folds
  * took (`spent`, by id). With no folder, the core's board as it was built.
  */
-export const foldBoard = ({ board: built, cards: everyCard, callsignOf, folders, subjects, now, clock }: FoldInput): { board: Board; problems: FoldProblem[]; spent: Map<string, number> } => {
+export const foldBoard = ({ board: built, cards: everyCard, card: oneCard, callsignOf, folders, subjects, now, clock }: FoldInput): { board: Board; problems: FoldProblem[]; spent: Map<string, number> } => {
   if (!folders.length) return { board: built, problems: [], spent: new Map() }
   const core = frozen(structuredClone(built))
   /** Each subject's parts, by key, then capability. */
@@ -158,6 +161,7 @@ export const foldBoard = ({ board: built, cards: everyCard, callsignOf, folders,
   const spentBy = new Map<string, number>()
   let held: Card[] | undefined
   const cards = () => (held ??= everyCard())
+  const card = (session: string) => (held ? held.find((c) => c.id === session) : oneCard(session))
 
   /** `value` with the parts of `allowed` (every capability's when none) at `x`, as `key`'s subject holds them. */
   const withX = <T extends object>(value: T, key: string, allowed?: ReadonlySet<string>): T => {
@@ -213,7 +217,7 @@ export const foldBoard = ({ board: built, cards: everyCard, callsignOf, folders,
         drop(key, folder.cap)
         problems.push({ id: folder.id, problem: { lane: 'fold', level: 'error', code, message, path: `folds.${kind}`, subject: key } })
       }
-      const ctx: FoldCtx = { now, settings: folder.settings(at.project), board: core, callsignOf, cards, own: folder.own(at) }
+      const ctx: FoldCtx = { now, settings: folder.settings(at.project), board: core, callsignOf, cards, card, own: folder.own(at) }
       const started = clock()
       let part: unknown
       try {

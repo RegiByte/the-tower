@@ -1031,13 +1031,35 @@ const kinOf = (sessions: Session[], { continued, hirers }: Indices, seeds: Sessi
  * sessions their crews are derived from (`kinOf`), each the card `allCards` makes of it, which `boardOf` takes alike.
  */
 export const presentCards = (view: SystemView): Card[] => {
-  const { sessions, host, processes, now } = view
   const indices = indicesOf(view)
+  const kin = kinOf(view.sessions, indices, presentSeeds(view, indices))
+  return cardsAmong(view, indices, view.sessions.filter((s) => kin.has(s)))
+}
+
+/** The sessions of `view` whose cards can be on the board (`mayBeOnBoard`). */
+const presentSeeds = ({ sessions, host, processes, now }: SystemView, { chains }: Indices): Session[] => {
   const liveIds = host?.ids ?? new Set<string>()
   const running = new Set(processes.map((r) => r.session))
   const dayStart = bucketStart(now, 'day')
-  const kin = kinOf(sessions, indices, sessions.filter((s) => mayBeOnBoard(s, indices.chains, liveIds, running, dayStart)))
-  return cardsAmong(view, indices, sessions.filter((s) => kin.has(s)))
+  return sessions.filter((s) => mayBeOnBoard(s, chains, liveIds, running, dayStart))
+}
+
+/**
+ * The cards of single sessions of `view`, each the card `allCards` makes of it, built with only what its crew is derived
+ * from (`kinOf`); the indices over every session are made at the first lookup and shared by the rest. None for an id no
+ * log holds.
+ */
+export const cardLookup = (view: SystemView): ((id: string) => Card | undefined) => {
+  let indices: Indices | undefined
+  let byId: Map<string, Session> | undefined
+  return (id) => {
+    byId ??= new Map(view.sessions.map((s) => [s.header.id, s]))
+    const session = byId.get(id)
+    if (!session) return undefined
+    indices ??= indicesOf(view)
+    const kin = kinOf(view.sessions, indices, [session])
+    return cardsAmong(view, indices, view.sessions.filter((s) => kin.has(s))).find((c) => c.id === id)
+  }
 }
 
 /**

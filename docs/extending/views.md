@@ -445,7 +445,10 @@ longer listed refuses the whole Tidy. A renderer offering Tidy all passes the en
 refusal's message is followed by whose gate it was: `the week is 95% spent (budget-gate's gate)`. A failed answer is
 never a refusal, and the worker starts. So does a link around `tower/spawn.gate` that refuses or fails, and then no
 answerer is asked: while an extension holding such a link is down, every spawn passes every extension's gate (the
-core's limits still hold). A gate that counts workers reads `ctx.cards()`:
+core's limits still hold). A gate that counts workers reads `ctx.cards()`, every card the system holds; one that
+needs a single worker, such as its caller's hirer, reads `ctx.card(session)` (since 2.%NEXT:tower%), which builds
+that card with only its crew's sessions, the indices over every session made once per board build or call. A fold's
+ctx has both too:
 
 ```ts
 export default (ctx) => ({

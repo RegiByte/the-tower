@@ -266,7 +266,10 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   the tower has known ran as, archived ones too ([`callsignLookup`](ref:hub/src/bridge/board.ts#callsignLookup)), and
   `FoldCtx.cards()` gives every card of that board's system, archived ones too, frozen, built at a build's first call
   ([`foldBoard`](ref:hub/src/bridge/folds.ts#foldBoard)): what a fold reads of a worker gone from the board. A build
-  no fold asks it of makes only the cards the board can hold ([[board-archive]]).
+  no fold asks it of makes only the cards the board can hold ([[board-archive]]). `FoldCtx.card(session)` and
+  `CallCtx.card(session)` give one session's card, built alone with what its crew is derived from
+  ([`cardLookup`](ref:hub/src/bridge/board.ts#cardLookup)), the same card `cards()` holds: a fold or handler that needs one
+  worker reads it, at a cost that follows the board, not history.
 - **Commands and drawing.** A manifest's `client` folder is served at `/x/<cap>/` with CORS
   ([`clientFile`](ref:hub/src/tower/http-clients.ts#clientFile)), a `.ts` module bundled at its name with `.js`
   ([`clientSource`](ref:hub/src/extensions.ts#clientSource)), so a client stays typechecked and importable from
