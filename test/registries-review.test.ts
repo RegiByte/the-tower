@@ -175,15 +175,16 @@ test('a review stopped when its reviewer no longer runs and no verdict came of i
   assert.deepEqual(stoppedOf(give(s, 'r1', 'pass', 5), [], 10).map((r) => r.review), ['r3'], 'each content and base apart')
 })
 
-test('a review is recorded before its hire: none stopped while the hire runs, its session once hired, stopped when the hire is refused', () => {
+test('a review is recorded before its hire: none stopped while the hire runs, its session once hired, stopped when the hire is refused, each saying why', () => {
   const started = stepReviews(NO_REVIEWS, [1, 'r', { review: 'r1', content: C, ...at, copy: 'r1-1', by: 'user' }])
   assert.deepEqual(stoppedOf(started, [], 10), [], 'its hire is under way')
-  assert.deepEqual(stoppedOf(started, [], 1 + HIRE_ANSWER_MS).map((r) => r.review), ['r1'], 'its hire went unanswered')
+  assert.deepEqual(stoppedOf(started, [], 1 + HIRE_ANSWER_MS).map((r) => [r.review, r.why]), [['r1', { t: 'unanswered' }]], 'its hire went unanswered')
   assert.equal(verdictRefusal({ t: 'worker', session: 's1' }, started.hired.r1), 'a worker gives a verdict only on the review it was hired for: this review has no reviewer')
   const hired = stepReviews(started, [2, 'h', { review: 'r1', session: 's1' }])
   assert.equal(hired.hired.r1!.session, 's1')
   assert.equal(verdictRefusal({ t: 'worker', session: 's1' }, hired.hired.r1), undefined)
   assert.deepEqual(stoppedOf(hired, [worker('s1')], 1 + HIRE_ANSWER_MS), [], 'its reviewer runs, its h however late')
   const refused = stepReviews(started, [2, 'f', { review: 'r1', message: 'hiring is off' }])
-  assert.deepEqual(stoppedOf(refused, [], 10).map((r) => r.review), ['r1'], 'its hire was refused')
+  assert.deepEqual(stoppedOf(refused, [], 10).map((r) => [r.review, r.why]), [['r1', { t: 'refused', message: 'hiring is off' }]], 'its hire was refused, with the tower\'s message')
+  assert.deepEqual(stoppedOf(hired, [], 10).map((r) => r.why), [{ t: 'ended' }], 'its reviewer ended without a verdict')
 })

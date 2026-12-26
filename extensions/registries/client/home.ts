@@ -39,6 +39,7 @@ import {
   pressesOf,
   realOf,
   stopOf,
+  stoppedWords,
   updateStopped,
   rowsOf,
   sourceKey,
@@ -445,7 +446,7 @@ export const mount: Mount = (host, ctx) => {
         case 'outdated':
           out.push(
             updateStopped(part, v)
-              ? line(MARKS.stopped, `<b>The review of ${esc(v.offered!.version)} stopped:</b> the reviewer ended without a verdict. You can review the update again.`)
+              ? line(MARKS.stopped, `<b>The review of ${esc(v.offered!.version)} stopped:</b> ${esc(stoppedWords(stopOf(part, v.offered!.content, v.content)!))}. You can review the update again.`)
               : line({ icon: 'info' }, `${esc(v.offered!.version)} is out. You can review the update before you install it.`),
           )
           break
@@ -490,7 +491,7 @@ export const mount: Mount = (host, ctx) => {
       if (p.mark === 'unreadable') out.push(line(MARKS.unreadable, `Its <code>extension.json</code> can\u2019t be read: ${esc(entry.invalid ?? '')}`))
       else if (p.mark === 'newer') out.push(line(MARKS.newer, `It needs a newer tower${entry.requires ? ` (API ${esc(entry.requires)} or later)` : ''}. Update the tower to use it.`))
       else if (p.mark === 'reviewing') out.push(line(MARKS.reviewing, `Being reviewed by ${esc(part.reviewing.find((r) => r.content === newest.content)?.callsign ?? 'a worker')}.`))
-      else if (p.mark === 'stopped') out.push(line(MARKS.stopped, `<b>Review stopped:</b> the reviewer ended without a verdict. You can review it again.`))
+      else if (p.mark === 'stopped') out.push(line(MARKS.stopped, `<b>Review stopped:</b> ${esc(stoppedWords(stopOf(part, newest.content)!))}. You can review it again.`))
       else if (p.mark === 'installing') out.push(line(MARKS.installing, 'Installing: npm is installing its packages.'))
       else if (verdict) {
         out.push(verdictLine(key, verdict))

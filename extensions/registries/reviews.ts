@@ -118,8 +118,16 @@ export type Worker = { id: string; callsign: string; live: boolean }
  */
 export const reviewerRunning = (cards: readonly Worker[], session: string | undefined): Worker | undefined => (session === undefined ? undefined : cards.find((c) => c.id === session && c.live))
 
-/** A review that stopped: its reviewer no longer runs and no verdict came of it. */
-export type Stopped = { review: string; url: string; dir: string; commit: string; content: string; base?: string; at: number }
+/**
+ * Why a review stopped: its hire was `refused` (the tower's message, as the user would act on it), its hire went
+ * `unanswered`, or its reviewer `ended` without a verdict. In the first two no reviewer ran.
+ */
+export type StopWhy = { t: 'refused'; message: string } | { t: 'unanswered' } | { t: 'ended' }
+
+/** A review that stopped: its reviewer no longer runs and no verdict came of it, and why. */
+export type Stopped = { review: string; url: string; dir: string; commit: string; content: string; base?: string; at: number; why: StopWhy }
+
+const whyOf = (h: Hired): StopWhy => (h.failed !== undefined ? { t: 'refused', message: h.failed } : h.session === undefined ? { t: 'unanswered' } : { t: 'ended' })
 
 /** How long a review's hire may go unanswered (no `h`, no `f`) before the review counts as stopped. */
 export const HIRE_ANSWER_MS = 60_000
@@ -138,7 +146,7 @@ export const stoppedOf = (state: ReviewsState, cards: readonly Worker[], now: nu
   }
   return [...newest.values()]
     .filter((h) => !state.verdicts.some((v) => v.content === h.content && v.base === h.base && v.at >= h.at) && (h.failed !== undefined || (h.session === undefined ? now - h.at >= HIRE_ANSWER_MS : !reviewerRunning(cards, h.session))))
-    .map(({ review, url, dir, commit, content, base, at }) => ({ review, url, dir, commit, content, ...(base && { base }), at }))
+    .map((h) => ({ review: h.review, url: h.url, dir: h.dir, commit: h.commit, content: h.content, ...(h.base && { base: h.base }), at: h.at, why: whyOf(h) }))
 }
 
 /** A review of the same scope that hasn't been answered and whose reviewer's session runs: a second review of it waits on that one. */
