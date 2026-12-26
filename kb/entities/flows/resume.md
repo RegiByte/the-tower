@@ -43,6 +43,9 @@ sequenceDiagram
   may run Claude under its own account and config dir, where its conversations live. One whose command the config no
   longer names is refused (`config`), saying to bring it back; a header with none, from before named commands or a
   single-command `argv`, resumes under `argv`'s first.
+- **Same restriction.** A lineage a launch contributor restricted (`tower.restricted`) resumes or forks only while
+  that contributor restricts the new launch too; otherwise it is refused, naming why and the fix
+  ([`unrestricted`](ref:hub/src/bridge/launch.ts#unrestricted)).
 - **Same directory.** Claude files conversations by directory, so the resume runs in the source's `cwd`
   under the same project ([`resumeRequest`](ref:hub/src/shared/launches.ts#resumeRequest)). In a [[worktree]] the
   directories follow from `cwd` and the worktree line of the system prompt is composed again, with the branch read

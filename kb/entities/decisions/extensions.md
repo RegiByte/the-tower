@@ -435,7 +435,13 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   and a `reportsTo` as `tower.reports-to {callsign, session, by}`: core facts the core's crews and hiring limits read
   ([[crews]], [[hiring-limits]]), drawn on the card as a badge and listed per extension at `GET /extensions`
   (`exempted`). A resume logs nothing again; a fork carries copies of its lineage's `tower.x.*` facts and neither core
-  fact ([`forkFacts`](ref:hub/src/bridge/launch.ts#forkFacts)). Each running extension's `runtimes.claude.plugins` joins the
+  fact ([`forkFacts`](ref:hub/src/bridge/launch.ts#forkFacts)). A contributor returning `restricts: true` confines the
+  session (registries' reviewer profile): every spawn, resume and fork it restricts logs `tower.restricted {by}`
+  ([`restrictedFacts`](ref:hub/src/bridge/launch.ts#restrictedFacts)), and a resume or fork of a lineage holding one is
+  refused unless that capability restricts it again
+  ([`unrestricted`](ref:hub/src/bridge/launch.ts#unrestricted)): off on the floor, not running, throwing or no longer
+  restricting all fail closed, since the dropped parts would leave the session on the user's own settings with the
+  text it was confined against. Each running extension's `runtimes.claude.plugins` joins the
   config's plugins on its floors ([[plugins]]); a folder that isn't a Claude plugin is a warning
   ([`claudePluginProblems`](ref:hub/src/bridge/extensions.ts#claudePluginProblems)), and so is a skills folder that
   gives none: `skills` reach every runtime's sessions ([[extension-skills]]). The spawn form draws the fields

@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-24",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-26",
   "refs": ["hub/PRINCIPLES.md", "hub/src/shared/extensions.ts#Manifest", "hub/src/shared/extensions.ts#Started"]
 }
 ---
