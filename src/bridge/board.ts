@@ -750,8 +750,8 @@ const keepers = (sessions: Session[], nameOf: (s: Session) => string): Map<strin
     ),
   )
 
-/** A session's card as it runs now: the card of the session that carries it on, through every resume. */
-export const carriedOn = <C extends { continuedBy?: { id: string } }>(byId: Map<string, C>, id: string): C | undefined => {
+/** A session's card as it runs now: the card of the session that carries it on, through every resume. `byId`: cards by session, or a lookup of one. */
+export const carriedOn = <C extends { continuedBy?: { id: string } }>(byId: Pick<Map<string, C>, 'get'>, id: string): C | undefined => {
   const c = byId.get(id)
   return c?.continuedBy ? carriedOn(byId, c.continuedBy.id) : c
 }

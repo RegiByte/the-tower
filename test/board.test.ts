@@ -694,6 +694,7 @@ test('presentCards and cardReads: the board cut from the cards that can be on it
       const present = new Map(presentCards(view).map((c) => [c.id, c]))
       const every = allCards(view)
       for (const c of every.filter(kept)) assert.deepEqual(present.get(c.id), c)
+      assert.deepEqual([...present.values()].filter((c) => c.live), every.filter((c) => c.live))
       const reads = cardReads(view)
       for (const c of every) assert.deepEqual(reads.card(c.id), c)
       const letGo = gone.header.startedAt + (gone.facts.state.since + 86_400) * 1000

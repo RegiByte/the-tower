@@ -244,6 +244,8 @@ export const publisher = defineResource({
 
     /** Every session's card, the ones the board leaves out included. */
     const everyCard = (now: number) => allCards({ ...viewOf(), now })
+    /** The cards of the sessions live at `now`, each the card `everyCard` makes of it: the board can hold every one (`presentCards`). */
+    const liveCards = (now: number) => presentCards({ ...viewOf(), now }).filter((c) => c.live)
     /** Reads of some cards of the system at `now` (`cardReads`): what they build is shared by their calls. */
     const cardsAt = (now: number) => cardReads({ ...viewOf(), now })
 
@@ -453,7 +455,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
+    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })

@@ -61,6 +61,10 @@ named in the worker's log before it lands ([[worker-prompts]]).
 - *The engine* ([`core:wakes`](ref:hub/src/tower/wakes.ts#wakes)) runs after each fact the writer writes, by any
   path (the writer's `onWrite`), and each debounced publisher refresh. Even an identical board can hide a
   config edit or a notice taken while new mail arrived, so refresh listeners run after deduplication too.
+  After a fact it reads the live workers' cards as they are now
+  ([`liveCards`](ref:hub/src/tower/publisher.ts#publisher)), built from the cards the board can hold, not every card in
+  history; the notice route reads the same, kept until the system changes, since a notice is held back on the exact
+  status (`booting`, `blocked`, `needs_input`), which the debounced board may not show yet.
   For each running worker whose session takes notices ([`takesNotices`](ref:hub/src/messaging/wakes.ts#takesNotices),
   read from its header: Claude and opencode, [`WAKES_ON`](ref:hub/src/messaging/wakes.ts#WAKES_ON), and a Codex that
   [`runsAppServer`](ref:hub/src/shared/codex.ts#runsAppServer)) it reads ([`wakeableOf`](ref:hub/src/messaging/wakes.ts#wakeableOf)) its last pending message
