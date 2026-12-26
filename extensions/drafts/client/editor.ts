@@ -1,7 +1,7 @@
 import '/lib-ui/drawer.js'
 import '/lib-ui/markdown-editor.js'
 import { type Card, can, type Floor, type FloorCollection, itemSubject, offeredCall } from '/lib/board.js'
-import { gistOf, HOST_MEANS, statusName, whyNot } from '/lib/cards.js'
+import { gistOf, heldWhy, statusName } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
 import { commandOf } from '/lib/keys.js'
 import { closeHtml, copyTelling, fileButtonsHtml, fileCall, GIST_ICON, ICON, type Mount, type ViewCtx, viewCss } from '/lib/view.js'
@@ -120,7 +120,6 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
 
   const item = () => (d.id === undefined ? undefined : draftItem(board.floors, project, d.id))
   const targets = () => board.floors.flatMap((f) => f.cards).filter((c) => can(c, 'submit'))
-  const heldWhy = () => (lost ? HOST_MEANS.unknown : whyNot(board, 'spawn'))
 
   /** The head: an item is listed in its floor's drafts, with what extensions add to it. */
   const drawHead = () => {
@@ -129,7 +128,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
     const dir = (draftsOf(f) as FloorCollection).dir
     const by = it?.keptBy ? ` · kept by <button class="by" data-card="${esc(it.keptBy.session)}" data-tip="go to the worker that kept it">${esc(it.keptBy.callsign)}</button>` : ''
     const tag = it ? `<button class="tag" data-copy="${esc(it.tag)}" data-tip="${esc(`${dir}/${it.id}`)} · click to copy the tag">${esc(it.tag)}</button>${fileButtonsHtml(`${dir}/${it.id}`)}` : ''
-    const held = heldWhy()
+    const held = heldWhy(board, lost, 'spawn')
     const start = held
       ? `<button class="held primary" aria-disabled="true" aria-label="Start session" data-tip="${esc(held)}">Start session</button>`
       : can(f, 'spawn') ? '<button class="primary" data-draft-act="send" data-tip="start a new session on this prompt">Start session</button>' : ''

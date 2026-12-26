@@ -7,7 +7,7 @@ import { answerKind } from '/lib/answer.js'
 import { lampOf } from '/lib/cards.js'
 import { actionWords } from '/lib/layout.js'
 import { domId } from '/lib/morph.js'
-import { esc, span } from '/lib/words.js'
+import { esc, plural, span } from '/lib/words.js'
 
 /**
  * @import { Board, Card, Wait } from '/lib/board.js'
@@ -23,9 +23,6 @@ import { esc, span } from '/lib/words.js'
 
 /** A worker's terminal, as the phone names it: it shows none. */
 export const TERMINAL = 'its terminal on the computer'
-
-/** @param {number} n @param {string} one */
-const counted = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 /** How long ago `at` was, as a row says it. @param {number} at */
 export const ago = (at) => {
@@ -46,7 +43,7 @@ export const whyOf = (c, w) => {
 }
 
 /** What a permission writes, by its lines. @param {import('/lib/board.js').WritesLines} writes */
-const linesSaid = (writes) => ('lines' in writes ? `+${writes.lines} lines` : `${counted(writes.edits, 'edit')} · +${writes.new} −${writes.old}`)
+const linesSaid = (writes) => ('lines' in writes ? `+${writes.lines} lines` : `${plural(writes.edits, 'edit')} · +${writes.new} −${writes.old}`)
 
 /** @param {string} attrs @param {string} label @param {string} [cls] */
 const btn = (attrs, label, cls = '') => `<button type="button" class="act ${cls}" ${attrs}>${esc(label)}</button>`
@@ -141,7 +138,7 @@ export const inboxHtml = (board, items, needs, deps) => {
  */
 export const clearAsk = (news) => {
   const notes = news.filter((i) => i.t === 'note').length
-  return `Clear ${counted(news.length, 'new item')}?\n\nEvery worker is marked seen up to its turns, with what it showed${notes ? `, and ${notes === 1 ? 'the review note is' : `the ${notes} review notes are`} marked done` : ''}, on every device. What needs you stays.`
+  return `Clear ${plural(news.length, 'new item')}?\n\nEvery worker is marked seen up to its turns, with what it showed${notes ? `, and ${notes === 1 ? 'the review note is' : `the ${notes} review notes are`} marked done` : ''}, on every device. What needs you stays.`
 }
 
 /** What the bar says under the Inbox's title. @param {InboxItem[]} items @param {(item: InboxItem) => boolean} needs */

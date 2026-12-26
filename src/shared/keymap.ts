@@ -18,6 +18,7 @@
  */
 
 import type { Board } from '../bridge/board.ts'
+import { esc } from './format.ts'
 
 export type Scope = 'global' | 'terminal' | 'field'
 
@@ -344,8 +345,6 @@ export const keyshortcuts = (keys: Keys, id: string): string =>
       return [...MODIFIERS.filter((m) => c.mods.has(m)).map((m) => ARIA_MOD[m]), key].join('+')
     })
     .join(' ')
-
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 const isPlain = (text: string): boolean => {
   const { mods } = parse(text) as Chord
