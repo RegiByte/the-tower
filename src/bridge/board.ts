@@ -757,8 +757,9 @@ export const carriedOn = <C extends { continuedBy?: { id: string } }>(byId: Map<
 }
 
 /**
- * An answer is read by whoever asked: a hire's, to its hirer's prompt, by the hirer while it runs. A screen, a question
- * or a failure still waits on the user, as does the answer to a prompt the user gave.
+ * An answer is read by whoever asked: a hire's, to its hirer's prompt, by the hirer while it runs, or by its lead once
+ * `crew/move` moved it under another worker. A screen, a question or a failure still waits on the user, as does the
+ * answer to a prompt the user gave.
  */
 const answerWait = (c: Card, hirer: Card | undefined): Pick<Card, 'waiting' | 'waitsOn'> | undefined =>
   c.waiting && c.status === 'done' && current(c)?.promptBy && hirer?.live ? { waiting: false, waitsOn: { id: hirer.id, callsign: hirer.callsign } } : undefined
@@ -771,7 +772,7 @@ export const withReports = (cards: Card[]): Card[] => {
     const hirer = c.hiredBy && carriedOn(byId, c.hiredBy.session)
     if (c.crew) {
       const lead = carriedOn(byId, c.crew.session)
-      return { ...c, ...(lead && { reportsTo: lead.id }), ...answerWait(c, hirer) }
+      return { ...c, ...(lead && { reportsTo: lead.id }), ...answerWait(c, c.crew.movedBy === undefined ? hirer : lead) }
     }
     return { ...c, ...(hirer && { reportsTo: hirer.id }), ...answerWait(c, hirer) }
   })
