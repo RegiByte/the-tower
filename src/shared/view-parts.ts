@@ -69,11 +69,11 @@ export const closeHtml = (keys: Keys) => `<button class="icon-btn" data-home ari
 
 /**
  * A control of the renderer holding a view, in the view's head, drawn as its `icon` (an `ICON` name) or else its label.
- * A press dispatches a bubbling `act` event whose `detail.id` is its `id`. @since 2.%NEXT:tower%
+ * A press dispatches a bubbling `act` event whose `detail.id` is its `id`. @since 2.188
  */
 export type ViewAct = { id: string; label: string; tip?: string; icon?: keyof typeof ICON }
 
-/** The controls of the renderer holding a view, each its icon, else its label, a press on each read by its `data-act`. @since 2.%NEXT:tower% */
+/** The controls of the renderer holding a view, each its icon, else its label, a press on each read by its `data-act`. @since 2.188 */
 export const actsHtml = (acts: readonly ViewAct[]) =>
   acts
     .map((a) =>

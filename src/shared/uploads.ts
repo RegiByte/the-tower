@@ -30,7 +30,7 @@ export type Upload = (name: string, data: string) => Promise<string>
 
 /**
  * The paths `files` were copied to, uploaded one by one; refused whole, before any is read, when one is over the bound,
- * the error naming it. @since 2.%NEXT:tower%
+ * the error naming it. @since 2.188
  */
 export async function uploadAll(files: File[], upload: Upload): Promise<string[]> {
   const refusal = files.map((file) => uploadRefusal(file.name, file.size)).find(Boolean)

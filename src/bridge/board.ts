@@ -184,7 +184,7 @@ export type Card = {
   typedAt?: number
   /**
    * Epoch ms Claude last raised a hook or a mod event, to `HEARD_GRAIN_MS`: the start of the grain it was heard in, then
-   * its end once that grain is over (`heardGrain`). @since 2.%NEXT:tower% to the grain
+   * its end once that grain is over (`heardGrain`). @since 2.188 to the grain
    */
   heardAt?: number
   /** Working with no word from Claude for `STUCK_MS`: a hung tool, or a long build. */
@@ -330,7 +330,7 @@ export type BoardRuntime = {
   absent: RuntimeFeature[]
   /**
    * The config no longer runs it, and it is listed for the cards that ran it: drawn for them, never offered to start a
-   * worker. @since 2.%NEXT:tower%
+   * worker. @since 2.188
    */
   unconfigured?: true
 }
@@ -514,7 +514,7 @@ export type Board = {
    * A stamp of what `GET /renderers` answers from: the config's `renderer` and `renderers` (each one's `layout`
    * included) and what the accepted extensions contribute. It moves when any of them changes, so a page that read
    * `/renderers` reads it again then: the config's layout for it and that layout's problems reach it live.
-   * @since 2.%NEXT:tower%
+   * @since 2.188
    */
   renderersAt: string
   /**

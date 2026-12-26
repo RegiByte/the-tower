@@ -12,7 +12,7 @@ export type SubjectMenusDeps = {
   display: (subject: string) => void
   file: Runners['file']
   dir: Runners['dir']
-  /** Deletes a kept item once the user agrees. @since 2.%NEXT:tower% */
+  /** Deletes a kept item once the user agrees. @since 2.188 */
   unkeep: Runners['unkeep']
   pane: (id: string, view: 'tower/terminal' | 'tower/brief') => void
   pick: (does: Extract<MenuPick, { t: 'action' | 'added' | 'open' | 'go' }>, press: Press) => void

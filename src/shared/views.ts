@@ -188,7 +188,7 @@ export const busOf = (): Bus => {
  * arguments would show the subject here, for a view that offers a way somewhere only where the renderer has it (a
  * worker's terminal: a phone has none) (@since 2.67); `menuArea`, a subject's markup made the place its menu opens (a
  * right-click, the context-menu key on what is focused in it, a long press), `place` naming where it is drawn, lent by a
- * renderer that draws subject menus (@since 2.%NEXT:tower%). A renderer lends what its `renderer.json`
+ * renderer that draws subject menus (@since 2.188). A renderer lends what its `renderer.json`
  * kit names; a view uses `href`, `showing`, `location`, `spawn`, `now`, `displays` and `menuArea` when they are lent, so a renderer without
  * them still hosts the views that do.
  */

@@ -29,7 +29,7 @@ export type DirPick = { t: 'dir'; verb: 'shell' | 'editor'; project: string; dir
 /** A file a worker showed, revealed in Finder or opened in the user's editor: the `reveal` or `edit` call on its path. @since 2.24 */
 export type FilePick = { t: 'file'; verb: 'reveal' | 'edit'; path: string }
 
-/** A kept item deleted for good, once the user agrees: the `collection/delete` call on it. @since 2.%NEXT:tower% */
+/** A kept item deleted for good, once the user agrees: the `collection/delete` call on it. @since 2.188 */
 export type UnkeepPick = { t: 'unkeep'; project: string; collection: string; id: string }
 
 /** A page of the web, opened beside the renderer. */
@@ -283,7 +283,7 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
 
 /**
  * The menu of the subject `key` names (`floor:<project>`, `card:<id>`, `shown:<card>/<at>`, a kept item's
- * `item.<collection>:<project>/<id>`, a floor's collection's `collection:<project>/<id>`, @since 2.%NEXT:tower%) as the board holds it now:
+ * `item.<collection>:<project>/<id>`, a floor's collection's `collection:<project>/<id>`, @since 2.188) as the board holds it now:
  * its verbs, each run with the call the board offers; then what it holds: a floor its archive, collections, shelf,
  * repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its showings, earlier
  * conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions'

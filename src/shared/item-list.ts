@@ -11,7 +11,7 @@ import { morphPanel } from './panel-kit.ts'
 /**
  * One row: `key` what a press on it names, `meta` what it is called besides its title (a kept item's tag and keeper, a
  * file's name), `at` its date in epoch ms, `undefined` for a row with none; `area`, what makes the row's markup the
- * place its subject's menu opens, as a renderer's `kit.menuArea` does (@since 2.%NEXT:tower%).
+ * place its subject's menu opens, as a renderer's `kit.menuArea` does (@since 2.188).
  */
 export type ListRow = { key: string; title: string; line: string; meta: string; at: number | undefined; area?: (html: string) => string }
 

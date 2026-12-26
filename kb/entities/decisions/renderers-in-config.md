@@ -65,7 +65,7 @@ update of the core never touches it.
   "Open in a browser tab" leads there ([`shownTabHref`](ref:hub/src/shared/shown-tab.ts#shownTabHref), [[agent-show]]).
   A subject the board no longer holds is said, with a link to the file while the read its location names answers;
   with no location it says what it is for. Its board stream says `renderer=doc`, so the page's viewer stays the page.
-- *Following the config live.* The board's `renderersAt` (since 2.%NEXT:tower%) is a short hash of what `GET /renderers`
+- *Following the config live.* The board's `renderersAt` (since 2.188) is a short hash of what `GET /renderers`
   answers from: the config's `renderer` and `renderers` and what the accepted extensions contribute, computed with no
   file read. A renderer that read `/renderers` reads it again when it moves, so an edit of a layout and its problems
   reaches an open page without a reload: the tower page and doc in their board subscription, Tower 3D's assets from its

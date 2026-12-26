@@ -25,19 +25,19 @@ export const itemFile = (collection: Pick<FloorCollection, 'dir'>, id: string) =
 
 /**
  * An item's own file in its collection, for Finder and the editor: none for an item an extension contributes, which is
- * read in place from the extension's folder. @since 2.%NEXT:tower%
+ * read in place from the extension's folder. @since 2.188
  */
 export const keptFile = (collection: Pick<FloorCollection, 'dir'>, item: Pick<FloorItem, 'id' | 'from'>) => (item.from ? undefined : itemFile(collection, item.id))
 
 /**
  * A collection's folder, for Finder and the editor: none until it holds an item of its own, since the first write makes
- * it, and its contributed items are read from their extensions' folders. @since 2.%NEXT:tower%
+ * it, and its contributed items are read from their extensions' folders. @since 2.188
  */
 export const keptFolder = (collection: Pick<FloorCollection, 'dir' | 'items'>) => (collection.items.some((i) => !i.from) ? collection.dir : undefined)
 
 /**
  * Whether the user may delete an item through `collection/delete`: the tower refuses an item an extension contributes,
- * and an owned collection's items are deleted only through their owner. @since 2.%NEXT:tower%
+ * and an owned collection's items are deleted only through their owner. @since 2.188
  */
 export const deletable = (collection: Pick<FloorCollection, 'owner'>, item: Pick<FloorItem, 'from'>) => !item.from && !collection.owner
 

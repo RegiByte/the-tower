@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.188'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -502,7 +502,7 @@ export const VERBS = {
         by: actor("named in the fact as the one that placed it, so the user tells it from the worker's own output."),
       })
       .describe(
-        "Put a file or a page in front of the user beside the running session `id`, as its own `tower show` does: logged in its log as `tower.show`, appended by the host, with `placedBy` saying who put it there. Refused for a session that isn't running, or a file that isn't there. @since 2.%NEXT:tower%",
+        "Put a file or a page in front of the user beside the running session `id`, as its own `tower show` does: logged in its log as `tower.show`, appended by the host, with `placedBy` saying who put it there. Refused for a session that isn't running, or a file that isn't there. @since 2.188",
       ),
     reply: ok,
   },
