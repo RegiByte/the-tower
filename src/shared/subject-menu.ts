@@ -198,10 +198,13 @@ const shownMenu = (board: Board, c: Card, s: CardShown): SubjectMenu => ({
 })
 
 /**
- * A kept item's menu, which a click on its row opens already: its file in Finder and the editor, the item on its own in
- * a browser tab, deleting it unless an extension contributes it, and extensions' actions on its collection's items.
+ * A kept item's menu, which a click on its row opens already: its file in Finder and the editor, unless an extension
+ * contributes it; the item on its own in a browser tab; deleting it, unless an extension contributes it or owns its
+ * collection; and extensions' actions on its collection's items.
  */
 const itemMenu = (board: Board, project: string, c: FloorCollection, item: FloorItem): SubjectMenu => {
+  // An item an extension contributes is read in place from its folder, not the collection's, and the tower refuses to
+  // delete it; an owned collection's items are deleted only through their owner.
   const file = itemFile(c, item.id)
   return {
     title: item.tag,
@@ -209,10 +212,14 @@ const itemMenu = (board: Board, project: string, c: FloorCollection, item: Floor
       {
         label: item.tag,
         lines: [
-          { id: 'reveal', label: 'Reveal in Finder', hint: file, icon: 'finder', does: { t: 'file', verb: 'reveal', path: file } },
-          { id: 'edit', label: 'Open in your editor', icon: 'editor', does: { t: 'file', verb: 'edit', path: file } },
+          ...(item.from
+            ? []
+            : ([
+                { id: 'reveal', label: 'Reveal in Finder', hint: file, icon: 'finder', does: { t: 'file', verb: 'reveal', path: file } },
+                { id: 'edit', label: 'Open in your editor', icon: 'editor', does: { t: 'file', verb: 'edit', path: file } },
+              ] as const)),
           { id: 'out', label: 'Open in a browser tab', hint: item.id, icon: 'remote', does: { t: 'link', href: `/${itemPath(project, c.id, item.id)}` } },
-          ...(item.from ? [] : [{ id: 'unkeep', label: 'Delete…', hint: `The file is deleted for good from ${c.label}.`, destructive: true, does: { t: 'unkeep', project, collection: c.id, id: item.id } } as const]),
+          ...(item.from || c.owner ? [] : [{ id: 'unkeep', label: 'Delete…', hint: `The file is deleted for good from ${c.label}.`, destructive: true, does: { t: 'unkeep', project, collection: c.id, id: item.id } } as const]),
         ],
       },
       { label: 'Extensions', lines: addedLines(board, itemSubject(project, c.id, item)) },
