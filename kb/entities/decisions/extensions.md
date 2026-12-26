@@ -422,7 +422,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   a field the spawn set keeping the spawn's value and the contributor's left unread, a field it doesn't declare or a
   value off its schema being a part the runtime can't place,
   [`withFields`](ref:hub/src/bridge/launch.ts#withFields), and logged as the spawn's own are), `args.<runtime>` one flag each,
-  placed before the core's, `exempt` and `reportsTo`; `prompt`, `defaults`, `fields`, `exempt` and `reportsTo` are a
+  placed before the core's, `exempt` and `reportsTo` (with `stays`, which only goes beside it); `prompt`, `defaults`, `fields`, `exempt`, `reportsTo` and `stays` are a
   spawn's only, since a resume or fork keeps its transcript's prompt and model, its lineage's facts and its worker's
   crew and limits ([`placeable`](ref:hub/src/bridge/launch.ts#placeable),
   [`mergeParts`](ref:hub/src/bridge/launch.ts#mergeParts)). A filled field is what lets a launch contributor's
@@ -432,7 +432,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   two contributors give, refuse the launch naming both, a `conflict` problem on each. A contributor that throws,
   doesn't settle within 10 s, or returns what the runtime can't place refuses a spawn carrying its fields
   (`internal`), and is otherwise dropped with a `launch` problem. Each `exempt` is logged as `tower.exempt {from, by}`
-  and a `reportsTo` as `tower.reports-to {callsign, session, by}`: core facts the core's crews and hiring limits read
+  and a `reportsTo` as `tower.reports-to {callsign, session, by, stays?}`: core facts the core's crews and hiring limits read
   ([[crews]], [[hiring-limits]]), drawn on the card as a badge and listed per extension at `GET /extensions`
   (`exempted`). A resume logs nothing again; a fork carries copies of its lineage's `tower.x.*` facts and neither core
   fact ([`forkFacts`](ref:hub/src/bridge/launch.ts#forkFacts)). A contributor returning `restricts: true` confines the
