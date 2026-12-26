@@ -337,26 +337,26 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
   /**
    * A tap on a toolbar's button presses it as the tap ends. iOS Safari ends a tap in the page while the frame holds its
    * selection's handles by dismissing them: the page hears the touch start and the mouse's press and release, but no
-   * click. The button is pressed on that release, and the click iOS sends after it, when it does, is swallowed.
+   * click. The button is pressed on that release, and the click iOS sends on it after, when it does, is swallowed.
    */
   let tapping: HTMLElement | undefined
-  let tapped = false
+  let tapped: HTMLElement | undefined
   pop.addEventListener('pointerdown', (e) => {
-    tapped = false
+    tapped = undefined
     tapping = e.pointerType === 'touch' ? ((e.target as Element).closest<HTMLElement>('tower-toolbar button') ?? undefined) : undefined
   })
   pop.addEventListener('mouseup', (e) => {
     const button = tapping
     tapping = undefined
     if (!button?.contains(e.target as Node)) return
-    tapped = true
+    tapped = button
     button.click()
   })
   pop.addEventListener(
     'click',
     (e) => {
-      if (!tapped || !e.isTrusted) return
-      tapped = false
+      if (!e.isTrusted || !tapped?.contains(e.target as Node)) return
+      tapped = undefined
       e.stopImmediatePropagation()
     },
     true,
