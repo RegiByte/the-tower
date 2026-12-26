@@ -90,8 +90,9 @@ sequenceDiagram
   run as the tower page draws it, the region's overflow, tucking and seen marks the shared code's ([[region-overflow]]).
   The head's layout is Tower 3D's own ([`layoutNow`](ref:hub/extensions/tower3d/renderer/src/views.ts#layoutNow): its
   `renderer.json`'s, the config's less a region whose entry fails its check, then the viewer's `layout.tower3d`).
-  `card.desk`, the region the desk drew before, is an alias of `card.head` until 3.0: its entry is folded under
-  `card.head`'s ([`withDeskFolded`](ref:hub/extensions/tower3d/renderer/src/views.ts#withDeskFolded)). A shell has no card: its
+  `card.desk`, the region the desk drew before, is an alias of `card.head` until 3.0: in each layer of the layout its
+  entry is folded under that layer's `card.head` before the layers merge, so a config's or the viewer's `card.desk`
+  still overrides Tower 3D's own `card.head` ([`withDeskFolded`](ref:hub/extensions/tower3d/renderer/src/views.ts#withDeskFolded)). A shell has no card: its
   own head and terminal stay.
 - **The open tab is the app's.** The tab row asks the app which tab is open and tells it what you pick (the `deskPane`
   of [[tower3d-system]]): none named, the row opens the terminal while the worker drives, else the Brief, and turns

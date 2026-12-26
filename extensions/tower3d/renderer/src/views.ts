@@ -25,8 +25,9 @@ type ViewsDeps = { tower: Tower; clock: Clock; port: Port; toasts: Toasts; asset
 export type Views = ReturnType<typeof startViews>
 
 /**
- * `card.desk`, an alias of `card.head` until 3.0, folded under it: what both hide or pin is unioned, and `card.head`'s
- * entry wins each other field both set.
+ * `card.desk`, an alias of `card.head` until 3.0, folded under it within one layer of the layout: what both hide or pin
+ * is unioned, and `card.head`'s entry wins each other field both set. Each layer is folded before the layers merge, so
+ * a higher layer's `card.desk` still overrides a lower layer's `card.head`.
  */
 const withDeskFolded = (l: Layout): Layout => {
   if (!l['card.desk']) return l
@@ -51,7 +52,11 @@ export function startViews(started: ViewsDeps) {
    * their own regions, then the config's less the regions whose layout fails its check, then yours.
    */
   const layoutNow = (board: Board) =>
-    withDeskFolded(layoutOf(declaredLayout(board, declared()?.layout ?? {}), declared() ? usableConfigLayout(declared()!) : {}, port.state().layout))
+    layoutOf(
+      withDeskFolded(declaredLayout(board, declared()?.layout ?? {})),
+      withDeskFolded(declared() ? usableConfigLayout(declared()!) : {}),
+      port.state().layout && withDeskFolded(port.state().layout!),
+    )
 
   const board = () => boardNow()!
   const layout = () => layoutNow(board())
