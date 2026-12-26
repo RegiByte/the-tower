@@ -15,7 +15,7 @@
  */
 import type { Brief, BriefSession, PeerFrom, PromptOrigin, Step, Turn } from '../bridge/turns.ts'
 import { absorbed, messageKey, type StreamMessage } from './brief-messages.ts'
-import { sliceWhole } from './format.ts'
+import { dayKey, sliceWhole } from './format.ts'
 
 export type ToolStep = Extract<Step, { t: 'tool' }>
 export type ShownStep = Extract<Step, { t: 'shown' }>
@@ -94,8 +94,6 @@ const RUN_MS = 5 * 60_000
 
 /** How many of a live run's calls stay in view: the running one and the two before it. */
 const LIVE_CALLS = 3
-
-const dayKey = (at: number) => new Date(at).toDateString()
 
 const sameAuthor = (a: Author, b: Author) => a.t === b.t && (a.t !== 'peer' || a.callsign === (b as { callsign: string }).callsign)
 
