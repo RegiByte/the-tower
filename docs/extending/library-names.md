@@ -12,6 +12,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `ActionRegionOf` | `/lib/layout.js` | What a region of actions reads as it draws: the board, its layout entry as the viewer has it, and what it holds. |
 | `actionsHtml` | `/lib/view.js` | Actions on a subject as buttons. |
 | `actionWords` | `/lib/layout.js` | An action in words: its own, as its fold gave them; else its verb's, as its provider's manifest says them, or its command's; its name when it has none. |
+| `actsHtml` | `/lib/view.js` | The controls of the renderer holding a view, each its icon, else its label, a press on each read by its `data-act`. |
 | `Added` | `/lib/extension.js` | A contribution as the board carries it: tagged with the capability that made it. |
 | `ADDED` | `/lib/history.js` | An entry the renderer added, before the screen it stands for keeps anything. |
 | `addedActions` | `/lib/layout.js` | What extensions offer on `subject`: their folds' actions, in fold order, then the commands offered on its kind. |
@@ -853,6 +854,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `verbLabel` | `/lib/cards.js` | A verb's label, as a button says it. |
 | `Verbs` | `/lib/extension.js` | Each command's input. |
 | `View` | `/lib/view.js` | A view as a renderer offers it: `id` `<cap>/<name>`, the kinds it mounts `on` and those it `shows`, the media types it `accepts`, the `scales` it draws at, the kit members it `needs`, the regions it declares inside it. |
+| `ViewAct` | `/lib/view.js` | A control of the renderer holding a view, in the view's head, drawn as its `icon` (an `ICON` name) or else its label. |
 | `viewCss` | `/lib/view.js` | The look of a main pane's view: the view's element a column, its head and body. |
 | `ViewCtx` | `/lib/view.js` | What a view is handed as it mounts. |
 | `viewDialog` | `/lib/view.js` | The region over the page (`board.dialog`), drawn in the `<tower-dialog>` that names it: one view at a time, the one display asked for, mounted as it opens, updated with each board and closed with the dialog, however it closes, or once its subject leaves the board. |
