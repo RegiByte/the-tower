@@ -6,13 +6,13 @@
  * document it showed.
  */
 import type { Board, Card } from '/lib/board.js'
-import { workerKeyOf } from '/lib/board.js'
+import { cardsOf, workerKeyOf } from '/lib/board.js'
 import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/lib/extension.js'
 import { plural } from '/lib/words.js'
 import { inboxOf } from './client/inbox.ts'
-import { answerRead, clearingInputOf, clearingOf, itemsOf, mailItemsOf, mailOf, needsYou, noteKeysOf, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
+import { answerRead, clearingInputOf, clearingOf, itemsOf, mailItemOf, mailOf, needsYou, noteKeysOf, threadKeysOf, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, unreadOf, type Marks } from './marks.ts'
-import { forgottenOf, type Pinned } from './retention.ts'
+import { forgottenOf, latestOf, workerCard, type CardReads, type Pinned } from './retention.ts'
 
 /** The extension's settings, as its manifest's schema parses them. */
 type Settings = { retentionDays: number }
@@ -23,8 +23,8 @@ const pinnedOn = (board: Board): Pinned => {
   return { workers: new Set((part?.pins ?? []).map((p) => p.session)), shown: part?.shown ?? [] }
 }
 
-/** What the Inbox on `board` forgets at `now`, of `cards`, every card the system holds. */
-const forgottenOn = (board: Board, cards: Card[], now: number, settings: unknown) => forgottenOf(cards, pinnedOn(board), now, (settings as Settings).retentionDays)
+/** What the Inbox on `board` forgets at `now`, reading the cards it needs with `reads`. */
+const forgottenOn = (board: Board, reads: CardReads, now: number, settings: unknown) => forgottenOf(cardsOf(board), threadKeysOf(board), reads, pinnedOn(board), now, (settings as Settings).retentionDays)
 
 /** One line of the Inbox as `tower x inbox list` prints it: what it is, whose, and the key Done takes. */
 const lineOf = (board: Board, item: InboxItem) => {
@@ -81,27 +81,25 @@ const lastFact = async (c: CallCtx): Promise<number | ApiErrorValue> => {
  * Whether an answer's key still stands for a read, though its item may have moved on since the viewer saw it (its
  * worker answered again): its worker is known and has run at least those turns.
  */
-const answerHeld = (read: { worker: string; turns: number } | undefined, turnsOf: Map<string, number>) =>
-  read !== undefined && read.turns <= (turnsOf.get(read.worker) ?? -1)
+const answerHeld = (read: { worker: string; turns: number } | undefined, turnsOf: (worker: string) => number | undefined) =>
+  read !== undefined && read.turns <= (turnsOf(read.worker) ?? -1)
 
 const start: Start = (ctx) => {
   const marks = () => ctx.own.streams(MARKS) as Marks
   baseline(ctx).catch((err: Error) => ctx.log(`the baseline wasn't written, so the Inbox may hold old news: ${err.message}`))
 
-  const cardOf = (c: CallCtx, session: string): Card | undefined => c.cards().find((card) => card.id === session)
-
   return {
     reduce: { [MARKS]: { init: NO_MARKS, step } },
     folds: {
       card: (card: Card, { own }: FoldCtx): Part => ({ x: { unread: unreadOf(own.streams[MARKS] as Marks, card) } }),
-      board: (board: Board, { own, cards, now, settings }: FoldCtx): Part => {
+      board: (board: Board, { own, card, cardsSince, now, settings }: FoldCtx): Part => {
         const marks = own.streams[MARKS] as Marks
-        return { x: { items: itemsOf(board, marks, forgottenOn(board, cards(), now, settings)), ...(marks.homes && { homes: marks.homes }) } }
+        return { x: { items: itemsOf(board, marks, forgottenOn(board, { card, cardsSince }, now, settings)), ...(marks.homes && { homes: marks.homes }) } }
       },
     },
     verbs: {
       seen: async ({ session, turns }: { session: string; turns: number }, c: CallCtx) => {
-        const card = cardOf(c, session)
+        const card = c.card(session)
         if (!card) return apiError('not_found', `No worker has the session ${session}: \`tower agents --all\` lists them`)
         if (turns > card.turns) return apiError('invalid', `${card.callsign} has run ${card.turns} turns, fewer than ${turns}: read it up to the turns the board gave`)
         if (!isNews(marks(), card, turns)) return { said: `${card.callsign} was already seen up to ${plural(turns, 'turn')}` }
@@ -134,8 +132,7 @@ const start: Start = (ctx) => {
         const messages = asked.flatMap((key) => mailOf(key) ?? [])
         const keys = asked.filter((key) => mailOf(key) === undefined)
         const inbox = new Map(inboxOf(c.board()).map((i) => [i.key, i]))
-        const turnsOf = new Map(c.cards().map((card) => [workerKeyOf(card), card.turns]))
-        const unknown = keys.filter((key) => !inbox.has(key) && !answerHeld(answerRead(key), turnsOf))
+        const unknown = keys.filter((key) => !inbox.has(key) && !answerHeld(answerRead(key), (worker) => workerCard(c.card, worker)?.turns))
         if (unknown.length) return apiError('not_found', `${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} in no Inbox item: done already, over, or never one; \`tower x inbox list\` lists each item's key`)
         if (messages.length && c.caller.t !== 'user')
           return apiError('refused', `${messages.map((m) => `mail:${m}`).join(', ')} ${messages.length === 1 ? 'is a message' : 'are messages'} to the user: only the user acknowledges their messages, here or with \`tower m ack\` as themself`)
@@ -155,11 +152,11 @@ const start: Start = (ctx) => {
         const board = c.board()
         const asked: Clearing = { workers: seeing, notes: closing }
         const over = Object.entries(asked.workers).flatMap(([key, turns]) => {
-          const card = c.cards().find((card) => workerKeyOf(card) === key)
+          const card = latestOf(c.card, workerCard(c.card, key))
           return card && turns > card.turns ? [`${card.callsign} has run ${card.turns} turns, fewer than ${turns}`] : []
         })
         if (over.length) return apiError('invalid', `${over.join('; ')}: clear up to the turns the board gave`)
-        const { seen, notes } = clearingOf(board, marks(), forgottenOn(board, c.cards(), Date.now(), c.settings), asked)
+        const { seen, notes } = clearingOf(board, marks(), forgottenOn(board, c, Date.now(), c.settings), asked)
         const workers = Object.keys(seen.workers).length
         if (!workers && !notes.length) return { said: 'Nothing to clear: what was asked is no news any more' }
         if (workers) await c.streams.append(MARKS, {}, 's', seen)
@@ -171,7 +168,7 @@ const start: Start = (ctx) => {
       list: async (_req: unknown, c: CallCtx) => {
         const board = c.board()
         const mail = await userMail(c)
-        const items = withMail(inboxOf(board), isError(mail) ? [] : mailItemsOf(mail, c.cards()))
+        const items = withMail(inboxOf(board), isError(mail) ? [] : mail.map((msg) => mailItemOf(msg, latestOf(c.card, workerCard(c.card, msg.author.w)))))
         const empty = isError(mail) ? 'Nothing else waits on the user, and nothing is new to them' : 'The Inbox is empty: nothing waits on the user, and nothing is new to them'
         const lines = items.length ? items.map((i) => lineOf(board, i)) : [empty]
         const unlisted = isError(mail) ? [`The user's messages aren't listed: ${mail.message}`] : []
