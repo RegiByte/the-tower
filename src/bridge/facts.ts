@@ -212,6 +212,8 @@ export type Facts = {
   extensionFacts: [at: number, cap: string, name: string, value: unknown][]
   /** What its spawn was exempted from, and by which capability's launch contributor (`tower.exempt`). */
   exempt: Exemption[]
+  /** The capabilities whose launch contributors restricted a launch of it (`tower.restricted`), each once. */
+  restricted: string[]
   /** The worker it reports to, as a launch contributor gave it at its spawn (`tower.reports-to`). */
   reportsTo?: CrewEdge
   /** What its first prompt came from (`tower.started-from`). */
@@ -234,7 +236,7 @@ export type Session = { header: SessionHeader; facts: Facts }
 export const initialFacts = (header: SessionHeader): Facts => ({
   state: BOOTING, turns: 0, typed: 0, says: [], conversations: [], shown: [], kept: [], hired: [],
   spend: [], tokens: [], turnSpans: [], waits: [], prompts: [], asks: [], failures: [], subagentRuns: [], limitReadings: {},
-  sent: [], received: [], extensionFacts: [], exempt: [],
+  sent: [], received: [], extensionFacts: [], exempt: [], restricted: [],
 })
 
 /** What an extension's session facts are named under: `tower.x.<cap>.<name>`, the capability never holding a dot. */
@@ -256,6 +258,12 @@ export type CrewEdge = { callsign: string; session: string; by: string }
 
 /** The fact a spawn's exemption from the floor's hiring limits is logged as, before the worker starts. */
 export const EXEMPT = 'tower.exempt'
+
+/**
+ * The fact a launch a contributor restricted is logged as, before the session starts: `{by}`, its capability. A resume
+ * or fork of the lineage is refused unless that contributor restricts it again.
+ */
+export const RESTRICTED = 'tower.restricted'
 
 /** The fact a spawn's crew edge is logged as, before the worker starts. */
 export const REPORTS_TO = 'tower.reports-to'
@@ -503,6 +511,8 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
       return { ...facts, leaveAt: t }
     case EXEMPT:
       return { ...facts, exempt: [...facts.exempt, { from: happening.from as Exemption['from'], by: String(happening.by) }] }
+    case RESTRICTED:
+      return facts.restricted.includes(String(happening.by)) ? facts : { ...facts, restricted: [...facts.restricted, String(happening.by)] }
     case STARTED_FROM:
       return { ...facts, startedFrom: { subject: String(happening.subject), ...(happening.modifiedAt !== undefined && { modifiedAt: Number(happening.modifiedAt) }) } }
     case REPORTS_TO:

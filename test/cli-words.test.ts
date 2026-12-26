@@ -6,6 +6,7 @@ import { movedLine, type WordOwner } from '../src/cli-verbs.ts'
 import { MESSAGING_WORDS } from '../src/messaging/words.ts'
 import { helpLines, jsonArgument, jsonRefusal, missingLine, nearest, parseWord, printedOf, readUrl, stdinConflict, typedLine, unknownWordLines, usageOf, wordNamed, wordsOf, type Word } from '../src/shared/cli-words.ts'
 import { Manifest } from '../src/shared/extensions.ts'
+import { readStamps } from '../src/shared/versions.ts'
 
 const manifest = Manifest.parse(JSON.parse(readFileSync(path.join(import.meta.dirname, 'fixtures', 'extensions', 'typed', 'extension.json'), 'utf8')))
 const WORDS = wordsOf(manifest)
@@ -188,7 +189,7 @@ test('a stdin field given both as an argument and on stdin is refused with a cop
   assert.equal(missingLine('tower m', reply, { m: 'm12' }), "reply needs its text on stdin: tower m reply m12 <<'EOF' … EOF")
   assert.equal(usageOf(reply), "reply <m> [<text>] [--to <to> …] [--ref <ref> …] [--quote <quote> …] [--ack <ack> …] [--keep] [<<'EOF' … EOF]")
 
-  const registries = Manifest.parse(JSON.parse(readFileSync(path.join(import.meta.dirname, '..', 'extensions', 'registries', 'extension.json'), 'utf8')))
+  const registries = Manifest.parse(JSON.parse(readStamps(readFileSync(path.join(import.meta.dirname, '..', 'extensions', 'registries', 'extension.json'), 'utf8'))))
   const verdict = wordNamed(wordsOf(registries), 'verdict')!
   const userArgs = ['--verdict', 'pass', '--url', 'https://example.org/r', '--dir', 'ext', '--commit', 'abc123', '--report', 'arg']
   const parsed = parseWord('tower x registries', verdict, userArgs)

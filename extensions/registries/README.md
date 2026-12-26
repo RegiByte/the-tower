@@ -150,7 +150,10 @@ says each.
   open with; any whose header is ASCII (GIF, WebP, fonts, audio) is read as text, as SVG is.
 - **The reviewer's profile**, at its spawn and every resume or fork, lets it run its review's own commands and
   nothing else. **Claude is the default.** opencode and Codex are your opt-in, through the settings'
-  `reviewer.runtime`: your own rules on those runtimes can loosen what their profile restricts, as said below.
+  `reviewer.runtime`: your own rules on those runtimes can loosen what their profile restricts, as said below. The
+  profile is marked as restricting (`restricts`), so the tower refuses a resume or fork of a reviewer while registries
+  is off on its floor, isn't running, or doesn't give the profile again: such a session would run under your own
+  settings, on a conversation that already holds the text it reviewed.
   - On Claude: `--restricted` (no user, project or local settings, so none of their allow rules), `--strict-mcp-config`,
     `--tools=Bash`, `--permission-mode=dontAsk`, allow rules for those commands, and `--disallowedTools=Read(//**),Bash(git *)`,
     since `dontAsk` would still allow read-only commands (`cat`, `ls`, `git show`) inside the session's directories.

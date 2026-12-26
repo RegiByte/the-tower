@@ -10,7 +10,7 @@ import { withoutParentSession } from '../shared/env.ts'
 import { flagName, type Contributed, type Launch, type ResumeLaunch, type SpawnLaunch } from '../shared/launch.ts'
 import { CORE_FLAGS } from '../shared/launches.ts'
 import { RUNTIMES, type ModEvent, type Runtime } from '../shared/model.ts'
-import { ASKED, EXEMPT, PROMPTED_BY, REPORTS_TO, STARTED_FROM, type Session, type StartedFrom } from './facts.ts'
+import { ASKED, EXEMPT, PROMPTED_BY, REPORTS_TO, RESTRICTED, STARTED_FROM, type Session, type StartedFrom } from './facts.ts'
 import { RESUMES, towerFact } from './events.ts'
 import type { CompiledField } from './extensions.ts'
 import { extensionFactName } from './stores.ts'
@@ -29,6 +29,7 @@ const Parts = z.strictObject({
   exempt: z.array(z.literal('hiring')).optional(),
   reportsTo: z.string().min(1).optional(),
   fields: z.record(z.string(), z.unknown()).optional(),
+  restricts: z.literal(true).optional(),
 }) satisfies z.ZodType<LaunchParts>
 
 /** What a contributor returned, as parts the runtime places, or why it can't place them. */
@@ -101,6 +102,8 @@ export type Merged = {
   exempt: { from: 'hiring'; by: string }[]
   reportsTo?: ReportsTo
   fields: Map<string, Record<string, unknown>>
+  /** The capabilities whose contributors restricted the launch. */
+  restricted: string[]
 }
 
 /** Two contributors on one name, or one on a name the core or the config passes: `caps`, the contributors named. */
@@ -125,7 +128,7 @@ const twice = (seen: Map<string, string>, cap: string, names: string[]): [string
 
 /** Contributions merged in fold order for a launch of `kind` on `runtime`, or the first conflict among them. */
 export const mergeParts = (kind: SpawnLaunch['kind'] | ResumeLaunch['kind'], runtime: Runtime, contributions: Contribution[], taken: TakenParts): Merged | Conflict => {
-  const merged: Merged = { t: 'merged', contributed: { systemPrompt: [], prompt: [], env: {}, args: [] }, defaults: {}, exempt: [], fields: new Map() }
+  const merged: Merged = { t: 'merged', contributed: { systemPrompt: [], prompt: [], env: {}, args: [] }, defaults: {}, exempt: [], fields: new Map(), restricted: [] }
   const flags = new Map<string, string>()
   const envs = new Map<string, string>()
   const defaults = new Map<string, string>()
@@ -154,6 +157,7 @@ export const mergeParts = (kind: SpawnLaunch['kind'] | ResumeLaunch['kind'], run
     Object.assign(merged.defaults, parts.defaults)
     merged.exempt.push(...[...new Set(parts.exempt)].map((from) => ({ from, by: cap })))
     if (parts.reportsTo !== undefined) merged.reportsTo = { callsign: parts.reportsTo, by: cap }
+    if (parts.restricts) merged.restricted.push(cap)
     if (parts.fields && Object.keys(parts.fields).length) merged.fields.set(cap, parts.fields)
   }
   return merged
@@ -164,6 +168,16 @@ export const coreFacts = (merged: Merged, reportsTo: string | undefined): ModEve
   ...merged.exempt.map(({ from, by }) => towerFact(EXEMPT, { from, by })),
   ...(merged.reportsTo && reportsTo ? [towerFact(REPORTS_TO, { callsign: merged.reportsTo.callsign, session: reportsTo, by: merged.reportsTo.by })] : []),
 ]
+
+/** A launch's restrictions, logged at every spawn, resume and fork its contributors restrict, before the session starts. */
+export const restrictedFacts = (merged: Merged): ModEvent[] => merged.restricted.map((by) => towerFact(RESTRICTED, { by }))
+
+/**
+ * The capabilities that restricted a launch of the lineage and didn't restrict this one: each refuses a resume or fork,
+ * which would otherwise run with the user's own settings on a conversation its restriction was guarding.
+ */
+export const unrestricted = (lineage: Session[], merged: Merged): string[] =>
+  [...new Set(lineage.flatMap((s) => s.facts.restricted))].filter((cap) => !merged.restricted.includes(cap))
 
 /**
  * A spawn on a prompt by another worker: that its first prompt is the worker's, logged with the spawn's other facts,

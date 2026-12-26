@@ -2584,3 +2584,20 @@ test('server: a link to itself in one extension folder leaves the tower up', asy
   rmSync(path.join(PULSE, 'loop'))
   assert.equal(reply.status, 200, `${reply.status} ${reply.body.slice(0, 300)}; tower exit code ${tower.exitCode}`)
 })
+
+test('server: a resume of a lineage a launch contributor restricted is refused while that contributor restricts it no more', async () => {
+  const id = '20261004-213000-9f0c'
+  const lines = [
+    { id, project: 'lab', cwd: HUB, argv: ['bash'], startedAt: Date.now() - 20_000, cols: 80, rows: 24 },
+    [0.1, 'h', { hook_event_name: 'SessionStart', source: 'startup', session_id: 'c-guarded' }],
+    [0.2, 'h', { hook_event_name: 'UserPromptSubmit', session_id: 'c-guarded', prompt: 'Review it.' }],
+    [0.25, 'h', { hook_event_name: 'tower.restricted', by: 'tally' }],
+    [0.3, 'h', { hook_event_name: 'turn.complete', answer: 'Reviewed.' }],
+    [0.4, 'x', { exitCode: 0 }],
+  ]
+  writeFileSync(path.join(ROOT, 'sessions', `${id}.jsonl`), lines.map((line) => JSON.stringify(line)).join('\n') + '\n')
+  await boardWhere((b) => b.floors.some((f) => f.cards.some((c) => c.id === id)))
+  const resumed = await post('resume', { id, conversation: 'c-guarded' })
+  assert.equal(errorCode(resumed), 'refused', resumed.body)
+  assert.match(JSON.parse(resumed.body).message, /^\S+ was started restricted by tally, so its resume must be restricted too: tally\S* [^.]+\. Bring it back \(`tower extensions` says what is wrong\), or start a new session$/)
+})

@@ -396,7 +396,7 @@ const start: Start = (ctx) => {
 
   /**
    * A reviewer's launch, at its spawn and at every resume or fork: the rule in its system prompt, how it hands in its
-   * verdict, and its runtime's restricted profile.
+   * verdict, and its runtime's restricted profile, marked as restricting so no resume or fork runs without it.
    */
   const launch = (request: LaunchRequest): LaunchParts => {
     const review = reviewOfLaunch(request)
@@ -410,10 +410,10 @@ const start: Start = (ctx) => {
       mkdirSync(profiles, { recursive: true })
       const file = path.join(profiles, `opencode-${review}.json`)
       writeFileSync(file, JSON.stringify(opencodeConfig(review, draft), null, 2))
-      return { systemPrompt: [told, opencodeHandIn(review, draft)], env: { OPENCODE_CONFIG: file, OPENCODE_DISABLE_PROJECT_CONFIG: '1' }, ...spawn }
+      return { systemPrompt: [told, opencodeHandIn(review, draft)], env: { OPENCODE_CONFIG: file, OPENCODE_DISABLE_PROJECT_CONFIG: '1' }, restricts: true, ...spawn }
     }
-    if (request.runtime === 'codex') return { systemPrompt: [told, codexHandIn(review)], args: { codex: codexArgs() }, ...spawn }
-    return { systemPrompt: [told, claudeHandIn(review)], args: { claude: claudeArgs(review) }, ...spawn }
+    if (request.runtime === 'codex') return { systemPrompt: [told, codexHandIn(review)], args: { codex: codexArgs() }, restricts: true, ...spawn }
+    return { systemPrompt: [told, claudeHandIn(review)], args: { claude: claudeArgs(review) }, restricts: true, ...spawn }
   }
 
   const who = (c: CallCtx): Who => (c.caller.t === 'user' ? { t: 'user' } : c.caller.t === 'worker' && c.caller.id ? { t: 'worker', session: c.caller.id } : { t: 'other', what: c.caller.of ? `the extension ${c.caller.of}` : `a ${c.caller.t} caller` })
