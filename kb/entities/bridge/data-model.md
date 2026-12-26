@@ -28,7 +28,10 @@ out is one the tower starts no sessions of ([`configuredRuntimes`](ref:hub/src/s
 [`runtimeConfig`](ref:hub/src/shared/model.ts#runtimeConfig) throws a `ConfigError` naming the key to add); `runtimes.claude.argv` is one command, or several by name
 (`commandNames`, `resolveCommand`, each given the runtime): a project's `runtimes.claude.command` picks its floor's
 default, and a launch's `command` one for that session. A card's `runtime` is its header's, Claude's for a log written
-before runtimes were logged ([`runtimeOf`](ref:hub/src/shared/model.ts#runtimeOf)). A 1.x key found at its old place
+before runtimes were logged ([`runtimeOf`](ref:hub/src/shared/model.ts#runtimeOf)). A card keeps its runtime after the
+config drops it, so `board.runtimes` lists every runtime the config runs, then each other one the tower knows that a
+session ran, archived ones included, marked `unconfigured`: drawn for its cards, never offered to start a worker
+([`runtimeRefusal`](ref:hub/src/shared/spawn-form.ts#runtimeRefusal)). A 1.x key found at its old place
 refuses the config, naming where it moved ([`movedKeys`](ref:hub/src/moved-keys.ts#movedKeys)). New sessions spawn at 120×40; the first viewer resizes them.
 
 [`promptPastes`](ref:hub/src/shared/protocol.ts#promptPastes) cuts a prompt into bracketed pastes small enough
