@@ -111,9 +111,23 @@ export const serveSandboxed = (req: http.IncomingMessage, res: http.ServerRespon
     ? serveBytes(res, file, sandboxed(file), (f) => readFileSync(f, 'utf8') + FRAME_KEYS_TAG)
     : serveFile(res, file, sandboxed(file))
 
-/** Bytes a read made, sent as they are with their type, under the headers a shown file of that type gets. */
+/** What runs as code when an extension's read serves it: a page, and a script a page or a worker it starts loads. */
+const RUNS = /^(text\/html|text\/javascript)$/
+
+/**
+ * What an extension's read serves under, by its media type: a page or a script as a shown file is, at an origin of its
+ * own with its scripts; anything else under a sandbox that runs no script, since an extension may serve what it fetched
+ * (a README's SVG), which opened in a tab of its own would otherwise run its script at the tower's address.
+ */
+const readAs = (type: string): http.OutgoingHttpHeaders => (RUNS.test(type) || /^(video\/|audio\/|application\/pdf$)/.test(type) ? sandboxedAs(type) : { 'content-security-policy': 'sandbox' })
+
+/** A file an extension's read answers: an html page as `serveSandboxed` serves it, anything else under `readAs`. */
+export const serveRead = (req: http.IncomingMessage, res: http.ServerResponse, file: string) =>
+  mediaTypeOf(file) === 'text/html' ? serveSandboxed(req, res, file) : serveFile(res, file, readAs(mediaTypeOf(file)))
+
+/** Bytes a read made, sent as they are with their type, under `readAs`. */
 export const serveMade = (res: http.ServerResponse, { type, bytes }: ReadBytes) =>
-  res.writeHead(200, { 'content-type': type, 'content-length': bytes.byteLength, ...FRESH, ...sandboxedAs(type) }).end(bytes)
+  res.writeHead(200, { 'content-type': type, 'content-length': bytes.byteLength, ...FRESH, ...readAs(type.split(';')[0]!.trim()) }).end(bytes)
 
 /** Media whose format is compressed already: gzip would spend the work and save nothing. */
 const COMPRESSED = /^(image\/(?!svg)|video\/|audio\/|font\/)/

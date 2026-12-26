@@ -114,14 +114,17 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   and reads beside the core's, and `ExtensionView.verbs` each verb in words.
 - **A read may serve a file.** A read declaring `serves: "file"` has no `reply`: its handler answers `{file}`, an
   absolute path ([`FILE_SERVED`](ref:hub/src/bridge/extensions.ts#FILE_SERVED)), and the tower serves that file as it
-  serves a shown one ([`route`](ref:hub/src/tower/http.ts#route)): by its media type, sandboxed. Which paths it serves
+  serves a shown one ([`route`](ref:hub/src/tower/http.ts#route)): by its media type, sandboxed, except that anything
+  but a page or a script runs no script ([`serveRead`](ref:hub/src/tower/http-replies.ts#serveRead)): an extension may
+  serve what it fetched (a README's SVG), which opened in a tab of its own would otherwise run at the tower's address,
+  while a worker's own shown SVG keeps its scripts as its pages do. Which paths it serves
   is the handler's to confine, since only the extension knows its scope; the core holds no read of a checkout's files.
   A read path's last segment may be a rest param, `raw/<id>/<file...>`, taking every segment left joined by `/`
   ([`matchRead`](ref:hub/src/shared/extensions.ts#matchRead)), so a page served this way loads what lies beside it by
   relative URL. Without this an extension could answer JSON alone, and no view by type could draw a file it found.
   A read declaring `serves: "bytes"` has no `reply` either: its handler answers `ReadBytes`, bytes it made
   ([`BYTES_SERVED`](ref:hub/src/bridge/extensions.ts#BYTES_SERVED)), sent as the body with their media type under the
-  same sandbox headers, and `ctx.read` of it answers the same value. It is a read, not a verb, so a page can load it
+  same headers ([`serveMade`](ref:hub/src/tower/http-replies.ts#serveMade)), and `ctx.read` of it answers the same value. It is a read, not a verb, so a page can load it
   as any URL (`tower.blob`, an `<img src>`) and `tower x` writes it as a file read's; the cost is that its input rides
   in the URL. Bytes made in memory need no file on disk, which would be stored state with a cleanup of its own.
 - **ctx calls what it declares.** `ctx.call` and `ctx.read` take qualified names and reach the core, the extension
