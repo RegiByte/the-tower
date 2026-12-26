@@ -227,7 +227,7 @@ const start: Start = (ctx) => {
       const { want } = seen.fetching
       if (!ran || ran.state !== 'ended' || ran.exit !== 0) {
         const how = !ran ? 'is gone from the board' : ran.state === 'ended' ? `ended with ${ran.signal ?? `exit ${ran.exit}`}` : `was ${ran.state}`
-        const message = `the fetch (job ${job}) ${how}: \`tower job screen ${job}\` shows what git said while the jobs daemon holds it`
+        const message = `the fetch (job ${job}) ${how}: its screen (/job/${job}/screen) shows what git said while the jobs daemon holds it`
         await recordHealth(url, { ok: false, code: 'unreachable', message })
         await append('g', { url, job, ok: false })
         return failed('unreachable', message)
