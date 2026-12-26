@@ -119,7 +119,7 @@ kinds of state.
   for what it lists, for the CLI; `done {keys}`
   writes an answer's key as `a` and the rest as `d` ([`doneCall`](ref:hub/extensions/inbox/client/inbox.ts#doneCall)).
   It refuses as `not_found` a key no item of the Inbox has now (a typo, or an item gone since the viewer saw it: a
-  renderer whose board is behind drops the item), except an answer's key while its worker has run those turns, since
+  renderer whose board is behind drops the item), except an answer's key while its worker has run those turns, through its resumes ([`answerHeld`](ref:hub/extensions/inbox/inbox.ts#answerHeld)), since
   the worker answering again moves the key on and the Done still means "read up to here".
   The read `list` (CLI word) prints the Inbox, `!` on what needs the user.
 - **Retention.** Workers are temporary, so what one left doesn't wait forever: once a worker went home
