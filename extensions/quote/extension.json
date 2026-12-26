@@ -1,6 +1,6 @@
 {
   "id": "quote",
-  "version": "2.0",
+  "version": "2.%NEXT:quote%",
   "title": "Notes on passages",
   "description": "Pick text in a markdown, text, code or html document and note it: notes wait on the document, their passages lit and numbered, until you send them as one message in its discussion, mentioning the workers you address and linking it in the channels and threads you add.",
   "requires": {

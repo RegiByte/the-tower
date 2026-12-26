@@ -113,7 +113,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     const text = body.querySelector<HTMLTextAreaElement>('[data-note-text]')!
     if (!text.value.trim()) return void kit.toast('Write the note first')
     const doc = docOf(passage.of)!
-    await addNote(tower.store, noteOf(passage, doc.home, text.value, placeOf(kit.bus.under(passage.of), passage.from)))
+    await addNote(tower.store, noteOf(passage, doc.home, text.value, passage.place ?? placeOf(kit.bus.under(passage.of), passage.from)))
     drafts.delete(passage.of)
     done()
     if (send) sendNotes(doc.home)

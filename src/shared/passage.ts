@@ -4,7 +4,8 @@ import type { Subject } from './subjects.ts'
  * Text picked in a file a renderer draws, as a renderer holds it: `of`, the key of the showing or item it is in;
  * `card`, the worker that showed it, and `file`, the file's real path, for a showing of a file; `quote`, the words
  * picked as the frame draws them; `from` and `to`, its source lines, where the file drawn says them (`linesPicked`,
- * `textLines`). @since 1.170
+ * `textLines`); `place`, the heading it is under, where the frame says it rather than its lines (a framed html page's
+ * pick report). @since 1.170; `place` @since 2.%NEXT:tower%
  */
 export type Passage = {
   of: string
@@ -14,6 +15,7 @@ export type Passage = {
   quote: string
   from?: number
   to?: number
+  place?: string
 }
 
 /** A short hash of a passage's words, so two picks in the same lines are two keys. */
