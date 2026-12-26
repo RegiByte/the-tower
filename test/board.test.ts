@@ -713,3 +713,20 @@ test('cardLookup: an ended session sharing a worktree with an unrelated live wor
   const every = allCards(view).find((c) => c.id === ended.header.id)!
   assert.deepEqual(cardLookup(view)(ended.header.id)?.checkoutState, every.checkoutState)
 })
+
+test("cardLookup: an ended hirer the board's build holds only as a live hire's hirer gets the reportsTo its card has among every card", () => {
+  const names = readdirSync(path.join(import.meta.dirname, 'fixtures')).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -'.jsonl'.length))
+  const sessions = names.map(fixture).filter((log) => log.header.argv).map((log) => {
+    const header = { ...log.header, project: 'tower', cwd: CONFIG.projects.tower.hub }
+    return { header, facts: { ...factsOf({ ...log, header }), hired: [] as string[], reportsTo: undefined } }
+  })
+  const [top, middle] = sessions.filter((s) => s.facts.state.status === 'exited')
+  const hire = sessions.find((s) => s.facts.state.status !== 'exited')!
+  top.facts = { ...top.facts, hired: [middle.header.id] }
+  middle.facts = { ...middle.facts, hired: [hire.header.id] }
+  const now = Math.max(top.header.startedAt, middle.header.startedAt, hire.header.startedAt) + 86_400_000 * 2
+  const view = viewOf(CONFIG, { sessions, host: hostWith(hire.header.id), now })
+  const every = allCards(view).find((c) => c.id === middle.header.id)!
+  assert.equal(every.reportsTo, top.header.id)
+  assert.equal(cardLookup(view)(middle.header.id)?.reportsTo, every.reportsTo)
+})
