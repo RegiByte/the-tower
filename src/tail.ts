@@ -21,7 +21,7 @@ const READ_CHUNK = 64 * 1024
  * Reads one of a log's event lines as the event a reader needs, or `undefined` for a line it ignores, told from the
  * line's bytes without decoding or parsing it: output and tool responses are most of a log's bytes.
  */
-export type EventFilter<E = LogEvent> = (line: Buffer) => E | undefined
+type EventFilter<E = LogEvent> = (line: Buffer) => E | undefined
 
 const PREFIX_BYTES = 32
 

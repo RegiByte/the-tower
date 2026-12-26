@@ -14,7 +14,7 @@ const gzip = promisify(zlib.gzip)
 const MIN_GZIP_BYTES = 1024
 
 /** Whether the client takes a gzipped answer. */
-export const takesGzip = (req: http.IncomingMessage) => /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))
+const takesGzip = (req: http.IncomingMessage) => /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))
 
 /** A whole answer, gzipped when the client takes it and it is large enough to gain. */
 export async function sendBody(req: http.IncomingMessage, res: http.ServerResponse, status: number, headers: http.OutgoingHttpHeaders, body: string | Buffer) {

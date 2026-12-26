@@ -45,7 +45,7 @@ const exportsOf = (file: string): string[] =>
   Object.values(buildSync({ entryPoints: [file], format: 'esm', write: false, metafile: true, logLevel: 'silent' }).metafile.outputs)[0].exports
 
 /** Every module of the client folder `dir`, by the path it is served at; a `.js` beside a `.ts` of the same name is the one served. */
-export const clientModules = (dir: string): Map<string, string> =>
+const clientModules = (dir: string): Map<string, string> =>
   new Map(
     readdirSync(dir, { recursive: true, encoding: 'utf8' })
       .filter((file) => MODULE_FILE.test(file))
@@ -215,7 +215,7 @@ const configuredIn = (id: string, entry: ExtensionConfig | undefined): Found => 
 }
 
 /** An extension the config doesn't hold yet, or a new folder for one it does: its id, its folder and the rest of its entry. */
-export type Candidate = { id: string; path: string; entry: Omit<ExtensionConfig, 'path'> }
+type Candidate = { id: string; path: string; entry: Omit<ExtensionConfig, 'path'> }
 
 /**
  * What the config would make of `candidate` added to it, read from disk and resolved as a reconcile would, with

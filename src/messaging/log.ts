@@ -17,7 +17,7 @@ export const monthOf = (at: string): string => at.slice(0, 7)
 const plainFile = (dir: string, month: string) => path.join(dir, `${month}.jsonl`)
 
 /** The log's month files, oldest first, each plain or archived; while Tidy archives a month and both are there, the plain one. */
-export const monthFiles = (dir: string): { month: string; file: string }[] => {
+const monthFiles = (dir: string): { month: string; file: string }[] => {
   const names = readdirSync(dir)
   return names
     .flatMap((f) => {
@@ -98,7 +98,7 @@ export const messageReader = (dir: string, state: State) => {
 }
 
 /** Appends whole lines to the month files, each durable before `append` returns. */
-export type Appender = {
+type Appender = {
   /** Where `month`'s next line starts: its file's size, 0 before its first line. */
   end: (month: string) => number
   /** Appends `fact`'s line to `month`'s file and syncs it to the disk. A write that throws leaves the file as it was. */

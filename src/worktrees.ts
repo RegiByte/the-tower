@@ -151,7 +151,7 @@ const landingNow = async (dir: string, rev: string, base: string, baseTree: stri
  * The base a branch's absorbed check runs against: its recorded base while it exists, else origin's default, where an
  * integration branch's work has usually gone once origin deleted it.
  */
-export const againstOf = async (dir: string, base: string | undefined, originHead: string | undefined) => againstIn(await commitsOf(dir, [base]), base, originHead)
+const againstOf = async (dir: string, base: string | undefined, originHead: string | undefined) => againstIn(await commitsOf(dir, [base]), base, originHead)
 
 const againstIn = (commits: Map<string, string | undefined>, base: string | undefined, originHead: string | undefined) => (base && commits.get(base) ? base : originHead)
 
@@ -264,7 +264,7 @@ const upstreamAt = async (dir: string, rev: string) => {
 }
 
 /** The branch checked out in `dir`'s upstream, `origin/<x>`; `undefined` on a detached HEAD or a branch tracking nothing. */
-export const upstreamOf = (dir: string) => upstreamAt(dir, '@{upstream}')
+const upstreamOf = (dir: string) => upstreamAt(dir, '@{upstream}')
 
 /**
  * The ref a checkout's work is counted from: its branch's recorded `base` while `commits` holds a commit for it, else
@@ -519,7 +519,7 @@ export const rereadCheckouts = async ({ read: { dir }, layout: located, facts }:
 }
 
 /** What a project dir's git says about the tower's worktrees and branches, without fetching, read again from `last` as `rereadRefs` and `rereadCheckouts` do. */
-export const rereadRepo = async (dir: string, last: RepoParts | undefined, stale: Stale): Promise<RepoReading> => {
+const rereadRepo = async (dir: string, last: RepoParts | undefined, stale: Stale): Promise<RepoReading> => {
   const refs = await rereadRefs(dir, last, stale)
   return 'facts' in refs ? rereadCheckouts(refs, last, stale) : { read: refs.read }
 }
@@ -527,7 +527,7 @@ export const rereadRepo = async (dir: string, last: RepoParts | undefined, stale
 /** What a project dir's git says about the tower's worktrees and branches, without fetching: every part read afresh. */
 export const readRepo = async (dir: string): Promise<RepoRead> => (await rereadRepo(dir, undefined, 'all')).read
 
-export const readRepos = (dirs: string[]): Promise<RepoRead[]> => Promise.all(dirs.map(readRepo))
+const readRepos = (dirs: string[]): Promise<RepoRead[]> => Promise.all(dirs.map(readRepo))
 
 /**
  * The brief of the worktree `cwd` is, with the branch checked out there and its links' sources; `undefined` for a main
@@ -667,12 +667,12 @@ const excludeWorktrees = async (dir: string) => {
   appendFileSync(exclude, `${current && !current.endsWith('\n') ? '\n' : ''}/${WORKTREES_DIR}/\n`)
 }
 
-export type CutRequest = { name: string; branch: string; base: string | undefined }
+type CutRequest = { name: string; branch: string; base: string | undefined }
 
 /** What one repo got from a cut: rollback undoes exactly this. `baseCommit`: where the branch was cut, when this request cut it. */
 export type Made = { dir: string; path: string; branch: string; baseCommit?: string }
 
-export type CutResult = { name: string; branch: string; made: Made[]; bases: { dir: string; base: string; why: string }[] }
+type CutResult = { name: string; branch: string; made: Made[]; bases: { dir: string; base: string; why: string }[] }
 
 /** Origin's default branch, set from origin when the clone never recorded it. */
 const defaultBase = async (dir: string): Promise<string | undefined> =>
@@ -784,7 +784,7 @@ export const snapshot = async (dir: string, message: string): Promise<string> =>
   }
 }
 
-export type ForkRequest = { name: string; branch: string; from: string }
+type ForkRequest = { name: string; branch: string; from: string }
 
 /**
  * A worktree named `name` on a new branch in every dir of the project, each started from a snapshot of checkout `from`

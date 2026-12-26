@@ -49,7 +49,7 @@ export const endsDue = (state: State, sessions: Session[]): Session[] => {
 }
 
 /** The follows a session's end takes away: its worker's, made by a session of its lineage up to it, not renewed by a later one. */
-export const endsOf = (state: State, w: string, upTo: string[]): string[] =>
+const endsOf = (state: State, w: string, upTo: string[]): string[] =>
   [...(state.follows.get(w) ?? [])].filter(([, session]) => upTo.includes(session)).map(([on]) => on)
 
 /**

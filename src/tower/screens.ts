@@ -6,7 +6,7 @@ import { logFileOf, logSize, readLog, screenEvents, tailLog } from '../tail.ts'
 import type { ConfigResource } from './spine.ts'
 
 /** What a viewer of a screen is sent: the snapshot once, at the size its mirror held, then each `o`, `r` and `x` event as it is logged. */
-export type ScreenViewer = { snapshot: (frame: Frame) => void; event: (event: LogEvent) => void }
+type ScreenViewer = { snapshot: (frame: Frame) => void; event: (event: LogEvent) => void }
 
 /** A screen's viewers: one waiting for its snapshot holds the events logged meanwhile, sent once the snapshot is. */
 type Viewer = ScreenViewer & { held?: LogEvent[] }
@@ -20,7 +20,7 @@ type Watched = { mirror: Mirror; viewers: Set<Viewer>; stopTail: () => void; for
  * A mirror whose last viewer left is kept for `graceMs`, so a viewer that reconnects finds it; one whose session
  * exited is dropped once its viewers leave. Live state only: nothing is kept across a restart of the tower.
  */
-export function screenMirrors(logPathOf: (id: string) => string, graceMs: number) {
+function screenMirrors(logPathOf: (id: string) => string, graceMs: number) {
   const watched = new Map<string, Promise<Watched | undefined>>()
 
   const drop = (w: Watched) => {
@@ -134,7 +134,7 @@ export type ScreensResource = StartedResource<typeof screens>
  * is dropped past `maxEntries`. Opens of one session in flight share one computation, and a log without an exit, or a
  * computation that failed, is not kept.
  */
-export function lastFrames(logPathOf: (id: string) => string, maxEntries: number) {
+function lastFrames(logPathOf: (id: string) => string, maxEntries: number) {
   type Last = { frame: Frame; final: boolean }
   const entries = new Map<string, { size: number; frame: Promise<Last> }>()
 

@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-24",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": ["hub/PRINCIPLES.md", "hub/package.json", "hub/src/lib-ui/sdk.ts", "hub/src/lib-ui/markdown-engine.ts#createEditor", "hub/src/shared/pty.ts", "hub/src/tower/served.ts#vendorModule"]
 }
 ---
