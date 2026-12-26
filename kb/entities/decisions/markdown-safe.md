@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/shared/markdown.ts",
     "hub/src/shared/markdown.ts#markdownHtml",
@@ -55,8 +55,8 @@ own files and may use raw HTML on purpose.
 attribute at every call site is not held by anything a test can check. A renderer written from `docs/extending.md`
 would reach for a markdown library's `parse` and draw it inline.
 
-**How.** [`markdown.ts`](ref:hub/src/shared/markdown.ts), whose names the library serves as `/lib/markdown.js`, holds two `Marked` instances
-(none mutates marked's global) and two functions:
+**How.** [`markdown.ts`](ref:hub/src/shared/markdown.ts), whose names the library serves as `/lib/markdown.js`, holds its own `Marked`
+instances (none mutates marked's global) and two functions:
 - [`markdownHtml`](ref:hub/src/shared/markdown.ts#markdownHtml), for words nobody vetted: the `html` renderer returns
   the raw HTML escaped (a block one as a paragraph), the `link` renderer keeps a link only when
   [`safeHref`](ref:hub/src/shared/markdown.ts#safeHref) allows it and otherwise draws its words, and the `image`
@@ -101,7 +101,10 @@ would reach for a markdown library's `parse` and draw it inline.
   markdown with `markdownHtml`, and a shown or shelf document with `documentHtml` in a frame where no script runs,
   `allow-same-origin` like the page's document frames so the panel keeps where it was scrolled when the file is drawn
   again ([`docHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#docHtml)). `/marked.js` is served outside the
-  contract; Tower 3D keeps marked's lexer to typeset pages on canvas.
+  contract. Tower 3D typesets a shown page on canvas from
+  [`markdownBlocks`](ref:hub/src/shared/markdown.ts#markdownBlocks): the page's blocks as plain words in the library's own
+  shape (headings, paragraphs with their images, quotes, code, lists), so marked's tokens stay inside `markdown.ts` and
+  Tower 3D bundles no second marked.
 - *The binding rule.* A document's raw HTML can hold elements that mimic the renderer's (a
   `<button data-action>`, a fake heading or section). So inside a document frame the renderer holds the elements it
   creates by reference, never delegates an event by selector and never finds one of its own by selector.

@@ -1,7 +1,6 @@
 import * as THREE from 'three'
-import { marked, type Token } from 'marked'
 import { type } from '/lib/design.js'
-import { imagePath } from '/lib/markdown.js'
+import { imagePath, markdownBlocks, type MarkdownBlock } from '/lib/markdown.js'
 import type { Card, Tower } from './api.ts'
 import { WORLD, base, shownHref, shownKey, shownTitle } from './cards.ts'
 
@@ -102,35 +101,29 @@ const IMAGE_HEIGHT = 360
 const IMAGE_MIN = 140
 
 /** Markdown's blocks as lines of one width, in reading order, the inline marks dropped, its images by `href` set whole. */
-function setLines(g: CanvasRenderingContext2D, tokens: Token[], width: number, images: Map<string, HTMLCanvasElement>): SetLine[] {
+function setLines(g: CanvasRenderingContext2D, blocks: MarkdownBlock[], width: number, images: Map<string, HTMLCanvasElement>): SetLine[] {
   const words = (text: string, font: string, color: string, size: number, indent: number, gap: number): SetLine[] => {
     g.font = font
     return wrap(g, text, width - indent).map((line, i) => ({ text: line, font, color, size, indent, gap: i === 0 ? gap : 0 }))
   }
-  const plainOf = (t: Token) =>
-    ('text' in t ? String(t.text) : '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`~]+/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-  const pictures = (t: Token): SetLine[] =>
-    ('tokens' in t ? t.tokens ?? [] : []).flatMap((i) => {
-      const image = i.type === 'image' ? images.get(i.href) : undefined
+  const pictures = (hrefs: string[]): SetLine[] =>
+    hrefs.flatMap((href) => {
+      const image = images.get(href)
       return image ? [{ image, size: Math.min(IMAGE_HEIGHT, (width * image.height) / image.width), indent: 0, gap: 14 }] : []
     })
-  return tokens.flatMap((t): SetLine[] => {
-    if (t.type === 'heading') return words(plainOf(t), `800 ${HEADING_SIZE[t.depth]}px ${type.display}`, WORLD.ink, HEADING_SIZE[t.depth], 0, 18)
-    if (t.type === 'paragraph' || t.type === 'text') return [...pictures(t), ...words(plainOf(t), `400 ${BODY}px ${type.ui}`, WORLD.ink, BODY, 0, 14)]
-    if (t.type === 'blockquote') return words(plainOf(t), `400 ${BODY}px ${type.ui}`, WORLD.muted, BODY, 24, 14)
-    if (t.type === 'code') return t.text.split('\n').map((line: string, i: number) => ({ text: line, font: `400 26px ${type.mono}`, color: WORLD.muted, size: 26, indent: 16, gap: i === 0 ? 14 : 0 }))
-    if (t.type === 'list') {
-      return t.items.flatMap((item: Token, i: number) =>
-        words(`${t.ordered ? `${Number(t.start || 1) + i}.` : '•'} ${plainOf(item)}`, `400 ${BODY}px ${type.ui}`, WORLD.ink, BODY, 12, i === 0 ? 14 : 4))
-    }
-    return []
+  return blocks.flatMap((b): SetLine[] => {
+    if (b.t === 'heading') return words(b.text, `800 ${HEADING_SIZE[b.depth]}px ${type.display}`, WORLD.ink, HEADING_SIZE[b.depth], 0, 18)
+    if (b.t === 'paragraph') return [...pictures(b.images), ...words(b.text, `400 ${BODY}px ${type.ui}`, WORLD.ink, BODY, 0, 14)]
+    if (b.t === 'quote') return words(b.text, `400 ${BODY}px ${type.ui}`, WORLD.muted, BODY, 24, 14)
+    if (b.t === 'code') return b.text.split('\n').map((line, i) => ({ text: line, font: `400 26px ${type.mono}`, color: WORLD.muted, size: 26, indent: 16, gap: i === 0 ? 14 : 0 }))
+    return b.items.flatMap((item, i) => words(`${b.ordered ? `${b.start + i}.` : '•'} ${item}`, `400 ${BODY}px ${type.ui}`, WORLD.ink, BODY, 12, i === 0 ? 14 : 4))
   })
 }
 
 /** The markdown's opening, typeset on the sheet until the page is full; the rest fades out under it. */
-function paintPage(g: CanvasRenderingContext2D, s: Shown, callsign: string, tokens: Token[], images: Map<string, HTMLCanvasElement>) {
+function paintPage(g: CanvasRenderingContext2D, s: Shown, callsign: string, blocks: MarkdownBlock[], images: Map<string, HTMLCanvasElement>) {
   sheet(g, s, callsign)
-  const lines = setLines(g, tokens, W - PAD * 2, images)
+  const lines = setLines(g, blocks, W - PAD * 2, images)
   lines.reduce((y, line) => {
     const top = y + line.gap
     if ('image' in line) {
@@ -173,9 +166,8 @@ async function decode(blob: Blob) {
 }
 
 /** The images a markdown page served at `url` shows beside it, by `href`; one that can't be read is left out. */
-async function pageImages(tokens: Token[], url: string, blob: Tower['blob']) {
-  const hrefs = new Set<string>()
-  marked.walkTokens(tokens, (t) => void (t.type === 'image' && hrefs.add(t.href)))
+async function pageImages(blocks: MarkdownBlock[], url: string, blob: Tower['blob']) {
+  const hrefs = new Set(blocks.flatMap((b) => (b.t === 'paragraph' ? b.images : [])))
   const read = [...hrefs].map(async (href): Promise<[string, HTMLCanvasElement][]> => {
     const path = imagePath(href, url)
     return path ? [[href, await decode(await blob(path.slice(1)))]] : []
@@ -260,14 +252,14 @@ export function picturesOf(tower: Tower) {
     const fill = () => {
       if (isMarkdown(s)) {
         const typeset = async (md: string) => {
-          const tokens = marked.lexer(md)
+          const blocks = markdownBlocks(md)
           const paint = (pictures: Map<string, HTMLCanvasElement>) => {
             if (!current()) return
-            paintPage(g, s, c.callsign, tokens, pictures)
+            paintPage(g, s, c.callsign, blocks, pictures)
             texture.needsUpdate = true
           }
           paint(new Map())
-          const pictures = await pageImages(tokens, url, tower.blob)
+          const pictures = await pageImages(blocks, url, tower.blob)
           if (pictures.size) paint(pictures)
         }
         read(tower.text(url.slice(1)).then(typeset, () => undefined))

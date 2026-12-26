@@ -2782,6 +2782,10 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "markdownBlocks": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "markdownCss": {
           "since": "2.0"
         },
@@ -2825,6 +2829,9 @@
         }
       },
       "types": {
+        "MarkdownBlock": {
+          "since": "2.%NEXT:tower%"
+        },
         "ReadmeRefs": {
           "since": "2.148"
         }
