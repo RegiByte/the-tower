@@ -129,7 +129,9 @@ renderer can draw the brief alike, inline.
   that ran `tower show`: Claude logs a message's words just after its calls and the showing comes while its call runs,
   so it goes after the calls logged so far, past the words when they came first (with calls in parallel, after the
   last of them, not the one that showed): a showing is part of the
-  conversation, read where it happened, and every showing is one, a target shown twice appearing twice. A step's calls
+  conversation, read where it happened, and every showing the worker made is one, a target shown twice appearing twice;
+  one another party placed beside it (`placedBy`, `tower show-beside`) is no step of its turns, since it is not the
+  worker's work ([`stepsOf`](ref:hub/src/bridge/turns.ts#stepsOf)). A step's calls
   are logged before its words, since they run while Claude streams: the fold puts the words first. A call that waits on
   another of its message to end is logged after its step, so it joins the next step's calls; but a step that stopped
   for anything but tool use (`turn.step`'s `stopReason`, the answer's step among them) asked for none, so what is still
