@@ -121,7 +121,7 @@
           "items": {
             "$ref": "#/definitions/Wait"
           },
-          "description": "Who waits on you, in the order to go to them."
+          "description": "Who waits on you, in the order to go to them: workers of the floors the board has, a floor taken out of the config taking its workers with it."
         },
         "archiveAt": {
           "type": "number",
