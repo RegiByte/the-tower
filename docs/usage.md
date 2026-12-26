@@ -547,7 +547,10 @@ keywords, category and order, then the body (`extensions/guides/README.md`).
 
 The tower answers on `127.0.0.1` only. To open its page from another machine, put a TLS front that speaks HTTP/2 in
 front of it, such as `tailscale serve` (`tailscale serve --bg <port>`, the config's `port`), add the name it serves at to
-the config's `hosts` (`["<machine>.<tailnet>.ts.net"]`), and open the page at `https://<that name>/`.
+the config's `hosts` (`["<machine>.<tailnet>.ts.net"]`), and open the page at `https://<that name>/`. The tower has no
+accounts: whoever reaches that name can do anything you can, from starting workers to typing into their terminals and
+editing the config. Keep the front private to your own devices (`tailscale serve`, never `tailscale funnel` or a public
+reverse proxy).
 
 Prefer that to a plain-http tunnel to `http://127.0.0.1:<port>` (an SSH `-L` forward). The page's HTML lists every
 module it loads as `modulepreload`, about 190 of them. HTTP/2 fetches them all at once over one connection, while
