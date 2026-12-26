@@ -212,9 +212,6 @@ export type Picks = { visible(on: boolean): void; update(): void; close(): void 
 /** The gap between a passage and the popover at it. */
 const GAP_PX = 8
 
-/** Whether the page is pressed by touch alone. */
-const touchOnly = () => matchMedia('(hover: none) and (pointer: coarse)').matches
-
 /** The id of each popover a frame's picks open in: one each, so the page's ids don't collide. */
 let popovers = 0
 
@@ -272,6 +269,8 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
 
   /** How tall the popover was when last seen open: its side is picked before it opens. */
   let tall = 40
+  /** Whether the page is pressed by touch alone. */
+  const touchOnly = matchMedia('(hover: none) and (pointer: coarse)')
   /**
    * Over the passage where the room above it holds the popover, else under it; its buttons' tips stand on that side
    * too, off the passage. The room is inside the frame; for a toolbar on a touch screen, up to the viewport's top:
@@ -280,7 +279,7 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
    */
   const side = (at: DOMRect) => {
     if (pop.open) tall = pop.body.getBoundingClientRect().height + 2
-    const top = touchOnly() && !acts.querySelector('.view-root') ? 0 : Math.max(...clips.map((el) => el.getBoundingClientRect().top))
+    const top = touchOnly.matches && !acts.querySelector('.view-root') ? 0 : Math.max(...clips.map((el) => el.getBoundingClientRect().top))
     const want = at.top - GAP_PX - tall >= top ? 'top' : 'bottom'
     if (pop.getAttribute('side') !== want) pop.setAttribute('side', want)
     if (pop.dataset.tipSide !== want) pop.dataset.tipSide = want
