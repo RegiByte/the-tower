@@ -44,7 +44,7 @@ Each piece, and the kb entity that holds the rest:
 - **renderers** (`renderers/`): the tower page, The Week and doc, disposable, served at `/r/<name>/`; the phone and
   Tower 3D come from bundled extensions. `renderers-in-config`, `web-tower`, `phone`, `tower3d`; writing one: `docs/extending.md`
 - **extensions** (`extensions/`, `examples/extensions/`): one capability each, a manifest and optional server code.
-  `extensions`
+  `extension-system` (how it is built), `extensions` (why)
 
 State lives in the system root, `~/.tower/` (`system-root`): `config.json` (every key: `docs/config.md`), the logs
 (`sessions/`, `streams/`), `collections/`, `installations/` (versions of extensions a registry put in place), and
