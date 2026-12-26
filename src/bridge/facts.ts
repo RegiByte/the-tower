@@ -257,7 +257,7 @@ export type Exemption = { from: 'hiring'; by: string }
  * A crew edge: the lead's callsign and session then, and `by`, the capability whose edge it is (`tower` for one the
  * core gave a worker no contributor placed). A launch contributor gives it at a spawn; `crew/move` logs it again later,
  * naming the worker that moved it as `movedBy`. `stays`: when its lead is sent home, the worker moves up to the lead's
- * own lead instead of going home with it (since 2.%NEXT:tower%).
+ * own lead instead of going home with it (since 2.187).
  */
 export type CrewEdge = { callsign: string; session: string; by: string; stays?: true; movedBy?: string }
 

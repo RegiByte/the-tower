@@ -19,7 +19,7 @@ export const workersIn = (f: Floor, checkout: string) => {
 /**
  * Who a checkout's review notes can be sent to: the workers on duty in that checkout, the most recently active first,
  * then the floor's other workers on duty by start. Send reaches the first one in the checkout unless the viewer picks
- * another. Since 2.%NEXT:tower% a worker busy or blocked is among them: the notes go as mail, which waits for it.
+ * another. Since 2.187 a worker busy or blocked is among them: the notes go as mail, which waits for it.
  */
 export const sendTargets = (f: Floor, checkout: string) => {
   const ready = f.cards.filter((c) => c.onDuty && !c.continuedBy)

@@ -39,7 +39,7 @@ export type CardAct = { id: string; label: string; tip?: string; icon?: keyof ty
 export type CardPick = { label: string; tip?: string; choices: { id: string; note?: string }[] }
 
 /**
- * `tower/card`'s options: `head`, false for its tabs alone; `acts`, at pane scale since 2.%NEXT:tower%; at cell
+ * `tower/card`'s options: `head`, false for its tabs alone; `acts`, at pane scale since 2.187; at cell
  * scale, `pick` and `omit` (`<cap>/<name>`). @since 1.113
  */
 export type CardOptions = { head?: boolean; acts?: CardAct[]; pick?: CardPick; omit?: string[] }

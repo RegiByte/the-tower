@@ -1,10 +1,10 @@
 {
   "id": "reviews",
-  "version": "2.%NEXT:reviews%",
+  "version": "2.3",
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
-    "tower": "2.%NEXT:tower%"
+    "tower": "2.187"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
@@ -696,7 +696,7 @@
           "on": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9._-]*$",
-            "description": "The checkout whose thread it points to, as `note` takes it: a worktree's name like `daniel-16`, or `main`; never its path. Left out, the worker's own: a reviewer's is its author's. @since 2.%NEXT:reviews%"
+            "description": "The checkout whose thread it points to, as `note` takes it: a worktree's name like `daniel-16`, or `main`; never its path. Left out, the worker's own: a reviewer's is its author's. @since 2.3"
           },
           "cc": {
             "type": "array",
@@ -704,7 +704,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "Others the mail is addressed to, each as `tower m send` names a worker: a callsign, `user`, or a worker key. @since 2.%NEXT:reviews%"
+            "description": "Others the mail is addressed to, each as `tower m send` names a worker: a callsign, `user`, or a worker key. @since 2.3"
           }
         }
       },
@@ -716,7 +716,7 @@
         "properties": {
           "n": {
             "type": "integer",
-            "description": "The mail's number in the messaging log, `m<n>`. @since 2.%NEXT:reviews%"
+            "description": "The mail's number in the messaging log, `m<n>`. @since 2.3"
           },
           "reached": {
             "type": "array",
@@ -730,14 +730,14 @@
                 "live": { "type": "boolean" }
               }
             },
-            "description": "Who the mail reached, as `messaging/post` answers. @since 2.%NEXT:reviews%"
+            "description": "Who the mail reached, as `messaging/post` answers. @since 2.3"
           },
           "said": {
             "type": "string"
           }
         }
       },
-      "description": "Mail a worker a pointer to the notes new to it on a thread, signed by the caller: it waits in the worker's pending, and the tower's notice wakes it, never typing into its composer (since 2.%NEXT:reviews%). A reviewer receives notes from the author's thread.",
+      "description": "Mail a worker a pointer to the notes new to it on a thread, signed by the caller: it waits in the worker's pending, and the tower's notice wakes it, never typing into its composer (since 2.3). A reviewer receives notes from the author's thread.",
       "cli": {
         "positional": [
           "to"
@@ -960,7 +960,7 @@
           },
           "send": {
             "type": "string",
-            "description": "The pointer Send mails, given when `sender` is named. Deprecated since 2.%NEXT:reviews% and removed at the next major: nothing types it any more, so call `reviews/send`, which mails it."
+            "description": "The pointer Send mails, given when `sender` is named. Deprecated since 2.3 and removed at the next major: nothing types it any more, so call `reviews/send`, which mails it."
           }
         }
       }

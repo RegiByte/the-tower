@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.187'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -465,7 +465,7 @@ export const VERBS = {
         by: actor("named in the worker's log as `movedBy` on its crew edge."),
       })
       .describe(
-        "Move a worker into another worker's crew: a new crew edge in its log (`tower.reports-to`), appended by the host, which `card.reportsTo` and `send-home` read from then on. The edge keeps the capability its last one named, `tower` when it had none. A `send-home` calls it first for a worker whose edge `stays`, under the worker sent home, when that worker has a running lead to take it. @since 2.%NEXT:tower%",
+        "Move a worker into another worker's crew: a new crew edge in its log (`tower.reports-to`), appended by the host, which `card.reportsTo` and `send-home` read from then on. The edge keeps the capability its last one named, `tower` when it had none. A `send-home` calls it first for a worker whose edge `stays`, under the worker sent home, when that worker has a running lead to take it. @since 2.187",
       ),
     reply: ok,
   },
