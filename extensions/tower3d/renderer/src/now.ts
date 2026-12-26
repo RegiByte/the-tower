@@ -39,7 +39,7 @@ export function nowOf(port: Port) {
 
   const motionNow = () => port.state().motion
 
-  const deskTabNow = () => port.state().deskTab
+  const deskPaneNow = () => port.state().deskPane
 
   const replayNow = () => port.state().replay
 
@@ -52,5 +52,5 @@ export function nowOf(port: Port) {
    */
   const aimNow = () => port.state().aim
 
-  return { buildingNow, boardNow, selfNow, captured, unlock, letGo, atDesk, panelNow, panelAs, go, patchPanel, viewNow, motionNow, deskTabNow, replayNow, heed, aimNow }
+  return { buildingNow, boardNow, selfNow, captured, unlock, letGo, atDesk, panelNow, panelAs, go, patchPanel, viewNow, motionNow, deskPaneNow, replayNow, heed, aimNow }
 }

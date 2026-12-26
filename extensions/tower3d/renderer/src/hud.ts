@@ -3,7 +3,7 @@ import { briefCss, briefNewCss } from '/lib/brief.js'
 import { markdownCss } from '/lib/markdown.js'
 import { changesSection, faceInstalled, keepingTyped, markdownSection, prefSections, settingsCss, settingsHtml, soundSection, wirePrefs } from '/lib/settings.js'
 import { closePopoversOnFramePress, placeOnOpen, watchTips, toastsCss, ask } from '/lib/chrome.js'
-import { componentsLayer, ICON, morphPanel, panelsCss, itemsCss } from '/lib/view.js'
+import { componentsLayer, contributionsCss, ICON, morphPanel, panelsCss, itemsCss, rendererLayer, tabRegionsCss } from '/lib/view.js'
 import { defaultLimits, limitsSubject } from '/lib/board.js'
 import type { Tower } from './api.ts'
 import { heldWhy, untestedHtml, heededWaits, heededAsks, type Ring, type Sound, type DaemonVerb } from './cards.ts'
@@ -49,7 +49,7 @@ export function startHud(started: HudDeps) {
   const { foot } = started.views
   const { spawn } = started.spawn
 
-  document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + briefCss + briefNewCss + markdownCss + settingsCss + toastsCss + itemsCss) }))
+  document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(contributionsCss + panelsCss + briefCss + briefNewCss + markdownCss + settingsCss + toastsCss + itemsCss) + rendererLayer(tabRegionsCss) }))
 
   watchTips(document)
   closePopoversOnFramePress(window)
