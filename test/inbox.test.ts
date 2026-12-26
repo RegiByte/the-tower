@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Board, Card, CardShown, Wait } from '../src/bridge/board.ts'
 import type { BoardAsk } from '../src/shared/extensions.ts'
 import { inboxOf } from '../extensions/inbox/client/inbox.ts'
-import { answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf } from '../extensions/inbox/inbox.ts'
+import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf } from '../extensions/inbox/inbox.ts'
 import { baselineOf, isNews, NO_MARKS, step, unreadOf, type Marks } from '../extensions/inbox/marks.ts'
 import { forgottenOf, type CardReads, type Forgotten } from '../extensions/inbox/retention.ts'
 import { homeSince } from '../src/bridge/board.ts'
@@ -127,4 +127,15 @@ test('retention: a worker gone home the retention or longer ago leaves only what
   assert.deepEqual([...pinnedDoc.workers], ['B0'], 'a pinned document leaves its worker forgotten')
   assert.deepEqual([...pinnedDoc.kept], ['B0|/notes/1.md|1', 'B1|/notes/1.md|3'], 'every showing of it, by any session the worker ran as')
   assert.deepEqual(itemsOf(boardOf([b]), fold([0, 's', { workers: {} }]), pinnedDoc).map((i) => i.key), ['shown:B1|/notes/1.md|3', 'shown:B0|/notes/1.md|1'], 'only the pinned document stays')
+})
+
+test("done: an answer's key stands while the worker, through its resumes, has run those turns", () => {
+  const first = card('A0', { turns: 2, lineage: [{ id: 'A0', startedAt: 0 }], continuedBy: { id: 'A1', callsign: 'A1-01' } })
+  const resumed = card('A1', { turns: 5, lineage: [{ id: 'A0', startedAt: 0 }, { id: 'A1', startedAt: 1 }] })
+  const lookup = (s: string) => [first, resumed].find((c) => c.id === s)
+  assert.equal(answerHeld('answer:A0@5', lookup), true, 'the resumed worker has run 5 turns in all')
+  assert.equal(answerHeld('answer:A0@2', lookup), true)
+  assert.equal(answerHeld('answer:A0@6', lookup), false, 'not yet run')
+  assert.equal(answerHeld('answer:A1@1', lookup), false, 'A1 is no worker key')
+  assert.equal(answerHeld('note:p/a#1', lookup), false, 'not an answer')
 })
