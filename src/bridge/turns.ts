@@ -164,7 +164,9 @@ const stepsOf = ({ work, answer }: Opened, agents: Agents, words: Words): Step[]
         return agents.isAgent(happening.to) ? { done, pending } : { done, pending: [...pending, { t: 'sent', at, to: { callsign: happening.to }, text: happening.text }] }
       case 'tower.show': {
         // A showing runs inside a call of its message: after the message's words and calls when they were logged first, else pending with them.
-        const { kind, target, title } = happening as unknown as Omit<Shown, 'at'>
+        const { kind, target, title, placedBy } = happening as unknown as Omit<Shown, 'at'>
+        // One another party placed beside the worker is no step of its work: its tab and Shown pane still hold it.
+        if (placedBy) return { done, pending }
         const shown: Step = { t: 'shown', at, kind, target, ...(title !== undefined && { title }) }
         return pending.length ? { done, pending: [...pending, shown] } : { done: [...done, shown], pending }
       }

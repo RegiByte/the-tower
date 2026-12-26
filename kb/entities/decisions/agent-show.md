@@ -21,7 +21,7 @@ worker that made it.
   (`tower-session`); the tower appends `{hook_event_name: 'tower.show', kind, target, title?}` to the session's own
   log through the host's `fact` ([[let-go]]), the event a [[tower-mod]] event would be ([[hook-events]]). Through the
   dispatch, it is wrapped and listed like every verb ([[extensions]]): an `around` link on
-  `tower/fact` sees every showing. The tower must be up; the tower page need not be open. Only a running worker logs
+  `tower/fact` sees a worker's own showings, and one on `tower/show` those placed beside it. The tower must be up; the tower page need not be open. Only a running worker logs
   a fact, and only about itself.
 - Another party puts a file or a page beside a running session through the `show` verb, `{id, kind, target, title?,
   by?}` ([`showBeside`](ref:hub/src/tower/dispatch.ts#showBeside)), which `tower show-beside <CALLSIGN|session>
