@@ -1,6 +1,6 @@
 {
   "id": "registries",
-  "version": "1.8",
+  "version": "1.%NEXT:registries%",
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
