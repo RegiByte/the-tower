@@ -3,7 +3,8 @@ import { FORGE, FORGE_BINDING, fit, type Catalog, type Model, type Pack } from '
 import { atlasTexture, glowTexture, mapTexture, type Atlases } from './atlas.ts'
 import { drawLabels } from './labels.ts'
 import type { ModelMesh, Surface } from './meshes.ts'
-import { isBoxGuide, layTheme, type Camera, type Flat, type ModelItem, type Theme } from './scene.ts'
+import type { Camera, Flat, ModelItem, Theme } from './scene.ts'
+import { isBoxGuide, layTheme } from './scene-data.ts'
 
 /**
  * A flat scene made into a three.js scene. Every model is one mesh (or a few named parts) sampling its pack's atlas,

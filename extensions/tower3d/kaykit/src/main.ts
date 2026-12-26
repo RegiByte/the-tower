@@ -7,7 +7,8 @@ import { build, cameraFor, type Assets, type Built } from './draw.ts'
 import { find } from './find.ts'
 import { gallery, PACK_COLORS } from './gallery.ts'
 import { loadMeshes } from './meshes.ts'
-import { flatten, layTheme, parseScene, type Camera, type Flat, type Scene, type Theme } from './scene.ts'
+import { flatten, parseScene, type Camera, type Flat, type Scene, type Theme } from './scene.ts'
+import { layTheme } from './scene-data.ts'
 
 /**
  * The KayKit playground: any scene drawn and flown through, the whole collection (the gallery) by default. A human
