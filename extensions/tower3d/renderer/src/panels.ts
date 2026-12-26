@@ -119,6 +119,7 @@ export function startPanels(started: PanelsDeps) {
       const c = findCard(board, panel.id)
       // The app closes a desk whose worker left once the building takes the board (`subjectLeft`): a draw before then draws nothing.
       if (!c || !desk.update(board)) return
+      writeSince($('desk-card'), wallNow())
       drawDeskFoot(c)
     }
     if (panel.kind === 'shell') {
@@ -1600,6 +1601,7 @@ export function startPanels(started: PanelsDeps) {
 
     setInterval(() => {
       for (const el of document.querySelectorAll('#logbook-text')) tickSince(el, Date.now())
+      if (panelNow()?.kind === 'desk') writeSince($('desk-card'), wallNow())
       if (panelNow()?.kind === 'stats') writeSince($('doc-body'), wallNow())
     }, 1000)
 
