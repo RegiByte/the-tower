@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { foldLog } from '../src/checkpoints.ts'
 import { factsOf } from '../src/bridge/facts.ts'
-import { allCards, board, boardOf, cardLookup, onBoard, placedOn, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
+import { allCards, board, boardOf, cardReads, homeSince, onBoard, placedOn, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
 import { bucketStart } from '../src/bridge/stats.ts'
 import { heldBy, resumeName } from '../src/bridge/chains.ts'
 import { CALLSIGNS, callsigns } from '../src/shared/callsign.ts'
@@ -665,7 +665,7 @@ test("an event the fold can't follow breaks its session there: its facts stop, t
   assert.equal(letGo.broken?.code, 'h')
 })
 
-test('presentCards and cardLookup: the board cut from the cards that can be on it is the board cut from every card, and a card built alone is its card among every card', () => {
+test('presentCards and cardReads: the board cut from the cards that can be on it is the board cut from every card, a card built alone is its card among every card, and the cards since an instant are those of every card', () => {
   const names = readdirSync(path.join(import.meta.dirname, 'fixtures')).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -'.jsonl'.length))
   const sessions = names.map(fixture).filter((log) => log.header.argv).map((log) => {
     const project = log.header.project in CONFIG.projects ? log.header.project : 'tower'
@@ -676,7 +676,7 @@ test('presentCards and cardLookup: the board cut from the cards that can be on i
   const running = sessions.filter((s) => s.facts.state.status !== 'exited')
   const [upper, lower, gone] = done
   const [lead, hire, orphan] = running
-  gone.facts = { ...gone.facts, hired: [orphan.header.id] }
+  gone.facts = { ...gone.facts, hired: [orphan.header.id], letGoAt: gone.facts.state.since + 86_400 * 2 }
   lead.facts = { ...lead.facts, hired: [upper.header.id] }
   upper.facts = { ...upper.facts, hired: [lower.header.id] }
   lower.facts = { ...lower.facts, hired: [hire.header.id] }
@@ -694,12 +694,16 @@ test('presentCards and cardLookup: the board cut from the cards that can be on i
       const present = new Map(presentCards(view).map((c) => [c.id, c]))
       const every = allCards(view)
       for (const c of every.filter(kept)) assert.deepEqual(present.get(c.id), c)
-      const lookup = cardLookup(view)
-      for (const c of every) assert.deepEqual(lookup(c.id), c)
+      assert.deepEqual([...present.values()].filter((c) => c.live), every.filter((c) => c.live))
+      const reads = cardReads(view)
+      for (const c of every) assert.deepEqual(reads.card(c.id), c)
+      const letGo = gone.header.startedAt + (gone.facts.state.since + 86_400) * 1000
+      for (const at of [...starts.slice(0, 3), starts[starts.length >> 1], starts.at(-1)!, letGo, now - 86_400_000 * 3, now])
+        assert.deepEqual(cardReads(view).cardsSince(at), every.filter(homeSince(at)))
     }
 })
 
-test('cardLookup: an ended session sharing a worktree with an unrelated live worker gets the checkout state its card has among every card', () => {
+test('cardReads: an ended session sharing a worktree with an unrelated live worker gets the checkout state its card has among every card', () => {
   const names = readdirSync(path.join(import.meta.dirname, 'fixtures')).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -'.jsonl'.length))
   const sessions = names.map(fixture).filter((log) => log.header.argv).map((log) => {
     const header = { ...log.header, project: 'tower', cwd: CONFIG.projects.tower.hub }
@@ -711,10 +715,10 @@ test('cardLookup: an ended session sharing a worktree with an unrelated live wor
   for (const s of [ended, live]) s.header = { ...s.header, cwd: tree.path }
   const view = viewOf(CONFIG, { sessions, host: hostWith(live.header.id), repos: reposOf(repoRead('/hub', { trees: [tree] })), now: live.header.startedAt })
   const every = allCards(view).find((c) => c.id === ended.header.id)!
-  assert.deepEqual(cardLookup(view)(ended.header.id)?.checkoutState, every.checkoutState)
+  assert.deepEqual(cardReads(view).card(ended.header.id)?.checkoutState, every.checkoutState)
 })
 
-test("cardLookup: an ended hirer the board's build holds only as a live hire's hirer gets the reportsTo its card has among every card", () => {
+test("cardReads: an ended hirer the board's build holds only as a live hire's hirer gets the reportsTo its card has among every card", () => {
   const names = readdirSync(path.join(import.meta.dirname, 'fixtures')).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -'.jsonl'.length))
   const sessions = names.map(fixture).filter((log) => log.header.argv).map((log) => {
     const header = { ...log.header, project: 'tower', cwd: CONFIG.projects.tower.hub }
@@ -728,5 +732,5 @@ test("cardLookup: an ended hirer the board's build holds only as a live hire's h
   const view = viewOf(CONFIG, { sessions, host: hostWith(hire.header.id), now })
   const every = allCards(view).find((c) => c.id === middle.header.id)!
   assert.equal(every.reportsTo, top.header.id)
-  assert.equal(cardLookup(view)(middle.header.id)?.reportsTo, every.reportsTo)
+  assert.equal(cardReads(view).card(middle.header.id)?.reportsTo, every.reportsTo)
 })

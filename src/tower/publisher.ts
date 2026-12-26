@@ -10,7 +10,7 @@ import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
 import type { PerfResource, Cause } from './perf.ts'
 import { logged } from '../logged.ts'
-import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, cardLookup, placedOn, presentCards, type Board, type Card, type SystemView, type Viewers } from '../bridge/board.ts'
+import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, cardReads, cardReadsOf, placedOn, presentBuild, presentCards, type Board, type Card, type CardReads, type PresentBuild, type SystemView, type Viewers } from '../bridge/board.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
 import { bucketStart } from '../bridge/stats.ts'
 import { API_VERSION, apiError, type ApiError } from '../shared/api.ts'
@@ -173,10 +173,10 @@ export const publisher = defineResource({
       }
     }
 
-    /** One session's card at a time over `view`, frozen, as a fold's `ctx.card` gives them. */
-    const frozenLookup = (view: SystemView) => {
-      const lookup = cardLookup(view)
-      return (session: string) => frozen(lookup(session))
+    /** Reads of some cards of `view` over its present build (`cardReadsOf`), frozen, as a fold's `ctx.card` and `ctx.cardsSince` give them. */
+    const frozenReads = (view: SystemView, built: PresentBuild): CardReads => {
+      const reads = cardReadsOf(view, built)
+      return { card: (session: string) => frozen(reads.card(session)), cardsSince: (at: number) => frozen(reads.cardsSince(at)) }
     }
 
     /** Set while extensions fold: a fold reads the board it is handed, never builds one. */
@@ -189,10 +189,10 @@ export const publisher = defineResource({
     const derive = (): Board => {
       if (folding) throw new Error('ctx.board() was called inside a fold: a fold reads the board as its ctx.board')
       const view = viewOf()
-      const { core, cards } = coreBuilt(view, keyOf(view))
+      const { core, cards, reads } = coreBuilt(view, keyOf(view))
       folding = true
       try {
-        const folded = foldBoard({ board: core, cards, card: frozenLookup(view), callsignOf: callsignLookup(view), folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
+        const folded = foldBoard({ board: core, cards, ...reads, callsignOf: callsignLookup(view), folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
         perf.active?.folded('board', folded.spent)
         return { ...folded.board, extensions: extensions.folded(folded.problems, view.now) }
       } finally {
@@ -221,14 +221,18 @@ export const publisher = defineResource({
      * `ARCHIVE_SHARE_MS` after it fold on it while its key holds, each then served as a read at the instant it was built.
      * A cache, dropped once that time is over.
      */
-    let shared: { key: ArchiveKey; view: SystemView; cards: () => Card[]; core: Board } | undefined
+    let shared: { key: ArchiveKey; view: SystemView; cards: () => Card[]; core: Board; reads: CardReads } | undefined
     let sharedUntil: NodeJS.Timeout | undefined
     const keyOf = (view: SystemView): ArchiveKey => ({ changes, config: JSON.stringify(view.config), viewers: JSON.stringify(view.viewers), day: bucketStart(view.now, 'day') })
 
-    /** The core's board of `view`, from the cards it can hold (`presentCards`), and every card on demand, kept as the last build. */
+    /**
+     * The core's board of `view`, from the cards it can hold (`presentBuild`), every card on demand, and the folds' reads
+     * of some cards over the same present build (`frozenReads`), kept as the last build.
+     */
     const coreBuilt = (view: SystemView, key: ArchiveKey) => {
       let every: Card[] | undefined
-      shared = { key, view, cards: () => (every ??= frozen(allCards(view))), core: boardFrom(view, frozen(presentCards(view))) }
+      const built = presentBuild(view)
+      shared = { key, view, cards: () => (every ??= frozen(allCards(view))), core: boardFrom(view, frozen(built.cards)), reads: frozenReads(view, built) }
       clearTimeout(sharedUntil)
       sharedUntil = setTimeout(() => (shared = undefined), ARCHIVE_SHARE_MS).unref()
       return shared
@@ -244,8 +248,10 @@ export const publisher = defineResource({
 
     /** Every session's card, the ones the board leaves out included. */
     const everyCard = (now: number) => allCards({ ...viewOf(), now })
-    /** A lookup of single sessions' cards over the system at `now` (`cardLookup`): what it builds is shared by its calls. */
-    const cardsAt = (now: number) => cardLookup({ ...viewOf(), now })
+    /** The cards of the sessions live at `now`, each the card `everyCard` makes of it: the board can hold every one (`presentCards`). */
+    const liveCards = (now: number) => presentCards({ ...viewOf(), now }).filter((c) => c.live)
+    /** Reads of some cards of the system at `now` (`cardReads`): what they build is shared by their calls. */
+    const cardsAt = (now: number) => cardReads({ ...viewOf(), now })
 
     /**
      * A floor's archived cards (`archiveOf`) as the board's own cards are: each running extension's card folds on them
@@ -257,14 +263,14 @@ export const publisher = defineResource({
      */
     const archivedCards = (project: string, at: number): Card[] => {
       if (folding) throw new Error('an archive was read inside a fold: a fold reads the board as its ctx.board')
-      const { view, cards, core } = archiveCore(at)
+      const { view, cards, core, reads } = archiveCore(at)
       const { now } = view
       const archived = archiveOf(cards(), project, now)
       const floors = core.floors.map((f) => (f.id === project ? { ...f, cards: [...f.cards, ...archived] } : f))
       const folders = extensions.folders().map((f) => ({ ...f, folds: Object.fromEntries(Object.entries(f.folds).filter(([kind]) => kind === 'card')) }))
       folding = true
       try {
-        const folded = foldBoard({ board: { ...core, floors }, cards, card: frozenLookup(view), callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
+        const folded = foldBoard({ board: { ...core, floors }, cards, ...reads, callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
         perf.active?.folded('archive', folded.spent)
         for (const { id, problem } of folded.problems.filter((p) => p.problem.code !== 'slow')) console.error(`${id}: ${problem.message} (${problem.path}${problem.subject ? `, ${problem.subject}` : ''}), folding ${project}'s archive`)
         for (const [id, ms] of folded.spent) if (ms > SLOW_MS) console.error(`${id}: its card folds took ${Math.round(ms)} ms of one read of ${project}'s archive, over ${SLOW_MS} ms: the read waits on them`)
@@ -453,7 +459,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
+    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })
