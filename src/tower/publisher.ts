@@ -10,7 +10,7 @@ import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
 import type { PerfResource, Cause } from './perf.ts'
 import { logged } from '../logged.ts'
-import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, cardLookup, placedOn, presentCards, type Board, type Card, type SystemView, type Viewers } from '../bridge/board.ts'
+import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, cardReads, placedOn, presentCards, type Board, type Card, type SystemView, type Viewers } from '../bridge/board.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
 import { bucketStart } from '../bridge/stats.ts'
 import { API_VERSION, apiError, type ApiError } from '../shared/api.ts'
@@ -173,10 +173,10 @@ export const publisher = defineResource({
       }
     }
 
-    /** One session's card at a time over `view`, frozen, as a fold's `ctx.card` gives them. */
-    const frozenLookup = (view: SystemView) => {
-      const lookup = cardLookup(view)
-      return (session: string) => frozen(lookup(session))
+    /** Reads of some cards of `view`, frozen, as a fold's `ctx.card` and `ctx.cardsSince` give them. */
+    const frozenReads = (view: SystemView) => {
+      const reads = cardReads(view)
+      return { card: (session: string) => frozen(reads.card(session)), cardsSince: (at: number) => frozen(reads.cardsSince(at)) }
     }
 
     /** Set while extensions fold: a fold reads the board it is handed, never builds one. */
@@ -192,7 +192,7 @@ export const publisher = defineResource({
       const { core, cards } = coreBuilt(view, keyOf(view))
       folding = true
       try {
-        const folded = foldBoard({ board: core, cards, card: frozenLookup(view), callsignOf: callsignLookup(view), folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
+        const folded = foldBoard({ board: core, cards, ...frozenReads(view), callsignOf: callsignLookup(view), folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
         perf.active?.folded('board', folded.spent)
         return { ...folded.board, extensions: extensions.folded(folded.problems, view.now) }
       } finally {
@@ -244,8 +244,8 @@ export const publisher = defineResource({
 
     /** Every session's card, the ones the board leaves out included. */
     const everyCard = (now: number) => allCards({ ...viewOf(), now })
-    /** A lookup of single sessions' cards over the system at `now` (`cardLookup`): what it builds is shared by its calls. */
-    const cardsAt = (now: number) => cardLookup({ ...viewOf(), now })
+    /** Reads of some cards of the system at `now` (`cardReads`): what they build is shared by their calls. */
+    const cardsAt = (now: number) => cardReads({ ...viewOf(), now })
 
     /**
      * A floor's archived cards (`archiveOf`) as the board's own cards are: each running extension's card folds on them
@@ -264,7 +264,7 @@ export const publisher = defineResource({
       const folders = extensions.folders().map((f) => ({ ...f, folds: Object.fromEntries(Object.entries(f.folds).filter(([kind]) => kind === 'card')) }))
       folding = true
       try {
-        const folded = foldBoard({ board: { ...core, floors }, cards, card: frozenLookup(view), callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
+        const folded = foldBoard({ board: { ...core, floors }, cards, ...frozenReads(view), callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
         perf.active?.folded('archive', folded.spent)
         for (const { id, problem } of folded.problems.filter((p) => p.problem.code !== 'slow')) console.error(`${id}: ${problem.message} (${problem.path}${problem.subject ? `, ${problem.subject}` : ''}), folding ${project}'s archive`)
         for (const [id, ms] of folded.spent) if (ms > SLOW_MS) console.error(`${id}: its card folds took ${Math.round(ms)} ms of one read of ${project}'s archive, over ${SLOW_MS} ms: the read waits on them`)
