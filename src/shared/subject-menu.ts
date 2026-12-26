@@ -210,7 +210,7 @@ const itemMenu = (board: Board, project: string, c: FloorCollection, item: Floor
         label: item.tag,
         lines: [
           { id: 'reveal', label: 'Reveal in Finder', hint: file, icon: 'finder', does: { t: 'file', verb: 'reveal', path: file } },
-          { id: 'edit', label: 'Open in your editor', hint: file, icon: 'editor', does: { t: 'file', verb: 'edit', path: file } },
+          { id: 'edit', label: 'Open in your editor', icon: 'editor', does: { t: 'file', verb: 'edit', path: file } },
           { id: 'out', label: 'Open in a browser tab', hint: item.id, icon: 'remote', does: { t: 'link', href: `/${itemPath(project, c.id, item.id)}` } },
           ...(item.from ? [] : [{ id: 'unkeep', label: 'Delete…', hint: `The file is deleted for good from ${c.label}.`, destructive: true, does: { t: 'unkeep', project, collection: c.id, id: item.id } } as const]),
         ],
