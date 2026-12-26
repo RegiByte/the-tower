@@ -19,6 +19,8 @@ const ESC = '\x1b'
 const ENTER = '\r'
 const DOWN = '\x1b[B'
 const LEFT = '\x1b[D'
+/** The prompts `composer-edited` sends, in order: the first at spawn, the second after a key typed and deleted, the third after a clear. */
+export const EDITED_PROMPTS = ['reply with exactly the word PONG and nothing else', 'reply with exactly the word PING and nothing else', 'reply with exactly the word PANG and nothing else']
 const BACKSPACE = '\x7f'
 /** What a terminal sends Claude as it loses focus: a question's labels are then drawn in its descriptions' grey. */
 const FOCUS_OUT = '\x1b[O'
@@ -131,18 +133,18 @@ export const SCENARIOS: Scenario[] = [
   /**
    * The composer read off the screen once its text is edited: a key typed and deleted leaves it empty, so a prompt is
    * sent at it; text with the caret moved into it is cleared by `submit/after-clear` with Delete and Backspace, never
-   * Ctrl+C (the report's `clear without Ctrl+C` check).
+   * Ctrl+C. The report's `edited composer` check reads that each prompt was taken as sent, nothing left over before it.
    */
   one('composer-edited', {
     fixture: false,
-    prompt: 'reply with exactly the word PONG and nothing else',
+    prompt: EDITED_PROMPTS[0],
     steps: [
       { on: DONE, pause: 1500, do: { keys: 'x' } },
       { pause: 1000, do: { keys: BACKSPACE } },
-      { pause: 1000, do: { atPrompt: 'reply with exactly the word PING and nothing else' } },
+      { pause: 1000, do: { atPrompt: EDITED_PROMPTS[1] } },
       { on: DONE, pause: 1500, do: { keys: 'half typed' } },
       { pause: 1000, do: { keys: LEFT.repeat(4) } },
-      { pause: 1000, do: { afterClear: 'reply with exactly the word PANG and nothing else' } },
+      { pause: 1000, do: { afterClear: EDITED_PROMPTS[2] } },
       { on: DONE, pause: 1500 },
     ],
   }),

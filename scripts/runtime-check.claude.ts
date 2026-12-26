@@ -16,7 +16,7 @@ import { resolveCommand, type SessionHeader, type SessionLog } from '../src/shar
 import {
   changelogOf, FULLSCREEN_MODES, heldBack, modesEnabled, SEC_DEFAULT_KEEPS, statusesOf, unseatedBecause, usageChanges, versionPosted, withoutKept,
 } from './runtime-check.read.ts'
-import { LAUNCHES, SCENARIOS, UNRECORDED, type ClaudeLaunch } from './runtime-check.claude.scenarios.ts'
+import { EDITED_PROMPTS, LAUNCHES, SCENARIOS, UNRECORDED, type ClaudeLaunch } from './runtime-check.claude.scenarios.ts'
 import { chainCheck, checkLines, headLines, replayLines, replaysOf, scenarioLines, shapeLines, shapesAgainst, unrecordedLines, type Check } from './runtime-check.report.ts'
 import type { Difference, Run, Runtime } from './runtime-check.scenario.ts'
 
@@ -66,10 +66,18 @@ const differences = (run: Run, recordings: Record<string, SessionLog>): Differen
   ]
 }
 
-/** `submit/after-clear` empties a composer with Delete and Backspace: a Ctrl+C typed would interrupt a turn or arm Claude's exit. */
-const clearedWithoutInterrupt = (log: SessionLog): Check => {
+/**
+ * An edited composer read right: each prompt `composer-edited` sent was taken exactly as sent, so neither the deleted
+ * key nor the text cleared before the last was left in front of it (a composer read empty while it held text passes
+ * every step and fails here); and `submit/after-clear` emptied it with Delete and Backspace, never a Ctrl+C, which would
+ * interrupt a turn or arm Claude's exit.
+ */
+const editedComposer = (log: SessionLog): Check => {
+  const taken = log.events.flatMap(([, code, data]) => (code === 'h' && typeof data === 'object' && data.hook_event_name === 'prompt.submit' ? [String(data.text)] : []))
+  const wrong = EDITED_PROMPTS.filter((sent, i) => taken[i] !== sent).map((sent) => `${JSON.stringify(sent)} was taken as ${JSON.stringify(taken[EDITED_PROMPTS.indexOf(sent)] ?? null)}`)
   const interrupts = log.events.filter(([, code, data]) => code === 'i' && data.includes('\u0003')).length
-  return { surface: 'clear without Ctrl+C', ok: interrupts === 0, says: interrupts ? `${interrupts} writes held Ctrl+C` : 'the composer was cleared with Delete and Backspace alone' }
+  const says = [...wrong, ...(interrupts ? [`${interrupts} writes held Ctrl+C`] : [])]
+  return { surface: 'edited composer', ok: says.length === 0, says: says.join('; ') || 'each prompt taken as sent, the composer cleared with Delete and Backspace alone' }
 }
 
 const report: Runtime<ClaudeLaunch>['report'] = ({ run: plain, recordings, baseline, fixture, root }) => {
@@ -101,7 +109,7 @@ const report: Runtime<ClaudeLaunch>['report'] = ({ run: plain, recordings, basel
           ].filter(Boolean).join('; '),
         },
     ...(ran('long-submit') ? [{ surface: 'long submit', ok: !ran('long-submit')!.error, says: ran('long-submit')!.error ?? 'landed whole as one prompt' }] : []),
-    ...(recordings['composer-edited'] ? [clearedWithoutInterrupt(recordings['composer-edited'])] : []),
+    ...(recordings['composer-edited'] ? [editedComposer(recordings['composer-edited'])] : []),
     {
       surface: 'peer registry',
       ok: registry.length > 0 && registry.every(([, ok]) => ok),

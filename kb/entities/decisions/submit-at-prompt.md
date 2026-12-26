@@ -126,7 +126,7 @@ always submitting.
 - [Tests](ref:hub/test/composer.test.ts) replay the fixtures, and the claude-check scenarios `composer-typed` and
   `escaped-prompt` call the verb on each Claude release, once to submit and once to be refused; `composer-edited` sends
   at a composer whose key was typed and deleted, and through `submit/after-clear` at text with the caret moved into it,
-  cleared with no Ctrl+C written (`not_plain` reads the text
+  cleared with no Ctrl+C written, each prompt checked to be taken exactly as sent (`not_plain` reads the text
   alone, so no scenario watches it; the leading characters were checked by hand on Claude 2.1.316, and a release that
   changes them is read from its changelog). A [server test](ref:hub/test/server.test.ts) drives both verbs at the
   sandbox's fake Claude on a real host, whose composer is drawn as Claude's: a key typed and deleted sends and is
