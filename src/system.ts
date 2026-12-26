@@ -378,7 +378,7 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
   }
 
   /** A read kept only when it differs from the last, as JSON: the board changes with it. */
-  const changed = <T,>(last: T, next: T, keep: (next: T) => void) => {
+  const keepChanged = <T,>(last: T, next: T, keep: (next: T) => void) => {
     if (asJson(next) === asJson(last)) return
     keep(next)
     onChange()
@@ -399,10 +399,10 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
    * Changes under the collections directory are rescanned once they settle: a rescan stats every item, and saving
    * one file or writing many raises an event per step.
    */
-  const scheduleRescan = settled(logged('collections', () => changed(items, scanCollections(paths), (next) => (items = next))))
+  const scheduleRescan = settled(logged('collections', () => keepChanged(items, scanCollections(paths), (next) => (items = next))))
 
   /** Any stream's line or file, the extensions' too, moves the month files Tidy lists. */
-  const rescanMonths = () => changed(streamMonths, streamMonthsIn(paths), (next) => (streamMonths = next))
+  const rescanMonths = () => keepChanged(streamMonths, streamMonthsIn(paths), (next) => (streamMonths = next))
   /** A system stream's fact appends a line: its folds step on once the write settles. */
   const scheduleStreams = settled(logged('streams', () => (refoldAll('system'), rescanMonths())))
 
@@ -412,12 +412,12 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
   /** Every read below that fails keeps its last read, and the failure goes to the tower's log: the next poll reads again. */
   const refreshLive = loggedRead('host', async () => {
     const next = await hostLive(paths)
-    changed(live, next, (kept) => (live = kept))
+    keepChanged(live, next, (kept) => (live = kept))
   })
 
   const refreshShells = loggedRead('terms daemon', async () => {
     const next = await termsShells(paths)
-    changed(shells, next, (kept) => (shells = kept))
+    keepChanged(shells, next, (kept) => (shells = kept))
   })
 
   /**
@@ -437,7 +437,7 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
     const files = new Map<string, HeldFacts>()
     const next = jobsOf(streamIn(paths.jobs, jobFiles, files))
     jobFiles = files
-    changed(jobs, next, (kept) => (jobs = kept))
+    keepChanged(jobs, next, (kept) => (jobs = kept))
   })
   const scheduleJobs = settled(() => (readJobs(), logged('streams', rescanMonths)()))
 
@@ -445,13 +445,13 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
   const refreshJobs = loggedRead('jobs daemon', async () => {
     readJobs()
     const next = await heldJobs(paths)
-    changed(held, next, (kept) => (held = kept))
+    keepChanged(held, next, (kept) => (held = kept))
   })
 
   const refreshRunning = serially(loggedRead('processes', async () => {
     const scan = await scanProcesses()
     const next = { running: await resourcesIn(scan), peers: peersIn(scan) }
-    changed({ running, peers }, next, (kept) => ({ running, peers } = kept))
+    keepChanged({ running, peers }, next, (kept) => ({ running, peers } = kept))
   }))
 
   /**
