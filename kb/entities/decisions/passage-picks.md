@@ -132,7 +132,9 @@ sentence the user picked.
   A shown html page runs at an origin of its own (`allow-scripts`, no `allow-same-origin`), so the page can't read
   its frame. The tower appends [`/frame-picks.js`](ref:hub/src/tower/frame-picks.js) to every html file it serves
   sandboxed, beside `/frame-keys.js`: it hears the page's own `selectionchange`, scroll and resize, and sends
-  `{t: 'pick', token, sig, quote, rect}`, or `{t: 'pick', token}` for none; the
+  `{t: 'pick', token, sig, quote, rect, place}`, or `{t: 'pick', token}` for none, `place` being the words of the
+  nearest heading at or above the selection's start, which a passage carries so a note names where an html passage
+  sits as it names a markdown passage by its section; the
   tower sends `{t: 'unpick'}` to let it go. Since any script in the page can send the same, the words are the page's
   word, and four things bound what it can do. Only [`tower/html`](ref:hub/src/views/html.ts#mount) listens, and only
   for a showing of a file: an address a worker showed is `tower/link`'s, framed from its own server, with no tower
