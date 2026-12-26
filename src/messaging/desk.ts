@@ -14,7 +14,7 @@ import { holdersOf, workerKeyOf } from '../shared/crews.ts'
 import type { Caller } from '../shared/extensions.ts'
 import { launchOf } from '../shared/launch.ts'
 import { mentionsIn } from '../shared/mentions.ts'
-import { userName, type Config, type SystemPaths } from '../shared/model.ts'
+import { configuredUser, userName, type Config, type SystemPaths } from '../shared/model.ts'
 import { realPath } from '../shared/real-path.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import { check, notWorker, type World } from './check.ts'
@@ -247,6 +247,8 @@ export const messagingDesk = (deps: DeskDeps) => {
     const holders = holdersOf(workers().cards, name)
     const holder = holderOf(holders)
     if (holder) return workerKeyOf(holder)
+    const user = configuredUser(deps.readConfig())
+    if (!holders.length && name.toLowerCase() === user?.toLowerCase()) return apiError('invalid', `${user} is the user: address them as @user`)
     if (!holders.length) return apiError('not_found', `No worker has held ${name.toUpperCase()}: \`tower agents --all\` lists the workers on duty`)
     const listed = holders.map((c) => `@${workerKeyOf(c)} (${c.onDuty ? 'on duty' : 'off duty'}, ${c.status})`).join(', ')
     return apiError('refused', `${name.toUpperCase()} names several workers${holders.some((c) => c.onDuty) ? ' on duty' : ''}: ${listed}. Name the one you mean by its worker key, as listed, in place of the callsign`)
