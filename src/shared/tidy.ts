@@ -6,6 +6,7 @@ import { commandName, esc, sizeOf, span } from './format.ts'
 import { withIcons } from './icons.ts'
 import { can } from './offered.ts'
 import { STATUS_NAME } from './status-words.ts'
+import { UNLISTED_VERBS, verbId } from './verb-words.ts'
 
 /** What a floor's Tidy would do and did, row by row, and what workers left running. */
 
@@ -128,6 +129,9 @@ const STOPPED: ReadonlySet<Status> = new Set(['idle', 'done', 'failed', 'exited'
  * screen (`needs_input`, `blocked`) included, and while it watches they are the background work that will wake it.
  */
 export const offersReap = (c: Card) => can(c, 'reap') && STOPPED.has(c.status)
+
+/** A card's verbs as a list of them offers them: none of `UNLISTED_VERBS`, and `reap` only while it offers one. */
+export const listedCardActions = (c: Card) => c.actions.filter((a) => !UNLISTED_VERBS.has(verbId('card', a.verb)) && (a.verb !== 'reap' || offersReap(c)))
 
 /** The one line that ends them all, through `reapAsk`'s confirm: `End 3 processes…`. */
 export const reapLine = (c: Card) => `End ${c.resources.length} ${c.resources.length === 1 ? 'process' : 'processes'}…`

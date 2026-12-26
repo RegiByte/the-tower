@@ -10,14 +10,14 @@ import { shownTabHref } from './shown-tab.ts'
 import { base } from './format.ts'
 import { can } from './offered.ts'
 import { pastCount } from './past.ts'
-import { offersReap, reapLine } from './tidy.ts'
+import { listedCardActions, reapLine } from './tidy.ts'
 import { shownTitle } from './worker-details.ts'
 import { PANES } from './keymap.ts'
 import type { IconName } from './icons.ts'
 import type { ActionPick, AddedPick, GoTarget, OpenPick } from './palette.ts'
 import type { Hold } from './regions.ts'
 import { type Subject, cardSubject, floorSubject, shownSubject } from './subjects.ts'
-import { earlierLabel, VERB_WORDS, verbHint, verbId, type VerbId } from './verb-words.ts'
+import { earlierLabel, UNLISTED_VERBS, VERB_WORDS, verbHint, verbId, type VerbId } from './verb-words.ts'
 
 /** Showing the subject a key names, in the view the renderer picks for it. */
 export type DisplayPick = { t: 'display'; subject: string }
@@ -62,11 +62,8 @@ export type Opened = { view: string; subject: string }
 /** What the renderer adds to the board: what it has open, and the web page of each dir's origin (`GET /origins`). */
 export type MenuContext = { open: readonly Opened[]; origins: Readonly<Record<string, string>> }
 
-/**
- * Verbs the menu leaves out, as the palette does: a prompt is typed in the worker's terminal, a worker is ended by
- * sending it home, a worktree is chosen in the new-worker form; the floor's shell and editor are each dir's.
- */
-const UNLISTED: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/clear-and-prompt', 'card/kill', 'floor/cut', 'floor/shell', 'floor/editor'])
+/** A floor's verbs the menu leaves out: those no list offers, and the floor's shell and editor, which are each dir's. */
+const UNLISTED_FLOOR: ReadonlySet<VerbId> = new Set([...UNLISTED_VERBS, 'floor/shell', 'floor/editor'])
 
 /** The tab each of a card's verbs opens, a tick where the renderer has it open. */
 const PANE_OF: Partial<Record<VerbId, string>> = Object.fromEntries(
@@ -97,7 +94,7 @@ const keptCount = (n: number) => (n ? `${n} kept` : 'none kept yet')
 
 const floorMenu = (board: Board, f: Floor, ctx: MenuContext): SubjectMenu => {
   const key = `floor:${f.id}`
-  const verbs = f.actions.filter((a) => !UNLISTED.has(verbId('floor', a.verb))).map((a): MenuLine => {
+  const verbs = f.actions.filter((a) => !UNLISTED_FLOOR.has(verbId('floor', a.verb))).map((a): MenuLine => {
     const words = VERB_WORDS[verbId('floor', a.verb)]
     return { id: verbId('floor', a.verb), label: words.label, hint: words.hint, ...(words.destructive && { destructive: true as const }), does: { t: 'action', subject: 'floor', verb: a.verb, project: f.id } }
   })
@@ -139,10 +136,10 @@ const shownLine = (c: Card, s: CardShown, ctx: MenuContext): MenuLine => {
   return { id: subject, label: shownTitle(s), hint: s.target, open: isOpen(ctx, subject), does: { t: 'display', subject } }
 }
 
-/** Its processes are one line, `End 3 processes…`, which asks with them listed; none while it works (`offersReap`). */
+/** Its processes are one line, `End 3 processes…`, which asks with them listed; none while it works (`listedCardActions`). */
 const cardMenu = (board: Board, c: Card, ctx: MenuContext): SubjectMenu => {
   const key = `card:${c.id}`
-  const verbs = c.actions.filter((a) => !UNLISTED.has(verbId('card', a.verb)) && (a.verb !== 'reap' || offersReap(c))).map((a): MenuLine => {
+  const verbs = listedCardActions(c).map((a): MenuLine => {
     const id = verbId('card', a.verb)
     const words = VERB_WORDS[id]
     const pane = PANE_OF[id]
