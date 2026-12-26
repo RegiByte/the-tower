@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-16",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/phone/extension.json",
     "hub/extensions/phone/renderer/phone.js",

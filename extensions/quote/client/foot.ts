@@ -5,7 +5,7 @@ import type { PickOption, PickResults } from '/lib/elements.js'
 import { pickable } from '/lib/elements.js'
 import { mentionsIn } from '/lib/markdown.js'
 import { type Found, type Mount, viewCss } from '/lib/view.js'
-import { esc } from '/lib/words.js'
+import { esc, plural } from '/lib/words.js'
 import { type Doc, editNote, joined, messageOf, type Note, notesOf, removeNotes, said, stateOf, touches, whereOf } from './notes.js'
 
 /**
@@ -96,7 +96,6 @@ const STYLE = viewCss(
 /** How many To tokens are drawn before the rest fold into "+N". */
 const SHOWN_TO = 2
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const keyOf = (t: To) => (t.kind === 'worker' ? `worker:${t.w}` : t.kind === 'channel' ? t.home : `m${t.root}`)
 const nameOfTo = (t: To) => (t.kind === 'thread' ? `m${t.root}` : t.name)
 const REASONS: Record<string, string> = { holder: 'its worktree holds the file', first: 'showed it first', showed: 'showed it', wrote: 'wrote in its discussion' }

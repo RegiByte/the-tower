@@ -9,7 +9,7 @@ import type { ScreenMsg, TerminalMsg, Tower } from './shelf-page.ts'
 import { fitSize, loadTerminalFont, reportWheel, type TermFont } from './terminal.ts'
 import { SHELL_SCROLLBACK, type ShellStream } from './terms.ts'
 import { terminalKeymap } from './termkeys.ts'
-import { base64Of, uploadRefusal } from './uploads.ts'
+import { uploadAll } from './uploads.ts'
 
 /**
  * A terminal a viewer has open on a PTY, every renderer's: `termHandlers` its steps, `mountTermView` the xterm.js view
@@ -427,10 +427,7 @@ function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (ter
    * Claude takes a pasted image's path as the image. A past session's terminal takes none.
    */
   async function pasteFiles(upload: NonNullable<TermViewIo['upload']>, files: File[]) {
-    const refusal = files.map((file) => uploadRefusal(file.name, file.size)).find(Boolean)
-    if (refusal) throw new Error(refusal)
-    const paths = []
-    for (const file of files) paths.push(await upload(file.name, await base64Of(file)))
+    const paths = await uploadAll(files, upload)
     if (!term || machine.state().t === 'exited') return
     term.focus()
     paths.forEach((path, i) => (i && term!.paste(' '), term!.paste(path)))

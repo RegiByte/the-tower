@@ -9,7 +9,7 @@ import { palettes, type } from '/lib/design.js'
 import { choiceHtml, comboboxHtml, pickable, type PickOption, type ComboboxOption } from '/lib/elements.js'
 import { loop, timers } from '/lib/machine.js'
 import { copyText, ICON, runtimeIcon, morphPanel, type CommandKit, type Mount } from '/lib/view.js'
-import { esc } from '/lib/words.js'
+import { esc, plural } from '/lib/words.js'
 import type { rowsOf } from '../history.ts'
 import { keptName, picker, runsOf, tally, PARTS, type Asset, type Assets, type Bundle, type Load, type Loads, type Online, type Left, type BundleRequest, type Format, type Look, type Part, type Picker, type PickerEvent, type PickerEffect, type Ledger, type Source } from './selection.ts'
 
@@ -222,7 +222,6 @@ const plainText = (markdown: string) =>
     .replace(/`([^`\n]+)`/g, '$1')
     .replace(/\s+/g, ' ')
     .trim()
-const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
 const IMAGE = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.3"/><path d="m2 12 4-4 3 3 2-2 3 3"/></svg>'
 const documentIcon = (d: Document) => (d.kind === 'html' ? ICON.page : d.kind === 'image' ? IMAGE : ICON.doc)
