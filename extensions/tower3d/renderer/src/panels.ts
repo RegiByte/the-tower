@@ -65,7 +65,7 @@ export function startPanels(started: PanelsDeps) {
   const { now: simNow } = started.sim
   const { tower } = started
   const { port } = started
-  const { AUTOSAVE_MS, DRAFTS, discard: discardDraft, discardItem, restore: restoreDraft, draftItem, draftsOf, edit, follow, keepsApart, leave, newDraft, openDraft, readDraft, save, sendable, settle, titleOf, THE_USER, floorThreadsOf, threadCheckout } = started.clients
+  const { AUTOSAVE_MS, DRAFTS, discard: discardDraft, discardItem, restore: restoreDraft, draftItem, draftsOf, edit, follow, keepsApart, leave, newDraft, openDraft, readDraft, save, sendable, settle, titleOf, floorThreadsOf, threadCheckout } = started.clients
   const { camera, scene } = started.stage
   const { keptText, keptTitle } = started.titles
   const { archivedOf, archiveFailure, archiveOf, drawersAt, rereadArchive } = started.archive
@@ -728,7 +728,7 @@ export function startPanels(started: PanelsDeps) {
     papers(a, verb) {
       const c = findCard(boardNow()!, a.id)
       if (!c) return
-      if (verb === 'send') return void sendNotes(c.project, threadCheckout(c), c)
+      if (verb === 'send') return void sendNotes(threadCheckout(c), c)
       if (verb === 'thread') port.dispatch({ type: 'pend', pending: { tab: { id: a.id, tab: 'reviews' } } })
       goDesk(a.id)
     },
@@ -740,7 +740,7 @@ export function startPanels(started: PanelsDeps) {
     drawer: (a) => openSide({ kind: 'drawer', project: a.project, n: a.n }),
     thread(a, verb) {
       const t = floorThreadsOf(floorOf(a.project)).find((t) => t.checkout === a.checkout)
-      if (verb === 'send' && t) return void sendNotes(a.project, a.checkout, sendTarget(floorOf(a.project), a.checkout, undefined))
+      if (verb === 'send' && t) return void sendNotes(a.checkout, sendTarget(floorOf(a.project), a.checkout, undefined))
       openThread(a.project, a.checkout)
     },
     station(a, verb) {
@@ -1253,15 +1253,10 @@ export function startPanels(started: PanelsDeps) {
    * Types a pointer to the thread of `checkout` into `to`'s composer, naming the notes new to it: the prompt the reviews
    * extension's `said/<project>` read gives for Send, read as the user presses it.
    */
-  async function sendNotes(project: string, checkout: string, to: Card | undefined) {
+  async function sendNotes(checkout: string, to: Card | undefined) {
     if (!to) return toast(`Pick a worker to send the notes on ${checkout} to`)
-    const query = new URLSearchParams({ checkout, reader: to.callsign, sender: THE_USER, ...(to.hiredBy && { hirer: to.hiredBy.callsign }) })
-    const sent = await tried(async () => {
-      const { send } = (await tower.get(`reviews/said/${project}?${query}` as never)) as { send?: string }
-      if (send === undefined) throw new Error(`The thread of ${checkout} has no notes to send`)
-      return tower.run(offeredCall(to, 'submit', to.callsign), { text: send })
-    })
-    if (sent) toast(`Sent ${to.callsign} to the thread of ${checkout}`)
+    const sent = await tried(() => tower.call('reviews/send' as never, { to: to.callsign, on: checkout } as never))
+    if (sent) toast(`Mailed ${to.callsign} the notes on ${checkout}`)
   }
 
   /**
