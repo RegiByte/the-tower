@@ -698,3 +698,18 @@ test('presentCards and cardLookup: the board cut from the cards that can be on i
       for (const c of every) assert.deepEqual(lookup(c.id), c)
     }
 })
+
+test('cardLookup: an ended session sharing a worktree with an unrelated live worker gets the checkout state its card has among every card', () => {
+  const names = readdirSync(path.join(import.meta.dirname, 'fixtures')).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -'.jsonl'.length))
+  const sessions = names.map(fixture).filter((log) => log.header.argv).map((log) => {
+    const header = { ...log.header, project: 'tower', cwd: CONFIG.projects.tower.hub }
+    return { header, facts: { ...factsOf({ ...log, header }), hired: [], reportsTo: undefined } }
+  })
+  const ended = sessions.find((s) => s.facts.state.status === 'exited')!
+  const live = sessions.find((s) => s.facts.state.status !== 'exited')!
+  const tree = treeRead('/hub', 'w', { absorbed: true, against: 'origin/main' })
+  for (const s of [ended, live]) s.header = { ...s.header, cwd: tree.path }
+  const view = viewOf(CONFIG, { sessions, host: hostWith(live.header.id), repos: reposOf(repoRead('/hub', { trees: [tree] })), now: live.header.startedAt })
+  const every = allCards(view).find((c) => c.id === ended.header.id)!
+  assert.deepEqual(cardLookup(view)(ended.header.id)?.checkoutState, every.checkoutState)
+})
