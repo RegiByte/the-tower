@@ -2,6 +2,7 @@ import { clockOf } from './clock.ts'
 import { createHash } from 'node:crypto'
 import { palettes, type as faces } from '/lib/design.js'
 import { markdownCss, markdownHtml } from '/lib/markdown.js'
+import { esc } from '/lib/words.js'
 import { scanned, type Asset, type Image } from './assets.ts'
 import type { Embedding, LeftBehind } from './embed.ts'
 import { handleOf, keptAs, pathless, type Document } from './files.ts'
@@ -59,7 +60,6 @@ export const safeToken = (value: string) => !/url\(|@|;|\{|\}|\\/i.test(value) &
 /** The design tokens an export draws with, by CSS variable name: every palette entry that is a plain colour, and the three faces. */
 export const TOKEN_NAMES: ReadonlySet<string> = new Set([...Object.keys(palettes.light).filter((k) => COLOR.test(palettes.light[k as keyof typeof palettes.light])), ...Object.keys(faces)].map(kebab))
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const pre = (text: string) => `<pre class="plain"><code>${esc(text)}</code></pre>`
 
 const htmlClock = (locale: string, zone: string) => {

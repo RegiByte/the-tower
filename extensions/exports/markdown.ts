@@ -2,6 +2,7 @@ import type { Clock } from './clock.ts'
 import { createHash } from 'node:crypto'
 import { Marked, type Token, type Tokens } from 'marked'
 import { langOf } from '/lib/files.js'
+import { plural } from '/lib/words.js'
 import { handleOf, keptAs, pathless, type Document } from './files.ts'
 import { label, type Section } from './sections.ts'
 import type { history } from './history.ts'
@@ -172,8 +173,6 @@ const demoted = (text: string, by: number): string =>
     }
     return token.raw
   }).join('')
-
-const plural = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's')
 
 /** A chosen document's section as it opens: its anchor, where it is, what it is, and the titles it was shown with. */
 const sectionHead = (d: Document): string[] => {

@@ -3,7 +3,7 @@ import type { Card, Wait } from '../bridge/board.ts'
 import type { Verbs } from './api.ts'
 import { domId } from './dom-id.ts'
 import { tabsHtml } from './elements.ts'
-import { esc } from './format.ts'
+import { esc, plural } from './format.ts'
 import { writesCss, writesHtml } from './line-diff.ts'
 import type { Handlers, StateEffect } from './loop.ts'
 import { markdownHtml } from './markdown.ts'
@@ -266,11 +266,9 @@ export const refusalSaid = (err: { message: string; code?: string }, terminal: s
   return err.message
 }
 
-const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
-
 /** What a permission writes, by its lines, while its texts are read. */
 const linesSaid = (writes: WritesLines) =>
-  'lines' in writes ? `writes ${counted(writes.lines, 'line')}` : `${counted(writes.edits, 'edit')}: ${counted(writes.old, 'line')} replaced by ${counted(writes.new, 'line')}`
+  'lines' in writes ? `writes ${plural(writes.lines, 'line')}` : `${plural(writes.edits, 'edit')}: ${plural(writes.old, 'line')} replaced by ${plural(writes.new, 'line')}`
 
 const buttonHtml = (attrs: string, label: string, line = '', cls = '') =>
   `<button type="button" class="opt ${cls}" ${attrs}><b>${esc(label)}</b>${line ? `<span>${esc(line)}</span>` : ''}</button>`
