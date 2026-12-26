@@ -90,7 +90,7 @@ sequenceDiagram
   (`wrap`, the one form [its `renderer.json`](ref:hub/extensions/tower3d/renderer/renderer.json) declares). An action new to the
   viewer carries a dot and counts as seen once drawn in a focused window, the dot staying until the panel closes
   ([`markDeskSeen`](ref:hub/extensions/tower3d/renderer/src/panels.ts#markDeskSeen)), in the seen set every renderer of theirs writes. A
-  destructive action asks first in the library's dialog with its words ([[press-feedback]]). A config layout change reaches the desk on reload; the viewer's, on the next board.
+  destructive action asks first in the library's dialog with its words ([[press-feedback]]). A config layout change reaches the desk when the board's `renderersAt` moves ([[renderers-in-config]], [`startAssets`](ref:hub/extensions/tower3d/renderer/src/loads.ts#startAssets)); the viewer's, on the next board.
 - **The panel's tabs.** Logbook ([[logbook]]: a past session picked there replaces the terminal with its last
   screen, [`replay`](ref:hub/extensions/tower3d/renderer/src/panels.ts#replay) and
   [`mountDeskScreen`](ref:hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen), until live is chosen again or Esc),

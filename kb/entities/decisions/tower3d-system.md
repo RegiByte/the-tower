@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-11-16",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/tower3d/renderer/src/system.ts",
     "hub/extensions/tower3d/renderer/src/sim.ts#startSim",

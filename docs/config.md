@@ -115,7 +115,9 @@ a region that holds what extensions contribute takes:
 pins and an id both pinned and unpinned in one region; it warns about a budget a `wrap` or `scroll` region doesn't
 read, a pin of nothing an extension that would start offers, an unpin of what the renderer's own layout doesn't pin,
 and a region neither the renderer nor an extension that would start declares. A region with a failing key is drawn by
-its default, and `GET /renderers` serves the same problems as `layoutProblems`.
+its default, and `GET /renderers` serves the same problems as `layoutProblems`. An edit of a layout reaches open pages
+without a reload: the board's `renderersAt` moves with any change to what `GET /renderers` answers from (since
+2.%NEXT:tower%), and the tower page, doc and Tower 3D read it again then.
 
 The page draws a worker's tabs (`card.panes`) in `scroll` with the tabs a pane chord opens first (Terminal, Brief,
 Changes, Reviews), where they stay put, and every other tab after them in the strip that scrolls: its `order` arranges
