@@ -63,7 +63,7 @@ export const wakes = defineResource({
       )
     }
 
-    const clock = wakeClock(() => run(publisher.everyCard(Date.now())))
+    const clock = wakeClock(() => run(publisher.liveCards(Date.now())))
 
     const run = (cards: Card[]) => {
       const state = messaging.state()
@@ -87,7 +87,7 @@ export const wakes = defineResource({
     }
 
     const offBoard = publisher.onRefresh((board) => run(cardsOf(board)))
-    const offMessages = messaging.onChange(() => run(publisher.everyCard(Date.now())))
+    const offMessages = messaging.onChange(() => run(publisher.liveCards(Date.now())))
     return {
       stop: () => {
         clock.dispatch({ type: 'stop' })

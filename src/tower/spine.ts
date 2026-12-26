@@ -69,8 +69,8 @@ type MessagingDeps = { 'core:config': ConfigResource; 'core:system': SystemResou
 /** Messaging's desk: closed until the http server, holding the port, opens it (decision `messaging-log`). */
 export const messaging = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher'],
-  start: ({ 'core:config': { paths, read }, 'core:system': system, 'core:publisher': { everyCard } }: MessagingDeps) =>
-    messagingDesk({ paths, readConfig: read, sessions: system.sessions, session: system.session, until: system.until, cards: () => everyCard(Date.now()), now: () => new Date(), onChange: system.onChange }),
+  start: ({ 'core:config': { paths, read }, 'core:system': system, 'core:publisher': { everyCard, liveCards, cardsAt } }: MessagingDeps) =>
+    messagingDesk({ paths, readConfig: read, sessions: system.sessions, session: system.session, until: system.until, cards: () => everyCard(Date.now()), liveCards: () => liveCards(Date.now()), cardReads: () => cardsAt(Date.now()), now: () => new Date(), onChange: system.onChange }),
   halt: (desk) => desk.close(),
 })
 export type MessagingResource = StartedResource<typeof messaging>
