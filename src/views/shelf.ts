@@ -1,6 +1,6 @@
 import type { Board, Floor, ShelfEntry } from '/lib/board.js'
 import { onDisk, rendererUrl, shelfKind, shelfPage, shelfPaths, shelfSource } from '/lib/cards.js'
-import { closeHtml, componentsLayer, dateInName, failedHtml, fileButtonsHtml, fileCall, ICON, itemListCss, type ListRow, type Mount, mountItemList, viewCss } from '/lib/view.js'
+import { actsHtml, closeHtml, componentsLayer, dateInName, failedHtml, fileButtonsHtml, fileCall, ICON, itemListCss, type ListRow, type Mount, mountItemList, type ViewAct, viewCss } from '/lib/view.js'
 import { base, esc, tagOf } from '/lib/words.js'
 import type { RelayedUi, Tower } from '../shared/shelf-page.ts'
 import { decoded, type LinkTo, NO_HREF } from '../shared/view-frame.ts'
@@ -13,8 +13,12 @@ import { drawSections, SECTIONS_RULES } from '../shared/view-sections.ts'
  * entry's, a declared renderer's), a url framed when something answers there, or a markdown collection's files as a list
  * to search (`mountItemList`, titled by `titles/shelf/<project>/<n>`, grouped by month where their names carry a date)
  * beside the file drawn by sections (`drawSections`), each a viewer subject of the entry. In a narrow pane the list and
- * the file take turns. Its location's `args` name the file of the collection shown.
+ * the file take turns. Its location's `args` name the file of the collection shown. The renderer holding it gives its
+ * own controls as `ShelfOptions`' `acts`, before the close.
  */
+
+/** `tower/shelf`'s options: `acts`, the renderer's own controls in its head. @since 2.%NEXT:tower% */
+export type ShelfOptions = { acts?: ViewAct[] }
 
 const ID = 'tower/shelf'
 
@@ -55,7 +59,8 @@ ${viewCss(
 /** A kept item by its tag, as every renderer calls it; any other file by its name. */
 const fileName = (entry: ShelfEntry, file: string) => ('item' in entry ? tagOf(file) : base(file).replace(/\.md$/, ''))
 
-export const mount: Mount = (host, { tower, board, subject, kit, args }) => {
+export const mount: Mount = (host, { tower, board, subject, kit, args, options }) => {
+  const opts = options as ShelfOptions
   const { project, n } = subject.value as { project: string; n: number }
   const f = board.floors.find((f) => f.id === project) as Floor
   const entry = f.shelf![n]
@@ -81,7 +86,7 @@ export const mount: Mount = (host, { tower, board, subject, kit, args }) => {
   const tab = own ? `<a href="${esc(own)}" target="_blank" rel="noreferrer">${ICON.remote} new tab</a>` : ''
   const paths = shelfPaths(f, entry)
   host.innerHTML = `<style>${STYLE}</style><div class="shelf-head"><span class="label">${esc(entry.label)}</span><span class="dim">${esc(f.name)} · ${esc(shelfSource(entry))}</span>
-    <span class="actions"><span class="shown-file"></span><span class="entry-files">${paths.file ? fileButtonsHtml(paths.file) : ''}${paths.folder ? fileButtonsHtml(paths.folder) : ''}</span>${tab}${closeHtml(board.keys)}</span></div><div class="shelf-body"></div>`
+    <span class="actions"><span class="shown-file"></span><span class="entry-files">${paths.file ? fileButtonsHtml(paths.file) : ''}${paths.folder ? fileButtonsHtml(paths.folder) : ''}</span>${tab}${actsHtml(opts.acts ?? [])}${closeHtml(board.keys)}</span></div><div class="shelf-body"></div>`
   const body = host.querySelector<HTMLElement>('.shelf-body')!
 
   const ui: RelayedUi = {
@@ -236,6 +241,8 @@ export const mount: Mount = (host, { tower, board, subject, kit, args }) => {
     const file = fileCall(target)
     if (file) return void tower.run(file).catch((err: Error) => kit.toast(err.message))
     if (target.closest('[data-home]')) return kit.display('board')
+    const act = target.closest<HTMLElement>('.shelf-head [data-act]')
+    if (act) return void host.dispatchEvent(new CustomEvent('act', { bubbles: true, detail: { id: act.dataset.act } }))
     if (target.closest('[data-shelf-retry]')) return open()
     if (target.closest('[data-back]')) body.dataset.at = 'list'
   })
