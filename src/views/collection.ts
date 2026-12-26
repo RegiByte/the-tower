@@ -1,4 +1,4 @@
-import { type Board, type Floor, type FloorCollection, itemSubject } from '/lib/board.js'
+import { type Board, type Floor, type FloorCollection, itemKey, itemSubject } from '/lib/board.js'
 import { viewsOf } from '/lib/layout.js'
 import { closeHtml, ICON, itemListCss, type ListRow, type Mount, mountItemList, paintOnce, viewCss, componentsLayer } from '/lib/view.js'
 import type { Headline } from '../shared/titles.ts'
@@ -8,7 +8,8 @@ import { esc, plural } from '/lib/words.js'
  * `tower/collection`, a collection's view: every item it keeps as a list to search (`mountItemList`), newest first and
  * grouped by month, each titled and summed up by its first line as the tower reads them
  * (`titles/collection/<project>/<collection>`), read again when the items change, opened where the renderer displays it.
- * A view on that one collection (`collection.<id>`), such as the drafts editor's new draft, is its `+`.
+ * A view on that one collection (`collection.<id>`), such as the drafts editor's new draft, is its `+`. A row opens its
+ * item's menu where the renderer lends `kit.menuArea`.
  */
 
 const ID = 'tower/collection'
@@ -22,6 +23,7 @@ ${viewCss(
 
 export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   let board = first
+  const menuArea = kit.menuArea
   const { project, id } = subject.value as FloorCollection & { project: string }
   const floor = () => board.floors.find((f) => f.id === project) as Floor
   const collection = () => floor().collections.find((c) => c.id === id) as FloorCollection
@@ -60,6 +62,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
         line: read.get(item.id)?.line ?? '',
         meta: [item.tag, item.keptBy?.callsign].filter(Boolean).join(' · '),
         at: item.modifiedAt,
+        ...(menuArea && { area: (html: string) => menuArea('collection', itemKey(project, id, item.id), html) }),
       }))
   }
 
