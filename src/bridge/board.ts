@@ -625,7 +625,6 @@ const startFailure = (header: SessionHeader, label: string, exitCode: number): s
 const untested = (runtime: string, release: string | undefined): boolean =>
   release !== undefined && isRuntime(runtime) && releaseRange(DECLARED[runtime].tested, release) !== 'tested'
 
-/** The board's entry for `runtime`: what it declares, the defaults and untested releases its sessions show, its commands. */
 /** What the board says of `runtime` from what the tower declares and its sessions showed, whether the config runs it or not. */
 const runtimeOfSessions = (runtime: Runtime, sessions: Session[], cards: Card[]): BoardRuntime => ({
   ...DECLARED[runtime],

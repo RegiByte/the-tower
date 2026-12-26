@@ -2602,5 +2602,5 @@ test('server: a resume of a lineage a launch contributor restricted is refused w
   await boardWhere((b) => b.floors.some((f) => f.cards.some((c) => c.id === id)))
   const resumed = await post('resume', { id, conversation: 'c-guarded' })
   assert.equal(errorCode(resumed), 'refused', resumed.body)
-  assert.match(JSON.parse(resumed.body).message, /^\S+ was started restricted by tally, so its resume must be restricted too: tally\S* [^.]+\. Bring it back \(`tower extensions` says what is wrong\), or start a new session$/)
+  assert.match(JSON.parse(resumed.body).message, /^\S+ was started restricted by tally, so its resume must be restricted too: tally's launch contributor failed or gave no restriction\. Bring it back \(`tower extensions` says what is wrong\), or start a new session$/)
 })
