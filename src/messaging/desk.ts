@@ -775,5 +775,3 @@ export const messagingDesk = (deps: DeskDeps) => {
   const documentFile = (home: string, checkout: string | undefined) => documentCopy({ home, checkout }, checkouts(), documentHolders(workers().cards))?.file
   return { open, close, verbs, reads, live, state, onChange, documentFile }
 }
-
-export type MessagingDesk = ReturnType<typeof messagingDesk>
