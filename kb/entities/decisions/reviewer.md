@@ -81,11 +81,12 @@ and how its findings reach the author.
   own worktree forked are quoted from your fork, the version read, so the Reviews tab marks them "changed since" once
   the author moves on.
 - *Delivery.* By default the notes wait on the thread for the user, who reads them in the Reviews tab and sends them on.
-  With `tell` after the callsign, the reviewer runs `tower x reviews send <CALLSIGN>`, which submits
-  [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText): a pointer naming the reviewer's callsign and the notes new to
-  the author, and, when the author was hired, its hirer to report to once they are answered. `submit` takes the reviewer as `by` and names it in the author's log first ([[worker-prompts]]). An author hiring its own reviewer
-  passes `tell`. When the author was hired, the reviewer also tells the author's hirer the verdict in one line
-  (`SendMessage`, or at the end of its last answer on a runtime where workers can't message each other), so the hirer knows the review is in even if the author stalls; the author, once it has answered
+  With `tell` after the callsign, the reviewer runs `tower x reviews send <CALLSIGN>`, which mails the author
+  [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText), signed by the reviewer: a pointer naming the reviewer's callsign and the notes new to
+  the author, and, when the author was hired, its hirer to report to once they are answered. An author hiring its own reviewer
+  passes `tell`. When the author was hired, the reviewer adds `--cc <HIRER>` to that send, the one carrying its
+  verdict, so the hirer gets one mail per review and knows it is in even if the author stalls; without `tell` it
+  mails the hirer the verdict line with `tower m send`. The author, once it has answered
   the notes, reports to its hirer what changed and whether the work is ready (the `reviews:threads` skill).
 - *A hire.* `tower x reviews review` calls `reviews/review`, which shares `reviews/hire`'s function, with the calling worker as `by`, a spawn with `hire` like `tower hire`, so the tower logs
   `tower.hire` in the hirer's log and the reviewer's card names who hired it; the floor's hiring limits never refuse a

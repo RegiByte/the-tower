@@ -183,7 +183,7 @@ export const sendMenuItems = (v: Pick<ThreadView, 'targets' | 'target'>) => [
 
 /** Send, and beside it the button opening the menu (`sendMenuItems`) that picks another worker to send to. */
 function sendHtml(v: ThreadView) {
-  return `<span class="send"><button class="primary" data-send ${v.target ? '' : 'disabled'} data-tip="type a pointer to the new notes into the worker's composer">Send to <b>${v.target ? esc(v.target.callsign) : '…'}</b></button>` +
+  return `<span class="send"><button class="primary" data-send ${v.target ? '' : 'disabled'} data-tip="mail the worker a pointer to the new notes">Send to <b>${v.target ? esc(v.target.callsign) : '…'}</b></button>` +
     `<tower-menu-button for="${esc(sendMenuId(v))}" payload="${esc(threadKey(v))}" data-owned="children"><button type="button" class="send-pick" aria-label="send to another worker" data-tip="send to another worker">${ICON.caret}</button></tower-menu-button>` +
     `${menuHtml(sendMenuId(v), 'send-menu')}</span>`
 }

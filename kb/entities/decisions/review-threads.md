@@ -116,12 +116,17 @@ checkout's unlanded work, sometimes pointing at code. One primitive covers all o
   worker hasn't seen is every message after its own last one, but resolved notes and resolutions that say nothing
   more ([`unseenBy`](ref:hub/extensions/reviews/client/reviews.ts#unseenBy)), worked out, not stored. The Reviews panel dims a
   resolved note under a mark naming its resolution and offers Resolve on the others while the work is live.
-- *Delivery: `submit` into a worker the user picks* (by default the one most recently active in the checkout).
-  [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText) never carries notes inline: one line naming the sender, the
+- *Delivery: mail to a worker the user picks* (by default the one most recently active in the checkout), through
+  `reviews/send`, which posts at the worker's inbox with `messaging/post` as its caller: the mail waits in the
+  worker's pending and the tower's notice wakes it ([[messaging-wakes]]), so nothing is typed into a composer the user
+  may be writing in, and a worker busy, blocked or off duty still gets it. A typed prompt landed in the middle of the
+  user's draft when both happened at once, which is why delivery moved onto messaging.
+  [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText), the mail's text, never carries notes inline: one line naming the sender, the
   notes new to the target and the checkout, how to read and answer them, and, to a hired worker, that it reports
-  to its hirer (`card.hiredBy`) once it has, whoever sends it. Sending a few notes and "go read the
-  new ones" are the same call. Tower 3D's world (a desk's papers, a thread in the pigeonholes) reads that line from
-  `said/<project>` as Send is pressed ([`sendNotes`](ref:hub/extensions/tower3d/renderer/src/panels.ts#sendNotes)).
+  to its hirer (`card.hiredBy`) once it has, whoever sends it; `x.reviews` carries `{checkout, notes}`. Sending a few notes and "go read the
+  new ones" are the same call. `send` takes its recipients and decides none: `to`, and `cc` for others on the same
+  mail. The page's Send and Tower 3D's world (a desk's papers, a thread in the pigeonholes,
+  [`sendNotes`](ref:hub/extensions/tower3d/renderer/src/panels.ts#sendNotes)) both call it with the thread as `on`.
 - *Where the work stands.* [`checkoutState`](ref:hub/src/bridge/checkouts.ts#checkoutState) folds each checkout to
   `live`, `landed` or `gone`: `main` is always live; a worktree is landed by the rule Tidy files on (absorbed or
   [[carried]] everywhere), with `empty` when every branch cut under it gained no commits of its own
@@ -159,7 +164,7 @@ checkout's unlanded work, sometimes pointing at code. One primitive covers all o
   ([`mountThread`](ref:hub/extensions/reviews/client/thread.ts#mountThread)): the same view as a worker's Reviews tab,
   over the place [`floorThread`](ref:hub/extensions/reviews/client/panel.ts#floorThread) gives it, read as the worker on
   duty in the checkout, so a note's lines and where its anchors stand are reached only while one is.
-- *Workers:* reviews' words under `tower x reviews` ([[cli-words]]). `thread [checkout]` is the read `thread/<project>`: the thread, the notes new to the caller and the repos an anchor can name. `note [--on <checkout>] [--re <k>] [--at repo:path:<line>[-<line>] …]` is the verb `reviews/note`, the text form of `append`: it requires nonblank text on stdin or in `--body` even with anchors, signs with the calling worker's callsign and quotes each anchor from the checkout's files where the tower runs, from the caller's own copy when it is a fork of that checkout. `resolve <k> … [--on <checkout>]` fills the checkout and author from its caller. A checkout is always a name (`daniel-16`, `main`): the schema of `thread`, `note` and `resolve` refuses anything else, a path included, and the refusal carries the field's description, which says what to pass; a path would otherwise read as a thread nobody wrote. Both take a note's number as `3` or `n3`, which is how workers type it first. `send <CALLSIGN>` is Send for workers, through `tower/submit`. `review` and `send` find their worker on any floor.
+- *Workers:* reviews' words under `tower x reviews` ([[cli-words]]). `thread [checkout]` is the read `thread/<project>`: the thread, the notes new to the caller and the repos an anchor can name. `note [--on <checkout>] [--re <k>] [--at repo:path:<line>[-<line>] …]` is the verb `reviews/note`, the text form of `append`: it requires nonblank text on stdin or in `--body` even with anchors, signs with the calling worker's callsign and quotes each anchor from the checkout's files where the tower runs, from the caller's own copy when it is a fork of that checkout. `resolve <k> … [--on <checkout>]` fills the checkout and author from its caller. A checkout is always a name (`daniel-16`, `main`): the schema of `thread`, `note` and `resolve` refuses anything else, a path included, and the refusal carries the field's description, which says what to pass; a path would otherwise read as a thread nobody wrote. Both take a note's number as `3` or `n3`, which is how workers type it first. `send <CALLSIGN> [--on <checkout>] [--cc <CALLSIGN> …]` is Send for workers, mail signed by its caller. `review` and `send` find their worker on any floor.
 - *One file per note, threads worked out from replies naming their parent:* nobody can read the thread as one file.
 - *A thread per branch or per repo:* one ticket spanning repos would split into several threads.
 - *Resolving by rewriting a note* (`reviews/edit`): ends append-only, and a thread's file would no longer be its

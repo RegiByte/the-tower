@@ -16,7 +16,7 @@ Every checkout has one thread of notes, worked with `tower x reviews`. Run `towe
 2. State the goal on your thread, because a reviewer judges against it. `tower x reviews note <<'EOF'` … `EOF`: what was asked and what was agreed. A decision given through a question dialog is in `tower agent` (its `asked:` lines), so it needn't be restated.
 3. Name your own callsign, from `tower whoami`: `tower x reviews review <YOUR CALLSIGN> --tell`. It is never limited by the floor's hiring limits. `--tell` has the reviewer send you its notes when done.
    It takes `tower hire`'s launch options too: `--model <m>`, `--effort <e>`, `--runtime <id>`, `--callsign <C>`, `--command <name>`, and other extensions' spawn fields as JSON, `--x '{"roles": {"role": "reviewer"}}'`. What it is cut from and starts on are its own: `--cut`, `--cwd`, `--prompt` and `--project` are refused. `tower x reviews review --help` lists them.
-4. Carry on or end your turn: the notes reach you as a prompt. Don't wait in a loop.
+4. Carry on or end your turn: the notes reach you as mail, and the tower tells you when it is waiting (`tower m pending`). Don't wait in a loop.
 
 To have another worker's work reviewed, name its callsign instead. To review a worker's work yourself, use the `reviews:review` skill.
 
@@ -26,7 +26,7 @@ Include `x.roles.role reviewer` if the floor uses that role. The callsign sets t
 
 ## Answer notes
 
-When told of new notes:
+When told of new notes (review mail points to a thread; ack it with `tower m ack <m>` once read):
 
 1. `tower x reviews thread`: the thread, the notes new to you and the repo names anchors take.
 2. Act on each note: change the code, or decide it stays.

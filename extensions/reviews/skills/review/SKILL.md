@@ -52,8 +52,7 @@ EOF
 
 ## Deliver, then stop
 
-- With `tell`: once at least one note was written, `tower x reviews send <CALLSIGN>` submits a pointer to your notes into the author. If a note was refused, fix it and write it again before sending; never send after a failed note.
-- Without it, leave them: the user reads them in the Reviews tab and sends them on.
-- When the author was hired (`hired by` in `tower agent <CALLSIGN>`), also tell its hirer the verdict, in one line: your callsign, the author's, the verdict and the thread (`tower x reviews thread`). The hirer then knows the review is in even if the author stalls. Send it with `SendMessage` to the hirer's **message as** name (`tower agent <HIRER>` gives it). On a runtime where workers can't message each other (you have no `SendMessage`), end your last answer with that line: the hirer reads it with `tower agent <your callsign>`.
+- With `tell`: once at least one note was written, `tower x reviews send <CALLSIGN>` mails the author a pointer to your notes. When the author was hired (`hired by` in `tower agent <CALLSIGN>`), add `--cc <HIRER>`: this send carries your verdict, so the hirer knows the review is in even if the author stalls. If a note was refused, fix it and write it again before sending; never send after a failed note.
+- Without it, leave the notes: the user reads them in the Reviews tab and sends them on. When the author was hired, still tell its hirer the verdict, in one line: your callsign, the author's, the verdict and the thread (`tower x reviews thread`), with `tower m send @<HIRER>`.
 
 Then stop. A review is one round: never wait for the author's answers, and never review again unless you are asked. A re-review is a new request.
