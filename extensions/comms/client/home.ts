@@ -1,5 +1,6 @@
 import { attachedHtml, attachmentCss, sizeImagePairs, sizeLoadedPair } from './posted.ts'
 import { watchNotes } from './notes.ts'
+import { retryReads } from './retry.ts'
 import '/lib-ui/dialog.js'
 import { zoomImage } from '/lib-ui/zoom.js'
 import '/lib-ui/popover.js'
@@ -286,7 +287,8 @@ type Channel = { home: string; name: string; about: string }
 /** The picker's `<tower-popover>` (`/lib-ui/popover.js`). */
 type TowerPopover = HTMLElementTagNameMap['tower-popover']
 
-type Shown = { t: 'reading' } | { t: 'read'; read: Read } | { t: 'failed'; message: string }
+/** `failed` with `again` is a read that threw, read again until one lands; without it, nothing to read (no such channel). */
+type Shown = { t: 'reading' } | { t: 'read'; read: Read } | { t: 'failed'; message: string; again?: true }
 
 
 /**
@@ -743,7 +745,7 @@ const readPlace = async (tower: Tower, place: Place, preview: Preview | undefine
     const channel = isChannel(place.home) ? directory.channels.find((c) => c.home === place.home) : undefined
     return { t: 'read', read: { ...base, mentions, title: channel ? `#${channel.name}` : named(history.names, place.home), channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? '', rows, latest, waiting: [] } }
   } catch (err) {
-    return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}` }
+    return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}`, again: true }
   }
 }
 
@@ -1093,6 +1095,8 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
         reading = undefined
         if (closed || !host.isConnected) return
         shown = next
+        if (shown.t === 'failed' && shown.again) retry.failed()
+        else retry.landed()
         draw()
         if (shown.t === 'read') void placeMessages(shown.read)
         const focusedMenu = host.querySelector<HTMLElementTagNameMap['tower-trigger-menu']>('tower-trigger-menu:focus-within')
@@ -1102,6 +1106,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       })
     return reading
   }
+  const retry = retryReads(() => void reread())
   let settle: ReturnType<typeof setTimeout> | undefined
   const soon = () => {
     clearTimeout(settle)
@@ -1491,6 +1496,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       composerListeners.abort()
       document.removeEventListener('visibilitychange', markSeen)
       clearTimeout(settle)
+      retry.stop()
       unwatch?.()
     },
   }

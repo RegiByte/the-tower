@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/shared/references.ts#messageReferences",
     "hub/extensions/comms/extension.json"
@@ -63,6 +63,10 @@
   message. The echo
   is view state, never a fact: what the log holds is what any reader draws
   ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)).
+- A read that fails (the network down, the tower not answering) is said in the view, and the view reads again, waiting
+  twice as long after each failure from 1 s up to 30 s, until one lands
+  ([`retryReads`](ref:hub/extensions/comms/client/retry.ts#retryReads)): the live stream can stay open through it and
+  bring no fact to read on. A channel that doesn't exist is said, not read again.
 
 See the [[messaging-desk|live API]], [[messaging-log|log]], [[messaging-documents|document homes]], [[messaging-reach|mentions]],
 [[comms-attachments|attachments]] and [[comms-reactions|reaction picker]].

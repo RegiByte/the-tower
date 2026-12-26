@@ -1,4 +1,5 @@
 import { watchNotes } from './notes.ts'
+import { retryReads } from './retry.ts'
 import { type Board, workerCardOf } from '/lib/board.js'
 import { lampOf } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
@@ -210,11 +211,15 @@ export const mount: Mount = (host, ctx) => {
 
   let reading: Promise<void> | undefined
   let again = false
+  const retry = retryReads(() => void reread())
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
     const going = opening
     reading = readSide(tower, inbox.homesSeenOn(board), [...written, ...notedHomes(notes)])
-      .then((read) => void (shown = { t: 'read', read }), (err: Error) => void (shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }))
+      .then(
+        (read) => ((shown = { t: 'read', read }), retry.landed()),
+        (err: Error) => ((shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }), retry.failed()),
+      )
       .then(() => {
         reading = undefined
         draw()
@@ -321,6 +326,7 @@ export const mount: Mount = (host, ctx) => {
     close() {
       closed = true
       clearTimeout(settle)
+      retry.stop()
       unwatch()
       unstore()
     },
