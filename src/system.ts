@@ -377,56 +377,47 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
     if (changed) onChange()
   }
 
+  /** A read kept only when it differs from the last, as JSON: the board changes with it. */
+  const changed = <T,>(last: T, next: T, keep: (next: T) => void) => {
+    if (asJson(next) === asJson(last)) return
+    keep(next)
+    onChange()
+  }
+
+  /** What stops each `settled` run still pending. */
+  const settling: (() => void)[] = []
+  /** Runs `run` once the writes that called it settle: a burst of events, one per step of a write, runs it once. */
+  const settled = (run: () => void) => {
+    let timer: NodeJS.Timeout | undefined
+    settling.push(() => clearTimeout(timer))
+    return () => {
+      timer ??= setTimeout(() => ((timer = undefined), run()), RESCAN_DEBOUNCE_MS)
+    }
+  }
+
   /**
    * Changes under the collections directory are rescanned once they settle: a rescan stats every item, and saving
    * one file or writing many raises an event per step.
    */
-  let rescanTimer: NodeJS.Timeout | undefined
-  const scheduleRescan = () => {
-    rescanTimer ??= setTimeout(
-      logged('collections', () => {
-        rescanTimer = undefined
-        const next = scanCollections(paths)
-        if (asJson(next) === asJson(items)) return
-        items = next
-        onChange()
-      }),
-      RESCAN_DEBOUNCE_MS,
-    )
-  }
+  const scheduleRescan = settled(logged('collections', () => changed(items, scanCollections(paths), (next) => (items = next))))
 
-  /** A system stream's fact appends a line: its folds step on once the write settles. */
-  let streamsTimer: NodeJS.Timeout | undefined
   /** Any stream's line or file, the extensions' too, moves the month files Tidy lists. */
-  const rescanMonths = () => {
-    const next = streamMonthsIn(paths)
-    if (asJson(next) === asJson(streamMonths)) return
-    streamMonths = next
-    onChange()
-  }
-  const scheduleStreams = () => {
-    streamsTimer ??= setTimeout(logged('streams', () => ((streamsTimer = undefined), refoldAll('system'), rescanMonths())), RESCAN_DEBOUNCE_MS)
-  }
+  const rescanMonths = () => changed(streamMonths, streamMonthsIn(paths), (next) => (streamMonths = next))
+  /** A system stream's fact appends a line: its folds step on once the write settles. */
+  const scheduleStreams = settled(logged('streams', () => (refoldAll('system'), rescanMonths())))
 
   /** A project stream's fact appends a line: the project streams are folded again once the write settles. */
-  let projectStreamsTimer: NodeJS.Timeout | undefined
-  const scheduleProjectStreams = () => {
-    projectStreamsTimer ??= setTimeout(logged('project streams', () => ((projectStreamsTimer = undefined), refoldAll('project'), rescanMonths())), RESCAN_DEBOUNCE_MS)
-  }
+  const scheduleProjectStreams = settled(logged('project streams', () => (refoldAll('project'), rescanMonths())))
 
   /** Every read below that fails keeps its last read, and the failure goes to the tower's log: the next poll reads again. */
   const refreshLive = loggedRead('host', async () => {
     const next = await hostLive(paths)
-    if (asJson(next) === asJson(live)) return
-    live = next
-    onChange()
+    changed(live, next, (kept) => (live = kept))
   })
 
   const refreshShells = loggedRead('terms daemon', async () => {
     const next = await termsShells(paths)
-    if (asJson(next) === asJson(shells)) return
-    shells = next
-    onChange()
+    changed(shells, next, (kept) => (shells = kept))
   })
 
   /**
@@ -442,35 +433,25 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
   })
 
   /** The jobs daemon appends a line per fact: the log is read again once the write settles, each month file only once its size changed. */
-  let jobsTimer: NodeJS.Timeout | undefined
   const readJobs = logged('jobs log', () => {
     const files = new Map<string, HeldFacts>()
     const next = jobsOf(streamIn(paths.jobs, jobFiles, files))
     jobFiles = files
-    if (asJson(next) === asJson(jobs)) return
-    jobs = next
-    onChange()
+    changed(jobs, next, (kept) => (jobs = kept))
   })
-  const scheduleJobs = () => {
-    jobsTimer ??= setTimeout(() => ((jobsTimer = undefined), readJobs(), logged('streams', rescanMonths)()), RESCAN_DEBOUNCE_MS)
-  }
+  const scheduleJobs = settled(() => (readJobs(), logged('streams', rescanMonths)()))
 
   /** The jobs daemon logs a job's start before it answers, so after a request the log is read too, not left to the watch. */
   const refreshJobs = loggedRead('jobs daemon', async () => {
     readJobs()
     const next = await heldJobs(paths)
-    if (asJson(next) === asJson(held)) return
-    held = next
-    onChange()
+    changed(held, next, (kept) => (held = kept))
   })
 
   const refreshRunning = serially(loggedRead('processes', async () => {
     const scan = await scanProcesses()
     const next = { running: await resourcesIn(scan), peers: peersIn(scan) }
-    if (asJson(next) === asJson({ running, peers })) return
-    running = next.running
-    peers = next.peers
-    onChange()
+    changed({ running, peers }, next, (kept) => ({ running, peers } = kept))
   }))
 
   /**
@@ -667,7 +648,7 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
       for (const stopTail of tails.values()) stopTail()
       tails.clear()
       ;[...livePolls, ...machinePolls].forEach(clearInterval)
-      ;[rescanTimer, streamsTimer, projectStreamsTimer, jobsTimer].forEach(clearTimeout)
+      settling.forEach((stop) => stop())
       for (const done of [...awaited.values()]) done()
       for (const done of [...waiters.values()]) done()
       const ending = reader
