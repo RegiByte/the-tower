@@ -115,7 +115,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
 - **A read may serve a file.** A read declaring `serves: "file"` has no `reply`: its handler answers `{file}`, an
   absolute path ([`FILE_SERVED`](ref:hub/src/bridge/extensions.ts#FILE_SERVED)), and the tower serves that file as it
   serves a shown one ([`route`](ref:hub/src/tower/http.ts#route)): by its media type, sandboxed, except that anything
-  but a page or a script runs no script ([`serveRead`](ref:hub/src/tower/http-replies.ts#serveRead)): an extension may
+  but a page, a script, a video, a sound or a PDF runs no script ([`serveRead`](ref:hub/src/tower/http-replies.ts#serveRead)): an extension may
   serve what it fetched (a README's SVG), which opened in a tab of its own would otherwise run at the tower's address,
   while a worker's own shown SVG keeps its scripts as its pages do. Which paths it serves
   is the handler's to confine, since only the extension knows its scope; the core holds no read of a checkout's files.
