@@ -447,8 +447,10 @@ never a refusal, and the worker starts. So does a link around `tower/spawn.gate`
 answerer is asked: while an extension holding such a link is down, every spawn passes every extension's gate (the
 core's limits still hold). A gate that counts workers reads `ctx.cards()`, every card the system holds; one that
 needs a single worker, such as its caller's hirer, reads `ctx.card(session)` (since 2.%NEXT:tower%), which builds
-that card with only its crew's sessions, the indices over every session made once per board build or call. A fold's
-ctx has both too:
+that card with only its crew's sessions, the indices over every session made once per board build or call. One that
+needs the workers gone home lately reads `ctx.cardsSince(at)` (since 2.%NEXT:tower%): the cards of the workers on duty
+or gone home at or after `at` (epoch ms), when the user let them go, else when they ended, built without every card. A
+fold's ctx has all three too:
 
 ```ts
 export default (ctx) => ({
