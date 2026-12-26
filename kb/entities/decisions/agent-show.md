@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-04",
   "reviewed": "2026-12-26",
-  "refs": ["hub/src/views/shown.ts#mount", "hub/src/tower/http-shown.ts#shownTitles", "hub/src/thumbnails.ts#thumbnailOf", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/directory.ts#shownOf", "hub/src/tower/dispatch.ts#logFact", "hub/src/shared/api.ts#VERBS", "hub/src/bridge/facts.ts#Shown", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/board.ts#Card", "hub/src/bridge/board.ts#shownBy", "hub/src/bridge/chains.ts#lineage", "hub/src/shelf.ts#shownReach", "hub/src/shelf.ts#realBeside", "hub/src/tower/http-shown.ts#shownFile", "hub/src/tower/http-shown.ts#shownStat", "hub/src/tower/http-shown.ts#reportStat", "hub/src/tower/http-shown.ts#serveShown", "hub/src/tower/http-streams.ts#shownPageVersions", "hub/src/tower/shown-modules.ts#bundledPage", "hub/src/page-modules.ts#bundleGraph", "hub/src/shared/worker-details.ts#shownTitle", "hub/src/shared/launch.ts#towerBrief", "hub/src/mod/skills/handbook/SKILL.md", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/shared/view-item.ts#typeView", "hub/src/shared/view-item.ts#versionedRead", "hub/src/tower/http-streams.ts#versionStream", "hub/src/views/link.ts#mount", "hub/src/shared/subjects.ts#shownSubject", "hub/extensions/tower3d/renderer/src/showing.ts#posterOf", "hub/extensions/tower3d/renderer/src/desk.ts#holdUp", "hub/extensions/tower3d/renderer/src/gallery.ts", "hub/test/fixtures/shown.jsonl", "hub/test/fixtures/lineage-heir.jsonl"]
+  "refs": ["hub/src/views/shown.ts#mount", "hub/src/tower/http-shown.ts#shownTitles", "hub/src/thumbnails.ts#thumbnailOf", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/directory.ts#shownOf", "hub/src/tower/dispatch.ts#logFact", "hub/src/tower/dispatch.ts#showBeside", "hub/src/shared/api.ts#VERBS", "hub/src/bridge/facts.ts#Shown", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/board.ts#Card", "hub/src/bridge/board.ts#shownBy", "hub/src/bridge/chains.ts#lineage", "hub/src/shelf.ts#shownReach", "hub/src/shelf.ts#realBeside", "hub/src/tower/http-shown.ts#shownFile", "hub/src/tower/http-shown.ts#shownStat", "hub/src/tower/http-shown.ts#reportStat", "hub/src/tower/http-shown.ts#serveShown", "hub/src/tower/http-streams.ts#shownPageVersions", "hub/src/tower/shown-modules.ts#bundledPage", "hub/src/page-modules.ts#bundleGraph", "hub/src/shared/worker-details.ts#shownTitle", "hub/src/shared/launch.ts#towerBrief", "hub/src/mod/skills/handbook/SKILL.md", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/shared/view-item.ts#typeView", "hub/src/shared/view-item.ts#versionedRead", "hub/src/tower/http-streams.ts#versionStream", "hub/src/views/link.ts#mount", "hub/src/shared/subjects.ts#shownSubject", "hub/extensions/tower3d/renderer/src/showing.ts#posterOf", "hub/extensions/tower3d/renderer/src/desk.ts#holdUp", "hub/extensions/tower3d/renderer/src/gallery.ts", "hub/test/fixtures/shown.jsonl", "hub/test/fixtures/lineage-heir.jsonl"]
 }
 ---
 **Problem.** A worker that wrote a report, a plan or a page had no way to put it in front of the user except
@@ -23,6 +23,14 @@ worker that made it.
   dispatch, it is wrapped and listed like every verb ([[extensions]]): an `around` link on
   `tower/fact` sees every showing. The tower must be up; the tower page need not be open. Only a running worker logs
   a fact, and only about itself.
+- Another party puts a file or a page beside a running session through the `show` verb, `{id, kind, target, title?,
+  by?}` ([`showBeside`](ref:hub/src/tower/dispatch.ts#showBeside)), which `tower show-beside <CALLSIGN|session>
+  <file|url> [title]` calls: a coordinator places a hire's brief beside its tab, where the user follows it. It logs the
+  same `tower.show` on that session through the host's `fact`, no host change, with `placedBy`: `{session}` for the
+  worker `by`, `{}` for the user, so the user tells what was placed from the worker's own output (the tower page's
+  tab tip says who put it there). A worker placing on its own session shows it as its own. Same-user processes are
+  trusted, so anyone may place beside anyone; only a running session takes one, and a file must be there (its real
+  path is logged). `tower hire` takes no `--show`: hire, then show beside.
 - `kind` takes the shelf's words: `file` (drawn in place), `url` (framed in place), `link` (opened in a browser
   tab: one that refuses framing, such as a claude.ai artifact).
 - The tower brief (`launch.ts`) says that the user watches from the tower and that every file or page written for

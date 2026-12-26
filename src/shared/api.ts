@@ -492,6 +492,20 @@ export const VERBS = {
       ),
     reply: ok,
   },
+  show: {
+    input: z
+      .object({
+        id,
+        kind: z.enum(['file', 'url']).describe('`file`: a real path, absolute; `url`: an http(s) page shown in place.'),
+        target: z.string().min(1),
+        title: z.string().optional(),
+        by: actor("named in the fact as the one that placed it, so the user tells it from the worker's own output."),
+      })
+      .describe(
+        "Put a file or a page in front of the user beside the running session `id`, as its own `tower show` does: logged in its log as `tower.show`, appended by the host, with `placedBy` saying who put it there. Refused for a session that isn't running, or a file that isn't there. @since 2.%NEXT:tower%",
+      ),
+    reply: ok,
+  },
   'extension/restart': {
     input: z.object({ id }).describe(
       "Read the extension's folder again and restart it, with every extension that depends on it: its code is imported afresh, each module of its folder. Meanwhile calls to it answer `unavailable`.",

@@ -118,6 +118,10 @@ const VERB_FLOWS: Record<Verb, FlowOf> = {
     sealed("the fact's schema", 'the board reads it'),
     sealed('host appends', 'one writer per log: the host'),
   ]),
+  show: flow('Show beside', 'Put a file or a page in front of the user beside another session.', [
+    sealed('a running session, a file that is there', 'the board shows what the log says'),
+    sealed('host appends', 'one writer per log: the host'),
+  ]),
   'worktree/discard': flow('Discard', 'Throw away a worktree whose work never landed, recorded first.', [
     sealed('tips read', 'what is thrown away is read before anyone answers'),
     hooked('record', 'discard.record'),

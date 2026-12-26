@@ -40,7 +40,9 @@ key; `tower doctor` checks that and everything else the tower needs. Every key i
 > "Make a chart of the test timings and show it to me."
 
 The worker runs `tower show <file|url>`, and the file or page opens in a tab beside its terminal. Showing it again
-after a change brings it back up. In Tower 3D, `V` looks at the newest thing a worker showed you. A shown page runs
+after a change brings it back up. A worker can put a file or page beside another running worker too, `tower
+show-beside <CALLSIGN> <file|url>` (since 2.%NEXT:tower%): a coordinator places a hire's brief beside its tab, where you follow
+it, and the tab's tip says who placed it. In Tower 3D, `V` looks at the newest thing a worker showed you. A shown page runs
 sandboxed and reads nothing of the tower; its own module scripts and what they import beside it are bundled into it
 as it is served, so a page built from modules runs as it does from disk. A module it can't load there is named on a
 bar at its top.

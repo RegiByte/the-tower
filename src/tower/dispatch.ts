@@ -5,6 +5,8 @@
  * caller: the core's here, an extension's through `calls.ts`. A composite that does what another verb does calls it
  * through `call` too, with its own verb in the caller's `within`, so whatever guards a verb sees every act of it.
  */
+import { existsSync, realpathSync } from 'node:fs'
+import path from 'node:path'
 import { defineResource, type StartedResource } from 'braided'
 import { placedOn } from '../bridge/board.ts'
 import { KILLED_BY, leavesNow, LET_GO, REPORTS_TO } from '../bridge/facts.ts'
@@ -146,6 +148,21 @@ export const dispatch = defineResource({
       if (!id || system.live()?.ids.has(id) === false) return apiError('refused', 'A fact is about the caller\'s own session: only a running worker logs one')
       return hostRefused('log a fact') ?? host({ t: 'fact', id, fact: towerFact(`tower.${fact.name}`, 'value' in fact ? fact.value : {}) })
     }
+
+    /**
+     * A file or page put beside the running session `id` by another party, logged on it as its own `tower show` is, with
+     * `placedBy`: the worker `by`, or the user when left out. A worker placing on its own session shows it as its own.
+     */
+    const showBeside = ({ id, kind, target, title, by }: RouteInput['show']) =>
+      withSession(id, () =>
+        fromWorker(by, () => {
+          if (system.live()?.ids.has(id) === false) return apiError('refused', `${nameOf(id)} is not running: only a running session is shown beside`)
+          if (kind === 'file' && (!path.isAbsolute(target) || !existsSync(target))) return apiError('invalid', `No file at ${target}: give the absolute path of a file that is there`)
+          if (kind === 'url' && !/^https?:\/\//.test(target)) return apiError('invalid', `"${target}" is no http(s) URL`)
+          const placed = by === id ? {} : { placedBy: by ? { session: by } : {} }
+          return hostRefused('log a fact') ?? host({ t: 'fact', id, fact: towerFact('tower.show', { kind, target: kind === 'file' ? realpathSync(target) : target, ...(title && { title }), ...placed }) })
+        }),
+      )
 
     /** A worker's act on a session is named in the session's log before it lands: the user's acts are the rest. */
     const actedBy = (id: string, act: string, by: string) => host({ t: 'fact', id, fact: towerFact(act, { by }) })
@@ -316,6 +333,7 @@ export const dispatch = defineResource({
       'viewer/active': ({ viewer }) => viewerActive(viewer),
       'viewer/selected': ({ viewer, id }) => viewerSelected(viewer, id),
       fact: logFact,
+      show: showBeside,
       'extension/restart': async ({ id }) => {
         const view = await holder.restart(id)
         return view ? { t: 'restarted', state: view.state } : apiError('not_found', `No extension "${id}": \`tower extensions\` lists them`)
