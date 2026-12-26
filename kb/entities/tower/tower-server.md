@@ -31,7 +31,7 @@ derived by [`board`](ref:hub/src/bridge/board.ts#board), with the running extens
 taken once per board for every such client ([`take`](ref:hub/src/tower/publisher.ts#take)), and whole again after a
 board the tower couldn't build ([[renderer-api]]). `GET /board/summary` answers the same board once as a small JSON
 cut of how it stands, `?project=` for one floor ([[board-summary]]). It carries the present, and
-every other card is read at [`/archive/<project>`](ref:hub/src/tower/http.ts#archive) ([[board-archive]]). The board's
+every other card is read at [`/archive/<project>`](ref:hub/src/tower/http-reads.ts#archive) ([[board-archive]]). The board's
 `jobs` holds the jobs running or over within the last day, `GET /jobs` every job the log holds, and a job's screen
 streams at `/job/<id>/screen` from the jobs daemon while it keeps it, as a shell's does from terms
 ([`streamPty`](ref:hub/src/tower/http-streams.ts#streamPty), [[jobs]]). A session screen is

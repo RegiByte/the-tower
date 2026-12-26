@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-12-19",
   "reviewed": "2026-12-25",
-  "refs": ["hub/src/bridge/summary.ts#boardSummary", "hub/src/bridge/summary.ts#floorSummary", "hub/src/bridge/summary.ts#cardSummary", "hub/src/shared/api.ts#BOARD_SUMMARY", "hub/src/shared/api.ts#READ_REPLIES", "hub/src/shared/api.ts#SUMMARY_SAYS_CHARS", "hub/src/tower/http.ts#summaryRead", "hub/src/tower/http.ts#describeReads", "hub/src/shared/format.ts#clipped", "hub/test/server.test.ts"],
+  "refs": ["hub/src/bridge/summary.ts#boardSummary", "hub/src/bridge/summary.ts#floorSummary", "hub/src/bridge/summary.ts#cardSummary", "hub/src/shared/api.ts#BOARD_SUMMARY", "hub/src/shared/api.ts#READ_REPLIES", "hub/src/shared/api.ts#SUMMARY_SAYS_CHARS", "hub/src/tower/http-reads.ts#summaryRead", "hub/src/tower/http.ts#describeReads", "hub/src/shared/format.ts#clipped", "hub/test/server.test.ts"],
   "links": [
     { "to": "renderer-api", "verb": "refines", "carries": "a one-shot JSON read of the board beside its streams (API 2.103)" }
   ]
@@ -35,7 +35,7 @@ saying, so it fits a shell one-liner, a poll and an agent's context.
   and numbers, so a card is at most about 500 bytes, under 1 KB when every clipped character takes three bytes in
   UTF-8: the summary grows with the number of cards alone.
 - **One floor.** `?project=<id>` keeps only that floor, the health still the tower's; a floor the board doesn't hold
-  answers `not_found` ([`summaryRead`](ref:hub/src/tower/http.ts#summaryRead)).
+  answers `not_found` ([`summaryRead`](ref:hub/src/tower/http-reads.ts#summaryRead)).
 - **The reply is a schema.** [`BOARD_SUMMARY`](ref:hub/src/shared/api.ts#BOARD_SUMMARY) declares it in zod, its types
   inferred from it, and [`READ_REPLIES`](ref:hub/src/shared/api.ts#READ_REPLIES) names it as the read's reply, which
   [`describeReads`](ref:hub/src/tower/http.ts#describeReads) serves at `/schema` beside its query. The server test
