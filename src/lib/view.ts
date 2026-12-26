@@ -164,8 +164,12 @@ export {
 } from '../shared/fit.ts'
 export {
   /** @provisional */ actionsHtml,
-  /** @provisional */ badgesHtml,
   /** @provisional */ iconButtonsHtml,
+} from '../shared/action-region.ts'
+export {
+  /** @provisional */ badgesHtml,
+} from '../shared/adds.ts'
+export {
   /** @provisional */ tabRegions,
   /** @provisional */ tabRegionsCss,
 } from '../shared/tab-regions.ts'
