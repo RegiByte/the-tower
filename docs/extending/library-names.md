@@ -188,6 +188,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DEFAULT_KEYS` | `/lib/keys.js` | Every command at its default chords. |
 | `defaultLimits` | `/lib/board.js` | The default command's limits: the only ones in single-command mode. |
 | `defaultWhere` | `/lib/spawn.js` | Where a worker starts unless told: its own worktree when the floor cuts by default and can cut now, else the hub. |
+| `deletable` | `/lib/view.js` | Whether the user may delete an item through `collection/delete`: the tower refuses an item an extension contributes, and an owned collection's items are deleted only through their owner. |
 | `deleteAsk` | `/lib/view.js` | What a renderer asks before deleting an item: deleting is the user's, and a deleted item is gone for good. |
 | `designCss` | `/lib/design.js` | The stylesheet every tower page links first: the order of its cascade layers, the faces, and in the design's layer every token as a `--` variable and the shared components. |
 | `detailsOf` | `/lib/cards.js` | What a worker's header keeps out of sight until asked, as label and value: only what is known. |
@@ -360,6 +361,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `keptBranchHtml` | `/lib/cards.js` | A row showing a kept branch's name and state (merged, landed with edits, or kept). |
 | `keptBranchLines` | `/lib/cards.js` | A kept branch's repos, one line each: its base, what only it holds, and whether its work is in. |
 | `KeptBy` | `/lib/board.js` | The worker that kept an item (`tower keep`), in the conversation it was in. |
+| `keptFile` | `/lib/view.js` | An item's own file in its collection, for Finder and the editor: none for an item an extension contributes, which is read in place from the extension's folder. |
 | `keptLine` | `/lib/cards.js` | The branches a worktree or branch verb kept, each with why, to follow its line: `; tower/x in /repo: kept, …`. |
 | `keptOf` | `/lib/view.js` | The project, collection and item a `keptKey` names. |
 | `keptTitles` | `/lib/view.js` | Every collection's item titles, each as of its `modifiedAt` (`itemTitles`): a markdown or text item's first line, an html item's `<title>`, else its tag. |

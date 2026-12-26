@@ -7,7 +7,7 @@
 import type { Board, Card, CardShown, Floor, FloorCollection, FloorItem } from '../bridge/board.ts'
 import { actionId, heldActions, actionWords, addedActions } from './adds.ts'
 import { shownTabHref } from './shown-tab.ts'
-import { itemFile, itemPath } from './items.ts'
+import { deletable, itemPath, keptFile } from './items.ts'
 import { base } from './format.ts'
 import { can } from './offered.ts'
 import { pastCount } from './past.ts'
@@ -203,23 +203,21 @@ const shownMenu = (board: Board, c: Card, s: CardShown): SubjectMenu => ({
  * collection; and extensions' actions on its collection's items.
  */
 const itemMenu = (board: Board, project: string, c: FloorCollection, item: FloorItem): SubjectMenu => {
-  // An item an extension contributes is read in place from its folder, not the collection's, and the tower refuses to
-  // delete it; an owned collection's items are deleted only through their owner.
-  const file = itemFile(c, item.id)
+  const file = keptFile(c, item)
   return {
     title: item.tag,
     groups: groups(
       {
         label: item.tag,
         lines: [
-          ...(item.from
-            ? []
-            : ([
+          ...(file
+            ? ([
                 { id: 'reveal', label: 'Reveal in Finder', hint: file, icon: 'finder', does: { t: 'file', verb: 'reveal', path: file } },
                 { id: 'edit', label: 'Open in your editor', icon: 'editor', does: { t: 'file', verb: 'edit', path: file } },
-              ] as const)),
+              ] as const)
+            : []),
           { id: 'out', label: 'Open in a browser tab', hint: item.id, icon: 'remote', does: { t: 'link', href: `/${itemPath(project, c.id, item.id)}` } },
-          ...(item.from || c.owner ? [] : [{ id: 'unkeep', label: 'Delete…', hint: `The file is deleted for good from ${c.label}.`, destructive: true, does: { t: 'unkeep', project, collection: c.id, id: item.id } } as const]),
+          ...(deletable(c, item) ? [{ id: 'unkeep', label: 'Delete…', hint: `The file is deleted for good from ${c.label}.`, destructive: true, does: { t: 'unkeep', project, collection: c.id, id: item.id } } as const] : []),
         ],
       },
       { label: 'Extensions', lines: addedLines(board, itemSubject(project, c.id, item)) },
