@@ -1,128 +1,161 @@
-import { cardSubject, linesSubject, subjectAt, type Board, type Card, type Lines, type Renderer, type Subject } from '/lib/board.js'
+import { cardSubject, subjectAt, type Board, type Card, type Renderer, type Subject } from '/lib/board.js'
 import { regionsOf, viewsOf, type Layout } from '/lib/layout.js'
-import { viewHost, type Hosted, type TabWords, type View, type ViewHost } from '/lib/view.js'
+import { contributionRegions, tabRegions, viewHost, type CommandKit, type Hosted, type Pane, type ViewHost } from '/lib/view.js'
+import { SUBJECT_MENU, subjectMenuHtml } from '/lib/elements.js'
+import { subjectMenus, type SubjectMenusDeps } from '/lib/palette.js'
+import type { TermViewHandle } from '/lib/terminal.js'
 import type { Tower } from './api.ts'
 
 /**
- * The page's views a desk mounts (decision `ui-model`): Tower 3D decides where a view appears, the view what it shows
- * and does. One view host lends them the kit Tower 3D's `renderer.json` names and the regions it declares; a region
- * holding no views is drawn by no one here, so a view asking for one fails saying so.
+ * The page's views Tower 3D mounts (decision `ui-model`): Tower 3D decides where a view appears, the view what it shows
+ * and does. One view host lends them the kit Tower 3D's `renderer.json` names and the regions it declares: what
+ * extensions add drawn by the contributions fill, a worker's tabs by the tabs fill, both as the tower page draws them.
  */
 
-type DeskViewsDeps = {
+/** What a view's terminal and its subject menu run that only the panels know: the keymap's commands, and the menu's picks. */
+export type Lends = {
+  /** Runs a keymap command from inside a view's terminal: true keeps its key from the PTY. */
+  runKey: (id: string, e: KeyboardEvent) => boolean
+  menu: Pick<SubjectMenusDeps, 'display' | 'file' | 'dir' | 'pick' | 'pane'>
+}
+
+type HostingDeps = {
   tower: Tower
   /** The wall clock the views are lent. */
   now: () => number
   board: () => Board
   layout: () => Layout
   declared: () => Renderer
-  toast: (message: string) => void
-  /** Where Tower 3D places a subject a view hands it (the kit's `display`). */
-  display: (subject: Subject | string) => void
-  /** Told when a view's module arrives or a mounted view's tally changes: the desk's tabs are drawn again. */
+  kit: CommandKit
+  /** The terminal of `terminal/<id>`, `shell/<id>` or `job/<id>` in `host`. */
+  terminal: (host: HTMLElement, path: `terminal/${string}` | `shell/${string}` | `job/${string}`) => TermViewHandle
+  /** What the panels lend, once they started: read as the host is made, the first time a view mounts. */
+  lends: () => Lends
+  /** The viewer's record of the actions they have seen, and marking more seen. */
+  seenAmong: (offered: string[]) => string[]
+  markSeen: (ids: string[]) => void
+  /** Dismiss, beside a worker's status while it waits on you and you heed it. */
+  dismissHtml: (key: string) => string
+  /** Runs an extension's action pressed in a region. */
+  runAddedAt: (el: HTMLElement, added: { subject: string; action: import('/lib/extension.js').Added<import('/lib/extension.js').Action> }) => void
+  /** The showings the viewer closed (×), by key. */
+  unshown: () => ReadonlySet<string>
+  /** Told when a view's module arrives: what waits on it is drawn again. */
   redraw: () => void
 }
 
-/** The desk's Changes, `tower/changes`, its notes on picked lines in `lines.acts` beneath them. */
-export const CHANGES = 'tower/changes'
-/** The desk's Reviews, `reviews/thread`. */
-export const THREAD = 'reviews/thread'
 /** The reader's thread, `reviews/checkout-thread`, on a `reviews.thread` subject. */
 const CHECKOUT_THREAD = 'reviews/checkout-thread'
 
+/** The worker, its head over its tabs. */
+export const WORKER = 'tower/card'
+
 /**
- * The one view host behind every view Tower 3D mounts, made the first time one is: the desk's and the reader's views
- * load the same modules, so what a module keeps (a thread's note being written) is the same at both.
+ * The one view host behind every view Tower 3D mounts, with its fills, made the first time a view is: the desk's and
+ * the reader's views load the same modules, so what a module keeps (a thread's note being written) is the same at both.
  */
-export function viewHosting(deps: DeskViewsDeps) {
+export function viewHosting(deps: HostingDeps) {
   const { board } = deps
-  let host: ViewHost | undefined
-  return () =>
-    (host ??= (() => {
-      const made = viewHost({
-        tower: deps.tower,
-        board,
-        views: () => viewsOf(board()),
-        layout: deps.layout,
-        declared: () => regionsOf(board(), deps.declared()),
-        kit: deps.declared().kit ?? [],
-        lent: { toast: deps.toast, display: deps.display, now: deps.now },
-        fills: {
-          contributions: (_, id) => {
-            throw new Error(`Tower 3D draws nothing extensions add inside a view, so it can't draw ${id}`)
-          },
-        },
-      })
-      made.onArrival(deps.redraw)
-      return made
-    })())
+  const declared = () => regionsOf(board(), deps.declared())
+  let made: { host: ViewHost; rows: ReturnType<typeof tabRegions>; regions: ReturnType<typeof contributionRegions> } | undefined
+  function make() {
+    const lends = deps.lends()
+    const regions = contributionRegions({
+      board, layout: deps.layout, declared, seenAmong: deps.seenAmong, markSeen: deps.markSeen, dismissHtml: deps.dismissHtml,
+      pinChecks: () => [], screensOf: () => [], runAddedAt: deps.runAddedAt,
+    })
+    document.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
+    const menu = subjectMenus(document.getElementById(SUBJECT_MENU) as HTMLElement & { items: unknown }, {
+      ...lends.menu,
+      board,
+      opened: () => [],
+      origins: () => ({}),
+      beside: (_, place, m) => (place ? regions.beside(place, m) : {}),
+      pin: () => {},
+      screen: () => {},
+    })
+    const common = { board, views: () => viewsOf(board()), layout: deps.layout, declared, kit: deps.declared().kit ?? [] }
+    const rows = tabRegions({ ...common, hosting: () => host, unshown: deps.unshown, onPrefs: (remeasure) => deps.tower.prefs.on(remeasure), runLine: menu.runLine })
+    const host = viewHost({
+      ...common,
+      tower: deps.tower,
+      lent: { ...deps.kit, terminal: deps.terminal, now: deps.now },
+      fills: { contributions: regions.contributions, tabs: rows.tabs },
+    })
+    host.onArrival(() => (rows.arrived(), deps.redraw()))
+    return { host, rows, regions }
+  }
+  const of = () => (made ??= make())
+  return { host: () => of().host, rows: () => of().rows, regions: () => made?.regions }
 }
 
-export function deskViews(deps: DeskViewsDeps, hosting: () => ViewHost) {
-  const { board } = deps
-  /** The views mounted at the desk, on the worker `id`, by view id: each kept, hidden, while another is seen. */
-  let held: { id: string; views: Map<string, Hosted> } | undefined
+export type Hosting = ReturnType<typeof viewHosting>
 
-  const viewOf = (id: string): View | undefined => viewsOf(board()).find((v) => v.id === id)
+/**
+ * The worker at its desk: `tower/card` mounted at pane scale, its tabs' pane Tower 3D's (`pane`, `pick`), so the open
+ * tab is the app's to name. A request for a tab waits for the card's mount to settle, its tab row there to ask.
+ */
+export function deskCard(deps: { board: () => Board; pane: () => Pane | undefined; pick: (pane: Pane) => void; acts: () => { id: string; label: string; tip?: string; icon?: 'remote' }[] }, hosting: Hosting) {
+  let held: { id: string; root: HTMLElement; hosted: Hosted; ready: Promise<unknown> } | undefined
 
-  /** Closes what the desk mounted, its elements removed. */
+  const cardOf = (id: string) => deps.board().floors.flatMap((f) => f.cards).find((c) => c.id === id)
+
   function close() {
-    for (const hosted of held?.views.values() ?? []) {
-      hosted.close()
-      hosted.el.remove()
-    }
+    held?.hosted.close()
+    held?.root.remove()
     held = undefined
   }
 
-  /** Every view the desk holds hidden, its reads stopped until it is seen again. */
-  function hide() {
-    for (const hosted of held?.views.values() ?? []) {
-      hosted.el.hidden = true
-      hosted.visible(false)
-    }
+  /** The tab `pane` names opened: the app names it, and the card is drawn again at once, so its panel is there to focus. */
+  function pick(pane: Pane) {
+    deps.pick(pane)
+    update(deps.board())
   }
 
-  /** `c`'s view `id` in `into`, seen, the desk's others hidden: mounted afresh unless it is already. */
-  function open(id: string, into: HTMLElement, c: Card) {
-    if (held?.id !== c.id) close()
-    hide()
-    held ??= { id: c.id, views: new Map() }
-    const kept = held.views.get(id)
-    if (kept) return ((kept.el.hidden = false), kept.visible(true))
-    const el = document.createElement('div')
-    el.className = 'view-root'
-    into.append(el)
-    el.addEventListener('tab', deps.redraw)
-    held.views.set(id, hosting().mountView(viewOf(id)!, el, cardSubject(c), { scale: 'pane', options: {} }))
+  /** `c` at its desk in `into`, mounted afresh. */
+  function open(into: HTMLElement, c: Card) {
+    close()
+    const root = into.appendChild(Object.assign(document.createElement('div'), { className: 'desk-card' }))
+    hosting.rows().scope(root, {
+      pane: () => ({ on: true, pane: deps.pane() }),
+      pick,
+    })
+    const view = viewsOf(deps.board()).find((v) => v.id === WORKER)!
+    const hosted = hosting.host().mountView(view, root, cardSubject(c), { scale: 'pane', options: { acts: deps.acts() } })
+    held = { id: c.id, root, hosted, ready: hosted.settled() }
   }
 
-  /**
-   * A view's tab words on `c`: the mounted view's own while it gives any, else its module's `tab` export, once the
-   * module is here (it is fetched the first time it is asked for). None for a view not offered.
-   */
-  function tabOf(id: string, c: Card): TabWords | undefined {
-    const view = viewOf(id)
-    if (!view?.tab || view.off?.includes(c.project)) return undefined
-    const mounted = held?.id === c.id ? held.views.get(id)?.tab() : undefined
-    if (mounted) return mounted
-    const words = hosting().tabWords(view, cardSubject(c))
-    return words === 'waiting' ? undefined : words
+  /** The board as it stands, handed to the card while its worker is on it: false once it isn't. */
+  function update(b: Board) {
+    if (!held) return true
+    const c = b.floors.flatMap((f) => f.cards).find((c) => c.id === held!.id)
+    if (!c) return false
+    held.hosted.update(cardSubject(c))
+    return true
+  }
+
+  /** `run` on the card's tab row once the card `id` mounted, while it still is the one at the desk. */
+  function once(id: string, run: (rows: NonNullable<ReturnType<ReturnType<Hosting['rows']>['at']>>, hosted: Hosted) => void) {
+    const at = held
+    if (at?.id !== id) return
+    void at.ready.then(() => {
+      const rows = held === at ? hosting.rows().at(at.root) : undefined
+      if (rows) run(rows, at.hosted)
+    })
   }
 
   return {
     open,
-    /** Lines of the mounted worker's Changes to scroll to, their file unfolded. */
-    showLines: (lines: Lines) => held?.views.get(CHANGES)?.show(linesSubject(lines)),
-    hide,
-    /** The board as it stands, handed to the mounted views while their worker is on it; closed once it isn't. */
-    update(b: Board) {
-      if (!held) return
-      const c = b.floors.flatMap((f) => f.cards).find((c) => c.id === held!.id)
-      if (!c) return close()
-      for (const hosted of held.views.values()) hosted.update(cardSubject(c))
-    },
+    update,
     close,
-    tabOf,
+    /** The tab of view `view` open on the worker `id`, its terminal focused, else its tab; the pane named when the tab is still to come. */
+    toPane: (id: string, view: string) => once(id, (rows) => rows.toPane(view) || pick({ view })),
+    /** A subject below the worker `id` shown in the tab that takes it: lines in Changes, a showing in its own. */
+    show: (id: string, s: Subject) => once(id, (_, hosted) => hosted.show(s)),
+    /** The tab row of the worker at the desk: its tabs and the one open. */
+    tabs: () => (held ? hosting.rows().at(held.root)?.tabs() : undefined),
+    /** The worker at the desk, while its card is mounted. */
+    at: () => (held && cardOf(held.id) ? held.id : undefined),
   }
 }
 
@@ -131,9 +164,9 @@ export function deskViews(deps: DeskViewsDeps, hosting: () => ViewHost) {
  * so `slotHtml` goes in its html and `place` puts the mounted views in it after each draw; nothing until Tower 3D's
  * declaration has arrived, which names the region and its kit.
  */
-export function limitsFoot(deps: Pick<DeskViewsDeps, 'declared'>, hosting: () => ViewHost) {
+export function limitsFoot(deps: { declared: () => Renderer | undefined }, hosting: Hosting) {
   let made: ReturnType<ViewHost['slots']> | undefined
-  const slots = () => (made ??= deps.declared() && hosting().slots('limits.foot'))
+  const slots = () => (made ??= deps.declared() && hosting.host().slots('limits.foot'))
   return {
     slotHtml: (limits: Subject) => slots()?.slotHtml(limits) ?? '',
     place: (hud: HTMLElement, limits: Subject) => slots()?.place(hud, [limits]),
@@ -141,7 +174,7 @@ export function limitsFoot(deps: Pick<DeskViewsDeps, 'declared'>, hosting: () =>
 }
 
 /** The reader's view: a checkout's review thread where no desk is, `reviews/checkout-thread` on its subject. */
-export function readerView(deps: Pick<DeskViewsDeps, 'board'>, hosting: () => ViewHost) {
+export function readerView(deps: { board: () => Board }, hosting: Hosting) {
   let held: { key: string; hosted: Hosted } | undefined
 
   function close() {
@@ -158,7 +191,7 @@ export function readerView(deps: Pick<DeskViewsDeps, 'board'>, hosting: () => Vi
       const el = document.createElement('div')
       el.className = 'view-root'
       into.append(el)
-      held = { key, hosted: hosting().mountView(view, el, subjectAt(deps.board(), key)!, { scale: 'pane', options: {} }) }
+      held = { key, hosted: hosting.host().mountView(view, el, subjectAt(deps.board(), key)!, { scale: 'pane', options: {} }) }
     },
     /** The board as it stands, handed to the view while its thread is on it: false once it isn't. */
     update(b: Board) {

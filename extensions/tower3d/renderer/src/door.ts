@@ -16,6 +16,8 @@ import type { Events } from './events.ts'
 import type { World } from './building.ts'
 import type { Navigation } from './navigation.ts'
 import type { Panels } from './panels.ts'
+import type { Views } from './views.ts'
+import { can, findCard, shownSubject, type Card } from '/lib/board.js'
 import type { AppLoop } from './app-loop.ts'
 import type { Controls } from './controls.ts'
 import type { Frames, Meter } from './frames.ts'
@@ -138,6 +140,10 @@ type Engine = {
   meter(): Readonly<Meter>
   /** The draft open in the editor. */
   draft(): Draft | undefined
+  /** The tab open at the desk, as its tab row has it: its view and subject. */
+  deskOpen(): { view: string; subject: string } | undefined
+  /** The worker `id` as the board has it. */
+  card(id: string): Card | undefined
   /** The app's db: the panel open beside the world, the view, the desk's tab, a replay, motion, aim and capture. */
   app(): Db
   dispatch(event: AppEvent): void
@@ -151,6 +157,20 @@ type Engine = {
 }
 
 const STEP = 1 / 60
+
+/** The core's views a desk's tab shows, by the name a stage gives its tab. */
+const DESK_TABS: Record<string, string> = { 'tower/terminal': 'screen', 'tower/brief': 'brief', 'tower/changes': 'changes', 'reviews/thread': 'reviews' }
+
+/**
+ * A desk's tab on `c` by the name a stage gives it: a core view's own name, `shown:<target>` for a showing, else the
+ * view's id. With no tab named yet, nor a tab row mounted to say which is open, the one the row opens by default: the
+ * terminal while the worker drives (or has no brief), else its brief.
+ */
+const deskTabOf = (c: Card | undefined, pane: { view: string; subject?: string } | undefined) => {
+  if (!pane) return c && (can(c, 'drive') || !can(c, 'brief') ? 'screen' : 'brief')
+  const sh = pane.subject && c?.shown.find((s) => shownSubject(c, s).key === pane.subject)
+  return sh ? `shown:${sh.target}` : (DESK_TABS[pane.view] ?? pane.view)
+}
 
 /** Whether `a` holds `o` somewhere below it. */
 const isAncestor = (a: THREE.Object3D, o: THREE.Object3D): boolean => !!o.parent && (o.parent === a || isAncestor(a, o.parent))
@@ -214,10 +234,10 @@ function installDoor(e: Engine, { camera, canvas, scene }: Pick<Stage, 'camera' 
   }
 
   const panelOf = (): DoorState['panel'] => {
-    const { panel, deskTab, replay } = e.app()
+    const { panel, deskPane, replay } = e.app()
     if (panel?.kind === 'logbook') return { kind: panel.kind, id: panel.card.id, tab: panel.tab, on: panel.on, read: panel.threads !== undefined }
     if (panel?.kind === 'draft') return { kind: panel.kind, project: e.draft()?.project, id: e.draft()?.id }
-    if (panel?.kind === 'desk') return { ...panel, tab: deskTab, ...(replay && replay.id === panel.id && { replay: replay.session }) }
+    if (panel?.kind === 'desk') return { ...panel, tab: deskTabOf(e.card(panel.id), deskPane ?? e.deskOpen()), ...(replay && replay.id === panel.id && { replay: replay.session }) }
     return panel
   }
 
@@ -307,7 +327,7 @@ function installDoor(e: Engine, { camera, canvas, scene }: Pick<Stage, 'camera' 
 }
 
 /** What the door is started with: every resource whose functions it drives. */
-type DoorDeps = { sim: Sim; walker: WalkerCell; pictures: Pictures; stage: Stage; input: Input; port: Port; events: Events; world: World; navigation: Navigation; panels: Panels; app: AppLoop; controls: Controls; frames: Frames; feed: Feed }
+type DoorDeps = { sim: Sim; walker: WalkerCell; pictures: Pictures; stage: Stage; input: Input; port: Port; events: Events; world: World; views: Views; navigation: Navigation; panels: Panels; app: AppLoop; controls: Controls; frames: Frames; feed: Feed }
 
 /** The door filled, once every resource it drives has started (the `door` resource). */
 export function startDoor(started: DoorDeps) {
@@ -334,6 +354,8 @@ export function startDoor(started: DoorDeps) {
     world: started.world,
     meter,
     draft: started.panels.draft,
+    deskOpen: () => started.views.desk.tabs()?.at,
+    card: (id) => findCard(nowOf(started.port).boardNow()!, id),
     drive: started.input.drive,
   }, started.stage)
 }
