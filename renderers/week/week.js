@@ -3,7 +3,7 @@
  * (`budget.resetsAt`), or ending now while the tower has read no quota; `#<YYYY-MM-DD>` names a week by the local day
  * it ends on. Everything drawn is read from the board, `/stats` over the week by hour, and each floor's archive.
  */
-import { usd, hours, duration } from '/lib/stats.js'
+import { dayLabel, dayTitle, usd, hours, duration } from '/lib/stats.js'
 import { esc } from '/lib/words.js'
 import { markdownHtml, markdownCss } from '/lib/markdown.js'
 import { componentsLayer } from '/lib/view.js'
@@ -29,10 +29,6 @@ const localDate = (at) => {
   const d = new Date(at)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-/** @param {number} at */
-const dayName = (at) => new Date(at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-/** @param {number} at */
-const dayShort = (at) => `${new Date(at).toLocaleDateString('en-US', { weekday: 'short' })} ${new Date(at).getDate()}`
 /** @param {number} at */
 const clock = (at) => new Date(at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
 
@@ -161,14 +157,14 @@ function superlatives(stats, floors, days, workers, cards) {
       value: `${count(p.summary.git.commits)} commits`, more: `+${count(p.summary.git.added)} −${count(p.summary.git.removed)} lines` })
   }
   const busiest = days.filter((d) => d.turns > 0).sort((a, b) => b.spend - a.spend)[0]
-  if (busiest) said.push({ title: 'Busiest day', who: dayName(busiest.at), value: usd(busiest.spend), more: `${count(busiest.turns)} turns, ${count(busiest.commits)} commits` })
+  if (busiest) said.push({ title: 'Busiest day', who: dayTitle(busiest.at), value: usd(busiest.spend), more: `${count(busiest.turns)} turns, ${count(busiest.commits)} commits` })
   /** @param {string} title @param {(share: SessionShare) => Lasted | undefined} pick @param {string} median */
   const longest = (title, pick, median) => {
     const held = holderOf(stats.sessions, cards, pick)
     if (!held) return
     const floor = floors.find((f) => f.id === held.card.project)
     said.push({ title, who: `${held.card.callsign}, ${floor?.name ?? held.card.project}`,
-      value: duration(held.lasted.seconds), more: `${dayName(held.lasted.at)}, ${clock(held.lasted.at)}; ${median}` })
+      value: duration(held.lasted.seconds), more: `${dayTitle(held.lasted.at)}, ${clock(held.lasted.at)}; ${median}` })
   }
   longest('Longest single turn', (s) => s.longestTurn, `the median turn took ${duration(summary.turnSeconds.p50)}`)
   longest('Longest wait on you', (s) => s.longestWait, `the median wait was ${duration(summary.waits.p50)}`)
@@ -181,8 +177,8 @@ function superlatives(stats, floors, days, workers, cards) {
   const owl = stats.buckets.map((at, i) => ({ at, turns: stats.all.series.turns[i], hour: new Date(at).getHours() }))
     .filter((b) => b.turns > 0 && lateness(b.hour) >= 16)
     .sort((a, b) => lateness(b.hour) - lateness(a.hour) || b.at - a.at)[0]
-  if (owl) said.push({ title: 'Night owl', who: dayName(owl.at), value: `${clock(owl.at)}`, more: `the latest hour of the night a turn ran, ${count(owl.turns)} of them` })
-  if (peak.turns > 1) said.push({ title: 'Most at once', who: peak.at ? `${dayName(peak.at)}, ${clock(peak.at)}` : undefined, value: `${peak.turns} workers`, more: 'running turns at the same moment' })
+  if (owl) said.push({ title: 'Night owl', who: dayTitle(owl.at), value: `${clock(owl.at)}`, more: `the latest hour of the night a turn ran, ${count(owl.turns)} of them` })
+  if (peak.turns > 1) said.push({ title: 'Most at once', who: peak.at ? `${dayTitle(peak.at)}, ${clock(peak.at)}` : undefined, value: `${peak.turns} workers`, more: 'running turns at the same moment' })
   return said
 }
 
@@ -214,7 +210,7 @@ function coverHtml(week, stats) {
   return `<section class="cover">
     <p class="eyebrow">The tower's yearbook</p>
     <h1>The Week</h1>
-    <p class="dates">${esc(dayName(week.from))} – ${esc(dayName(week.end))}${week.to < week.end ? ' <span class="pill">so far</span>' : ''}</p>
+    <p class="dates">${esc(dayTitle(week.from))} – ${esc(dayTitle(week.end))}${week.to < week.end ? ' <span class="pill">so far</span>' : ''}</p>
     <div class="bigs">
       ${used}
       <div class="big"><b>${usd(summary.spend)}</b><span>spent</span></div>
@@ -258,16 +254,16 @@ function rhythmHtml(days) {
   /** @param {Day} d @param {number} h @param {number | null} t */
   const cell = (d, h, t) => t === null
     ? '<span class="cell out"></span>'
-    : `<span class="cell" style="--v:${(t / most).toFixed(3)}" title="${esc(`${dayName(d.at)} ${String(h).padStart(2, '0')}:00 · ${t} turns`)}"></span>`
+    : `<span class="cell" style="--v:${(t / most).toFixed(3)}" title="${esc(`${dayTitle(d.at)} ${String(h).padStart(2, '0')}:00 · ${t} turns`)}"></span>`
   return `<section><h2>The week's rhythm</h2>
     <p class="note">Turns started, by hour of the day.</p>
     <div class="heat" role="img" aria-label="Turns by day and hour">
       <span></span>${Array.from({ length: 24 }, (_, h) => `<span class="hour">${h % 6 === 0 ? h : ''}</span>`).join('')}
-      ${days.map((d) => `<span class="day">${esc(dayShort(d.at))}</span>${d.hours.map((t, h) => cell(d, h, t)).join('')}`).join('')}
+      ${days.map((d) => `<span class="day">${esc(dayLabel(d.at))}</span>${d.hours.map((t, h) => cell(d, h, t)).join('')}`).join('')}
     </div>
     <div class="bars">
       <span></span><span class="legend spend">spend</span><span class="legend commits">commits</span>
-      ${days.map((d) => `<span class="day">${esc(dayShort(d.at))}</span>
+      ${days.map((d) => `<span class="day">${esc(dayLabel(d.at))}</span>
         <span class="bar spend" style="--v:${(d.spend / spendMost).toFixed(3)}"><b>${usd(d.spend)}</b></span>
         <span class="bar commits" style="--v:${(d.commits / commitsMost).toFixed(3)}"><b>${count(d.commits)}</b></span>`).join('')}
     </div>
@@ -289,7 +285,7 @@ const quoteHtml = (quote, floors) => {
   const floor = floors.find((f) => f.id === quote.w.project)
   return `<section class="quote"><h2>Quote of the week</h2>
     <blockquote class="md">${markdownHtml(quote.text)}</blockquote>
-    <p class="by">— ${esc(quote.w.callsign)}, ${esc(floor?.name ?? quote.w.project)}, ${esc(dayName(quote.at))}</p>
+    <p class="by">— ${esc(quote.w.callsign)}, ${esc(floor?.name ?? quote.w.project)}, ${esc(dayTitle(quote.at))}</p>
     <p class="note">The latest short answer from the floor that landed the most commits.</p>
   </section>`
 }
@@ -315,9 +311,9 @@ async function draw() {
   const resetsAt = resetOf(state.board)
   const date = location.hash.slice(1)
   const week = weekOf(resetsAt, now, /^\d{4}-\d{2}-\d{2}$/.test(date) ? backOf(resetsAt, now, date) : 0)
-  range.textContent = `${dayName(week.from)} – ${dayName(week.end)}`
+  range.textContent = `${dayTitle(week.from)} – ${dayTitle(week.end)}`
   later.disabled = week.back === 0
-  document.title = `The Week · ${dayName(week.end)}`
+  document.title = `The Week · ${dayTitle(week.end)}`
   const reading = ++state.reading
   const stats = await tower.stats({ from: week.from, to: week.to, bucket: 'hour' })
   if (reading !== state.reading) return

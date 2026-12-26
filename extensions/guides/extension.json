@@ -3,7 +3,7 @@
   "version": "1.1",
   "title": "Guides",
   "description": "The learning center: short guides to the tower's gestures, its own and any extension's, read in a view of their own, and a guided tour by a worker.",
-  "requires": { "tower": "2.84" },
+  "requires": { "tower": "2.%NEXT:tower%" },
   "client": "client",
   "collections": {
     "guides": {

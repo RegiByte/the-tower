@@ -3,7 +3,7 @@ import '/lib-ui/combobox.js'
 import '/lib-ui/picker.js'
 import { markdownCss, markdownHtml } from '/lib/markdown.js'
 import '/lib-ui/menu.js'
-import type { Board, Subject, directSubject, threadSubject } from '/lib/board.js'
+import { TOWER_WIDE, type Board, type Subject, type directSubject, type threadSubject } from '/lib/board.js'
 import type { Tower } from '/lib/client.js'
 import { palettes, type } from '/lib/design.js'
 import { choiceHtml, comboboxHtml, pickable, type PickOption, type ComboboxOption } from '/lib/elements.js'
@@ -234,9 +234,6 @@ const turnsOf = (d: Document) => [...new Set(d.showings.map((s) => s.n))]
 const turnsWord = (ns: number[]) => `${ns.length === 1 ? 'turn' : 'turns'} ${ns.join(', ')}`
 /** Where a document was shown, or a kept item kept, said as the card says it. */
 const shownIn = (d: Document) => (d.kept ? `kept in ${d.kept.collection} as ${d.kept.tag}` : `shown ${d.showings.length}× · ${turnsWord(turnsOf(d))}`)
-
-/** The project the core's reads name a tower-wide collection by. */
-const TOWER_WIDE = '_tower'
 
 /** The floors whose kept items can be added, and the tower-wide collections when there are any, as the chooser offers them. */
 const floorsOf = (board: Board) => [

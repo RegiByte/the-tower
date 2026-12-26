@@ -734,6 +734,9 @@
           "since": "2.47",
           "stability": "provisional"
         },
+        "TOWER_WIDE": {
+          "since": "2.%NEXT:tower%"
+        },
         "boardSubject": {
           "since": "2.0",
           "stability": "provisional"
@@ -3237,6 +3240,12 @@
         "WEEKLY": {
           "since": "2.0"
         },
+        "dayLabel": {
+          "since": "2.%NEXT:tower%"
+        },
+        "dayTitle": {
+          "since": "2.%NEXT:tower%"
+        },
         "duration": {
           "since": "2.0"
         },
@@ -3839,6 +3848,12 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "dayHeading": {
+          "since": "2.%NEXT:tower%"
+        },
+        "dayKey": {
+          "since": "2.%NEXT:tower%"
+        },
         "esc": {
           "since": "2.0"
         },
@@ -3862,6 +3877,9 @@
         },
         "tagOf": {
           "since": "2.0"
+        },
+        "timeOfDay": {
+          "since": "2.%NEXT:tower%"
         },
         "titleIn": {
           "since": "2.0",
