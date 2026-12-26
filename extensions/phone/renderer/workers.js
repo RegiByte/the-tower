@@ -1,7 +1,7 @@
 /**
  * The Workers screen and the gone-home list: every worker on duty by what it wants of you, each row its lamp, its last
- * tool line and how long ago it was heard; and a floor's past workers, from its archive, found by callsign, prompt or
- * answer. Pure: html from the board, the floor picked and the archive read.
+ * tool line and how long ago it was heard; and a floor's past workers, from its archive, found by callsign, prompt,
+ * answer or id. Pure: html from the board, the floor picked and the archive read.
  */
 import { can } from '/lib/board.js'
 import { gistLineHtml, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
