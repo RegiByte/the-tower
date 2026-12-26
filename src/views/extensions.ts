@@ -1,6 +1,6 @@
 import type { Board } from '/lib/board.js'
 import { extensionAnchor, extensionsPanelHtml, extensionsSummary } from '/lib/extensions-panel.js'
-import { closeHtml, type Mount, paintOnce, panelsCss, viewCss, componentsLayer } from '/lib/view.js'
+import { closeHtml, type Mount, paintOnce, panelsCss, pressing, viewCss, componentsLayer } from '/lib/view.js'
 
 /**
  * `tower/extensions`, the board's view of every extension the tower found: each one's state, version, where it is off,
@@ -16,7 +16,7 @@ const STYLE = viewCss(
     scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; }`,
 )
 
-export const mount: Mount = (host, { board: first, kit, args }) => {
+export const mount: Mount = (host, { tower, board: first, kit, args }) => {
   host.innerHTML = `<style>${STYLE}${componentsLayer(panelsCss)}</style><div class="shelf-head"></div><div class="extensions"></div>`
   const [head, list] = [host.querySelector('.shelf-head')!, host.querySelector<HTMLElement>('.extensions')!]
 
@@ -31,7 +31,10 @@ export const mount: Mount = (host, { board: first, kit, args }) => {
   }
 
   host.addEventListener('click', (e) => {
-    if ((e.target as Element).closest('[data-home]')) kit.display('board')
+    const target = e.target as Element
+    if (target.closest('[data-home]')) return kit.display('board')
+    const reload = target.closest<HTMLElement>('[data-extension-reload]')
+    if (reload) void pressing(reload, () => tower.call('extension/restart', { id: reload.dataset.extensionReload! })).catch((err: Error) => kit.toast(err.message))
   })
 
   draw(first)
