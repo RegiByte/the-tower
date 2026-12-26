@@ -1081,6 +1081,13 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     console.log(printed(word, await sent(request.verb, body), Date.now(), input))
   },
   show: showFact(shownOf, 'Shown to the user beside this session:'),
+  'show-beside': async ([key, target, ...title]) => {
+    if (!key || !target) throw new CliError(usageLine('show-beside'))
+    const card = await cardAt(await readBoard(), key)
+    const shown = shownOf(target, title.join(' ') || undefined)
+    await command('show', { id: card.id, kind: shown.kind as 'file' | 'url', target: shown.target, ...(shown.title && { title: shown.title }), ...(me && { by: me }) })
+    console.log(`Shown to the user beside ${card.callsign}: ${shown.target}`)
+  },
   open: showFact(linkOf, 'The user is asked to open'),
   reveal: async ([target]) => {
     if (!target) throw new CliError(usageLine('reveal'))

@@ -238,6 +238,13 @@ export function tabRegions(deps: TabRegionsDeps) {
       return `<button class="pane-tab ${on ? 'on' : ''}" role="tab" aria-selected="${on}" tabindex="${on ? 0 : -1}" id="${esc(tabId(t))}" aria-controls="${esc(panelId(t))}" ${tip} data-tab="${esc(t.key)}"><span class="tab-word">${esc(t.view.words.label)}</span>${tally}</button>`
     }
 
+    /** Who put a showing beside the worker, as its tab's tip opens: the worker itself, the user, or the worker that placed it. */
+    function shownBy(s: CardShown) {
+      if (!s.placedBy) return `${card.callsign} showed`
+      const placer = s.placedBy.session && board().floors.flatMap((f) => f.cards).find((c) => c.id === s.placedBy!.session)
+      return `${s.placedBy.session ? (placer ? placer.callsign : 'another worker') : 'you'} put beside ${card.callsign}`
+    }
+
     /**
      * What a worker showed, as a tab: a link opens in a browser tab, anything else also opens out of the tower. The tab is
      * the `role=tab` button naming the showing, with its icons and close beside it in one `.shown-tab`; the open one also
@@ -246,7 +253,7 @@ export function tabRegions(deps: TabRegionsDeps) {
      */
     function shownTabHtml(s: CardShown, on: boolean, key: string, id: string, panel: string) {
       const from = shownFrom(card.lineage, s)
-      const what = `${card.callsign} showed ${s.target} · ${ago(Date.now() - s.at)} ago${from ? ` · in ${from.label}` : ''}`
+      const what = `${shownBy(s)} ${s.target} · ${ago(Date.now() - s.at)} ago${from ? ` · in ${from.label}` : ''}`
       const subject = shownSubject(card, s)
       return subjectAreaHtml(`${mountScope}/tab`, subject.key, `<span class="pane-tab shown-tab ${on ? 'on' : ''}" data-tab="${esc(key)}">` +
         `<button class="shown-pick" role="tab" aria-selected="${on}" tabindex="${on ? 0 : -1}" id="${esc(id)}" aria-controls="${esc(panel)}" data-tip="${esc(what)}" data-tab="${esc(key)}">` +

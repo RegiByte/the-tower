@@ -47,6 +47,7 @@ The floor limits how deep hires chain and how many of yours run at once. When `t
 
 ## Showing and keeping
 
+- `tower show-beside <CALLSIGN|session> <file|url> [title]`: puts a file or a page beside another running worker, where the user follows it, as its own `tower show` would: a hire's brief beside its tab, right after `tower hire`. Its tab's tip says you placed it.
 - `tower open <url> [title]`: a page that can't be shown in place (a claude.ai artifact), for the user to open in one click.
 - `tower reveal <path>` / `tower edit <path> [line]`: a file in your directories, the tower's, or one you showed, selected in the user's Finder or opened in their editor, when they ask for it.
 - `tower keep <collection> [file] [name <words>]`: adds an item to one of the floor's **collections**, from a file or markdown on stdin. Its file is named by the moment and by `name`, else the file's base name or the markdown's title (`20261008T130025Z-life-garden.html`). Prints its tag, title and file. `tower keep` alone lists the floor's collections and what each is for.

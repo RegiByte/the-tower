@@ -95,6 +95,11 @@ export const CLI_VERBS = {
     help: "every extension the tower found, bundled first: its state, the floors it is off on, its slots and each problem at its path; `restart` reads an extension's folder again and restarts it, with what depends on it; `check` reads a folder as the tower would, resolves it against the running tower and starts it in a throwaway process; `freeze` writes its contract.json",
   },
   show: { of: 'worker', usage: 'show <file|url> [title]', help: 'put a file this session wrote, or a web page, in front of the user beside this session' },
+  'show-beside': {
+    of: 'worker',
+    usage: 'show-beside <CALLSIGN|session> <file|url> [title]',
+    help: "put a file or a web page in front of the user beside another running worker, as its own `show` does: a hired worker's brief beside its tab, where the user follows it. The worker's tab says who placed it",
+  },
   open: { of: 'worker', usage: 'open <url> [title]', help: "ask the user to open a page in a browser tab (one that can't be shown in place)" },
   reveal: { of: 'worker', usage: 'reveal <path>', help: 'show a file or folder to the user selected in a Finder window' },
   edit: { of: 'worker', usage: 'edit <path> [line]', help: "open a file or folder in the user's editor, a file at `line` if given" },

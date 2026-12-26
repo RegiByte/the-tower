@@ -15,8 +15,10 @@ export type RateLimit = { kind: string; percentUsed: number; resetsAt?: string }
 /**
  * Something a worker put in front of the user (`tower show`, `tower open`): a `file` it wrote (an absolute path)
  * or a `url` to show in place, or a `link` to open in a browser tab. `at`: seconds since the session's start.
+ * `placedBy`, on one another party put beside it (`tower show-beside`): the worker that did, by session id, or `{}` for
+ * the user; absent on what the worker showed itself.
  */
-export type Shown = { kind: 'file' | 'url' | 'link'; target: string; title?: string; at: number }
+export type Shown = { kind: 'file' | 'url' | 'link'; target: string; title?: string; at: number; placedBy?: { session?: string } }
 
 /**
  * An item the worker put in one of its floor's collections (`tower keep`), and the conversation it was in.
@@ -492,9 +494,9 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
     case NAMED:
       return { ...facts, callsign: String(happening.callsign) }
     case 'tower.show': {
-      const { kind, target, title } = happening as unknown as Omit<Shown, 'at'>
+      const { kind, target, title, placedBy } = happening as unknown as Omit<Shown, 'at'>
       const firstAt = facts.shown.find((s) => s.target === target)?.firstAt ?? t
-      return { ...facts, shown: [...facts.shown.filter((s) => s.target !== target), { kind, target, title, at: t, firstAt }] }
+      return { ...facts, shown: [...facts.shown.filter((s) => s.target !== target), { kind, target, title, ...(placedBy && { placedBy }), at: t, firstAt }] }
     }
     case 'tower.keep': {
       const { project, collection, id } = happening as unknown as Omit<Kept, 'at' | 'conversation'>

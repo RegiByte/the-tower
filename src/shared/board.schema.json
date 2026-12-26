@@ -1334,6 +1334,15 @@
         },
         "title": {
           "type": "string"
+        },
+        "placedBy": {
+          "type": "object",
+          "properties": {
+            "session": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
