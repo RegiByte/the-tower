@@ -1,3 +1,5 @@
+import { esc } from '/lib/words.js'
+
 /**
  * Where an export came from, for a reader who has never heard of the tower: the release that wrote it, who exported it,
  * when, and the repository to get the tower from. `release` and `url` are the checkout's own, so a fork names itself;
@@ -40,8 +42,6 @@ export const creditMarkdown = (c: Credit, locale: string, zone: string) => {
   const { said, link } = partsOf(c)
   return '*' + [plain(said), momentOf(c.at, locale, zone), ...(link ? [`[${plain(link.text)}](${link.href})`] : [])].join(' · ') + '*'
 }
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!)
 
 /** The line as an HTML paragraph: its link a plain one, which loads nothing until the reader follows it. */
 export const creditHtml = (c: Credit, locale: string, zone: string) => {

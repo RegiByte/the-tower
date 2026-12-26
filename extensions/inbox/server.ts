@@ -8,6 +8,7 @@
 import type { Board, Card } from '/lib/board.js'
 import { workerKeyOf } from '/lib/board.js'
 import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/lib/extension.js'
+import { plural } from '/lib/words.js'
 import { inboxOf } from './client/inbox.ts'
 import { answerRead, clearingInputOf, clearingOf, itemsOf, mailItemsOf, mailOf, needsYou, noteKeysOf, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, unreadOf, type Marks } from './marks.ts'
@@ -24,8 +25,6 @@ const pinnedOn = (board: Board): Pinned => {
 
 /** What the Inbox on `board` forgets at `now`, of `cards`, every card the system holds. */
 const forgottenOn = (board: Board, cards: Card[], now: number, settings: unknown) => forgottenOf(cards, pinnedOn(board), now, (settings as Settings).retentionDays)
-
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 /** One line of the Inbox as `tower x inbox list` prints it: what it is, whose, and the key Done takes. */
 const lineOf = (board: Board, item: InboxItem) => {
