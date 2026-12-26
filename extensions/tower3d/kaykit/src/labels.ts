@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { type } from '/lib/design.js'
-import { LABEL_HEIGHT, type Label } from './scene.ts'
+import type { Label } from './scene.ts'
+import { LABEL_HEIGHT } from './scene-data.ts'
 
 /**
  * Every label of a scene drawn into a few atlas pages and merged into one mesh per page: hundreds of labels cost a
