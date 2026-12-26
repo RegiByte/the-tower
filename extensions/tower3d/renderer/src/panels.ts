@@ -58,6 +58,8 @@ const THREAD = 'reviews/thread'
 const CHECKOUT_THREAD = 'reviews/checkout-thread'
 const STATS = 'tower/stats'
 const SHELF = 'tower/shelf'
+/** Tower 3D's region for a kept item in the reader, whose layout picks among the views that draw it. */
+const ITEM_READER = 'item.reader'
 /** The reader's control that opens what it reads in the tower's own view, while Tower 3D is framed. */
 const OWN_VIEW = { id: 'tower', label: 'tower', tip: "open in the tower's own view", icon: 'remote' as const }
 const DESK_PANES: Record<string, string> = { screen: TERMINAL, brief: BRIEF, changes: CHANGES, reviews: THREAD }
@@ -403,7 +405,9 @@ export function startPanels(started: PanelsDeps) {
     readerEntered(panel, from)
     show('doc-head', false)
     const key = `item.${panel.collection}:${panel.project}/${panel.id}`
-    reader.open($('doc-body'), reader.typed(key), key, [], {})
+    const view = reader.picked(ITEM_READER, key)
+    if (!view) return (toast(`Nothing here shows ${key}`), go(undefined))
+    reader.open($('doc-body'), view, key, [], {})
   }
 
   /** A gallery's picture in the reader where you stand, as its desk's tab shows it; it counts as seen once opened. */

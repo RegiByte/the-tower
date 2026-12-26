@@ -93,7 +93,7 @@ floor panel and directory, the desk panel (the page's `tower/card`: its head and
 showing, each the page's view, mounted through the library's view host,
 [`deskCard`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#deskCard), [[tower3d-desk]]) and the reader (one view on a subject, its head
 the view's own, mounted through the same view host: the reviews extension's `reviews/checkout-thread` on a checkout's
-thread where no worker is on duty, the page's `tower/stats`, a shelf entry's `tower/shelf` and a kept item's view by its type,
+thread where no worker is on duty, the page's `tower/stats`, a shelf entry's `tower/shelf` and a kept item's view by its type, picked as the page picks its main pane's through Tower 3D's `item.reader` region,
 [`readerView`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#readerView)). What is drawn into the scene keeps one palette with them, and the building's
 signage is the panels' floor sign painted on canvas
 ([`paintSign`](ref:hub/extensions/tower3d/renderer/src/sign.ts#paintSign),

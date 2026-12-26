@@ -157,7 +157,7 @@ export function startViews(started: ViewsDeps) {
     hosting,
   )
   /** The view the reader mounts: a checkout's thread where no worker's desk is, every floor's stats. */
-  const reader = readerView({ board }, hosting)
+  const reader = readerView({ board, layout, declared: () => declared()! }, hosting)
   /** What extensions draw at the end of the HUD's rate limits. */
   const foot = limitsFoot({ declared }, hosting)
 

@@ -1,5 +1,5 @@
 import { cardSubject, subjectAt, type Board, type Card, type Renderer, type Subject } from '/lib/board.js'
-import { pickView, regionsOf, viewOn, viewsOf, type Layout } from '/lib/layout.js'
+import { offeredIn, pickView, regionsOf, viewsOf, type Layout } from '/lib/layout.js'
 import { contributionRegions, tabRegions, viewHost, type CommandKit, type Hosted, type Kit, type Pane, type ViewHost } from '/lib/view.js'
 import { SUBJECT_MENU, subjectMenuHtml } from '/lib/elements.js'
 import { subjectMenus, type SubjectMenusDeps } from '/lib/palette.js'
@@ -174,7 +174,7 @@ export function limitsFoot(deps: { declared: () => Renderer | undefined }, hosti
  * The reader's view: one view on a subject, its head and body the view's own, such as a checkout's review thread where
  * no desk is or every floor's stats.
  */
-export function readerView(deps: { board: () => Board }, hosting: Hosting) {
+export function readerView(deps: { board: () => Board; layout: () => Layout; declared: () => Renderer }, hosting: Hosting) {
   let held: { view: string; key: string; hosted: Hosted } | undefined
 
   function close() {
@@ -195,11 +195,17 @@ export function readerView(deps: { board: () => Board }, hosting: Hosting) {
     },
     /** The view mounted, while one is. */
     at: () => held?.view,
-    /** The view at pane scale that draws the subject `key` names, as the page picks one for a subject with no layout of its own. */
-    typed(key: string) {
+    /**
+     * The view that draws the subject `key` names in Tower 3D's region `region`, as the page picks the view of its main
+     * pane: among those the region offers (their needs met by Tower 3D's kit, on for the subject's floor, not hidden by the
+     * layout), by the layout's order and then the subject's type. None when nothing there draws it.
+     */
+    picked(region: string, key: string) {
       const subject = subjectAt(deps.board(), key)!
-      const offered = viewsOf(deps.board()).filter((v) => viewOn(v.on, subject) && v.scales.includes('pane'))
-      return pickView(deps.board(), offered, undefined, subject)!.id
+      const renderer = deps.declared()
+      const at = regionsOf(deps.board(), renderer).find((r) => r.id === region)!
+      const offered = offeredIn(viewsOf(deps.board()), at, deps.layout(), renderer.kit ?? [], subject)
+      return pickView(deps.board(), offered, deps.layout()[region]?.order, subject)?.id
     },
     /** The board as it stands, handed to the view while its thread is on it: false once it isn't. */
     update(b: Board) {
