@@ -918,14 +918,10 @@ const floorGit = (config: Config, projectId: string, project: Project, repos: Ma
 export const placedOn = (config: Pick<Config, 'projects'>) => (session: Session): Session =>
   session.header.project ? session : { ...session, header: { ...session.header, project: floorOf(config, session.header.cwd) ?? '' } }
 
-/** The callsign of the worker a session ran as, over every session of `view`; `undefined` for an id no log holds. */
-export const callsignLookup = ({ config, sessions }: Pick<SystemView, 'config' | 'sessions'>): ((id: string) => string | undefined) => {
-  const nameOf = namer(continuations(sessions, chainsOf(sessions)), callsignsOf(config))
-  const byId = new Map(sessions.map((s) => [s.header.id, s]))
-  return (id) => {
-    const session = byId.get(id)
-    return session && nameOf(session)
-  }
+/** The callsign of the worker a session ran as, read from every session's card (`allCards`); `undefined` for an id no log holds. */
+export const callsignLookup = (cards: Card[]): ((id: string) => string | undefined) => {
+  const byId = new Map(cards.map((c) => [c.id, c.callsign]))
+  return (id) => byId.get(id)
 }
 
 /**
@@ -1035,9 +1031,9 @@ const todayOf = keptToday()
 export const boardOf = (view: SystemView, cards: Card[]): Board => {
   const { config, sessions, host, shells, items, repos, firstReads, logFiles, readings, streams, stores, paths, keeps, themes, offeredThemes, viewers, now } = view
   const { keys, extensions } = keysOf(config, view.extensions, keeps, now)
-  const continued = continuations(sessions, chainsOf(sessions))
   const kept = onBoard(bucketStart(now, 'day'))
-  const keptBy = keepers(sessions, namer(continued, callsignsOf(config)))
+  const callsignOf = callsignLookup(cards)
+  const keptBy = keepers(sessions, (s) => callsignOf(s.header.id)!)
   const occupants = occupantsOf(cards, shells)
   const accounts = accountsOf(config, sessions, readings)
   const limits = accounts.map(commandLimits)
