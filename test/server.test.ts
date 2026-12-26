@@ -2090,7 +2090,7 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
   const c = cardIn(hiredBoard, hired.id)!
   assert.deepEqual(
     { of: reviewerOf(c), crew: c.crew, exempt: c.exempt, reportsTo: c.reportsTo, hiredBy: c.hiredBy?.session },
-    { of: author.callsign, crew: { callsign: author.callsign, session: LAB_AUTHOR, by: 'reviews' }, exempt: [{ from: 'hiring', by: 'reviews' }], reportsTo: LAB_AUTHOR, hiredBy: SESSION },
+    { of: author.callsign, crew: { callsign: author.callsign, session: LAB_AUTHOR, by: 'reviews', stays: true }, exempt: [{ from: 'hiring', by: 'reviews' }], reportsTo: LAB_AUTHOR, hiredBy: SESSION },
   )
   assert.ok(!hiredBoard.adds[`card:${hired.id}`]?.actions?.some((a) => 'verb' in a && a.verb === 'reviews/hire'))
 
