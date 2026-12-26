@@ -1052,7 +1052,8 @@ const presentSeeds = ({ sessions, host, processes, now }: SystemView, { chains }
 /**
  * The cards of single sessions of `view`, each the card `allCards` makes of it; none for an id no log holds. The indices,
  * the cards that can be on the board (`presentCards`) and `kinOf`'s maps are made at the first lookup and shared by the
- * rest. A card the board's build holds is taken from it; any other is built with what its crew is derived from
+ * rest. The card of a session that can be on the board (`mayBeOnBoard`), whose kin that build walked whole, is taken from
+ * it; any other is built with what its crew is derived from
  * (`kinOf`) and the sessions on duty or live, whose cards say which worktrees and main checkouts are held.
  */
 export const cardLookup = (view: SystemView): ((id: string) => Card | undefined) => {
@@ -1061,10 +1062,12 @@ export const cardLookup = (view: SystemView): ((id: string) => Card | undefined)
   const make = () => {
     const indices = indicesOf(view)
     const kin = kinIn(view.sessions, indices)
-    const presentKin = kin(presentSeeds(view, indices))
+    const seeds = presentSeeds(view, indices)
+    const presentKin = kin(seeds)
     const present = cardsAmong(view, indices, view.sessions.filter((s) => presentKin.has(s)))
     const holding = new Set(present.filter((c) => c.onDuty || c.live).map((c) => c.id))
-    return { indices, kin, present: new Map(present.map((c) => [c.id, c])), holders: view.sessions.filter((s) => holding.has(s.header.id)) }
+    const whole = new Set(seeds.map((s) => s.header.id))
+    return { indices, kin, present: new Map(present.filter((c) => whole.has(c.id)).map((c) => [c.id, c])), holders: view.sessions.filter((s) => holding.has(s.header.id)) }
   }
   return (id) => {
     const session = byId.get(id)
