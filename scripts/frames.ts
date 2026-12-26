@@ -37,13 +37,13 @@ import { sandboxUrl } from './sandbox-root.ts'
 const REPO = path.join(import.meta.dirname, '..')
 const ROOT = process.env.TOWER_FRAMES ?? '/tmp/tower-frames'
 const TOWER = sandboxUrl()
-const PAGE = (board: string) => `${TOWER}/r/tower3d/?board=${board}&seed=1&stepped&at=2026-10-04T15:00`
+const PAGE = (board: string) => `${TOWER}/r/tower3d/?board=${board}&seed=1&stepped`
 const source = (file: string) => readFileSync(path.join(import.meta.dirname, file), 'utf8')
 
 /** A scenario, walked on each of its boards and kept under `dir` of a recording. */
 type Scenario = { name: string; dir: string; source: string; boards: string[] }
 const SCENARIOS: Scenario[] = [
-  { name: 'walk', dir: '', source: source('frames.scenario.js'), boards: ['busy', 'empty', 'tall', 'party', 'review', 'attention', 'tidy', 'logbook', 'crews', 'growing', 'breakroom'] },
+  { name: 'walk', dir: '', source: source('frames.scenario.js'), boards: ['busy', 'empty', 'tall', 'party', 'review', 'attention', 'tidy', 'logbook', 'crews', 'growing', 'breakroom', 'scale', 'night', 'leaving'] },
   /**
    * busy reaches every route but the filing cabinet's, which logbook has, and a review thread's slot, which review has;
    * leaving closes each panel whose subject can leave by taking the subject away.
