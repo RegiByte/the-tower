@@ -23,10 +23,10 @@
     "hub/extensions/tower3d/renderer/src/rig.ts#wearSkinned",
     "hub/extensions/tower3d/renderer/src/rig.ts#wearModel",
     "hub/extensions/tower3d/renderer/src/wardrobe.ts#lookOf",
-    "hub/extensions/tower3d/renderer/src/wardrobe.ts#Wardrobe",
+    "hub/extensions/tower3d/renderer/src/wardrobe-schema.ts#Wardrobe",
     "hub/extensions/tower3d/renderer/src/wardrobe.ts#fitFrom",
     "hub/extensions/tower3d/renderer/src/wardrobe.ts#FIT_PRECEDENCE",
-    "hub/extensions/tower3d/renderer/src/wardrobe.ts#formatWardrobe",
+    "hub/extensions/tower3d/renderer/src/wardrobe-schema.ts#formatWardrobe",
     "hub/extensions/tower3d/renderer/src/catalogue.ts#catalogueOf",
     "hub/extensions/tower3d/renderer/src/avatar.ts#fitted",
     "hub/extensions/tower3d/renderer/src/closet.ts#WARDROBE",
@@ -121,8 +121,9 @@ time keeps `?stepped` frames identical ([[tower3d-door]]).
 - Seats are measured: [`seatOf`](ref:hub/extensions/tower3d/renderer/src/rig.ts#seatOf) skins each body into the seated clip's
   first frame, and [`seatedAt`](ref:hub/extensions/tower3d/renderer/src/avatar.ts#seatedAt) puts what bears on the seat and the
   back rest on the chair, so every body sits by its own mesh.
-- Looks are data: `wardrobe.json`, checked by [`Wardrobe`](ref:hub/extensions/tower3d/renderer/src/wardrobe.ts#Wardrobe) as the
-  bundle loads it ([`WARDROBE`](ref:hub/extensions/tower3d/renderer/src/closet.ts#WARDROBE)), over a catalogue derived from the
+- Looks are data: `wardrobe.json`, embedded by the bundle ([`WARDROBE`](ref:hub/extensions/tower3d/renderer/src/closet.ts#WARDROBE))
+  and checked by its schema [`Wardrobe`](ref:hub/extensions/tower3d/renderer/src/wardrobe-schema.ts#Wardrobe) in the tests and
+  the dresser, never at Tower 3D's load, so zod stays out of the daily bundle; over a catalogue derived from the
   files ([`catalogueOf`](ref:hub/extensions/tower3d/renderer/src/catalogue.ts#catalogueOf)): **fits**, **outfits** (named
   looks) and the **mix**. [`lookOf`](ref:hub/extensions/tower3d/renderer/src/wardrobe.ts#lookOf) hashes a session id into the
   mix; [`lookOfWorker`](ref:hub/extensions/tower3d/renderer/src/wardrobe.ts#lookOfWorker) first gives `mix.named`'s outfit to a
@@ -130,7 +131,7 @@ time keeps `?stepped` frames identical ([[tower3d-door]]).
   ([`STAFF`](ref:hub/extensions/tower3d/renderer/src/wardrobe.ts#STAFF)). Whether a slot is worn is its own roll; which part,
   body and colour are chosen by rendezvous ([`rendezvous`](ref:hub/extensions/tower3d/renderer/src/hashed.ts#rendezvous),
   [`weighted`](ref:hub/extensions/tower3d/renderer/src/hashed.ts#weighted)), so an addition re-dresses only the workers it wins.
-  [`formatWardrobe`](ref:hub/extensions/tower3d/renderer/src/wardrobe.ts#formatWardrobe) writes keys in a fixed order, so the
+  [`formatWardrobe`](ref:hub/extensions/tower3d/renderer/src/wardrobe-schema.ts#formatWardrobe) writes keys in a fixed order, so the
   dresser's saves diff by what changed ([[character-creator]]).
 - A fit is `{ at, turn, scale }` over a rigid part's made placement ([`fitted`](ref:hub/extensions/tower3d/renderer/src/avatar.ts#fitted)):
   a default per part and overrides keyed by another part worn, resolved by that part's slot
