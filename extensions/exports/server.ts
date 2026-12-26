@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { constants, open } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { workerNamed, type Board, type FloorCollection, type FloorItem } from '/lib/board.js'
+import { TOWER_WIDE, workerNamed, type Board, type FloorCollection, type FloorItem } from '/lib/board.js'
 import { designCss } from '/lib/design.js'
 import { mediaTypeOf } from '/lib/files.js'
 import type { Brief } from '/lib/brief.js'
@@ -176,9 +176,6 @@ const shownOf = (result: { entries: ReturnType<typeof history> }, turns: ReturnT
   const last = lastShown(result.entries)
   return shownIn(turns, placesOf([...last.keys()], homedir()), last)
 }
-
-/** The project the core's reads name a tower-wide collection by. */
-const TOWER_WIDE = '_tower'
 
 /** Every kept item the board lists, on every floor and tower-wide, with its collection. */
 const itemsOn = (board: Board) => [

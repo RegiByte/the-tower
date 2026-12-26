@@ -59,7 +59,7 @@ export type CollectionType = { label: string; description?: string; palette?: bo
 
 /**
  * The folder under the collections root that holds the tower-wide collections, those of no one floor. It is never a
- * floor's id: a floor named so would share the folder with them.
+ * floor's id: a floor named so would share the folder with them. @since 2.%NEXT:tower%
  */
 export const TOWER_WIDE = '_tower'
 
