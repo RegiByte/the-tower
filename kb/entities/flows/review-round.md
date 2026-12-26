@@ -63,8 +63,8 @@ sequenceDiagram
   (`reviews/resolve`, `tower x reviews resolve <k>`), so it no longer counts as new ([[review-threads]]).
 - **The loop closes at the hirer.** When the author was hired, the reviewer copies the author's hirer on the send
   carrying its verdict, and the author, once it has answered every note, reports to its hirer what changed and whether the work
-  is ready: the thread alone reaches no one who isn't reading it (the `review` skill and the `reviews:threads` skill). The reviewer reports to its author, so sending the author home sends it too
-  ([[crews]]); once the checkout's work lands, [[tidy]] files the thread.
+  is ready: the thread alone reaches no one who isn't reading it (the `review` skill and the `reviews:threads` skill). The reviewer reports to its author, so sending the author home sends it too once it has
+  given its verdict ([[crews]]); before that, it moves up to the author's lead ([[reviewer]]); once the checkout's work lands, [[tidy]] files the thread.
 - **Failure.** `tower x reviews review` fails when the hire is refused, saying which of those is missing, or when the
   tower is down. A send to a recipient off the board needs the thread named (`--on`); mail to one off duty or not
   running says it waits.

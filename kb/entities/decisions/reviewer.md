@@ -98,6 +98,19 @@ and how its findings reach the author.
   including through resumes. A role alone identifies no author. If the author's card is missing on that floor,
   the worker must name the checkout explicitly.
 - *One round.* The reviewer stops after delivering. A re-review is a new request: a new fork from a new snapshot.
+- *A review outlives its author.* The launch contributor gives the reviewer's crew edge `stays` ([[crews]]), so when its
+  author is sent home, by the user, by its hirer or by itself, before the verdict, `send-home` moves the reviewer up to
+  the author's own lead instead of ending it, and its notes still land on the author's thread. Authors hand off mid-review, and
+  a reviewer ended with its author was rehired from scratch. Its verdict line (`**ship** <sha>`, `**fix first**`,
+  `**rethink**`, alone on the first line, as the land gate reads one) on its author's thread makes `reviews/note`
+  call `crew/move` to its current lead without `stays` ([`closesReview`](ref:hub/extensions/reviews/server.ts#closesReview)), so a reviewer done with its review goes home
+  with whoever it reports to. A move up a crew is seen by the extension's board trigger
+  ([`movedReviewers`](ref:hub/extensions/reviews/server.ts#movedReviewers)), which mails the new lead, copying the
+  reviewer, once per move: who left, whom the reviewer reports to now, and the `send … --cc <lead>` that delivers the verdict
+  to both. The author is read from the reviewer's `of` fact, never the moved edge
+  ([`ofCard`](ref:hub/extensions/reviews/server.ts#ofCard)), so its thread, badge and default checkout stay. An
+  author with no lead takes its reviewer home, as do a crash or a lost session, which have no send-home: the reviewer
+  then stays until its lead's own exit or `tower m retire`.
 - *The pair is logged.* The reviewer's `of` fact (`tower.x.reviews.of`) names its author at its spawn, and the crew edge
   by reviews names the same callsign (a fork carries the fact and no edge). That edge is the card's `x.reviews.of`
   ([`ofCard`](ref:hub/extensions/reviews/server.ts#ofCard),

@@ -4,7 +4,7 @@
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
-    "tower": "2.85"
+    "tower": "2.%NEXT:tower%"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
@@ -1002,5 +1002,8 @@
     "tower/discard.done": {},
     "tower/discard.record": {},
     "tower/tidy.apply": {}
+  },
+  "triggers": {
+    "board": {}
   }
 }
