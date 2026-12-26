@@ -1,7 +1,7 @@
 import { callOf, cardSubject } from '/lib/board.js'
 import { mediaTypeOf } from '/lib/files.js'
 import '/lib-ui/composer.js'
-import { base64Of, ICON, typeAtCaret, uploadRefusal, viewLayer } from '/lib/view.js'
+import { ICON, typeAtCaret, uploadAll, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 
 const ID = 'chat/input'
@@ -148,14 +148,9 @@ export function mount(host, { tower, subject, kit, state }) {
     said = { t: 'none' }
     draw()
     try {
-      const refusal = files.map(file => uploadRefusal(file.name, file.size)).find(Boolean)
-      if (refusal) throw new Error(refusal)
-      const added = []
+      const paths = await uploadAll(files, (name, data) => tower.call('upload', { name, data }).then(reply => reply.path))
+      const added = files.map((file, i) => ({ name: file.name, path: paths[i] }))
       let n = 0
-      for (const file of files) {
-        const { path } = await tower.call('upload', { name: file.name, data: await base64Of(file) })
-        added.push({ name: file.name, path })
-      }
       for (const item of added) {
         do item.marker = `[File ${++n}]`
         while (text.value.includes(item.marker))

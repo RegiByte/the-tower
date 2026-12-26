@@ -3672,6 +3672,9 @@
         "typeAtCaret": {
           "since": "2.79"
         },
+        "uploadAll": {
+          "since": "2.%NEXT:tower%"
+        },
         "uploadRefusal": {
           "since": "2.120"
         },
