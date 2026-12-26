@@ -6,7 +6,7 @@
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/shared/panels.ts",
     "hub/src/shared/changes-panel.ts#markedChangesHtml",
@@ -61,8 +61,8 @@ are the same view in every renderer; only where they sit, their state and a few 
   view model [`threadViewOf`](ref:hub/extensions/reviews/client/panel.ts#threadViewOf) builds) and
   `/x/policies/panel.js` ([[policies]]). Each takes a view model and reads nothing global. The logic of rows, picks,
   anchors and marks lives beside them as pure functions. The tower page mounts Stats as the core `tower/stats` view and, in the core `tower/changes`
-  view ([`mount`](ref:hub/src/views/changes.ts#mount)), Changes; Tower 3D draws Stats, mounts `tower/changes` and
-  `reviews/thread` at its desk, and the reviews extension's `reviews/checkout-thread` view in its reader, on a
+  view ([`mount`](ref:hub/src/views/changes.ts#mount)), Changes; Tower 3D draws Stats, mounts `tower/card` at its desk, whose tabs
+  are `tower/changes` and `reviews/thread` among the rest, and the reviews extension's `reviews/checkout-thread` view in its reader, on a
   checkout's `reviews.thread` subject ([`hosting.ts`](ref:hub/extensions/tower3d/renderer/src/hosting.ts)). The Changes panel
   knows nothing of review threads: it draws the card's `marks` on their lines, picks lines where a renderer says
   something acts on them, and leaves an element under the pick (`data-pick-acts`, owned and given an id, so a morph

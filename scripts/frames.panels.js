@@ -156,12 +156,14 @@
   if (t.state().counts.desks) {
     t.key('KeyN'); t.step(10); snap('desk-going')
     t.step(120); await settle(); snap('desk-open')
-    for (const tab of ['brief', 'changes', 'reviews', 'screen']) {
-      if (!document.querySelector(`#desk-tabs [data-tab=${tab}]`)) continue
-      tryDo(`desk-tab-${tab}`, () => click(`#desk-tabs [data-tab=${tab}]`)); t.step(5); await settle(); snap(`desk-tab-${tab}`)
+    const views = { brief: 'tower/brief', changes: 'tower/changes', reviews: 'reviews/thread', screen: 'tower/terminal' }
+    for (const [tab, view] of Object.entries(views)) {
+      const selector = `#desk [role=tab][data-tab^="${view}|"]`
+      if (!document.querySelector(selector)) continue
+      tryDo(`desk-tab-${tab}`, () => click(selector)); t.step(5); await settle(); snap(`desk-tab-${tab}`)
     }
-    if (document.querySelector('#desk-tabs [data-tab^="shown:"]')) {
-      tryDo('desk-tab-shown', () => click('#desk-tabs [data-tab^="shown:"]')); t.step(5); await settle(); snap('desk-tab-shown')
+    if (document.querySelector('#desk .shown-pick')) {
+      tryDo('desk-tab-shown', () => click('#desk .shown-pick')); t.step(5); await settle(); snap('desk-tab-shown')
     }
     await closed('desk')
   }
@@ -222,7 +224,7 @@
   const binder = t.acts('binder')[0]
   if (binder) {
     tryDo('binder', () => use(binder)); t.step(5); await settle(); snap('binder')
-    const past = document.querySelector('#desk-brief [data-replay]:not([data-replay=""])')
+    const past = document.querySelector('#desk [data-replay]:not([data-replay=""])')
     if (past) {
       past.click(); t.step(5); await settle(); snap('replaying')
       t.key('Escape'); t.step(5); await settle(); snap('replay-ended')

@@ -7,14 +7,15 @@ import { briefKey, briefNewHtml, expandedSaid, measureFolds, tickSince, followEx
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
-import { sendHome, keepShownTabs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
-import { readViewer, seenMarker, seenOf } from '/lib/viewer.js'
-import { isFresh as isNewAction, runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
-import { cardSubject, type Lines, type Subject } from '/lib/board.js'
+import { sendHome, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
+import { readViewer, seenOf } from '/lib/viewer.js'
+import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
+import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Subject } from '/lib/board.js'
+import type { MenuPick } from '/lib/palette.js'
+import { esc } from '/lib/words.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
-import { can, pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, cardsOf, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
+import { pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
-import type { DeskTab } from './ui.ts'
 import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
 import { hueOf } from './avatar.ts'
 import { type CatName } from './life.ts'
@@ -22,12 +23,13 @@ import { PET_IN, dropHearts, makeHearts, petProgress, petSpot, placeHearts } fro
 import { sharing, startShare, stopShare } from './tv.ts'
 import { bigScreens, cabinetOf, kioskOf, levelY } from './layout.ts'
 import { isMarkdown, type Pictures, type Shown } from './showing.ts'
-import { sessionIo, shellIo, type TowerIo } from '/lib/terminal.js'
-import { mdPage, activityHtml, asking, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, askHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookHtml, logbookTabsHtml, sessionsHtml, stampHtml, deskHeadHtml, detailsHtml, deskDismissHtml, deskTabsHtml, directoryHtml, shellPickHtml, docHeadHtml, statsHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, shownTab, threadHeadHtml, type LogbookTab } from './ui.ts'
+import { shellIo, type TowerIo } from '/lib/terminal.js'
+import { pastIo as pastIoOf } from './term.ts'
+import { mdPage, activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookTabsHtml, sessionsHtml, stampHtml, directoryHtml, shellPickHtml, docHeadHtml, statsHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, threadHeadHtml, type LogbookTab } from './ui.ts'
 import { commandOf, panesOf } from '/lib/keys.js'
 import type { Clock } from './clock.ts'
 import type { Sim } from './sim.ts'
-import { CHANGES, THREAD } from './hosting.ts'
+
 import type { Archive } from './archive.ts'
 import { GAMES, gameItem } from './games.ts'
 import type { Titles } from './titles.ts'
@@ -48,6 +50,13 @@ import type { Navigation } from './navigation.ts'
 import type { Clients } from './clients.ts'
 import type { Stage } from './stage.ts'
 import type { Port } from './port.ts'
+
+/** The core's views a desk's tabs show, and the keymap's panes by the view each opens. */
+const TERMINAL = 'tower/terminal'
+const BRIEF = 'tower/brief'
+const CHANGES = 'tower/changes'
+const THREAD = 'reviews/thread'
+const DESK_PANES: Record<string, string> = { screen: TERMINAL, brief: BRIEF, changes: CHANGES, reviews: THREAD }
 
 /** What the panels resource is started with. */
 type PanelsDeps = { clock: Clock; sim: Sim; assets: Assets; tower: Tower; clients: Clients; titles: Titles; archive: Archive; stage: Stage; music: Music; terminal: Term; port: Port; toasts: Toasts; events: Events; world: World; views: Views; spawn: Spawn; hud: Hud; navigation: Navigation; pictures: Pictures }
@@ -72,38 +81,34 @@ export function startPanels(started: PanelsDeps) {
   const reads = { ...started.clients, ...started.titles, drawersAt }
   const { pause } = started.music
   const { closeTerm, mountTerm } = started.terminal
-  const { boardNow, selfNow, unlock, atDesk, panelNow, panelAs, go, patchPanel, viewNow, motionNow, deskTabNow, replayNow, heed } = nowOf(port)
+  const { boardNow, selfNow, unlock, atDesk, panelNow, panelAs, go, patchPanel, viewNow, motionNow, deskPaneNow, replayNow, heed } = nowOf(port)
   const { toast, call, tried, offered, copiedAs } = started.toasts
   const { events } = started
-  const { layers, directory, isFresh, planNow, lookQuaternion, flyTo, frameOn, frameCabinet, floorOf } = started.world
-  const { desk, reader, deskNow } = started.views
+  const { layers, directory, planNow, lookQuaternion, flyTo, frameOn, frameCabinet, floorOf } = started.world
+  const { desk, reader, markSeen } = started.views
   const { draftIo, hire, saving, handOver, hireOnNote, openSpawn, openSpawnOnNote } = started.spawn
   const { held, answered, startMusic, toggleMusic, renderHud, renderElevator, showPaused, lock, drawSettings } = started.hud
   const { repaint } = started.pictures
-  const { see, lookAtNew, closeSide, sideClosed, unfocus, closePanels, goShown, goDesk, goShell, goLevel, goMove, nextWaiting, overview, offersNow, aimAt, openShown } = started.navigation
+  const { see, lookAtNew, closeSide, sideClosed, unfocus, closePanels, goShown, goDesk, goShell, goLevel, goMove, nextWaiting, overview, offersNow, aimAt } = started.navigation
 
   /**
-   * Places a subject a mounted view hands Tower 3D (the kit's `display`): a worker's lines show in its desk's Changes,
-   * at the open desk or by going to the worker's; anything else is said in a toast, as the page says what it can't place.
+   * Places a subject a mounted view hands Tower 3D (the kit's `display`): the board walks away from the desk, a worker
+   * opens its desk, a worker's lines show in its desk's Changes, at the open desk or by going to the worker's; anything
+   * else is said in a toast, as the page says what it can't place.
    */
   function display(target: Subject | string) {
     const key = typeof target === 'string' ? target : target.key
+    if (key === 'board') return (unfocus(), lock())
+    if (key.startsWith('card:')) {
+      const id = key.slice('card:'.length)
+      return findCard(boardNow()!, id) ? goDesk(id) : toast(`${key} is no longer on the board`)
+    }
     if (typeof target === 'string' || target.kind !== 'lines') return toast(`Nothing here shows ${key}`)
     const lines = target.value as Lines
     if (!findCard(boardNow()!, lines.card)) return toast(`${key} is no longer on the board`)
-    if (atDesk() === lines.card) return openChanges(lines)
+    if (atDesk() === lines.card) return desk.show(lines.card, linesSubject(lines))
     port.dispatch({ type: 'pend', pending: { tab: { id: lines.card, tab: 'changes', lines } } })
     goDesk(lines.card)
-  }
-
-  const markSeen = seenMarker(tower.store.get, () => offeredIds(boardNow()!), (value) => port.dispatch({ type: 'viewer/kept', field: 'seen', value }))
-
-  /** A new action keeps its dot until the desk closes, even once a focused window has shown it. */
-  const dotted = new Set<string>()
-  const markDeskSeen = () => {
-    if (!dotted.size || !document.hasFocus()) return
-    const seen = port.state().viewer.seen
-    markSeen([...dotted].filter((id) => !seen?.includes(id)))
   }
 
   function renderPanel() {
@@ -113,30 +118,14 @@ export function startPanels(started: PanelsDeps) {
     if (panel.kind === 'desk') {
       const c = findCard(board, panel.id)
       // The app closes a desk whose worker left once the building takes the board (`subjectLeft`): a draw before then draws nothing.
-      if (!c) return
-      const offered = offeredIds(board)
-      const seen = seenOf(port.state().viewer.seen, offered)
-      const dot = (id: string) => {
-        if (isNewAction(offered, seen, id)) dotted.add(id)
-        return dotted.has(id)
-      }
-      $('desk-head').innerHTML = deskHeadHtml(board, c, cardsOf(board), board.floors.find((f) => f.id === c.project), deskNow(board), dot, held, tower.framed, wallNow())
-      markDeskSeen()
-      $('desk-tabs').innerHTML = deskTabsHtml(c, board.floors.find((f) => f.id === c.project)!, deskTabNow(), (sh) => isFresh(c, sh), { changes: desk.tabOf(CHANGES, c), reviews: desk.tabOf(THREAD, c) }, reads, wallNow())
-      keepShownTabs($('desk-tabs').parentElement!, c.id)
-      $('desk-activity').innerHTML = activityHtml(c)
-      $('desk-activity').dataset.tip = gistLine(c)
-      $('desk-dismiss').innerHTML = deskDismissHtml(board, c, heed())
-      $('desk-details').innerHTML = detailsHtml(board, c)
-      $('desk-ask').innerHTML = askHtml(c)
-      show('desk-ask', asking(c))
+      if (!c || !desk.update(board)) return
+      writeSince($('desk-card'), wallNow())
+      drawDeskFoot(c)
     }
     if (panel.kind === 'shell') {
       const id = panel.id
       const sh = board.shells.find((sh) => sh.id === id)
       if (!sh) return
-      show('desk-ask', false)
-      for (const el of ['desk-tabs', 'desk-activity', 'desk-dismiss', 'desk-details']) $(el).innerHTML = ''
       $('desk-head').innerHTML = shellHeadHtml(sh, board.floors.find((f) => f.id === sh.project))
     }
     if (panel.kind === 'floor') {
@@ -244,14 +233,11 @@ export function startPanels(started: PanelsDeps) {
     show('shell-pick', true)
   }
 
-  /** What leaving the focused room does: the terminal closes, and what the desk mounted and showed with it. */
+  /** What leaving the focused room does: the shell's terminal closes, and the worker the desk mounted. */
   function focusLeft() {
-    dotted.clear()
     closeTerm($('desk-screen'))
+    desk.close()
     show('desk', false)
-    show('desk-brief', false)
-    hideReviewing()
-    closeShown()
     show('watch', false)
     showPaused()
   }
@@ -345,9 +331,6 @@ export function startPanels(started: PanelsDeps) {
 
   /** The file the reader draws, followed while it is open: a shelf entry's open file, a gallery's picture. */
   const readerFile = versionFollow()
-
-  /** The file the desk's shown tab draws, followed while the tab is open. */
-  const deskFile = versionFollow()
 
   /** Where each markdown frame being given its page again was scrolled to, until the page loads. */
   const scrollsWanted = new WeakMap<HTMLIFrameElement, number>()
@@ -565,41 +548,32 @@ export function startPanels(started: PanelsDeps) {
    */
   function deskEntered({ id }: { id: string }) {
     sideClosed()
-    dotted.clear()
     show('paused', false)
+    $('desk').dataset.of = 'worker'
     show('desk', true)
-    show('desk-brief', false)
-    hideReviewing()
-    closeShown()
     mountDeskScreen(findCard(boardNow()!, id)!)
   }
 
   /**
-   * The desk panel's screen: the worker's real terminal, or while a past session of its is replayed, that session's last
-   * screen, read-only, sepia under its stamp.
+   * The worker at its desk: `tower/card`, its head over its tabs, mounted afresh, so a replay begun or ended reaches its
+   * terminal, which lends a past session's last screen, read-only, sepia, while one is replayed.
    */
   function mountDeskScreen(c: Card) {
-    const id = c.id
-    const replaying = replayNow()
-    const past = replaying?.id === id ? c.lineage.find((l) => l.id === replaying.session) : undefined
-    $('desk-screen').classList.toggle('replay', Boolean(past))
-    $('desk-stamp').innerHTML = past ? stampHtml(past.startedAt, true) : ''
-    show('desk-stamp', Boolean(past))
-    mountTerm($('desk-screen'), {
-      io: past ? pastIo(past.id, () => c.cwd) : sessionIo(tower, id, () => c.cwd), onError: (err) => toast(err.message),
-      onMode: (text, owner) => (($('desk-mode').textContent = text), $('desk-mode').classList.toggle('owner', owner)),
-      ...terminalKeys,
-      onEnd: () => atDesk() === id && deskTabNow() === 'screen' && terminalEnded(id),
-    })
+    desk.open($('desk-card'), c)
+    drawDeskFoot(c)
   }
 
   /**
-   * A worker's terminal that ended while you watched it gives way to its logbook, as the page's gives way to the Brief;
-   * the Terminal tab still shows its last screen, and a worker with no logbook to read stays on it.
+   * Under the worker: what it does now; its sessions to replay while its Brief is open; the replay's stamp and the way
+   * back to live while one is replayed.
    */
-  function terminalEnded(id: string) {
-    const c = findCard(boardNow()!, id)
-    if (c && can(c, 'brief')) openBrief()
+  function drawDeskFoot(c: Card) {
+    const replaying = replayNow()
+    const past = replaying?.id === c.id ? c.lineage.find((l) => l.id === replaying.session) : undefined
+    const briefOpen = (deskPaneNow() ?? desk.tabs()?.at)?.view === 'tower/brief'
+    morphPanel($('desk-foot'), `<button class="activity" data-tip="${esc(gistLine(c))}">${activityHtml(c)}</button>
+      ${briefOpen && c.lineage.length > 1 ? sessionsHtml(c, replaying?.id === c.id ? replaying.session : undefined, undefined) : ''}
+      ${past ? `<div class="stamp">${stampHtml(past.startedAt, true)}</div>` : ''}`)
   }
 
   /** A past session of a worker at a desk on its monitor, and on the desk panel's screen while it is open there. */
@@ -616,12 +590,10 @@ export function startPanels(started: PanelsDeps) {
 
   /** Entering a shell: the desk's panel over its terminal, the drawer and the picker closed as at a desk. */
   function shellEntered({ id }: { id: string }) {
-    $('desk-screen').classList.remove('replay')
-    show('desk-stamp', false)
     sideClosed()
     show('paused', false)
+    $('desk').dataset.of = 'shell'
     show('desk', true)
-    show('desk-brief', false)
     mountTerm($('desk-screen'), {
       io: shellIo(tower, id, () => boardNow()!.shells.find((sh) => sh.id === id)!.cwd), onError: (err) => toast(err.message),
       onMode: (text, owner) => (($('desk-mode').textContent = text), $('desk-mode').classList.toggle('owner', owner)),
@@ -717,6 +689,58 @@ export function startPanels(started: PanelsDeps) {
     port.dispatch({ type: 'pend', pending: { tab: { id: c.id, tab: verb === 'brief' ? 'brief' : 'reviews' } } })
     byKind(RUN, a, 'use')
   }
+
+  /**
+   * A line picked in a subject's menu (a worker's head's ⋯, a showing's), as the page runs it: a verb the board offers,
+   * an extension's action, a view opened, a place gone to.
+   */
+  function menuPick(does: Extract<MenuPick, { t: 'action' | 'added' | 'open' | 'go' }>, press: Press) {
+    const board = boardNow()!
+    if (does.t === 'added') return void runAdded({ board: home.board, kit: started.views.kit, markSeen }, press, subjectAt(board, does.subject)!, does.action)
+    if (does.t === 'open') return started.views.kit.display(does.subject, { view: does.view })
+    if (does.t === 'go') {
+      const to = does.target
+      if (to.t === 'worker') return goDesk(to.id)
+      if (to.t === 'floor') return port.dispatch(toFloor(to.project))
+      if (to.t === 'shelf') return void openShelf(to.project, to.n)
+      if (to.t === 'item') return started.views.kit.display(to.subject)
+      return void openNote(to.project, to.id)
+    }
+    if (does.subject === 'floor') return RUN.floor({ kind: 'floor', id: does.project }, does.verb === 'cut' ? 'spawn' : (does.verb as Verb))
+    const c = findCard(board, does.id)
+    if (!c) return toast('That worker is no longer on the board')
+    if (does.subject === 'resource') {
+      const r = c.resources.find((r) => r.pid === does.pid)
+      return void (r ? tried(() => tower.run(offeredCall(r, 'reap', `process ${r.pid}`))) : toast(noLongerOffered(`process ${does.pid}`, 'reap')))
+    }
+    if (does.subject === 'conversation') {
+      const conv = c.conversations.find((v) => v.id === does.conversation)
+      if (does.verb === 'goto' && conv?.resumedBy) return goDesk(conv.resumedBy.id)
+      const call = conv && callOf(conv, 'resume')
+      return void (call ? tried(() => resume(call)) : toast(noLongerOffered(c.callsign, does.verb)))
+    }
+    if (does.verb === 'send-home') return void sendWorkerHome(c, ask)
+    if (does.verb === 'carry-on') {
+      const call = callOf(c, 'carry-on')
+      return void (call ? tried(() => resume(call as never)) : toast(noLongerOffered(c.callsign, does.verb)))
+    }
+    return void runOnWorker({ kind: 'desk', id: c.id }, does.verb as Verb)
+  }
+
+  started.views.lend({
+    runKey: (id, e) => runCommand(id, e),
+    menu: {
+      display: (subject) => started.views.kit.display(subject),
+      file: (does) => void tried(() => tower.run([does.verb, { path: does.path }] as never)),
+      dir(does) {
+        const f = floorOf(does.project)
+        if (does.verb === 'shell') return void tried(() => spawnShell(offeredCall(f, 'shell', f.name), does.dir))
+        void tried(() => tower.run(offeredCall(f, 'editor', f.name), { dir: does.dir }))
+      },
+      pick: menuPick,
+      pane: (id, view) => desk.toPane(id, view),
+    },
+  })
 
   /** What a verb does to each kind of thing; `use` is the thing's own action. `run` takes the building's verbs first. */
   /** To a floor's panel. */
@@ -831,15 +855,18 @@ export function startPanels(started: PanelsDeps) {
     picture: (panel, from) => void pictureEntered(panel, from),
   }
 
-  /** What leaving and entering a desk's tab does: each lies over the terminal, which keeps its size. */
-  const TAB_LEAVE = (tab: DeskTab) => (tab === 'brief' ? show('desk-brief', false) : tab === 'changes' || tab === 'reviews' ? hideTabs() : tab !== 'screen' && closeShown())
-
+  /** A tab asked for at the desk, opened by its tab row: a showing counts as seen once asked for. */
   const TAB_ENTER: { [K in TabTo['tab']]: (id: string, to: Extract<TabTo, { tab: K }>) => void } = {
-    screen: () => {},
-    brief: (id) => briefEntered(id),
-    reviews: (id) => deskViewEntered(THREAD, id),
-    changes: (id, { lines }) => (deskViewEntered(CHANGES, id), lines && desk.showLines(lines)),
-    shown: (id, { target }) => void shownEntered(id, findCard(boardNow()!, id)!.shown.find((sh) => sh.target === target)!),
+    screen: (id) => desk.toPane(id, TERMINAL),
+    brief: (id) => desk.toPane(id, BRIEF),
+    reviews: (id) => desk.toPane(id, THREAD),
+    changes: (id, { lines }) => (lines ? desk.show(id, linesSubject(lines)) : desk.toPane(id, CHANGES)),
+    shown(id, { target }) {
+      const c = findCard(boardNow()!, id)!
+      const sh = c.shown.find((sh) => sh.target === target)!
+      see(sh)
+      desk.show(id, shownSubject(c, sh))
+    },
   }
 
   /** The panels are drawn once, at the next frame, however many transitions asked for it; `drawPending` draws them now. */
@@ -900,12 +927,7 @@ export function startPanels(started: PanelsDeps) {
     if (panel?.kind !== 'desk') return false
     const c = findCard(boardNow()!, panel.id)!
     if (pane === 'reviews' && !keepsThreads(boardNow()!, c.project, reads)) return false
-    if (pane === 'screen') return (openScreen(), $('desk-screen').querySelector('textarea')?.focus(), true)
-    const typingInto = document.activeElement as HTMLElement | null
-    typingInto?.blur()
-    if (pane === 'brief') openBrief()
-    else if (pane === 'changes') openChanges(undefined)
-    else openReviews()
+    desk.toPane(c.id, DESK_PANES[pane]!)
     return true
   }
 
@@ -919,7 +941,7 @@ export function startPanels(started: PanelsDeps) {
   }
 
   /** A past session's terminal: a worker's, its screen read as it ended. */
-  const pastIo = (id: string, cwd: () => string): TowerIo => ({ ...sessionIo(tower, id, cwd), watch: (on) => tower.watch(`screen/${id}`, on) })
+  const pastIo = (id: string, cwd: () => string): TowerIo => pastIoOf(tower, id, cwd)
 
   const terminalKeys = { keys: () => boardNow()!.keys, run: runCommand }
 
@@ -981,14 +1003,9 @@ export function startPanels(started: PanelsDeps) {
    * The read each open logbook last started, by where it is open, as `<card> <briefKey>`: a read that lands after a later
    * one started is dropped, and a logbook is read again once its card moved since.
    */
-  const logbookReads = { desk: '', reader: '' }
+  const logbookReads = { reader: '' }
 
   const readKey = (c: Card) => `${c.id} ${briefKey(boardNow()!, c)}`
-
-  /** Whether you follow the desk's brief to its end, or read above it counting the messages since, as the page's Brief does. */
-  $('desk-brief').insertAdjacentHTML('afterend', briefNewHtml(0))
-  const deskFollow = loop({ state: FOLLOWING, handlers: followHandlers, execute: followExecutors($('desk-brief'), () => $('desk-body').querySelector('[data-brief-new]')) })
-  watchFollow($('desk-brief'), deskFollow.dispatch)
 
   /** The same of the reader's logbook, while one is open (`logbookEntered`). */
   let readerFollow: { follow: Loop<Follow, FollowEvent>; unwatch: () => void } | undefined
@@ -1015,39 +1032,10 @@ export function startPanels(started: PanelsDeps) {
 
   /** Each open logbook read again where its worker's card moved since it was read, as the page's Brief is. */
   function freshLogbooks(board: Board) {
-    const desk = atDesk()
-    const worker = desk && deskTabNow() === 'brief' ? findCard(board, desk) : undefined
-    if (worker && logbookReads.desk !== readKey(worker)) readDeskBrief(worker)
     const open = panelAs('logbook')
     const read = open && findCard(board, open.card.id)
     if (read && logbookReads.reader !== readKey(read)) readReader(read)
   }
-
-  const openBrief = () => port.dispatch({ type: 'tab', to: { tab: 'brief' } })
-
-  /**
-   * The brief lies over the terminal, which keeps its size: a hidden terminal would refit the PTY to nothing. A brief
-   * read before for this worker shows at once, then is read again.
-   */
-  function briefEntered(id: string) {
-    if (deskBrief?.id === id) (drawDeskBrief(true), show('desk-brief', true))
-    readDeskBrief(findCard(boardNow()!, id)!)
-  }
-
-  /** The desk's logbook read now, drawn as it lands while the desk still shows it, and kept at its end while you read there. */
-  function readDeskBrief(c: Card) {
-    readLogbook('desk', c, deskBrief?.id === c.id, () => (deskBrief?.id === c.id ? deskBrief.wholes : []), (briefs, wholes) => {
-      if (!findCard(boardNow()!, c.id) || atDesk() !== c.id || deskTabNow() !== 'brief') return
-      const same = deskBrief?.id === c.id
-      deskBrief = { id: c.id, threads: briefs, wholes }
-      drawDeskBrief(same)
-      show('desk-brief', true)
-      if (!same) deskFollow.dispatch({ type: 'jump' })
-    })
-  }
-
-  /** The desk's brief as last read, with the conversations read whole in it: what it is drawn again from, and what a copy reads its text from. */
-  let deskBrief: { id: string; threads: Threads; wholes: Brief[] } | undefined
 
   /**
    * The tool calls read in a logbook, by key, as last drawn: one still running is read again while it is drawn open,
@@ -1072,15 +1060,6 @@ export function startPanels(started: PanelsDeps) {
   /** The earlier sessions' folds each logbook root was last drawn with open: a fold's toggle draws again only when they changed. */
   const foldsDrawn = new Map<HTMLElement, string>()
 
-  function drawDeskBrief(same: boolean) {
-    const c = findCard(boardNow()!, deskBrief!.id)!
-    const look = same ? briefLook($('desk-brief')) : { open: new Set<string>(), expanded: new Set<string>(), tools: toolRead, markdown: port.state().viewer.briefMarkdown, more: saidMore }
-    foldsDrawn.set($('desk-brief'), foldsKey(look.open))
-    $('desk-brief').innerHTML = logbookHtml(boardNow()!, c, deskBrief!.threads, look, replayNow()?.id === c.id ? replayNow()!.session : undefined, 'desk')
-    measureFolds($('desk-brief'))
-    deskFollow.dispatch({ type: 'drawn', said: saidKeys(deskBrief!.threads) })
-  }
-
   /**
    * The reader's logbook brief, morphed, so what you hold in it (a selection, an answer shown in full, a call opened,
    * where you scrolled) stays as turns and calls arrive; each call drawn open that hadn't ended is read again.
@@ -1095,23 +1074,16 @@ export function startPanels(started: PanelsDeps) {
     for (const details of el.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }
 
-  /** The logbook again, if the desk shows it, in your `viewer.briefMarkdown`. */
-  function redrawDeskBrief() {
-    if (deskBrief && atDesk() === deskBrief.id && deskTabNow() === 'brief') drawDeskBrief(true)
-  }
-
   function chooseBriefMarkdown(markdown: BriefMarkdown) {
     port.dispatch({ type: 'viewer/kept', field: 'briefMarkdown', value: markdown })
-    redrawDeskBrief()
     renderPanel()
     drawSettings()
   }
 
   /** A logbook's conversation read whole, drawn in place of its last turns where it was asked for. */
-  function readWhole(key: string, atDeskBrief: boolean) {
+  function readWhole(key: string) {
     const [session, conversation] = key.split(':')
     tower.conversation(session, conversation).then((whole) => {
-      if (atDeskBrief && deskBrief) return (deskBrief = { ...deskBrief, threads: withWhole(deskBrief.threads, whole), wholes: [...deskBrief.wholes, whole] }), drawDeskBrief(true)
       const open = panelAs('logbook')
       if (open?.threads) patchPanel({ ...open, threads: withWhole(open.threads, whole), wholes: [...open.wholes, whole] })
     }, (err: Error) => toast(err.message))
@@ -1137,33 +1109,10 @@ export function startPanels(started: PanelsDeps) {
     if (!(details instanceof HTMLDetailsElement)) return
     if (details.dataset.tool && details.open) readTool(details.dataset.tool)
     if (details.dataset.briefSession === undefined) return
-    const root = [$('desk-brief'), $('logbook-text')].find((el) => el.contains(details))
-    if (!root || foldsKey(openFolds(root)) === foldsDrawn.get(root)) return
-    if (root === $('desk-brief')) drawDeskBrief(true)
-    else renderPanel()
+    const root = $('logbook-text')
+    if (!root.contains(details) || foldsKey(openFolds(root)) === foldsDrawn.get(root)) return
+    renderPanel()
   }, true)
-
-  const openScreen = () => port.dispatch({ type: 'tab', to: { tab: 'screen' } })
-
-  /** A showing lies over the terminal like the brief, and counts as seen once opened. */
-  async function shownEntered(id: string, sh: Shown) {
-    const c = findCard(boardNow()!, id)!
-    see(sh)
-    $('desk-shown').innerHTML = shownHtml(c.callsign, sh, frameLook(tower))
-    show('desk-shown', true)
-    const still = () => atDesk() === id && deskTabNow() === shownTab(sh)
-    if (sh.kind === 'file') deskFile.follow(shownHref(sh).slice(1), (at, latest) => void shownChanged($('desk-shown'), sh, at, () => latest() && still()))
-    if (!isMarkdown(sh)) return
-    const md = await tower.text(shownHref(sh).slice(1)).catch((err: Error) => `*${err.message}*`)
-    if (atDesk() !== id || deskTabNow() !== shownTab(sh)) return
-    $('desk-shown').innerHTML = shownHtml(c.callsign, sh, frameLook(tower), md)
-  }
-
-  function closeShown() {
-    deskFile.stop()
-    show('desk-shown', false)
-    $('desk-shown').innerHTML = ''
-  }
 
   /** A link or a showing's ↗ opens in a browser tab: a click is what lets a page open one. */
   function openOut(e: MouseEvent) {
@@ -1174,61 +1123,29 @@ export function startPanels(started: PanelsDeps) {
     return true
   }
 
-  /** The details open over the top of the screen, clear of the head that opened them. */
-  $('desk-details').addEventListener('beforetoggle', (e) => (e as ToggleEvent).newState === 'open' && ($('desk-details').style.top = `${$('desk-body').getBoundingClientRect().top + 6}px`))
-
-  $('desk-dismiss').addEventListener('click', (e) => {
-    const dismissed = (e.target as HTMLElement).closest<HTMLElement>('[data-dismiss]')?.dataset.dismiss
+  /**
+   * At the desk: a session under the worker, or the stamp's way back, replays it or goes live again; what extensions
+   * add runs; a showing's × closes its tab; a wait is dismissed.
+   */
+  $('desk').addEventListener('click', (e) => {
+    const target = e.target as HTMLElement
+    const id = atDesk()
+    if (!id) return
+    const session = target.closest<HTMLElement>('[data-replay]')?.dataset.replay
+    if (session !== undefined) return replay(id, session || undefined)
+    const added = target.closest<HTMLElement>('[data-added]')
+    if (added) return started.views.runAddedAt(added, JSON.parse(added.dataset.added!))
+    const unshown = target.closest<HTMLElement>('[data-unshow]')?.dataset.unshow
+    if (unshown) return (started.views.unshown.add(unshown), desk.update(boardNow()!))
+    const dismissed = target.closest<HTMLElement>('[data-dismiss]')?.dataset.dismiss
     if (dismissed) dismissWait(dismissed)
   })
 
-  $('desk-tabs').addEventListener('click', (e) => {
-    const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab
-    const desk = atDesk()
-    if (!desk || openOut(e) || !tab) return
-    const c = findCard(boardNow()!, desk)!
-    const sh = c.shown.find((sh) => shownTab(sh) === tab)
-    if (sh) return openShown(sh)
-    if (tab === 'brief') openBrief()
-    else if (tab === 'reviews') openReviews()
-    else if (tab === 'changes') openChanges(undefined)
-    else openScreen()
+  /** The worker's own controls Tower 3D gave it: "tower" opens the worker in the tower's own view. */
+  $('desk-card').addEventListener('act', (e) => {
+    const id = atDesk()
+    if (id && (e as CustomEvent<{ id: string }>).detail.id === 'tower') void tower.ui('select', { id })
   })
-
-  $('desk-shown').addEventListener('click', openOut)
-
-  /** A session in the logbook, or the stamp's way back: the desk's screen replays it, or goes live again. */
-  for (const el of ['desk-brief', 'desk-stamp']) {
-    $(el).addEventListener('click', (e) => {
-      const session = (e.target as HTMLElement).closest<HTMLElement>('[data-replay]')?.dataset.replay
-      const desk = atDesk()
-      if (desk && session !== undefined) replay(desk, session || undefined)
-    })
-  }
-
-  /** The desk's Reviews and Changes hidden and kept, as another of its tabs opens. */
-  function hideTabs() {
-    desk.hide()
-    show('desk-view', false)
-  }
-
-  /** The desk's Reviews and Changes closed, as the desk closes or another opens: what the desk mounted ends with it. */
-  function hideReviewing() {
-    desk.close()
-    show('desk-view', false)
-  }
-
-  /** The worker's review thread, the page's `reviews/thread` mounted at its desk over the terminal, like the brief. */
-  const openReviews = () => port.dispatch({ type: 'tab', to: { tab: 'reviews' } })
-
-  /** What changed in the worker's repos, the page's `tower/changes` mounted at its desk; `lines`: lines to scroll to. */
-  const openChanges = (lines: Lines | undefined) => port.dispatch({ type: 'tab', to: { tab: 'changes', lines } })
-
-  /** The desk's tab `view` on the worker `id` seen, the desk's other views hidden and kept. */
-  function deskViewEntered(view: typeof CHANGES | typeof THREAD, id: string) {
-    show('desk-view', true)
-    desk.open(view, $('desk-view'), findCard(boardNow()!, id)!)
-  }
 
   /** A thread's slot: at the desk of whoever works in its checkout, else in the reader. */
   function openThread(project: string, checkout: string) {
@@ -1326,9 +1243,7 @@ export function startPanels(started: PanelsDeps) {
 
   $('desk-head').addEventListener('click', async (e) => {
     const button = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
-    // The panel as asked about: a desk may move under an open dialog, as a worker just spawned arrives.
     const panel = panelNow()
-    const callsign = panel?.kind === 'desk' && boardNow() ? findCard(boardNow()!, panel.id)?.callsign : undefined
     if (!button || !panel || !(await answered(button))) return
     const what = button.dataset.act
     const board = boardNow()
@@ -1338,22 +1253,6 @@ export function startPanels(started: PanelsDeps) {
       if (what !== 'shell-kill') return
       const sh = board.shells.find((sh) => sh.id === panel.id)
       return sh ? pressing(button, () => killShell(sh)) : toast(noLongerOffered('this shell', 'Kill'))
-    }
-    if (panel.kind !== 'desk') return
-    const c = findCard(board, panel.id)
-    if (!c) {
-      const name = callsign ?? 'this worker'
-      if (what === 'added' || what === 'kill') return toast(`${button.textContent} is no longer available for ${name}`)
-      return toast(noLongerOffered(name, button.dataset.askVerb ?? what))
-    }
-    if (what === 'tower') return tower.ui('select', { id: c.id })
-    if (what === 'resume') return tried(() => resume(offeredCall(c, 'resume', c.callsign)))
-    if (what === 'kill') return sendWorkerHome(c, ask)
-    if (what === 'let-go') return pressing(button, () => letWorkerGo(c))
-    if (what === 'reap') return pressing(button, () => tried(() => tower.run(offeredCall(c, 'reap', c.callsign))))
-    if (what === 'added') {
-      const { action } = JSON.parse(button.dataset.added!) as { action: Added<Action> }
-      return runAction(c, action)
     }
   })
 
@@ -1673,36 +1572,29 @@ export function startPanels(started: PanelsDeps) {
       const el = e.target as Element
       const code = el.closest('[data-copy-code]')
       if (code) return copiedAs(fenceText(code), 'the code')
-      const pill = el.closest('[data-brief-new]')
-      if (pill) return (pill.closest('#desk-body') ? deskFollow : readerFollow?.follow)?.dispatch({ type: 'jump' })
+      if (el.closest('[data-brief-new]')) return readerFollow?.follow.dispatch({ type: 'jump' })
       const expand = el.closest<HTMLElement>('[data-expand]')
       if (expand) return expand.setAttribute('aria-expanded', String(expand.getAttribute('aria-expanded') !== 'true'))
       const more = el.closest<HTMLElement>('[data-said-more]')?.dataset.saidMore
-      if (more !== undefined) return void ((saidMore = saidMore === more ? undefined : more), el.closest('#desk-brief') ? drawDeskBrief(true) : renderPanel())
+      if (more !== undefined) return void ((saidMore = saidMore === more ? undefined : more), renderPanel())
       const said = el.closest<HTMLElement>('[data-copy-said]')?.dataset.copySaid
-      const atDesk = el.closest('#desk-brief')
-      const threads = atDesk ? deskBrief?.threads : panelAs('logbook')?.threads
-      const of = atDesk ? deskBrief && findCard(boardNow()!, deskBrief.id) : panelAs('logbook')?.card
+      const threads = panelAs('logbook')?.threads
+      const of = panelAs('logbook')?.card
       if (said && threads && of) return copiedAs(saidText(threads, said)!, saidWhat(threads, said, boardNow()!.runtimes[of.runtime].label)!)
       const shown = el.closest<HTMLElement>('[data-brief-shown]')?.dataset.briefShown
       const sh = shown && of?.shown.find((s) => s.target === shown)
-      if (sh) return atDesk ? openShown(sh) : goShown(of!.id, sh.target)
+      if (sh) return goShown(of!.id, sh.target)
       const earlier = el.closest<HTMLElement>('[data-brief-earlier]')?.dataset.briefEarlier
-      if (earlier) readWhole(earlier, !!el.closest('#desk-brief'))
+      if (earlier) readWhole(earlier)
     })
 
-    onAppearance(tower, () => {
-      const desk = atDesk()
-      if (!desk) return
-      const sh = findCard(boardNow()!, desk)?.shown.find((sh) => shownTab(sh) === deskTabNow())
-      if (sh && isMarkdown(sh)) openShown(sh)
-    })
-
-    briefWidths.observe($('desk-brief'))
+    /** What extensions draw is measured again as the fonts or the theme change. */
+    onAppearance(tower, () => started.views.remeasure())
+    document.fonts.addEventListener('loadingdone', () => started.views.remeasure())
 
     setInterval(() => {
-      for (const el of document.querySelectorAll('#desk-brief, #logbook-text')) tickSince(el, Date.now())
-      if (panelNow()?.kind === 'desk' && deskTabNow() === 'changes') writeSince($('desk-view'), wallNow())
+      for (const el of document.querySelectorAll('#logbook-text')) tickSince(el, Date.now())
+      if (panelNow()?.kind === 'desk') writeSince($('desk-card'), wallNow())
       if (panelNow()?.kind === 'stats') writeSince($('doc-body'), wallNow())
     }, 1000)
 
@@ -1715,5 +1607,5 @@ export function startPanels(started: PanelsDeps) {
     })
   }
 
-  return { listen, markDeskSeen, dialogOpen: started.views.dialog.isOpen, display, renderPanel, focusDesk, mountDeskScreen, replay, focusShell, run, LEAVE, ENTER, TAB_LEAVE, TAB_ENTER, drawPending, rereadViewer, redrawDeskBrief, drawWaits, runCommand, tickPet, freshLogbooks, followDraft, askDraw, draft: () => draft }
+  return { listen, dialogOpen: started.views.dialog.isOpen, display, renderPanel, focusDesk, mountDeskScreen, replay, focusShell, run, LEAVE, ENTER, TAB_ENTER, drawPending, rereadViewer, drawWaits, runCommand, tickPet, freshLogbooks, followDraft, askDraw, draft: () => draft }
 }

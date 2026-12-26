@@ -209,7 +209,7 @@ and a framed document's section are the same thing.
   file is on neither the board nor the bus.
 - *Values without code*: a value on a card needs no server and no renderer code: an extension declares a writable fact
   and projects it into the card's `lines` in its manifest ([[extensions]]), and the line lands in every region holding
-  `lines` on a card (the page's `card.row` and `card.head`, Tower 3D's `card.desk`, the CLI's `card.whoami`). The card
+  `lines` on a card (the page's `card.row` and `card.head`, Tower 3D's `card.head`, with `card.desk` its alias until 3.0, the CLI's `card.whoami`). The card
   line example ([`tabline`](ref:hub/examples/extensions/tabline/extension.json)) writes through the fact's door from a
   command on the card, and a worker writes its own with `tower x`.
 - *The layout* ([`layoutOf`](ref:hub/src/shared/views.ts#layoutOf)): three layers, the renderer's own, the config's

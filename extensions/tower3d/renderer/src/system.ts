@@ -124,7 +124,7 @@ const world = defineResource({
 })
 
 const views = defineResource({
-  dependencies: ['tower', 'clock', 'port', 'toasts', 'assets'],
+  dependencies: ['tower', 'clock', 'port', 'toasts', 'assets', 'terminal'],
   start: startViews,
   halt: () => {},
 })
@@ -185,7 +185,7 @@ const feed = defineResource({
 })
 
 const door = defineResource({
-  dependencies: ['walker', 'sim', 'pictures', 'stage', 'input', 'port', 'events', 'world', 'navigation', 'panels', 'app', 'controls', 'frames', 'feed'],
+  dependencies: ['walker', 'sim', 'pictures', 'stage', 'input', 'port', 'events', 'world', 'views', 'navigation', 'panels', 'app', 'controls', 'frames', 'feed'],
   start: startDoor,
   halt: () => {},
 })
