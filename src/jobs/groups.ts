@@ -36,7 +36,7 @@ const elapsedMs = (etime: string): number => {
 export type Member = { pid: number; startedAt: number }
 
 /** The processes in group `pgid`, from `ps -A -o pid=,pgid=,etime=` read at `now`. */
-export const membersIn = (ps: string, pgid: number, now: number): Member[] =>
+const membersIn = (ps: string, pgid: number, now: number): Member[] =>
   ps
     .split('\n')
     .map((line) => line.trim().split(/\s+/))
@@ -65,7 +65,7 @@ export const jobGroup = async (pgid: number, startedAt: number): Promise<Member[
 }
 
 /** How long a group has to end on SIGTERM before it gets SIGKILL: git clone removes its partial folder on TERM. */
-export const TERM_GRACE_MS = 5000
+const TERM_GRACE_MS = 5000
 
 const GROUP_POLL_MS = 200
 

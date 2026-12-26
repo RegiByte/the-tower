@@ -25,7 +25,7 @@ const RELEASE = 'v*.*.*'
 const PENDING_STAMP = String.raw`(^|[^0-9.])(0|[1-9][0-9]*)\.%NEXT:[a-z][a-z0-9-]*%`
 
 /** The releases after `from` up to `to`, oldest first, out of `tags` sorted as versions; every one up to `to` without `from`. */
-export const releasesBetween = (tags: string[], from: string | undefined, to: string): string[] =>
+const releasesBetween = (tags: string[], from: string | undefined, to: string): string[] =>
   tags.slice(from === undefined ? 0 : tags.indexOf(from) + 1, tags.indexOf(to) + 1)
 
 /** A release's tag, and its notes: empty for a tag whose message is one line, or that has no message of its own. */
@@ -35,13 +35,13 @@ export type Release = { tag: string; notes: string }
 const RELEASE_FORMAT = '%(refname:lstrip=2)%00%(if:equals=tag)%(objecttype)%(then)%(contents:body)%(end)%00'
 
 /** `git for-each-ref` output in `RELEASE_FORMAT`, in its order. */
-export const releasesOf = (refs: string): Release[] => {
+const releasesOf = (refs: string): Release[] => {
   const fields = refs.split('\0')
   return Array.from({ length: (fields.length - 1) / 2 }, (_, i) => ({ tag: fields[2 * i].trim(), notes: fields[2 * i + 1].trim() }))
 }
 
 /** What the update shows of `releases`, given oldest first: newest first, each under its tag. */
-export const notesFor = (releases: Release[]): string =>
+const notesFor = (releases: Release[]): string =>
   releases
     .toReversed()
     .map(({ tag, notes }) => `## ${tag}\n\n${notes || `Notes in CHANGELOG.md at this tag: git show ${tag}:CHANGELOG.md`}`)
@@ -64,7 +64,7 @@ export const moveTo = (branch: string | undefined, sha: string, ahead: number): 
     : { t: 'checkout', leftBehind: ahead === 0 ? undefined : branch === undefined ? { t: 'detached', sha, ahead } : { t: 'branch', branch, ahead } }
 
 /** What a checkout that leaves commits behind tells the user, so they can find them again. */
-export const leftBehindNote = (left: LeftBehind, release: string): string =>
+const leftBehindNote = (left: LeftBehind, release: string): string =>
   left.t === 'branch'
     ? `${left.branch} has ${left.ahead} commit(s) ${release} lacks, so it was not moved: they stay on ${left.branch}, which this checkout left. Merge or rebase it onto ${release} to bring them along.`
     : `HEAD was detached at ${left.sha}, ${left.ahead} commit(s) ahead of ${release}: they are on no branch now. Keep them with \`git branch <name> ${left.sha}\`.`
