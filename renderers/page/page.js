@@ -307,13 +307,15 @@ const page = loop({
   },
 })
 /**
- * The notice that says which worker the page is looking up, standing while `looking` names it: a fresh load of a past
- * worker's link reads every floor's archive first, which takes a while on a slow link.
+ * The notice that says which worker the page is looking up, standing while `looking` names one the view isn't on: a
+ * fresh load of a past worker's link reads every floor's archive first, which takes a while on a slow link. A worker
+ * the viewer watches that leaves the board is looked up too, the view staying on it, and needs no notice.
  * @type {{ id: string, shown: import('/lib/chrome.js').Notice } | undefined}
  */
 let lookingNotice
 page.subscribe(() => {
-  const id = page.state().looking?.id
+  const { looking, view } = page.state()
+  const id = looking && cardIdOf(view) !== looking.id ? looking.id : undefined
   if (lookingNotice?.id === id) return
   lookingNotice?.shown.close()
   lookingNotice = id === undefined ? undefined : { id, shown: notice(`Looking up worker ${id}…`) }
