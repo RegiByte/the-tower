@@ -186,6 +186,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `dateInName` | `/lib/view.js` | A date written in a file's name (`2026-12-04-notes.md`), as local midnight: what a dated log was written for. |
 | `dayHeading` | `/lib/words.js` | A moment's day as a heading says it: `Today`, `Yesterday`, else its weekday and date. |
 | `dayKey` | `/lib/words.js` | A moment's local day as a key: two moments of one day share it. |
+| `dayLabel` | `/lib/stats.js` | A day as a column names it, the weekday and the day of the month: `Sat 26`. |
+| `dayTitle` | `/lib/stats.js` | A day as a title names it: `Sat, Dec 26`. |
 | `declaredLayout` | `/lib/layout.js` | The layout a renderer declares, `declared` (its `renderer.json`'s), over what started extensions say of it: at the bottom, each view and command hidden in the regions it opts out of (`optsOut`, @since 2.84), then the defaults they give the regions they declare. |
 | `DEFAULT_KEYS` | `/lib/keys.js` | Every command at its default chords. |
 | `defaultLimits` | `/lib/board.js` | The default command's limits: the only ones in single-command mode. |

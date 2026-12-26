@@ -3237,6 +3237,12 @@
         "WEEKLY": {
           "since": "2.0"
         },
+        "dayLabel": {
+          "since": "2.%NEXT:tower%"
+        },
+        "dayTitle": {
+          "since": "2.%NEXT:tower%"
+        },
         "duration": {
           "since": "2.0"
         },
