@@ -69,6 +69,7 @@ const CSS = `:where([data-view="${ID}"]) {
   & .bar-info b { color: var(--ink); font-variant-numeric: tabular-nums; }
   & .bar-info .meter { width: 56px; --fill: var(--working); }
   & .bar-info .ports { color: var(--ink); cursor: pointer; font-family: var(--mono); font-size: var(--fs-xs); padding: 1px var(--sp-s); border: 0; border-radius: var(--radius-control); background: var(--panel-2); }
+  & .bar-info .untested { color: var(--muted); font-size: var(--fs-s); text-decoration: underline dotted; cursor: help; white-space: nowrap; }
   & .bar-info .ports.orphan { color: var(--on-broken); background: var(--broken); }
   & .bar-info .dismiss { flex: none; min-height: 0; padding: 1px var(--sp-s); font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
   & .bar-info .dismiss:hover { color: var(--ink); }
