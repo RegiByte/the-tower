@@ -1,7 +1,13 @@
 {
   "regions": [
     { "id": "board.dialog", "subject": "board", "holds": ["views"], "scale": "dialog", "arity": "one", "description": "a view a command opens over the desk" },
-    { "id": "card.desk", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "overflows": ["wrap"], "description": "the worker's panel at its desk" },
+    { "id": "card.desk", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "overflows": ["wrap"], "description": "deprecated until 3.0: an alias of card.head, whose entry wins each field both set" },
+    { "id": "card.head", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "overflows": ["menu", "wrap"], "description": "the worker's head at its desk", "label": "Extensions on a worker's head" },
+    { "id": "card.panes", "subject": "card", "holds": ["views"], "scale": "pane", "arity": "tabs", "overflows": ["scroll", "menu", "wrap"], "description": "the worker's tabs at its desk (terminal, brief, changes, reviews, shown files)" },
+    { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief at its desk: what writes to the worker" },
+    { "id": "said.acts", "subject": "said", "holds": ["commands"], "overflows": ["wrap"], "description": "beside a prompt's or an answer's copy in the Brief at a desk" },
+    { "id": "shown.head", "subject": "shown", "holds": ["badges", "verbs"], "overflows": ["wrap"], "description": "beside the worker's tabs at its desk while the showing is open", "label": "Extensions beside a showing's tabs" },
+    { "id": "shown.tab", "subject": "shown", "holds": ["commands"], "overflows": ["menu"], "description": "inside the showing's tab at a desk while it is open, before its ⋯: what is pinned of its menu, each its icon alone; the rest tucked in the ⋯" },
     { "id": "floor.console", "subject": "floor", "holds": ["tidy"], "overflows": ["wrap"], "description": "the floor's Tidy" },
     { "id": "conversation.head", "subject": "conversation", "holds": ["badges"], "overflows": ["wrap"], "description": "the conversation's heading in the logbook" },
     { "id": "lines.acts", "subject": "lines", "holds": ["views"], "scale": "row", "arity": "one", "description": "under lines picked in a worker's Changes at its desk: what writes a note on them" },
@@ -10,7 +16,12 @@
   "title": "Tower 3D",
   "themesOf": "page",
   "icon": "icon.svg",
-  "kit": ["region", "toast", "display", "now"],
+  "kit": ["region", "toast", "display", "now", "run", "confirm", "terminal", "bus"],
+  "layout": {
+    "card.panes": { "hidden": ["tower/shown"] },
+    "card.head": { "lines": 1 },
+    "shown.tab": { "pinned": ["out", "reveal", "edit"], "actions": 0 }
+  },
   "keeps": [
     "W", "A", "S", "D", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space",
     "B", "Backquote", "C", "E", "F", "G", "H", "M", "N", "P", "Q", "R", "T", "V", "X", "Y", "Z",

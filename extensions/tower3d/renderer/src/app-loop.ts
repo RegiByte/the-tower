@@ -56,7 +56,7 @@ export function startAppLoop(started: AppLoopDeps) {
   const { hiring } = started.spawn
   const { renderHud, renderElevator, showPaused, lock, unlocked, turnMusic, showMeter } = started.hud
   const { toDesk, toShell, goToAsk } = started.navigation
-  const { display, focusDesk, mountDeskScreen, focusShell, LEAVE, ENTER, TAB_LEAVE, TAB_ENTER, drawPending, rereadViewer, redrawDeskBrief, drawWaits, freshLogbooks, followDraft, askDraw, draft: drafted } = started.panels
+  const { display, focusDesk, mountDeskScreen, focusShell, LEAVE, ENTER, TAB_ENTER, drawPending, rereadViewer, drawWaits, freshLogbooks, followDraft, askDraw, draft: drafted } = started.panels
 
   /** When someone last started waiting on you, in simulated ms: with reduced motion, waiting lights pulse once from then. */
   let waitedAt = 0
@@ -95,11 +95,10 @@ export function startAppLoop(started: AppLoopDeps) {
       shown: ({ on }) => void started.music.rest(!on),
       meter: ({ shown }) => showMeter(shown),
       keep: ({ field, value }) => tower.store.set(VIEWER_KEYS[field], value),
-      'brief/redraw': () => redrawDeskBrief(),
+      'brief/redraw': () => askDraw(),
       'waits/redraw': () => drawWaits(),
       leave: ({ panel }) => (LEAVE[panel.kind] as (p: Panel) => void)(panel),
       enter: ({ panel, from }) => (ENTER[panel.kind] as (p: Panel, from: Panel | undefined) => void)(panel, from),
-      'tab/leave': ({ tab }) => TAB_LEAVE(tab),
       'tab/enter': ({ id, to }) => (TAB_ENTER[to.tab] as (id: string, to: TabTo) => void)(id, to),
       'desk/screen': ({ id }) => mountDeskScreen(findCard(boardNow()!, id)!),
       replays: () => dressReplays(),
@@ -159,7 +158,7 @@ export function startAppLoop(started: AppLoopDeps) {
 
   addEventListener('focus', () => {
     app.dispatch({ type: 'focus', focused: true })
-    started.panels.markDeskSeen()
+    started.views.refocus()
   })
 
   // The window blurs as focus moves into one of the page's own frames, where the document still has it once focus settles.
