@@ -21,7 +21,7 @@ import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, runtimeIcon, viewLayer } from '/lib/view.js'
 import type { WorkerActDetail } from '/lib-ui/worker-card.js'
-import { esc } from '/lib/words.js'
+import { dayHeading, dayKey, esc } from '/lib/words.js'
 import {
   type Label,
   type MessageView,
@@ -34,8 +34,6 @@ import {
   argsOf,
   atOf,
   clockOf,
-  dayKey,
-  dayLabel,
   followable,
   mentionedIn,
   mentionablesOf,
@@ -520,7 +518,7 @@ const datedHtml = (rows: readonly { day?: string; html: string }[], now: number)
   for (const { day, html } of rows) {
     if (day) {
       if (parts.length) parts.push('</div>')
-      parts.push(`<div class="day-group"><div class="day"><span>${esc(dayLabel(day, now))}</span></div>`)
+      parts.push(`<div class="day-group"><div class="day"><span>${esc(dayHeading(new Date(day).getTime(), now))}</span></div>`)
     }
     parts.push(html)
   }

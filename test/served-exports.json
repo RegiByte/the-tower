@@ -3839,6 +3839,12 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "dayHeading": {
+          "since": "2.%NEXT:tower%"
+        },
+        "dayKey": {
+          "since": "2.%NEXT:tower%"
+        },
         "esc": {
           "since": "2.0"
         },
@@ -3862,6 +3868,9 @@
         },
         "tagOf": {
           "since": "2.0"
+        },
+        "timeOfDay": {
+          "since": "2.%NEXT:tower%"
         },
         "titleIn": {
           "since": "2.0",

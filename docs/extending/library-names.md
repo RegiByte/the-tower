@@ -184,6 +184,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `cutLine` | `/lib/spawn.js` | A cut's worktree in words, as a spawn's reply tells it. |
 | `DaemonVerb` | `/lib/cards.js` | A verb that needs a daemon running (`whyNot` says why it can't run now). |
 | `dateInName` | `/lib/view.js` | A date written in a file's name (`2026-12-04-notes.md`), as local midnight: what a dated log was written for. |
+| `dayHeading` | `/lib/words.js` | A moment's day as a heading says it: `Today`, `Yesterday`, else its weekday and date. |
+| `dayKey` | `/lib/words.js` | A moment's local day as a key: two moments of one day share it. |
 | `declaredLayout` | `/lib/layout.js` | The layout a renderer declares, `declared` (its `renderer.json`'s), over what started extensions say of it: at the bottom, each view and command hidden in the regions it opts out of (`optsOut`, @since 2.84), then the defaults they give the regions they declare. |
 | `DEFAULT_KEYS` | `/lib/keys.js` | Every command at its default chords. |
 | `defaultLimits` | `/lib/board.js` | The default command's limits: the only ones in single-command mode. |
@@ -810,6 +812,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `tidyRowAsk` | `/lib/cards.js` | What a renderer asks before doing one of Tidy's rows, or all of them. |
 | `tidyRowHtml` | `/lib/cards.js` | A Tidy or edited landing row whose `.wt`, `.n` and `.st` classes the renderer styles. |
 | `tidyRows` | `/lib/cards.js` | Each of the floor's Tidy rows: the core's, then each extension entry of `added` (`addedTidyOf`), applied by its extension. |
+| `timeOfDay` | `/lib/words.js` | A moment's time of day in the viewer's locale: `5:48 PM`. |
 | `TimerEffect` | `/lib/machine.js` | Fires `fire` once after `ms`, in place of any timer running under `id`; `timer/cancel` stops the one under `id`. |
 | `timers` | `/lib/machine.js` | The executors of `TimerEffect`s, each loop its own. |
 | `Tip` | `/lib/capabilities.js` | A capability or a pattern as a renderer shows it; `tipKey` names it among both, as a dismissal keeps it. |

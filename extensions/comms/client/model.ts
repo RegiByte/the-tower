@@ -1,5 +1,6 @@
 import { threadHome, type DocumentLink } from '/lib/view.js'
 import { type Board, type Card, workerKeyOf } from '/lib/board.js'
+import { dayKey, timeOfDay } from '/lib/words.js'
 
 /**
  * The pure part of Messages: what messaging's reads answer, as far as Messages reads them, where a location's args put
@@ -92,9 +93,6 @@ export const repliersOf = (thread: Thread): Party[] => {
 /** How close two messages by one author must be for the later to read as more of the same. */
 const RUN_MS = 5 * 60 * 1000
 
-/** A local day's key, so the messages of one day share a heading. */
-export const dayKey = (at: number) => new Date(at).toDateString()
-
 /** A thread as a home's list draws it: the day it starts when that differs from the one before, and whether it continues the one before. */
 export type Row = Thread & { day?: string; cont: boolean }
 
@@ -111,15 +109,8 @@ export const rowsOf = (threads: readonly Thread[]): Row[] =>
     return { ...t, ...(day && { day }), cont }
   })
 
-/** A day's heading: Today, Yesterday, or its weekday and date. */
-export const dayLabel = (day: string, now: number) => {
-  if (day === dayKey(now)) return 'Today'
-  if (day === dayKey(now - 24 * 3600 * 1000)) return 'Yesterday'
-  return new Date(day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })
-}
-
-/** A message's time of day, `15:02`. */
-export const clockOf = (m: MessageView) => new Date(atOf(m)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+/** A message's time of day, `3:02 PM`. */
+export const clockOf = (m: MessageView) => timeOfDay(atOf(m))
 
 /** A worker the composer offers to mention, as `<tower-trigger-menu>` lists it: its callsign, its floor, and off duty when it is. */
 export type Mentionable = { value: string; label: string; hint: string; queryOnly?: boolean }

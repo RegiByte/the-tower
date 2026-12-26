@@ -55,7 +55,7 @@ import type { Board, Card, CardShown, LineageSession } from '../bridge/board.ts'
 import type { Brief, BriefSession, ToolCall, ToolOutcome, Turn } from '../bridge/turns.ts'
 import { joinSent, sentOf, streamMessages, type BriefMessages, type StreamMessage } from './brief-messages.ts'
 import { amiss, type Author, type Live, type Mail, messagesOnly, NO_MAIL, participantsOf, promptedOf, type Run, type RunItem, saidKey, type Side, type StreamConversation, type StreamEntry, type StreamPart, streamOf, stoppedWords, toolKey, toolName, toolsCalled, type ToolStep, type ShownStep } from './brief-stream.ts'
-import { ago, esc, plural } from './format.ts'
+import { ago, dayHeading, esc, plural, timeOfDay } from './format.ts'
 import { shownTitle } from './worker-details.ts'
 import { cardsOf, workerNamed } from './crews.ts'
 import { domId } from './dom-id.ts'
@@ -366,17 +366,6 @@ const idAttr = (d: Pick<Drawing, 'scope'>, place: string, key: string) => ` id="
 
 const defaultFace = (by: Author) => (by.t === 'you' ? PERSON : ICON.shell)
 
-const CLOCK = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' })
-
-/** A moment's time of day as Messages says it: "5:48 PM". */
-const clockOf = (at: number) => CLOCK.format(at)
-
-const dayKey = (at: number) => new Date(at).toDateString()
-
-/** A day as a separator says it: Today, Yesterday, else its weekday and date. */
-const dayLabel = (at: number, now: number) =>
-  dayKey(at) === dayKey(now) ? 'Today' : dayKey(at) === dayKey(now - 86_400_000) ? 'Yesterday' : new Date(at).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })
-
 /** A time running, as a live timer says it: "4 s", then "1m 52s". */
 const running = (ms: number) => (ms < 60_000 ? `${Math.max(0, Math.floor(ms / 1000))} s` : ago(ms))
 
@@ -510,7 +499,7 @@ const messageWhere = (m: StreamMessage, d: Drawing) => {
 const messageMarks = (m: StreamMessage, d: Drawing) => {
   const labels = m.labels.map((w) => `<b class="label">${esc(w)}</b>`).join('')
   const by = m.dir === 'sent' ? 'cleared by everyone it reached' : 'cleared'
-  const cleared = m.cleared === undefined ? '' : `<span class="cleared" role="img" aria-label="${esc(`${by} ${clockOf(m.cleared)}`)}" data-tip="${esc(`${by} ${clockOf(m.cleared)}`)}">${ICON.check}</span>`
+  const cleared = m.cleared === undefined ? '' : `<span class="cleared" role="img" aria-label="${esc(`${by} ${timeOfDay(m.cleared)}`)}" data-tip="${esc(`${by} ${timeOfDay(m.cleared)}`)}">${ICON.check}</span>`
   return labels + cleared
 }
 
@@ -535,7 +524,7 @@ const ackedHtml = (b: Brief, run: Run, m: StreamMessage, d: Drawing) => {
   const name = authorName(run.by, d)
   const open = d.openTools.has(run.key)
   const fate = m.reactions.length ? `<span class="a-fate">${reactionsHtml(m)}</span>` : messageMarks(m, d)
-  return `<details class="acked"${idAttr(d, 'acked', `${b.session.id}:${run.key}`)} data-acked="${esc(run.key)}"${open ? ' open' : ''}><summary aria-label="${esc(`${name}, ${clockOf(run.at)}, acknowledged: ${firstLine(m.text)}`)}"><span class="a-av" aria-hidden="true"><span class="worker-face av">${d.face(run.by)}</span></span><span class="a-line"><span class="who" data-tip="${esc(name)}">${esc(name)}</span><span class="a-text">${esc(firstLine(m.text))}</span>${fate}<span class="when">${esc(clockOf(run.at))}</span></span>${metaHtml(name, `<span class="where">${messageWhere(m, d)}</span>`, clockOf(run.at), messageMarks(m, d))}</summary>${
+  return `<details class="acked"${idAttr(d, 'acked', `${b.session.id}:${run.key}`)} data-acked="${esc(run.key)}"${open ? ' open' : ''}><summary aria-label="${esc(`${name}, ${timeOfDay(run.at)}, acknowledged: ${firstLine(m.text)}`)}"><span class="a-av" aria-hidden="true"><span class="worker-face av">${d.face(run.by)}</span></span><span class="a-line"><span class="who" data-tip="${esc(name)}">${esc(name)}</span><span class="a-text">${esc(firstLine(m.text))}</span>${fate}<span class="when">${esc(timeOfDay(run.at))}</span></span>${metaHtml(name, `<span class="where">${messageWhere(m, d)}</span>`, timeOfDay(run.at), messageMarks(m, d))}</summary>${
     `<div class="a-body">${run.items.map((item) => itemHtml(b, item, d, false)).join('')}</div>`}</details>`
 }
 
@@ -549,7 +538,7 @@ const runHtml = (b: Brief, run: Run, d: Drawing, tail: string) => {
   const name = authorName(run.by, d)
   const to = toOf(run, d)
   const hire = run.items[0]?.t === 'said' && run.items[0].hire
-  const time = clockOf(run.at)
+  const time = timeOfDay(run.at)
   const first = run.items[0]
   const marks = first?.t === 'message' ? messageMarks(first.m, d) : ''
   const label = [name, time, to?.label, hire && 'hire brief', first?.t === 'message' && first.m.cleared !== undefined && 'cleared'].filter(Boolean).join(', ')
@@ -582,7 +571,7 @@ const liveHtml = (b: Brief, live: Live, d: Drawing) => {
 
 /** A turn that stopped on an error: a broken lamp, "Turn stopped", what in words, when, and, on the latest, a way on. */
 const stoppedHtml = (b: Brief, e: Extract<StreamEntry, { t: 'stopped' }>, d: Drawing) =>
-  `<div class="stopped" role="note"${idAttr(d, 'stopped', `${b.session.id}:${e.key}`)}><span class="gut"><span class="lamp broken"></span></span><p><b>Turn stopped</b> · ${esc(stoppedWords(e.error))} at ${esc(clockOf(e.at))}.${
+  `<div class="stopped" role="note"${idAttr(d, 'stopped', `${b.session.id}:${e.key}`)}><span class="gut"><span class="lamp broken"></span></span><p><b>Turn stopped</b> · ${esc(stoppedWords(e.error))} at ${esc(timeOfDay(e.at))}.${
     e.latest && d.continues ? ` <button type="button" class="link" data-brief-continue>Ask it to continue</button>` : ''}</p></div>`
 
 const PROMPTED_ICON = { task: ICON.shell, schedule: ICON.resume, plugin: ICON.extensions } as const
@@ -594,7 +583,7 @@ const PROMPTED_ICON = { task: ICON.shell, schedule: ICON.resume, plugin: ICON.ex
  */
 const promptedHtml = (b: Brief, e: Extract<StreamEntry, { t: 'prompted' }>, d: Drawing) => {
   const { what, line, exit } = promptedOf(e.origin, e.text)
-  const time = clockOf(e.at)
+  const time = timeOfDay(e.at)
   const dot = '<span class="dot">·</span>'
   const whole = e.origin === 'task' || d.raw ? `<div class="words raw">${esc(e.text)}</div>` : `<div class="words md">${d.said(e.text)}</div>`
   return `<article class="prompted"${idAttr(d, 'prompted', `${b.session.id}:${e.key}`)} aria-label="${esc(`${what}, ${time}`)}"><span class="gut" aria-hidden="true">${PROMPTED_ICON[e.origin]}</span><div class="p-body"><button type="button" class="p-line"${idAttr(d, 'expand', e.key)} data-expand="${esc(e.key)}" aria-expanded="${d.expanded.has(e.key)}"><span class="p-what">${esc(what)}</span>${
@@ -604,7 +593,7 @@ const promptedHtml = (b: Brief, e: Extract<StreamEntry, { t: 'prompted' }>, d: D
 const entryHtml = (b: Brief, e: StreamEntry, d: Drawing) => {
   if (e.t === 'run') return runHtml(b, e, d, '')
   if (e.t === 'prompted') return promptedHtml(b, e, d)
-  if (e.t === 'day') return `<div class="sep day" role="separator"><span>${esc(dayLabel(e.at, d.now))}</span></div>`
+  if (e.t === 'day') return `<div class="sep day" role="separator"><span>${esc(dayHeading(e.at, d.now))}</span></div>`
   if (e.t === 'stopped') return stoppedHtml(b, e, d)
   return liveHtml(b, e, d)
 }
@@ -631,8 +620,8 @@ const conversationHtml = (c: StreamConversation, d: Drawing) => {
   const label = session
     ? `Session ${session.n} · ${session.n > 1 ? 'resumed' : 'started'} ${sessionWhen(session.startedAt)}`
     : conversation
-      ? `${dayLabel(c.at, d.now)} · conversation ${conversation}`
-      : dayLabel(c.at, d.now)
+      ? `${dayHeading(c.at, d.now)} · conversation ${conversation}`
+      : dayHeading(c.at, d.now)
   const earlier = c.brief.earlier ? `<button type="button" class="earlier" data-brief-earlier="${esc(conversationKey(c.brief))}">Earlier turns</button>` : ''
   return `<section class="brief-conv" role="none"${idAttr(d, 'conv', conversationKey(c.brief))}><div class="sep" role="separator"><span>${esc(label)}</span>${addsHtml(c.brief, d)}</div>${earlier}${
     entriesHtml(c.brief, c.entries, d)}</section>`
