@@ -66,6 +66,12 @@ const differences = (run: Run, recordings: Record<string, SessionLog>): Differen
   ]
 }
 
+/** `submit/after-clear` empties a composer with Delete and Backspace: a Ctrl+C typed would interrupt a turn or arm Claude's exit. */
+const clearedWithoutInterrupt = (log: SessionLog): Check => {
+  const interrupts = log.events.filter(([, code, data]) => code === 'i' && data.includes('\u0003')).length
+  return { surface: 'clear without Ctrl+C', ok: interrupts === 0, says: interrupts ? `${interrupts} writes held Ctrl+C` : 'the composer was cleared with Delete and Backspace alone' }
+}
+
 const report: Runtime<ClaudeLaunch>['report'] = ({ run: plain, recordings, baseline, fixture, root }) => {
   const run = plain as ClaudeRun
   const changelogFile = path.join(os.homedir(), '.claude', 'cache', 'changelog.md')
@@ -95,6 +101,7 @@ const report: Runtime<ClaudeLaunch>['report'] = ({ run: plain, recordings, basel
           ].filter(Boolean).join('; '),
         },
     ...(ran('long-submit') ? [{ surface: 'long submit', ok: !ran('long-submit')!.error, says: ran('long-submit')!.error ?? 'landed whole as one prompt' }] : []),
+    ...(recordings['composer-edited'] ? [clearedWithoutInterrupt(recordings['composer-edited'])] : []),
     {
       surface: 'peer registry',
       ok: registry.length > 0 && registry.every(([, ok]) => ok),
