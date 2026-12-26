@@ -40,10 +40,13 @@ const TOWER = sandboxUrl()
 const PAGE = (board: string) => `${TOWER}/r/tower3d/?board=${board}&seed=1&stepped`
 const source = (file: string) => readFileSync(path.join(import.meta.dirname, file), 'utf8')
 
+/** Every fixture board, by the files `npm run tower3d:fixtures` writes. */
+const fixtureBoards = () => readdirSync(path.join(REPO, 'extensions', 'tower3d', 'renderer', 'fixtures')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -'.json'.length)).sort()
+
 /** A scenario, walked on each of its boards and kept under `dir` of a recording. */
 type Scenario = { name: string; dir: string; source: string; boards: string[] }
 const SCENARIOS: Scenario[] = [
-  { name: 'walk', dir: '', source: source('frames.scenario.js'), boards: ['busy', 'empty', 'tall', 'party', 'review', 'attention', 'tidy', 'logbook', 'crews', 'growing', 'breakroom', 'scale', 'night', 'leaving'] },
+  { name: 'walk', dir: '', source: source('frames.scenario.js'), boards: fixtureBoards() },
   /**
    * busy reaches every route but the filing cabinet's, which logbook has, and a review thread's slot, which review has;
    * leaving closes each panel whose subject can leave by taking the subject away.
@@ -107,7 +110,7 @@ async function record(label: string, scenarios: Scenario[]) {
     for (const board of sc.boards) {
       const [first, second] = [await walk(sc, board), await walk(sc, board)]
       const unsteady = differing(first, second)
-      if (unsteady.length) throw new Error(`${sc.name} on ${board}: the scenario does not repeat at ${unsteady.join(', ')}: something reaches a frame outside the clock, the seed or ?at; both walks are in ${keepUnsteady(label, sc, board, unsteady, first, second)}`)
+      if (unsteady.length) throw new Error(`${sc.name} on ${board}: the scenario does not repeat at ${unsteady.join(', ')}: something reaches a frame outside the clock or the seed; both walks are in ${keepUnsteady(label, sc, board, unsteady, first, second)}`)
       mkdirSync(path.join(dir, board), { recursive: true })
       const stages: Stage[] = first.map(({ png, texts, ...stage }, i) => {
         const stem = `${String(i).padStart(2, '0')}-${stage.name}`
