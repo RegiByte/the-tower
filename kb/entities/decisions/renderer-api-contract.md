@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": ["hub/src/shared/api.ts#VERBS", "hub/src/shared/board-patch.ts#change", "hub/src/shared/extensions.ts#MANIFEST_SCHEMA", "hub/src/shared/api.ts#ApiError", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#apiSchema", "hub/src/shared/api.ts#API_VERSION", "hub/src/shared/api.ts#API_STAMP", "hub/src/shared/versions.ts#readStamps", "hub/src/shared/released.ts#RELEASED", "hub/scripts/stamps.ts", "hub/src/update.ts#update", "hub/test/stamps.test.ts", "hub/src/tower/tower.js", "hub/src/tower/served.ts#towerClient", "hub/src/tower/served.ts#libraryUrls", "hub/test/served.test.ts", "hub/test/served-exports.json", "hub/docs/extending/api.md", "hub/src/bridge/verbs.ts#cardOffers", "hub/test/board.test.ts", "hub/src/shared/api.ts#ERROR_STATUS", "hub/src/shared/api.ts#ERROR_CODES", "hub/src/collections.ts#itemVersion", "hub/scripts/board-schema.ts", "hub/test/board-schema.test.ts", "hub/src/shared/shelf-page.ts#Tower", "hub/tsconfig.client.json", "hub/tsconfig.page.json", "hub/src/shared/views.ts"]
 }
 ---
@@ -67,7 +67,7 @@ went wrong, and know which changes can break it.
 - **The version moves once per release.** Renderers see releases, so the minor moves once for all a release adds, and
   no pull request writes a number. One that adds sets [`API_STAMP`](ref:hub/src/shared/api.ts#API_STAMP) pending, the
   major then `.%NEXT:tower%`, and stamps what it adds the same way: a `@since`, a doc's "since", a manifest's
-  `requires.tower`, a served name's `since` (`served:update` stamps a new one with `API_STAMP`); an extension's own
+  `requires.tower`, a served name's `since` (`served:update` stamps one new since the branch left origin/main with `API_STAMP`, on every run); an extension's own
   version bump is the major then `.%NEXT:<id>%`, as is a `wants` of it. A breaking change writes the next major the
   same way. Every pull request writes the same text, so parallel ones merge with no conflict, and one that lands after
   a release still gets the next number. The tower reads a pending stamp as the number its release will give it, the
