@@ -43,7 +43,8 @@ export type On =
  * What a step does. `spawn`: a session named `as` in the scenario's directory, answering the trust screen the
  * directory's first session raises, or held by `blocked`'s; `resume`: a session named `as` continuing the conversation
  * of `from`, which has exited by then; `keys`: raw input; `submit`: text typed and sent, as `POST /submit`; `atPrompt`:
- * the same as `POST /submit/at-prompt`, which must answer the error code `refused` names when it names one; `write`: a
+ * the same as `POST /submit/at-prompt`, which must answer the error code `refused` names when it names one;
+ * `afterClear`: the same as `POST /submit/after-clear`, which must succeed; `write`: a
  * file in the directory; `kill`: the session, through the tower, waited on until it exits; `killOutside`: the
  * session's process signalled by the runner itself, never through the tower, waited on until it exits. `answer`: what
  * the session asks first answered as `POST /ask/answer`, its call read from the session's log, which must answer the
@@ -55,6 +56,7 @@ export type Act =
   | { keys: string }
   | { submit: string }
   | { atPrompt: string; refused?: 'not_at_prompt' | 'composer_holds' | 'moved' }
+  | { afterClear: string }
   | { write: string; text: string }
   | { kill: true }
   | { killOutside: true }

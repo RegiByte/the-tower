@@ -4,7 +4,7 @@
   "name": "New Claude release",
   "summary": "A Claude Code release outside the tested range: the board flags each worker on it and says so once, doctor names it, and the range moves only after `tool:claude-check` records the scenarios again on it and reads clean against the baseline and the fixtures.",
   "in": "tower",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": ["hub/src/shared/claude.ts#CLAUDE_TESTED", "hub/src/shared/claude.ts#CLAUDE_SURFACES", "hub/src/shared/claude.ts#releaseRange", "hub/src/mod/hooks/register.js#register", "hub/src/bridge/runtimes/claude.ts#normalizeClaude", "hub/src/bridge/board.ts#board", "hub/src/shared/health.ts#untestedHtml", "hub/test/fixtures/", "hub/test/seating.test.ts", "hub/scripts/runtime-check.ts", "hub/scripts/runtime-check.claude.ts#CLAUDE", "hub/scripts/runtime-check.ts#due", "hub/scripts/runtime-check.report.ts#scenarioDifferences", "hub/scripts/runtime-check.read.ts#withoutKept", "hub/scripts/runtime-check.claude.scenarios.ts#SCENARIOS", "hub/test/claude-shapes.json"]
 }
 ---
@@ -58,7 +58,8 @@ without them reads exit 2 at every slot, a `check-failed` pass, and offers nothi
 - **Surfaces no fixture covers** ([`renderReport`](ref:hub/scripts/runtime-check.claude.ts#report)): the
   quota probe's `get_usage` answer against `test/fixtures/probe-usage.out` (what the fold reads), a submit longer
   than a paste chunk landing whole, each session's peer registration with `pid` and `name`, `tower.claude` posting
-  the installed release, `?1049h` and `?1006h` in every session's output, and the resume chain.
+  the installed release, `?1049h` and `?1006h` in every session's output, the resume chain, and a composer cleared by
+  `submit/after-clear` with no Ctrl+C written (`composer-edited`).
 - **Held back.** The compaction scenarios run with `--debug-file`, whose `<mod>: <event> bypassed by
   cc-plugin-sec-default` lines say what Claude's built-in `sec-default` mod kept from the tower's inside a Team or
   Enterprise organization ([[claude-code]]): such an event is read
