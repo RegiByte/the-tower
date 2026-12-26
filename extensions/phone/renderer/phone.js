@@ -29,7 +29,7 @@ import { sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, flo
 import { esc } from '/lib/words.js'
 import { clearAsk, inboxHtml, inboxLine, TERMINAL } from './inbox.js'
 import { addedMenu, confirmHtml, menuHtml, phoneMenu, workerMenu } from './menu.js'
-import { collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
+import { argsOf, argsPart, collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
 /**
@@ -45,7 +45,7 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 
 /**
  * Where the phone stands.
- * @typedef {{ t: 'inbox' } | { t: 'workers' } | { t: 'library' } | { t: 'list', key: string } | { t: 'gone', project: string } | { t: 'worker', id: string, pane: string | undefined } | { t: 'doc', key: string, arg: string | undefined, view: string | undefined }} Route
+ * @typedef {{ t: 'inbox' } | { t: 'workers' } | { t: 'library' } | { t: 'list', key: string } | { t: 'gone', project: string } | { t: 'worker', id: string, pane: string | undefined } | { t: 'doc', key: string, arg: string | undefined, args: string[], view: string | undefined }} Route
  */
 
 const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
@@ -141,10 +141,11 @@ const namedView = (subject, id) => offeredOn(subject).find((v) => v.id === id)
 /** The view a document's screen draws `subject` in. @param {Subject} subject */
 const viewFor = (subject) => pickView(board(), offeredOn(subject), layout()[SCREEN.id]?.order, subject)
 
-/** A document's subject and arg from its route's `<key>[~<arg>]`. @param {string} at */
+/** A document's subject and args from its route's `<key>[~<args>]`, `arg` the first. @param {string} at */
 const docRoute = (at) => {
   const cut = at.indexOf('~')
-  return { t: /** @type {const} */ ('doc'), key: decodeURIComponent(cut < 0 ? at : at.slice(0, cut)), arg: cut < 0 ? undefined : decodeURIComponent(at.slice(cut + 1)) }
+  const args = argsOf(cut < 0 ? undefined : at.slice(cut + 1))
+  return { t: /** @type {const} */ ('doc'), key: decodeURIComponent(cut < 0 ? at : at.slice(0, cut)), arg: args[0], args }
 }
 
 /** @param {string} hash @returns {Route} */
@@ -249,7 +250,8 @@ const hrefOf = (at) => {
   const key = at.subject ?? ''
   const s = subjectOf(key)
   const named = s && viewFor(s)?.id !== at.view ? namedView(s, at.view) : undefined
-  return named ? viewHash(named.id, key, at.args?.[0]) : docHash(key, at.args?.[0])
+  const args = at.args ?? []
+  return named ? viewHash(named.id, key, ...args) : docHash(key, ...args)
 }
 
 /**
@@ -289,7 +291,7 @@ const goTo = (at) => {
   drawn.went = true
   if (!(first && r.t === 'doc' && r.key === at.subject && r.arg === undefined)) return place.push(hash)
   place.replace(hash)
-  drawn.arg = at.args?.[0]
+  drawn.arg = argsPart(at.args ?? [])
 }
 
 /** What the phone lends the commands it runs and the views it hosts. @type {CommandKit & Required<Pick<Kit, 'displays' | 'go' | 'href'>>} */
@@ -524,9 +526,10 @@ const keptFor = (key, arg) => {
   return held?.at === hostedAt(key, arg) ? held.kept : undefined
 }
 
-/** Mounts the view on `subject` in `el`, or hands the mounted one its subject again. @param {HTMLElement} el @param {View} view @param {Subject} subject @param {string | undefined} arg */
-const mountOn = (el, view, subject, arg) => {
+/** Mounts the view on `subject` in `el` with its route's `args`, or hands the mounted one its subject again. @param {HTMLElement} el @param {View} view @param {Subject} subject @param {string[]} args */
+const mountOn = (el, view, subject, args) => {
   const key = `${view.id}|${subject.key}`
+  const arg = argsPart(args)
   if (drawn.key === key && drawn.arg === arg && drawn.hosted) return drawn.hosted.update(subject)
   unmount()
   const root = Object.assign(document.createElement('div'), { className: 'view-root' })
@@ -534,7 +537,7 @@ const mountOn = (el, view, subject, arg) => {
   drawn.key = key
   drawn.arg = arg
   drawn.went = false
-  drawn.hosted = hosting.mountView(view, root, subject, { scale: undefined, options: {}, args: arg === undefined ? undefined : [arg], kept: keptFor(key, arg) })
+  drawn.hosted = hosting.mountView(view, root, subject, { scale: undefined, options: {}, args: args.length ? args : undefined, kept: keptFor(key, arg) })
 }
 
 /**
@@ -633,11 +636,12 @@ const drawWorker = (id, pane) => {
   const worker = /** @type {HTMLElement} */ (screen.querySelector('.worker'))
   morphPanel(/** @type {HTMLElement} */ (worker.querySelector('.segs')), segmentsHtml(c, panes, at))
   worker.dataset.pane = at.id
-  mountOn(/** @type {HTMLElement} */ (worker.querySelector('.brief-host')), at, subject, undefined)
+  mountOn(/** @type {HTMLElement} */ (worker.querySelector('.brief-host')), at, subject, [])
 }
 
-/** Draws the subject `key` in `named`, the view its route names, or the view the phone picks for it. @param {string} key @param {string | undefined} arg @param {string | undefined} named */
-const drawDoc = (key, arg, named) => {
+/** Draws the subject `key` in `named`, the view its route names, or the view the phone picks for it, with its route's `args`. @param {string} key @param {string[]} args @param {string | undefined} named */
+const drawDoc = (key, args, named) => {
+  const arg = args[0]
   const subject = subjectOf(key)
   if (!subject) {
     if (key.startsWith('shown:')) readArchives()
@@ -649,7 +653,7 @@ const drawDoc = (key, arg, named) => {
   const host = /** @type {HTMLElement} */ (screen.querySelector('.doc-host'))
   const view = named === undefined ? viewFor(subject) : namedView(subject, named)
   if (!view) return void (unmount(), (host.innerHTML = '<p class="empty">The tower offers no view this phone can draw it in: open it in the tower page.</p>'))
-  mountOn(host, view, subject, arg)
+  mountOn(host, view, subject, args)
 }
 
 /**
@@ -1096,7 +1100,7 @@ function draw() {
   document.body.dataset.route = r.t
   document.body.toggleAttribute('data-tabs', tabOf(r) !== undefined)
   if (r.t === 'worker') drawWorker(r.id, r.pane)
-  else if (r.t === 'doc') drawDoc(r.key, r.arg, r.view)
+  else if (r.t === 'doc') drawDoc(r.key, r.args, r.view)
   else if (r.t === 'list') drawList(r.key)
   else if (r.t === 'gone') drawGone(r.project)
   else if (r.t === 'workers') drawHtml('workers', workersHtml(board(), kept.floor, floorHtml, inbox.unreadOn))
