@@ -114,7 +114,7 @@ export type PaneScope = { pane: () => { on: boolean; pane: Pane | undefined }; p
 
 /** A renderer's readers and handlers for the worker tab row. @since 2.184 */
 export type TabRegionsDeps = Pick<HostDeps, 'board' | 'views' | 'layout' | 'declared' | 'kit'> & {
-  hosting: () => ViewHost
+  hosting: () => Pick<ViewHost, 'tabWords' | 'mountView'>
   unshown: () => ReadonlySet<string>
   onPrefs: (remeasure: () => void) => () => void
   runLine: (subject: string, line: string) => void
