@@ -57,7 +57,7 @@
     "hub/src/tower/http-reads.ts#conversations",
     "hub/src/directory.ts#threadLines",
     "hub/renderers/page/index.html", "hub/renderers/page/page.js",
-    "hub/extensions/tower3d/renderer/src/ui.ts#logbookHtml",
+    "hub/extensions/tower3d/renderer/src/ui.ts#logbookBriefHtml",
     "hub/extensions/tower3d/renderer/src/panels.ts#chooseBriefMarkdown",
     "hub/src/shared/brief-follow.ts#followHandlers",
     "hub/src/shared/brief-follow.ts#watchFollow",
@@ -290,8 +290,8 @@ renderer can draw the brief alike, inline.
   [`markdownCss`](ref:hub/src/shared/markdown.ts#markdownCss), [`highlightCss`](ref:hub/src/shared/highlight.ts#highlightCss));
   a review note's body is drawn the same way in the shared Reviews panel
   ([`reviewsHtml`](ref:hub/extensions/reviews/client/panel.ts#reviewsHtml)).
-- *Inline in every renderer.* The tower page draws it in its Brief pane, Tower 3D in its desk's
-  [Logbook](ref:hub/extensions/tower3d/renderer/src/ui.ts#logbookHtml) ([[logbook]]), and `tower agent` prints the current
+- *Inline in every renderer.* The tower page draws it in its Brief pane, Tower 3D at its desks with the same Brief and
+  in its reader's [Logbook](ref:hub/extensions/tower3d/renderer/src/ui.ts#logbookBriefHtml) ([[logbook]]), and `tower agent` prints the current
   session's conversations in full ([`threadLines`](ref:hub/src/directory.ts#threadLines)) and one line per earlier
   session. A redraw keeps what the viewer opened, read back from what it drew
   ([`openFolds`](ref:hub/src/shared/brief.ts#openFolds), [`expandedSaid`](ref:hub/src/shared/brief.ts#expandedSaid),

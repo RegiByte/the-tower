@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-10",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/tower3d/renderer/src/system.ts",
     "hub/extensions/tower3d/renderer/src/toon.ts#lightRamp",
