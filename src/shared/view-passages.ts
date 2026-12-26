@@ -327,6 +327,33 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
   })
   pop.addEventListener('done', (e) => (e.stopPropagation(), picks.dispatch({ type: 'drop' })))
   /**
+   * A tap on a toolbar's button presses it as the tap ends. iOS Safari ends a tap in the page while the frame holds its
+   * selection's handles by dismissing them: the page hears the touch start and the mouse's press and release, but no
+   * click. The button is pressed on that release, and the click iOS sends after it, when it does, is swallowed.
+   */
+  let tapping: HTMLElement | undefined
+  let tapped = false
+  pop.addEventListener('pointerdown', (e) => {
+    tapped = false
+    tapping = e.pointerType === 'touch' ? ((e.target as Element).closest<HTMLElement>('tower-toolbar button') ?? undefined) : undefined
+  })
+  pop.addEventListener('mouseup', (e) => {
+    const button = tapping
+    tapping = undefined
+    if (!button?.contains(e.target as Node)) return
+    tapped = true
+    button.click()
+  })
+  pop.addEventListener(
+    'click',
+    (e) => {
+      if (!tapped || !e.isTrusted) return
+      tapped = false
+      e.stopImmediatePropagation()
+    },
+    true,
+  )
+  /**
    * Closed by the SDK: Escape and a press outside let the pick go. Any other close (the focus going into the frame, as
    * a press on its scrollbar takes it) leaves the pick held, and the next frame opens the popover again where the
    * selection still stands, what it holds as it was; a press that collapses the selection or starts a new one lets
