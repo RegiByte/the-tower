@@ -53,7 +53,9 @@
   A home or addressee is named as `#channel`, `@CALLSIGN`, `@user`, a worker key, an absolute path (its document), or
   a home key. A callsign names its one holder on duty, else the one worker that ever held it, on or off duty
   ([`workerNamed`](ref:hub/src/messaging/desk.ts#messagingDesk)); only several holders with none or several on duty
-  is ambiguous, and the refusal lists each holder as `@<key>` with its status. The design first resolved a callsign
+  is ambiguous, and the refusal lists each holder as `@<key>` with its status. A name no worker ever held that is the
+  configured user's (`user.name`, any case) is refused naming the fix, `@user`, since workers copy the name threads
+  print ("reached RegiByte"). The design first resolved a callsign
   only to a holder on duty, so that mail to an off-duty worker named its key on purpose (M095). The cold critiques
   showed that costs a retry and a copied key when only one worker ever held the callsign, and that it refused
   even reading the history with a worker gone home; the user amended the rule on 2026-12-20. The send's answer
