@@ -639,9 +639,8 @@ const card = (
   session: Session,
   chains: Chains,
   continued: Map<Session, Session>,
+  { successorOf, resourcesOf, peerOf }: SessionLookups,
   liveIds: Set<string>,
-  running: Resource[],
-  peers: Peer[],
   worktree: Card['worktree'],
   unresumableHere: Unresumable | undefined,
   hirers: Map<string, HiredBy>,
@@ -689,17 +688,15 @@ const card = (
     ...conversationOffers(header.id, id, life.live, !life.unresumable, resumedBy),
   }))
   const shown = shownBy(worker)
-  const continuedBy = [...continued].find(([, before]) => before === session)?.[0].header.id
-  const resources = running
-    .filter((r) => r.session === header.id)
-    .map(({ pid, command, ports, orphan }) => ({ pid, command, ports, orphan, ...resourceOffers(header.id, pid) }))
+  const continuedBy = successorOf(session)?.header.id
+  const resources = resourcesOf(header.id).map(({ pid, command, ports, orphan }) => ({ pid, command, ports, orphan, ...resourceOffers(header.id, pid) }))
   return {
     id: header.id,
     callsign,
     ...(startFailed(facts) && { startFailure: startFailure(header, isRuntime(runtime) ? DECLARED[runtime].label : runtime, facts.exitCode!) }),
     ...(facts.eventsLost !== undefined && { eventsLost: eventsLost(isRuntime(runtime) ? DECLARED[runtime].label : runtime, facts.eventsLost, life.live) }),
     ...(life.status === 'failed' && facts.error !== undefined && { failure: facts.error }),
-    peer: peers.find((p) => p.session === header.id)?.name,
+    peer: peerOf(header.id),
     runtime,
     project: header.project,
     cwd: header.cwd,
@@ -928,6 +925,25 @@ export const callsignLookup = ({ config, sessions }: Pick<SystemView, 'config' |
   }
 }
 
+/** What a card reads of every session and process by its own session: built once for all the cards of a build. */
+type SessionLookups = {
+  /** The session that continues this one, the first to when several do. */
+  successorOf: (s: Session) => Session | undefined
+  /** The processes a session left running, in the order they were read. */
+  resourcesOf: (id: string) => Resource[]
+  /** The name the first peer read for a session goes by. */
+  peerOf: (id: string) => string | undefined
+}
+
+const sessionLookups = (continued: Map<Session, Session>, running: Resource[], peers: Peer[]): SessionLookups => {
+  const successors = new Map<Session, Session>()
+  for (const [after, before] of continued) if (!successors.has(before)) successors.set(before, after)
+  const resources = Map.groupBy(running, (r) => r.session)
+  const names = new Map<string, string>()
+  for (const p of peers) if (!names.has(p.session)) names.set(p.session, p.name)
+  return { successorOf: (s) => successors.get(s), resourcesOf: (id) => resources.get(id) ?? [], peerOf: (id) => names.get(id) }
+}
+
 /**
  * Every session's card, archived or not, from the sessions, host, processes, peers, shells, repos and now of `view`: what the board and the archive are cut from. `repos`: what git says in each
  * project dir (`src/worktrees.ts`), by dir. `shells`: the terms daemon's, which hold a worktree in use as a session
@@ -942,14 +958,14 @@ export const allCards = ({ config, sessions, host, processes, peers, shells, rep
   const projectRead = (p: Project | undefined) => p && projectReads(projectDirs(p), repos)
   const sessionRead = ({ project, startedAt }: Session['header']) => readsSince(projectRead(config.projects[project]), startedAt)
   const unresumableOf = (header: Session['header']) => unresumableAt(config.projects[header.project], header.cwd, sessionRead(header))
+  const lookups = sessionLookups(continued, processes, peers)
   const placed = sessions.map((s) =>
     card(
       s,
       chains,
       continued,
+      lookups,
       host?.ids ?? new Set(),
-      processes,
-      peers,
       cardWorktree(config.projects[s.header.project], s.header.cwd, reads, sessionRead(s.header)),
       unresumableOf(s.header),
       hirers,
