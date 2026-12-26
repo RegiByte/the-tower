@@ -364,6 +364,11 @@ cell holds the focus. `tower/card`'s other options:
 Listen on the element you gave the region, and hand the handle new options with `options(next)`: the card draws them in
 place, keeping its tab, scroll and terminal.
 
+**Your controls on a shelf entry.** `tower/shelf` takes `acts` too (since 2.%NEXT:tower%), the same
+`[{ id, label, tip?, icon? }]` (`ViewAct` in `/lib/view.js`), drawn in its head before the close. A press on one
+dispatches a bubbling `act` event on the view's host, `detail.id` the act's; presses elsewhere in the view (its sections'
+and passages' regions) dispatch none. Tower 3D's reader gives it "tower" when framed.
+
 **Views by type.** A kept item, a thing a worker showed and a checkout file are drawn by the view that accepts their
 type (`value.type`, `mediaTypeOf` in `/lib/files.js`). The core's (`tower/document`, `tower/html`, `tower/image`,
 `tower/video`, `tower/pdf` (since 2.81), `tower/text`, the fallback `tower/file`, and `tower/link` for an address on `shown`) are on `item.*`,
