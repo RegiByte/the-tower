@@ -765,7 +765,7 @@
         },
         "heardAt": {
           "type": "number",
-          "description": "Epoch ms Claude last raised a hook or a mod event."
+          "description": "Epoch ms Claude last raised a hook or a mod event, to `HEARD_GRAIN_MS`: the start of the grain it was heard in, then its end once that grain is over (`heardGrain`)."
         },
         "stuck": {
           "type": "boolean",

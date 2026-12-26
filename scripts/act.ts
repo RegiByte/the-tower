@@ -44,7 +44,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import type { Card } from '../src/bridge/board.ts'
+import { heardGrainStart, type Card } from '../src/bridge/board.ts'
 import { factsOf } from '../src/bridge/facts.ts'
 import { parseLog } from '../src/bridge/log.ts'
 import { DEFAULT_CONFIG, sessionLogPath, systemPaths } from '../src/shared/paths.ts'
@@ -382,16 +382,29 @@ async function card(url: string, id: string): Promise<Card> {
 
 const BOARD_WAIT_MS = 5000
 
-/** Reads the board until the session's card has heard `hook`, failing when the card says its fold broke. */
-async function confirm(url: string, id: string, hook: Hook, sentAt: number) {
+/**
+ * Waits until the session's log has heard `hook` (its fact `heardAt`), failing when its fold broke, then until the board
+ * shows it: a card's `heardAt` is grained (`heardGrain`), so the board shows it once its card's is at least the start of
+ * the grain the hook was heard in.
+ */
+async function confirm(url: string, id: string, file: string, hook: Hook, sentAt: number) {
   const until = Date.now() + BOARD_WAIT_MS
-  for (;;) {
-    const seen = await card(url, id)
-    if (seen.broken) throw new Error(`${nameOf(hook)} broke session ${id}'s fold: ${seen.broken.message}. Its card stays broken until the user lets it go. The event: ${JSON.stringify(hook)}`)
-    if ((seen.heardAt ?? 0) >= sentAt) return
+  const late = () => {
     if (Date.now() > until) throw new Error(`the board never showed ${nameOf(hook)} on session ${id} within ${BOARD_WAIT_MS} ms`)
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    return new Promise((resolve) => setTimeout(resolve, 50))
   }
+  const heardAt = async (): Promise<number> => {
+    for (;;) {
+      const log = readLog(file)
+      const facts = factsOf(log)
+      if (facts.broken) throw new Error(`${nameOf(hook)} broke session ${id}'s fold: ${facts.broken.message}. Its card stays broken until the user lets it go. The event: ${JSON.stringify(hook)}`)
+      const at = log.header.startedAt + (facts.heardAt ?? 0) * 1000
+      if (at >= sentAt) return at
+      await late()
+    }
+  }
+  const shown = heardGrainStart(await heardAt())
+  while (((await card(url, id)).heardAt ?? 0) < shown) await late()
 }
 
 async function act(id: string, verb: string, positionals: string[], values: Values) {
@@ -405,7 +418,7 @@ async function act(id: string, verb: string, positionals: string[], values: Valu
     const error = foldError(readLog(file), hook)
     if (error) throw new Refused(`${nameOf(hook)} refused, not posted: the session's fold can't take it (${error}). The event: ${JSON.stringify(hook)}`)
     const sentAt = await post(paths.hooks, id, hook)
-    await confirm(url, id, hook, sentAt)
+    await confirm(url, id, file, hook, sentAt)
     console.log(`${id} ${nameOf(hook)}`)
   }
 }
