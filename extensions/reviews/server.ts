@@ -56,17 +56,21 @@ const ofCard = (card: Card, facts?: FoldCtx['own']['facts']): string | undefined
 /** A note that closes a review: its first line a verdict alone, as the land gate reads one. */
 const closesReview = (body: string) => /^(\*\*fix first\*\*|\*\*rethink\*\*|\*\*ship\*\* [a-f0-9]{40})$/.test(body.trim().split('\n', 1)[0])
 
-/** A reviewer moved up a crew between two boards: it no longer reports to its author's worker, nor to whom it did. */
+/**
+ * A reviewer moved before its verdict between two boards: a new crew edge, logged by `crew/move`, where it had one that
+ * stays. Read from the edge, never from `reportsTo`, which also changes when the lead is resumed.
+ */
 const movedReviewers = (prev: Board, next: Board) => {
   const before = new Map(prev.floors.flatMap((f) => f.cards).map((c) => [c.id, c]))
-  return next.floors.flatMap((f) =>
-    f.cards.flatMap((c) => {
-      const of = reviewerOf(c)
-      const was = before.get(c.id)
-      const lead = f.cards.find((l) => l.id === c.reportsTo) ?? next.floors.flatMap((g) => g.cards).find((l) => l.id === c.reportsTo)
-      return of && c.live && c.crew?.by === CAP && c.crew.callsign !== of && was && lead && was.reportsTo !== c.reportsTo ? [{ reviewer: c, of, lead }] : []
-    }),
-  )
+  const cards = next.floors.flatMap((f) => f.cards)
+  return cards.flatMap((c) => {
+    if (!c.live || c.crew?.by !== CAP || c.crew.movedBy === undefined) return []
+    const was = before.get(c.id)?.crew
+    const of = reviewerOf(c)
+    if (!of || !was?.stays || was.session === c.crew.session) return []
+    const lead = cards.find((l) => l.id === c.reportsTo)
+    return lead ? [{ reviewer: c, of, lead }] : []
+  })
 }
 
 /** The mail a reviewer moved up a crew gets, with its new lead: who left, whom it reports to now, and where the notes are. */
@@ -77,7 +81,7 @@ const movedMail = ({ reviewer, of, lead }: { reviewer: Card; of: string; lead: C
     input: {
       home: workerKeyOf(lead),
       to: [workerKeyOf(reviewer)],
-      text: `${of} went home before ${reviewer.callsign} gave its verdict on checkout ${thread}, so ${reviewer.callsign} now reports to ${lead.callsign}. ${reviewer.callsign}: finish the review, then send it with \`tower x reviews send ${of} --cc ${lead.callsign}\`. The notes are on its thread: \`tower x reviews thread ${thread}\`.`,
+      text: `${reviewer.callsign} moved to ${lead.callsign}'s crew before its verdict on ${of}'s work in checkout ${thread} (its author went home, or someone moved it), so ${reviewer.callsign} now reports to ${lead.callsign}. ${reviewer.callsign}: finish the review, then send it with \`tower x reviews send ${of} --cc ${lead.callsign}\`. The notes are on its thread: \`tower x reviews thread ${thread}\`.`,
       x: { [CAP]: { moved: reviewer.id, of, thread } },
     },
   }

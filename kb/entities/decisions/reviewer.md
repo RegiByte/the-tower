@@ -106,7 +106,8 @@ and how its findings reach the author.
   call `crew/move` to its current lead without `stays` ([`closesReview`](ref:hub/extensions/reviews/server.ts#closesReview)), so a reviewer done with its review goes home
   with whoever it reports to. A move up a crew is seen by the extension's board trigger
   ([`movedReviewers`](ref:hub/extensions/reviews/server.ts#movedReviewers)), which mails the new lead, copying the
-  reviewer, once per move: who left, whom the reviewer reports to now, and the `send … --cc <lead>` that delivers the verdict
+  reviewer, once per move, read from the edge (a new session where the old edge stayed, logged by `crew/move`) and never
+  from `reportsTo`, which a resumed lead also changes: whose work it reviews, whom it reports to now, and the `send … --cc <lead>` that delivers the verdict
   to both. The author is read from the reviewer's `of` fact, never the moved edge
   ([`ofCard`](ref:hub/extensions/reviews/server.ts#ofCard)), so its thread, badge and default checkout stay. An
   author with no lead takes its reviewer home, as do a crash or a lost session, which have no send-home: the reviewer
