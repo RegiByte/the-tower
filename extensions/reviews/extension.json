@@ -695,8 +695,8 @@
           },
           "on": {
             "type": "string",
-            "minLength": 1,
-            "description": "The checkout whose thread it points to. Default: the worker's own, its author's for a reviewer. @since 2.%NEXT:reviews%"
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "description": "The checkout whose thread it points to, as `note` takes it: a worktree's name like `daniel-16`, or `main`; never its path. Left out, the worker's own: a reviewer's is its author's. @since 2.%NEXT:reviews%"
           },
           "cc": {
             "type": "array",
@@ -959,7 +959,8 @@
             }
           },
           "send": {
-            "type": "string"
+            "type": "string",
+            "description": "The pointer Send mails, given when `sender` is named. Deprecated since 2.%NEXT:reviews% and removed at the next major: nothing types it any more, so call `reviews/send`, which mails it."
           }
         }
       }

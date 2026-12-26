@@ -1250,8 +1250,8 @@ export function startPanels(started: PanelsDeps) {
   }
 
   /**
-   * Types a pointer to the thread of `checkout` into `to`'s composer, naming the notes new to it: the prompt the reviews
-   * extension's `said/<project>` read gives for Send, read as the user presses it.
+   * Mails `to` a pointer to the thread of `checkout`, naming the notes new to it, through the reviews extension's
+   * `reviews/send`, signed by the user.
    */
   async function sendNotes(checkout: string, to: Card | undefined) {
     if (!to) return toast(`Pick a worker to send the notes on ${checkout} to`)
