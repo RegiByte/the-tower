@@ -29,7 +29,8 @@ renderer, the phone first, lists alike ([[renderer-is-disposable]]).
   rows as the user types (every word must be in the title or first line), grouped where the month changes
   ([`byMonth`](ref:hub/src/shared/item-list.ts#byMonth)) under sticky headings. A row also says what its file is called
   besides its title (a kept item's tag and keeper, a shelf file's name), which the search matches too: workers name
-  items by tag.
+  items by tag. A row can carry an `area` that makes it its subject's menu area: `tower/collection` gives each kept
+  item's row one where the renderer lends `kit.menuArea`, so a right-click opens that item's menu ([[web-tower]]).
 - `tower/collection` lists its items newest first, dated by when they changed, and reads the titles again when an item
   comes, goes or changes on the board. `tower/shelf` keeps the entry's order and dates a file by a date its name
   carries ([`dateInName`](ref:hub/src/shared/item-list.ts#dateInName)): a session log's date is the session's, not its
