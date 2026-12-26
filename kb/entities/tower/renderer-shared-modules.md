@@ -98,8 +98,9 @@ behavior ([[renderer-is-disposable]]):
   hidden with `display: none`: it draws again when the box is back, and takes then the size it was owed. [`mountTermView`](ref:hub/src/shared/term-view.ts#mountTermView) runs it in
   xterm.js, whose constructors the renderer passes in; every terminal of the tower page and Tower 3D is one
   ([[machines]], [[tower3d-desk]]), a worker's through [`sessionIo`](ref:hub/src/shared/term-view.ts#sessionIo) and a
-  shell's through [`shellIo`](ref:hub/src/shared/term-view.ts#shellIo). Its terminal takes focus as each snapshot of a live
-  PTY opens it, the view being where the viewer types; a renderer showing one inside a view of its own (a dialog, a
+  shell's through [`shellIo`](ref:hub/src/shared/term-view.ts#shellIo). Its terminal takes focus as the first snapshot of a live
+  PTY opens it, the view being where the viewer types; a later one (the stream reconnecting) leaves focus where the
+  viewer has it, in the terminal or elsewhere on the page; a renderer showing one inside a view of its own (a dialog, a
   viewer with keys of its own) mounts it with [`mountTermViewUnfocused`](ref:hub/src/shared/term-view.ts#mountTermViewUnfocused),
   which takes focus only from a press in it or the renderer's `term()?.focus()`, so an Escape meant for the view never
   reaches Claude. A web address it writes (given xterm's web-links addon) or a hyperlink a program

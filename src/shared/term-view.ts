@@ -338,7 +338,7 @@ const themeAt = (el: HTMLElement) =>
 
 /**
  * Opens a view of a PTY's stream in `host`, which it fits and watches for resizes, until `close`. The terminal takes
- * focus as each snapshot opens it, a live PTY's: the view is where the viewer types.
+ * focus as the first snapshot opens a live PTY's: the view is where the viewer types.
  */
 export const mountTermView = (host: HTMLElement, xterm: Xterm, io: TermViewIo): TermViewHandle => mountTerm(host, xterm, io, (term) => term.focus())
 
@@ -350,9 +350,13 @@ export const mountTermView = (host: HTMLElement, xterm: Xterm, io: TermViewIo): 
  */
 export const mountTermViewUnfocused = (host: HTMLElement, xterm: Xterm, io: TermViewIo): TermViewHandle => mountTerm(host, xterm, io, () => {})
 
-/** The view both mounts run, `opened` given each live PTY's terminal as a snapshot opens it, unless the viewer had focused the one it replaces. */
+/**
+ * The view both mounts run, `opened` given the first live PTY's terminal a snapshot opens. A later snapshot (the stream
+ * reconnecting) leaves focus where the viewer has it, in the terminal or elsewhere on the page.
+ */
 function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (term: Terminal) => void): TermViewHandle {
   let term: Terminal | undefined
+  let liveBefore = false
   let fit: FitAddon | undefined
   let fontShown = io.font()
   /** Colours asked for while the box was out of the document, where no token resolves: taken when it is back. */
@@ -392,7 +396,8 @@ function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (ter
         term.onData(typed)
         if (io.wheelReports) reportWheel(term, (data) => machine.dispatch({ type: 'wheeled', data }))
         if (held) term.focus()
-        else opened(term)
+        else if (!liveBefore) opened(term)
+        liveBefore = true
       },
       fit: ({ then }, dispatch) => {
         if (!hasBox()) return dispatch({ type: 'unfitted', then })
