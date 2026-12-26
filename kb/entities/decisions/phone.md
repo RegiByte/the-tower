@@ -67,8 +67,10 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   entry is drawn on a screen that is its `board.main` region, in the view the tower picks for its type (`pickView`: a
   markdown file in `tower/document`, an image in `tower/image`, a shelf entry in `tower/shelf`), through the shared
   view host; a location naming another view than that pick (an image of a document, `tower/image` on the document with
-  the image's read) has a route of its own, `#v/<view>/<key>~<arg>`, so the image opens alone on its screen and Back
-  returns to the document.
+  the image's read) has a route of its own, `#v/<view>/<key>~<args>`, so the image opens alone on its screen and Back
+  returns to the document. A route carries every arg of its location, each encoded and joined by `/`
+  ([`argsPart`](ref:hub/extensions/phone/renderer/library.js#argsPart)), so Messages' thread and message, or a
+  document's copy, reach the view through a link, a reload and Back.
 - *What extensions offer, in the ⋯ sheets.* The worker's ⋯ sheet is its `card.head` region and a shown document's its
   `shown.head`, each holding verbs and commands ([`menu.js`](ref:hub/extensions/phone/renderer/menu.js)): every action
   an extension offers there, as the layout ranks it, its glyph and hint, above the phone's own entries; a press runs it
