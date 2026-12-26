@@ -148,8 +148,8 @@ export function frameSource(frame: HTMLIFrameElement, where: Where): PickSource 
  * only while the frame holds the focus, as a pick made by hand does, so a page's script can't open the box over
  * what the user is doing elsewhere; one heard without it lets go of what was heard, so a pick still settling
  * when the user clicks away doesn't open. The one held is followed as it moves or ends wherever the focus is. The words are the page's word: a
- * script in it could report others than those selected. The page's own selection shows the pick; letting it go sends
- * `unpick`.
+ * script in it could report others than those selected, or another heading for their `place`. The page's own selection
+ * shows the pick; letting it go sends `unpick`.
  */
 export function reportedSource(frame: HTMLIFrameElement): PickSource {
   const token = crypto.randomUUID()
@@ -174,7 +174,7 @@ export function reportedSource(frame: HTMLIFrameElement): PickSource {
     sig: () => report?.sig,
     take() {
       if (!report) return undefined
-      const { sig, quote } = report
+      const { sig, quote, place } = report
       /** Where the pick stands: as the page last said, while its selection is still the one taken. */
       let rect: Spot = report.rect!
       const now = () => {
@@ -182,7 +182,7 @@ export function reportedSource(frame: HTMLIFrameElement): PickSource {
         if (latest && latest.sig === sig) rect = latest.rect!
         return rect
       }
-      return { picked: { quote: quote! }, rect: now }
+      return { picked: { quote: quote!, ...(place && { place }) }, rect: now }
     },
     light() {},
     unlight() {},
