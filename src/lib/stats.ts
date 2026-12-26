@@ -3,6 +3,8 @@ export {
   WEEKLY,
 } from '../bridge/stats.ts'
 export {
+  dayLabel,
+  dayTitle,
   duration,
   hours,
   STATS_ALL,
