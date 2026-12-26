@@ -226,7 +226,8 @@ export const keptTrayTitles: KeptTray['titles'] = (collection, read, onText) => 
 /**
  * A collection as a tray in a floor's row of them, the shape of `tower/tray` and of an extension's tray for its own
  * collection: its count, unfolding to its newest items (`collectionPeekHtml`), the one the renderer has open marked,
- * then a way to every item in `tower/collection`. A row opens its item's menu where the renderer lends `kit.menuArea`.
+ * then a way to every item in `tower/collection`. Where the renderer lends `kit.menuArea`, the tray's button opens its
+ * collection's menu and a row its item's.
  * A collection with no items draws nothing. A row opens its item where
  * the renderer displays it; whether it is unfolded is kept in the view's state, by the collection's key.
  */
@@ -246,7 +247,7 @@ export function mountKeptTray(host: HTMLElement, ctx: ViewCtx, id: string, tray:
     const more = (rest: number) => `<button class="kept-more" data-more data-tip="all ${c.items.length} in ${esc(c.label.toLowerCase())}, in the main pane">+${rest} more</button>`
     const open = openItemOf(kit.location?.(), c.project, c.id)
     paint(
-      `<style>${viewLayer(`:where([data-view="${id}"]) { ${itemsCss} }`)}</style>${foldTrayHtml(unfolded, label, `${c.label}: ${c.description ?? 'items kept for later'}`)}` +
+      `<style>${viewLayer(`:where([data-view="${id}"]) { ${itemsCss} }`)}</style>${(kit.menuArea ?? asItIs)('tray', subject.key, foldTrayHtml(unfolded, label, `${c.label}: ${c.description ?? 'items kept for later'}`))}` +
         (unfolded ? `<div class="tray-open">${collectionPeekHtml(kit.menuArea ?? asItIs, c.project, c, (item) => title(c.project, item), open, Date.now(), more, tray.actions)}</div>` : ''),
     )
   }
