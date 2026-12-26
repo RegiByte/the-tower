@@ -29,6 +29,7 @@ export {
   attachHtml,
   base64Of,
   typeAtCaret,
+  uploadAll,
   uploadRefusal,
   wireAttach,
 } from '../shared/uploads.ts'

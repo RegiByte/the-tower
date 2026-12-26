@@ -842,6 +842,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `untestedFlagHtml` | `/lib/cards.js` | A worker's own flag beside its stats: `undefined` while its runtime's release is tested or unknown. |
 | `untestedHtml` | `/lib/cards.js` | That line with its reason on hover, a span per runtime. |
 | `Upload` | `/lib/view.js` | What uploads a file's bytes, base64, and answers the path it was copied to: a renderer's call to `upload`. |
+| `uploadAll` | `/lib/view.js` | The paths `files` were copied to, uploaded one by one; refused whole, before any is read, when one is over the bound, the error naming it. |
 | `uploadRefusal` | `/lib/view.js` | Why a file of `size` bytes can't be uploaded, or `undefined` when it can. |
 | `usableConfigLayout` | `/lib/layout.js` | The config's layout for a renderer as it draws by it, the layer `layoutOf` takes as `configured`: `configLayout` less each region a `fail` among `layoutProblems` is about, a problem whose key names one of that region's fields. |
 | `usd` | `/lib/stats.js` | Dollars, cents below $100. |
