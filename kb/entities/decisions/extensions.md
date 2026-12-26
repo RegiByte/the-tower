@@ -421,7 +421,8 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   a resume or fork is no hire and has no `by`) and `LaunchCtx` (the floor's settings, reads, its
   collections' list and read) ([`contribute`](ref:hub/src/tower/spawning.ts#contribute)). Its parts
   ([`LaunchParts`](ref:hub/src/shared/extensions.ts#LaunchParts)) are intents the runtime places: `systemPrompt` after
-  the tower's brief, `prompt` after the first, `env` in Claude's `--settings` through the parent-session scrub (and so
+  the tower's brief, one contributor's parts together and each contributor set apart by a rule
+  ([`instructionsOf`](ref:hub/src/shared/launch.ts#instructionsOf)), `prompt` after the first, `env` in Claude's `--settings` through the parent-session scrub (and so
   logged with the session's argv in its header for good, no place for secrets), `defaults` only where the spawn left a
   model or effort out, `fields` (values for its own spawn fields the spawn left unset: parsed by each field's schema,
   a field the spawn set keeping the spawn's value and the contributor's left unread, a field it doesn't declare or a

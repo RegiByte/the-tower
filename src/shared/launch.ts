@@ -115,12 +115,18 @@ const RESTORED_WAIT = "Make no changes now: answer briefly that you've read this
 export const restoredPrompt = (r: Restored, prompt: string | undefined): string => `${restoredNote(r)}\n\n${prompt || RESTORED_WAIT}`
 
 /**
+ * A session's instructions: the core's paragraphs as one block, then each section after a rule of its own, so a
+ * contributor's closing list or heading doesn't read as running on into the next contributor's text.
+ */
+export const instructionsOf = (core: string[], sections: string[]): string => [core.join('\n\n'), ...sections].join('\n\n---\n\n')
+
+/**
  * The tower's brief, its worktree line, then what launch contributors add to the session's instructions. Claude reads
  * them when a conversation starts: `--resume` keeps the conversation's own and ignores new ones.
  */
 const briefArgs = (user: string | undefined, worktree: WorktreeBrief | undefined, added: string[]) => [
   '--append-system-prompt',
-  [towerBrief(user, 'Claude Code', CLAUDE_REACHING_LINE), ...(worktree ? [worktreeLine(worktree)] : []), ...added].join('\n\n'),
+  instructionsOf([towerBrief(user, 'Claude Code', CLAUDE_REACHING_LINE), ...(worktree ? [worktreeLine(worktree)] : [])], added),
 ]
 
 /** A prompt and what contributors add after it, as one: none when both are empty. */
@@ -201,7 +207,7 @@ const pluginArgs = (plugins: string[]) => plugins.flatMap((dir) => ['--plugin-di
 
 /**
  * What launch contributors add to a session, merged in fold order, as the runtime places it: text after the tower's
- * brief, prompts after the first one, environment variables, and flags placed before every flag the core composes.
+ * brief (one entry per contributor, its parts joined), prompts after the first one, environment variables, and flags placed before every flag the core composes.
  */
 export type Contributed = { systemPrompt: string[]; prompt: string[]; env: Record<string, string>; args: string[] }
 

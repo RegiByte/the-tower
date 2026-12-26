@@ -449,7 +449,8 @@ export type LaunchRequest = {
 }
 
 /**
- * What a launch contributor adds, as intents the session's runtime places. `systemPrompt`: after the tower's brief.
+ * What a launch contributor adds, as intents the session's runtime places. `systemPrompt`: after the tower's brief, its
+ * parts together and set apart from the brief and from other contributors' by a rule.
  * `prompt`: after the first prompt. `env`: through the parent-session scrub. `defaults`: a model or effort, when the
  * spawn leaves it out. `args`: a runtime's own flags, each `--flag` or `--flag=value`, placed before the core's.
  * `exempt`: out of the floor's hiring limits, logged as `tower.exempt`. `reportsTo`: the callsign of the worker whose

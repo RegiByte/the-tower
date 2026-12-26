@@ -35,6 +35,18 @@ test('parts merge in fold order: text concatenated, flags kept in order, env scr
   ])
 })
 
+test("each contributor's text reaches every runtime after a rule of its own, its own parts kept together", () => {
+  const m = merged(mergeParts('spawn', 'claude', [{ cap: 'roles', parts: { systemPrompt: ['# A role', '- a list'] } }, { cap: 'tabline', parts: { systemPrompt: ['- a tab line'] } }], TAKEN))
+  assert.deepEqual(m.contributed.systemPrompt, ['# A role\n\n- a list', '- a tab line'])
+  const part = { ...EVERY_PART, contributed: { ...m.contributed, prompt: [], env: {}, args: [] } }
+  const claude = spawnRequest({ ...part, runtime: 'claude', kind: 'spawn', launch: {} }, EVERY_PLACE).args
+  assert.ok(claude[claude.indexOf('--append-system-prompt') + 1].endsWith('\n\n---\n\n# A role\n\n- a list\n\n---\n\n- a tab line'))
+  const codex = spawnRequest({ ...part, runtime: 'codex', kind: 'spawn', launch: {} }, EVERY_PLACE).args.find((arg) => arg.startsWith('developer_instructions='))!
+  assert.ok(codex.includes('- a list\\n\\n---\\n\\n- a tab line\\n\\n---\\n\\n<skills_instructions>'), codex.slice(-300))
+  const opencode = JSON.parse(spawnRequest({ ...part, runtime: 'opencode', kind: 'spawn', launch: {} }, EVERY_PLACE).env.OPENCODE_CONFIG_CONTENT)
+  assert.ok(opencode.plugins[0].options.brief.endsWith('\n\n---\n\n# A role\n\n- a list\n\n---\n\n- a tab line'))
+})
+
 test("a resume or a fork takes no prompt, defaults, exemption, crew edge or fields: those are a spawn's", () => {
   const m = merged(mergeParts('fork', 'claude', [{ cap: 'roles', parts: { systemPrompt: ['a builder'], prompt: ['p'], defaults: { model: 'opus' }, exempt: ['hiring'], reportsTo: 'ODIN-07', fields: { role: 'worker' } } }], TAKEN))
   assert.deepEqual(m, { t: 'merged', contributed: { systemPrompt: ['a builder'], prompt: [], env: {}, args: [] }, defaults: {}, exempt: [], fields: new Map(), restricted: [] })

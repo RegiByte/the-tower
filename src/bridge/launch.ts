@@ -152,7 +152,7 @@ export const mergeParts = (kind: SpawnLaunch['kind'] | ResumeLaunch['kind'], run
     const edge = twice(reports, cap, parts.reportsTo === undefined ? [] : ['reportsTo'])
     if (edge) return { t: 'conflict', message: `${edge[0]} and ${cap} both give reportsTo`, caps: [edge[0], cap] }
     const { contributed } = merged
-    contributed.systemPrompt.push(...(parts.systemPrompt ?? []))
+    if (parts.systemPrompt?.length) contributed.systemPrompt.push(parts.systemPrompt.join('\n\n'))
     contributed.prompt.push(...(parts.prompt ?? []))
     contributed.args.push(...args)
     Object.assign(contributed.env, env)
