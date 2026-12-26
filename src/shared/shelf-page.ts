@@ -247,7 +247,7 @@ export type FromPage =
    * where it is in the frame, with `first`, where its first line starts and ends; none of them when there is none.
    * `token` is the one `picks` gave the page. The page's word: the tower takes it only from a frame showing a worker's
    * file, with the token only the document the frame held at its first load was given, and a new selection only while
-   * the frame holds the focus. `place`: the words of the nearest heading at or above where it starts. @since 1.170;
+   * the frame holds the focus. `place`: the words of the nearest heading at or above its first picked character. @since 1.170;
    * `rect.right` and `rect.first` @since 2.49; `place` @since 2.%NEXT:tower%
    */
   | { t: 'pick'; token: string; sig?: string; quote?: string; rect?: { top: number; bottom: number; left: number; right: number; first: { left: number; right: number } }; place?: string }
