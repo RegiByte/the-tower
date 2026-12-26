@@ -93,7 +93,7 @@ export function startPanels(started: PanelsDeps) {
 
   /**
    * Places a subject a mounted view hands Tower 3D (the kit's `display`): the board walks away from the desk, a worker
-   * opens its desk, a worker's lines show in its desk's Changes, at the open desk or by going to the worker's; anything
+   * opens its desk, a thing it showed opens in its desk's tab, a worker's lines show in its desk's Changes, at the open desk or by going to the worker's; anything
    * else is said in a toast, as the page says what it can't place.
    */
   function display(target: Subject | string) {
@@ -102,6 +102,11 @@ export function startPanels(started: PanelsDeps) {
     if (key.startsWith('card:')) {
       const id = key.slice('card:'.length)
       return findCard(boardNow()!, id) ? goDesk(id) : toast(`${key} is no longer on the board`)
+    }
+    const subject = typeof target === 'string' ? subjectAt(boardNow()!, key) : target
+    if (subject?.kind === 'shown') {
+      const sh = subject.value as { card: string; target: string }
+      return goShown(sh.card, sh.target)
     }
     if (typeof target === 'string' || target.kind !== 'lines') return toast(`Nothing here shows ${key}`)
     const lines = target.value as Lines
@@ -703,7 +708,7 @@ export function startPanels(started: PanelsDeps) {
       if (to.t === 'worker') return goDesk(to.id)
       if (to.t === 'floor') return port.dispatch(toFloor(to.project))
       if (to.t === 'shelf') return void openShelf(to.project, to.n)
-      if (to.t === 'item') return started.views.kit.display(to.subject)
+      if (to.t === 'item' || to.t === 'shown') return started.views.kit.display(to.subject)
       return void openNote(to.project, to.id)
     }
     if (does.subject === 'floor') return RUN.floor({ kind: 'floor', id: does.project }, does.verb === 'cut' ? 'spawn' : (does.verb as Verb))
