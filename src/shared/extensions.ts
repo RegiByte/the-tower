@@ -61,7 +61,7 @@ export const RESERVED = [
   ...['ask', 'asks', 'adds', 'subject', 'subjects', 'command', 'commands'],
   ...['runtime', 'runtimes', 'claude', 'codex', 'opencode'],
   ...['item', 'card', 'floor', 'conversation'],
-  ...['messaging'],
+  ...['messaging', 'crew'],
 ] as const
 
 /**
@@ -448,9 +448,10 @@ export type LaunchRequest = {
  * `prompt`: after the first prompt. `env`: through the parent-session scrub. `defaults`: a model or effort, when the
  * spawn leaves it out. `args`: a runtime's own flags, each `--flag` or `--flag=value`, placed before the core's.
  * `exempt`: out of the floor's hiring limits, logged as `tower.exempt`. `reportsTo`: the callsign of the worker whose
- * crew it joins, logged as `tower.reports-to`. `fields`: values for the contributor's own spawn fields the spawn left
+ * crew it joins, logged as `tower.reports-to`. `stays`, with `reportsTo`: when that lead is sent home, the worker moves up to
+ * the lead's own lead instead of going home with it (`crew/move`). `fields`: values for the contributor's own spawn fields the spawn left
  * unset, each parsed by its field's schema and logged as the spawn's are (`tower.x.<cap>.<field>`). `restricts`: the
- * contributor restricted this launch, logged as `tower.restricted`. `prompt`, `defaults`, `exempt`, `reportsTo` and
+ * contributor restricted this launch, logged as `tower.restricted`. `prompt`, `defaults`, `exempt`, `reportsTo`, `stays` and
  * `fields` are a spawn's only.
  */
 export type LaunchParts = {
@@ -465,6 +466,8 @@ export type LaunchParts = {
   args?: Partial<Record<Runtime, string[]>>
   exempt?: 'hiring'[]
   reportsTo?: string
+  /** @since 2.%NEXT:tower% */
+  stays?: true
   /** @since 1.167 */
   fields?: Record<string, unknown>
   /**

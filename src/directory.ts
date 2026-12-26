@@ -48,7 +48,7 @@ import { isMidTurn } from './bridge/status.ts'
 import { CliError } from './cli-error.ts'
 import { checkFolder, freezeFolder } from './extension-check.ts'
 import { plural, when, ago, sizeOf, base, modelName, sliceWhole } from './shared/format.ts'
-import { workerKeyOf, exemptionWords, crewOf, hiresOf, holdersOf, workerAt } from './shared/crews.ts'
+import { workerKeyOf, exemptionWords, crewOf, hiresOf, sentHome, holdersOf, workerAt } from './shared/crews.ts'
 import type { MessagingReads } from './messaging/reads.ts'
 import { usageLine, type Run, type VerbOf, type WordOwner } from './cli-verbs.ts'
 import { SHELF_KINDS } from './shelf.ts'
@@ -1222,8 +1222,11 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const calls = callOf(card, 'send-home')
     if (!calls) throw new CliError(`${card.callsign} is ${statusName(card)}: only a worker whose session runs can be sent home. \`tower agents --all\` shows who is on duty.`)
     for (const [verbName, body] of calls) await command(verbName, { ...body, by: me })
-    const sent = [card, ...crewOf(board.floors.flatMap((f) => f.cards), card)].filter((c) => calls.some(([, { id }]) => id === c.id))
+    const cards = board.floors.flatMap((f) => f.cards)
+    const sent = sentHome(cards, card)
     console.log(`Sent home ${sent.map((c) => c.callsign).join(', ')}: ${sent.length === 1 ? 'its session ended, and it can' : 'their sessions ended, and each can'} be resumed.`)
+    for (const [verbName, { id, to }] of calls as [string, { id: string; to?: string }][])
+      if (verbName === 'crew/move') console.log(`${cards.find((c) => c.id === id)?.callsign ?? id} stays on duty, now under ${cards.find((c) => c.id === to)?.callsign ?? to}.`)
     for (const c of sent) {
       const line = workerPendingLine(c, await pendingCount(c))
       if (line) console.log(line)

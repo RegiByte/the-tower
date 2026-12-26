@@ -38,7 +38,8 @@
     "hub/src/shared/past.ts#pastOf",
     "hub/extensions/tower3d/renderer/src/ui.ts#archiveListHtml",
     "hub/test/past.test.ts",
-    "hub/test/crew-order.test.ts"
+    "hub/test/crew-order.test.ts",
+    "hub/test/send-home.test.ts"
   ],
   "links": [
     { "to": "hiring-limits", "verb": "uses", "carries": "card.hiredBy, the fact a hire leaves" },
@@ -87,9 +88,20 @@ coordinator handing out work, or a conversation that just says hi. The model is 
   worker is quadratic; the board's `send-home` offers use `crewsOf`.
 - *Sent home together.* Every worker offers `send-home` while it or anyone under it runs
   ([`sendHomeActions`](ref:hub/src/bridge/verbs.ts#sendHomeActions)). Its call is a list of `kill` calls, the deepest
-  first, so the API gains no verb and every kill can be resumed. A worker with nobody running under it ends alone: its
-  call is its own `kill`. `sentHome` (shared, `cards.ts`) names the cards those calls end, the worker first, then its
-  crew; both renderers read it over every floor's cards. Sending home removes nothing: what the crew left is
+  first, so every kill can be resumed. A worker with nobody running under it ends alone: its
+  call is its own `kill`. `sentHome` (shared, `cards.ts`) names the cards those calls kill, the worker first, then its
+  crew; both renderers read it over every floor's cards.
+- *Moving between crews.* The crew edge is a fact a worker's log can hold again: `crew/move` (API 2.%NEXT:tower%) logs a
+  new `tower.reports-to` in a running worker's log through the host, naming the new lead, keeping the capability its
+  last edge named (`tower` when it had none) and the worker that moved it as `movedBy`; the card reads the lineage's
+  latest edge. A lead that is the worker or anyone under it is refused: a crew is a tree. An edge can say `stays`
+  (a launch contributor's `stays` beside `reportsTo`, or `crew/move`'s): when its lead is sent home and the lead's own
+  lead runs, `send-home`'s list moves the worker up to that lead first and leaves it and everyone under it out of the
+  kills, its edge no longer staying, so the next lead's going home takes it. A worker that stays under a top-level lead,
+  a lead whose own lead isn't running, or a lead deeper in the crew being sent home goes home with the rest, so sending a
+  head home still ends its whole crew. The list stays precomputed data every renderer, `tower home` and a leave run
+  alike, so no reaction races the kills. Nothing in the core says what a staying worker is for: the reviews extension
+  gives its reviewers one until their verdict ([[reviewer]]). Sending home removes nothing: what the crew left is
   Tidy's, applied by itself where the [[autotidy]] extension's settings say so.
 - *The one way to end a worker.* Hires left running have no hirer to report to, so the chain is the unit: the
   renderers show Send home and no Kill. Ending a lead and leaving its hires running is the API's `kill` (`tower kill`).
@@ -127,12 +139,14 @@ coordinator handing out work, or a conversation that just says hi. The model is 
   resume to follow: three renderers would each get it slightly wrong.
 - *Kill beside Send home.* For a lone worker or a hire with nobody under it the two did the same; for a lead, Kill
   left hires running with nobody to report to. When two actions have the same effect, the user sees only one.
-- *A server verb that kills a subtree.* The board already knows the crew; a list of ready kills keeps the API as it is.
+- *A server verb that kills a subtree.* The board already knows the crew; a list of ready calls keeps the API as it is.
+- *Keeping a worker alive by reacting to its lead's end.* The list kills the crew, the deepest first, before any
+  reaction to the lead's end could run, so whatever keeps a worker must be in the list when the board is built.
 - *The archive's coordinator after its hires, closing its crew*: an indent reads as belonging to the row above it, so
   every crew read upside down, the other way round from the floor on duty.
 - *Keeping a non-matching coordinator as a dimmed context row while filtering*: more rows than the words asked for.
 
-**Impact.** Board: `card.reportsTo` (and `card.crew`, the edge a launch contributor logged) and the card verb `send-home`, its call a list of kills, on every worker;
+**Impact.** Board: `card.reportsTo` (and `card.crew`, the latest edge logged, with `stays` and `movedBy`) and the card verb `send-home`, its call a list of moves then kills, on every worker; API: `crew/move`, `crew` reserved;
 renderers draw no Kill on a worker. Shared: the crew folds and the archive's order are `cards.ts` exports every
 renderer draws from. The board carries only today's past cards, so the sidebar's fold counts those; the archive's
 tree reads the archive too.

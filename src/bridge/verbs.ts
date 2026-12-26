@@ -91,8 +91,8 @@ const floorVerbs = (hostUp: boolean, termsUp: boolean, canCut: boolean, tidyable
 const worktreeVerbs = (state: WorktreeState, occupied: boolean, recordsDiscards: boolean): WorktreeVerb[] =>
   state === 'lost' ? (occupied ? ['recut'] : ['recut', 'prune']) : state === 'removable' || state === 'carried' ? ['remove'] : state === 'at-risk' && recordsDiscards ? ['discard'] : []
 
-/** `send-home` is a kill per running worker, the deepest first. */
-type CardCalls = { submit?: Call<'submit'>; prompt?: Call<'submit/at-prompt'>; resume?: Call<'resume'>; 'carry-on'?: Call<'resume'>; reap?: Call<'reap'>; kill?: Call<'kill'>; 'let-go'?: Call<'let-go'>; 'send-home'?: Call<'kill'>[] }
+/** `send-home` moves each worker that stays up a crew, then kills each other running worker, the deepest first. */
+type CardCalls = { submit?: Call<'submit'>; prompt?: Call<'submit/at-prompt'>; resume?: Call<'resume'>; 'carry-on'?: Call<'resume'>; reap?: Call<'reap'>; kill?: Call<'kill'>; 'let-go'?: Call<'let-go'>; 'send-home'?: (Call<'crew/move'> | Call<'kill'>)[] }
 type ConversationCalls = { resume?: Call<'resume'> }
 type ResourceCalls = { reap: Call<'reap/process'> }
 /** `spawn` and `shell` take the directory the user picks, `editor` too; `cut` takes the name, branch and base the user picks, or none. */
@@ -147,13 +147,24 @@ export const cardOffers = (
   })
 }
 
+/** A worker as `send-home` reads it: whether it runs, whom it reports to, and whether its crew edge stays. */
+type Homebound = { id: string; status: Status; reportsTo?: string; crew?: { stays?: true } }
+
 /**
- * `send-home` on every worker: `crew` is the worker and everyone under it, each under its hirer or author, so the
- * reverse ends the deepest first. Offered while any of them runs; a worker with nobody under it ends alone.
+ * `send-home` on a worker: `crew` is the worker and everyone under it, each before those under it, and `under` the crew
+ * of one of them. A running worker whose crew edge `stays`, directly under the worker sent home, moves up to the
+ * worker's own lead while that lead runs, keeping everyone under it; the rest that run are killed, the deepest first.
+ * Offered while any of them runs; a worker with nobody under it ends alone.
  */
-export const sendHomeActions = (crew: { id: string; status: Status }[]): CardAction[] => {
-  const running = crew.filter((c) => isLive(c.status)).reverse()
-  return running.length ? [{ verb: 'send-home', call: running.map(({ id }): Call<'kill'> => ['kill', { id }]) }] : []
+export const sendHomeActions = <C extends Homebound>(crew: C[], under: (c: C) => C[], lead: C | undefined): CardAction[] => {
+  const [head] = crew
+  const adopter = lead && isLive(lead.status) ? lead : undefined
+  const staying = adopter ? crew.filter((c) => c.crew?.stays && c.reportsTo === head.id && isLive(c.status)) : []
+  const kept = new Set(staying.flatMap((c) => [c, ...under(c)]).map((c) => c.id))
+  const running = crew.filter((c) => isLive(c.status) && !kept.has(c.id)).reverse()
+  const moves = staying.map(({ id }): Call<'crew/move'> => ['crew/move', { id, to: adopter!.id }])
+  const calls = [...moves, ...running.map(({ id }): Call<'kill'> => ['kill', { id }])]
+  return running.length ? [{ verb: 'send-home', call: calls }] : []
 }
 
 export const resourceOffers = (session: string, pid: number): Offers<ResourceVerb, ResourceCalls> =>

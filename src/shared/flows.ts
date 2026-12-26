@@ -107,6 +107,11 @@ const VERB_FLOWS: Record<Verb, FlowOf> = {
   'viewer/active': single('Viewer active', 'Say the user acted on this page: only the tower holds it, in memory.', 'noted'),
   'viewer/selected': single('Viewer selected', 'Say which worker this page has selected: only the tower holds it, in memory.', 'noted'),
   kill: flow('End a worker', 'Kill its PTY: it can be resumed.', [sealed('named, then killed', 'the log says who ended it')]),
+  'crew/move': flow('Move to a crew', "Put a worker under another worker: a new crew edge in its log.", [
+    sealed('a running worker, a lead on the board', 'a crew edge names sessions the board knows'),
+    sealed('never under itself', 'a crew is a tree'),
+    sealed('host appends', 'one writer per log: the host'),
+  ]),
   'let-go': flow('Let go', 'Take a worker stranded by the host off duty, still resumable.', [sealed('only a stranded card', "the board's rule")]),
   fact: flow('Log a fact', "A fact about the caller's own session: show, keep or leave.", [
     sealed('a running worker, about itself', 'a worker names only its own session'),

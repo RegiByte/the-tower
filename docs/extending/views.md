@@ -534,5 +534,8 @@ are logged as core facts (`tower.exempt`, `tower.reports-to`) before the worker 
 whoami`. `restricts: true` (since 2.%NEXT:tower%) says what the contributor gave confines the session, such as a
 locked-down profile: it is logged as `tower.restricted`, and a later resume or fork of that lineage is refused, naming
 why and the fix, unless the same contributor runs on the floor and restricts that launch too. An extension that is off,
-not running or throwing can't then let a confined session go on under the user's own settings. `skills` gives every session on floors where it is on the extension's skills, whatever its runtime:
+not running or throwing can't then let a confined session go on under the user's own settings.
+`stays: true` beside `reportsTo` (since 2.%NEXT:tower%) keeps the worker when that lead is sent home: it moves up
+to the lead's own lead, if one runs, instead of going home with it. `crew/move` moves a worker into another crew later,
+with or without `stays`, and keeps the capability its edge named. `skills` gives every session on floors where it is on the extension's skills, whatever its runtime:
 [An extension's skills](extensions.md#an-extensions-skills).
