@@ -46,9 +46,12 @@ test('a filter keeps the crew order: a matching hire of a worker that does not m
 
 test("a filter finds a worker by its session id or a conversation's id, as well as by its callsign and words", () => {
   const found = card('20261106-182202-ab12', 10, { callsign: 'ODIN-07', conversations: [{ id: '5f0c2e9a-conv', prompt: 'build it' }] } as Partial<Card>)
-  const other = card('20261106-190000-cd34', 20, { callsign: 'LOKI-11' })
+  const other = card('20261106-190000-cd34', 20, { callsign: 'LOKI-11', conversations: [{ id: '9a1d-conv', prompt: 'review it' }] } as Partial<Card>)
   const crews = pastCrews(floor([]), [found, other])
   assert.deepEqual(lines(pastMatching(crews, ['ab12'])), ['ODIN-07'])
   assert.deepEqual(lines(pastMatching(crews, ['5f0c2e9a'])), ['ODIN-07'])
   assert.deepEqual(lines(pastMatching(crews, ['odin', 'build'])), ['ODIN-07'])
+  assert.deepEqual(lines(pastMatching(crews, ['20261106-182202'])), ['ODIN-07'])
+  assert.deepEqual(lines(pastMatching(crews, ['1106'])), [], 'a number inside a session id matches no worker by its date')
+  assert.deepEqual(lines(pastMatching(crews, ['b12'])), [], 'nor letters inside one of its parts')
 })
