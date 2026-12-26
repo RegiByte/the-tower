@@ -74,7 +74,6 @@ const REQUIRED: Record<Fact['t'], string[]> = {
   retire: ['session', 'end'],
 }
 
-
 /** A line of the log as its fact. A line that isn't one of the closed set throws, naming what it lacks. */
 export const parseFact = (line: string): Fact => {
   const fact = JSON.parse(line) as Record<string, unknown>
