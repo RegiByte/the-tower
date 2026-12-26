@@ -7,9 +7,9 @@
  * frame holds the focus. Until the token comes, nothing is sent.
  *
  * Each change of the selection, and each scroll or resize while one stands, sends `{t: 'pick'}`: with `sig`, the
- * selection's ends, `quote` its words and `rect` where it is in the frame (its box, and where its first line starts and
- * ends: `first`); without, when it is collapsed or holds only
- * white space. The token's arrival sends it once more: the tower gives it once the frame has loaded, and a selection
+ * selection's ends, `quote` its words, `rect` where it is in the frame (its box, and where its first line starts and
+ * ends: `first`) and `place`, the words of the nearest heading at or above its first picked character, when there is one; without,
+ * when it is collapsed or holds only white space. The token's arrival sends it once more: the tower gives it once the frame has loaded, and a selection
  * made before would otherwise go unheard until it changes. `{t: 'unpick'}` from the framing page clears it.
  *
  * `{t: 'marks'}` from the framing page lights passages marked on the page, each where its words are first drawn, and
@@ -26,6 +26,40 @@
   let last = 0
   /** @param {Node} node */
   const id = (node) => ids.get(node) ?? (ids.set(node, ++last), last)
+
+  const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"]'
+  /**
+   * The words of the heading `node` is under: the one holding it, else the last one before it in the page's order.
+   * @param {Node} node
+   */
+  const placeOf = (node) => {
+    const el = node.nodeType === Node.ELEMENT_NODE ? /** @type {Element} */ (node) : node.parentElement
+    let heading = el?.closest(HEADING) ?? undefined
+    if (!heading)
+      for (const h of document.body.querySelectorAll(HEADING)) {
+        if (!(h.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)) break
+        heading = h
+      }
+    return heading?.textContent?.replace(/\s+/g, ' ').trim() || undefined
+  }
+
+  /**
+   * The first text node holding a picked character that isn't white space: a drag started in the gap above a heading
+   * starts its range at the end of the text before it, which holds nothing picked.
+   * @param {Range} range
+   */
+  const firstPicked = (range) => {
+    const root = range.commonAncestorContainer
+    if (root.nodeType === Node.TEXT_NODE) return root
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let node = /** @type {Text | null} */ (walker.nextNode()); node; node = /** @type {Text | null} */ (walker.nextNode())) {
+      if (!range.intersectsNode(node)) continue
+      const from = node === range.startContainer ? range.startOffset : 0
+      const to = node === range.endContainer ? range.endOffset : node.data.length
+      if (node.data.slice(from, to).trim()) return node
+    }
+    return range.startContainer
+  }
 
   /** The token the framing page gave, which every pick carries; none until it comes. @type {string | undefined} */
   let token
@@ -56,6 +90,7 @@
         sig: `${id(/** @type {Node} */ (selection.anchorNode))}:${selection.anchorOffset}:${id(/** @type {Node} */ (selection.focusNode))}:${selection.focusOffset}`,
         quote: words.replace(/^\n+|\s+$/g, ''),
         rect: { top: r.top, bottom: r.bottom, left: r.left, right: r.right, first: { left: first.left, right: first.right } },
+        place: placeOf(firstPicked(range)),
       },
       '*',
     )
