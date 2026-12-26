@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { foldLog } from '../src/checkpoints.ts'
 import { factsOf } from '../src/bridge/facts.ts'
-import { allCards, board, boardOf, cardLookup, onBoard, placedOn, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
+import { allCards, board, boardOf, cardLookup, heardMovesAt, onBoard, placedOn, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
 import { bucketStart } from '../src/bridge/stats.ts'
 import { heldBy, resumeName } from '../src/bridge/chains.ts'
 import { CALLSIGNS, callsigns } from '../src/shared/callsign.ts'
@@ -46,6 +46,21 @@ test("boardOf: commands and each floor's preferred one are absent in single-comm
   const multi = board(viewOf(multiConfig))
   assert.deepEqual(multi.runtimes.claude.commands, ['a', 'b'])
   assert.equal(multi.floors[0].runtimes.claude.command, 'b')
+})
+
+test("a card's heardAt shows the start of the 5 s grain it was heard in, then its end, then holds", () => {
+  const whole = fixture('tool-turn')
+  const log = { ...whole, events: whole.events.filter((e) => e[0] <= 15) }
+  const heard = log.header.startedAt + factsOf(log).heardAt! * 1000
+  const start = heard - (heard % 5000)
+  assert.notEqual(heard, start)
+  const at = (now: number) => {
+    const b = board(viewOf(CONFIG, { sessions: [{ header: log.header, facts: factsOf(log) }], host: hostWith(log.header.id), now }))
+    return { heardAt: b.floors[0].cards[0].heardAt, moves: heardMovesAt(b, now) }
+  }
+  assert.deepEqual(at(heard), { heardAt: start, moves: start + 5000 })
+  assert.deepEqual(at(start + 5000), { heardAt: start + 5000, moves: start + 10_000 })
+  assert.deepEqual(at(start + 10_000), { heardAt: start + 5000, moves: undefined })
 })
 
 test('a session card carries its prompt, context and cost', () => {

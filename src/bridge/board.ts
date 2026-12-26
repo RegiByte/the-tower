@@ -50,6 +50,35 @@ import { sliceWhole } from '../shared/format.ts'
 const TYPED_GRAIN_MS = 5000
 const typedGrain = (at: number) => at - (at % TYPED_GRAIN_MS)
 
+/**
+ * A working runtime is heard on every tool call and step, many times a second across a busy floor, and each move of a
+ * card's `heardAt` is a new board every client redraws. So it moves at most once per grain, and once more at the end
+ * of the grain it was last heard in, which keeps a reader of the last steps (`briefKey`) from waiting on the next event.
+ */
+const HEARD_GRAIN_MS = 5000
+
+/**
+ * `at`, when the runtime was last heard, as a card shows it at `now`: the start of its grain while that grain runs,
+ * then its end.
+ */
+export const heardGrain = (at: number, now: number): number => {
+  const start = heardGrainStart(at)
+  const end = start === at ? at : start + HEARD_GRAIN_MS
+  return Math.max(start, Math.min(end, heardGrainStart(now)))
+}
+
+/** The start of the `HEARD_GRAIN_MS` grain `at` falls in. */
+export const heardGrainStart = (at: number): number => at - (at % HEARD_GRAIN_MS)
+
+/**
+ * When `board`, built at `now`, next moves on time alone through a card's `heardAt` (`heardGrain`): the end of the
+ * current grain when a card was heard in it, else never.
+ */
+export const heardMovesAt = (board: Pick<Board, 'floors'>, now: number): number | undefined => {
+  const start = heardGrainStart(now)
+  return board.floors.some((f) => f.cards.some((c) => c.heardAt !== undefined && c.heardAt >= start)) ? start + HEARD_GRAIN_MS : undefined
+}
+
 /** Excerpts: the board goes to every viewer on every change; the full text is asked for per session. */
 const EXCERPT_CHARS = 280
 
@@ -153,7 +182,10 @@ export type Card = {
   enteredAt: number
   /** Epoch ms someone last typed into the session, to the last `TYPED_GRAIN_MS`. */
   typedAt?: number
-  /** Epoch ms Claude last raised a hook or a mod event. */
+  /**
+   * Epoch ms Claude last raised a hook or a mod event, to `HEARD_GRAIN_MS`: the start of the grain it was heard in, then
+   * its end once that grain is over (`heardGrain`). @since 2.%NEXT:tower% to the grain
+   */
   heardAt?: number
   /** Working with no word from Claude for `STUCK_MS`: a hung tool, or a long build. */
   stuck: boolean
@@ -713,7 +745,7 @@ const card = (
     ...life,
     enteredAt,
     typedAt: typedAt === undefined ? undefined : typedGrain(typedAt),
-    heardAt,
+    heardAt: heardAt === undefined ? undefined : heardGrain(heardAt, now),
     broken: facts.broken && { ...facts.broken, at: header.startedAt + facts.broken.at * 1000 },
     startedAt: header.startedAt,
     context: facts.context,

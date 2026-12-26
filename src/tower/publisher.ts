@@ -1,6 +1,7 @@
 /**
  * The board's publisher: the board derived from the config and the live system, and the clients of `GET /board`, each
- * sent the newest board whenever the system changes, and once a minute, since time alone moves the board. The clients of
+ * sent the newest board whenever the system changes, once a minute and at the end of a grain a card was heard in
+ * (`heardMovesAt`), since time alone moves the board. The clients of
  * `GET /board/changes` are sent a whole board first, then each new board as a change from the one before it
  * (`board-patch.ts`), taken once for all of them. While anyone listens (`onBoard`: the extensions' board triggers), each
  * board that differs from the last is also handed to them, frozen.
@@ -10,7 +11,7 @@ import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
 import type { PerfResource, Cause } from './perf.ts'
 import { logged } from '../logged.ts'
-import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, cardLookup, placedOn, presentCards, type Board, type Card, type SystemView, type Viewers } from '../bridge/board.ts'
+import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, cardLookup, heardMovesAt, placedOn, presentCards, type Board, type Card, type SystemView, type Viewers } from '../bridge/board.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
 import { bucketStart } from '../bridge/stats.ts'
 import { API_VERSION, apiError, type ApiError } from '../shared/api.ts'
@@ -293,17 +294,31 @@ export const publisher = defineResource({
       for (const listener of boardListeners) logged('board listener', listener)(board)
     }
 
+    /**
+     * The one publish waiting for the end of the grain a card was last heard in (`heardMovesAt`), when its `heardAt`
+     * moves on time alone. Each publish replaces it, or clears it when no card moves; `stop` clears it. A board built
+     * across a grain's end arms it at a time already past, so it publishes again at once.
+     */
+    let heardTimer: NodeJS.Timeout | undefined
+    const armHeard = (board: Board | undefined, startedAt: number) => {
+      clearTimeout(heardTimer)
+      const moves = board && heardMovesAt(board, startedAt)
+      heardTimer = moves === undefined ? undefined : setTimeout(() => schedulePublish('clock'), moves - Date.now()).unref()
+    }
+
     const publish = (cause: Cause) => {
       if (!hasReaders()) {
         builtAt = undefined
         return
       }
+      const startedAt = Date.now()
       const next = built(cause)
       builtAt = Date.now()
       if (next.board) waiting?.resolve(next.board)
       else waiting?.reject(next.error)
       waiting = undefined
       take(next)
+      armHeard(next.board, startedAt)
       for (const [res, { out, clients }] of starting) {
         send(out, published)
         clients.set(res, out)
@@ -427,6 +442,7 @@ export const publisher = defineResource({
       unheard()
       clearInterval(clock)
       clearTimeout(publishTimer)
+      clearTimeout(heardTimer)
       waiting?.reject(new Error('The board publisher stopped'))
       waiting = undefined
       clearTimeout(sharedUntil)
