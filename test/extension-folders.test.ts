@@ -5,6 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { checkFolder } from '../src/extension-check.ts'
 import { BUNDLED_DIR } from '../src/extensions.ts'
+import { BUNDLED } from '../src/shared/extensions.ts'
 import type { Config } from '../src/shared/model.ts'
 
 /**
@@ -63,6 +64,10 @@ test('a skills folder that gives no skill, or one only Claude understands in ful
   await warned(note('---\nname: note\ndescription: Use when: asked.\n---\nWrite it.'), /frontmatter is no YAML/)
   await warned(note('---\nname: note\ndescription: >-\n  Leaves a note,\n  when: asked.\n---\nWrite it.'))
   await warned(note('---\nname: note\ndescription: Leaves a note.\n---\nOn $ARGUMENTS, read ${CLAUDE_PLUGIN_ROOT}/x.md.\n\nIt is !`date`.'), /\$ARGUMENTS/, /CLAUDE_/, /!`command`/)
+})
+
+test('every folder under extensions/ is a bundled extension, and every bundled extension has its folder', () => {
+  assert.deepEqual(foldersIn(BUNDLED_DIR).map((dir) => path.basename(dir)).sort(), [...BUNDLED].sort())
 })
 
 for (const dir of [...foldersIn(BUNDLED_DIR), ...foldersIn(EXAMPLES)]) {

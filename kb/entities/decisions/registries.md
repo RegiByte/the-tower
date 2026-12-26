@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-21",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/registries/extension.json",
     "hub/extensions/registries/server.ts#INERT_ENV",
