@@ -1435,7 +1435,6 @@ export function startPanels(started: PanelsDeps) {
    * attaches, so none can run before it.
    */
   function listen() {
-
     onAppearance(tower, () => {
       const picture = panelAs('picture')
       if (picture) openPicture(picture.id, picture.target)
