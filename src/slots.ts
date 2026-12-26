@@ -14,13 +14,13 @@ import { projectOfKey } from './shared/subjects.ts'
 import { thrownWords } from './shared/thrown.ts'
 import type { ExtensionsResource, Instance } from './tower/extensions.ts'
 
-export const TICK_MS = 30_000
+const TICK_MS = 30_000
 
 /** What decides and acts on slots at each tick. `label`: how the tower's log names it. */
-export type SlotSource = { label: string; tick: () => Promise<void> }
+type SlotSource = { label: string; tick: () => Promise<void> }
 
 /** Who a slot's handler calls for: the tower, at a slot of the extension providing `of`. */
-export const slotCaller = (of: string): Caller => ({ t: 'tower', id: 'slot', of, via: 'loop', within: [] })
+const slotCaller = (of: string): Caller => ({ t: 'tower', id: 'slot', of, via: 'loop', within: [] })
 
 /** One slot of an extension's to decide: by its manifest's name (`*` for one its folds give), and for which subject and floor. */
 type Declared = { a: Accepted; instance: Instance; name: string; when: When; key?: string; project?: string }

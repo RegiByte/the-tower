@@ -14,7 +14,7 @@ import { USER } from './keys.ts'
 import type { Held, MessagingReads } from './reads.ts'
 
 /** The runtimes whose tower mod or plugin takes the notice in every session. */
-export const WAKES_ON: ReadonlySet<string> = new Set(['claude', 'opencode'])
+const WAKES_ON: ReadonlySet<string> = new Set(['claude', 'opencode'])
 
 /**
  * Whether a session takes the notice, read from its header: Claude's and opencode's, through the tower mod or plugin,

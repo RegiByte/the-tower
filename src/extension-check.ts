@@ -40,7 +40,7 @@ const START_PROCESS_MS = 30_000
 const problem = (level: LoadProblem['level'], code: LoadProblem['code'], message: string, at?: string): LoadProblem => ({ lane: 'load', level, code, message, ...(at && { path: at }) })
 
 /** What the running tower's registry says of a manifest: another provider of its capability, what it requires missing, down or out of range. */
-export const runningProblems = (manifest: Manifest, id: string, views: ExtensionView[]): LoadProblem[] => {
+const runningProblems = (manifest: Manifest, id: string, views: ExtensionView[]): LoadProblem[] => {
   const cap = capabilityOf(manifest)
   const providerOf = (needed: string) => views.find((v) => v.provides === needed && v.state !== 'off' && v.id !== id)
   const other = providerOf(cap)

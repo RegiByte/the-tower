@@ -13,7 +13,7 @@ export type Line = { fact: Fact; month: string; offset: number }
 export type Label = { w: string; at: string; ref?: Ref }
 
 /** An indexed message: where its thread is, who wrote it, where its line is, and every worker it reached with why (`reachOf`). */
-export type Indexed = { at: number; root: number; home: string; w: string; month: string; offset: number; reach: ReadonlyMap<string, string[]> }
+type Indexed = { at: number; root: number; home: string; w: string; month: string; offset: number; reach: ReadonlyMap<string, string[]> }
 
 export type State = {
   /** The last `n` folded: the writer's next fact is one past it. */
@@ -47,7 +47,7 @@ export type State = {
   retired: Set<string>
 }
 
-export const emptyState = (): State => ({
+const emptyState = (): State => ({
   last: 0,
   months: new Map(),
   channels: new Map(),

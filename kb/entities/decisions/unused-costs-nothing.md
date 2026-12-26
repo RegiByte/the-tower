@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-24",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": ["hub/PRINCIPLES.md", "hub/src/bridge/extensions.ts#resolve", "hub/src/shared/extensions.ts#OFF_UNTIL_ON", "hub/src/tower/screens.ts#screenMirrors", "hub/src/system.ts#watchSystem"]
 }
 ---

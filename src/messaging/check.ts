@@ -6,7 +6,7 @@ import type { Fact, Message, Ref } from './facts.ts'
 import { isWorkerInbox, placeIn, type State } from './fold.ts'
 import { messageLabel, placeOf, USER } from './keys.ts'
 
-export type RefusalCode = 'unknown' | 'not-root' | 'not-worker' | 'never-reached' | 'name-taken' | 'inactive' | 'not-yours' | 'not-home'
+type RefusalCode = 'unknown' | 'not-root' | 'not-worker' | 'never-reached' | 'name-taken' | 'inactive' | 'not-yours' | 'not-home'
 
 export type Refusal = { code: RefusalCode; message: string }
 

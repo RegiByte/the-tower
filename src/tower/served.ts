@@ -48,10 +48,10 @@ export const libraryUrls = () => readdirSync(LIB).filter((f) => f.endsWith('.ts'
 export const LIB_UI_PREFIX = '/lib-ui/'
 
 /** The UI SDK as the elements use it, bundled once: internal, imported only by the modules beside it. */
-export const UI_SDK = path.join(LIB_UI, 'sdk.ts')
+const UI_SDK = path.join(LIB_UI, 'sdk.ts')
 
 /** The markdown editor's engine as `<tower-markdown-editor>` uses it, bundled once: internal, imported only by that element's module. */
-export const MARKDOWN_ENGINE = path.join(LIB_UI, 'markdown-engine.ts')
+const MARKDOWN_ENGINE = path.join(LIB_UI, 'markdown-engine.ts')
 
 /** The modules of `src/lib-ui/` served bundled, their packages inlined: internal, each imported only by the elements beside it. */
 export const LIB_UI_BUNDLES = [UI_SDK, MARKDOWN_ENGINE]
@@ -105,7 +105,7 @@ export const urlSource = (url: string): string | undefined =>
     .find((file) => file.startsWith(SRC + path.sep) && sourceUrl(file) === url && statSync(file, { throwIfNoEntry: false })?.isFile())
 
 /** The URL an npm package's module (`marked`, `highlight.js/lib/core`) is served at, bundled as one ES module. */
-export const vendorUrl = (specifier: string) => `/vendor/${specifier}.js`
+const vendorUrl = (specifier: string) => `/vendor/${specifier}.js`
 
 /** The package specifier a `/vendor/` URL names, if it names one. */
 export const urlVendor = (url: string): string | undefined => /^\/vendor\/((?:@[\w.-]+\/)?[\w.-]+(?:\/[\w.-]+)*)\.js$/.exec(url)?.[1]
@@ -159,13 +159,13 @@ const esm = async (options: BuildOptions) => {
 }
 
 /** A file below `src/` transpiled alone, each of its imports the URL of what it names. */
-export const sourceModule = (file: string) => cached(`source:${file}`, () => esm({ entryPoints: [file], plugins: [sourceImports] }))
+const sourceModule = (file: string) => cached(`source:${file}`, () => esm({ entryPoints: [file], plugins: [sourceImports] }))
 
 /**
  * A library module that holds server code, as a browser gets it: it fails as it runs, saying why. It still exports its
  * names, or a browser would stop at the first import of one and say only that the name is missing.
  */
-export const serverOnlyModule = (url: string) =>
+const serverOnlyModule = (url: string) =>
   cached(`server-only:${url}`, async () => {
     const { metafile } = await esm({ entryPoints: [urlSource(url)!], plugins: [sourceImports] })
     const said = `${url} is for an extension's server code, which node runs, and a browser can't load it. A client takes its types with \`import type\`, which leaves no import behind.`
@@ -179,11 +179,11 @@ export const serverOnlyModule = (url: string) =>
  * popups, and `/lib-ui/markdown-engine.js`, whose state package must be one instance on a page. Each is bundled once,
  * never reached through `/vendor/`, which bundles each package entry alone.
  */
-export const bundledModule = (file: string) =>
+const bundledModule = (file: string) =>
   cached(`bundle:${file}`, () => esm({ entryPoints: [file], platform: 'browser', minify: true, target: 'es2023', loader: { '.css': 'text' } }))
 
 /** An npm package's module bundled as one ES module. */
-export const vendorModule = (specifier: string) => cached(`vendor:${specifier}`, () => esm({ entryPoints: [specifier], platform: 'browser' }))
+const vendorModule = (specifier: string) => cached(`vendor:${specifier}`, () => esm({ entryPoints: [specifier], platform: 'browser' }))
 
 /** A core view or a client's `.ts` module bundled with its own modules and packages, what it reaches below `src/` imported by URL, and the library, `/tower.js` and `/x/` kept as the URLs they are. */
 export const clientModule = (file: string) => cached(`client:${file}`, () => esm({ entryPoints: [file], plugins: [servedUrls, clientImports] }))
@@ -222,7 +222,7 @@ const CODE = { dirs: ['src', 'renderers', 'extensions'], files: ['package-lock.j
  * and git-ignored files are kept, since a built renderer (`extensions/tower3d/renderer/out`) is served. A renderer or an
  * extension the config roots outside the checkout is not in it.
  */
-export function servedCode(): string {
+function servedCode(): string {
   const files = [
     ...CODE.files,
     ...CODE.dirs.flatMap((dir) =>
@@ -241,7 +241,7 @@ export function servedCode(): string {
  * The checkout's release as `git describe --tags --always` says it: `v1.87.1` on a tag, `v1.87.1-3-gabc1234` ahead of
  * one, the commit alone where no tag is reached. Null for a checkout outside git, which has none.
  */
-export function servedVersion(): string | null {
+function servedVersion(): string | null {
   try {
     return execFileSync('git', ['describe', '--tags', '--always'], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
   } catch {
