@@ -1,6 +1,6 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
 import { asksYou, BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reapAsk, resumesRow, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
-import { sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
+import { actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
 import { esc, modelName, when } from '/lib/words.js'
@@ -32,8 +32,8 @@ import { menuHtml, popoverButtonHtml, popoverHtml } from '/lib/elements.js'
  * lamp, the callsign, the tabs and the acts.
  */
 
-/** A control of the view holding a card, at the end of the card's head: an `icon` from `icons.ts` draws in place of its label. */
-export type CardAct = { id: string; label: string; tip?: string; icon?: keyof typeof ICON }
+/** A control of the view holding a card, at the end of the card's head. */
+export type CardAct = ViewAct
 
 /** The callsign as a menu of other workers, by card id, each with a `note` beside it; `label` heads the menu. */
 export type CardPick = { label: string; tip?: string; choices: { id: string; note?: string }[] }
@@ -286,14 +286,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
   }
 
   /** The controls of the view or renderer holding the card, each its icon, else its label. */
-  const actsHtml = () =>
-    (opts.acts ?? [])
-      .map((a) =>
-        a.icon
-          ? `<button class="icon-btn" data-act="${esc(a.id)}" aria-label="${esc(a.label)}" data-tip="${esc(a.tip ?? a.label)}">${ICON[a.icon]}</button>`
-          : `<button data-act="${esc(a.id)}" data-tip="${esc(a.tip ?? a.label)}">${esc(a.label)}</button>`,
-      )
-      .join('')
+  const actsHtml = () => viewActsHtml(opts.acts ?? [])
 
   /** The cell's own row parts: the lamp and callsign while the head is hidden, and the acts of the view holding it. */
   function drawCell(c: Card) {

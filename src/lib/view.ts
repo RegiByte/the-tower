@@ -98,6 +98,7 @@ export type {
   Press,
 } from '../shared/press.ts'
 export {
+  actsHtml,
   closeHtml,
   componentsLayer,
   keyedTip,
@@ -107,6 +108,9 @@ export {
   viewCss,
   sayAnswering,
   viewLayer,
+} from '../shared/view-parts.ts'
+export type {
+  ViewAct,
 } from '../shared/view-parts.ts'
 export {
   passageKey,

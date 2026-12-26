@@ -67,6 +67,22 @@ export const viewCss = (id: string, rules: string) => viewLayer(`:where([data-vi
 /** The close of a view in the main pane, back to the skyline, with the chords of the keymap's `home`: `data-home`. */
 export const closeHtml = (keys: Keys) => `<button class="icon-btn" data-home aria-label="back to the skyline" ${keyedTip(keys, 'back to the skyline', 'home')}>${ICON.close}</button>`
 
+/**
+ * A control of the renderer holding a view, in the view's head, drawn as its `icon` (an `ICON` name) or else its label.
+ * A press dispatches a bubbling `act` event whose `detail.id` is its `id`. @since 2.%NEXT:tower%
+ */
+export type ViewAct = { id: string; label: string; tip?: string; icon?: keyof typeof ICON }
+
+/** The controls of the renderer holding a view, each its icon, else its label, a press on each read by its `data-act`. @since 2.%NEXT:tower% */
+export const actsHtml = (acts: readonly ViewAct[]) =>
+  acts
+    .map((a) =>
+      a.icon
+        ? `<button class="icon-btn" data-act="${esc(a.id)}" aria-label="${esc(a.label)}" data-tip="${esc(a.tip ?? a.label)}">${ICON[a.icon]}</button>`
+        : `<button data-act="${esc(a.id)}" data-tip="${esc(a.tip ?? a.label)}">${esc(a.label)}</button>`,
+    )
+    .join('')
+
 const painted = new WeakMap<Element, string>()
 
 /** Writes `html` into `el` only when it changed, so a focused or hovered control in it survives a board. */
