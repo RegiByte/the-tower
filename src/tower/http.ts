@@ -124,7 +124,7 @@ import type { PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import { FRAME_KEYS, FRAME_PICKS, towerClient } from './served.ts'
 import type { ConfigResource, MessagingResource, SystemResource } from './spine.ts'
-import { problemPage, revalidated, htmlPage, serveSandboxed, serveMade, send, fail, type ReadReply, json, failed } from './http-replies.ts'
+import { problemPage, revalidated, htmlPage, serveSandboxed, serveRead, serveMade, send, fail, type ReadReply, json, failed } from './http-replies.ts'
 import { shownFiles } from './http-shown.ts'
 import { httpStreams } from './http-streams.ts'
 import { httpThemes } from './http-themes.ts'
@@ -620,7 +620,7 @@ export const httpServer = defineResource({
       perf.active?.route(res, `${req.method} /${cap}/${found.name}`)
       deprecate(res, dispatch.deprecationOf(cap, found.name))
       const answer = await dispatch.read(cap, found.name, found.params, Object.fromEntries(new URLSearchParams(search)), callerOf(req))
-      if (found.serves === 'file' && !isApiError(answer)) return serveSandboxed(req, res, (answer as { file: string }).file)
+      if (found.serves === 'file' && !isApiError(answer)) return serveRead(req, res, (answer as { file: string }).file)
       if (found.serves === 'bytes' && !isApiError(answer)) return serveMade(res, answer as ReadBytes)
       send(res, answer)
     }
