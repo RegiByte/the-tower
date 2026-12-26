@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { foldLog } from '../src/checkpoints.ts'
 import { factsOf } from '../src/bridge/facts.ts'
-import { allCards, board, boardOf, onBoard, placedOn, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
+import { allCards, board, boardOf, cardLookup, onBoard, placedOn, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
 import { bucketStart } from '../src/bridge/stats.ts'
 import { heldBy, resumeName } from '../src/bridge/chains.ts'
 import { CALLSIGNS, callsigns } from '../src/shared/callsign.ts'
@@ -665,7 +665,7 @@ test("an event the fold can't follow breaks its session there: its facts stop, t
   assert.equal(letGo.broken?.code, 'h')
 })
 
-test('presentCards: the board cut from the cards that can be on it is the board cut from every card', () => {
+test('presentCards and cardLookup: the board cut from the cards that can be on it is the board cut from every card, and a card built alone is its card among every card', () => {
   const names = readdirSync(path.join(import.meta.dirname, 'fixtures')).filter((f) => f.endsWith('.jsonl')).map((f) => f.slice(0, -'.jsonl'.length))
   const sessions = names.map(fixture).filter((log) => log.header.argv).map((log) => {
     const project = log.header.project in CONFIG.projects ? log.header.project : 'tower'
@@ -681,14 +681,20 @@ test('presentCards: the board cut from the cards that can be on it is the board 
   upper.facts = { ...upper.facts, hired: [lower.header.id] }
   lower.facts = { ...lower.facts, hired: [hire.header.id] }
   const crewLive = [lead.header.id, hire.header.id, orphan.header.id]
+  const tree = treeRead('/hub', 'w', { absorbed: true, against: 'origin/main' })
+  for (const held of [lead, upper]) held.header = { ...held.header, project: 'tower', cwd: tree.path }
+  const repos = reposOf(repoRead('/hub', { trees: [tree] }))
   const starts = sessions.map((s) => s.header.startedAt).sort((a, b) => a - b)
   const logFiles = new Map(sessions.map((s, i) => [s.header.id, { archived: i % 3 === 0, bytes: 1 }]))
   for (const now of [starts[0], starts[starts.length >> 1], starts.at(-1)! + 86_400_000 * 9])
     for (const host of [undefined, hostWith(...sessions.filter((_, i) => i % 2).map((s) => s.header.id)), hostWith(...crewLive)]) {
-      const view = viewOf({ ...CONFIG, retention: { days: 3 } }, { sessions, host, logFiles, processes: [{ pid: 1, session: sessions[5].header.id, command: 'node', ports: [], orphan: true }], now })
+      const view = viewOf({ ...CONFIG, retention: { days: 3 } }, { sessions, host, logFiles, repos, processes: [{ pid: 1, session: sessions[5].header.id, command: 'node', ports: [], orphan: true }], now })
       assert.deepEqual(board(view), boardOf(view, allCards(view)))
       const kept = onBoard(bucketStart(now, 'day'))
       const present = new Map(presentCards(view).map((c) => [c.id, c]))
-      for (const c of allCards(view).filter(kept)) assert.deepEqual(present.get(c.id), c)
+      const every = allCards(view)
+      for (const c of every.filter(kept)) assert.deepEqual(present.get(c.id), c)
+      const lookup = cardLookup(view)
+      for (const c of every) assert.deepEqual(lookup(c.id), c)
     }
 })
