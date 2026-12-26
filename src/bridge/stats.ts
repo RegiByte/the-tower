@@ -295,13 +295,41 @@ export const weeklyRead = (sessions: Session[], streams: LimitFacts[], q: Pick<S
  */
 const openTurnEnd = (facts: Session['facts'], startedAt: number) => startedAt + (facts.heardAt ?? 0) * 1000 + (facts.exitedFrom === undefined ? STUCK_MS : 0)
 
-/** Whether a session used the API from `from` to `to` (epoch ms): a model step, a spend, or a main-loop turn over any of it. */
-const towerActive = (sessions: Session[], from: number, to: number) =>
-  sessions.some(({ header, facts }) => {
-    const inSpan = ([at]: [number, ...unknown[]]) => at > from && at <= to
-    const turn = facts.turnStartedAt === undefined ? [] : [[header.startedAt + facts.turnStartedAt * 1000, openTurnEnd(facts, header.startedAt)] as const]
-    return facts.tokens.some(inSpan) || facts.spend.some(inSpan) || [...facts.turnSpans.map(([at, s]) => [at, at + s * 1000] as const), ...turn].some(([start, end]) => start < to && end > from)
-  })
+/** The first index of `sorted` whose value `below` no longer holds for, or its length. */
+const firstNotBelow = <T,>(sorted: T[], below: (x: T) => boolean) => {
+  let lo = 0
+  let hi = sorted.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (below(sorted[mid])) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
+
+/**
+ * Whether a session used the API from `from` to `to` (epoch ms): a model step or a spend in (from, to], or a main-loop
+ * turn over any of it. The sessions are indexed once, so asking of many windows costs a search each: every moment a
+ * step or a spend happened, sorted, and every turn's span sorted by its start, with the latest end among the spans up to
+ * each.
+ */
+const towerActivity = (sessions: Session[]) => {
+  const moments = sessions.flatMap(({ facts }) => [...facts.tokens.map(([at]) => at), ...facts.spend.map(([at]) => at)]).sort((a, b) => a - b)
+  const spans = sessions
+    .flatMap(({ header, facts }): [number, number][] => [
+      ...facts.turnSpans.map(([at, s]): [number, number] => [at, at + s * 1000]),
+      ...(facts.turnStartedAt === undefined ? [] : [[header.startedAt + facts.turnStartedAt * 1000, openTurnEnd(facts, header.startedAt)] as [number, number]]),
+    ])
+    .sort((a, b) => a[0] - b[0])
+  const reach: number[] = []
+  for (const [, end] of spans) reach.push(Math.max(reach.at(-1) ?? -Infinity, end))
+  return (from: number, to: number) => {
+    const next = firstNotBelow(moments, (at) => at <= from)
+    if (next < moments.length && moments[next] <= to) return true
+    const started = firstNotBelow(spans, ([start]) => start < to)
+    return started > 0 && reach[started - 1] > from
+  }
+}
 
 /**
  * Use of the weekly limit from outside the tower: each climb between two readings of a stream in a row while no session
@@ -309,8 +337,12 @@ const towerActive = (sessions: Session[], from: number, to: number) =>
  * same use, so only the streams' are compared with each other. Use outside the tower while it also works counts as the tower's.
  * Of the climbs `keep` picks.
  */
-export const outsideUse = (sessions: Session[], streams: LimitFacts[], keep: (rise: Rise) => boolean): number =>
-  sum(streams.flatMap((p) => p.rises[WEEKLY] ?? []).filter((r) => keep(r) && !towerActive(sessions, r[0], r[1])).map((r) => r[2]))
+export const outsideUse = (sessions: Session[], streams: LimitFacts[], keep: (rise: Rise) => boolean): number => {
+  const kept = streams.flatMap((p) => p.rises[WEEKLY] ?? []).filter(keep)
+  if (!kept.length) return 0
+  const active = towerActivity(sessions)
+  return sum(kept.filter((r) => !active(r[0], r[1])).map((r) => r[2]))
+}
 
 /** Use of the weekly limit from outside the tower in the window: the climbs that ended in it. */
 export const outsideIn = (sessions: Session[], streams: LimitFacts[], q: Pick<StatsQuery, 'from' | 'to'>): number => outsideUse(sessions, streams, (r) => within(q)(r[1]))
