@@ -6,7 +6,7 @@
   "in": "tower-core",
   "reviewed": "2026-12-26",
   "involves": ["operator", "tower3d", "tower-server", "host-daemon", "claude-code", "system-root"],
-  "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/desk.ts#makeSeat", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/panels.ts#RUN", "hub/extensions/tower3d/renderer/src/navigation.ts#goDesk", "hub/extensions/tower3d/renderer/src/panels.ts#focusDesk", "hub/extensions/tower3d/renderer/src/term.ts#mountTerm", "hub/src/shared/term-view.ts#termHandlers", "hub/src/shared/term-view.ts#mountTermView", "hub/src/shared/termkeys.ts#terminalKeymap", "hub/src/tower/tower.js#keySender", "hub/src/tower/tower.js#keyWrites", "hub/src/tower/tower.js#relay", "hub/src/tower/http-streams.ts#muxWatch", "hub/src/tower/http-streams.ts#screenStream", "hub/src/tower/http-streams.ts#terminalStream", "hub/src/tower/http.ts#command", "hub/extensions/tower3d/renderer/src/hosting.ts#deskViews", "hub/extensions/tower3d/renderer/src/panels.ts#openChanges", "hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen", "hub/extensions/tower3d/renderer/src/panels.ts#replay", "hub/extensions/tower3d/renderer/src/input.ts#startInput", "hub/src/machine.ts#hostRequest", "hub/src/host/main.ts#handle", "hub/extensions/tower3d/renderer/src/ui.ts#deskHeadHtml", "hub/extensions/tower3d/renderer/src/desk-verbs.ts#deskVerbs", "hub/extensions/tower3d/renderer/src/views.ts#layoutNow", "hub/extensions/tower3d/renderer/src/panels.ts#markDeskSeen", "hub/extensions/tower3d/renderer/renderer.json"]
+  "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/desk.ts#makeSeat", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/panels.ts#RUN", "hub/extensions/tower3d/renderer/src/navigation.ts#goDesk", "hub/extensions/tower3d/renderer/src/panels.ts#focusDesk", "hub/extensions/tower3d/renderer/src/term.ts#lend", "hub/extensions/tower3d/renderer/src/views.ts#terminal", "hub/src/shared/term-view.ts#termHandlers", "hub/src/shared/term-view.ts#mountTermView", "hub/src/shared/termkeys.ts#terminalKeymap", "hub/src/tower/tower.js#keySender", "hub/src/tower/tower.js#keyWrites", "hub/src/tower/tower.js#relay", "hub/src/tower/http-streams.ts#muxWatch", "hub/src/tower/http-streams.ts#screenStream", "hub/src/tower/http-streams.ts#terminalStream", "hub/src/tower/http.ts#command", "hub/extensions/tower3d/renderer/src/hosting.ts#viewHosting", "hub/extensions/tower3d/renderer/src/hosting.ts#deskCard", "hub/extensions/tower3d/renderer/src/panels.ts#TAB_ENTER", "hub/extensions/tower3d/renderer/src/panels.ts#drawDeskFoot", "hub/extensions/tower3d/renderer/src/door.ts#deskTabOf", "hub/src/views/card.ts#mount", "hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen", "hub/extensions/tower3d/renderer/src/panels.ts#replay", "hub/extensions/tower3d/renderer/src/input.ts#startInput", "hub/src/machine.ts#hostRequest", "hub/src/host/main.ts#handle", "hub/extensions/tower3d/renderer/src/views.ts#withDeskFolded", "hub/extensions/tower3d/renderer/src/views.ts#layoutNow", "hub/extensions/tower3d/renderer/renderer.json"]
 }
 ---
 ```mermaid
@@ -62,7 +62,8 @@ sequenceDiagram
 - **Claimed on open, when it is the only terminal.** One PTY, one size: the terminal the user acted on last owns it. The desk opens the
   `terminal/<id>` stream, whose snapshot says how many other terminals are open on the session
   ([`terminalStream`](ref:hub/src/tower/http-streams.ts#terminalStream); a monitor's `screen/<id>` stream is not one).
-  With none, [`mountTerm`](ref:hub/extensions/tower3d/renderer/src/term.ts#mountTerm) fits the terminal to the modal at the
+  With none, the worker's terminal, which Tower 3D lends the card's Terminal tab
+  ([`terminal`](ref:hub/extensions/tower3d/renderer/src/views.ts#terminal), [`lend`](ref:hub/extensions/tower3d/renderer/src/term.ts#lend)), fits the terminal to the modal at the
   viewer's font (`tower.prefs`) and sends `resize` as soon as the snapshot arrives, so typing works at once. Beside
   another it reads "watching" at a font that fits, so opening never reflows the session under whoever is working.
   A key or a pointer press in the terminal, a paste or a drop on it, or text given it with no key claims, before
@@ -80,32 +81,33 @@ sequenceDiagram
   editing keys are sent as readline keys by [`terminalKeymap`](ref:hub/src/shared/termkeys.ts#terminalKeymap)
   ([[renderer-shared-modules]]) at the chords `board.keys` binds ([[keymap]]). The host logs `i` before writing to
   the PTY ([`handle`](ref:hub/src/host/main.ts#handle)).
-- **The panel's head.** Beside the worker's callsign and status, what extensions add to its card
-  ([`deskHeadHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#deskHeadHtml)): its exemptions, then the badges most severe
-  first, the lines and the actions its region holds, verbs and client commands (
-  [`deskVerbs`](ref:hub/extensions/tower3d/renderer/src/desk-verbs.ts#deskVerbs)),
-  ranked by the shared code over Tower 3D's own layout of `card.desk`
-  ([`layoutNow`](ref:hub/extensions/tower3d/renderer/src/views.ts#layoutNow): its `renderer.json`'s, the config's less a region whose entry fails its
-  check, then the viewer's `layout.tower3d`), pins first and the hidden left out ([[region-overflow]]). The region draws everything
-  (`wrap`, the one form [its `renderer.json`](ref:hub/extensions/tower3d/renderer/renderer.json) declares). An action new to the
-  viewer carries a dot and counts as seen once drawn in a focused window, the dot staying until the panel closes
-  ([`markDeskSeen`](ref:hub/extensions/tower3d/renderer/src/panels.ts#markDeskSeen)), in the seen set every renderer of theirs writes. A
-  destructive action asks first in the library's dialog with its words ([[press-feedback]]). A config layout change reaches the desk on reload; the viewer's, on the next board.
-- **The panel's tabs.** Logbook ([[logbook]]: a past session picked there replaces the terminal with its last
-  screen, [`replay`](ref:hub/extensions/tower3d/renderer/src/panels.ts#replay) and
-  [`mountDeskScreen`](ref:hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen), until live is chosen again or Esc),
-  Changes (the page's `tower/changes` view, mounted at the desk through the library's view host, with the reviews
-  extension's note box in its `lines.acts`: [`deskViews`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#deskViews),
-  [`openChanges`](ref:hub/extensions/tower3d/renderer/src/panels.ts#openChanges), [[ui-model]]), Reviews (the reviews extension's
-  `reviews/thread` view, mounted the same way, [`openReviews`](ref:hub/extensions/tower3d/renderer/src/panels.ts#openReviews)) and
-  each thing the worker showed lie over the terminal, which keeps its size. Changes and Reviews are each hidden and
-  kept while another tab shows, their reads stopped, and closed with the desk; each tab is tallied by its view's `tab`.
-  A note's lines, which the thread hands Tower 3D to display (a `display` event, through the port), open in the
-  desk's Changes ([`display`](ref:hub/extensions/tower3d/renderer/src/panels.ts#display)): at the open desk, or, from the reader, at the desk of the
-  worker whose lines they are, gone to; a subject Tower 3D has no place for is said in a toast. A terminal that ends while its tab
-  shows gives way to the Logbook, as the page's gives way to the Brief, and the Terminal tab then shows its last screen
-  ([`terminalEnded`](ref:hub/extensions/tower3d/renderer/src/panels.ts#terminalEnded)). While a text box has focus, keys
-  type into it and never move you.
+- **The worker is the page's `tower/card`.** The desk mounts the core's worker view at pane scale in the modal
+  ([`deskCard`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#deskCard), [`mount`](ref:hub/src/views/card.ts#mount)), through
+  one view host made with the library's fills ([`viewHosting`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#viewHosting),
+  [[ui-model]]): its head (callsign, status, context and cost, details, what extensions add in `card.head`, Resume, Let
+  go, Send home, and "tower" when Tower 3D is framed, an act of its own) and its tab row, `card.panes`: Terminal,
+  Brief, Changes, Reviews, each thing the worker showed, and any view an extension offers on a card, each drawn and
+  run as the tower page draws it, the region's overflow, tucking and seen marks the shared code's ([[region-overflow]]).
+  The head's layout is Tower 3D's own ([`layoutNow`](ref:hub/extensions/tower3d/renderer/src/views.ts#layoutNow): its
+  `renderer.json`'s, the config's less a region whose entry fails its check, then the viewer's `layout.tower3d`).
+  `card.desk`, the region the desk drew before, is an alias of `card.head` until 3.0: its entry is folded under
+  `card.head`'s ([`withDeskFolded`](ref:hub/extensions/tower3d/renderer/src/views.ts#withDeskFolded)). A shell has no card: its
+  own head and terminal stay.
+- **The open tab is the app's.** The tab row asks the app which tab is open and tells it what you pick (the `deskPane`
+  of [[tower3d-system]]): none named, the row opens the terminal while the worker drives, else the Brief, and turns
+  to the Brief when the terminal stops driving. A tab asked for from elsewhere (a pending tab on arriving, a keymap
+  pane, a note's lines, a showing, a replay) names its pane in the app at once and the row opens it once the card has
+  mounted ([`TAB_ENTER`](ref:hub/extensions/tower3d/renderer/src/panels.ts#TAB_ENTER)). A note's lines, which the thread hands
+  Tower 3D to display (a `display` event, through the port), open in the desk's Changes
+  ([`display`](ref:hub/extensions/tower3d/renderer/src/panels.ts#display)): at the open desk, or, from the reader, at the desk of
+  the worker whose lines they are, gone to; a subject Tower 3D has no place for is said in a toast. The door names the
+  tab as its stages always have ([`deskTabOf`](ref:hub/extensions/tower3d/renderer/src/door.ts#deskTabOf)).
+- **Under the card.** A slim foot ([`drawDeskFoot`](ref:hub/extensions/tower3d/renderer/src/panels.ts#drawDeskFoot)) keeps
+  what the worker does now and, while its Brief is open, its sessions: one picked replays its last screen in the
+  Terminal tab, read-only and sepia, the card mounted again for it, with a stamp and the way back to live
+  ([`replay`](ref:hub/extensions/tower3d/renderer/src/panels.ts#replay),
+  [`mountDeskScreen`](ref:hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen)), until live is chosen again or Esc
+  ([[logbook]]). While a text box has focus, keys type into it and never move you.
 - **Leaving.** Esc in the terminal belongs to Claude; ✕, a click on the dimmed world, or Esc outside the terminal
   ([`onKey`](ref:hub/extensions/tower3d/renderer/src/controls.ts#onKey)) closes the panel. Closing unwatches the stream, and the
   session keeps running.
