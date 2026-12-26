@@ -8,13 +8,13 @@ import type { CardVerb, ConversationVerb, FloorVerb, ResourceVerb } from '../bri
 import type { Capability } from './capabilities.ts'
 import { actionWords, addedActions, unboundCommands } from './adds.ts'
 import { gistLine } from './status-words.ts'
-import { offersReap, reapLine } from './tidy.ts'
+import { listedCardActions, reapLine } from './tidy.ts'
 import { heededWaits, type Heed } from './waits.ts'
 import type { Action, Added, Words } from './extensions.ts'
 import { type Subject, boardSubject, cardSubject, floorSubject, itemKey, itemSubject } from './subjects.ts'
 import { offDutyVerb } from './duty.ts'
 import { chordsOf, COMMANDS, panesOf } from './keymap.ts'
-import { earlierLabel, VERB_WORDS, verbHint, verbId, type VerbId } from './verb-words.ts'
+import { earlierLabel, UNLISTED_VERBS, VERB_WORDS, verbHint, verbId } from './verb-words.ts'
 
 /**
  * Where going takes the viewer: a worker, a floor, a shelf entry, or a kept item by its subject's key (@since 2.85).
@@ -133,12 +133,6 @@ export const RELOAD_ENTRY: Entry = {
 }
 
 /**
- * Verbs the palette leaves out: a prompt is typed in the worker's terminal, a worker is ended by sending it home, a
- * worktree is chosen in the new-worker form.
- */
-const UNLISTED: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/clear-and-prompt', 'card/kill', 'floor/cut'])
-
-/**
  * Commands reached elsewhere: the palette's own, `spawn` by each
  * floor's entry, `send-home` by the selected worker's own Send home or Let go while it offers one.
  * Only the passage toolbar and its frame can act on a pick. Opening the palette takes focus away from both.
@@ -161,10 +155,10 @@ const cardOf = (board: Board, id: string | undefined): Card | undefined => (id =
 /**
  * The selected worker's verbs: those a keymap command does run as that command, with its chords; of Send home and Let go,
  * the one `send-home` does now (`offDutyVerb`), the other as itself. Its processes are one
- * entry, `End 3 processes…`, found by their pids and ports too; none while it works (`offersReap`).
+ * entry, `End 3 processes…`, found by their pids and ports too; none while it works (`listedCardActions`).
  */
 const cardEntries = (board: Board, capabilities: readonly Capability[], c: Card): Entry[] => {
-  const verbs = c.actions.filter((a) => !UNLISTED.has(verbId('card', a.verb)) && (a.verb !== 'reap' || offersReap(c))).map((a): Entry => {
+  const verbs = listedCardActions(c).map((a): Entry => {
     const words = VERB_WORDS[verbId('card', a.verb)]
     const command = words.command === 'send-home' && offDutyVerb(c) !== a.verb ? undefined : words.command
     return {
@@ -217,7 +211,7 @@ const openEntries = (board: Board, opens: readonly Openable[]): Entry[] =>
   }))
 
 const floorEntries = (f: Floor): Entry[] =>
-  f.actions.filter((a) => !UNLISTED.has(verbId('floor', a.verb))).map((a) => {
+  f.actions.filter((a) => !UNLISTED_VERBS.has(verbId('floor', a.verb))).map((a) => {
     const words = VERB_WORDS[verbId('floor', a.verb)]
     return { id: `${verbId('floor', a.verb)}@${f.id}`, group: f.name, label: words.label, hint: words.hint, keywords: [f.name, a.verb, ...(words.keywords ?? [])], destructive: words.destructive, project: f.id, does: { t: 'action', subject: 'floor', verb: a.verb, project: f.id } }
   })

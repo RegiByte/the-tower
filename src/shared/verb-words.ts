@@ -32,6 +32,12 @@ export type VerbWords = { label: string; hint: string; destructive?: true; api?:
 
 export const verbId = <S extends Subject>(subject: S, verb: SubjectVerbs[S]) => `${subject}/${verb}` as VerbId
 
+/**
+ * Verbs no list of a subject's verbs offers: a prompt is typed in the worker's terminal, a worker is ended by sending it
+ * home, a worktree is chosen in the new-worker form.
+ */
+export const UNLISTED_VERBS: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/clear-and-prompt', 'card/kill', 'floor/cut'])
+
 export const VERB_WORDS: Record<VerbId, VerbWords> = {
   'card/drive': { label: 'Open terminal', hint: 'Answer in its terminal, as you would in Claude.', command: 'pane-terminal' },
   'card/submit': { label: 'Send a prompt', hint: 'Type a prompt into its composer from outside its terminal, and submit it.', api: 'submit' },
