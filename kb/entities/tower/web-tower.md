@@ -174,8 +174,9 @@ only once the worker has stopped, since in a turn or watching its processes are 
 their own, each by its first prompt on one line. A kept item's row, in a floor's tray or a collection's list, is an
 area with no ⋯ of its own: the views draw it through the kit's `menuArea`, which the page lends as `subjectAreaHtml`
 ([`mountKeptTray`](ref:hub/src/shared/items.ts#mountKeptTray)); its menu has the file in Finder and the editor, the item
-in a browser tab, and Delete…, which asks with the item's headline (`titles/collection/<project>/<collection>`) and is
-left out on an item an extension contributes, since the tower refuses that delete. A
+in a browser tab, and Delete…, which asks with the item's headline (`titles/collection/<project>/<collection>`). An
+item an extension contributes has neither its file (it is read from the extension's folder) nor Delete…, and an owned
+collection's items have no Delete…, since the tower refuses both deletes. A
 menu's line ids are each its own, and `subjectMenu` throws on two alike. Their ids follow the id rule: `sign:floor:<p>`,
 `row:card:<id>`, `<scope>/tab:shown:<card>/<at>`, each ⋯ its place's `/menu`. The open shown tab draws, before its ⋯, what
 its layout pins in `shown.tab` of its menu, an extension's command or one of the menu's own lines run as the menu
