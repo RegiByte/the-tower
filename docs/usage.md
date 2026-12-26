@@ -543,6 +543,21 @@ The guides are the tower-wide `guides` collection: the bundled `guides` extensio
 its own, and `tower keep guides` keeps yours. Each is a markdown file with a `# Title` line, a json header with its
 keywords, category and order, then the body (`extensions/guides/README.md`).
 
+## Opening the tower from another machine
+
+The tower answers on `127.0.0.1` only. To open its page from another machine, put a TLS front that speaks HTTP/2 in
+front of it, such as `tailscale serve` (`tailscale serve --bg <port>`, the config's `port`), add the name it serves at to
+the config's `hosts` (`["<machine>.<tailnet>.ts.net"]`), and open the page at `https://<that name>/`. The tower has no
+accounts: whoever reaches that name can do anything you can, from starting workers to typing into their terminals and
+editing the config. Keep the front private to your own devices (`tailscale serve`, never `tailscale funnel` or a public
+reverse proxy).
+
+Prefer that to a plain-http tunnel to `http://127.0.0.1:<port>` (an SSH `-L` forward). The page's HTML lists every
+module it loads as `modulepreload`, about 190 of them. HTTP/2 fetches them all at once over one connection, while
+HTTP/1.1 fetches six at a time. Measured on a sandbox in a fresh browser at 40 ms of latency, a cold load to
+DOMContentLoaded took about 1.56 s through a tunnel and about 0.56 s over HTTP/2; at 100 ms, 3.6 s against 1.1 s.
+Repeat visits are fast either way, since the modules' URLs carry their content's hash and stay cached.
+
 ## Your own renderer
 
 The tower page, Tower 3D and The Week (`/r/week/`, the budget week as a yearbook) are three renderers of the same
