@@ -750,8 +750,8 @@ const keepers = (sessions: Session[], nameOf: (s: Session) => string): Map<strin
     ),
   )
 
-/** A session's card as it runs now: the card of the session that carries it on, through every resume. */
-export const carriedOn = <C extends { continuedBy?: { id: string } }>(byId: Map<string, C>, id: string): C | undefined => {
+/** A session's card as it runs now: the card of the session that carries it on, through every resume. `byId`: cards by session, or a lookup of one. */
+export const carriedOn = <C extends { continuedBy?: { id: string } }>(byId: Pick<Map<string, C>, 'get'>, id: string): C | undefined => {
   const c = byId.get(id)
   return c?.continuedBy ? carriedOn(byId, c.continuedBy.id) : c
 }
@@ -1049,14 +1049,19 @@ const presentSeeds = ({ sessions, host, processes, now }: SystemView, { chains }
   return sessions.filter((s) => mayBeOnBoard(s, chains, liveIds, running, dayStart))
 }
 
+/** Whether the worker on a card is on duty, or went home (`letGoAt`, else `enteredAt`) at or after `at` (epoch ms). */
+export const homeSince = (at: number) => (c: Pick<Card, 'onDuty' | 'letGoAt' | 'enteredAt'>): boolean => c.onDuty || (c.letGoAt ?? c.enteredAt) >= at
+
 /**
- * The cards of single sessions of `view`, each the card `allCards` makes of it; none for an id no log holds. The indices,
- * the cards that can be on the board (`presentCards`) and `kinOf`'s maps are made at the first lookup and shared by the
- * rest. The card of a session that can be on the board (`mayBeOnBoard`), whose kin that build walked whole, is taken from
- * it; any other is built with what its crew is derived from
- * (`kinOf`) and the sessions on duty or live, whose cards say which worktrees and main checkouts are held.
+ * Reads of some of `view`'s cards, each the card `allCards` makes of it, without building every card. `card`: one
+ * session's, none for an id no log holds. `cardsSince`: the cards `homeSince(at)` takes, in the sessions' order, whose
+ * cost follows how many workers went home since, not history. The indices, the cards that can be on the board
+ * (`presentCards`) and `kinOf`'s maps are made at the first read and shared by the rest. The card of a session that can
+ * be on the board (`mayBeOnBoard`), whose kin that build walked whole, is taken from it; any other is built with what
+ * its crew is derived from (`kinOf`) and the sessions on duty or live, whose cards say which worktrees and main
+ * checkouts are held. Off the board a session is never on duty, so its facts say when it went home.
  */
-export const cardLookup = (view: SystemView): ((id: string) => Card | undefined) => {
+export const cardReads = (view: SystemView): { card: (id: string) => Card | undefined; cardsSince: (at: number) => Card[] } => {
   const byId = new Map(view.sessions.map((s) => [s.header.id, s]))
   let made: { indices: Indices; kin: (seeds: Session[]) => Set<Session>; present: Map<string, Card>; holders: Session[] } | undefined
   const make = () => {
@@ -1069,15 +1074,33 @@ export const cardLookup = (view: SystemView): ((id: string) => Card | undefined)
     const whole = new Set(seeds.map((s) => s.header.id))
     return { indices, kin, present: new Map(present.filter((c) => whole.has(c.id)).map((c) => [c.id, c])), holders: view.sessions.filter((s) => holding.has(s.header.id)) }
   }
-  return (id) => {
-    const session = byId.get(id)
-    if (!session) return undefined
+  /** The cards of `picked`, sessions none of which can be on the board, each built with its crew's sessions and the holders. */
+  const builtAlone = (picked: Session[]): Map<string, Card> => {
+    if (!picked.length) return new Map()
     made ??= make()
-    const held = made.present.get(id)
-    if (held) return held
-    const among = made.kin([session])
+    const among = made.kin(picked)
     for (const s of made.holders) among.add(s)
-    return cardsAmong(view, made.indices, view.sessions.filter((s) => among.has(s))).find((c) => c.id === id)
+    const ids = new Set(picked.map((s) => s.header.id))
+    return new Map(cardsAmong(view, made.indices, view.sessions.filter((s) => among.has(s))).filter((c) => ids.has(c.id)).map((c) => [c.id, c]))
+  }
+  return {
+    card: (id) => {
+      const session = byId.get(id)
+      if (!session) return undefined
+      made ??= make()
+      return made.present.get(id) ?? builtAlone([session]).get(id)
+    },
+    cardsSince: (at) => {
+      made ??= make()
+      const { present } = made
+      const since = homeSince(at)
+      const wentHome = ({ header, facts }: Session) => header.startedAt + (facts.letGoAt ?? facts.state.since) * 1000 >= at
+      const alone = builtAlone(view.sessions.filter((s) => !present.has(s.header.id) && wentHome(s)))
+      return view.sessions.flatMap((s) => {
+        const c = present.get(s.header.id) ?? alone.get(s.header.id)
+        return c && since(c) ? [c] : []
+      })
+    },
   }
 }
 
