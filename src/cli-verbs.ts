@@ -132,7 +132,7 @@ export const CLI_VERBS = {
   home: {
     of: 'worker',
     usage: 'home <CALLSIGN>',
-    help: "send a worker home with everyone under it: each that runs is killed, the deepest first (its card's `send-home`); naming this session's own callsign, it goes home once its turn ends (`tower.leave`)",
+    help: "send a worker home with everyone under it: each that runs is killed, the deepest first, except a worker whose crew edge stays, which moves up to the worker's own lead (its card's `send-home`); naming this session's own callsign, it goes home once its turn ends (`tower.leave`)",
   },
   'let-go': {
     of: 'worker',

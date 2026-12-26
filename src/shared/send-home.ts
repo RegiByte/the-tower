@@ -36,7 +36,7 @@ export async function sendHome(io: Home, press: Press, worker: Card) {
   if (!(await confirm(sendHomeAsk(c, sent), verbLabel('card', 'send-home')))) return
   const now = current()
   const offered = now && callOf(now, 'send-home')
-  if (!offered || offered.length !== calls.length || calls.some(([, { id }], i) => offered[i]![1].id !== id)) return stale()
+  if (!offered || offered.length !== calls.length || calls.some((call, i) => JSON.stringify(offered[i]) !== JSON.stringify(call))) return stale()
   const failed = (err: Error) => toast(err.message)
   const ended = await pressingAs(press, async () => {
     for (const call of calls) await tower.run(call)
