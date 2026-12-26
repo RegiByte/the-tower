@@ -57,8 +57,9 @@ const ofCard = (card: Card, facts?: FoldCtx['own']['facts']): string | undefined
 const closesReview = (body: string) => /^(\*\*fix first\*\*|\*\*rethink\*\*|\*\*ship\*\* [a-f0-9]{40})$/.test(body.trim().split('\n', 1)[0])
 
 /**
- * A reviewer moved before its verdict between two boards: a new crew edge, logged by `crew/move`, where it had one that
- * stays. Read from the edge, never from `reportsTo`, which also changes when the lead is resumed.
+ * A reviewer moved before its verdict between two boards: a new crew edge, logged by `crew/move`, naming another worker
+ * where it had one that stays. Read from the edge, never from `reportsTo`, which also changes when the lead is resumed;
+ * a verdict that settles the edge on its resumed author names the same worker in a new session.
  */
 const movedReviewers = (prev: Board, next: Board) => {
   const before = new Map(prev.floors.flatMap((f) => f.cards).map((c) => [c.id, c]))
@@ -67,7 +68,7 @@ const movedReviewers = (prev: Board, next: Board) => {
     if (!c.live || c.crew?.by !== CAP || c.crew.movedBy === undefined) return []
     const was = before.get(c.id)?.crew
     const of = reviewerOf(c)
-    if (!of || !was?.stays || was.session === c.crew.session) return []
+    if (!of || !was?.stays || was.session === c.crew.session || was.callsign === c.crew.callsign) return []
     const lead = cards.find((l) => l.id === c.reportsTo)
     return lead ? [{ reviewer: c, of, lead }] : []
   })
