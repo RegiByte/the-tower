@@ -195,6 +195,8 @@ export function readerView(deps: { board: () => Board; layout: () => Layout; dec
     },
     /** The view mounted, while one is. */
     at: () => held?.view,
+    /** The key of the subject the view is mounted on, while one is. */
+    on: () => held?.key,
     /**
      * The view that draws the subject `key` names in Tower 3D's region `region`, as the page picks the view of its main
      * pane: among those the region offers (their needs met by Tower 3D's kit, on for the subject's floor, not hidden by the

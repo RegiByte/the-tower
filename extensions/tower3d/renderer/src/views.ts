@@ -79,7 +79,10 @@ export function startViews(started: ViewsDeps) {
     notice: noticer($('toasts')),
     confirm: ask,
     bus: busOf(),
-    go: (location) => (location.view === reader.at() ? port.dispatch({ type: 'reader/located', args: location.args ?? [] }) : toast(`Nothing here goes to ${location.view}`)),
+    go: (location) =>
+      location.view === reader.at() && location.subject === reader.on()
+        ? port.dispatch({ type: 'reader/located', args: location.args ?? [] })
+        : toast(`Nothing here goes to ${location.subject ?? location.view}`),
     run: async (command, on) => (await runActionOn(board(), command, on, kit)) || toPaneOf(command),
     display(target, options) {
       const key = typeof target === 'string' ? target : target.key
