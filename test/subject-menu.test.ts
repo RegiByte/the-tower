@@ -103,7 +103,7 @@ test("a showing's menu offers a browser tab, a file's Finder and editor, and its
   assert.deepEqual((gone.groups[0].lines[3] as MenuLine).label, "Show ODIN-07's brief", 'a worker gone home has no terminal')
 })
 
-test("a kept item's menu: its file in Finder and the editor, a browser tab, and Delete unless an extension contributes it", () => {
+test("a kept item's menu: its file in Finder and the editor, a browser tab, and Delete unless an extension contributes it or owns its collection", () => {
   const menu = subjectMenu(board, 'item.drafts:p/a.md', nothingOpen)!
   assert.deepEqual(menu.groups[0].lines.map((l) => (l as MenuLine).does), [
     { t: 'file', verb: 'reveal', path: '/kept/drafts/a.md' },
@@ -112,7 +112,9 @@ test("a kept item's menu: its file in Finder and the editor, a browser tab, and 
     { t: 'unkeep', project: 'p', collection: 'drafts', id: 'a.md' },
   ])
   const contributed = subjectMenu(board, 'item.drafts:p/b.md', nothingOpen)!
-  assert.deepEqual(labels(contributed.groups[0]), ['Reveal in Finder', 'Open in your editor', 'Open in a browser tab'])
+  assert.deepEqual(labels(contributed.groups[0]), ['Open in a browser tab'], 'a contributed item has no file in the collection, nor a delete')
+  const owned = { ...board, floors: [{ ...floor, collections: [{ ...floor.collections[0], owner: 'reviews' }] }] } as unknown as Board
+  assert.deepEqual(labels(subjectMenu(owned, 'item.drafts:p/a.md', nothingOpen)!.groups[0]), ['Reveal in Finder', 'Open in your editor', 'Open in a browser tab'], "an owned collection's item is deleted only by its owner")
 })
 
 test("a menu's line ids are each its own: a menu that would hold two alike throws", () => {
