@@ -47,6 +47,17 @@ test("boardOf: commands and each floor's preferred one are absent in single-comm
   assert.equal(multi.floors[0].runtimes.claude.command, 'b')
 })
 
+test('a runtime the config no longer runs stays on the board for the cards that ran it, marked unconfigured', () => {
+  const log = fixture('codex-failed')
+  const ran = board(viewOf(CONFIG, { sessions: [{ header: { ...log.header, project: 'lab' }, facts: factsOf(log) }], host: hostWith() }))
+  assert.equal(ran.floors.flatMap((f) => f.cards)[0].runtime, 'codex')
+  assert.deepEqual(Object.keys(ran.runtimes), ['claude', 'codex'])
+  assert.equal(ran.runtimes.codex.unconfigured, true)
+  assert.equal(ran.runtimes.codex.label, 'Codex')
+  assert.equal(ran.runtimes.claude.unconfigured, undefined)
+  assert.deepEqual(Object.keys(board(viewOf(CONFIG)).runtimes), ['claude'], 'nobody ran it: not listed')
+})
+
 test('a session card carries its prompt, context and cost', () => {
   const log = fixture('tool-turn')
   const [card] = board(viewOf(CONFIG, { sessions: [{ header: log.header, facts: factsOf(log) }], host: hostWith() })).floors[0].cards

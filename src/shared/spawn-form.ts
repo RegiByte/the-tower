@@ -158,7 +158,7 @@ export const spawnForm = (f: Floor, entries: Iterable<[string, unknown]>): Spawn
  * can. `known`: every runtime the tower knows (`RUNTIMES`).
  */
 export const runtimeRefusal = (board: Board, runtime: string, known: readonly string[]): string => {
-  if (board.runtimes[runtime]) return ''
+  if (board.runtimes[runtime] && !board.runtimes[runtime].unconfigured) return ''
   if (!known.includes(runtime)) return `The tower knows no runtime "${runtime}": it runs ${known.join(', ')}.`
   return `The config doesn't run ${runtime}: add "runtimes": {"${runtime}": {"argv": ["${runtime}"]}} to config.json (docs/config.md), then \`tower config check\`.`
 }
@@ -329,7 +329,7 @@ const openedOnHtml = ({ title, collection }: OpenedOn) =>
 export function spawnFormHtml(f: Floor, board: Board, { sign, on, draft, fields = [] }: { sign: string; on?: OpenedOn; draft?: string; fields?: FormField[] }): string {
   const v = spawnDefaults(f)
   const { label } = board.runtimes[v.runtime]
-  const runtimes = Object.entries(board.runtimes)
+  const runtimes = Object.entries(board.runtimes).filter(([, r]) => !r.unconfigured)
   const worktrees = joinable(f)
   const repos = [f.hub, ...f.repos]
   const isDefault = (w: Where) => (w === v.where ? 'default' : '')
