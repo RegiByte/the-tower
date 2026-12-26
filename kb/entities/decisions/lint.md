@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-23",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": ["hub/.oxlintrc.json", "hub/package.json", "hub/AGENTS.md", "hub/.github/workflows/ci.yml"]
 }
 ---
