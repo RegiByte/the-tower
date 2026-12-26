@@ -253,8 +253,13 @@ export const extensionFactOf = (event: string): { cap: string; name: string } | 
 /** An exemption a launch contributor gave a spawn: `from` the floor's hiring limits, `by` its capability. */
 export type Exemption = { from: 'hiring'; by: string }
 
-/** A crew edge a launch contributor gave a spawn: the worker's callsign and session then, and `by`, its capability. */
-export type CrewEdge = { callsign: string; session: string; by: string }
+/**
+ * A crew edge: the lead's callsign and session then, and `by`, the capability whose edge it is (`tower` for one the
+ * core gave a worker no contributor placed). A launch contributor gives it at a spawn; `crew/move` logs it again later,
+ * naming the worker that moved it as `movedBy`. `stays`: when its lead is sent home, the worker moves up to the lead's
+ * own lead instead of going home with it (since 2.%NEXT:tower%).
+ */
+export type CrewEdge = { callsign: string; session: string; by: string; stays?: true; movedBy?: string }
 
 /** The fact a spawn's exemption from the floor's hiring limits is logged as, before the worker starts. */
 export const EXEMPT = 'tower.exempt'
@@ -516,7 +521,16 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
     case STARTED_FROM:
       return { ...facts, startedFrom: { subject: String(happening.subject), ...(happening.modifiedAt !== undefined && { modifiedAt: Number(happening.modifiedAt) }) } }
     case REPORTS_TO:
-      return { ...facts, reportsTo: { callsign: String(happening.callsign), session: String(happening.session), by: String(happening.by) } }
+      return {
+        ...facts,
+        reportsTo: {
+          callsign: String(happening.callsign),
+          session: String(happening.session),
+          by: String(happening.by),
+          ...(happening.stays === true && { stays: true as const }),
+          ...(happening.movedBy !== undefined && { movedBy: String(happening.movedBy) }),
+        },
+      }
     default: {
       const fact = extensionFactOf(happening.t)
       return fact ? { ...facts, extensionFacts: [...facts.extensionFacts, [at, fact.cap, fact.name, (happening as { value?: unknown }).value]] } : facts

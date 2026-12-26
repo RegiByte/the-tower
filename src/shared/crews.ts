@@ -35,9 +35,12 @@ export const crewsOf = (cards: Card[]): ((c: Card) => Card[]) => {
 /** Everyone under a worker, each before those under it. */
 export const crewOf = (cards: Card[], c: Card): Card[] => hiresOf(cards, c).flatMap((h) => [h, ...crewOf(cards, h)])
 
-/** Those `send-home` ends: the worker and everyone under it that runs, each a card, the worker first; none once it no longer offers `send-home`. */
+/**
+ * Those `send-home` ends: the worker and everyone under it that it kills, each a card, the worker first; none once it no
+ * longer offers `send-home`. A worker it moves up a crew (`crew/move`) stays on duty and isn't among them.
+ */
 export const sentHome = (cards: Card[], c: Card): Card[] =>
-  [c, ...crewOf(cards, c)].filter((h) => (callOf(c, 'send-home') ?? []).some(([, { id }]) => id === h.id))
+  [c, ...crewOf(cards, c)].filter((h) => (callOf(c, 'send-home') ?? []).some(([verb, { id }]) => verb === 'kill' && id === h.id))
 
 /** A worker gone home from a crew: off duty, and nobody under it on duty, so drawing it holds no one up. */
 export const goneHome = (cards: Card[], c: Card) => !c.onDuty && !crewOf(cards, c).some((h) => h.onDuty)

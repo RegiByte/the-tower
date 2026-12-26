@@ -705,7 +705,7 @@ const card = (
     cwd: header.cwd,
     worktree,
     hiredBy,
-    crew: worker[0].facts.reportsTo,
+    crew: worker.findLast((s) => s.facts.reportsTo)?.facts.reportsTo,
     ...(exempt.length && { exempt }),
     ...(worker[0].facts.startedFrom && { startedFrom: worker[0].facts.startedFrom }),
     checkout,
@@ -780,8 +780,9 @@ export const withReports = (cards: Card[]): Card[] => {
 const withCrews = (cards: Card[]): Card[] => {
   const reporting = withReports(cards)
   const crew = crewsOf(reporting)
+  const byId = new Map(reporting.map((c) => [c.id, c]))
   return reporting.map((c) => {
-    const home = sendHomeActions([c, ...crew(c)])
+    const home = sendHomeActions([c, ...crew(c)], crew, c.reportsTo === undefined ? undefined : byId.get(c.reportsTo))
     return home.length ? { ...c, actions: [...c.actions, ...home] } : c
   })
 }

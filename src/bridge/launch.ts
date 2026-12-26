@@ -28,9 +28,11 @@ const Parts = z.strictObject({
     .optional(),
   exempt: z.array(z.literal('hiring')).optional(),
   reportsTo: z.string().min(1).optional(),
+  stays: z.literal(true).optional(),
   fields: z.record(z.string(), z.unknown()).optional(),
   restricts: z.literal(true).optional(),
-}) satisfies z.ZodType<LaunchParts>
+})
+  .refine((parts) => !parts.stays || parts.reportsTo !== undefined, { message: 'stays is about the crew reportsTo names: give reportsTo with it', path: ['stays'] }) satisfies z.ZodType<LaunchParts>
 
 /** What a contributor returned, as parts the runtime places, or why it can't place them. */
 export const placeable = (returned: unknown): { ok: true; parts: LaunchParts } | { ok: false; why: string } => {
@@ -89,7 +91,7 @@ export const takenFlags = (runtime: Runtime, argv: string[]): Taken[] => [
 export const takenEnv = (env: Record<string, string> | undefined): Taken[] => Object.keys(env ?? {}).map((name) => ({ name, by: `the config's env.${name}` }))
 
 /** A crew edge as a contributor gives it: the callsign the new worker reports to. */
-type ReportsTo = { callsign: string; by: string }
+type ReportsTo = { callsign: string; by: string; stays?: true }
 
 /**
  * What every contributor added, merged: what the runtime places, and a spawn's defaults, exemptions, crew edge and
@@ -113,8 +115,8 @@ type Conflict = { t: 'conflict'; message: string; caps: string[] }
  * The parts of a spawn only: a resume or fork keeps its transcript's prompt and model, its worker's crew and limits, and
  * the field facts its lineage holds.
  */
-const spawnOnly = ({ prompt, defaults, exempt, reportsTo, fields, ...rest }: LaunchParts, kind: SpawnLaunch['kind'] | ResumeLaunch['kind']): LaunchParts =>
-  kind === 'spawn' ? { ...rest, prompt, defaults, exempt, reportsTo, fields } : rest
+const spawnOnly = ({ prompt, defaults, exempt, reportsTo, stays, fields, ...rest }: LaunchParts, kind: SpawnLaunch['kind'] | ResumeLaunch['kind']): LaunchParts =>
+  kind === 'spawn' ? { ...rest, prompt, defaults, exempt, reportsTo, stays, fields } : rest
 
 /** The first name two contributors both give: `seen` holds who gave each so far. */
 const twice = (seen: Map<string, string>, cap: string, names: string[]): [string, string] | undefined => {
@@ -156,7 +158,7 @@ export const mergeParts = (kind: SpawnLaunch['kind'] | ResumeLaunch['kind'], run
     Object.assign(contributed.env, env)
     Object.assign(merged.defaults, parts.defaults)
     merged.exempt.push(...[...new Set(parts.exempt)].map((from) => ({ from, by: cap })))
-    if (parts.reportsTo !== undefined) merged.reportsTo = { callsign: parts.reportsTo, by: cap }
+    if (parts.reportsTo !== undefined) merged.reportsTo = { callsign: parts.reportsTo, by: cap, ...(parts.stays && { stays: true as const }) }
     if (parts.restricts) merged.restricted.push(cap)
     if (parts.fields && Object.keys(parts.fields).length) merged.fields.set(cap, parts.fields)
   }
@@ -166,7 +168,7 @@ export const mergeParts = (kind: SpawnLaunch['kind'] | ResumeLaunch['kind'], run
 /** A spawn's core facts, from what its contributors gave: each exemption, and its crew edge as the session it names now. */
 export const coreFacts = (merged: Merged, reportsTo: string | undefined): ModEvent[] => [
   ...merged.exempt.map(({ from, by }) => towerFact(EXEMPT, { from, by })),
-  ...(merged.reportsTo && reportsTo ? [towerFact(REPORTS_TO, { callsign: merged.reportsTo.callsign, session: reportsTo, by: merged.reportsTo.by })] : []),
+  ...(merged.reportsTo && reportsTo ? [towerFact(REPORTS_TO, { callsign: merged.reportsTo.callsign, session: reportsTo, by: merged.reportsTo.by, ...(merged.reportsTo.stays && { stays: true }) })] : []),
 ]
 
 /** A launch's restrictions, logged at every spawn, resume and fork its contributors restrict, before the session starts. */

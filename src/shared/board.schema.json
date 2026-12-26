@@ -996,6 +996,13 @@
         },
         "by": {
           "type": "string"
+        },
+        "stays": {
+          "type": "boolean",
+          "const": true
+        },
+        "movedBy": {
+          "type": "string"
         }
       },
       "required": [
@@ -1004,7 +1011,7 @@
         "by"
       ],
       "additionalProperties": false,
-      "description": "A crew edge a launch contributor gave a spawn: the worker's callsign and session then, and `by`, its capability."
+      "description": "A crew edge: the lead's callsign and session then, and `by`, the capability whose edge it is (`tower` for one the core gave a worker no contributor placed). A launch contributor gives it at a spawn; `crew/move` logs it again later, naming the worker that moved it as `movedBy`. `stays`: when its lead is sent home, the worker moves up to the lead's own lead instead of going home with it (since 2.%NEXT:tower%)."
     },
     "Exemption": {
       "type": "object",
@@ -1737,19 +1744,38 @@
             "call": {
               "type": "array",
               "items": {
-                "type": "array",
-                "minItems": 2,
-                "items": [
+                "anyOf": [
                   {
-                    "type": "string",
-                    "const": "kill"
+                    "type": "array",
+                    "minItems": 2,
+                    "items": [
+                      {
+                        "type": "string",
+                        "const": "crew/move"
+                      },
+                      {
+                        "type": "object",
+                        "description": "The verb's input, the fields the board knows: `tower api <verb>` describes it."
+                      }
+                    ],
+                    "maxItems": 2
                   },
                   {
-                    "type": "object",
-                    "description": "The verb's input, the fields the board knows: `tower api <verb>` describes it."
+                    "type": "array",
+                    "minItems": 2,
+                    "items": [
+                      {
+                        "type": "string",
+                        "const": "kill"
+                      },
+                      {
+                        "type": "object",
+                        "description": "The verb's input, the fields the board knows: `tower api <verb>` describes it."
+                      }
+                    ],
+                    "maxItems": 2
                   }
-                ],
-                "maxItems": 2
+                ]
               }
             }
           },

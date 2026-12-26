@@ -456,6 +456,19 @@ export const VERBS = {
       ),
     reply: ok,
   },
+  'crew/move': {
+    input: z
+      .object({
+        id: id.describe('The worker that moves, by its running session.'),
+        to: id.describe('Its new lead, by session: a worker on the board that is neither it nor anyone under it.'),
+        stays: z.literal(true).optional().describe('When the new lead is sent home, the worker moves up to the lead\'s own lead instead of going home with it.'),
+        by: actor("named in the worker's log as `movedBy` on its crew edge."),
+      })
+      .describe(
+        "Move a worker into another worker's crew: a new crew edge in its log (`tower.reports-to`), appended by the host, which `card.reportsTo` and `send-home` read from then on. The edge keeps the capability its last one named, `tower` when it had none. A `send-home` calls it first for a worker whose edge `stays`, under the worker sent home, when that worker has a running lead to take it. @since 2.%NEXT:tower%",
+      ),
+    reply: ok,
+  },
   'let-go': {
     input: z.object({ id }).describe("Take a stranded worker (stopped, killed or lost, waiting to be resumed) off duty: a fact in its log, appended by the host. Its conversation stays resumable from the floor's archive."),
     reply: ok,
