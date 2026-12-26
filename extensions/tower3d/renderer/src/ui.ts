@@ -655,7 +655,7 @@ export function floorHtml(board: Board, f: Floor, origins: Record<string, string
 export const archiveSideHtml = (f: Floor) =>
   `<div class="side-title" data-archive-of="${esc(f.id)}"><button class="icon-btn back" data-floor aria-label="back to the floor" data-tip="back to the floor">${ICON.back}</button><h2>Archive</h2>${closeButton}</div>
     <div class="meta">${esc(f.name)} · <span id="archive-count"></span></div>
-    <input id="archive-filter" type="search" placeholder="filter by callsign, prompt or answer" autocomplete="off">
+    <input id="archive-filter" type="search" placeholder="filter by callsign, prompt, answer or id" autocomplete="off">
     <div class="archive" id="archive-list"></div>`
 
 /** Past workers by crew (`pastCrews`), each worker with its crew under it. */

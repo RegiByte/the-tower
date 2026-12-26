@@ -565,12 +565,12 @@ const drawList = (key) => {
   listed?.draw(lists.get(key)?.rows ?? [])
 }
 
-/** A floor's past workers, from its archive, searched by callsign, prompt or answer. @param {string} project */
+/** A floor's past workers, from its archive, searched by callsign, prompt, answer or id. @param {string} project */
 const drawGone = (project) => {
   const f = board().floors.find((f) => f.id === project)
   if (!f) return drawHtml(`gone:g/${project}`, '<p class="empty">No such floor.</p>')
   if (enter(`g/${project}`)) {
-    screen.innerHTML = `<div class="listing"><label class="item-search"><input type="search" placeholder="Search by callsign, prompt or answer" aria-label="Search past workers" autocomplete="off" spellcheck="false"></label><div class="scroll rows" data-scroller></div></div>`
+    screen.innerHTML = `<div class="listing"><label class="item-search"><input type="search" placeholder="Search by callsign, prompt, answer or id" aria-label="Search past workers" autocomplete="off" spellcheck="false"></label><div class="scroll rows" data-scroller></div></div>`
     const input = /** @type {HTMLInputElement} */ (screen.querySelector('input'))
     input.value = kept.query
     input.addEventListener('input', () => {
