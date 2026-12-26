@@ -152,7 +152,7 @@ test('a hire asking a question is never offered, its work landed or not', () => 
 
 test('a worker working with no word from Claude for twenty minutes is stuck, and never offered for a kill', () => {
   const log = until(fixture('tool-turn'), 15)
-  const heardAt = floorAt(log, at(log, 15), true).cards[0].heardAt!
+  const heardAt = at(log, factsOf(log).heardAt!)
   assert.equal(floorAt(log, heardAt + STUCK_MS - 1, true).cards[0].stuck, false)
   const stuck = floorAt(log, heardAt + STUCK_MS, true)
   assert.deepEqual([stuck.cards[0].status, stuck.cards[0].stuck, stuck.tidy.prune], ['working', true, []])
