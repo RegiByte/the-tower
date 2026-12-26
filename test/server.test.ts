@@ -1248,20 +1248,23 @@ test("server: an extension's read answers by its path, and its deprecated verb s
   assert.deepEqual(schema.reads['pulse/page/<project>/<file...>'].path, '/pulse/page/{project}/{file...}')
 })
 
-test("server: an extension's read that serves a file serves the path its handler answers, sandboxed as a shown file, and its refusal as an error", async () => {
+test("server: an extension's read that serves a file serves the path its handler answers, a page sandboxed as a shown file and anything else running no script, and its refusal as an error", async () => {
   const page = await get('/pulse/page/lab/beat.html')
   assert.equal(page.status, 200, page.body)
   assert.deepEqual([page.headers['content-type'], String(page.headers['content-security-policy']).startsWith('sandbox')], ['text/html; charset=utf-8', true])
   assert.ok(page.body.startsWith('<!doctype html>\n<p>beat</p>') && page.body.includes('/frame-keys.js'), 'an html page carries the frame keys, after its doctype')
+  assert.match(String(page.headers['content-security-policy']), /\ballow-scripts\b/, 'a page runs its scripts at an origin of its own')
+  const svg = await get('/pulse/page/lab/beat.svg')
+  assert.deepEqual([svg.status, svg.headers['content-type'], svg.headers['content-security-policy']], [200, 'image/svg+xml', 'sandbox'], 'anything else runs no script, opened in a tab of its own')
   assert.equal(errorCode(await get('/pulse/page/lab/..%2Fserver.ts')), 'refused')
   assert.equal(errorCode(await get('/pulse/page/lab/gone.html')), 'not_found')
   assert.equal(errorCode(await get('/pulse/page/lab')), 'not_found', 'a rest param takes one segment at least')
 })
 
-test("server: an extension's read that serves bytes sends the bytes its handler made, with their type, sandboxed", async () => {
+test("server: an extension's read that serves bytes sends the bytes its handler made, with their type, under a sandbox that runs no script", async () => {
   const res = await fetch(`${base}/pulse/stamp/lab`)
   assert.equal(res.status, 200)
-  assert.deepEqual([res.headers.get('content-type'), res.headers.get('content-security-policy')?.startsWith('sandbox')], ['application/x-pulse', true])
+  assert.deepEqual([res.headers.get('content-type'), res.headers.get('content-security-policy')], ['application/x-pulse', 'sandbox'])
   assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [0, 0x6c, 0x61, 0x62, 0xff])
   assert.equal(JSON.parse((await get('/schema')).body).reads['pulse/stamp/<project>'].kind, 'bytes')
 })
