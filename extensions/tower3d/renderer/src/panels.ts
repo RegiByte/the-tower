@@ -1007,7 +1007,6 @@ export function startPanels(started: PanelsDeps) {
 
   const readKey = (c: Card) => `${c.id} ${briefKey(boardNow()!, c)}`
 
-
   /** The same of the reader's logbook, while one is open (`logbookEntered`). */
   let readerFollow: { follow: Loop<Follow, FollowEvent>; unwatch: () => void } | undefined
 
@@ -1038,7 +1037,6 @@ export function startPanels(started: PanelsDeps) {
     if (read && logbookReads.reader !== readKey(read)) readReader(read)
   }
 
-
   /**
    * The tool calls read in a logbook, by key, as last drawn: one still running is read again while it is drawn open,
    * drawn as last read meanwhile, and not twice at once.
@@ -1062,7 +1060,6 @@ export function startPanels(started: PanelsDeps) {
   /** The earlier sessions' folds each logbook root was last drawn with open: a fold's toggle draws again only when they changed. */
   const foldsDrawn = new Map<HTMLElement, string>()
 
-
   /**
    * The reader's logbook brief, morphed, so what you hold in it (a selection, an answer shown in full, a call opened,
    * where you scrolled) stays as turns and calls arrive; each call drawn open that hadn't ended is read again.
@@ -1076,7 +1073,6 @@ export function startPanels(started: PanelsDeps) {
     readerFollow?.follow.dispatch({ type: 'drawn', said: saidKeys(threads ?? []) })
     for (const details of el.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }
-
 
   function chooseBriefMarkdown(markdown: BriefMarkdown) {
     port.dispatch({ type: 'viewer/kept', field: 'briefMarkdown', value: markdown })
@@ -1118,7 +1114,6 @@ export function startPanels(started: PanelsDeps) {
     renderPanel()
   }, true)
 
-
   /** A link or a showing's ↗ opens in a browser tab: a click is what lets a page open one. */
   function openOut(e: MouseEvent) {
     const out = (e.target as HTMLElement).closest<HTMLElement>('[data-out]')?.dataset.out
@@ -1127,7 +1122,6 @@ export function startPanels(started: PanelsDeps) {
     open(out, '_blank', 'noopener')
     return true
   }
-
 
   /**
    * At the desk: a session under the worker, or the stamp's way back, replays it or goes live again; what extensions
@@ -1152,7 +1146,6 @@ export function startPanels(started: PanelsDeps) {
     const id = atDesk()
     if (id && (e as CustomEvent<{ id: string }>).detail.id === 'tower') void tower.ui('select', { id })
   })
-
 
   /** A thread's slot: at the desk of whoever works in its checkout, else in the reader. */
   function openThread(project: string, checkout: string) {
@@ -1251,7 +1244,7 @@ export function startPanels(started: PanelsDeps) {
   $('desk-head').addEventListener('click', async (e) => {
     const button = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
     const panel = panelNow()
-        if (!button || !panel || !(await answered(button))) return
+    if (!button || !panel || !(await answered(button))) return
     const what = button.dataset.act
     const board = boardNow()
     if (!what || !board) return
