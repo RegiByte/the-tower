@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/tower3d/renderer/src/dress.ts#dress",
     "hub/extensions/tower3d/renderer/src/dress.ts#pileState",
