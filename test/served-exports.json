@@ -3464,6 +3464,9 @@
         "dateInName": {
           "since": "2.71"
         },
+        "deletable": {
+          "since": "2.%NEXT:tower%"
+        },
         "deleteAsk": {
           "since": "2.0"
         },
@@ -3549,6 +3552,9 @@
         },
         "keepingFocus": {
           "since": "2.0"
+        },
+        "keptFile": {
+          "since": "2.%NEXT:tower%"
         },
         "keptOf": {
           "since": "2.0"

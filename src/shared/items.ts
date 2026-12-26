@@ -24,6 +24,18 @@ export const itemPath = (project: string, collection: string, id: string) => `co
 export const itemFile = (collection: Pick<FloorCollection, 'dir'>, id: string) => `${collection.dir}/${id}`
 
 /**
+ * An item's own file in its collection, for Finder and the editor: none for an item an extension contributes, which is
+ * read in place from the extension's folder. @since 2.%NEXT:tower%
+ */
+export const keptFile = (collection: Pick<FloorCollection, 'dir'>, item: Pick<FloorItem, 'id' | 'from'>) => (item.from ? undefined : itemFile(collection, item.id))
+
+/**
+ * Whether the user may delete an item through `collection/delete`: the tower refuses an item an extension contributes,
+ * and an owned collection's items are deleted only through their owner. @since 2.%NEXT:tower%
+ */
+export const deletable = (collection: Pick<FloorCollection, 'owner'>, item: Pick<FloorItem, 'from'>) => !item.from && !collection.owner
+
+/**
  * How an item is read, by its extension: `markdown` drawn as words nobody vetted, `html` framed where it runs at an
  * origin of its own with no API, `image` shown, `text` as it is, `file` not shown at all (Finder and the editor open it).
  */
