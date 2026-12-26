@@ -220,14 +220,14 @@ cabinet's drawer still opens through a bridge (`openSide`), which shows the side
 - *The db* ([`Db`](ref:hub/extensions/tower3d/renderer/src/app.ts#Db)): what the building took (below), the panel open, attention, the view, the desk's open tab (`deskPane`, as its tab row last picked it),
   what is pending for the next board (a desk or shell to go to, the tab or showing a desk opens on), a replay, and
   what moves on its own (`motion`), what is aimed at and held (`aim`), whether walking has the mouse (`capture`), each
-  below, the board waiting for its floors' archives (`waiting`), the Stats panel's read (`stats`), and the view
+  below, the board waiting for its floors' archives (`waiting`), and the view
   state the page keeps for you: whether the door has captured (`doorMode`, `door/mode`), the music off and the frame
   meter shown (`muted`, `meterShown`: `music/muted` and `meter/shown` return a `music` or `meter` effect, and
   `kept/landed` restores both from what the tower kept, the meter shown or hidden as kept, without starting the music), the waits N visited this round
   (`visited`), the origin remotes' web pages (`origins/read`), your stored layout (`layout/stored`), and your record
   in `tower.store` (`viewer`). `stored` keeps that record whole as it is read, at the start and whenever another
   renderer of yours may have changed it, and once there is a building returns what its changes draw again
-  ([`stored`](ref:hub/extensions/tower3d/renderer/src/app.ts#stored): a Stats range fires `stats/range`, the brief's markdown
+  ([`stored`](ref:hub/extensions/tower3d/renderer/src/app.ts#stored): the brief's markdown
   `brief/redraw`, the dismissals `waits/redraw`); before one, nothing is drawn yet and the first board draws what the
   record says. `viewer/kept` sets a field chosen here and returns `keep`, which writes it to `tower.store`; attention's
   own `keep` (a dismissal, the ring) lands in the record in the same step. What is in your hand (`hand`,
@@ -334,12 +334,10 @@ cabinet's drawer still opens through a bridge (`openSide`), which shows the side
 - *The views mounted in panels tell the app.* A view that changed what it draws sends `views/changed`, whose
   handler returns a `draw`, and a subject it hands Tower 3D to place sends `display`, whose effect places it; both go
   through the port, since the views ([`startViews`](ref:hub/extensions/tower3d/renderer/src/views.ts#startViews)) start before
-  the panels that draw them.
+  the panels that draw them. The reader mounts one view on a subject (a checkout's thread, `tower/stats`); that view
+  displaying itself on another subject (a floor's stats) sends `reader/subject`, which opens the panel again on it.
 - *Reads that land are events.* A title's text arriving (`titles/arrived`, through the port) draws the panels, and
-  the notes' boards or the arcade's cabinets again (`notes`, `cabinets`). The Stats panel's read is the db's
-  (`stats`): entering the panel and its minute's poll send `stats/read`, which numbers the read and returns
-  `stats/fetch`; its answer comes back as `stats/landed` or `stats/failed` with that number, and one overtaken lands
-  on nothing. A range changed (`stats/range`) drops what is held; the scope shown is `stats/scope`.
+  the notes' boards or the arcade's cabinets again (`notes`, `cabinets`).
 - *What sets the view outside a panel* (the overview) sends a `view` event; a pet sets it with the `pet` that starts it.
 - *Motion is timestamps.* A ride, a camera flight, a cut and a pet are plain data in the db
   ([`Motion`](ref:hub/extensions/tower3d/renderer/src/app.ts#Motion)): when each started (simulated ms), vectors and rotations

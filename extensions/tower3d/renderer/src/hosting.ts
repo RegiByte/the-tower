@@ -44,9 +44,6 @@ type HostingDeps = {
   redraw: () => void
 }
 
-/** The reader's thread, `reviews/checkout-thread`, on a `reviews.thread` subject. */
-const CHECKOUT_THREAD = 'reviews/checkout-thread'
-
 /** The worker, its head over its tabs. */
 export const WORKER = 'tower/card'
 
@@ -173,9 +170,12 @@ export function limitsFoot(deps: { declared: () => Renderer | undefined }, hosti
   }
 }
 
-/** The reader's view: a checkout's review thread where no desk is, `reviews/checkout-thread` on its subject. */
+/**
+ * The reader's view: one view on a subject, its head and body the view's own, such as a checkout's review thread where
+ * no desk is or every floor's stats.
+ */
 export function readerView(deps: { board: () => Board }, hosting: Hosting) {
-  let held: { key: string; hosted: Hosted } | undefined
+  let held: { view: string; key: string; hosted: Hosted } | undefined
 
   function close() {
     held?.hosted.close()
@@ -184,15 +184,17 @@ export function readerView(deps: { board: () => Board }, hosting: Hosting) {
   }
 
   return {
-    /** The thread `key` names in `into`, mounted afresh. */
-    open(into: HTMLElement, key: string) {
+    /** The view `id` on the subject `key` names in `into`, mounted afresh. */
+    open(into: HTMLElement, id: string, key: string) {
       close()
-      const view = viewsOf(deps.board()).find((v) => v.id === CHECKOUT_THREAD)!
+      const view = viewsOf(deps.board()).find((v) => v.id === id)!
       const el = document.createElement('div')
       el.className = 'view-root'
       into.append(el)
-      held = { key, hosted: hosting.host().mountView(view, el, subjectAt(deps.board(), key)!, { scale: 'pane', options: {} }) }
+      held = { view: id, key, hosted: hosting.host().mountView(view, el, subjectAt(deps.board(), key)!, { scale: 'pane', options: {} }) }
     },
+    /** The view mounted, while one is. */
+    at: () => held?.view,
     /** The board as it stands, handed to the view while its thread is on it: false once it isn't. */
     update(b: Board) {
       if (!held) return true

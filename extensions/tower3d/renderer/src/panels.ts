@@ -4,7 +4,6 @@ import type { Deleted, Draft } from '../../../drafts/client/drafts.ts'
 import type { Action, Added, Call } from '/lib/extension.js'
 import { byKind, keepsThreads, reviewAction, type Act, type ActOf, type ByKind, type Verb } from './acts.ts'
 import { briefKey, briefNewHtml, expandedSaid, measureFolds, tickSince, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
-import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
 import { sendHome, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
@@ -16,7 +15,7 @@ import { esc } from '/lib/words.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
 import { pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
-import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
+import { loop, type Loop } from '/lib/machine.js'
 import { hueOf } from './avatar.ts'
 import { type CatName } from './life.ts'
 import { PET_IN, dropHearts, makeHearts, petProgress, petSpot, placeHearts } from './pet.ts'
@@ -25,7 +24,7 @@ import { bigScreens, cabinetOf, kioskOf, levelY } from './layout.ts'
 import { isMarkdown, type Pictures, type Shown } from './showing.ts'
 import { shellIo, type TowerIo } from '/lib/terminal.js'
 import { pastIo as pastIoOf } from './term.ts'
-import { mdPage, activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookTabsHtml, sessionsHtml, stampHtml, directoryHtml, shellPickHtml, docHeadHtml, statsHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, threadHeadHtml, type LogbookTab } from './ui.ts'
+import { mdPage, activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookTabsHtml, sessionsHtml, stampHtml, directoryHtml, shellPickHtml, docHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, threadHeadHtml, type LogbookTab } from './ui.ts'
 import { commandOf, panesOf } from '/lib/keys.js'
 import type { Clock } from './clock.ts'
 import type { Sim } from './sim.ts'
@@ -36,7 +35,6 @@ import type { Titles } from './titles.ts'
 import { paintDirectory } from './world.ts'
 import type { Music } from './music.ts'
 import type { Term } from './term.ts'
-import type { Events } from './events.ts'
 import type { Toasts } from './toasts.ts'
 import type { Assets } from './loads.ts'
 import { $, onAppearance, show } from './dom.ts'
@@ -56,10 +54,13 @@ const TERMINAL = 'tower/terminal'
 const BRIEF = 'tower/brief'
 const CHANGES = 'tower/changes'
 const THREAD = 'reviews/thread'
+/** The reader's thread, on a checkout's `reviews.thread` subject where no desk is. */
+const CHECKOUT_THREAD = 'reviews/checkout-thread'
+const STATS = 'tower/stats'
 const DESK_PANES: Record<string, string> = { screen: TERMINAL, brief: BRIEF, changes: CHANGES, reviews: THREAD }
 
 /** What the panels resource is started with. */
-type PanelsDeps = { clock: Clock; sim: Sim; assets: Assets; tower: Tower; clients: Clients; titles: Titles; archive: Archive; stage: Stage; music: Music; terminal: Term; port: Port; toasts: Toasts; events: Events; world: World; views: Views; spawn: Spawn; hud: Hud; navigation: Navigation; pictures: Pictures }
+type PanelsDeps = { clock: Clock; sim: Sim; assets: Assets; tower: Tower; clients: Clients; titles: Titles; archive: Archive; stage: Stage; music: Music; terminal: Term; port: Port; toasts: Toasts; world: World; views: Views; spawn: Spawn; hud: Hud; navigation: Navigation; pictures: Pictures }
 
 export type Panels = ReturnType<typeof startPanels>
 
@@ -83,7 +84,6 @@ export function startPanels(started: PanelsDeps) {
   const { closeTerm, mountTerm } = started.terminal
   const { boardNow, selfNow, unlock, atDesk, panelNow, panelAs, go, patchPanel, viewNow, motionNow, deskPaneNow, replayNow, heed } = nowOf(port)
   const { toast, call, tried, offered, copiedAs } = started.toasts
-  const { events } = started
   const { layers, directory, planNow, lookQuaternion, flyTo, frameOn, frameCabinet, floorOf } = started.world
   const { desk, reader, markSeen } = started.views
   const { draftIo, hire, saving, handOver, hireOnNote, openSpawn, openSpawnOnNote } = started.spawn
@@ -98,7 +98,7 @@ export function startPanels(started: PanelsDeps) {
    */
   function display(target: Subject | string) {
     const key = typeof target === 'string' ? target : target.key
-    if (key === 'board') return (unfocus(), lock())
+    if (key === 'board') return (closeDoc(), unfocus(), lock())
     if (key.startsWith('card:')) {
       const id = key.slice('card:'.length)
       return findCard(boardNow()!, id) ? goDesk(id) : toast(`${key} is no longer on the board`)
@@ -177,15 +177,8 @@ export function startPanels(started: PanelsDeps) {
       const worker = workerIn(f!, panel.checkout)
       $('doc-head').innerHTML = threadHeadHtml(f!, panel.checkout, worker?.onDuty ? worker : undefined)
     }
-    if (panel.kind === 'stats') {
-      $('doc-head').innerHTML = statsHeadHtml()
-      const projects = board.floors.map((f) => ({ id: f.id, label: f.name, color: f.color }))
-      const tabs = [{ id: STATS_ALL, label: 'Overview' }, ...projects.map(({ id, label }) => ({ id, label }))]
-      const { read: stats, failed, at, scope } = port.state().stats
-      const range = port.state().viewer.statsRange
-      morphPanel($('doc-body'), statsHtml({ stats, failed, at, range, projects, tabs, scope: tabs.some((t) => t.id === scope) ? scope : STATS_ALL }))
-      writeSince($('doc-body'), wallNow())
-    }
+    // The app closes the stats of a floor that left once the building takes the board (`subjectLeft`).
+    if (panel.kind === 'stats' && reader.update(board)) writeSince($('doc-body'), wallNow())
     if (panel.kind === 'picture') {
       const picture = pictureOf(planNow().galleries, board, panel.id, panel.target)
       // The app closes a picture its gallery no longer hangs once the building takes the board (`subjectLeft`).
@@ -256,42 +249,12 @@ export function startPanels(started: PanelsDeps) {
     closeDocRelay()
     reader.close()
     $('doc-body').innerHTML = ''
-    delete $('doc-body').dataset.stats
+    show('doc-head', true)
     delete $('doc-body').dataset.logbook
-    statsPolling.dispatch({ type: 'stop' })
   }
 
-  /**
-   * The Stats panel is read again every minute while it is open: `start` arms the timer, each `poll` reads and arms the
-   * next, `stop` cancels it.
-   */
-  const STATS_POLL_MS = 60_000
-
-  type StatsPollEvent = { type: 'start' } | { type: 'poll' } | { type: 'stop' }
-
-  type StatsPollEffect = StateEffect<null> | TimerEffect<StatsPollEvent> | { type: 'read' }
-
-  const STATS_POLL: StatsPollEffect = { type: 'timer/start', id: 'poll', ms: STATS_POLL_MS, fire: { type: 'poll' } }
-
-  const statsPollHandlers: Handlers<null, StatsPollEvent, StatsPollEffect> = {
-    start: () => [STATS_POLL],
-    poll: () => [{ type: 'read' }, STATS_POLL],
-    stop: () => [{ type: 'timer/cancel', id: 'poll' }],
-  }
-
-  const statsPolling = loop({
-    state: null,
-    handlers: statsPollHandlers,
-    execute: {
-      ...(timers<StatsPollEvent>() as Executors<TimerEffect<StatsPollEvent>, StatsPollEvent>),
-      read: () => port.dispatch({ type: 'stats/read' }),
-    },
-  })
-
-  statsPolling.subscribe(events.listen('statsPolling'))
-
-  /** Every floor's stats in the reader where you stand: the overview first, each floor a tab. */
-  const openStats = () => go({ kind: 'stats' })
+  /** Every floor's stats in the reader where you stand, each floor a tab. */
+  const openStats = () => go({ kind: 'stats', key: 'board' })
 
   /**
    * Entering the reader: the picker closed, as it doesn't leave by the app yet, the
@@ -362,16 +325,12 @@ export function startPanels(started: PanelsDeps) {
     if (still()) redrawMd(el.querySelector('iframe'), mdPage(md, shownHref(sh), frameLook(tower)))
   }
 
-  /** Entering the Stats panel: read now, and again every minute while it is open. */
-  function statsEntered(panel: Panel, from: Panel | undefined) {
+  /** Entering the Stats panel: `tower/stats` mounted in the reader, its head the view's own, reading while it is open. */
+  function statsEntered(panel: Extract<Panel, { kind: 'stats' }>, from: Panel | undefined) {
     readerEntered(panel, from)
-    $('doc-body').dataset.stats = ''
-    port.dispatch({ type: 'stats/read' })
-    statsPolling.dispatch({ type: 'start' })
+    show('doc-head', false)
+    reader.open($('doc-body'), STATS, panel.key)
   }
-
-  /** The Stats panel over your range: a read over another, held or in flight, is dropped. */
-  const rangeStats = () => port.dispatch({ type: 'stats/range' })
 
   /**
    * A game beside its cabinet: the camera faces the cabinet's screen in the left half of the view, the game fills the
@@ -1163,7 +1122,7 @@ export function startPanels(started: PanelsDeps) {
     readerEntered(panel, from)
     const { project, checkout } = panel
     const t = floorThreadsOf(floorOf(project)).find((t) => t.checkout === checkout)!
-    reader.open($('doc-body'), threadSubjectKey(project, t.key))
+    reader.open($('doc-body'), CHECKOUT_THREAD, threadSubjectKey(project, t.key))
   }
 
   /**
@@ -1292,19 +1251,10 @@ export function startPanels(started: PanelsDeps) {
       patchPanel({ ...logbook, on: session })
       return showLogbookScreen(logbook.card, session)
     }
-    if (panelNow()?.kind === 'stats') return onStatsClick(e.target as HTMLElement)
     const file = (e.target as HTMLElement).closest<HTMLElement>('[data-file]')?.dataset.file
     const doc = panelAs('doc')
     if (file && doc) openShelf(doc.project, doc.n, file)
   })
-
-  function onStatsClick(el: HTMLElement) {
-    const scope = el.closest<HTMLElement>('[data-stats-scope]')?.dataset.statsScope
-    if (scope) return port.dispatch({ type: 'stats/scope', scope })
-    const range = el.closest<HTMLElement>('[data-stats-range]')?.dataset.statsRange as StatsRange | undefined
-    if (range) return (port.dispatch({ type: 'viewer/kept', field: 'statsRange', value: range }), rangeStats())
-    if (el.closest('[data-stats-read]')) port.dispatch({ type: 'stats/again' })
-  }
 
   $('side').addEventListener('click', async (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('button, [data-desk], [data-shell], [data-go], [data-logbook]')

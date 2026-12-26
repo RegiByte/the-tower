@@ -1,4 +1,3 @@
-import { statsQuery } from '/lib/stats.js'
 import { VIEWER_KEYS } from '/lib/viewer.js'
 import { ask } from '/lib/chrome.js'
 import type { Tower } from './api.ts'
@@ -117,11 +116,6 @@ export function startAppLoop(started: AppLoopDeps) {
       filings: () => void syncFilings(),
       notes: () => void syncNotes(),
       cabinets: () => void syncCabinets(),
-      'stats/fetch': ({ reading }, dispatch) =>
-        void tower.stats(statsQuery(port.state().viewer.statsRange, wallNow())).then(
-          (read) => dispatch({ type: 'stats/landed', reading, read, at: wallNow() }),
-          (err: Error) => dispatch({ type: 'stats/failed', reading, message: err.message }),
-        ),
       'world/apply': ({ was }) => {
         started.views.dialog.update()
         desk.update(boardNow()!)

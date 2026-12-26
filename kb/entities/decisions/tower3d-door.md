@@ -35,7 +35,7 @@ layouts) needs repeatable views, and a refactor such as [[tower3d-registries]] n
   [[tower3d-start]]), so a check fails at once on a file that would not load. The door plays no music, rings nothing
   and never stores the walker's spot.
 - `events()` is what Tower 3D's machines did: the last 200 events its loops handled (`app`, `hiring`, `spawning`,
-  `statsPolling` in `main.ts`, `archives` in `archive.ts`), each with the effects its handler returned and `at`, the
+  `archives` in `archive.ts`), each with the effects its handler returned and `at`, the
   simulated clock, kept by [`eventRecord`](ref:hub/extensions/tower3d/renderer/src/record.ts#eventRecord) through each loop's
   `subscribe` ([[machines]]), so an effect a handler forgot (a draw) shows as missing. The record keeps references and
   makes them plain only when read ([`plain`](ref:hub/extensions/tower3d/renderer/src/record.ts#plain)): a Set, Map, Date or

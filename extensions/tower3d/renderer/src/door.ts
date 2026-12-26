@@ -49,7 +49,7 @@ import { aim, eyes, facing, type Walker, type WalkerCell } from './walker.ts'
  *   tower3d.state()                        where you are, what you aim at, what's open, frame times, what the last frame drew and counters
  *   tower3d.shot()                         the scene alone as a PNG data URL (no DOM panels: use CDP for those)
  *   tower3d.events()                       the last 200 events Tower 3D's loops handled (seeing, hiring, spawning,
- *                                          statsPolling, archives), each with its effects and the simulated time it ran
+ *                                          archives), each with its effects and the simulated time it ran
  *                                          at, as plain data; events(n) only those after record n
  */
 export type Door = {

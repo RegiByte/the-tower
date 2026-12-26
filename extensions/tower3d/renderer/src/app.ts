@@ -12,7 +12,6 @@
 import { attendNext, type AttendEvent, type AttendOut, type Attending } from '/lib/attend.js'
 import type { Handlers, StateEffect, TimerEffect } from '/lib/machine.js'
 import { shownSubject, subjectAt, type Lines, type Subject } from '/lib/board.js'
-import { STATS_ALL, type Stats } from '/lib/stats.js'
 import { askTransitions, cardsOf, findCard, pictureOf, shownKey, transitions } from './cards.ts'
 import { gameItem } from './games.ts'
 import { cabinetOf, deskOf, kioskOf, type Plan } from './layout.ts'
@@ -60,8 +59,8 @@ export type Panel =
   | { kind: 'draft'; project: string }
   /** A checkout's review thread read away from any desk, nobody working there now. */
   | { kind: 'thread'; project: string; checkout: string }
-  /** The Stats panel in the reader. */
-  | { kind: 'stats' }
+  /** `tower/stats` in the reader, on the board (every floor's) or a floor (`floor:<id>`). */
+  | { kind: 'stats'; key: string }
   | GamePanel
 /** A verb whose key or button is held: it runs once held for long enough, `by` the key code, `mouse` or `door`. */
 type Hold = { act: Act; verb: Verb; start: number; by: string }
@@ -156,11 +155,6 @@ export type Building = { board: Board; self: ShelfSelf | undefined; archived: Ar
 /** A board arrived and waiting for its floors' archives to be read at its keys, and the shelf entry this page is with it. */
 type Waiting = { board: Board; self: ShelfSelf | undefined }
 
-/**
- * The Stats panel's read: the last read over the viewer's range and when, why it failed while none is held, the scope
- * shown, and the number of the read whose answer is taken; an answer to an earlier one lands on nothing.
- */
-type StatsRead = { read: Stats | undefined; failed: string | undefined; at: number | undefined; scope: string; reading: number }
 
 /** Which titles arrived: notes' (drafts), kept items', games'. */
 type Titles = 'notes' | 'kept' | 'games'
@@ -180,7 +174,6 @@ export type Db = {
   motion: Motion
   aim: Aim
   capture: Capture
-  stats: StatsRead
   /**
    * The door has captured: its capture stands in for pointer lock and follows every lock and unlock the way pointer
    * lock would (`capture.door`), and the page plays and rings nothing.
@@ -249,17 +242,8 @@ export type AppEvent =
   | { type: 'archive/failed'; message: string }
   /** A text arrived that titles are drawn from: notes on the boards, kept items in the trays, games on the cabinets. */
   | { type: 'titles/arrived'; of: Titles }
-  /** The Stats panel read again over the viewer's range: on entering it, every minute while it is open. */
-  | { type: 'stats/read' }
-  /** The Stats panel's Read again: its failure forgotten, read again. */
-  | { type: 'stats/again' }
-  /** The viewer's stats range changed: what is held or in flight was over another, so it is dropped. */
-  | { type: 'stats/range' }
-  /** The Stats panel shows `scope`: the overview or a floor. */
-  | { type: 'stats/scope'; scope: string }
-  /** Read `reading` answered `read` at wall time `at`. */
-  | { type: 'stats/landed'; reading: number; read: Stats; at: number }
-  | { type: 'stats/failed'; reading: number; message: string }
+  /** The view open in the reader displays itself on the subject `key`: the reader's panel, opened again on it. */
+  | { type: 'reader/subject'; key: string }
   /** The plan stops holding by time alone at wall time `until`: its timer fired, maybe late. */
   | { type: 'replan-due'; until: number }
   /** The building plans its board again at wall time `at`, `until` or later when the timer fired late. */
@@ -348,8 +332,6 @@ type AppEffect =
   | { type: 'notes' }
   /** The arcade's cabinets, titled as their games' texts say. */
   | { type: 'cabinets' }
-  /** The stats read over the viewer's range, answered as `stats/landed` or `stats/failed` with `reading`. */
-  | { type: 'stats/fetch'; reading: number }
   /** The world takes the building's board: its layers reconciled, what it shows outside panels written. `was` is the board before. */
   | { type: 'world/apply'; was: Board | undefined }
   /** A firework over the roof party for each worker whose turn finished. */
@@ -412,7 +394,6 @@ export const startingDb = (attending: Attending): Db => ({
   motion: { ride: undefined, flight: undefined, cut: undefined, pet: undefined },
   aim: { aimed: undefined, aimedKey: actKey(undefined), offered: undefined, offeredKey: actKey(undefined), marked: 0, hold: undefined },
   capture: { locked: false, door: false, still: false },
-  stats: { read: undefined, failed: undefined, at: undefined, scope: STATS_ALL, reading: 0 },
   doorMode: false,
   muted: false,
   meterShown: false,
@@ -458,7 +439,6 @@ function stored(db: Db, read: Extract<AppEvent, { type: 'stored' }>['viewer']): 
   if (!db.building) return told
   return [
     ...told,
-    ...fire(viewer.statsRange === was.statsRange ? undefined : { type: 'stats/range' }),
     ...(viewer.briefMarkdown === was.briefMarkdown ? [] : [{ type: 'brief/redraw' } as const]),
     ...(String(viewer.dismissed) === String(was.dismissed) ? [] : [{ type: 'waits/redraw' } as const]),
   ]
@@ -578,6 +558,7 @@ function subjectLeft(panel: Panel | undefined, board: Board, plan: Plan, reads: 
       const f = floor(panel.project)
       return !f || !reads.keepsDrafts(f)
     }
+    case 'stats': return panel.key !== 'board' && !subjectAt(board, panel.key)
     case 'thread': {
       const f = floor(panel.project)
       const t = f && reads.threadsOf(f).find((t) => t.checkout === panel.checkout)
@@ -709,14 +690,6 @@ function archiveLeft(db: Db, reads: AppReads): AppEffect[] {
 /** What a title's text arriving draws again besides the panels: the notes' boards, the cabinets. */
 const TITLED: Record<Titles, AppEffect[]> = { notes: [{ type: 'notes' }], kept: [], games: [{ type: 'cabinets' }] }
 
-/** The Stats panel read again: an answer to any read before this one lands on nothing. */
-function statsRead(db: Db): AppEffect[] {
-  const reading = db.stats.reading + 1
-  return [into({ ...db, stats: { ...db.stats, reading } }), { type: 'stats/fetch', reading }]
-}
-
-const withStats = (db: Db, stats: Partial<StatsRead>): Db => ({ ...db, stats: { ...db.stats, ...stats } })
-
 /**
  * The building planned again once its plan stops holding by time alone, while the clock moves; a plan with no end
  * cancels the timer an earlier plan started.
@@ -767,18 +740,7 @@ export const appHandlers = (reads: AppReads): Handlers<Db, AppEvent, AppEffect> 
   'archive/landed': (db, { at }) => [...(settles(db, reads) ? settled(db, at, reads) : archiveLeft(db, reads)), { type: 'filings' }, DRAW],
   'archive/failed': (_, { message }) => [{ type: 'toast', text: `The archive can't be read: ${message}` }],
   'titles/arrived': (_, { of }) => [...TITLED[of], DRAW],
-  'stats/read': (db) => statsRead(db),
-  'stats/again': (db) => [...statsRead(withStats(db, { failed: undefined })), DRAW],
-  'stats/range': (db) => {
-    const dropped = withStats(db, { read: undefined, reading: db.stats.reading + 1 })
-    return db.panel?.kind === 'stats' ? [into(dropped), DRAW, ...statsRead(dropped)] : [into(dropped)]
-  },
-  'stats/scope': (db, { scope }) => [into(withStats(db, { scope })), DRAW],
-  'stats/landed': (db, { reading, read, at }) => (reading === db.stats.reading ? [into(withStats(db, { read, failed: undefined, at })), DRAW] : []),
-  'stats/failed': (db, { reading, message }) => {
-    if (reading !== db.stats.reading) return []
-    return db.stats.read ? [{ type: 'toast', text: message }] : [into(withStats(db, { failed: message })), DRAW]
-  },
+  'reader/subject': (db, { key }) => (db.panel?.kind === 'stats' ? went(db, { ...db.panel, key }) : []),
   'replan-due': (_db, { until }) => [{ type: 'replan/at', until }],
   'limits-due': () => [{ type: 'limits' }, ...limitsDue(reads)],
   /** The same board planned again at `at`, its archive as read for it kept: only a new board takes a new read. */

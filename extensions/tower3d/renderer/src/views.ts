@@ -84,6 +84,7 @@ export function startViews(started: ViewsDeps) {
       const key = typeof target === 'string' ? target : target.key
       const id = desk.at()
       if (options?.view && id && key === `card:${id}`) return desk.toPane(id, options.view)
+      if (options?.view && options.view === reader.at()) return port.dispatch({ type: 'reader/subject', key })
       if (!options?.view) return port.dispatch({ type: 'display', subject: target })
       const subject = typeof target === 'string' ? subjectOf(target) : target
       if (!subject) return toast('That is no longer on the board')
@@ -154,7 +155,7 @@ export function startViews(started: ViewsDeps) {
     },
     hosting,
   )
-  /** The page's thread view the reader mounts, on a checkout's thread where no worker's desk is. */
+  /** The view the reader mounts: a checkout's thread where no worker's desk is, every floor's stats. */
   const reader = readerView({ board }, hosting)
   /** What extensions draw at the end of the HUD's rate limits. */
   const foot = limitsFoot({ declared }, hosting)

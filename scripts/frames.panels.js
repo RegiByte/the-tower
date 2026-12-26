@@ -101,13 +101,12 @@
     if (still < 3) unsettled = true
   }
   /**
-   * Waits, in real time and up to 10 s, for the app to handle one of `types` since the last stage: a read the tower
-   * answers on its own clock then lands in the stage that opened it, not in whichever stage is running when it does.
-   * A page that sends no such event waits the 10 s, and an answer slower than that still lands in a later stage.
+   * Waits, in real time and up to 10 s, for the reader's stats to stop reading, drawn or failed: the read the tower
+   * answers on its own clock then lands in the stage that opened it. An answer slower than that lands in a later stage.
    */
-  const answered = async (types) => {
+  const statsRead = async () => {
     for (let waited = 0; waited < 10000; waited += 50) {
-      if (t.events(seen).some((r) => r.loop === 'app' && types.includes(r.event.type))) return
+      if (document.querySelector('#doc .stats-panel') && !document.querySelector('#doc .stats-panel > p.none')) return
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
   }
@@ -276,7 +275,7 @@
 
   const stats = t.acts('stats')[0]
   if (stats) {
-    tryDo('stats', () => use(stats)); t.step(5); await answered(['stats/landed', 'stats/failed']); await settle(); snap('stats-open')
+    tryDo('stats', () => use(stats)); t.step(5); await statsRead(); await settle(); snap('stats-open')
     await closed('stats')
   }
 

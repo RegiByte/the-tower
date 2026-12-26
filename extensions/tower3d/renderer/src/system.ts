@@ -148,7 +148,7 @@ const navigation = defineResource({
 })
 
 const panels = defineResource({
-  dependencies: ['clock', 'sim', 'tower', 'assets', 'clients', 'titles', 'archive', 'stage', 'music', 'terminal', 'port', 'toasts', 'events', 'world', 'views', 'spawn', 'hud', 'navigation', 'pictures'],
+  dependencies: ['clock', 'sim', 'tower', 'assets', 'clients', 'titles', 'archive', 'stage', 'music', 'terminal', 'port', 'toasts', 'world', 'views', 'spawn', 'hud', 'navigation', 'pictures'],
   start: startPanels,
   halt: () => {},
 })
