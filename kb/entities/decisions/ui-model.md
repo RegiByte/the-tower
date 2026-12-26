@@ -333,6 +333,8 @@ and a framed document's section are the same thing.
   region takes as its options ([`RegionOptions`](ref:hub/src/shared/views.ts#RegionOptions)). The card answers with a
   bubbling `act` or `pick` event on its host. So the host's controls are data the card draws, the grid's CSS never
   reaches into the card, and the grid's toggle hands each cell new options in place, keeping its tab and scroll.
+  `acts` reach a pane too (since 2.%NEXT:tower%), after the worker's verbs and before the close: a renderer
+  mounting the card as its worker pane adds its own controls the same way (Tower 3D's "tower" at a desk).
 - *The files example* ([`examples/extensions/files`](ref:hub/examples/extensions/files/extension.json)) is the model's
   test from a real ask: a tab on every worker built on the extension contract alone. Its reads are confined to the
   worker's checkout by the extension ([[extensions]]); a file opened is a `file` subject handed to `file.open`, a region
