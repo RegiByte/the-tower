@@ -153,8 +153,9 @@ adding a source is the user's consent to look.
   stopped without a verdict is derived, never recorded
   ([`stoppedOf`](ref:hub/extensions/registries/reviews.ts#stoppedOf)): of each content and base, the newest review, once
   its hire was refused, its reviewer no longer runs or its hire went unanswered for `HIRE_ANSWER_MS` (the tower stopped,
-  or the record of the hire failed), and no verdict came after it, on `board.x.registries.stopped`. A review whose
-  hire is still under way has stopped nothing yet.
+  or the record of the hire failed), and no verdict came after it, on `board.x.registries.stopped`, each with `why`:
+  `refused` with the tower's message, `unanswered`, or `ended`. The Extensions view says which, a refusal as the user
+  would act on it, since in the first two no reviewer ran. A review whose hire is still under way has stopped nothing yet.
 - **The reviewer reads every byte** ([`partsOf`](ref:hub/extensions/registries/pages.ts#partsOf)): the summary, each
   file and the diff come in numbered parts small enough for any runtime to show whole, every character a reader can't
   see escaped (control bytes, invalid UTF-8, bidi controls, zero-width characters, the BOM, fillers, variation selectors,
