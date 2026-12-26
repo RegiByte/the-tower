@@ -162,12 +162,13 @@ const noticeLine = (n: Notice): string => {
 /** An installed extension as `list` shows it: with what npm installed for it, when it has dependencies. */
 export type ListedInstall = InstalledView & { dependencies?: Dependencies }
 
-/** One installed extension's line and what can be done next. */
+/** One installed extension's line and what can be done next: the content it runs, the base an update's review takes, and each folder an earlier act put in place, which `rollback --to` names. */
 const installedLines = (v: ListedInstall): string[] => [
   `${said(v.id)}  ${v.state}  ${said(v.ref)} (${v.commit.slice(0, 10)}) from ${said(v.url)}${v.dir ? ` ${JSON.stringify(said(v.dir))}` : ''}`,
-  `  folder ${v.folder}; verdict ${v.standing ? `${v.standing.verdict} (${v.standing.unreviewed ? 'not reviewed, ' : ''}review ${v.standing.review}${v.standing.runtime ? `, on ${v.standing.runtime}` : ''})` : 'none standing'}`,
+  `  folder ${v.folder} (content ${v.content}); verdict ${v.standing ? `${v.standing.verdict} (${v.standing.unreviewed ? 'not reviewed, ' : ''}review ${v.standing.review}${v.standing.runtime ? `, on ${v.standing.runtime}` : ''})` : 'none standing'}`,
   ...(v.offered ? [`  on offer: ${said(v.offered.version)} (${v.offered.commit.slice(0, 10)})${v.update ? `, ${v.update.unreviewed ? 'not reviewed, verdict' : 'reviewed'} ${v.update.verdict} (review ${v.update.review}${v.update.runtime ? `, on ${v.update.runtime}` : ''})` : ', not reviewed'}`] : []),
   ...(v.reviewing ? [`  reviewing: ${said(v.reviewing.callsign)} (review ${v.reviewing.review})`] : []),
+  ...v.history.filter((h) => h.folder !== v.folder).map((h) => `  earlier: ${h.act} ${said(h.ref)} (${h.commit.slice(0, 10)}), folder ${h.folder}, content ${h.content}`),
   ...(v.dependencies ? [`  dependencies, whose code no review read: ${v.dependencies.packages.map(({ at, ...l }) => said(lockedLine(at, l), 200)).join('; ') || 'none locked'}`] : []),
 ]
 

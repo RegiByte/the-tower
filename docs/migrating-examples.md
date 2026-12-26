@@ -154,10 +154,10 @@ What a refusal says, and what to do:
 
 - **Updates:** when tower-commons tags a new version, `tower x registries list` says the extension is `outdated`.
   Review the update from what you run: `review … --commit <new commit> --base <content>`, where `<content>` is the
-  `content` the catalog lists beside the version `list` says it runs. Then
+  content `list` says it runs, on its folder line. Then
   `tower x registries update --id grid --from <folder it runs> --commit <new commit> --verdict <review>`.
 - **Going back:** `tower x registries rollback --id grid --to <an earlier folder>` names a folder an earlier act put
-  in place: the `folder` that act answered, kept until `sweep` removes it. To run the tower's own copy again while it still ships, set the path
+  in place, one of the `earlier:` lines `list` gives under it, kept until `sweep` removes it. To run the tower's own copy again while it still ships, set the path
   back by hand, each path JSON-quoted; registries then leaves it alone, unmanaged:
 
   ```
