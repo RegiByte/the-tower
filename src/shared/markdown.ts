@@ -292,8 +292,9 @@ export function markdownKept(text: string) {
 
 /**
  * A block of markdown as plain words, for a renderer that sets the text itself (on a canvas): a heading by its depth, a
- * paragraph with the images it holds by `href` as written, a quote, a code block as written, a list's items. The inline
- * marks are dropped; blocks of other kinds (rules, tables, raw HTML) are left out.
+ * paragraph with the images it holds by `href` as written, a quote, a code block as written, a list's items, its `start`
+ * as the list says it. The words are the text a reader sees: emphasis and code marks and escapes dropped, a link by its
+ * words, images and raw HTML left out. Blocks of other kinds (rules, tables, raw HTML) are left out.
  */
 export type MarkdownBlock =
   | { t: 'heading'; depth: number; text: string }
@@ -304,9 +305,17 @@ export type MarkdownBlock =
 
 const plainLexer = new Marked()
 
-/** A block's words as written, its images gone, its emphasis and code marks dropped, a link by its words. */
-const plainOf = (t: Token) =>
-  ('text' in t ? String(t.text) : '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`~]+/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+/** Tokens whose children are blocks, a line apart; any other's children are inline, run together. */
+const BLOCKS_WITHIN = new Set(['blockquote', 'list_item'])
+
+/** A token's words as a reader sees them, from its tokens: a nested list's items included, images and raw HTML left out. */
+const plainOf = (t: Token): string => {
+  if (t.type === 'image' || t.type === 'html' || t.type === 'space' || t.type === 'def') return ''
+  if (t.type === 'br') return '\n'
+  if (t.type === 'list') return (t as Tokens.List).items.map(plainOf).join('\n')
+  if ('tokens' in t && t.tokens) return t.tokens.map(plainOf).join(BLOCKS_WITHIN.has(t.type) ? '\n' : '')
+  return 'text' in t ? String(t.text) : ''
+}
 
 /** `text`'s blocks in reading order, as `MarkdownBlock` says them. @since 2.%NEXT:tower% */
 export const markdownBlocks = (text: string): MarkdownBlock[] =>
@@ -320,7 +329,7 @@ export const markdownBlocks = (text: string): MarkdownBlock[] =>
     if (t.type === 'code') return [{ t: 'code', text: (t as Tokens.Code).text }]
     if (t.type === 'list') {
       const list = t as Tokens.List
-      return [{ t: 'list', ordered: list.ordered, start: Number(list.start || 1), items: list.items.map(plainOf) }]
+      return [{ t: 'list', ordered: list.ordered, start: list.start === '' ? 1 : Number(list.start), items: list.items.map(plainOf) }]
     }
     return []
   })
