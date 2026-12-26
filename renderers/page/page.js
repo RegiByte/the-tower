@@ -273,6 +273,17 @@ const pageHandlers = {
   'looked-up': (s, { id, found }) => lookedUp(s, id, found),
 }
 
+/**
+ * Who waits on the next board the page takes. A worker found in no archive may be one another client just started:
+ * the reply to its spawn comes before the board that carries it, so the page looks once more on that board before it
+ * says the worker is gone. A quiet tower may send no board for minutes, so the wait ends after `NEW_WORKER_WAIT_MS`.
+ * @type {(() => void)[]}
+ */
+const boardWaits = []
+const NEW_WORKER_WAIT_MS = 2000
+/** @returns {Promise<void>} */
+const nextBoard = () => new Promise((resolve) => (boardWaits.push(resolve), setTimeout(resolve, NEW_WORKER_WAIT_MS)))
+
 /** @type {Loop<PageState, PageEvent>} */
 const page = loop({
   state: { board: undefined, error: undefined, lostAt: undefined, viewer: await readViewer(tower.store.get), layout: undefined, view: HOME, attending: attending({ focused: document.hasFocus(), visible: document.visibilityState === 'visible' }), visited: new Set(), started: new Set(), looking: undefined },
@@ -303,7 +314,7 @@ const page = loop({
     hash: ({ hash }) => location.hash !== hash && history.replaceState(null, '', hash || location.pathname),
     select: ({ id }) => tower.select(id),
     draw: () => render(),
-    'look-up': ({ id }) => void lookUp(id).then((c) => page.dispatch({ type: 'looked-up', id, found: c !== undefined })),
+    'look-up': ({ id }) => void lookUp(id).then((c) => c ?? nextBoard().then(() => findCard(id))).then((c) => page.dispatch({ type: 'looked-up', id, found: c !== undefined })),
   },
 })
 /** The main pane goes to `view`: the view open is left, unless `view` is the same place, and `view` entered. @param {MainView} view */
@@ -1717,6 +1728,7 @@ tower.subscribe(async (next) => {
   await rereadViewer()
   const first = !opened()
   page.dispatch({ type: 'board', board: next })
+  for (const resolve of boardWaits.splice(0)) resolve()
   if (first && viewer().seen === null) keepViewer('seen', seenOf(null, offeredIds(board())))
   showBoardError()
   noticeShown(cards())
