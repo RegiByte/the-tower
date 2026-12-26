@@ -274,6 +274,11 @@ const foldCard = (card: Card, { own, board }: FoldCtx) => {
   }
 }
 
+/** Each worker names a pull request so a reader can open it, whichever repo it is in. */
+const NAMING =
+  '- Naming a pull request: when you address the user and in messages, name a pull request by its full link ' +
+  '(`https://github.com/<owner>/<repo>/pull/<n>`), never by `#<n>` alone.'
+
 const start: Start = (ctx) => {
   const settings = () => ctx.settings as Settings
   const state = () => ctx.own.streams('seen') as State
@@ -467,6 +472,7 @@ const start: Start = (ctx) => {
   let ticking = false
 
   return {
+    launch: () => ({ systemPrompt: [NAMING] }),
     reduce: { seen: { init: {}, step } },
     slots: {
       tick: async () => {
