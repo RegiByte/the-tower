@@ -165,6 +165,10 @@
           },
           "description": "The themes the accepted extensions offer each renderer, by name: `id` (`<provides>/<name>`) is what the config's `renderers.<name>.theme` takes, `title` what a picker calls it, `extension` the id of the extension offering it, `picked` set on the one the config names, none when it names none: the tower's theme."
         },
+        "renderersAt": {
+          "type": "string",
+          "description": "A stamp of what `GET /renderers` answers from: the config's `renderer` and `renderers` (each one's `layout` included) and what the accepted extensions contribute. It moves when any of them changes, so a page that read `/renderers` reads it again then: the config's layout for it and that layout's problems reach it live."
+        },
         "adds": {
           "type": "object",
           "additionalProperties": {
@@ -278,6 +282,7 @@
         "viewers",
         "themes",
         "offeredThemes",
+        "renderersAt",
         "adds",
         "asks",
         "today",

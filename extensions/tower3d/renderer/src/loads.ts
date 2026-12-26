@@ -16,9 +16,23 @@ export function startAssets({ tower }: { tower: Tower }) {
   // The feed handles a failed load (feed.ts#failStart), but only once it is imported, after most other resources have
   // started; one that fails first skips the feed, and the loading screen already says why.
   loaded.catch(() => {})
+  /** The board's `renderersAt` as `declared` was last read for, none before the first live board. */
+  let declaredAt: string | undefined
+  /**
+   * A live board's `renderersAt`: when it moves, the renderer is read again, so an edit of its layout in the config
+   * reaches what reads `got` next.
+   */
+  const follow = (renderersAt: string) => {
+    if (declaredAt === undefined) return void (declaredAt = renderersAt)
+    if (renderersAt === declaredAt) return
+    const at = (declaredAt = renderersAt)
+    void Promise.all([loaded, tower.renderer()]).then(([, declared]) => {
+      if (declaredAt === at && landed) landed = { ...landed, declared }
+    })
+  }
   /** What loaded, once it has: before, nothing has drawn a board, and a reader that can run then says what it does without. */
   const got = () => landed
-  return { loaded, got }
+  return { loaded, got, follow }
 }
 
 export type Assets = ReturnType<typeof startAssets>

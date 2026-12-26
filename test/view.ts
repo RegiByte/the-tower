@@ -23,6 +23,7 @@ export const viewOf = (config: Config, over: Partial<SystemView> = {}): SystemVi
   keeps: [],
   themes: {},
   offeredThemes: {},
+  renderersAt: '',
   viewers: {},
   now: 0,
   ...over,
