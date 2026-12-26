@@ -154,6 +154,8 @@ A stream keeps its old folder for good: the quota stream's facts stay in `probe.
   small and knows no Claude flags; what sessions start with is the config's `env` and each runtime's own part,
   `runtimes.<id>` (`argv`, `plugins`, a floor's `command`). A runtime is a core module, not an extension: the runtimes
   the tower knows are the ids of `board.runtimes`, and a renderer draws one from its entry there, never by its id.
+  An entry marked `unconfigured` (since 2.%NEXT:tower%) is one the config dropped that a card still ran: draw its
+  cards from it, and offer it to start no worker.
 - **Writing to the log files.** A log holds facts the host observed. A line written into one by anyone else is a fact
   that never happened, and every view computed from it inherits the lie. To say something on a session's log, declare
   a [fact](extending/extensions.md#extensions): the host writes it. Keep other data of your own in a stream or a collection,
