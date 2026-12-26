@@ -98,7 +98,9 @@ and a framed document's section are the same thing.
   `display`, `displays` (whether `display` would show a subject here, so a view offers a way somewhere only where the
   renderer has it: chat's composer offers a worker's terminal only where it opens, never on the phone), `go`, `bus`, `toast`, `notice` (a toast standing until closed,
   [`noticer`](ref:hub/src/shared/toasts.ts#noticer)), `confirm`, `href`, `showing`, `location` (where the renderer is,
-  read-only, told again through `update` as it changes), `spawn` and `now` (the renderer's clock, which a view stamps
+  read-only, told again through `update` as it changes), `menuArea` (a row's markup made the place its subject's menu
+  opens, lent where the renderer draws subject menus: the page lends it, so a kept item's row in a tray or a collection
+  opens that item's menu on a right-click), `spawn` and `now` (the renderer's clock, which a view stamps
   what it reads with and ages what it draws by, so a renderer with a pinned clock, Tower 3D on a fixture or under `?at`,
   shows an age the same on every load: the Changes stamp their read with it, a collection's items and the Policies
   panel's slots are aged by it), named in its `renderer.json`; a view is offered

@@ -43,7 +43,7 @@
     { "id": "item.head", "short": "A collection item’s menu", "subject": "item.*", "holds": ["badges", "verbs", "commands"], "description": "the item's view, and the palette", "overflows": ["wrap"] }
   ],
   "themeSample": "theme-sample.js",
-  "kit": ["terminal", "region", "run", "display", "displays", "go", "bus", "toast", "notice", "confirm", "href", "showing", "location", "spawn", "now"],
+  "kit": ["terminal", "region", "run", "display", "displays", "go", "bus", "toast", "notice", "confirm", "href", "showing", "location", "spawn", "now", "menuArea"],
   "keeps": [],
   "layout": {
     "board.sections": { "order": ["tower/waiting"] },

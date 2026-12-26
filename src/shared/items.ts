@@ -24,6 +24,18 @@ export const itemPath = (project: string, collection: string, id: string) => `co
 export const itemFile = (collection: Pick<FloorCollection, 'dir'>, id: string) => `${collection.dir}/${id}`
 
 /**
+ * An item's own file in its collection, for Finder and the editor: none for an item an extension contributes, which is
+ * read in place from the extension's folder. @since 2.%NEXT:tower%
+ */
+export const keptFile = (collection: Pick<FloorCollection, 'dir'>, item: Pick<FloorItem, 'id' | 'from'>) => (item.from ? undefined : itemFile(collection, item.id))
+
+/**
+ * Whether the user may delete an item through `collection/delete`: the tower refuses an item an extension contributes,
+ * and an owned collection's items are deleted only through their owner. @since 2.%NEXT:tower%
+ */
+export const deletable = (collection: Pick<FloorCollection, 'owner'>, item: Pick<FloorItem, 'from'>) => !item.from && !collection.owner
+
+/**
  * How an item is read, by its extension: `markdown` drawn as words nobody vetted, `html` framed where it runs at an
  * origin of its own with no API, `image` shown, `text` as it is, `file` not shown at all (Finder and the editor open it).
  */
@@ -84,10 +96,15 @@ export const keptOf = (key: string) => {
   return { project, collection, id: id.join('|') }
 }
 
+/** A row's markup made the place its subject's menu opens, as a renderer lends `kit.menuArea`; or the markup as it is. */
+type Area = (place: string, key: string, html: string) => string
+
+const asItIs: Area = (_place, _key, html) => html
+
 /** One item as a button carrying `data-kept`, its id `domId(place, keptKey)`; `open` marks the one shown. */
-const itemRowHtml = (place: string, project: string, collection: string, item: FloorItem, title: string, open: boolean, now: number) =>
-  `<button class="kept-row ${open ? 'sel' : ''}" id="${esc(domId(place, keptKey(project, collection, item.id)))}" data-kept="${esc(keptKey(project, collection, item.id))}"${open ? ' aria-current="true"' : ''} data-tip="${esc(`${title}\n${item.id}`)}">` +
-  `<span class="t">${esc(title)}</span><span class="meta">${esc(itemMeta(item, title, now))}</span></button>`
+const itemRowHtml = (area: Area, place: string, project: string, collection: string, item: FloorItem, title: string, open: boolean, now: number) =>
+  area(place, itemKey(project, collection, item.id), `<button class="kept-row ${open ? 'sel' : ''}" id="${esc(domId(place, keptKey(project, collection, item.id)))}" data-kept="${esc(keptKey(project, collection, item.id))}"${open ? ' aria-current="true"' : ''} data-tip="${esc(`${title}\n${item.id}`)}">` +
+  `<span class="t">${esc(title)}</span><span class="meta">${esc(itemMeta(item, title, now))}</span></button>`)
 
 const trayHtml = (c: FloorCollection, actions: string, rows: string) =>
   `<div class="kept-tray"><div class="kept-head eyebrow">${esc(c.label)}${actions}</div>` +
@@ -95,8 +112,8 @@ const trayHtml = (c: FloorCollection, actions: string, rows: string) =>
   (rows || '<div class="kept-empty">none kept</div>') +
   '</div>'
 
-const rowsHtml = (place: string, project: string, c: FloorCollection, items: FloorItem[], title: (item: FloorItem) => string, open: string | undefined, now: number) =>
-  items.map((item) => itemRowHtml(place, project, c.id, item, title(item), item.id === open, now)).join('')
+const rowsHtml = (area: Area, place: string, project: string, c: FloorCollection, items: FloorItem[], title: (item: FloorItem) => string, open: string | undefined, now: number) =>
+  items.map((item) => itemRowHtml(area, place, project, c.id, item, title(item), item.id === open, now)).join('')
 
 /**
  * A collection unfolded: its label with `actions` (a renderer's own buttons, such as a new draft), what it is for, and
@@ -109,16 +126,17 @@ export const collectionTrayHtml = (
   open: string | undefined,
   now: number,
   actions = '',
-) => trayHtml(c, actions, rowsHtml('collection', project, c, newestFirst(c.items), title, open, now))
+) => trayHtml(c, actions, rowsHtml(asItIs, 'collection', project, c, newestFirst(c.items), title, open, now))
 
 /** How many of a collection's newest items a tray beside other things lists before it leads to the whole collection. */
 export const TRAY_ROWS = 6
 
 /**
  * A collection unfolded as `collectionTrayHtml` does, bounded to its `TRAY_ROWS` newest items, then `more`: what the
- * renderer draws to lead to the rest, given how many there are.
+ * renderer draws to lead to the rest, given how many there are. Each row is drawn through `area`.
  */
 export const collectionPeekHtml = (
+  area: Area,
   project: string,
   c: FloorCollection,
   title: (item: FloorItem) => string,
@@ -129,7 +147,7 @@ export const collectionPeekHtml = (
 ) => {
   const items = newestFirst(c.items)
   const rest = items.length - TRAY_ROWS
-  return trayHtml(c, actions, rowsHtml('kept', project, c, items.slice(0, TRAY_ROWS), title, open, now) + (rest > 0 ? more(rest) : ''))
+  return trayHtml(c, actions, rowsHtml(area, 'kept', project, c, items.slice(0, TRAY_ROWS), title, open, now) + (rest > 0 ? more(rest) : ''))
 }
 
 /** What a renderer asks before deleting an item: deleting is the user's, and a deleted item is gone for good. */
@@ -139,6 +157,7 @@ export const deleteAsk = (c: Pick<FloorCollection, 'label'>, item: FloorItem, ti
 /** The rows' and trays' look, from the design's tokens. */
 export const itemsCss = `
 .kept-tray { padding: var(--sp-m) 0 0; }
+.kept-tray > tower-menu-area { display: block; }
 .kept-head { display: flex; align-items: center; gap: var(--sp-2xs); padding: 0 var(--sp-2xs) 0 var(--sp-m); }
 .kept-head > :first-child { margin-left: auto; }
 .kept-head button { display: grid; place-items: center; min-width: var(--control); min-height: var(--control); background: none; border: none; padding: 0; color: var(--muted); }
@@ -207,7 +226,8 @@ export const keptTrayTitles: KeptTray['titles'] = (collection, read, onText) => 
 /**
  * A collection as a tray in a floor's row of them, the shape of `tower/tray` and of an extension's tray for its own
  * collection: its count, unfolding to its newest items (`collectionPeekHtml`), the one the renderer has open marked,
- * then a way to every item in `tower/collection`. A collection with no items draws nothing. A row opens its item where
+ * then a way to every item in `tower/collection`. A row opens its item's menu where the renderer lends `kit.menuArea`.
+ * A collection with no items draws nothing. A row opens its item where
  * the renderer displays it; whether it is unfolded is kept in the view's state, by the collection's key.
  */
 export function mountKeptTray(host: HTMLElement, ctx: ViewCtx, id: string, tray: KeptTray): Mounted {
@@ -227,7 +247,7 @@ export function mountKeptTray(host: HTMLElement, ctx: ViewCtx, id: string, tray:
     const open = openItemOf(kit.location?.(), c.project, c.id)
     paint(
       `<style>${viewLayer(`:where([data-view="${id}"]) { ${itemsCss} }`)}</style>${foldTrayHtml(unfolded, label, `${c.label}: ${c.description ?? 'items kept for later'}`)}` +
-        (unfolded ? `<div class="tray-open">${collectionPeekHtml(c.project, c, (item) => title(c.project, item), open, Date.now(), more, tray.actions)}</div>` : ''),
+        (unfolded ? `<div class="tray-open">${collectionPeekHtml(kit.menuArea ?? asItIs, c.project, c, (item) => title(c.project, item), open, Date.now(), more, tray.actions)}</div>` : ''),
     )
   }
 

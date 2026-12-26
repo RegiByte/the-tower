@@ -43,7 +43,7 @@ export const scene = {
     const tabs = (/** @type {string} */ id) => rows.at(root(id))
     const menu = subjectMenus(/** @type {HTMLElement & {items:unknown}} */ (root(SUBJECT_MENU)), {
       board: () => board, opened: () => cards.flatMap(({ id }) => tabs(id)?.tabs().at ?? []),
-      origins: () => ({}), beside: (_, place, menu) => place ? regions.beside(place, menu) : {}, display: noop, file: noop, dir: noop, pick: noop, pin: noop, screen: noop,
+      origins: () => ({}), beside: (_, place, menu) => place ? regions.beside(place, menu) : {}, display: noop, file: noop, dir: noop, unkeep: noop, pick: noop, pin: noop, screen: noop,
       pane: (id, view) => tabs(id)?.toPane(view),
     })
     const closed = new Set()
