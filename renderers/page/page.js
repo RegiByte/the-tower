@@ -575,7 +575,10 @@ const subjectMenu = subjectMenus(/** @type {HTMLElement & { items: unknown }} */
     const c = floorOf(does.project)?.collections.find((d) => d.id === does.collection)
     const item = c?.items.find((i) => i.id === does.id)
     if (!c || !item) return toast('That item is no longer kept')
-    if (await ask(deleteAsk(c, item, itemTitles.title(does.project, c.id, item)), 'Delete')) told(pressingAs(press, () => tower.call('collection/delete', { project: does.project, collection: c.id, id: item.id })))
+    const titles = await told(tower.get(/** @type {'titles/collection/<project>/<collection>'} */ (`titles/collection/${does.project}/${c.id}`)))
+    if (!titles) return
+    const title = titles.find((t) => t.id === item.id)?.title ?? item.tag
+    if (await ask(deleteAsk(c, item, title), 'Delete')) told(pressingAs(press, () => tower.call('collection/delete', { project: does.project, collection: c.id, id: item.id })))
   },
   dir: (does, press) => {
     const f = /** @type {Floor} */ (floorOf(does.project))
