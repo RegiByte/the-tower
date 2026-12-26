@@ -308,18 +308,20 @@ const firstNotBelow = <T,>(sorted: T[], below: (x: T) => boolean) => {
 }
 
 /**
- * Whether a session used the API from `from` to `to` (epoch ms): a model step or a spend in (from, to], or a main-loop
- * turn over any of it. The sessions are indexed once, so asking of many windows costs a search each: every moment a
- * step or a spend happened, sorted, and every turn's span sorted by its start, with the latest end among the spans up to
- * each.
+ * Whether a session used the API from `from` to `to` (epoch ms), for windows within `bounds`: a model step or a spend in
+ * (from, to], or a main-loop turn over any of it. What falls in `bounds` is indexed once, so asking of many windows
+ * costs a search each: every moment a step or a spend happened, sorted, and every turn's span sorted by its start, with
+ * the latest end among the spans up to each.
  */
-const towerActivity = (sessions: Session[]) => {
-  const moments = sessions.flatMap(({ facts }) => [...facts.tokens.map(([at]) => at), ...facts.spend.map(([at]) => at)]).sort((a, b) => a - b)
+const towerActivity = (sessions: Session[], bounds: { from: number; to: number }) => {
+  const inBounds = (at: number) => at > bounds.from && at <= bounds.to
+  const moments = sessions.flatMap(({ facts }) => [...facts.tokens.map(([at]) => at), ...facts.spend.map(([at]) => at)]).filter(inBounds).sort((a, b) => a - b)
   const spans = sessions
     .flatMap(({ header, facts }): [number, number][] => [
       ...facts.turnSpans.map(([at, s]): [number, number] => [at, at + s * 1000]),
       ...(facts.turnStartedAt === undefined ? [] : [[header.startedAt + facts.turnStartedAt * 1000, openTurnEnd(facts, header.startedAt)] as [number, number]]),
     ])
+    .filter(([start, end]) => start < bounds.to && end > bounds.from)
     .sort((a, b) => a[0] - b[0])
   const reach: number[] = []
   for (const [, end] of spans) reach.push(Math.max(reach.at(-1) ?? -Infinity, end))
@@ -340,7 +342,7 @@ const towerActivity = (sessions: Session[]) => {
 export const outsideUse = (sessions: Session[], streams: LimitFacts[], keep: (rise: Rise) => boolean): number => {
   const kept = streams.flatMap((p) => p.rises[WEEKLY] ?? []).filter(keep)
   if (!kept.length) return 0
-  const active = towerActivity(sessions)
+  const active = towerActivity(sessions, { from: Math.min(...kept.map((r) => r[0])), to: Math.max(...kept.map((r) => r[1])) })
   return sum(kept.filter((r) => !active(r[0], r[1])).map((r) => r[2]))
 }
 
