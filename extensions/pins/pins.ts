@@ -66,9 +66,11 @@ export const pinsOf = (state: PinsState, callsignOf: (session: string) => string
     .map((p) => ({ ...p, callsign: callsignOf(p.session) ?? p.session }))
     .sort((a, b) => b.at - a.at)
 
-/** The card of `cards` a session ran as, by its lineage: the latest, the one no session carries on. */
-export const cardOfSession = (cards: Card[], session: string): Card | undefined =>
-  cards.find((c) => !c.continuedBy && c.lineage.some((s) => s.id === session))
+/** The card a session ran as: its worker's latest, the one no session carries on. `card`: one session's card (`ctx.card`). */
+export const cardOfSession = (card: (session: string) => Card | undefined, session: string): Card | undefined => {
+  const c = card(session)
+  return c?.continuedBy ? cardOfSession(card, c.continuedBy.id) : c
+}
 
 /** The showings of `target` on `c`, latest last. */
 export const showingsOf = (c: Card, target: string): CardShown[] => c.shown.filter((s) => s.target === target)
@@ -83,11 +85,11 @@ export const shownPinTitle = (card: Card | undefined, target: string): string =>
  * Every pinned document, newest pin first: its worker's callsign, its title from its latest showing (the target's last
  * part once no card holds one), and the subject of that showing.
  */
-export const shownPinsOf = (state: PinsState, cards: Card[], callsignOf: (session: string) => string | undefined): ShownPin[] =>
+export const shownPinsOf = (state: PinsState, card: (session: string) => Card | undefined, callsignOf: (session: string) => string | undefined): ShownPin[] =>
   Object.values(state.shown)
     .map((p) => {
-      const card = cardOfSession(cards, p.session)
-      const latest = card && showingsOf(card, p.target).at(-1)
-      return { ...p, callsign: card?.callsign ?? callsignOf(p.session) ?? p.session, title: shownPinTitle(card, p.target), ...(latest && { subject: `shown:${card.id}/${latest.at}` }) }
+      const held = cardOfSession(card, p.session)
+      const latest = held && showingsOf(held, p.target).at(-1)
+      return { ...p, callsign: held?.callsign ?? callsignOf(p.session) ?? p.session, title: shownPinTitle(held, p.target), ...(latest && { subject: `shown:${held.id}/${latest.at}` }) }
     })
     .sort((a, b) => b.at - a.at)

@@ -10,7 +10,7 @@ import type { Board, Card, CardShown, Floor } from '/lib/board.js'
 import { cardsOf, workerKeyOf } from '/lib/board.js'
 import { shownKey } from '/lib/cards.js'
 import { isNews, readSince, unreadOf, type Marks, type Read } from './marks.ts'
-import type { Forgotten } from './retention.ts'
+import { latestOf, workerCard, type Forgotten } from './retention.ts'
 
 /**
  * One item of the Inbox. Every item has `key`, which names it alone and is what Done keeps; `at`, when it happened (epoch
@@ -47,12 +47,11 @@ export const mailOf = (key: string): number | undefined => {
   return m ? Number(m[1]) : undefined
 }
 
+/** The user's pending message `msg` as an Inbox item, opening `card`, its author's latest, when there is one. */
+export const mailItemOf = (msg: Mail, card: Card | undefined): InboxItem => ({ t: 'mail', key: mailKey(msg.n), at: Date.parse(msg.at), subject: card ? cardKey(card) : `m${msg.n}`, m: msg.n, author: msg.author.name, text: msg.text })
+
 /** The user's pending messages as Inbox items, oldest first, each opening its author's card when it has one in `cards`. */
-export const mailItemsOf = (mail: Mail[], cards: Card[]): InboxItem[] =>
-  mail.map((msg) => {
-    const card = cards.find((c) => workerKeyOf(c) === msg.author.w && !c.continuedBy)
-    return { t: 'mail', key: mailKey(msg.n), at: Date.parse(msg.at), subject: card ? cardKey(card) : `m${msg.n}`, m: msg.n, author: msg.author.name, text: msg.text }
-  })
+export const mailItemsOf = (mail: Mail[], cards: Card[]): InboxItem[] => mail.map((msg) => mailItemOf(msg, cards.find((c) => workerKeyOf(c) === msg.author.w && !c.continuedBy)))
 
 /**
  * `items` with the user's pending messages, `mail`, among what needs them: after the workers' and extensions' asks and
@@ -67,6 +66,15 @@ export const answerKey = (workerKey: string, turns: number) => `answer:${workerK
 export const answerRead = (key: string): { worker: string; turns: number } | undefined => {
   const m = /^answer:(.+)@(\d+)$/.exec(key)
   return m ? { worker: m[1], turns: Number(m[2]) } : undefined
+}
+
+/**
+ * Whether an answer's key still stands for a read, though its item may have moved on since the viewer saw it (its
+ * worker answered again): its worker is known and has run at least those turns, through its resumes (its latest card). `card`: one session's card (`ctx.card`).
+ */
+export const answerHeld = (key: string, card: (session: string) => Card | undefined): boolean => {
+  const read = answerRead(key)
+  return read !== undefined && read.turns <= (latestOf(card, workerCard(card, read.worker))?.turns ?? -1)
 }
 
 /** A review thread as the reviews extension's floor part carries it (`floor.x.reviews.threads[]`), what the Inbox reads of it. */
@@ -154,6 +162,9 @@ export const clearingOf = (board: Board, marks: Marks, forgotten: Forgotten, ask
   const open = new Set(itemsOf(board, marks, forgotten).flatMap((i) => (i.t === 'note' ? [i.key] : [])))
   return { seen: { workers: Object.fromEntries(workers) }, notes: asked.notes.filter((key) => open.has(key)) }
 }
+
+/** The keys of the review threads on `board`, `<project>/<checkout>`. */
+export const threadKeysOf = (board: Board): string[] => board.floors.flatMap((f) => threadsOf(f).map((t) => t.key))
 
 /** The keys of the review notes now on `board`: the baseline marks them done, so a new Inbox starts with no old notes. */
 export const noteKeysOf = (board: Board): string[] => noteItems(board, board.user.name, () => true).map((i) => i.key)

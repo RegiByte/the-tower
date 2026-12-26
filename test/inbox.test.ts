@@ -3,9 +3,10 @@ import { test } from 'node:test'
 import type { Board, Card, CardShown, Wait } from '../src/bridge/board.ts'
 import type { BoardAsk } from '../src/shared/extensions.ts'
 import { inboxOf } from '../extensions/inbox/client/inbox.ts'
-import { answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf } from '../extensions/inbox/inbox.ts'
+import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf } from '../extensions/inbox/inbox.ts'
 import { baselineOf, isNews, NO_MARKS, step, unreadOf, type Marks } from '../extensions/inbox/marks.ts'
-import { forgottenOf, type Forgotten } from '../extensions/inbox/retention.ts'
+import { forgottenOf, type CardReads, type Forgotten } from '../extensions/inbox/retention.ts'
+import { homeSince } from '../src/bridge/board.ts'
 
 const shown = (session: string, at: number): CardShown => ({ kind: 'file', target: `/notes/${at}.md`, at, session })
 const card = (id: string, over: Partial<Card> = {}) =>
@@ -16,6 +17,8 @@ const boardOf = (cards: Card[], { waiting = [], asks = [], threads = [], inbox }
 const wait = (id: string, reason: Wait['reason'], since = 0): Wait => ({ id, key: `${id}@${since}`, reason, since })
 const offer: BoardAsk = { key: 'policies:nightly:1', cap: 'policies', subject: 'item.policies:p/nightly', title: 'Nightly', since: 5, sound: 'offer', actions: [] }
 const fold = (...facts: [number, string, unknown][]): Marks => facts.reduce(step, NO_MARKS)
+/** Reads over `cards` as the core's give them: a session's card by its id or its worker's key, and the cards since an instant. */
+const readsOf = (cards: Card[]): CardReads => ({ card: (s) => cards.find((c) => c.id === s || c.lineage[0].id === s), cardsSince: (at) => cards.filter(homeSince(at)) })
 const NONE: Forgotten = { workers: new Set(), checkouts: new Set(), kept: new Set() }
 
 test('marks: the baseline reads every worker on the board; past a mark turns are unread, a read never goes back, and only news is worth writing', () => {
@@ -99,10 +102,18 @@ test('retention: a worker gone home the retention or longer ago leaves only what
   const gone = (id: string, days: number, over: Partial<Card> = {}) =>
     card(id, { turns: 1, onDuty: false, enteredAt: now - days * DAY, project: 'p', checkout: id.toLowerCase(), shown: [shown(id, 1)], ...over })
   const cards = [gone('A', 2), gone('B', 4), gone('C', 4), gone('D', 5, { letGoAt: now - DAY })]
-  const forgotten = forgottenOf(cards, { workers: new Set(['C0']), shown: [] }, now, 3)
+  const keysOf = (...checkouts: string[]) => checkouts.map((c) => `p/${c}`)
+  const forgotten = forgottenOf(cards, keysOf('a', 'b', 'c', 'd'), readsOf(cards), { workers: new Set(['C0']), shown: [] }, now, 3)
   assert.deepEqual([...forgotten.workers], ['B0'], 'gone 2 days: kept; gone 4 days: forgotten; pinned: kept; let go a day ago: kept')
   assert.deepEqual([...forgotten.checkouts], ['p/b'])
-  assert.deepEqual([...forgottenOf([...cards, card('E', { project: 'p', checkout: 'b' })], { workers: new Set(), shown: [] }, now, 3).checkouts], ['p/c'], 'a checkout someone still works in keeps its notes')
+  const working = [...cards, card('E', { project: 'p', checkout: 'b' })]
+  assert.deepEqual([...forgottenOf(working, keysOf('a', 'b', 'c', 'd'), readsOf(working), { workers: new Set(), shown: [] }, now, 3).checkouts], ['p/c'], 'a checkout someone still works in keeps its notes')
+  const topics = [gone('A', 2, { checkout: 'zed-12' }), gone('B', 4, { checkout: 'ivy-07' })]
+  assert.deepEqual(
+    [...forgottenOf(topics, keysOf('main', 'zed-12-topic', 'ivy-07-topic', 'never'), readsOf(topics), { workers: new Set(), shown: [] }, now, 3).checkouts],
+    ['p/ivy-07-topic', 'p/never'],
+    "main is always remembered, a topic thread while the checkout it was opened from is, and a checkout no worker gone home lately holds isn't",
+  )
 
   const threads = ['a', 'b', 'c'].map((x, i) => ({ key: `p/${x}`, landed: false, last: { author: 'BISHOP-52', at: '2026-12-04 10:00', n: i + 1 } }))
   const board = boardOf(cards, { waiting: [wait('B', 'failed', 5)], threads })
@@ -112,8 +123,19 @@ test('retention: a worker gone home the retention or longer ago leaves only what
   assert.ok(['answer:A0@1', 'shown:A|/notes/1.md|1', 'note:p/a#1', 'answer:C0@1', 'note:p/c#3'].every((k) => keys.includes(k)))
 
   const b = gone('B', 4, { lineage: [{ id: 'B0', startedAt: 0 }, { id: 'B1', startedAt: 1 }], shown: [shown('B0', 1), shown('B1', 2), { ...shown('B1', 3), target: '/notes/1.md' }] })
-  const pinnedDoc = forgottenOf([b], { workers: new Set(), shown: [{ session: 'B1', target: '/notes/1.md' }] }, now, 3)
+  const pinnedDoc = forgottenOf([b], [], readsOf([b]), { workers: new Set(), shown: [{ session: 'B1', target: '/notes/1.md' }] }, now, 3)
   assert.deepEqual([...pinnedDoc.workers], ['B0'], 'a pinned document leaves its worker forgotten')
   assert.deepEqual([...pinnedDoc.kept], ['B0|/notes/1.md|1', 'B1|/notes/1.md|3'], 'every showing of it, by any session the worker ran as')
   assert.deepEqual(itemsOf(boardOf([b]), fold([0, 's', { workers: {} }]), pinnedDoc).map((i) => i.key), ['shown:B1|/notes/1.md|3', 'shown:B0|/notes/1.md|1'], 'only the pinned document stays')
+})
+
+test("done: an answer's key stands while the worker, through its resumes, has run those turns", () => {
+  const first = card('A0', { turns: 2, lineage: [{ id: 'A0', startedAt: 0 }], continuedBy: { id: 'A1', callsign: 'A1-01' } })
+  const resumed = card('A1', { turns: 5, lineage: [{ id: 'A0', startedAt: 0 }, { id: 'A1', startedAt: 1 }] })
+  const lookup = (s: string) => [first, resumed].find((c) => c.id === s)
+  assert.equal(answerHeld('answer:A0@5', lookup), true, 'the resumed worker has run 5 turns in all')
+  assert.equal(answerHeld('answer:A0@2', lookup), true)
+  assert.equal(answerHeld('answer:A0@6', lookup), false, 'not yet run')
+  assert.equal(answerHeld('answer:A1@1', lookup), false, 'A1 is no worker key')
+  assert.equal(answerHeld('note:p/a#1', lookup), false, 'not an answer')
 })

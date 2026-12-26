@@ -119,7 +119,7 @@ kinds of state.
   for what it lists, for the CLI; `done {keys}`
   writes an answer's key as `a` and the rest as `d` ([`doneCall`](ref:hub/extensions/inbox/client/inbox.ts#doneCall)).
   It refuses as `not_found` a key no item of the Inbox has now (a typo, or an item gone since the viewer saw it: a
-  renderer whose board is behind drops the item), except an answer's key while its worker has run those turns, since
+  renderer whose board is behind drops the item), except an answer's key while its worker has run those turns, through its resumes ([`answerHeld`](ref:hub/extensions/inbox/inbox.ts#answerHeld)), since
   the worker answering again moves the key on and the Done still means "read up to here".
   The read `list` (CLI word) prints the Inbox, `!` on what needs the user.
 - **Retention.** Workers are temporary, so what one left doesn't wait forever: once a worker went home
@@ -127,12 +127,14 @@ kinds of state.
   leave the Inbox, landed or not, since reviewers never land and are right not to
   ([`forgottenOf`](ref:hub/extensions/inbox/retention.ts#forgottenOf)). A worker went home when the user let it go,
   else when it ended, never while on duty ([`homeAt`](ref:hub/extensions/inbox/retention.ts#homeAt)); a checkout's
-  notes go once every worker that worked there is forgotten. A worker pinned in the pins extension (`board.x.pins`,
+  notes stay while a worker on duty, gone home within the retention or pinned worked there, a main checkout's always,
+  and a topic thread's (`<callsign>-<topic>`, a checkout's second PR) while its callsign's checkout's do. A worker pinned in the pins extension (`board.x.pins`,
   which the inbox `wants`) keeps its items; of a worker it forgets, a document pinned with it
   (`board.x.pins.shown`, by any session of its lineage and the target) keeps its showings (`Forgotten.kept`, by
-  `shownKey`), while they are still news. It is a rule over every card (`FoldCtx.cards()`, `CallCtx.cards()`), the
-  archive's too, since most gone workers are off the board: no fact is written, so it reaches what went home before it
-  existed. What needs the user is never forgotten.
+  `shownKey`), while they are still news. It reads the cards of the workers gone home within the retention
+  (`FoldCtx.cardsSince`, `CallCtx.cardsSince`) and single workers' cards (`card`), the archive's too, since most gone
+  workers are off the board, so its cost follows the retention, not history: no fact is written, so it reaches what went
+  home before it existed. What needs the user is never forgotten.
 - **Review notes** come from the reviews extension's floor part (`floor.x.reviews.threads[].last`), which the inbox
   `wants`, so the core never reads an extension's shape.
 
