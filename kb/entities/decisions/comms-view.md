@@ -45,7 +45,10 @@
   composer. An attached image uses the same dialog with its thread and replies directly to the attaching message.
 - Messages draws the head of the place being read (a channel, a document, the direct messages, Messages for you) as one
   row across the top, over the list and the open thread, so resizing the split between them never moves it; the
-  thread keeps its own small head in its pane. In each conversation list, the date sticks at the top of its day
+  thread keeps its own small head in its pane. A document's discussion is named as the tower names any document, by
+  its file's name with the `doc` icon, in the column's Documents list and in the head, which says its floor and path
+  in its repo under the name ("lab · notes/plan.md · discussion"); both tip where it lives
+  ([`documentWords`](ref:hub/extensions/comms/client/model.ts#documentWords)). In each conversation list, the date sticks at the top of its day
   group until the next group reaches it. The channel head's edit button opens a dialog prefilled with the
   current name and about. Saving calls `messaging/describe` with the channel number; a refusal stays in the dialog
   alongside the typed fields ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)). Follow and Following say
