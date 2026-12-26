@@ -7,7 +7,7 @@
 import type { Board, Card, CardShown, Floor, FloorCollection, FloorItem } from '../bridge/board.ts'
 import { actionId, heldActions, actionWords, addedActions } from './adds.ts'
 import { shownTabHref } from './shown-tab.ts'
-import { deletable, itemPath, keptFile } from './items.ts'
+import { deletable, itemPath, keptFile, keptFolder } from './items.ts'
 import { base } from './format.ts'
 import { can } from './offered.ts'
 import { pastCount } from './past.ts'
@@ -227,10 +227,11 @@ const itemMenu = (board: Board, project: string, c: FloorCollection, item: Floor
 
 /**
  * A collection's menu, which a press on its tray unfolds already: every item it keeps, its folder in Finder and the
- * editor, and extensions' actions on it.
+ * editor once it has one (`keptFolder`), and extensions' actions on it.
  */
 const collectionMenu = (board: Board, project: string, c: FloorCollection, ctx: MenuContext): SubjectMenu => {
   const key = `collection:${project}/${c.id}`
+  const folder = keptFolder(c)
   return {
     title: c.label,
     groups: groups(
@@ -238,8 +239,12 @@ const collectionMenu = (board: Board, project: string, c: FloorCollection, ctx: 
         label: c.label,
         lines: [
           { id: 'all', label: 'Every item', hint: keptCount(c.items.length), open: isOpen(ctx, key, COLLECTION_VIEW), does: { t: 'open', subject: key, view: COLLECTION_VIEW } },
-          { id: 'reveal', label: 'Reveal in Finder', hint: c.dir, icon: 'finder', does: { t: 'file', verb: 'reveal', path: c.dir } },
-          { id: 'edit', label: 'Open in your editor', icon: 'editor', does: { t: 'file', verb: 'edit', path: c.dir } },
+          ...(folder
+            ? ([
+                { id: 'reveal', label: 'Reveal in Finder', hint: folder, icon: 'finder', does: { t: 'file', verb: 'reveal', path: folder } },
+                { id: 'edit', label: 'Open in your editor', icon: 'editor', does: { t: 'file', verb: 'edit', path: folder } },
+              ] as const)
+            : []),
         ],
       },
       { label: 'Extensions', lines: addedLines(board, collectionSubject(project, c)) },

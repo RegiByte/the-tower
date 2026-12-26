@@ -3559,6 +3559,9 @@
         "keptFile": {
           "since": "2.%NEXT:tower%"
         },
+        "keptFolder": {
+          "since": "2.%NEXT:tower%"
+        },
         "keptOf": {
           "since": "2.0"
         },
