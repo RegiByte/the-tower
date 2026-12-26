@@ -113,3 +113,13 @@ test('the floor picker, with nothing typed: the selected worker’s floor, then 
   assert.equal(rankSpawnPick(floors, '', here).length, 1)
   assert.deepEqual(ids(rankSpawnPick(floors, 'del', here)), ['spawn-pick@d'])
 })
+
+test('with nothing typed: what the selected worker showed follows its verbs, the latest first and capped; typed, a showing is found by its file', () => {
+  const shown = (n: number) => entry(`shown:w1/${n}`, `report-${n}.html`, { group: 'ODIN-07', card: 'w1', keywords: ['ODIN-07', `/work/report-${n}.html`], does: { t: 'go', target: { t: 'shown', subject: `shown:w1/${n}` } } })
+  const verb = entry('card/send-home', 'Send home', { group: 'ODIN-07', card: 'w1', does: { t: 'action', subject: 'card', verb: 'send-home', id: 'w1' } })
+  const latestFirst = Array.from({ length: WEIGHTS.groupCap + 2 }, (_, n) => shown(WEIGHTS.groupCap + 1 - n))
+  const groups = rankPalette([verb, ...latestFirst], '', { ...nowhere, selected: 'w1' })
+  assert.deepEqual(groups[0].entries.map((e) => e.id), ['card/send-home', ...latestFirst.slice(0, WEIGHTS.groupCap).map((e) => e.id)])
+  assert.deepEqual(ids(groups.slice(1)), latestFirst.slice(WEIGHTS.groupCap).map((e) => e.id), 'the rest stay in the catalog')
+  assert.deepEqual(ids(rankPalette([verb, ...latestFirst], 'report-3', nowhere)), ['shown:w1/3'])
+})

@@ -21,7 +21,9 @@ same palette, and only the drawing is a renderer's.
 **How.**
 - Three kinds of entries ([`paletteEntries`](ref:hub/src/shared/palette.ts#paletteEntries)): **go to** (every worker
   on duty by callsign, task and floor; floors; shelf entries; the items of each collection that asks to be listed, `palette`, as drafts does and a
-  user's own may, grouped under its label and titled as the renderer read them, `itemTitle`, [[collections]]), **do** (the global keymap commands by their
+  user's own may, grouped under its label and titled as the renderer read them, `itemTitle`, [[collections]]; what the
+  selected worker showed, the latest first, each opening that showing as its tab does,
+  [`shownEntries`](ref:hub/src/shared/palette.ts#shownEntries)), **do** (the global keymap commands by their
   `label` with their chords, except `note-passage` which needs focus on the pick ([[passage-picks]]); what the selected worker and its earlier conversations offer, its processes one entry,
   "End <n> processes…", which asks with each listed and is offered only once the worker has stopped (in a turn, or
   watching, its processes are its own work in flight); every floor's verbs; what extensions add to the selected worker, the floors, the board and each floor's items, verbs and
@@ -45,7 +47,7 @@ same palette, and only the drawing is a renderer's.
 - No word soup: a capability that names a command is that command's hint, not a row; on a typed query Learn entries
   show only when it matches them, capped; patterns are one entry that opens a sheet of `GET /patterns`.
 - The empty query is the whole catalog: a curious user wants to scroll through everything they can do before they
-  know what to search for. Contextual groups come first (the selected worker's own verbs, who waits on you in
+  know what to search for. Contextual groups come first (the selected worker's own verbs, then the last few things it showed, who waits on you in
   `board.waiting`'s order with dismissals left out, as ⌥J walks them ([`heededWaits`](ref:hub/src/shared/waits.ts#heededWaits)),
   and recent picks), then every other entry once, in sections
   ([`rankPalette`](ref:hub/src/shared/palette.ts#rankPalette)): workers, commands, verbs, what extensions add, views to
