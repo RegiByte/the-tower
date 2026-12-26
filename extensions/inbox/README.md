@@ -45,8 +45,9 @@ review note done, so the Inbox starts with only what waits on the user.
 
 Workers are temporary, so what one left behind doesn't wait forever: once a worker went home `retentionDays` ago (3
 unless the setting says otherwise), its answers, what it showed and its checkout's review notes leave the Inbox, whether
-or not its work landed. A checkout's notes stay while any worker that worked there hasn't been gone that long. A worker
-pinned with the pins extension keeps its items. Nothing is written: the rule is applied as the Inbox is derived, from
+or not its work landed. A checkout's notes stay while a worker that worked there is on duty or hasn't been gone that
+long; a main checkout's always stay, and a topic thread's (`<callsign>-<topic>`) stay while its callsign's checkout's
+do. A worker pinned with the pins extension keeps its items. Nothing is written: the rule is applied as the Inbox is derived, from
 when each worker went home as its card says, so it reaches workers that went home before it existed. What needs the
 user is never forgotten.
 
