@@ -192,7 +192,8 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   text and the skills read at launch come from the folder as it is. A folder changed since it was read is derived:
   `ExtensionView.changedOnDisk`, the stamp now against the stamp at the read, computed at each `GET /extensions` and
   for the board every few seconds (`ON_DISK_CHECK_MS`), and said as information with the command that loads it
-  ([`onDiskLine`](ref:hub/src/shared/extension-words.ts#onDiskLine)).
+  ([`onDiskLine`](ref:hub/src/shared/extension-words.ts#onDiskLine)); the Extensions panel says it with a quiet
+  Reload that calls `extension/restart` ([`mount`](ref:hub/src/views/extensions.ts#mount)).
 - **What server code imports.** `/lib/<module>.js` is the same line in server code and a client: a resolve hook maps
   the prefix to `src/lib/` ([`lent-modules.ts`](ref:hub/src/lent-modules.ts)), and an unknown module fails at
   import, listing the library's ([[library]]). A folder copied anywhere loads, with the core's instance shared, and a
