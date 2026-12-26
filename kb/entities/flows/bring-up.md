@@ -25,7 +25,7 @@ sequenceDiagram
   M->>H: control.sock answers?
   alt no
     M->>H: node --import tsx src/host/main.ts (detached, parent session scrubbed, logs to host.log, pid to host.pid)
-    M->>H: poll until it answers (15 s)
+    M->>H: poll until it answers, while its process runs (said on stderr past 15 s; fails, naming host.log, if it exits or after 3 min)
   end
   M->>S: the same with terms.sock, terms.log, terms.pid
   M->>J: the same with jobs.sock, jobs.log, jobs.pid
@@ -50,6 +50,13 @@ sequenceDiagram
   anything. It also refuses a daemon whose place is free while its pid file names this system's daemon still running
   ([`startedPid`](ref:hub/src/machine.ts#startedPid)): a tower started before the config's port changed, which
   `tower down` stops and `tower doctor` fails on.
+- `tower up` waits for a daemon it started for as long as that process runs ([`bringUp`](ref:hub/src/machine.ts#bringUp)),
+  past 15 s saying on stderr that it still starts, and fails naming its log as soon as it exits without answering. The
+  tower answers only once it has read every session log, and the first start after an update that changes the fold's
+  code folds each of them again, which on a long history outlasts any fixed wait; a fixed one called a tower doing
+  that dead, and the next `tower up` would then refuse it as running without answering. One that still runs without
+  answering after 3 minutes, far above such a fold, fails naming its pid and log, so `tower update` and setup, which
+  run it unattended, never wait forever.
 - A daemon claims its socket path on start: it refuses one that answers or is too long for a socket, and removes one
   left by a dead process ([`claimSocket`](ref:hub/src/shared/socket.ts#claimSocket)).
 - Names pick daemons ([`daemonsNamed`](ref:hub/src/machine.ts#daemonsNamed)); with none, all four. `tower down tower

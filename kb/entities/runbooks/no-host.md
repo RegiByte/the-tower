@@ -35,8 +35,8 @@ a tower started with another `TOWER_CONFIG` looks at another root.
   session; a crash leaves no `x`, hence `lost`.
 - The host failed to start. On start it claims both sockets
   ([`claimSocket`](ref:hub/src/shared/socket.ts#claimSocket)) and refuses a path over 103 bytes ("Move the
-  config to a shorter directory") or one something still answers on. `tower up` waits 15 s for the socket, then
-  fails pointing at `host.log` ([`bringUp`](ref:hub/src/machine.ts#bringUp)).
+  config to a shorter directory") or one something still answers on. `tower up` waits for the socket while the host
+  runs, and fails pointing at `host.log` once it exits ([`bringUp`](ref:hub/src/machine.ts#bringUp)).
 - A socket file left by a dead host does not count: liveness is a connect, not the file
   ([`hostLive`](ref:hub/src/machine.ts#hostLive)), and the next host removes it.
 
