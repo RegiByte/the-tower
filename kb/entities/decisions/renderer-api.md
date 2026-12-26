@@ -57,6 +57,17 @@ boards, a structured clone apiece.
   losing their identity; its paths mean nothing without the board they were taken against); whole cards and floors
   replaced (twice the bytes, and says only "card X changed"); negotiating on `/board` or named events on it (an
   `onmessage` reader would stop seeing changes).
+- **A grain for `heardAt`:** most of the boards a busy floor publishes moved nothing but one card's `heardAt` (and
+  the inbox's answer item that copies it), and every one is redrawn by every open page, which on a phone costs main
+  thread and battery. So a card's `heardAt` moves at most once per 5 s grain: the start of the grain it was heard in,
+  then its end once that grain is over ([`heardGrain`](ref:hub/src/bridge/board.ts#heardGrain)). The second move is
+  what keeps an open brief, read again as `heardAt` moves, from missing the last steps of a grain until the next event:
+  the publisher arms one timer for the end of the current grain when a card was heard in it
+  ([`heardMovesAt`](ref:hub/src/bridge/board.ts#heardMovesAt)), replaced by each publish. Stuck detection and stats
+  read the fact, never the card. On a busy floor's recording the grain cut about 40% of the boards; on a quiet one,
+  a few percent. *Rejected:* a plain floor, as `typedAt` has, which leaves an open brief without a grain's last
+  steps until the worker is heard again, through a long build; leaving it, which keeps the phone redrawing on each
+  heartbeat.
 
 A renderer relays a page it frames with [`tower.relay`](ref:hub/src/tower/tower.js#relay), part of `tower.js`: the
 framed page's requests go to the routes they name, its watches through the framing page's own `tower.watch`, and
