@@ -91,7 +91,10 @@ const entryHtml = (e: ExtensionView) => {
 </section>`
 }
 
-/** The full panel: every extension, broken first. */
+/**
+ * The full panel: every extension, broken first. An extension whose folder changed on disk draws a Reload,
+ * `[data-extension-reload="<id>"]`: a press is the caller's to run, as `extension/restart` with that id.
+ */
 export const extensionsPanelHtml = (extensions: readonly ExtensionView[]): string =>
   `<div class="extensions-panel">${extensions.length ? extensionsInOrder(extensions).map(entryHtml).join('') : '<p class="none">The tower runs no extension.</p>'}</div>`
 
