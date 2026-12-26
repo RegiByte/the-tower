@@ -117,11 +117,21 @@ test("a kept item's menu: its file in Finder and the editor, a browser tab, and 
   assert.deepEqual(labels(subjectMenu(owned, 'item.drafts:p/a.md', nothingOpen)!.groups[0]), ['Reveal in Finder', 'Open in your editor', 'Open in a browser tab'], "an owned collection's item is deleted only by its owner")
 })
 
+test("a collection's menu: every item, ticked while open, and its folder in Finder and the editor", () => {
+  const menu = subjectMenu(board, 'collection:p/drafts', { open: [{ view: 'tower/collection', subject: 'collection:p/drafts' }], origins: {} })!
+  assert.deepEqual(menu.groups[0].lines.map((l) => (l as MenuLine).does), [
+    { t: 'open', subject: 'collection:p/drafts', view: 'tower/collection' },
+    { t: 'file', verb: 'reveal', path: '/kept/drafts' },
+    { t: 'file', verb: 'edit', path: '/kept/drafts' },
+  ])
+  assert.equal((menu.groups[0].lines[0] as MenuLine).open, true)
+})
+
 test("a menu's line ids are each its own: a menu that would hold two alike throws", () => {
   const twice = { ...board, floors: [{ ...floor, collections: [...floor.collections, ...floor.collections] }] } as unknown as Board
   assert.throws(() => subjectMenu(twice, 'floor:p', nothingOpen), /two lines with the id collection:p\/drafts/)
 })
 
 test('a key the board no longer holds, or of another kind, has no menu', () => {
-  for (const key of ['floor:gone', 'card:gone', 'shown:w1/99', 'collection:p/drafts', 'item.drafts:p/gone.md', 'item.games:p/a.md', 'board']) assert.equal(subjectMenu(board, key, nothingOpen), undefined, key)
+  for (const key of ['floor:gone', 'card:gone', 'shown:w1/99', 'collection:p/gone', 'item.drafts:p/gone.md', 'item.games:p/a.md', 'board']) assert.equal(subjectMenu(board, key, nothingOpen), undefined, key)
 })
