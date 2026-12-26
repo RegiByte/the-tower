@@ -10,7 +10,7 @@ import { cardsOf, workerKeyOf } from '/lib/board.js'
 import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/lib/extension.js'
 import { plural } from '/lib/words.js'
 import { inboxOf } from './client/inbox.ts'
-import { answerRead, clearingInputOf, clearingOf, itemsOf, mailItemOf, mailOf, needsYou, noteKeysOf, threadKeysOf, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
+import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, mailItemOf, mailOf, needsYou, noteKeysOf, threadKeysOf, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, unreadOf, type Marks } from './marks.ts'
 import { forgottenOf, latestOf, workerCard, type CardReads, type Pinned } from './retention.ts'
 
@@ -77,13 +77,6 @@ const lastFact = async (c: CallCtx): Promise<number | ApiErrorValue> => {
   return isError(got) ? got : (got as { last: number }).last
 }
 
-/**
- * Whether an answer's key still stands for a read, though its item may have moved on since the viewer saw it (its
- * worker answered again): its worker is known and has run at least those turns.
- */
-const answerHeld = (read: { worker: string; turns: number } | undefined, turnsOf: (worker: string) => number | undefined) =>
-  read !== undefined && read.turns <= (turnsOf(read.worker) ?? -1)
-
 const start: Start = (ctx) => {
   const marks = () => ctx.own.streams(MARKS) as Marks
   baseline(ctx).catch((err: Error) => ctx.log(`the baseline wasn't written, so the Inbox may hold old news: ${err.message}`))
@@ -132,7 +125,7 @@ const start: Start = (ctx) => {
         const messages = asked.flatMap((key) => mailOf(key) ?? [])
         const keys = asked.filter((key) => mailOf(key) === undefined)
         const inbox = new Map(inboxOf(c.board()).map((i) => [i.key, i]))
-        const unknown = keys.filter((key) => !inbox.has(key) && !answerHeld(answerRead(key), (worker) => workerCard(c.card, worker)?.turns))
+        const unknown = keys.filter((key) => !inbox.has(key) && !answerHeld(key, c.card))
         if (unknown.length) return apiError('not_found', `${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} in no Inbox item: done already, over, or never one; \`tower x inbox list\` lists each item's key`)
         if (messages.length && c.caller.t !== 'user')
           return apiError('refused', `${messages.map((m) => `mail:${m}`).join(', ')} ${messages.length === 1 ? 'is a message' : 'are messages'} to the user: only the user acknowledges their messages, here or with \`tower m ack\` as themself`)
