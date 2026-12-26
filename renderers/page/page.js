@@ -597,26 +597,43 @@ const RENDERER = /^\/r\/([^/]+)\//.exec(location.pathname)?.[1] ?? renderers.def
 const declared = /** @type {import('/lib/board.js').Renderer} */ (renderers.renderers.find((r) => r.name === RENDERER))
 /** Where `tower.store` keeps the viewer's own layout of this renderer's regions. */
 const LAYOUT_KEY = layoutKey(RENDERER)
+/**
+ * This renderer as `GET /renderers` last served it, for what the config says of it: read again when the board's
+ * `renderersAt` moves, so an edit of its layout in the config is drawn without a reload.
+ */
+let listed = declared
+/** The board's `renderersAt` as `listed` was last read for, none before the first board. @type {string | undefined} */
+let listedAt
+/** Reads this renderer from `GET /renderers` again for the board's `renderersAt`, then draws by it, unless a later stamp came meanwhile. @param {string} at */
+const relist = async (at) => {
+  listedAt = at
+  const read = /** @type {import('/lib/board.js').Renderer | undefined} */ ((await tower.get('renderers')).renderers.find((r) => r.name === RENDERER))
+  if (listedAt !== at || !read) return
+  listed = read
+  render()
+}
 /** What is wrong with the config's layout for this renderer, against the regions it and the extensions that would start declare. */
-const LAYOUT_PROBLEMS = declared.layoutProblems ?? []
+const layoutProblems = () => listed.layoutProblems ?? []
 /** The config's layout for this renderer, less the regions whose layout fails its check. */
-const CONFIG_LAYOUT = usableConfigLayout(declared)
+const configLayout = () => usableConfigLayout(listed)
 /** The regions whose layout in the config fails its check: each is drawn by its default, as the check says. */
-const LAYOUT_FAILED = Object.keys(declared.configLayout).filter((id) => !(id in CONFIG_LAYOUT))
+const layoutFailed = () => Object.keys(listed.configLayout).filter((id) => !(id in configLayout()))
 /**
  * The config's layout problems for this renderer, on the board: the regions drawn by their default when any fails, else
  * how many warnings, each problem in the tip as `tower config check` lists it.
  */
 const layoutNoteHtml = () => {
-  if (!LAYOUT_PROBLEMS.length) return ''
-  const line = LAYOUT_FAILED.length
-    ? `${LAYOUT_FAILED.join(', ')} drawn by default: the config's layout of ${LAYOUT_FAILED.length === 1 ? 'it' : 'them'} fails its check`
-    : `the config's layout for ${RENDERER}: ${plural(LAYOUT_PROBLEMS.length, 'warning')}`
-  const tip = [...LAYOUT_PROBLEMS.map((p) => `${p.level} · ${p.key}: ${p.problem}`), 'tower config check lists the same'].join('\n')
+  const problems = layoutProblems()
+  if (!problems.length) return ''
+  const failed = layoutFailed()
+  const line = failed.length
+    ? `${failed.join(', ')} drawn by default: the config's layout of ${failed.length === 1 ? 'it' : 'them'} fails its check`
+    : `the config's layout for ${RENDERER}: ${plural(problems.length, 'warning')}`
+  const tip = [...problems.map((p) => `${p.level} · ${p.key}: ${p.problem}`), 'tower config check lists the same'].join('\n')
   return `<span class="layout-problems" tabindex="0" data-tip="${esc(tip)}">${esc(line)}</span>`
 }
 /** The layout the page draws by: the renderer's own, under the config's, under the viewer's (`layoutOf`). */
-const layout = () => layoutOf(declaredLayout(board(), declared.layout ?? {}), CONFIG_LAYOUT, page.state().layout)
+const layout = () => layoutOf(declaredLayout(board(), declared.layout ?? {}), configLayout(), page.state().layout)
 const KIT = /** @type {readonly KitMember[]} */ (declared.kit ?? [])
 const MAIN = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'board.main'))
 const DIALOG = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'board.dialog'))
@@ -823,7 +840,7 @@ const markSeen = seenMarker(tower.store.get, () => offeredIds(board()), (seen) =
 let pinWrites = Promise.resolve()
 
 /** What the layers under the viewer's pin in region `id`: the renderer's own and the config's. @param {string} id */
-const pinsBelow = (id) => layoutOf(declaredLayout(board(), declared.layout ?? {}), CONFIG_LAYOUT, undefined)[id]?.pinned ?? []
+const pinsBelow = (id) => layoutOf(declaredLayout(board(), declared.layout ?? {}), configLayout(), undefined)[id]?.pinned ?? []
 
 /**
  * Pins `pin` (an action's or a line's id) in region `id` for the viewer, or unpins it: their layer of the layout
@@ -856,7 +873,7 @@ const pinChecks = (id, items) => {
   const pins = layout()[id]?.pinned ?? []
   const theirs = page.state().layout?.[id]?.pinned ?? []
   const below = pinsBelow(id)
-  const config = CONFIG_LAYOUT[id]?.pinned ?? []
+  const config = configLayout()[id]?.pinned ?? []
   return items.map(({ pin, label }) => {
     const checked = pins.includes(pin)
     if (theirs.includes(pin) || !below.includes(pin)) return { pin, label, checked }
@@ -878,7 +895,7 @@ function screenIn(id, on) {
 }
 
 /** What the layers under the viewer's lay out in region `id`: the renderer's own and the config's. @param {string} id */
-const laidBelow = (id) => layoutOf(declaredLayout(board(), declared.layout ?? {}), CONFIG_LAYOUT, undefined)[id]
+const laidBelow = (id) => layoutOf(declaredLayout(board(), declared.layout ?? {}), configLayout(), undefined)[id]
 
 /**
  * Folds the section of view `view` in region `id` to its heading for the viewer, or opens it (`LayoutEntry.folded`):
@@ -1715,6 +1732,8 @@ tower.onStale((served) => {
 
 tower.subscribe(async (next) => {
   await rereadViewer()
+  if (listedAt === undefined) listedAt = next.renderersAt
+  else if (next.renderersAt !== listedAt) void relist(next.renderersAt)
   const first = !opened()
   page.dispatch({ type: 'board', board: next })
   if (first && viewer().seen === null) keepViewer('seen', seenOf(null, offeredIds(board())))

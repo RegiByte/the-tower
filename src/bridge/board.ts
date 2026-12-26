@@ -473,6 +473,13 @@ export type Board = {
    */
   offeredThemes: Record<string, BoardTheme[]>
   /**
+   * A stamp of what `GET /renderers` answers from: the config's `renderer` and `renderers` (each one's `layout`
+   * included) and what the accepted extensions contribute. It moves when any of them changes, so a page that read
+   * `/renderers` reads it again then: the config's layout for it and that layout's problems reach it live.
+   * @since 2.%NEXT:tower%
+   */
+  renderersAt: string
+  /**
    * What extensions' folds added to each subject, and the core's badge on a floor where a stage of its hooks has no
    * answer (cap `tower`, since 1.107), by its key (`card:<id>`, `floor:<project>`, `board`,
    * `conversation:<id>`, `item.<collection>:<project>/<id>`, `<cap>.<kind>:<key>`), each tagged with its capability:
@@ -995,6 +1002,8 @@ export type SystemView = {
   themes: Record<string, string[]>
   /** The themes the accepted extensions offer each renderer. */
   offeredThemes: Record<string, BoardTheme[]>
+  /** A stamp of what `GET /renderers` answers from. */
+  renderersAt: string
   /** The renderer pages reading the board, as the tower last heard from them. */
   viewers: Viewers
   now: number
@@ -1033,7 +1042,7 @@ const todayOf = keptToday()
 
 /** The board of `view` from its cards (`allCards`), built once by a caller that reads them too. */
 export const boardOf = (view: SystemView, cards: Card[]): Board => {
-  const { config, sessions, host, shells, items, repos, firstReads, logFiles, readings, streams, stores, paths, keeps, themes, offeredThemes, viewers, now } = view
+  const { config, sessions, host, shells, items, repos, firstReads, logFiles, readings, streams, stores, paths, keeps, themes, offeredThemes, renderersAt, viewers, now } = view
   const { keys, extensions } = keysOf(config, view.extensions, keeps, now)
   const continued = continuations(sessions, chainsOf(sessions))
   const kept = onBoard(bucketStart(now, 'day'))
@@ -1050,6 +1059,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
     viewers,
     themes,
     offeredThemes,
+    renderersAt,
     collections: collectionsOf(towerCollections(stores), TOWER_WIDE, paths.collections, items, keptBy, (c) => contributedTo(config, TOWER_WIDE, c, stores)),
     floors: Object.entries(config.projects).map(([id, { shelf: _shelf, collections: _, worktrees: __, hiring: ___, brief: ____, extensions: _____, capabilities: ______, runtimes: _______, ...project }]) => {
       const git = floorGit(config, id, project, repos, occupants, mainInUse(cards, id), stores)

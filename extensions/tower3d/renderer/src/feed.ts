@@ -97,6 +97,7 @@ export function startFeed(started: FeedDeps): Feed {
   let latest: Parameters<typeof boardArrived> | undefined
 
   function onLiveBoard(next: Board, at: ShelfSelf | undefined) {
+    started.assets.follow(next.renderersAt)
     show('board-error', false)
     port.dispatch({ type: 'lost', lost: false })
     port.dispatch({ type: 'board', board: next })

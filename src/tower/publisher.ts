@@ -5,6 +5,7 @@
  * (`board-patch.ts`), taken once for all of them. While anyone listens (`onBoard`: the extensions' board triggers), each
  * board that differs from the last is also handed to them, frozen.
  */
+import { createHash } from 'node:crypto'
 import type http from 'node:http'
 import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
@@ -92,6 +93,13 @@ export const publisher = defineResource({
       return kept.keeps
     }
 
+    /** What `GET /renderers` answers from, as a short stamp: the config's default and renderers, and what the accepted extensions contribute. */
+    const renderersAtOf = (config: Config): string =>
+      createHash('sha1')
+        .update(JSON.stringify([config.renderer ?? null, config.renderers ?? {}, extensions.accepted().map((a) => [a.manifest.id, a.manifest.version]), contributedRenderers(extensions.accepted())]))
+        .digest('hex')
+        .slice(0, 12)
+
     /** The viewer each open board stream belongs to, and the renderer it is a page of, when it named them. */
     const streamsOf = new Map<http.ServerResponse, { viewer: string; renderer?: string }>()
     /** When the user last acted on each viewer whose board stream is open (`viewer/active`): the tower's memory alone. */
@@ -168,6 +176,7 @@ export const publisher = defineResource({
         keeps: keepsOf(config),
         themes: themeUrls(themesOf(config, offered)),
         offeredThemes: Object.fromEntries(Object.entries(offered).map(([name, themes]) => [name, themes.map(({ id, title, extension }) => ({ id, title, extension, ...(config.renderers?.[name]?.theme === id && { picked: true as const }) }))])),
+        renderersAt: renderersAtOf(config),
         viewers: viewersNow(),
         now: Date.now(),
       }
