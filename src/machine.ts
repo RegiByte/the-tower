@@ -247,6 +247,18 @@ export const checkoutHere = (): string => realpathSync.native(REPO)
 
 const UP_TIMEOUT_MS = 15000
 const UP_POLL_MS = 200
+/**
+ * How long a daemon starts before `tower up` says it is still starting. The tower answers only once it has read every
+ * session log, and the first start after an update that changes the fold's code folds every log again, which on a long
+ * history takes longer than this.
+ */
+const UP_SLOW_MS = 15000
+/**
+ * How long `tower up` waits on a daemon that runs without answering before it fails: far above a fold of every log
+ * after an update, so only a daemon that is stuck reaches it, and `tower update` and setup, which run it unattended,
+ * fail rather than wait forever.
+ */
+const UP_GIVE_UP_MS = 180_000
 
 /** What holds the place a daemon serves at: nothing, this system's daemon, or something else, described. */
 export type Holder = { t: 'nothing' } | { t: 'ours' } | { t: 'other'; what: string }
@@ -342,16 +354,39 @@ export const bringAllUp = async (picked: Daemon[]): Promise<Array<[Daemon, 'star
   return results
 }
 
-/** Starts the daemon unless this system's already answers where it serves, and waits until it does. */
+/**
+ * Starts the daemon unless this system's already answers where it serves, and waits until it does while its process
+ * runs, up to `UP_GIVE_UP_MS`: one that exits before it answers, or still runs without answering then, fails, naming its
+ * log.
+ */
 export const bringUp = async (daemon: Daemon): Promise<'started' | 'already up'> => {
   if ((await placeFor(daemon)).t === 'ours') return 'already up'
-  writeFileSync(daemon.pid, String(startDetached(path.join(REPO, daemon.script), daemon.log)))
-  const deadline = Date.now() + UP_TIMEOUT_MS
+  const id = startDetached(path.join(REPO, daemon.script), daemon.log)
+  writeFileSync(daemon.pid, String(id))
+  const startedAt = Date.now()
+  const slowAt = startedAt + UP_SLOW_MS
+  let said = false
   while ((await daemon.holder()).t !== 'ours') {
-    if (Date.now() > deadline) throw new CliError(`${daemon.name} did not come up within ${UP_TIMEOUT_MS / 1000}s: see ${daemon.log}`)
+    if (!runs(id)) throw new CliError(`${daemon.name} exited before it answered at ${daemon.where}: see ${daemon.log}`)
+    if (Date.now() - startedAt > UP_GIVE_UP_MS) throw new CliError(`${daemon.name} runs as pid ${id} but has not answered at ${daemon.where} within ${UP_GIVE_UP_MS / 1000}s: see ${daemon.log}, then tower down ${daemon.name} and tower up ${daemon.name}`)
+    if (!said && Date.now() > slowAt) {
+      said = true
+      console.error(`${daemon.name}: still starting after ${UP_SLOW_MS / 1000}s (pid ${id}), waiting up to ${UP_GIVE_UP_MS / 1000}s while it runs${daemon.name === 'tower' ? ': it answers once it has read every session log, all of them again after an update' : ''}. See ${daemon.log}`)
+    }
     await new Promise((resolve) => setTimeout(resolve, UP_POLL_MS))
   }
   return 'started'
+}
+
+/** Whether a process this one started still runs: Node reaps an exited child, so its pid stops answering at once. */
+const runs = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ESRCH') return false
+    throw err
+  }
 }
 
 /** The command line of a running process; `undefined` when no process has that pid. */
