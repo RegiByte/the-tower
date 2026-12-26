@@ -5,7 +5,7 @@ import type { Tower } from './shelf-page.ts'
 import { documentCss, frameLook } from './design.ts'
 import { type Kit, type Mount, viewsOf } from './views.ts'
 import { closeHtml, paintOnce, viewCss } from './view-parts.ts'
-import { deleteAsk, itemFile, itemPath, itemsCss, keptTitles } from './items.ts'
+import { deletable, deleteAsk, itemPath, itemsCss, keptFile, keptTitles } from './items.ts'
 import { failedHtml } from './panel-html.ts'
 import { goneFoot, sourceOf } from './view-marks.ts'
 import { fileButtonsHtml, fileCall } from './file-acts.ts'
@@ -15,8 +15,8 @@ import { esc, span } from './format.ts'
 
 /**
  * A view by type: one body per media type, drawn in a frame by the kind of its subject. A kept item's frame is a head
- * naming it (its collection, tag, file, who kept it, what extensions add to `item.head`, a new tab, Delete and the
- * close) over its body, drawn again when the item changes; an item whose collection an extension declares leads back
+ * naming it (its collection, tag, file, who kept it, what extensions add to `item.head`, a new tab, Delete where the
+ * user may delete it (`deletable`), and the close) over its body, drawn again when the item changes; an item whose collection an extension declares leads back
  * to that extension's view of the floor, when it has one. Any other subject's, a showing's, is its body alone, filling
  * its tab, whose head is the tab strip's.
  */
@@ -159,19 +159,19 @@ const itemFrame = (spec: TypeViewSpec): Mount => (host, { tower, board: first, s
 
   function drawHead() {
     const [f, col, it] = [floor(), c(), item()]
-    const file = itemFile(col, it.id)
+    const file = keptFile(col, it)
     const back = backOf(board, project, col)
     const name = back?.words.label.toLowerCase()
     const by = it.keptBy ? ` · kept by <button class="by" data-card="${esc(it.keptBy.session)}" data-tip="go to the worker that kept it">${esc(it.keptBy.callsign)}</button>` : ''
     paintOnce(
       lead,
-      `${back ? `<button class="icon-btn" data-back="${esc(back.id)}" aria-label="back to the ${esc(name!)}" data-tip="back to the floor's ${esc(name!)}">${ICON.back}</button>` : ''}<span class="label">${esc(col.label)}</span><button class="tag" data-copy="${esc(it.tag)}" data-tip="${esc(file)} · click to copy the tag">${esc(it.tag)}</button>${fileButtonsHtml(file)}
+      `${back ? `<button class="icon-btn" data-back="${esc(back.id)}" aria-label="back to the ${esc(name!)}" data-tip="back to the floor's ${esc(name!)}">${ICON.back}</button>` : ''}<span class="label">${esc(col.label)}</span><button class="tag" data-copy="${esc(it.tag)}" data-tip="${file ? `${esc(file)} · ` : ''}click to copy the tag">${esc(it.tag)}</button>${file ? fileButtonsHtml(file) : ''}
     <span class="dim">${esc(f.name)} · ${esc(title(f.id, col.id, it))}${by} · changed ${span(Date.now() - it.modifiedAt)} ago</span>`,
     )
     paintOnce(
       own,
       `<a href="/${esc(itemPath(f.id, col.id, it.id))}" target="_blank" rel="noreferrer" data-tip="open it on its own">${ICON.remote} new tab</a>
-      <button class="danger" data-delete>Delete</button>
+      ${deletable(col, it) ? '<button class="danger" data-delete>Delete</button>' : ''}
       ${closeHtml(board.keys)}`,
     )
   }
@@ -179,7 +179,7 @@ const itemFrame = (spec: TypeViewSpec): Mount => (host, { tower, board: first, s
   const drawBody = () => {
     const it = item()
     drawn = it.modifiedAt
-    bodies.draw({ tower, kit, subject: itemSubject(project, collection, it), url: `/${itemPath(project, collection, it.id)}`, title: it.tag, name: it.id, file: itemFile(c(), it.id), version: it.modifiedAt, docCss: itemsCss })
+    bodies.draw({ tower, kit, subject: itemSubject(project, collection, it), url: `/${itemPath(project, collection, it.id)}`, title: it.tag, name: it.id, file: keptFile(c(), it), version: it.modifiedAt, docCss: itemsCss })
   }
 
   /** Deleting is the user's: asked first, and the view closes before the file goes. */
