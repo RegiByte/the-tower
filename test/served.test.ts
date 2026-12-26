@@ -6,6 +6,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import vm from 'node:vm'
 import { API_STAMP, API_VERSION, HOOKS } from '../src/shared/api.ts'
+import { RELEASED } from '../src/shared/released.ts'
 import { designCss } from '../src/shared/design.ts'
 import { CHARACTER_WORDS, PALETTE_WORDS, SCALE_WORDS, type TokenWords } from '../src/shared/design-words.ts'
 import { ADDS, BADGE_TONES, BUNDLED, CTX_SINCE, MANIFEST_SCHEMA, PROBLEM_CODES, RESERVED } from '../src/shared/extensions.ts'
@@ -19,8 +20,9 @@ import { libUiUrls } from '../src/tower/served.ts'
 /**
  * Holds what the tower serves to `test/served-exports.json`, and what extensions build on beside it: a removal without a
  * major, or any other difference from the list, fails. `npm run served:update` (`UPDATE_SERVED=1`) rewrites the list from what is served now, a
- * library name new since the branch left origin/main stamped with `API_STAMP` (pending between releases,
- * `src/shared/versions.ts`), one listed there keeping its `since`; commit it.
+ * new library name stamped with `API_STAMP` (pending between releases, `src/shared/versions.ts`), and so is one listed
+ * with the last release's number that origin/main, where the branch left it, doesn't list; any other keeps its
+ * `since`; commit it.
  */
 
 /** What renderers may build on, by URL, as of the API major it was written at: the tower's elements by tag. */
@@ -98,15 +100,17 @@ const elementNames = (tags: LibUi[string] | undefined): string[] =>
   Object.entries(tags ?? {}).flatMap(([tag, kinds]) => Object.entries(kinds).flatMap(([kind, names]) => Object.keys(names).map((name) => `${tag} ${kind} ${name}`)))
 
 /**
- * `names` without those `base` doesn't hold: a name is an object with a `since`, kept only where `base` has one at its
- * place, so a name new since `base` is stamped again with `API_STAMP`.
+ * `names` without the ones new since `base` that carry the last release's number: a name is an object with a `since`,
+ * dropped when `base` has none at its place and its `since` is `RELEASED.tower`, so it is stamped again with
+ * `API_STAMP`. That number is the one a name gets when listed before `API_STAMP` went pending; any other is kept, so a
+ * stale `base` can at worst re-stamp names of the last release.
  */
 const heldIn = <T>(names: T, base: unknown): T =>
   Object.fromEntries(
     Object.entries(names as Record<string, unknown>).flatMap(([key, value]) => {
       const was = (base as Record<string, unknown> | undefined)?.[key]
       if (typeof value !== 'object' || value === null) return [[key, value]]
-      if ('since' in value) return was === undefined ? [] : [[key, value]]
+      if ('since' in value) return was === undefined && value.since === RELEASED.tower ? [] : [[key, value]]
       return [[key, heldIn(value, was)]]
     }),
   ) as T
