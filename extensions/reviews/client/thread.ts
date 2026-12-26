@@ -1,5 +1,5 @@
 import '/lib-ui/drawer.js'
-import { type Board, type Card, type Floor, type Subject, linesSubject, noLongerOffered, offeredCall, runVerb, sendTarget } from '/lib/board.js'
+import { type Board, type Card, type Floor, type Subject, linesSubject, noLongerOffered, runVerb, sendTarget } from '/lib/board.js'
 import { CHANGES_POLL_MS } from '/lib/changes.js'
 import { commandOf } from '/lib/keys.js'
 import { heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
@@ -9,7 +9,7 @@ import { anchorOf } from './anchors.ts'
 import type { FloorThread, NoteCall } from '../threads.ts'
 import { reviewsPanelCss } from './panel-css.ts'
 import { type ThreadPlace, cardReviews, composerHtml, cardThread, floorThread, floorThreadsOf, heldThread, readThread, resolveAction, reviewsHtml, sendMenuItems, threadCheckout, threadFailure, threadViewAt, threadWant } from './panel.ts'
-import { THE_USER, sendText, unseenBy, type AnchorStates, type AppendInput, type Appended, type ReviewThread } from './reviews.ts'
+import type { AnchorStates, AppendInput, Appended, ReviewThread } from './reviews.ts'
 
 /**
  * `reviews/thread`: a worker's checkout's review thread in its tabs, the card's frame around it; `reviews/checkout-thread`:
@@ -180,9 +180,7 @@ const threadMount = (placeOf: (board: Board, subject: Subject) => ThreadPlace): 
     const f = board.floors.find((f) => f.id === at.project) as Floor
     const target = sendTarget(f, at.checkout, picked())
     if (!target) return kit.toast(`Pick a worker to send the notes on ${at.checkout} to`)
-    const thread = threadOf()
-    const text = sendText(THE_USER, at.checkout, thread ? unseenBy(thread, target.callsign).map((m) => m.n) : [], target.hiredBy?.callsign)
-    void told(pressing(button, async () => tower.run(offeredCall(target, 'submit', target.callsign), { text }))).then((r) => r && kit.toast(`Sent ${target.callsign} to the thread of ${at.checkout}`))
+    void told(pressing(button, async () => tower.call('reviews/send' as never, { to: target.callsign, on: at.checkout } as never))).then((r) => r && kit.toast(`Mailed ${target.callsign} the notes on ${at.checkout}`))
   }
 
   host.addEventListener('click', (e) => {

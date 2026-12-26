@@ -29,10 +29,9 @@ sequenceDiagram
   H->>T: reviewer: tower x reviews note --on <checkout> --at repo:path:lines (one per finding)
   T->>R: reviews/append: the next n on reviews/<checkout>.md
   H->>M: reviewer (with tell): tower x reviews send <CALLSIGN>
-  M->>T: POST /reviews/send {to: author}, as the caller
-  T->>T: reviews: tower/submit {id: author, text: sendText(...)}
-  T->>H: the pointer typed into the author's composer
-  Note over H: reviewer, when the author was hired: the verdict to the author's hirer, by SendMessage, or in its last answer where workers have no messages
+  M->>T: POST /reviews/send {to: author, cc?: [hirer]}, as the caller
+  T->>T: reviews: messaging/post {home: author's inbox, text: sendText(...), to: cc}, as the reviewer
+  T->>H: tower.wake in the author's log; its runtime takes the notice and reads tower m pending
   A->>T: tower x reviews note --on <checkout> --re <k> (one answer per note)
   T->>R: reviews/append
   Note over A: when hired: tells its hirer what changed and whether it is ready
@@ -52,18 +51,20 @@ sequenceDiagram
   [`spawnCut`](ref:hub/src/tower/spawning.ts#spawnCut)), the pair is logged at its spawn ([`launch`](ref:hub/extensions/reviews/server.ts#launch)), and notes are
   appended only through [`reviews/append`](ref:hub/extensions/reviews/server.ts#append), the reviews extension's verb. The hire itself is a fact
   ([[hire]]), never refused by the hiring limits ([[hiring-limits]]).
-- **Delivery is a submit.** [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText) is one line naming the notes
+- **Delivery is mail.** [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText) is one line naming the notes
   new to the target ([`unseenBy`](ref:hub/extensions/reviews/client/reviews.ts#unseenBy)) and how to read and answer them; it
-  is typed into the author's composer, so the author must be at it (the card's `submit` call). To a hired
+  is posted at the author's inbox ([[messaging-log]]) and waits in its pending, the tower's notice waking it
+  ([[messaging-wakes]]), whatever the author is doing. To a hired
   author it ends with whom to report to once the notes are answered: its hirer (`card.hiredBy`).
   An author can also send answers back with `tower x reviews send <REVIEWER>`. The recipient's default thread
   determines the checkout and its new notes, so both directions use the author's thread even for a direct hire.
 - **One round.** The reviewer stops after delivering; a re-review is a new hire. The author answers with
   `tower x reviews note --on <checkout> --re <k>`; a note once dealt with is resolved by a note marking it
   (`reviews/resolve`, `tower x reviews resolve <k>`), so it no longer counts as new ([[review-threads]]).
-- **The loop closes at the hirer.** When the author was hired, the reviewer tells the author's hirer its verdict in
-  one line, and the author, once it has answered every note, reports to its hirer what changed and whether the work
+- **The loop closes at the hirer.** When the author was hired, the reviewer copies the author's hirer on the send
+  carrying its verdict, and the author, once it has answered every note, reports to its hirer what changed and whether the work
   is ready: the thread alone reaches no one who isn't reading it (the `review` skill and the `reviews:threads` skill). The reviewer reports to its author, so sending the author home sends it too
   ([[crews]]); once the checkout's work lands, [[tidy]] files the thread.
 - **Failure.** `tower x reviews review` fails when the hire is refused, saying which of those is missing, or when the
-  tower is down. A send is refused while the recipient isn't at its composer.
+  tower is down. A send to a recipient off the board needs the thread named (`--on`); mail to one off duty or not
+  running says it waits.

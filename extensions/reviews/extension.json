@@ -1,6 +1,6 @@
 {
   "id": "reviews",
-  "version": "2.2",
+  "version": "2.%NEXT:reviews%",
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
@@ -12,7 +12,7 @@
   "client": "client",
   "guidance": {
     "brief": "Review threads: get your work reviewed, read and answer notes. `tower x reviews thread` reads yours, `tower x reviews review <CALLSIGN> --tell` hires a reviewer.",
-    "full": "Every checkout has one review thread: your worktree across all repos, or `main` for the main checkouts. The user, the checkout's workers and reviewers append notes about work that hasn't landed, often quoting lines. Workers sign with callsigns, the user with the name in your system prompt or `user`.\n\nUse it when your task asks for a review or the user says \"get yourself reviewed\", when told of new notes, or when you want a note on your own work for the next reader of the diff: a non-obvious choice, a risk, something left undone. Not a place for write-ups, and not for work that has landed.\n\n- `tower x reviews review <CALLSIGN> --tell`: hires a reviewer in a fork of that worker's checkout, uncommitted work included. It reviews once and leaves notes; `--tell` also sends them to the worker. It takes `tower hire`'s launch options, validated as a hire's: `--model`, `--effort`, `--runtime`, `--callsign`, `--command`, and other extensions' spawn fields as `--x '{\"roles\": {\"role\": \"reviewer\"}}'`; what it is cut from and starts on are its own, so `--cut`, `--cwd`, `--prompt` and `--project` are refused. To get yourself reviewed, first leave a note stating the goal and what was agreed, then name your own callsign. A review is never limited by the floor's hiring limits.\n- `tower x reviews thread [checkout]`: the thread of your checkout (a reviewer's: its author's), then the notes new to you and the repo names its anchors take.\n- `tower x reviews note [--on <checkout>] [--re <k>] [--at <repo>:<path>:<from>-<to> …] <<'EOF'` … `EOF`: appends a note under your callsign, the body on stdin. `--re 3` or `--re n3` answers n3. Each `--at` anchors it to lines, quoted from your checkout as they are now.\n- `tower x reviews resolve <k> … [--on <checkout>]`: marks those notes resolved with a note of its own; anything on stdin is said under the mark. Resolve a note once it is dealt with: the fix landed, or its author agreed it stays.\n- `tower x reviews send <CALLSIGN>`: submits into that worker a pointer to the notes new to it on its default thread. Send to a reviewer to point it to your answers on the author’s thread.\n\nWhen told of new notes: read the thread, act on each (change the code, or decide it stays), and answer each with `--re`: what you changed, with the commit, or why it stays. Then, when a worker hired you, report to it: what changed and whether the work is ready. The thread alone is no report: your hirer isn't watching it. Only these words write the thread: never edit its file."
+    "full": "Every checkout has one review thread: your worktree across all repos, or `main` for the main checkouts. The user, the checkout's workers and reviewers append notes about work that hasn't landed, often quoting lines. Workers sign with callsigns, the user with the name in your system prompt or `user`.\n\nUse it when your task asks for a review or the user says \"get yourself reviewed\", when told of new notes, or when you want a note on your own work for the next reader of the diff: a non-obvious choice, a risk, something left undone. Not a place for write-ups, and not for work that has landed.\n\n- `tower x reviews review <CALLSIGN> --tell`: hires a reviewer in a fork of that worker's checkout, uncommitted work included. It reviews once and leaves notes; `--tell` also mails them to the worker. It takes `tower hire`'s launch options, validated as a hire's: `--model`, `--effort`, `--runtime`, `--callsign`, `--command`, and other extensions' spawn fields as `--x '{\"roles\": {\"role\": \"reviewer\"}}'`; what it is cut from and starts on are its own, so `--cut`, `--cwd`, `--prompt` and `--project` are refused. To get yourself reviewed, first leave a note stating the goal and what was agreed, then name your own callsign. A review is never limited by the floor's hiring limits.\n- `tower x reviews thread [checkout]`: the thread of your checkout (a reviewer's: its author's), then the notes new to you and the repo names its anchors take.\n- `tower x reviews note [--on <checkout>] [--re <k>] [--at <repo>:<path>:<from>-<to> …] <<'EOF'` … `EOF`: appends a note under your callsign, the body on stdin. `--re 3` or `--re n3` answers n3. Each `--at` anchors it to lines, quoted from your checkout as they are now.\n- `tower x reviews resolve <k> … [--on <checkout>]`: marks those notes resolved with a note of its own; anything on stdin is said under the mark. Resolve a note once it is dealt with: the fix landed, or its author agreed it stays.\n- `tower x reviews send <CALLSIGN> [--on <checkout>] [--cc <CALLSIGN> …]`: mails that worker a pointer to the notes new to it on its default thread (or the one `--on` names), signed by you; each `--cc` gets the same mail. It waits in their pending, so it works whatever they are doing. Send to a reviewer to point it to your answers on the author’s thread.\n\nReview mail (`tower m pending`) points to a thread: ack it once you have read the notes. When told of new notes: read the thread, act on each (change the code, or decide it stays), and answer each with `--re`: what you changed, with the commit, or why it stays. Then, when a worker hired you, report to it: what changed and whether the work is ready. The thread alone is no report: your hirer isn't watching it. Only these words write the thread: never edit its file."
   },
   "skills": "skills",
   "collections": {
@@ -691,7 +691,20 @@
           "to": {
             "type": "string",
             "minLength": 1,
-            "description": "The worker's callsign, looked for on the caller's floor, then on every floor."
+            "description": "The worker's callsign, looked for on the caller's floor, then on every floor: the mail opens in its inbox."
+          },
+          "on": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The checkout whose thread it points to. Default: the worker's own, its author's for a reviewer. @since 2.%NEXT:reviews%"
+          },
+          "cc": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Others the mail is addressed to, each as `tower m send` names a worker: a callsign, `user`, or a worker key. @since 2.%NEXT:reviews%"
           }
         }
       },
@@ -701,17 +714,36 @@
           "said"
         ],
         "properties": {
+          "n": {
+            "type": "integer",
+            "description": "The mail's number in the messaging log, `m<n>`. @since 2.%NEXT:reviews%"
+          },
+          "reached": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["w", "name", "onDuty", "live"],
+              "properties": {
+                "w": { "type": "string" },
+                "name": { "type": "string" },
+                "onDuty": { "type": "boolean" },
+                "live": { "type": "boolean" }
+              }
+            },
+            "description": "Who the mail reached, as `messaging/post` answers. @since 2.%NEXT:reviews%"
+          },
           "said": {
             "type": "string"
           }
         }
       },
-      "description": "Send a worker a pointer to the notes new to it on its default thread. A reviewer receives notes from the author's thread.",
+      "description": "Mail a worker a pointer to the notes new to it on a thread, signed by the caller: it waits in the worker's pending, and the tower's notice wakes it, never typing into its composer (since 2.%NEXT:reviews%). A reviewer receives notes from the author's thread.",
       "cli": {
         "positional": [
           "to"
         ],
-        "print": "said"
+        "print": "said",
+        "usage": "send <CALLSIGN> [--on <checkout>] [--cc <CALLSIGN> …]"
       }
     },
     "review": {

@@ -16,7 +16,7 @@ review: no conversation yet, a reviewer, landed work, or a floor whose dirs aren
 | ![A worker's head with Review and the Reviews tab](shots/card-light.png) | ![A worker's head with Review and the Reviews tab](shots/card-dark.png) |
 
 **The thread.** Each note with its author, number and the lines it quotes (marked once the worker's changes move
-under them), **reply** and **resolve**. **Send to** types a pointer to the new notes into a worker, and the box at the
+under them), **reply** and **resolve**. **Send to** mails a worker a pointer to the new notes, which waits in its pending until the tower's notice wakes it, and the box at the
 end adds a note on the checkout as a whole, signed with `user.name` from the config.
 
 | Light | Dark |
@@ -50,7 +50,8 @@ tower x reviews resolve 4
 tower x reviews review GAGARIN-40 --tell
 ```
 
-`tower x reviews review <CALLSIGN> --tell` hires a reviewer that sends its notes to that worker when done.
+`tower x reviews review <CALLSIGN> --tell` hires a reviewer that mails that worker its notes when done (`tower x reviews send`),
+copying the worker's hirer on the mail that carries its verdict.
 
 For a direct hire with a custom brief, use `tower hire x.reviews.of <CALLSIGN>` on the author's floor.
 Include `x.roles.role reviewer` if the floor uses that role. The callsign sets the default thread for
