@@ -48,6 +48,7 @@ const PAIRS: Pair[] = [
   ...on(['accent'], ['panel', 'panel2'], 'text', 'links, a note’s re'),
   ...on(['accent'], [mix('accent', 8, 'panel')], 'text', 'the entry being read in a document’s contents'),
   ...ATTENTION.flatMap((a) => on([`${a}Text`], ['panel', 'panel2'], 'text', `${a} as text: a status`)),
+  ...ATTENTION.flatMap((a) => on([`${a}Text`], ['wall'], 'text', `${a} as text: a status word in a main pane with no surface of its own`)),
   ...on(['offered'], ['panel', 'panel2'], 'text', 'offered as text: a badge'),
   ...on(['needsText'], [mix('needs', 8, 'panel')], 'text', 'a card that needs you'),
   ...on(['needsText'], [mix('needs', 11, 'panel')], 'text', 'the ask bar'),
