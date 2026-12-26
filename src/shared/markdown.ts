@@ -290,6 +290,41 @@ export function markdownKept(text: string) {
   return html
 }
 
+/**
+ * A block of markdown as plain words, for a renderer that sets the text itself (on a canvas): a heading by its depth, a
+ * paragraph with the images it holds by `href` as written, a quote, a code block as written, a list's items. The inline
+ * marks are dropped; blocks of other kinds (rules, tables, raw HTML) are left out.
+ */
+export type MarkdownBlock =
+  | { t: 'heading'; depth: number; text: string }
+  | { t: 'paragraph'; text: string; images: string[] }
+  | { t: 'quote'; text: string }
+  | { t: 'code'; text: string }
+  | { t: 'list'; ordered: boolean; start: number; items: string[] }
+
+const plainLexer = new Marked()
+
+/** A block's words as written, its images gone, its emphasis and code marks dropped, a link by its words. */
+const plainOf = (t: Token) =>
+  ('text' in t ? String(t.text) : '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/[*_`~]+/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+
+/** `text`'s blocks in reading order, as `MarkdownBlock` says them. @since 2.%NEXT:tower% */
+export const markdownBlocks = (text: string): MarkdownBlock[] =>
+  plainLexer.lexer(text).flatMap((t): MarkdownBlock[] => {
+    if (t.type === 'heading') return [{ t: 'heading', depth: (t as Tokens.Heading).depth, text: plainOf(t) }]
+    if (t.type === 'paragraph' || t.type === 'text') {
+      const images = ('tokens' in t ? (t.tokens ?? []) : []).flatMap((i) => (i.type === 'image' ? [(i as Tokens.Image).href] : []))
+      return [{ t: 'paragraph', text: plainOf(t), images }]
+    }
+    if (t.type === 'blockquote') return [{ t: 'quote', text: plainOf(t) }]
+    if (t.type === 'code') return [{ t: 'code', text: (t as Tokens.Code).text }]
+    if (t.type === 'list') {
+      const list = t as Tokens.List
+      return [{ t: 'list', ordered: list.ordered, start: Number(list.start || 1), items: list.items.map(plainOf) }]
+    }
+    return []
+  })
+
 /** A markdown file served at `url` as html for a frame without scripts: raw HTML kept as written, markdown links `safeHref`, relative images read beside it. */
 export function documentHtml(text: string, url: string) {
   const tokens = documents.lexer(text)
