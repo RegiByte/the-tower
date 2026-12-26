@@ -982,7 +982,10 @@ const mayBeOnBoard = (session: Session, chains: Chains, liveIds: Set<string>, ru
  * `seeds` and every session their cards' crews are derived from (`withCrews`): each worker's whole lineage, those it
  * hired or took into its crew and theirs in turn, and the lineage of each worker one of them reports to.
  */
-const kinOf = (sessions: Session[], { continued, hirers }: Indices, seeds: Session[]): Set<Session> => {
+const kinOf = (sessions: Session[], indices: Indices, seeds: Session[]): Set<Session> => kinIn(sessions, indices)(seeds)
+
+/** `kinOf` over `sessions`, its maps made once for every set of seeds it is asked of. */
+const kinIn = (sessions: Session[], { continued, hirers }: Indices): ((seeds: Session[]) => Set<Session>) => {
   const byId = new Map(sessions.map((s) => [s.header.id, s]))
   const after = Map.groupBy([...continued].map(([later, before]) => ({ later, before })), (l) => l.before)
   const members = Map.groupBy(
@@ -993,37 +996,39 @@ const kinOf = (sessions: Session[], { continued, hirers }: Indices, seeds: Sessi
     [...hirers].flatMap(([id, by]) => (byId.has(id) ? [{ hire: byId.get(id)!, by: by.session }] : [])),
     (h) => h.by,
   )
-  const kin = new Set<Session>()
-  const lineOf = (s: Session): Session[] => {
-    const line = new Set<Session>()
-    const walk = (at: Session) => {
-      if (line.has(at)) return
-      line.add(at)
-      const before = continued.get(at)
-      if (before) walk(before)
-      for (const { later } of after.get(at) ?? []) walk(later)
+  return (seeds) => {
+    const kin = new Set<Session>()
+    const lineOf = (s: Session): Session[] => {
+      const line = new Set<Session>()
+      const walk = (at: Session) => {
+        if (line.has(at)) return
+        line.add(at)
+        const before = continued.get(at)
+        if (before) walk(before)
+        for (const { later } of after.get(at) ?? []) walk(later)
+      }
+      walk(s)
+      return [...line]
     }
-    walk(s)
-    return [...line]
-  }
-  const addLine = (id: string | undefined) => {
-    const s = id === undefined ? undefined : byId.get(id)
-    if (s) for (const at of lineOf(s)) kin.add(at)
-  }
-  const crewed = new Set<Session>()
-  const addCrew = (s: Session) => {
-    if (crewed.has(s)) return
-    for (const at of lineOf(s)) {
-      crewed.add(at)
-      kin.add(at)
-      addLine(hirers.get(at.header.id)?.session)
-      addLine(at.facts.reportsTo?.session)
-      for (const { hire } of hiredBy.get(at.header.id) ?? []) addCrew(hire)
-      for (const member of members.get(at.header.id) ?? []) addCrew(member)
+    const addLine = (id: string | undefined) => {
+      const s = id === undefined ? undefined : byId.get(id)
+      if (s) for (const at of lineOf(s)) kin.add(at)
     }
+    const crewed = new Set<Session>()
+    const addCrew = (s: Session) => {
+      if (crewed.has(s)) return
+      for (const at of lineOf(s)) {
+        crewed.add(at)
+        kin.add(at)
+        addLine(hirers.get(at.header.id)?.session)
+        addLine(at.facts.reportsTo?.session)
+        for (const { hire } of hiredBy.get(at.header.id) ?? []) addCrew(hire)
+        for (const member of members.get(at.header.id) ?? []) addCrew(member)
+      }
+    }
+    for (const s of seeds) addCrew(s)
+    return kin
   }
-  for (const s of seeds) addCrew(s)
-  return kin
 }
 
 /**
@@ -1045,20 +1050,31 @@ const presentSeeds = ({ sessions, host, processes, now }: SystemView, { chains }
 }
 
 /**
- * The cards of single sessions of `view`, each the card `allCards` makes of it, built with only what its crew is derived
- * from (`kinOf`); the indices over every session are made at the first lookup and shared by the rest. None for an id no
- * log holds.
+ * The cards of single sessions of `view`, each the card `allCards` makes of it; none for an id no log holds. The indices,
+ * the cards that can be on the board (`presentCards`) and `kinOf`'s maps are made at the first lookup and shared by the
+ * rest. A card the board's build holds is taken from it; any other is built with what its crew is derived from
+ * (`kinOf`) and the sessions on duty or live, whose cards say which worktrees and main checkouts are held.
  */
 export const cardLookup = (view: SystemView): ((id: string) => Card | undefined) => {
-  let indices: Indices | undefined
-  let byId: Map<string, Session> | undefined
+  const byId = new Map(view.sessions.map((s) => [s.header.id, s]))
+  let made: { indices: Indices; kin: (seeds: Session[]) => Set<Session>; present: Map<string, Card>; holders: Session[] } | undefined
+  const make = () => {
+    const indices = indicesOf(view)
+    const kin = kinIn(view.sessions, indices)
+    const presentKin = kin(presentSeeds(view, indices))
+    const present = cardsAmong(view, indices, view.sessions.filter((s) => presentKin.has(s)))
+    const holding = new Set(present.filter((c) => c.onDuty || c.live).map((c) => c.id))
+    return { indices, kin, present: new Map(present.map((c) => [c.id, c])), holders: view.sessions.filter((s) => holding.has(s.header.id)) }
+  }
   return (id) => {
-    byId ??= new Map(view.sessions.map((s) => [s.header.id, s]))
     const session = byId.get(id)
     if (!session) return undefined
-    indices ??= indicesOf(view)
-    const kin = kinOf(view.sessions, indices, [session])
-    return cardsAmong(view, indices, view.sessions.filter((s) => kin.has(s))).find((c) => c.id === id)
+    made ??= make()
+    const held = made.present.get(id)
+    if (held) return held
+    const among = made.kin([session])
+    for (const s of made.holders) among.add(s)
+    return cardsAmong(view, made.indices, view.sessions.filter((s) => among.has(s))).find((c) => c.id === id)
   }
 }
 

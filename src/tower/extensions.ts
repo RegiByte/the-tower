@@ -537,8 +537,12 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
   }
   /** The ctx a handler of `qualified` gets: its caller, and calls made one step deeper. */
   const cards = () => publisher.everyCard(Date.now())
-  const card = (session: string) => publisher.cardOf(session, Date.now())
-  const handlerCtx = (caller: Caller, qualified: string): CallCtx => ({ ...ctx, caller, cards, card, ...callsOf(nestedIn(caller, qualified)), jobs: jobsOf(nestedIn(caller, qualified).within) })
+  /** One session's card, from a lookup each handler's ctx makes at its first call and keeps for the rest. */
+  const cardOnce = () => {
+    let lookup: ReturnType<PublisherResource['cardsAt']> | undefined
+    return (session: string) => (lookup ??= publisher.cardsAt(Date.now()))(session)
+  }
+  const handlerCtx = (caller: Caller, qualified: string): CallCtx => ({ ...ctx, caller, cards, card: cardOnce(), ...callsOf(nestedIn(caller, qualified)), jobs: jobsOf(nestedIn(caller, qualified).within) })
   /** The calls its handlers are answering: a halt lets them end before it halts what they use. */
   const answering = new Set<Promise<unknown>>()
   const tracked = (handle: () => unknown): Promise<unknown> => {
@@ -604,7 +608,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
       read: (name, req, caller) => tracked(() => started.reads![name](req, handlerCtx(caller, `${a.provides}/${name}`))),
       link: (target, input, next, caller) => tracked(() => started.around![target](input, next, handlerCtx(caller, target))),
       answer: (hook, payload, caller) => tracked(() => started.answers![hook](payload, handlerCtx(caller, hook))),
-      slot: async (name, slot, caller) => void (await tracked(() => started.slots![name](slot, { ...ctx, caller, cards, card, ...callsOf(caller) }))),
+      slot: async (name, slot, caller) => void (await tracked(() => started.slots![name](slot, { ...ctx, caller, cards, card: cardOnce(), ...callsOf(caller) }))),
       halt: async () => {
         instance.halting = true
         controller.abort()
