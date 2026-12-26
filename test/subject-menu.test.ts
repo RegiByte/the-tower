@@ -117,7 +117,7 @@ test("a kept item's menu: its file in Finder and the editor, a browser tab, and 
   assert.deepEqual(labels(subjectMenu(owned, 'item.drafts:p/a.md', nothingOpen)!.groups[0]), ['Reveal in Finder', 'Open in your editor', 'Open in a browser tab'], "an owned collection's item is deleted only by its owner")
 })
 
-test("a collection's menu: every item, ticked while open, and its folder in Finder and the editor", () => {
+test("a collection's menu: every item, ticked while open, and its folder in Finder and the editor once it has one", () => {
   const menu = subjectMenu(board, 'collection:p/drafts', { open: [{ view: 'tower/collection', subject: 'collection:p/drafts' }], origins: {} })!
   assert.deepEqual(menu.groups[0].lines.map((l) => (l as MenuLine).does), [
     { t: 'open', subject: 'collection:p/drafts', view: 'tower/collection' },
@@ -125,6 +125,8 @@ test("a collection's menu: every item, ticked while open, and its folder in Find
     { t: 'file', verb: 'edit', path: '/kept/drafts' },
   ])
   assert.equal((menu.groups[0].lines[0] as MenuLine).open, true)
+  const contributedOnly = { ...board, floors: [{ ...floor, collections: [{ ...floor.collections[0], items: [{ id: 'b.md', tag: 'odd-fig', from: 'ext' }] }] }] } as unknown as Board
+  assert.deepEqual(labels(subjectMenu(contributedOnly, 'collection:p/drafts', nothingOpen)!.groups[0]), ['Every item'], 'no folder until the collection holds an item of its own')
 })
 
 test("a menu's line ids are each its own: a menu that would hold two alike throws", () => {

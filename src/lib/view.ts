@@ -65,6 +65,7 @@ export {
   itemsCss,
   /** @provisional */ itemTextHtml,
   keptFile,
+  keptFolder,
   keptOf,
   keptTitles,
   /** @provisional */ keptTrayTitles,

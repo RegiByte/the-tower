@@ -362,6 +362,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `keptBranchLines` | `/lib/cards.js` | A kept branch's repos, one line each: its base, what only it holds, and whether its work is in. |
 | `KeptBy` | `/lib/board.js` | The worker that kept an item (`tower keep`), in the conversation it was in. |
 | `keptFile` | `/lib/view.js` | An item's own file in its collection, for Finder and the editor: none for an item an extension contributes, which is read in place from the extension's folder. |
+| `keptFolder` | `/lib/view.js` | A collection's folder, for Finder and the editor: none until it holds an item of its own, since the first write makes it, and its contributed items are read from their extensions' folders. |
 | `keptLine` | `/lib/cards.js` | The branches a worktree or branch verb kept, each with why, to follow its line: `; tower/x in /repo: kept, …`. |
 | `keptOf` | `/lib/view.js` | The project, collection and item a `keptKey` names. |
 | `keptTitles` | `/lib/view.js` | Every collection's item titles, each as of its `modifiedAt` (`itemTitles`): a markdown or text item's first line, an html item's `<title>`, else its tag. |

@@ -179,7 +179,8 @@ item an extension contributes has neither its file (it is read from the extensio
 collection's items have no Delete…, since the tower refuses both deletes. The item view's head and Tower 3D's kept reader follow the same rule
 ([`keptFile`](ref:hub/src/shared/items.ts#keptFile), [`deletable`](ref:hub/src/shared/items.ts#deletable)). A
 collection's tray button is its collection's area the same way (`tray:collection:<p>/<id>`), with no ⋯ either: its menu has
-every item (`tower/collection`), its folder in Finder and the editor, and extensions' actions on the collection. A
+every item (`tower/collection`), its folder in Finder and the editor once it holds an item of its own
+([`keptFolder`](ref:hub/src/shared/items.ts#keptFolder): the first write makes it), and extensions' actions on the collection. A
 menu's line ids are each its own, and `subjectMenu` throws on two alike. Their ids follow the id rule: `sign:floor:<p>`,
 `row:card:<id>`, `<scope>/tab:shown:<card>/<at>`, each ⋯ its place's `/menu`. The open shown tab draws, before its ⋯, what
 its layout pins in `shown.tab` of its menu, an extension's command or one of the menu's own lines run as the menu
