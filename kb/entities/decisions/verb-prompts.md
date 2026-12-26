@@ -6,7 +6,7 @@
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-26",
   "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/acts.ts#OFFERS", "hub/extensions/tower3d/renderer/src/acts.ts#KEY", "hub/extensions/tower3d/renderer/src/acts.ts#HELD", "hub/src/shared/health.ts#heldWhy", "hub/src/shared/health.ts#whyNot", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/ui.ts#promptHtml", "hub/extensions/tower3d/renderer/index.html"]
 }
 ---
