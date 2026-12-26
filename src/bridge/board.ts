@@ -441,7 +441,7 @@ export type Board = {
    * reads name their project `_tower`. @since 2.13
    */
   collections: FloorCollection[]
-  /** Who waits on you, in the order to go to them. */
+  /** Who waits on you, in the order to go to them: workers of the floors the board has, a floor taken out of the config taking its workers with it. */
   waiting: Wait[]
   /**
    * The latest change to any archived card (epoch ms; 0 with none archived): a renderer holding a floor's archive reads
@@ -1094,7 +1094,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
         ...floorOffers(id, host !== undefined, shells !== undefined, refs.length > 0 && !cutBlockedBy, tidy),
       }
     }),
-    waiting: waitingOrder(cards, asksOf(sessions)),
+    waiting: waitingOrder(cards.filter((c) => Object.hasOwn(config.projects, c.project)), asksOf(sessions)),
     archiveAt: archiveAtOf(cards, cards.filter((c) => !kept(c))),
     limits,
     extensions,
