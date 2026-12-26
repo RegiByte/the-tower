@@ -47,12 +47,11 @@ export const mailOf = (key: string): number | undefined => {
   return m ? Number(m[1]) : undefined
 }
 
+/** The user's pending message `msg` as an Inbox item, opening `card`, its author's latest, when there is one. */
+export const mailItemOf = (msg: Mail, card: Card | undefined): InboxItem => ({ t: 'mail', key: mailKey(msg.n), at: Date.parse(msg.at), subject: card ? cardKey(card) : `m${msg.n}`, m: msg.n, author: msg.author.name, text: msg.text })
+
 /** The user's pending messages as Inbox items, oldest first, each opening its author's card when it has one in `cards`. */
-export const mailItemsOf = (mail: Mail[], cards: Card[]): InboxItem[] =>
-  mail.map((msg) => {
-    const card = cards.find((c) => workerKeyOf(c) === msg.author.w && !c.continuedBy)
-    return { t: 'mail', key: mailKey(msg.n), at: Date.parse(msg.at), subject: card ? cardKey(card) : `m${msg.n}`, m: msg.n, author: msg.author.name, text: msg.text }
-  })
+export const mailItemsOf = (mail: Mail[], cards: Card[]): InboxItem[] => mail.map((msg) => mailItemOf(msg, cards.find((c) => workerKeyOf(c) === msg.author.w && !c.continuedBy)))
 
 /**
  * `items` with the user's pending messages, `mail`, among what needs them: after the workers' and extensions' asks and
@@ -154,6 +153,9 @@ export const clearingOf = (board: Board, marks: Marks, forgotten: Forgotten, ask
   const open = new Set(itemsOf(board, marks, forgotten).flatMap((i) => (i.t === 'note' ? [i.key] : [])))
   return { seen: { workers: Object.fromEntries(workers) }, notes: asked.notes.filter((key) => open.has(key)) }
 }
+
+/** The keys of the review threads on `board`, `<project>/<checkout>`. */
+export const threadKeysOf = (board: Board): string[] => board.floors.flatMap((f) => threadsOf(f).map((t) => t.key))
 
 /** The keys of the review notes now on `board`: the baseline marks them done, so a new Inbox starts with no old notes. */
 export const noteKeysOf = (board: Board): string[] => noteItems(board, board.user.name, () => true).map((i) => i.key)
