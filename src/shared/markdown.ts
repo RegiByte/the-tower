@@ -318,7 +318,7 @@ const plainOf = (t: Token): string => {
   return 'text' in t ? String(t.text) : ''
 }
 
-/** `text`'s blocks in reading order, as `MarkdownBlock` says them. @since 2.%NEXT:tower% */
+/** `text`'s blocks in reading order, as `MarkdownBlock` says them. @since 2.188 */
 export const markdownBlocks = (text: string): MarkdownBlock[] =>
   plainLexer.lexer(text).flatMap((t): MarkdownBlock[] => {
     if (t.type === 'heading') return [{ t: 'heading', depth: (t as Tokens.Heading).depth, text: plainOf(t) }]

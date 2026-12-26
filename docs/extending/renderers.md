@@ -65,7 +65,7 @@ Its keys are those a `Renderer` of `/lib/board.js` carries, each region a `Regio
 - `kit`: what it lends the views it hosts: a view is offered only where the kit holds every member it `needs`
   ([Views](views.md#views)). A renderer that draws subject menus (`subjectMenus` of `/lib/palette.js`) lends
   `menuArea`, `subjectAreaHtml` of `/lib/elements.js`, so a view's rows open their subject's menu on a right-click
-  (since 2.%NEXT:tower%).
+  (since 2.188).
 - `keeps`: the chords it takes for itself, as the config's `keys` writes them: no extension's default chord takes one.
 - `layout`: its own default arrangement of its regions, by region id. The config's `renderers.<name>.layout` lies over
   it, and the viewer's, kept in `tower.store` under `layoutKey(name)`, over both: draw by

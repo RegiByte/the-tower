@@ -50,7 +50,7 @@ for, and [renderers.md](renderers.md#your-own-renderer) lists the kit members a 
 optional members (`href`, `showing`, `location`, `spawn`, `now`, `displays`, `menuArea`) as `kit.x?.(…)`, so a
 renderer without them still hosts it. `menuArea(place, key, html)` makes a row's markup the place its subject's menu
 opens (a right-click, the context-menu key, a long press): the core's tray and collection views draw each kept item's
-row through it (since 2.%NEXT:tower%). A view that can be
+row through it (since 2.188). A view that can be
 mounted twice at once (a worker in the main pane and in a grid cell) puts `ctx.scope` first in every id it spells,
 `domId(scope + '/row', key)`.
 
@@ -448,9 +448,9 @@ refusal's message is followed by whose gate it was: `the week is 95% spent (budg
 never a refusal, and the worker starts. So does a link around `tower/spawn.gate` that refuses or fails, and then no
 answerer is asked: while an extension holding such a link is down, every spawn passes every extension's gate (the
 core's limits still hold). A gate that counts workers reads `ctx.cards()`, every card the system holds; one that
-needs a single worker, such as its caller's hirer, reads `ctx.card(session)` (since 2.%NEXT:tower%), which builds
+needs a single worker, such as its caller's hirer, reads `ctx.card(session)` (since 2.188), which builds
 that card with only its crew's sessions, the indices over every session made once per board build or call. One that
-needs the workers gone home lately reads `ctx.cardsSince(at)` (since 2.%NEXT:tower%): the cards of the workers on duty
+needs the workers gone home lately reads `ctx.cardsSince(at)` (since 2.188): the cards of the workers on duty
 or gone home at or after `at` (epoch ms), when the user let them go, else when they ended, built without every card. A
 fold's ctx has all three too:
 

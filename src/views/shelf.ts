@@ -17,7 +17,7 @@ import { drawSections, SECTIONS_RULES } from '../shared/view-sections.ts'
  * own controls as `ShelfOptions`' `acts`, before the close.
  */
 
-/** `tower/shelf`'s options: `acts`, the renderer's own controls in its head. @since 2.%NEXT:tower% */
+/** `tower/shelf`'s options: `acts`, the renderer's own controls in its head. @since 2.188 */
 export type ShelfOptions = { acts?: ViewAct[] }
 
 const ID = 'tower/shelf'

@@ -69,16 +69,16 @@ export const span = (ms: number) => {
 
 const DAY_MS = 86_400_000
 
-/** A moment's local day as a key: two moments of one day share it. @since 2.%NEXT:tower% */
+/** A moment's local day as a key: two moments of one day share it. @since 2.188 */
 export const dayKey = (at: number) => new Date(at).toDateString()
 
-/** A moment's day as a heading says it: `Today`, `Yesterday`, else its weekday and date. @since 2.%NEXT:tower% */
+/** A moment's day as a heading says it: `Today`, `Yesterday`, else its weekday and date. @since 2.188 */
 export const dayHeading = (at: number, now: number) =>
   dayKey(at) === dayKey(now) ? 'Today' : dayKey(at) === dayKey(now - DAY_MS) ? 'Yesterday' : new Date(at).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })
 
 const CLOCK = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' })
 
-/** A moment's time of day in the viewer's locale: `5:48 PM`. @since 2.%NEXT:tower% */
+/** A moment's time of day in the viewer's locale: `5:48 PM`. @since 2.188 */
 export const timeOfDay = (at: number) => CLOCK.format(at)
 
 /** A moment on the wall clock: `22:00` today, `Sun 22:00` another day. */

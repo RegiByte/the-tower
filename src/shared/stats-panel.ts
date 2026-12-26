@@ -36,9 +36,9 @@ export type StatsView = {
   projects: StatsProject[]; tabs: { id: string; label: string }[]; scope: string
 }
 
-/** A day as a column names it, the weekday and the day of the month: `Sat 26`. @since 2.%NEXT:tower% */
+/** A day as a column names it, the weekday and the day of the month: `Sat 26`. @since 2.188 */
 export const dayLabel = (at: number) => `${new Date(at).toLocaleDateString('en-US', { weekday: 'short' })} ${new Date(at).getDate()}`
-/** A day as a title names it: `Sat, Dec 26`. @since 2.%NEXT:tower% */
+/** A day as a title names it: `Sat, Dec 26`. @since 2.188 */
 export const dayTitle = (at: number) => new Date(at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 const usdAxis = (v: number) => `$${v < 1 ? v.toFixed(2) : Math.round(v).toLocaleString('en-US')}`
 const hoursAxis = (v: number) => `${v < 1 ? v.toFixed(2) : v < 10 ? v.toFixed(1) : Math.round(v)} h`

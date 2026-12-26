@@ -741,7 +741,7 @@
           "stability": "provisional"
         },
         "TOWER_WIDE": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "boardSubject": {
           "since": "2.0",
@@ -2791,7 +2791,7 @@
           "stability": "provisional"
         },
         "markdownBlocks": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.188",
           "stability": "provisional"
         },
         "markdownCss": {
@@ -2838,7 +2838,7 @@
       },
       "types": {
         "MarkdownBlock": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "ReadmeRefs": {
           "since": "2.148"
@@ -3254,10 +3254,10 @@
           "since": "2.0"
         },
         "dayLabel": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "dayTitle": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "duration": {
           "since": "2.0"
@@ -3418,7 +3418,7 @@
           "stability": "provisional"
         },
         "actsHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "allFloorsRow": {
           "since": "2.79"
@@ -3477,7 +3477,7 @@
           "since": "2.71"
         },
         "deletable": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "deleteAsk": {
           "since": "2.0"
@@ -3566,10 +3566,10 @@
           "since": "2.0"
         },
         "keptFile": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "keptFolder": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "keptOf": {
           "since": "2.0"
@@ -3682,7 +3682,7 @@
           "since": "2.79"
         },
         "uploadAll": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "uploadRefusal": {
           "since": "2.120"
@@ -3809,7 +3809,7 @@
           "since": "2.0"
         },
         "ViewAct": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "ViewCtx": {
           "since": "2.47",
@@ -3880,10 +3880,10 @@
           "stability": "provisional"
         },
         "dayHeading": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "dayKey": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "esc": {
           "since": "2.0"
@@ -3910,7 +3910,7 @@
           "since": "2.0"
         },
         "timeOfDay": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.188"
         },
         "titleIn": {
           "since": "2.0",

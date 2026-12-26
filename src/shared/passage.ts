@@ -5,7 +5,7 @@ import type { Subject } from './subjects.ts'
  * `card`, the worker that showed it, and `file`, the file's real path, for a showing of a file; `quote`, the words
  * picked as the frame draws them; `from` and `to`, its source lines, where the file drawn says them (`linesPicked`,
  * `textLines`); `place`, the heading it is under, where the frame says it rather than its lines (a framed html page's
- * pick report). @since 1.170; `place` @since 2.%NEXT:tower%
+ * pick report). @since 1.170; `place` @since 2.188
  */
 export type Passage = {
   of: string

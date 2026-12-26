@@ -28,7 +28,7 @@ export type GoTarget =
   | { t: 'shelf'; project: string; n: number }
   | { t: 'draft'; project: string; id: string }
   | { t: 'item'; subject: string }
-  /** A showing of a worker's, by its subject's key (`shown:<card>/<at>`). @since 2.%NEXT:tower% */
+  /** A showing of a worker's, by its subject's key (`shown:<card>/<at>`). @since 2.188 */
   | { t: 'shown'; subject: string }
 
 export type ActionPick =
