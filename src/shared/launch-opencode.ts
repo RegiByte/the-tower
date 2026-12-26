@@ -6,12 +6,12 @@
  * preferences that outrank the config (a model's variant) in its state dir, so each session gets a fresh one.
  */
 import {
-  hostStart, MAIL_REACHING_LINE, promptOf, towerBrief, worktreeLine,
+  hostStart, instructionsOf, MAIL_REACHING_LINE, promptOf, towerBrief, worktreeLine,
   type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
 } from './launch.ts'
 import { skillId, type Skill, type SkillLink } from './skills.ts'
 
-const briefOf = (s: Start) => [towerBrief(s.user, 'coding agent', MAIL_REACHING_LINE), ...(s.worktree ? [worktreeLine(s.worktree)] : []), ...s.contributed.systemPrompt].join('\n\n')
+const briefOf = (s: Start) => instructionsOf([towerBrief(s.user, 'coding agent', MAIL_REACHING_LINE), ...(s.worktree ? [worktreeLine(s.worktree)] : [])], s.contributed.systemPrompt)
 
 /** opencode names a model's effort as its variant: `provider/model#variant`. */
 const modelOf = (model: string | undefined, effort: string | undefined): string | undefined => (model === undefined ? undefined : effort ? `${model}#${effort}` : model)

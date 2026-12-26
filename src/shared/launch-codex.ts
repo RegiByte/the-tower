@@ -11,7 +11,7 @@
 import { createHash } from 'node:crypto'
 import { APP_SERVER_VERB } from './codex.ts'
 import {
-  flagName, hostStart, MAIL_REACHING_LINE, promptOf, towerBrief, worktreeLine,
+  flagName, hostStart, instructionsOf, MAIL_REACHING_LINE, promptOf, towerBrief, worktreeLine,
   type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
 } from './launch.ts'
 import { SKILL_FILE, skillId } from './skills.ts'
@@ -91,7 +91,7 @@ const skillsBlock = ({ skills }: Place) =>
 /** The tower's brief, the worktree line, what contributors add, and the skills: Codex reads them on every request. */
 const instructionsArgs = (s: Start, place: Place) => [
   '-c',
-  `developer_instructions=${toml([towerBrief(s.user, 'coding agent', MAIL_REACHING_LINE, ASKING_LINE), ...(s.worktree ? [worktreeLine(s.worktree)] : []), ...s.contributed.systemPrompt, skillsBlock(place)].join('\n\n'))}`,
+  `developer_instructions=${toml(instructionsOf([towerBrief(s.user, 'coding agent', MAIL_REACHING_LINE, ASKING_LINE), ...(s.worktree ? [worktreeLine(s.worktree)] : [])], [...s.contributed.systemPrompt, skillsBlock(place)]))}`,
 ]
 
 /** Codex names a model's effort in its config, not by a flag. */
