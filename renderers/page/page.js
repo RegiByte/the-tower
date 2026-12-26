@@ -475,7 +475,7 @@ function doPick(does, press) {
       const entry = /** @type {Floor} */ (floorOf(to.project)).shelf?.[to.n]
       return entry && 'link' in entry ? void window.open(entry.link, '_blank', 'noreferrer') : openShelf(to.project, to.n)
     }
-    return to.t === 'item' ? display(to.subject) : undefined
+    return to.t === 'item' || to.t === 'shown' ? display(to.subject) : undefined
   }
   if (does.subject === 'floor') {
     const f = /** @type {Floor} */ (floorOf(does.project))
