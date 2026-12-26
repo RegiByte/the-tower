@@ -294,7 +294,7 @@ export function markdownKept(text: string) {
  * A block of markdown as plain words, for a renderer that sets the text itself (on a canvas): a heading by its depth, a
  * paragraph with the images it holds by `href` as written, a quote, a code block as written, a list's items, its `start`
  * as the list says it. The words are the text a reader sees: emphasis and code marks and escapes dropped, a link by its
- * words, images and raw HTML left out. Blocks of other kinds (rules, tables, raw HTML) are left out.
+ * words, a task's box as ☐ or ☑ before its words, images and raw HTML left out, entities as written. Blocks of other kinds (rules, tables, raw HTML) are left out.
  */
 export type MarkdownBlock =
   | { t: 'heading'; depth: number; text: string }
@@ -312,8 +312,13 @@ const BLOCKS_WITHIN = new Set(['blockquote', 'list_item'])
 const plainOf = (t: Token): string => {
   if (t.type === 'image' || t.type === 'html' || t.type === 'space' || t.type === 'def') return ''
   if (t.type === 'br') return '\n'
+  if (t.type === 'checkbox') return (t as Tokens.Checkbox).checked ? '☑ ' : '☐ '
   if (t.type === 'list') return (t as Tokens.List).items.map(plainOf).join('\n')
-  if ('tokens' in t && t.tokens) return t.tokens.map(plainOf).join(BLOCKS_WITHIN.has(t.type) ? '\n' : '')
+  if ('tokens' in t && t.tokens) {
+    const tokens = t.tokens
+    const apart = BLOCKS_WITHIN.has(t.type) ? '\n' : ''
+    return tokens.map((c, i) => (i && tokens[i - 1].type !== 'checkbox' ? apart : '') + plainOf(c)).join('')
+  }
   return 'text' in t ? String(t.text) : ''
 }
 
