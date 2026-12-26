@@ -58,7 +58,8 @@ without them reads exit 2 at every slot, a `check-failed` pass, and offers nothi
 - **Surfaces no fixture covers** ([`renderReport`](ref:hub/scripts/runtime-check.claude.ts#report)): the
   quota probe's `get_usage` answer against `test/fixtures/probe-usage.out` (what the fold reads), a submit longer
   than a paste chunk landing whole, each session's peer registration with `pid` and `name`, `tower.claude` posting
-  the installed release, `?1049h` and `?1006h` in every session's output, and the resume chain.
+  the installed release, `?1049h` and `?1006h` in every session's output, the resume chain, and a composer cleared by
+  `submit/after-clear` with no Ctrl+C written (`composer-edited`).
 - **Held back.** The compaction scenarios run with `--debug-file`, whose `<mod>: <event> bypassed by
   cc-plugin-sec-default` lines say what Claude's built-in `sec-default` mod kept from the tower's inside a Team or
   Enterprise organization ([[claude-code]]): such an event is read
