@@ -2,7 +2,7 @@
  * The Policies panel: a floor's policies, the slots offered now and what needs the user, with Run now, Approve and
  * Accept. Served as `/x/policies/panel.js`.
  */
-import { callOf, type Board, type Floor } from '/lib/board.js'
+import { callOf, findCard, type Board, type Floor } from '/lib/board.js'
 import { DISMISS_OFFER_TITLE } from '/lib/cards.js'
 import { domId } from '/lib/morph.js'
 import { fileButtonsHtml, ICON } from '/lib/view.js'
@@ -15,7 +15,7 @@ export type PoliciesView = { board: Board; floor: Floor; now: number; dismissed:
 
 /** A worker by its session id, as a link the renderer wires (`data-worker`). */
 const workerHtml = (board: Board, id: string) => {
-  const c = board.floors.flatMap((f) => f.cards).find((c) => c.id === id)
+  const c = findCard(board, id)
   return `<button class="worker" data-worker="${esc(id)}" data-tip="go to it">${esc(c?.callsign ?? id)}</button>`
 }
 
