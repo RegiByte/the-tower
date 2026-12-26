@@ -261,7 +261,7 @@ const start: Start = (ctx) => {
         if (isApiError(hired)) return hired
         const { reply, author } = hired
         const reviewer = cards().find((c) => c.id === reply.id)!
-        return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}. ${tell ? `It sends its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}` }
+        return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}. ${tell ? `It mails its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}` }
       },
       append: (input: AppendInput) => {
         const appending = queue.then(() => append(input))
@@ -308,11 +308,11 @@ const start: Start = (ctx) => {
           x: { [CAP]: { checkout, notes: unseen } },
         })) as Posted | ApiError
         if (isApiError(posted)) return posted
-        const names = posted.reached.map((r) => r.name)
+        const copied = posted.reached.filter((r) => r.w !== workerKeyOf(target)).map((r) => r.name)
         return {
           n: posted.n,
           reached: posted.reached,
-          said: `Mailed ${names.length ? names.join(', ') : target.callsign} m${posted.n}, pointing to ${unseen.length ? unseen.map((n) => `n${n}`).join(', ') : 'the thread'} on checkout ${checkout}.${reachedLine(posted.reached)}`,
+          said: `Mailed ${target.callsign}${copied.length ? `, copying ${copied.join(', ')},` : ''} m${posted.n}, pointing to ${unseen.length ? unseen.map((n) => `n${n}`).join(', ') : 'the thread'} on checkout ${checkout}.${reachedLine(posted.reached)}`,
         }
       },
       resolve: async ({ project, checkout: named, on, author: signed, notes: given, resolves, body }: ResolveInput, { call, caller }: CallCtx) => {
