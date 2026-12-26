@@ -1,6 +1,5 @@
 import type { Floor } from '../bridge/board.ts'
 import { MAIN_CHECKOUT } from './model.ts'
-import { can } from './offered.ts'
 
 /** Who works at a checkout, and who Send reaches from its review thread. */
 
@@ -18,12 +17,12 @@ export const workersIn = (f: Floor, checkout: string) => {
 }
 
 /**
- * Who a checkout's review notes can be sent to: the workers at their composer in that checkout, the most recently
- * active first, then the floor's other workers by start. Send reaches the first one in the checkout unless the viewer
- * picks another.
+ * Who a checkout's review notes can be sent to: the workers on duty in that checkout, the most recently active first,
+ * then the floor's other workers on duty by start. Send reaches the first one in the checkout unless the viewer picks
+ * another. Since 2.%NEXT:tower% a worker busy or blocked is among them: the notes go as mail, which waits for it.
  */
 export const sendTargets = (f: Floor, checkout: string) => {
-  const ready = f.cards.filter((c) => can(c, 'submit'))
+  const ready = f.cards.filter((c) => c.onDuty && !c.continuedBy)
   return [
     ...ready.filter((c) => c.checkout === checkout).sort((a, b) => b.enteredAt - a.enteredAt),
     ...ready.filter((c) => c.checkout !== checkout).sort((a, b) => a.startedAt - b.startedAt),
