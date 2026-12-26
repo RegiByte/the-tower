@@ -430,7 +430,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `mainUnreadHtml` | `/lib/cards.js` | The main checkout at `dir` said as unread, with what git said, when git couldn't read it. |
 | `mapped` | `/lib/modules.js` | Where an import map sends a bare module specifier, as the browser resolves it: its exact entry, else the longest entry ending in `/` that it starts with; undefined when none does. |
 | `Mark` | `/lib/extension.js` | A mark on lines a worker changed, drawn beside them wherever its Changes are: `repo` named as the Changes name it (the main checkout's folder), `path` from the repo's root, lines `line` to `to` as the file counts them now, `label` what it reads (`n3`), `hint` what it says on hover. |
-| `MarkdownBlock` | `/lib/markdown.js` | A block of markdown as plain words, for a renderer that sets the text itself (on a canvas): a heading by its depth, a paragraph with the images it holds by `href` as written, a quote, a code block as written, a list's items. |
+| `MarkdownBlock` | `/lib/markdown.js` | A block of markdown as plain words, for a renderer that sets the text itself (on a canvas): a heading by its depth, a paragraph with the images it holds by `href` as written, a quote, a code block as written, a list's items, its `start` as the list says it. |
 | `markdownBlocks` | `/lib/markdown.js` | `text`'s blocks in reading order, as `MarkdownBlock` says them. |
 | `markdownBody` | `/lib/settings.js` | How the brief draws prompts and answers: markdown rendered, or as written. |
 | `markdownCss` | `/lib/markdown.js` | `markdownHtml` drawn inside an element of class `md`, at any width; reads the design's tokens from `/design.css`. |
