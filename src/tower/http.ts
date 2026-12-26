@@ -143,6 +143,10 @@ type Deps = {
   'core:messaging': MessagingResource
 }
 
+/** A route's named groups, each decoded from the path it matched. */
+const paramsOf = (match: RegExpExecArray) =>
+  Object.fromEntries(Object.entries(match.groups ?? {}).map(([name, value]) => [name, value === undefined ? undefined : decodeURIComponent(value)]))
+
 /** The server on the config's port as it is at start: it serves there until it is halted. */
 export const httpServer = defineResource({
   dependencies: ['core:config', 'core:system', 'core:perf', 'core:publisher', 'core:dispatch', 'core:extensions', 'core:screens', 'core:messaging'],
@@ -375,7 +379,7 @@ export const httpServer = defineResource({
       for (const entry of READS) {
         const match = 'read' in entry && entry.path.exec(pathname)
         if (!match) continue
-        const params = Object.fromEntries(Object.entries(match.groups ?? {}).map(([name, value]) => [name, value === undefined ? undefined : decodeURIComponent(value)]))
+        const params = paramsOf(match)
         return answered(entry, params, {}, caller)
       }
     }
@@ -609,7 +613,7 @@ export const httpServer = defineResource({
         perf.active?.route(res, `${req.method} ${pathOf(entry.path)}`)
         /** A HEAD reply ends at its headers, so a client would send its next request on a connection the stream still holds. */
         if (req.method === 'HEAD' && 'kind' in entry && entry.kind === 'stream') return fail(res, 'invalid', `${pathOf(entry.path)} is a stream, which HEAD can't answer without opening it: GET it`)
-        const params = Object.fromEntries(Object.entries(match.groups ?? {}).map(([name, value]) => [name, value === undefined ? undefined : decodeURIComponent(value)]))
+        const params = paramsOf(match)
         if ('read' in entry) return write(req, res, await answered(entry, params, Object.fromEntries(new URLSearchParams(search)), callerOf(req)))
         return entry.serve({ req, res, params, search })
       }
