@@ -89,9 +89,9 @@ on the worker whose button was pressed. The desk’s Send home asks first. Holdi
 **Panels and world** ([[design-system]]). The panels are the shared components of `/design.css` in the viewer's
 scheme and the page's theme (`themesOf: "page"`, [[themes]]): the HUD ([`hudHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#hudHtml); at the end of its limits, the views extensions
 draw on them, [`limitsFoot`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#limitsFoot)), the prompt card, the elevator list, the
-floor panel and directory, the desk panel (Terminal, Logbook, Changes, Reviews and a tab per showing,
-[[shared-panels]]; Changes and Reviews are the page's views, mounted through the library's view host,
-[`deskViews`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#deskViews)) and the reader (a checkout's review thread where no
+floor panel and directory, the desk panel (the page's `tower/card`: its head and its tabs, Terminal, Brief, Changes, Reviews and a tab per
+showing, each the page's view, mounted through the library's view host,
+[`deskCard`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#deskCard), [[tower3d-desk]]) and the reader (a checkout's review thread where no
 worker is on duty: the reviews extension's `reviews/checkout-thread` view, mounted through the same view host,
 [`readerView`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#readerView)). What is drawn into the scene keeps one palette with them, and the building's
 signage is the panels' floor sign painted on canvas
