@@ -244,8 +244,8 @@ export const publisher = defineResource({
 
     /** Every session's card, the ones the board leaves out included. */
     const everyCard = (now: number) => allCards({ ...viewOf(), now })
-    /** The card of the session `id`, built alone (`cardLookup`). */
-    const cardOf = (id: string, now: number) => cardLookup({ ...viewOf(), now })(id)
+    /** A lookup of single sessions' cards over the system at `now` (`cardLookup`): what it builds is shared by its calls. */
+    const cardsAt = (now: number) => cardLookup({ ...viewOf(), now })
 
     /**
      * A floor's archived cards (`archiveOf`) as the board's own cards are: each running extension's card folds on them
@@ -453,7 +453,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, cardOf, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
+    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
   },
   halt: ({ stop }) => stop(),
 })
