@@ -25,10 +25,11 @@ import { menuHtml, popoverButtonHtml, popoverHtml } from '/lib/elements.js'
  * its `data-overflow`), at compact room the top extension line takes the place line's slot, and the place line's text
  * is left to the region's menu.
  *
- * At cell scale the view holding the card speaks to it through its options (`CardOptions`):
- * `acts`, its own controls at the end of the head, a press dispatching a bubbling `act` event; `pick`, the callsign as
- * a menu of other workers, a choice dispatching a bubbling `pick` event; and `omit`, the commands its head leaves out.
- * With no head, the cell's one row holds the lamp, the callsign, the tabs and the acts.
+ * The view or renderer holding the card speaks to it through its options (`CardOptions`): `acts`, its own controls at
+ * the end of the head, a press dispatching a bubbling `act` event; at pane scale they come after the worker's verbs,
+ * before the close. At cell scale also `pick`, the callsign as a menu of other workers, a choice dispatching a
+ * bubbling `pick` event, and `omit`, the commands its head leaves out. With no head, the cell's one row holds the
+ * lamp, the callsign, the tabs and the acts.
  */
 
 /** A control of the view holding a card, at the end of the card's head: an `icon` from `icons.ts` draws in place of its label. */
@@ -37,7 +38,10 @@ export type CardAct = { id: string; label: string; tip?: string; icon?: keyof ty
 /** The callsign as a menu of other workers, by card id, each with a `note` beside it; `label` heads the menu. */
 export type CardPick = { label: string; tip?: string; choices: { id: string; note?: string }[] }
 
-/** `tower/card`'s options: `head`, false for its tabs alone; at cell scale, `acts`, `pick` and `omit` (`<cap>/<name>`). @since 1.113 */
+/**
+ * `tower/card`'s options: `head`, false for its tabs alone; `acts`, at pane scale since 2.%NEXT:tower%; at cell
+ * scale, `pick` and `omit` (`<cap>/<name>`). @since 1.113
+ */
 export type CardOptions = { head?: boolean; acts?: CardAct[]; pick?: CardPick; omit?: string[] }
 
 const ID = 'tower/card'
@@ -280,19 +284,20 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     return [{ type: 'group', label: p.label, items: items.length ? items : [{ value: '', label: 'no other worker to pick', disabled: true }] }]
   }
 
+  /** The controls of the view or renderer holding the card, each its icon, else its label. */
+  const actsHtml = () =>
+    (opts.acts ?? [])
+      .map((a) =>
+        a.icon
+          ? `<button class="icon-btn" data-act="${esc(a.id)}" aria-label="${esc(a.label)}" data-tip="${esc(a.tip ?? a.label)}">${ICON[a.icon]}</button>`
+          : `<button data-act="${esc(a.id)}" data-tip="${esc(a.tip ?? a.label)}">${esc(a.label)}</button>`,
+      )
+      .join('')
+
   /** The cell's own row parts: the lamp and callsign while the head is hidden, and the acts of the view holding it. */
   function drawCell(c: Card) {
     morphPanel($('.mini'), `<span class="lamp ${lampOf(c)}" data-tip="${esc(statusName(c))}"></span><span role="heading" aria-level="2">${c.callsign}</span>${pickHtml()}`)
-    morphPanel(
-      $('.acts'),
-      (opts.acts ?? [])
-        .map((a) =>
-          a.icon
-            ? `<button class="icon-btn" data-act="${esc(a.id)}" aria-label="${esc(a.label)}" data-tip="${esc(a.tip ?? a.label)}">${ICON[a.icon]}</button>`
-            : `<button data-act="${esc(a.id)}" data-tip="${esc(a.tip ?? a.label)}">${esc(a.label)}</button>`,
-        )
-        .join(''),
-    )
+    morphPanel($('.acts'), actsHtml())
   }
 
   /** Where the worker works, its branch a button that copies it, or on a detached worktree the worktree's name. */
@@ -331,7 +336,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
       `${can(c, 'resume') ? verbHtml({ verb: 'resume', mark: 'data-resume', icon: ICON.resume, tip: verbHint('card', 'resume', c), tuck: 3, tone: 'primary' }) : ''}
     ${can(c, 'let-go') ? verbHtml({ verb: 'let-go', mark: `data-let-go${keyed('let-go')}`, icon: ICON.letGo, tip: offDutyTip(`let ${c.callsign} go: ${LET_GO_MEANS}`, 'let-go'), tuck: 2, tone: '' }) : ''}
     ${can(c, 'send-home') ? verbHtml({ verb: 'send-home', mark: `data-send-home${keyed('send-home')}`, icon: ICON.sendHome, tip: offDutyTip(sendHomeTitle(c), 'send-home'), tuck: 4, tone: 'danger' }) : ''}
-    ${scale !== 'cell' ? `<button class="icon-btn" id="${esc(verbId('home'))}" data-home aria-label="back to the skyline" ${keyedTip(board.keys, 'back to the skyline', 'home')}>${ICON.close}</button>` : ''}`,
+    ${scale !== 'cell' ? `${actsHtml()}<button class="icon-btn" id="${esc(verbId('home'))}" data-home aria-label="back to the skyline" ${keyedTip(board.keys, 'back to the skyline', 'home')}>${ICON.close}</button>` : ''}`,
     )
     morphPanel(details.body, detailsHtml(c))
     morphPanel(left.body, leftHtml(c))
