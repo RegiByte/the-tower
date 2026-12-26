@@ -1,6 +1,6 @@
 import '/lib-ui/drawer.js'
 import '/lib-ui/markdown-editor.js'
-import { type Card, can, type Floor, type FloorCollection, itemSubject, offeredCall } from '/lib/board.js'
+import { type Card, can, findCard, type Floor, type FloorCollection, itemSubject, offeredCall } from '/lib/board.js'
 import { gistOf, HOST_MEANS, statusName, whyNot } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
 import { commandOf } from '/lib/keys.js'
@@ -214,7 +214,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
   const sendTo = async (id: string) => {
     if (!id) return
     const sent = await saved()
-    const card = board.floors.flatMap((f) => f.cards).find((c) => c.id === id)
+    const card = findCard(board, id)
     if (sent === undefined || !card) return
     const reply = await tower.run(offeredCall(card, 'submit', card.callsign), { text: sent }).catch((err: Error) => void kit.toast(err.message))
     if (!reply) return

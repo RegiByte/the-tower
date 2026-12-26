@@ -1,4 +1,4 @@
-import { type Board, can, type Card, cardSubject, type Subject } from '/lib/board.js'
+import { type Board, can, type Card, cardSubject, findCard, type Subject } from '/lib/board.js'
 import { whyNot } from '/lib/cards.js'
 import type { Tower } from '/lib/client.js'
 import type { CommandKit } from '/lib/view.js'
@@ -21,7 +21,7 @@ const arrival = (tower: Tower, id: string) =>
     let found: Card | undefined
     const timer = setTimeout(() => (off(), done(undefined)), ARRIVAL_MS)
     const off = tower.subscribe((board) => {
-      found ??= board.floors.flatMap((f) => f.cards).find((c) => c.id === id)
+      found ??= findCard(board, id)
       if (found) queueMicrotask(() => (clearTimeout(timer), off(), done(found)))
     })
   })

@@ -1,4 +1,4 @@
-import type { Board, CardShown } from '/lib/board.js'
+import { findCard, type Board, type CardShown } from '/lib/board.js'
 import { shownTitle } from '/lib/cards.js'
 import type { Tower } from '/lib/client.js'
 import { documentCss, frameLook } from '/lib/design.js'
@@ -27,7 +27,7 @@ const linkPage = (tower: Tower, callsign: string, s: Address) =>
     <p><a href="${esc(s.target)}" rel="noreferrer"><b>Open ↗</b></a></p></article>`
 
 /** The callsign of the worker that showed `s`, as the board holds it. */
-const callsignOf = (board: Board, s: Address) => board.floors.flatMap((f) => f.cards).find((c) => c.id === s.card)?.callsign ?? s.card
+const callsignOf = (board: Board, s: Address) => findCard(board, s.card)?.callsign ?? s.card
 
 export const mount: Mount = (host, { tower, board: first, subject }) => {
   let board = first

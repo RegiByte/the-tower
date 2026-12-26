@@ -3,7 +3,7 @@ import '/lib-ui/combobox.js'
 import '/lib-ui/picker.js'
 import { markdownCss, markdownHtml } from '/lib/markdown.js'
 import '/lib-ui/menu.js'
-import type { Board, Subject, directSubject, threadSubject } from '/lib/board.js'
+import { findCard, type Board, type Subject, type directSubject, type threadSubject } from '/lib/board.js'
 import type { Tower } from '/lib/client.js'
 import { palettes, type } from '/lib/design.js'
 import { choiceHtml, comboboxHtml, pickable, type PickOption, type ComboboxOption } from '/lib/elements.js'
@@ -557,7 +557,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, options
         const index = await readTurns(tower, r.session)
         const row = pending()
         if (!row) return
-        loaded = { ...loaded, key: 'worker:' + index.worker, label: index.callsign, runtime: r.runtime ?? board.floors.flatMap(f => f.cards).find(c => c.id === r.session)?.runtime, digest: index.digest, rows: index.rows, picked: selection(index.rows, row.initial), initial: undefined }
+        loaded = { ...loaded, key: 'worker:' + index.worker, label: index.callsign, runtime: r.runtime ?? findCard(board, r.session)?.runtime, digest: index.digest, rows: index.rows, picked: selection(index.rows, row.initial), initial: undefined }
       } else if (r.kind === 'thread') {
         const { messages, names, home } = await thread(r.session.slice(1))
         loaded = { ...loaded, label: messages[0].text.split(/\r?\n/)[0] || 'Thread ' + r.key, home: names[home] ?? home, letters: messages, picked: new Set(messages.map(m => m.n)) }

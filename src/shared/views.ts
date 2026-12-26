@@ -1,4 +1,5 @@
 import type { Board, Card } from '../bridge/board.ts'
+import { findCard } from './crews.ts'
 import type { ExtensionView, ExtensionViewEntry, Words } from './extensions.ts'
 import type { Renderer } from './model.ts'
 import type { Tower } from './shelf-page.ts'
@@ -688,7 +689,7 @@ const PANE_VIEWS: Record<string, string> = Object.fromEntries(PANES.map((p) => [
 
 /** The latest showing of `target` on the card `id`, as the board holds it. */
 const latestShown = (board: Board, id: string, target: string) => {
-  const card = board.floors.flatMap((f) => f.cards).find((c) => c.id === id)
+  const card = findCard(board, id)
   const shown = card?.shown.filter((s) => s.target === target).at(-1)
   return card && shown && shownSubject(card, shown)
 }
