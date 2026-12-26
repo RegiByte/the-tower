@@ -24,7 +24,7 @@ const start: Start = (ctx) => {
 
   /** The card of a session the system holds, gone home or not, or why there is none. */
   const cardOf = (c: CallCtx, session: string): Card | ApiError =>
-    c.cards().find((card) => card.id === session) ?? apiError('not_found', `No worker has the session ${session}: \`tower agents --all\` lists them`)
+    c.card(session) ?? apiError('not_found', `No worker has the session ${session}: \`tower agents --all\` lists them`)
 
   return {
     reduce: { [PINS]: { init: NO_PINS, step } },
@@ -36,19 +36,19 @@ const start: Start = (ctx) => {
           ? { badges: [{ label: 'pinned', tone: 'quiet', hint: pin.note || 'pinned to come back to', icon: 'pin.svg' }], actions: [{ verb: `${ctx.provides}/unpin`, call }] }
           : { actions: [{ verb: `${ctx.provides}/pin`, call }] }
       },
-      shown: (shown: CardShown & { card: string }, { own, cards }: FoldCtx): Part => {
+      shown: (shown: CardShown & { card: string }, { own, card }: FoldCtx): Part => {
         const state = own.streams[PINS] as PinsState
         const pinnedAs = Object.values(state.shown).filter((p) => p.target === shown.target)
-        const lineage = pinnedAs.length ? (cardOfSession(cards(), shown.card)?.lineage ?? []) : []
+        const lineage = pinnedAs.length ? (cardOfSession(card, shown.card)?.lineage ?? []) : []
         const pin = pinnedAs.find((p) => lineage.some((s) => s.id === p.session))
         const call = { session: shown.card, target: shown.target }
         return pin
           ? { badges: [{ label: 'pinned', tone: 'quiet', hint: pin.note || 'pinned to come back to', icon: 'pin.svg' }], actions: [{ verb: `${ctx.provides}/unpin-shown`, call }] }
           : { actions: [{ verb: `${ctx.provides}/pin-shown`, call }] }
       },
-      board: (_board: Board, { own, callsignOf, cards }: FoldCtx): Part => {
+      board: (_board: Board, { own, callsignOf, card }: FoldCtx): Part => {
         const state = own.streams[PINS] as PinsState
-        return { x: { pins: pinsOf(state, callsignOf), shown: shownPinsOf(state, cards(), callsignOf) } }
+        return { x: { pins: pinsOf(state, callsignOf), shown: shownPinsOf(state, card, callsignOf) } }
       },
     },
     verbs: {
@@ -66,14 +66,14 @@ const start: Start = (ctx) => {
         if (isApiError(session)) return session
         if (!pins().workers[session]) return apiError('not_found', `The session ${session} isn't pinned: \`tower x pins list\` lists the pins`)
         await c.streams.append(PINS, {}, 'u', { session })
-        const callsign = c.cards().find((card) => card.id === session)?.callsign ?? session
+        const callsign = c.card(session)?.callsign ?? session
         return { session, said: `${callsign} is unpinned` }
       },
       'pin-shown': async ({ session: named, target: given, note }: { session?: string; target: string; note?: string }, c: CallCtx) => {
         const target = shownTargetOf(given)
         const session = sessionOf(named, c.caller)
         if (isApiError(session)) return session
-        const card = cardOfSession(c.cards(), session)
+        const card = cardOfSession(c.card, session)
         if (!card) return apiError('not_found', `No worker has the session ${session}: \`tower agents --all\` lists them`)
         if (!showingsOf(card, target).length) {
           const targets = [...new Set(card.shown.map((s) => s.target))]
@@ -88,7 +88,7 @@ const start: Start = (ctx) => {
         const target = shownTargetOf(given)
         const session = sessionOf(named, c.caller)
         if (isApiError(session)) return session
-        const card = cardOfSession(c.cards(), session)
+        const card = cardOfSession(c.card, session)
         const sessions = card ? card.lineage.map((s) => s.id) : [session]
         const pinned = sessions.find((id) => pins().shown[shownPinKey({ session: id, target })])
         if (!pinned) return apiError('not_found', `"${target}" of ${card?.callsign ?? session} isn't pinned: \`tower x pins list\` lists the pins`)
@@ -98,10 +98,9 @@ const start: Start = (ctx) => {
     },
     reads: {
       list: (_req: unknown, c: CallCtx) => {
-        const cards = c.cards()
-        const callsignOf = (s: string) => cards.find((card) => card.id === s)?.callsign
+        const callsignOf = (s: string) => c.card(s)?.callsign
         const listed = pinsOf(pins(), callsignOf)
-        const shown = shownPinsOf(pins(), cards, callsignOf)
+        const shown = shownPinsOf(pins(), c.card, callsignOf)
         const lines = [...listed.map(listLine), ...shown.map(shownLine)]
         return { pins: listed, shown, said: lines.length ? lines.join('\n') : 'Nothing is pinned: `tower x pins pin --note <why>` pins you' }
       },
