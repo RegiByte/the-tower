@@ -1,5 +1,5 @@
 import { addedKeys, type AddedDefaults, type DroppedKey, type Keys } from '../shared/keymap.ts'
-import { MAIN_CHECKOUT, floorOf, inProject, sessionDirs, projectDirs, worktreeName, worktreesConfig, hiringConfig, userName, configuredKeys, callsignsOf, commandNames, projectPreferredCommand, runtimeOf, isRuntime, configuredRuntimes, type Runtime, type CollectionItem, type Config, type FloorShelfEntry, type HiringConfig, type Project } from '../shared/model.ts'
+import { MAIN_CHECKOUT, floorOf, inProject, sessionDirs, projectDirs, worktreeName, worktreesConfig, hiringConfig, userName, configuredKeys, callsignsOf, commandNames, projectPreferredCommand, runtimeOf, isRuntime, configuredRuntimes, RUNTIMES, type Runtime, type CollectionItem, type Config, type FloorShelfEntry, type HiringConfig, type Project } from '../shared/model.ts'
 import { launchOf } from '../shared/launch.ts'
 import { tagOf } from '../shared/tags.ts'
 import { current } from '../shared/status-words.ts'
@@ -295,6 +295,11 @@ export type BoardRuntime = {
   models: ModelChoice[]
   /** What the tower can't offer for its workers, so a renderer draws nothing rather than a blank. @since 2.3 */
   absent: RuntimeFeature[]
+  /**
+   * The config no longer runs it, and it is listed for the cards that ran it: drawn for them, never offered to start a
+   * worker. @since 2.%NEXT:tower%
+   */
+  unconfigured?: true
 }
 
 /**
@@ -620,14 +625,32 @@ const startFailure = (header: SessionHeader, label: string, exitCode: number): s
 const untested = (runtime: string, release: string | undefined): boolean =>
   release !== undefined && isRuntime(runtime) && releaseRange(DECLARED[runtime].tested, release) !== 'tested'
 
-/** The board's entry for `runtime`: what it declares, the defaults and untested releases its sessions show, its commands. */
-const boardRuntime = (config: Config, runtime: Runtime, sessions: Session[], cards: Card[]): BoardRuntime => ({
+/** What the board says of `runtime` from what the tower declares and its sessions showed, whether the config runs it or not. */
+const runtimeOfSessions = (runtime: Runtime, sessions: Session[], cards: Card[]): BoardRuntime => ({
   ...DECLARED[runtime],
   models: DECLARED[runtime].models ?? reportedModels(sessions, runtime),
   defaults: runtimeDefaults(sessions, runtime),
   untested: [...new Set(cards.filter((c) => c.live && c.runtime === runtime && c.runtimeUntested).map((c) => c.runtimeRelease!))],
+})
+
+/** A runtime the config runs: with its config's command names. */
+const boardRuntime = (config: Config, runtime: Runtime, sessions: Session[], cards: Card[]): BoardRuntime => ({
+  ...runtimeOfSessions(runtime, sessions, cards),
   ...(commandNames(config, runtime) !== undefined && { commands: commandNames(config, runtime) }),
 })
+
+/**
+ * Every runtime the config runs, then every other the tower knows that a card ran, marked `unconfigured`: a card keeps
+ * the runtime it ran on after the config drops it, and whatever draws the card reads its runtime here.
+ */
+const boardRuntimes = (config: Config, sessions: Session[], cards: Card[]): Record<string, BoardRuntime> => {
+  const configured = configuredRuntimes(config)
+  const ran = RUNTIMES.filter((r) => !configured.includes(r) && cards.some((c) => c.runtime === r))
+  return Object.fromEntries([
+    ...configured.map((r) => [r, boardRuntime(config, r, sessions, cards)]),
+    ...ran.map((r) => [r, { ...runtimeOfSessions(r, sessions, cards), unconfigured: true }]),
+  ])
+}
 
 /** A floor's entry for `runtime`. */
 const floorRuntime = (config: Config, projectId: string, runtime: Runtime): FloorRuntime => {
@@ -1103,7 +1126,7 @@ export const boardOf = (view: SystemView, cards: Card[]): Board => {
     today: todayOf(sessions, accounts[0], now),
     hostUp: host !== undefined,
     hostOutdated: host !== undefined && host.protocol !== HOST_PROTOCOL,
-    runtimes: Object.fromEntries(configuredRuntimes(config).map((r) => [r, boardRuntime(config, r, sessions, cards)])),
+    runtimes: boardRuntimes(config, sessions, cards),
     shells: (shells ?? []).map((shell) => ({ ...shell, activity: shellActivity(shell) })),
     termsUp: shells !== undefined,
     jobs: recentJobs(jobsNow(view.jobs, view.heldJobs && new Set(view.heldJobs.map((j) => j.id))), now),

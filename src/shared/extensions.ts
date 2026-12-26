@@ -449,8 +449,9 @@ export type LaunchRequest = {
  * spawn leaves it out. `args`: a runtime's own flags, each `--flag` or `--flag=value`, placed before the core's.
  * `exempt`: out of the floor's hiring limits, logged as `tower.exempt`. `reportsTo`: the callsign of the worker whose
  * crew it joins, logged as `tower.reports-to`. `fields`: values for the contributor's own spawn fields the spawn left
- * unset, each parsed by its field's schema and logged as the spawn's are (`tower.x.<cap>.<field>`). `prompt`,
- * `defaults`, `exempt`, `reportsTo` and `fields` are a spawn's only.
+ * unset, each parsed by its field's schema and logged as the spawn's are (`tower.x.<cap>.<field>`). `restricts`: the
+ * contributor restricted this launch, logged as `tower.restricted`. `prompt`, `defaults`, `exempt`, `reportsTo` and
+ * `fields` are a spawn's only.
  */
 export type LaunchParts = {
   systemPrompt?: string[]
@@ -466,6 +467,12 @@ export type LaunchParts = {
   reportsTo?: string
   /** @since 1.167 */
   fields?: Record<string, unknown>
+  /**
+   * What it gave confines the session (a locked-down profile): a resume or fork of the lineage is refused, with the fix,
+   * unless this contributor runs on the floor and restricts that launch too, so an extension that is off, broken or
+   * throwing never lets the session go on under the user's own settings. @since 2.%NEXT:tower%
+   */
+  restricts?: true
 }
 
 /** What a launch contributor reads with: the floor's settings, the reads it may make, and its own collections. */

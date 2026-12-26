@@ -297,7 +297,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     const f = project === undefined ? undefined : floorOf(project)!
     root.innerHTML = f
       ? spawnFormHtml(f, io.board(), { sign: io.sign(f), on: from, draft: on === undefined ? undefined : io.drafts?.titleOf(text), fields: formFields(io.board(), f) })
-      : floorlessFormHtml(Object.values(io.board().runtimes)[0].label)
+      : floorlessFormHtml(Object.values(io.board().runtimes).find((r) => !r.unconfigured)!.label)
     prompt().value = text
     if (!io.upload) root.querySelector('.attach')!.remove()
     sync()

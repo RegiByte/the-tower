@@ -199,10 +199,10 @@ Teach your words in your `guidance`, which is what workers read: use the flags, 
 **A read that serves a file** declares `"serves": "file"` and no `reply`: its handler answers `{ file }`, an absolute
 path, and the tower serves it as it serves a file a worker showed: by its media type, under the same sandbox headers,
 an html page with the frame keys appended, so the page runs at an origin of its own and reaches nothing of the
-tower's. Which paths it serves is the handler's to confine. **A read that serves bytes** (since 2.95) declares
+tower's. Anything but a page, a script, a video, a sound or a PDF is served under a sandbox that runs no script at all, so an SVG opened in a
+tab of its own runs nothing. Which paths it serves is the handler's to confine. **A read that serves bytes** (since 2.95) declares
 `"serves": "bytes"` and no `reply`: its handler answers `ReadBytes`, `{ t: 'bytes', type, bytes }`, bytes it made
-such as an archive or a chart, and the tower sends them as the body with their media type, under the headers a shown
-file of that type gets. A page takes either with `tower.blob('<cap>/<read>?…')`, `tower x` writes either to stdout,
+such as an archive or a chart, and the tower sends them as the body with their media type, under the headers a file it serves gets. A page takes either with `tower.blob('<cap>/<read>?…')`, `tower x` writes either to stdout,
 and `ctx.read` of a bytes read answers the same `ReadBytes`. A read path's last segment may be a rest param,
 `raw/<id>/<file...>`, which takes every segment left (one at least) joined by `/`, so a page loads what lies beside
 it by relative URL.

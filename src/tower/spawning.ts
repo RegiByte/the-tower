@@ -3,10 +3,10 @@ import path from 'node:path'
 import { occupantsOf } from '../bridge/board.ts'
 import type { Occupant } from '../bridge/worktrees.ts'
 import { carriesOn, chainsOf, continues, heldBy, heldCallsigns, lineage, resumeName, runsAs } from '../bridge/chains.ts'
-import { HIRED } from '../bridge/facts.ts'
+import { HIRED, type Session } from '../bridge/facts.ts'
 import { towerFact } from '../bridge/events.ts'
 import { hireSettled } from './hires.ts'
-import { askedFact, coreFacts, fieldFacts, forkFacts, resumesFact, mergeParts, parsedFields, placeable, promptedFacts, startedFromFacts, takenEnv, takenFlags, withFields, type Contribution, type Merged } from '../bridge/launch.ts'
+import { askedFact, coreFacts, fieldFacts, forkFacts, resumesFact, mergeParts, restrictedFacts, unrestricted, parsedFields, placeable, promptedFacts, startedFromFacts, takenEnv, takenFlags, withFields, type Contribution, type Merged } from '../bridge/launch.ts'
 import { sessionFacts } from '../bridge/stores.ts'
 import { queue, serial } from '../queue.ts'
 import { thrownWords } from '../shared/thrown.ts'
@@ -286,6 +286,8 @@ export const spawnHandlers = ({
       const worker = lineage(source, (s) => continues(s, chains))
       const merged = await contribute(kind, runtime, { hire: false, project: projectId, cwd }, new Map(), (cap) => sessionFacts(cap, worker), resolveCommand(config, runtime, source.header.command))
       if (merged.t === 'error') return merged
+      const loose = unrestricted(worker, merged)
+      if (loose.length) return apiError('refused', restrictionWords(source, kind, projectId, loose))
       const gated = await gate({ project: projectId, kind, runtime, hire: false, exempt: merged.exempt, fields: {} }, within)
       if (gated) return gated
       const { branchPrefix, links } = worktreesConfig(config, projectId)
@@ -308,7 +310,7 @@ export const spawnHandlers = ({
             kept: keptPaths(paths, projectId),
             plugins: [...runtimePlugins(config, projectId, runtime), ...holder.plugins(projectId, runtime)],
             contributed: merged.contributed,
-            facts: [...(kind === 'fork' ? forkFacts(worker) : []), resumesFact(conversation)],
+            facts: [...(kind === 'fork' ? forkFacts(worker) : []), resumesFact(conversation), ...restrictedFacts(merged)],
             conversation,
             prompt: restored ? restoredPrompt(restored, prompt) : prompt,
             command: source.header.command,
@@ -362,6 +364,19 @@ export const spawnHandlers = ({
     const id = unusedSessionId()
     return { id, callsign: typedCallsign(typed, id) }
   }
+
+  /** Why `cap` gave a launch on `project` no restriction: not provided, not running, off there, or its contributor's doing. */
+  const unrestrictedWhy = (cap: string, project: string): string => {
+    const live = holder.live(cap)
+    if (live.t === 'none') return `no extension provides ${cap}`
+    if (live.t !== 'up') return `${cap} is ${live.why}`
+    if (live.a.off.includes(project)) return `${cap} is off on ${project}`
+    return `${cap}'s launch contributor failed or gave no restriction`
+  }
+
+  /** A resume or fork refused for the capabilities that restricted its lineage and don't restrict it, with the fix. */
+  const restrictionWords = (source: Session, kind: 'resume' | 'fork', project: string, caps: string[]): string =>
+    `${runsAs(source) ?? source.header.id} was started restricted by ${caps.join(' and ')}, so its ${kind} must be restricted too: ${caps.map((cap) => unrestrictedWhy(cap, project)).join('; ')}. Bring ${caps.length > 1 ? 'them' : 'it'} back (\`tower extensions\` says what is wrong), or start a new session`
 
   /**
    * The launch contributors of the floor's running extensions, in resolved order, merged for a launch of `kind`. One that
@@ -433,7 +448,7 @@ export const spawnHandlers = ({
       kept: keptPaths(paths, projectId),
       plugins: [...runtimePlugins(config, projectId, runtime), ...holder.plugins(projectId, runtime)],
       contributed: merged.contributed,
-      facts: [...spawn.facts, ...fieldFacts(Object.fromEntries(merged.fields)), ...coreFacts(merged, lead?.id), ...promptedFacts(spawn.prompt, spawn.by), askedFact(launched)],
+      facts: [...spawn.facts, ...fieldFacts(Object.fromEntries(merged.fields)), ...coreFacts(merged, lead?.id), ...restrictedFacts(merged), ...promptedFacts(spawn.prompt, spawn.by), askedFact(launched)],
       launch: launched,
     }
   }

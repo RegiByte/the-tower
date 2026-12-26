@@ -114,14 +114,17 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   and reads beside the core's, and `ExtensionView.verbs` each verb in words.
 - **A read may serve a file.** A read declaring `serves: "file"` has no `reply`: its handler answers `{file}`, an
   absolute path ([`FILE_SERVED`](ref:hub/src/bridge/extensions.ts#FILE_SERVED)), and the tower serves that file as it
-  serves a shown one ([`route`](ref:hub/src/tower/http.ts#route)): by its media type, sandboxed. Which paths it serves
+  serves a shown one ([`route`](ref:hub/src/tower/http.ts#route)): by its media type, sandboxed, except that anything
+  but a page, a script, a video, a sound or a PDF runs no script ([`serveRead`](ref:hub/src/tower/http-replies.ts#serveRead)): an extension may
+  serve what it fetched (a README's SVG), which opened in a tab of its own would otherwise run at the tower's address,
+  while a worker's own shown SVG keeps its scripts as its pages do. Which paths it serves
   is the handler's to confine, since only the extension knows its scope; the core holds no read of a checkout's files.
   A read path's last segment may be a rest param, `raw/<id>/<file...>`, taking every segment left joined by `/`
   ([`matchRead`](ref:hub/src/shared/extensions.ts#matchRead)), so a page served this way loads what lies beside it by
   relative URL. Without this an extension could answer JSON alone, and no view by type could draw a file it found.
   A read declaring `serves: "bytes"` has no `reply` either: its handler answers `ReadBytes`, bytes it made
   ([`BYTES_SERVED`](ref:hub/src/bridge/extensions.ts#BYTES_SERVED)), sent as the body with their media type under the
-  same sandbox headers, and `ctx.read` of it answers the same value. It is a read, not a verb, so a page can load it
+  same headers ([`serveMade`](ref:hub/src/tower/http-replies.ts#serveMade)), and `ctx.read` of it answers the same value. It is a read, not a verb, so a page can load it
   as any URL (`tower.blob`, an `<img src>`) and `tower x` writes it as a file read's; the cost is that its input rides
   in the URL. Bytes made in memory need no file on disk, which would be stored state with a cleanup of its own.
 - **ctx calls what it declares.** `ctx.call` and `ctx.read` take qualified names and reach the core, the extension
@@ -192,7 +195,8 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   text and the skills read at launch come from the folder as it is. A folder changed since it was read is derived:
   `ExtensionView.changedOnDisk`, the stamp now against the stamp at the read, computed at each `GET /extensions` and
   for the board every few seconds (`ON_DISK_CHECK_MS`), and said as information with the command that loads it
-  ([`onDiskLine`](ref:hub/src/shared/extension-words.ts#onDiskLine)).
+  ([`onDiskLine`](ref:hub/src/shared/extension-words.ts#onDiskLine)); the Extensions panel says it with a quiet
+  Reload that calls `extension/restart` ([`mount`](ref:hub/src/views/extensions.ts#mount)).
 - **What server code imports.** `/lib/<module>.js` is the same line in server code and a client: a resolve hook maps
   the prefix to `src/lib/` ([`lent-modules.ts`](ref:hub/src/lent-modules.ts)), and an unknown module fails at
   import, listing the library's ([[library]]). A folder copied anywhere loads, with the core's instance shared, and a
@@ -435,7 +439,13 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   and a `reportsTo` as `tower.reports-to {callsign, session, by}`: core facts the core's crews and hiring limits read
   ([[crews]], [[hiring-limits]]), drawn on the card as a badge and listed per extension at `GET /extensions`
   (`exempted`). A resume logs nothing again; a fork carries copies of its lineage's `tower.x.*` facts and neither core
-  fact ([`forkFacts`](ref:hub/src/bridge/launch.ts#forkFacts)). Each running extension's `runtimes.claude.plugins` joins the
+  fact ([`forkFacts`](ref:hub/src/bridge/launch.ts#forkFacts)). A contributor returning `restricts: true` confines the
+  session (registries' reviewer profile): every spawn, resume and fork it restricts logs `tower.restricted {by}`
+  ([`restrictedFacts`](ref:hub/src/bridge/launch.ts#restrictedFacts)), and a resume or fork of a lineage holding one is
+  refused unless that capability restricts it again
+  ([`unrestricted`](ref:hub/src/bridge/launch.ts#unrestricted)): off on the floor, not running, throwing or no longer
+  restricting all fail closed, since the dropped parts would leave the session on the user's own settings with the
+  text it was confined against. Each running extension's `runtimes.claude.plugins` joins the
   config's plugins on its floors ([[plugins]]); a folder that isn't a Claude plugin is a warning
   ([`claudePluginProblems`](ref:hub/src/bridge/extensions.ts#claudePluginProblems)), and so is a skills folder that
   gives none: `skills` reach every runtime's sessions ([[extension-skills]]). The spawn form draws the fields

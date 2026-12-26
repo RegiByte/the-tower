@@ -11,7 +11,7 @@
  */
 import type { Attention } from '../bridge/life.ts'
 import type { ExtensionProblem, ExtensionView } from './extensions.ts'
-import { EXTENSION_ATTENTION, onDiskLine, PROBLEM_FIX, problemLine, stateName } from './extension-words.ts'
+import { EXTENSION_ATTENTION, PROBLEM_FIX, problemLine, stateName } from './extension-words.ts'
 import { domId } from './dom-id.ts'
 import { esc, plural } from './format.ts'
 
@@ -69,6 +69,13 @@ const declaredLine = (e: ExtensionView) =>
 
 const stateHtml = (e: ExtensionView) => `<span class="state">${esc(stateName(e))}</span>`
 
+/**
+ * That an extension's folder changed since it loaded, said as information, with Reload: `extension/restart`, which
+ * `tower extensions restart <id>` runs too, named in its tip.
+ */
+const onDiskHtml = (e: ExtensionView) =>
+  `<div class="on-disk">Changed on disk since it loaded. <button type="button" class="reload" data-extension-reload="${esc(e.id)}" data-tip="${esc(`Load its folder again: tower extensions restart ${e.id}`)}" aria-label="${esc(`Reload ${e.title}`)}">Reload</button></div>`
+
 /** One extension in full: its head, where it is off, whether its folder changed on disk, what it tells workers, what it declares, and every problem with its fix. */
 const entryHtml = (e: ExtensionView) => {
   const declared = declaredLine(e)
@@ -77,14 +84,17 @@ const entryHtml = (e: ExtensionView) => {
   <div class="head"><span class="lamp"></span><b class="title">${esc(e.title)}</b>${e.version ? `<span class="version">${esc(e.version)}</span>` : ''}${stateHtml(e)}
     <span class="whose" data-tip="${esc(e.bundled ? 'ships with the tower' : "the user's own, from the config's extensions")}">${e.bundled ? 'bundled' : 'your own'}</span></div>
   <div class="ids"><code>${esc(e.id)}</code>${e.provides === e.id ? '' : ` provides <code>${esc(e.provides)}</code>`}${e.off?.length ? ` · off on ${esc(e.off.join(', '))}` : ''}</div>
-  ${e.changedOnDisk ? `<div class="on-disk">${esc(onDiskLine(e.id))}</div>` : ''}
+  ${e.changedOnDisk ? onDiskHtml(e) : ''}
   ${e.guidance ? `<p class="brief">${esc(e.guidance.brief)}</p>` : ''}
   ${declared ? `<div class="declared">${esc(declared)}</div>` : ''}
   ${problems.length ? `<ul class="problems">${problems.map(problemHtml).join('')}</ul>` : ''}
 </section>`
 }
 
-/** The full panel: every extension, broken first. */
+/**
+ * The full panel: every extension, broken first. An extension whose folder changed on disk draws a Reload,
+ * `[data-extension-reload="<id>"]`: a press is the caller's to run, as `extension/restart` with that id.
+ */
 export const extensionsPanelHtml = (extensions: readonly ExtensionView[]): string =>
   `<div class="extensions-panel">${extensions.length ? extensionsInOrder(extensions).map(entryHtml).join('') : '<p class="none">The tower runs no extension.</p>'}</div>`
 
