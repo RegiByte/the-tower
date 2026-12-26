@@ -4,7 +4,7 @@
   "name": "Codex",
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
   "in": "tower",
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-26",
   "refs": ["hub/src/shared/codex.ts#CODEX_TESTED", "hub/src/shared/launch-codex.ts", "hub/src/shared/launch-codex.ts#viaAppServer", "hub/src/shared/launch-codex.ts#appServerLaunch", "hub/src/shared/codex.ts#runsAppServer", "hub/src/codex-session.ts#codexSession", "hub/src/codex-rpc.ts#connectCodex", "hub/src/shared/paths.ts#codexSocketPath", "hub/src/shared/launch-codex.ts#codexHookHash", "hub/src/codex.ts#codexModelsFact", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/bridge/runtimes/codex.ts#normalizeCodex", "hub/src/bridge/runtimes/codex.ts#STATE", "hub/src/bridge/runtimes/codex-lines.ts#statedLines", "hub/src/bridge/runtimes/codex-asks.ts#codexAsks", "hub/src/bridge/runtimes/codex-asks.ts#readCodexDialog", "hub/src/bridge/asks.ts#otherPermission", "hub/src/bridge/asks.ts#pendingBeside", "hub/src/bridge/asks.ts#withFilesIn", "hub/src/bridge/runtimes/codex.ts#patchFiles", "hub/src/bridge/status.ts#Ask", "hub/src/bridge/board.ts#DECLARED", "hub/src/config-check.ts#codexPlugins", "hub/scripts/runtime-check.codex.scenarios.ts", "hub/test/codex.test.ts"],
   "links": [
     { "to": "host-daemon", "verb": "posts to", "carries": "every hook event Codex raises, by the same curl command Claude's hooks use, on the hooks socket" },

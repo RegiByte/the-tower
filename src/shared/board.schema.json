@@ -4620,6 +4620,11 @@
             "$ref": "#/definitions/RuntimeFeature"
           },
           "description": "What the tower can't offer for its workers, so a renderer draws nothing rather than a blank."
+        },
+        "unconfigured": {
+          "type": "boolean",
+          "const": true,
+          "description": "The config no longer runs it, and it is listed for the cards that ran it: drawn for them, never offered to start a worker."
         }
       },
       "required": [

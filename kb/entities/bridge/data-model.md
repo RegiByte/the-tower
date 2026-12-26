@@ -4,7 +4,7 @@
   "name": "Data model",
   "summary": "The shared types and pure builders: projects and config, the session header and log events, the host and terms protocols, and spawn/resume requests.",
   "in": "bridge",
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-26",
   "refs": ["hub/src/shared/launch.ts#launchOf", "hub/src/shared/model.ts", "hub/src/shared/model.ts#projectCollections", "hub/src/shared/protocol.ts#ToHost", "hub/src/shared/protocol.ts#HOST_PROTOCOL", "hub/src/shared/protocol.ts#promptPastes", "hub/src/shared/protocol.ts#promptPieces", "hub/src/shared/terms.ts#ToTerms", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/launch-opencode.ts#opencodeSpawn", "hub/src/shared/model.ts#configuredRuntimes", "hub/src/shared/model.ts#runtimeConfig", "hub/src/shared/env.ts#withoutParentSession", "hub/src/shared/model.ts#sessionDirs", "hub/src/shared/model.ts#inProject", "hub/src/shared/model.ts#worktreesConfig", "hub/src/shared/launch.ts#worktreeBrief", "hub/src/shared/model.ts#runtimePlugins", "hub/src/shared/model.ts#runtimeOf", "hub/src/moved-keys.ts#movedKeys", "hub/src/shared/model.ts#editorArgv", "hub/src/shared/model.ts#configuredCallsigns", "hub/src/shared/model.ts#callsignsOf"]
 }
 ---
@@ -28,7 +28,10 @@ out is one the tower starts no sessions of ([`configuredRuntimes`](ref:hub/src/s
 [`runtimeConfig`](ref:hub/src/shared/model.ts#runtimeConfig) throws a `ConfigError` naming the key to add); `runtimes.claude.argv` is one command, or several by name
 (`commandNames`, `resolveCommand`, each given the runtime): a project's `runtimes.claude.command` picks its floor's
 default, and a launch's `command` one for that session. A card's `runtime` is its header's, Claude's for a log written
-before runtimes were logged ([`runtimeOf`](ref:hub/src/shared/model.ts#runtimeOf)). A 1.x key found at its old place
+before runtimes were logged ([`runtimeOf`](ref:hub/src/shared/model.ts#runtimeOf)). A card keeps its runtime after the
+config drops it, so `board.runtimes` lists every runtime the config runs, then each other one the tower knows that a
+card ran, marked `unconfigured`: drawn for its cards, never offered to start a worker
+([`runtimeRefusal`](ref:hub/src/shared/spawn-form.ts#runtimeRefusal)). A 1.x key found at its old place
 refuses the config, naming where it moved ([`movedKeys`](ref:hub/src/moved-keys.ts#movedKeys)). New sessions spawn at 120×40; the first viewer resizes them.
 
 [`promptPastes`](ref:hub/src/shared/protocol.ts#promptPastes) cuts a prompt into bracketed pastes small enough
