@@ -831,8 +831,9 @@ const THREAD_SHOWN = 'comms.discussion.shown'
 /**
  * The toggle at the end of the dialog's bar that shows and hides the discussion beside what it opened, starting as
  * the viewer last chose it (hidden at first), its words saying how many messages the discussion holds: every thread
- * at a document's home, the one thread of an attached image. `show` opens it without changing that choice, for a
- * press that starts a message in it.
+ * at a document's home, the one thread of an attached image, counted again as a thread starts at that home or a reply
+ * names a counted thread's root (one naming another reply in it waits for the next). `show` opens it without changing
+ * that choice, for a press that starts a message in it.
  */
 const threadToggle = (col: HTMLElement, tower: ViewCtx['tower'], toast: (text: string) => void, preview: Preview, place: Place) => {
   const button = col.querySelector<HTMLButtonElement>('.thread-toggle')!
@@ -859,19 +860,28 @@ const threadToggle = (col: HTMLElement, tower: ViewCtx['tower'], toast: (text: s
     if (!chosen && stored === true) ((open = true), draw())
   })
   let closed = false
-  const recount = () =>
-    tower.get(`messaging/threads?home=${q(place.home)}&limit=500` as 'messaging/threads').then(({ threads }) => {
-      if (closed) return
-      const counted = preview.t === 'image' ? threads.filter((t) => t.root === place.open) : threads
-      count = counted.reduce((n, t) => n + t.size, 0)
+  /** The roots of the threads counted, whose replies change the count. */
+  let roots = new Set<number>()
+  /** The latest count asked for: an answer to an earlier one, arriving after it, is dropped. */
+  let asked = 0
+  const counted = (): string =>
+    preview.t === 'image' ? `messaging/threads?q=m${place.open}&limit=1` : `messaging/threads?home=${q(place.home)}&limit=500`
+  const recount = () => {
+    const n = ++asked
+    return tower.get(counted() as 'messaging/threads').then(({ threads }) => {
+      if (closed || n !== asked) return
+      roots = new Set(threads.map((t) => t.root))
+      count = threads.reduce((sum, t) => sum + t.size, 0)
       draw()
     }, (err: Error) => toast(`The discussion's messages couldn't be counted: ${err.message}`))
+  }
   let unwatch: (() => void) | undefined
   void tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts').then(({ last: from }) => {
     if (closed) return
     unwatch = tower.messaging(from, (msg) => {
       if (msg.t !== 'fact') return toast(msg.message)
-      if (msg.fact.t === 'post' && msg.fact.home === place.home) void recount()
+      const { fact } = msg
+      if ((fact.t === 'post' && preview.t === 'document' && fact.home === place.home) || (fact.t === 'reply' && roots.has(fact.re))) void recount()
     })
   })
   draw()
