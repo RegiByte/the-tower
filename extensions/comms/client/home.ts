@@ -108,7 +108,7 @@ tower-dialog.image-preview {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
   ${referenceCss}
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
-    border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; }
+    border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; container-type: inline-size; }
   & .comms > :not(.head) { grid-row: 2; }
   & .pane { --shot-limit: 50cqh; display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: size; }
   & .detail { border-inline-start: 1px solid var(--line); }
@@ -118,7 +118,7 @@ tower-dialog.image-preview {
   & .head h2 { margin: 0; font: var(--display-weight) var(--fs-xl)/1.2 var(--display); white-space: nowrap; display: flex; align-items: center; gap: var(--sp-s); }
   & .head h2 > .icon { flex: none; width: var(--icon-m); height: var(--icon-m); color: var(--muted); }
   & .head .about { flex: 1; min-width: 0; color: var(--faint); font-size: var(--fs-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  @media (max-width: 559px) {
+  @container (max-width: 559px) {
     & .head { flex-wrap: wrap; row-gap: 0; }
     & .head h2 { margin-inline-end: auto; }
     & .head .about { order: 1; flex-basis: 100%; white-space: normal; }
