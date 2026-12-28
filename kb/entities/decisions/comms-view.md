@@ -80,6 +80,10 @@
   once it is not, and its hover actions end with the ⋯ of its subject menu where the renderer lends one
   (`kit.menuButton`): Copy as Markdown first, the message as written, then what extensions offer on `message`
   (narrate's Listen).
+- Words picked inside one message, in a list or a thread, are a passage of its `message:<n>` subject, with the same
+  `passage.acts` toolbar as a document's ([[passage-picks]]); a pick across two messages opens none. Quote's Note on
+  one replies in the message's thread, quoting the passage, so what can be done on a document's words can be done on
+  a message's.
 - Pressing a message id in Messages copies the bare id (such as `m789`) for use with `tower m read`
   and briefly shows the result beside it. The worker card’s callsign button uses the same
   [`copyWithStatus`](ref:hub/src/shared/clipboard.ts#copyWithStatus) helper.

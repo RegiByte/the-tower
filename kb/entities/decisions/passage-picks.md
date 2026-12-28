@@ -30,6 +30,9 @@
     "hub/src/views/text.ts#mount",
     "hub/src/views/html.ts#mount",
     "hub/src/shared/view-passages.ts#reportedSource",
+    "hub/src/shared/view-passages.ts#pageSource",
+    "hub/extensions/comms/client/model.ts#quoteLines",
+    "hub/extensions/quote/client/notes.ts#aboutMessage",
     "hub/src/tower/frame-picks.js",
     "hub/src/shared/source-lines.ts#textLines",
     "hub/src/shared/extensions.ts#RESERVED",
@@ -180,6 +183,20 @@ sentence the user picked.
   such a view lives, and `display` of a marked passage scrolls it into sight. A document whose file can't be read
   (deleted or moved) still draws the region under what it says of the read, its subject `gone`
   ([`goneFoot`](ref:hub/src/shared/view-marks.ts#goneFoot)), so notes on a deleted file can still be sent.
+- *Picks from the page* ([`pageSource`](ref:hub/src/shared/view-passages.ts#pageSource), API 2.%NEXT:tower%).
+  Text a view draws in the page itself, not in a frame, is picked the same way: `pickPassages` takes any element, and a
+  source says what is picked and of which subject (`take` names it, so one element can hold many). `pageSource` reads
+  the page's own selection inside the element, and the view says what a range is a pick of. Messages names the message
+  whose words hold it all (a `message:<n>` subject, [[comms-view]]), its lines where its first and last lines are found
+  in the markdown as written ([`quoteLines`](ref:hub/extensions/comms/client/model.ts#quoteLines)); a range across two
+  messages is no pick, so no toolbar opens. A range that runs past a message's words without picking more (a
+  triple-click on its last paragraph ends in the next element) is in them. The page has one selection, which a field
+  takes as it is focused, so while the focus is in the popover the selection is not read and the pick stays held; its
+  highlight keeps the words lit. Keys reach the toolbar from the page, outside the popover. The `quote` composer on a
+  passage of a message replies in its thread instead of keeping a note
+  ([`aboutMessage`](ref:hub/extensions/quote/client/notes.ts#aboutMessage): "About this passage of m<n> lines a-b", the
+  passage quoted, the user's words), answering the latest message waiting on the user there, else the message quoted,
+  and clearing every one waiting, as Messages' own reply does: a note on a message is a reply, the quote its anchor.
 - `tool:webkit` took a `--drag` ([`webkit.ts`](ref:hub/scripts/webkit.ts)), real AppKit mouse events, to check a
   selection in WebKit, where it matters.
 

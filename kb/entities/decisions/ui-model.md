@@ -268,7 +268,7 @@ and a framed document's section are the same thing.
   regions may be on one, and no fold may. A command's limits (`limits:<command>`, or `limits` alone in a single-command
   system: [`limitsSubject`](ref:hub/src/shared/subjects.ts#limitsSubject)) are of the same kinds, though the board
   carries them, as entries of `board.limits`: an entry has no place for a fold's part.
-  A `passage` is text picked in a file a view frames
+  A `passage` is text picked in a file a view frames, or in a message Messages draws, its `of` then `message:<n>`
   ([`passageSubject`](ref:hub/src/shared/passage.ts#passageSubject), [[passage-picks]]): it lives only in the
   `passage.acts` region the view asks for under the pick, and is never published on the bus. A file in a checkout, `file:<card>/<repo>/<path>`
   ([`fileSubject`](ref:hub/src/shared/subjects.ts#fileSubject)), is a child of its card like `lines`, carrying `text`,
