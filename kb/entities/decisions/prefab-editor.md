@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "The prefab editor: scenes placed by hand, with states and slots, saved as their documents",
   "summary": "A Tower 3D page beside the dresser (editor.html) where a person places a KayKit scene document's models, prefabs, boxes and slots by hand, in the states of its groups, drawn as the playground and Tower 3D draw them, and saves them as the document's file through tool:editor serve, which agents drive and shoot headless through the same page.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-16",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/tower3d/kaykit/scenes/prefabs/meeting_long.json",
     "hub/extensions/tower3d/renderer/editor.html",

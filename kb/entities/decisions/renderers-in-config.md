@@ -1,13 +1,46 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Renderers are declared in the config, served at /r/<name>/",
   "summary": "A renderer is a directory of built files the tower serves at /r/<name>/ at its origin. The core declares page (the tower page), week (The Week) and doc (one view in a tab of its own); an extension contributes more in its manifest; the config's renderers add to them or override their fields, renderer picks what / opens, and each renderer's settings pass through unread. Available is derived: the entry exists. Each renderer declares in a renderer.json at its root the regions it draws contributions in, its kit, the chords it keeps, its default layout and whether it is listed, served with it, and landing says where an extension's contributions land. A shelf entry { renderer: <name> } frames a declared renderer in the tower page, settings and all.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/renderers.ts#BUILT_INS", "hub/renderers/doc/doc.js", "hub/renderers/doc/renderer.json", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/renderers.ts#renderersOf", "hub/src/renderers.ts#defaultRenderer", "hub/src/renderers.ts#rendererFile", "hub/src/shelf.ts#hiddenBelow", "hub/src/inside.ts#inside", "hub/src/shared/model.ts#RendererConfig", "hub/src/tower/http-clients.ts#rendered", "hub/src/tower/http-clients.ts#home", "hub/src/tower/http-clients.ts#renderersRead", "hub/src/tower/tower.js", "hub/src/shared/shelf-words.ts#renderersHtml", "hub/extensions/tower3d/renderer/src/acts.ts#catName", "hub/src/renderers.ts#declaredAt", "hub/src/shared/regions.ts#Region", "hub/src/shared/regions.ts#landing", "hub/src/shared/regions.ts#CLI_REGIONS", "hub/renderers/page/renderer.json", "hub/extensions/tower3d/renderer/renderer.json", "hub/renderers/week/renderer.json", "hub/src/renderers.ts#layoutProblems", "hub/src/renderers.ts#withLayoutProblems", "hub/src/renderers.ts#rendererRegions", "hub/src/shared/regions.ts#landingLine", "hub/src/bridge/extensions.ts#contributedRenderers", "hub/src/bridge/extensions.ts#heldRenderers", "hub/src/renderers.ts#defaultName", "hub/src/renderers.ts#themesOf"]
+  "refs": [
+    "hub/src/shared/model.ts#ShelfEntry",
+    "hub/src/renderers.ts#BUILT_INS",
+    "hub/renderers/doc/doc.js",
+    "hub/renderers/doc/renderer.json",
+    "hub/src/shared/shown-tab.ts#shownTabHref",
+    "hub/src/renderers.ts#renderersOf",
+    "hub/src/renderers.ts#defaultRenderer",
+    "hub/src/renderers.ts#rendererFile",
+    "hub/src/shelf.ts#hiddenBelow",
+    "hub/src/inside.ts#inside",
+    "hub/src/shared/model.ts#RendererConfig",
+    "hub/src/tower/http-clients.ts#rendered",
+    "hub/src/tower/http-clients.ts#home",
+    "hub/src/tower/http-clients.ts#renderersRead",
+    "hub/src/tower/tower.js",
+    "hub/src/shared/shelf-words.ts#renderersHtml",
+    "hub/extensions/tower3d/renderer/src/acts.ts#catName",
+    "hub/src/renderers.ts#declaredAt",
+    "hub/src/shared/regions.ts#Region",
+    "hub/src/shared/regions.ts#landing",
+    "hub/src/shared/regions.ts#CLI_REGIONS",
+    "hub/renderers/page/renderer.json",
+    "hub/extensions/tower3d/renderer/renderer.json",
+    "hub/renderers/week/renderer.json",
+    "hub/src/renderers.ts#layoutProblems",
+    "hub/src/renderers.ts#withLayoutProblems",
+    "hub/src/renderers.ts#rendererRegions",
+    "hub/src/shared/regions.ts#landingLine",
+    "hub/src/bridge/extensions.ts#contributedRenderers",
+    "hub/src/bridge/extensions.ts#heldRenderers",
+    "hub/src/renderers.ts#defaultName",
+    "hub/src/renderers.ts#themesOf"
+  ]
 }
 ---
 **Problem.** A renderer living only on a project's shelf reaches the user only if their config puts a path into

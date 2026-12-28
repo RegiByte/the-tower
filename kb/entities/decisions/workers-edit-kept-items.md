@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Workers keep and edit items in their floor's collections; who kept one is a fact in its log",
   "summary": "tower keep adds a file to one of the floor's collections through the renderer API and logs tower.keep in the worker's own log, which the board joins onto the item as keptBy; a worker edits an item it or anyone kept in place, never keeping a second copy, and deletes one with tower unkeep only when the user said to, for that item.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-05",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/directory.ts#keepContent",
     "hub/src/directory.ts#keepArgs",
@@ -26,7 +26,8 @@
     "hub/src/shared/paths.ts#projectCollectionsPath",
     "hub/extensions/drafts/client/drafts.ts#follow",
     "hub/src/mod/skills/handbook/SKILL.md",
-    "hub/renderers/page/index.html", "hub/renderers/page/page.js",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
     "hub/extensions/tower3d/renderer/src/ui.ts#draftHeadHtml"
   ]
 }

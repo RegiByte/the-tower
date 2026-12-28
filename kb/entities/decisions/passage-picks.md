@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Text picked in a shown document is a passage subject, read from the page and acted on over the frame",
   "summary": "A selection in a markdown document drawn by sections, a text file drawn as written (a showing, a kept item, a shelf file), or a shown html page that reports it through /frame-picks.js, becomes a passage subject once it stops changing: the page reads the frame's selection on each animation frame, since nothing in the frame is heard, and a shared machine (src/shared/picks.ts) says when it settles. The passage carries its words, its sections and its source lines (read from comments sectionsHtml writes before each block), is lit by a CSS highlight, and the page draws what acts on it (passage.acts) in a popover opened at it, the tower page as a toolbar whose view opens on a press. The bundled quote extension's composer adds a note on it, and its notes view in document.foot sends a document's notes as one message in its discussion.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/shared/picks.ts",
     "hub/src/shared/picks.ts#PICK_HANDLERS",

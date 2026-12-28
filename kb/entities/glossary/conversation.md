@@ -1,11 +1,16 @@
 ---
 {
+  "reviewed": "2026-12-25",
   "type": "term",
   "name": "Conversation",
   "summary": "One of a runtime's conversations, known by the runtime's id for it (Claude's hook session_id, opencode's sessionID); a session holds one or more, a new one after each /clear or in-session /resume, each with its latest user prompt and the main loop's latest answer.",
   "in": "tower",
-  "reviewed": "2026-12-25",
-  "refs": ["hub/src/bridge/conversation.ts#Conversation", "hub/src/bridge/conversation.ts#USER_ORIGINS", "hub/src/bridge/runtimes/claude.ts#happeningOf", "hub/src/bridge/runtimes/opencode.ts"]
+  "refs": [
+    "hub/src/bridge/conversation.ts#Conversation",
+    "hub/src/bridge/conversation.ts#USER_ORIGINS",
+    "hub/src/bridge/runtimes/claude.ts#happeningOf",
+    "hub/src/bridge/runtimes/opencode.ts"
+  ]
 }
 ---
 Only prompts the user gave count, by the mod's `origin`: typed into Claude's composer (at the terminal, or by a worker

@@ -1,13 +1,19 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The tower's elements wrap the UI SDK's parts, loaded eagerly on one core",
   "summary": "Menus, comboboxes and the dialog are tower-* outer elements that build the UI SDK's own ui-* parts inside themselves at connect, bundled once and imported eagerly: the SDK's behavior is kept whole, the morph stays lossless, and only the outer tags are contract.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-11-18",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/lib-ui/menu.ts", "hub/src/lib-ui/combobox.ts", "hub/src/lib-ui/sdk.ts", "hub/src/tower/served.ts#bundledModule", "hub/package.json"]
+  "refs": [
+    "hub/src/lib-ui/menu.ts",
+    "hub/src/lib-ui/combobox.ts",
+    "hub/src/lib-ui/sdk.ts",
+    "hub/src/tower/served.ts#bundledModule",
+    "hub/package.json"
+  ]
 }
 ---
 **Context.** The page needs menus (a subject's actions at a right-click, the keyboard's ⋯ button, submenus) and

@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Open any file the tower names: Finder and the user's editor",
   "summary": "Two generic verbs, `reveal` (Finder) and `edit` (the user's editor, at a line), take any path the system names: inside a project's dirs or the system root, or a file a worker showed. Quiet Finder and editor buttons sit wherever a renderer names a file, drawn once in the shared panels. The editor is the config's `editor`: argv templates, VS Code's `code` unless set.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/shared/api.ts#VERBS",
     "hub/src/tower/files.ts#onPath",
@@ -21,7 +21,8 @@
     "hub/extensions/reviews/client/panel.ts#threadItemFiles",
     "hub/src/bridge/board.ts#Board",
     "hub/src/cli-verbs.ts#CLI_VERBS",
-    "hub/renderers/page/index.html", "hub/renderers/page/page.js",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
     "hub/extensions/tower3d/renderer/src/ui.ts#pictureHeadHtml",
     "hub/extensions/tower3d/renderer/src/ui.ts#draftHeadHtml"
   ],

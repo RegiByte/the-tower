@@ -1,13 +1,20 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Logs are the facts; everything else is derived",
   "summary": "Four kinds of stored state: the config (intent), the append-only logs (facts, one writer per log, each fact what happened and not a copy of a tool's output), the collections (files kept for later) and the installations (versions of extensions a registry put in place, never edited, removed when nothing names them); status, facts, screens, resume chains and the workers they make (callsign and showings across resumes) are computed from them.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-09-30",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/model.ts#LogEvent", "hub/src/messaging/writer.ts#openWriter", "hub/src/bridge/facts.ts#factsOf", "hub/src/bridge/chains.ts#resumes", "hub/src/host/session.ts#hookFact", "hub/src/bridge/status.ts#statusOf"]
+  "refs": [
+    "hub/src/shared/model.ts#LogEvent",
+    "hub/src/messaging/writer.ts#openWriter",
+    "hub/src/bridge/facts.ts#factsOf",
+    "hub/src/bridge/chains.ts#resumes",
+    "hub/src/host/session.ts#hookFact",
+    "hub/src/bridge/status.ts#statusOf"
+  ]
 }
 ---
 **Context.** Renderers come and go, and what a renderer wants to show keeps changing (status, waiting on

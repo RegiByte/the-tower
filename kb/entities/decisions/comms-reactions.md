@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-23",
   "type": "decision",
   "name": "Messages reaction picker",
   "summary": "The picker derives recent emoji from the user’s reaction facts across devices.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-22",
-  "reviewed": "2026-12-23",
   "refs": [
     "hub/extensions/comms/client/emoji.ts#recentOf",
     "hub/extensions/comms/client/emoji.ts#sectionsOf",

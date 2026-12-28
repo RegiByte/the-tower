@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "The forge's props in Tower 3D: a pack of the kit, bound by material name",
   "summary": "The forge, a kit of real-size low-poly props made for the tower (CC0), is vendored whole from its dist/ into extensions/tower3d/renderer/forge and measured into the office's kit as one more pack, forge, under one norm: its GLBs are read beside KayKit's glTFs, each primitive bound by its material's name to a surface (the palette atlas, glass tinted by it, the decal sheet), and drawn one batch per pack, theme and surface. The decal sheet goes in the kit only when a prop the office places shows a decal.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-20",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/scripts/tower3d-kit.ts#vendorForge",
     "hub/scripts/tower3d-kit.ts#checkBinding",

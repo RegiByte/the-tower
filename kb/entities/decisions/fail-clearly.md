@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Fail clearly: no fallbacks for unspecified cases, errors as data at boundaries",
   "summary": "Code handles the cases it knows and lets an unforeseen one fail where it is met, with no fallback or defensive check that hides it; at a boundary an error is data with a code a client branches on and a message that names the fix, and one broken input costs only what depends on it.",
   "in": "tower",
   "status": "accepted",
   "date": "unknown",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/PRINCIPLES.md",
     "hub/src/shared/api.ts#ApiError",

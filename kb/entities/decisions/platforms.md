@@ -1,13 +1,31 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "macOS, WSL 2, and Linux",
   "summary": "The tower runs on macOS, WSL 2, and plain Linux, with best-effort support for plain Linux. Platform records select process reads, install hints, desktop actions and thumbnail support. WSL and plain Linux share procps and /proc. Leftovers are orphaned when their parent is outside the host’s process tree.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-31",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/platform.ts#Platform", "hub/src/platform.ts#detected", "hub/src/platform.ts#platform", "hub/src/platform.ts#startDesktop", "hub/src/platform.ts#lsofCwd", "hub/src/platform.ts#MACOS", "hub/src/tower/http-shown.ts#shownThumbnail", "hub/src/doctor.ts#supported", "hub/src/doctor.ts#readiness", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#servesConfig", "hub/src/machine.ts#reveal", "hub/src/bridge/resources.ts#underHosts", "hub/src/bridge/resources.ts#resources", "hub/scripts/setup.ts", "hub/src/platform.ts#WSL", "hub/src/platform.ts#LINUX"]
+  "refs": [
+    "hub/src/platform.ts#Platform",
+    "hub/src/platform.ts#detected",
+    "hub/src/platform.ts#platform",
+    "hub/src/platform.ts#startDesktop",
+    "hub/src/platform.ts#lsofCwd",
+    "hub/src/platform.ts#MACOS",
+    "hub/src/tower/http-shown.ts#shownThumbnail",
+    "hub/src/doctor.ts#supported",
+    "hub/src/doctor.ts#readiness",
+    "hub/src/machine.ts#scanProcesses",
+    "hub/src/machine.ts#servesConfig",
+    "hub/src/machine.ts#reveal",
+    "hub/src/bridge/resources.ts#underHosts",
+    "hub/src/bridge/resources.ts#resources",
+    "hub/scripts/setup.ts",
+    "hub/src/platform.ts#WSL",
+    "hub/src/platform.ts#LINUX"
+  ]
 }
 ---
 **Problem.** The Ubuntu CI server reached the process scan, which failed because platform detection rejected plain Linux. A few of the machine reads the tower makes differ between macOS and WSL 2, while everything else (PTYs,

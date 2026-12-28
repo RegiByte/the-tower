@@ -1,13 +1,31 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The library: one curated surface for code outside the core",
   "summary": "Code outside the core builds on the library, modules at /lib/<module>.js, each a file of src/lib/ holding only named re-exports, and a deprecated alias for a name on its way out. One specifier works in a browser, in server code through the resolve hook, and in a bundler through a tsconfig path. API_VERSION versions it, every name with its since, and five checks in npm test hold it: shape, declarations, reach, runtimes and direction.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/lib/words.ts", "hub/src/shared/view-parts.ts", "hub/src/lib/extension.ts", "hub/src/lib/modules.ts", "hub/src/page-modules.ts#bundleGraph", "hub/src/tower/served.ts#LIBRARY", "hub/src/tower/served.ts#SERVER_ONLY", "hub/src/tower/served.ts#serverOnlyModule", "hub/src/lent-modules.ts", "hub/src/types.ts#writeTypes", "hub/test/types.test.ts", "hub/tsconfig.types.json", "hub/test/library.ts#shapeOf", "hub/test/library.ts#reachNow", "hub/test/library.ts#libraryInCore", "hub/test/library.test.ts", "hub/test/runtimes/generic.json"]
+  "refs": [
+    "hub/src/lib/words.ts",
+    "hub/src/shared/view-parts.ts",
+    "hub/src/lib/extension.ts",
+    "hub/src/lib/modules.ts",
+    "hub/src/page-modules.ts#bundleGraph",
+    "hub/src/tower/served.ts#LIBRARY",
+    "hub/src/tower/served.ts#SERVER_ONLY",
+    "hub/src/tower/served.ts#serverOnlyModule",
+    "hub/src/lent-modules.ts",
+    "hub/src/types.ts#writeTypes",
+    "hub/test/types.test.ts",
+    "hub/tsconfig.types.json",
+    "hub/test/library.ts#shapeOf",
+    "hub/test/library.ts#reachNow",
+    "hub/test/library.ts#libraryInCore",
+    "hub/test/library.test.ts",
+    "hub/test/runtimes/generic.json"
+  ]
 }
 ---
 **Problem.** The contract for code outside the core was whatever `src/shared` happened to export through a barrel:

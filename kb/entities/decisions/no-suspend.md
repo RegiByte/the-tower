@@ -1,13 +1,17 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Ctrl+Z never reaches a session",
   "summary": "Keys bound for a session drop Ctrl+Z, because a session's Claude can be suspended but never continued.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-05",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/protocol.ts#sessionKeys", "hub/src/tower/dispatch.ts#HANDLERS", "hub/src/attach.ts"]
+  "refs": [
+    "hub/src/shared/protocol.ts#sessionKeys",
+    "hub/src/tower/dispatch.ts#HANDLERS",
+    "hub/src/attach.ts"
+  ]
 }
 ---
 **Context.** Ctrl+Z in a worker's terminal makes Claude leave its screen, print "Claude Code has been

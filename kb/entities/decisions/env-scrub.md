@@ -1,13 +1,25 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Scrub the parent session from every child env",
   "summary": "Every environment passed to a child PTY or a daemon drops the variables a parent Claude session sets and the parent managed session's id, so what is started from inside a session is neither a child session nor that session's leftover; a PTY the tower draws also drops the terminal its daemon was started from.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-09-29",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/shared/env.ts#withoutParentSession", "hub/src/shared/env.ts#withoutTerminal", "hub/src/terms/main.ts", "hub/src/jobs/main.ts#startJob", "hub/src/host/session.ts#sessionEnv", "hub/src/machine.ts#startDetached", "hub/src/git.ts", "hub/src/run.ts#runProcess", "hub/extensions/policies/check.ts#runCheck", "hub/src/update.ts#update", "hub/src/shared/launch-opencode.ts#envOf"]
+  "refs": [
+    "hub/src/shared/env.ts#withoutParentSession",
+    "hub/src/shared/env.ts#withoutTerminal",
+    "hub/src/terms/main.ts",
+    "hub/src/jobs/main.ts#startJob",
+    "hub/src/host/session.ts#sessionEnv",
+    "hub/src/machine.ts#startDetached",
+    "hub/src/git.ts",
+    "hub/src/run.ts#runProcess",
+    "hub/extensions/policies/check.ts#runCheck",
+    "hub/src/update.ts#update",
+    "hub/src/shared/launch-opencode.ts#envOf"
+  ]
 }
 ---
 **Problem.** The daemons are often started from a shell inside a Claude session. A Claude spawned with that parent's

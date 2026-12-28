@@ -1,11 +1,16 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "term",
   "name": "Checkout",
   "summary": "Where a worker's files are, across every dir of its project: a worktree's name, or main for the main checkouts. Review threads, forks and a card's checkout are all named by it.",
   "in": "tower",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/shared/repos.ts#MAIN_CHECKOUT", "hub/src/shared/model.ts#worktreeName", "hub/src/shared/repos.ts#checkoutDirs", "hub/extensions/reviews/client/reviews.ts#threadId"]
+  "refs": [
+    "hub/src/shared/repos.ts#MAIN_CHECKOUT",
+    "hub/src/shared/model.ts#worktreeName",
+    "hub/src/shared/repos.ts#checkoutDirs",
+    "hub/extensions/reviews/client/reviews.ts#threadId"
+  ]
 }
 ---
 A session's checkout is derived from its cwd ([`worktreeName`](ref:hub/src/shared/model.ts#worktreeName)): the

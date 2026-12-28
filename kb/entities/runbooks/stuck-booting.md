@@ -1,11 +1,17 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "runbook",
   "name": "Session stuck on booting",
   "summary": "A session that stays booting is Claude on a startup screen the bridge does not recognize (an external CLAUDE.md imports prompt, new dialog copy), or a launch that never drew Claude; recognized screens (trust, login) show as blocked.",
   "in": "host",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/bridge/status.ts#BOOTING", "hub/src/bridge/status.ts#statusOf", "hub/src/bridge/blocked.ts#blockedBy", "hub/src/bridge/composer.ts#AT_COMPOSER", "hub/src/cli.ts"]
+  "refs": [
+    "hub/src/bridge/status.ts#BOOTING",
+    "hub/src/bridge/status.ts#statusOf",
+    "hub/src/bridge/blocked.ts#blockedBy",
+    "hub/src/bridge/composer.ts#AT_COMPOSER",
+    "hub/src/cli.ts"
+  ]
 }
 ---
 **Symptom.** A card reads `booting` and does not move on. The workspace trust dialog and Claude's first-run setup

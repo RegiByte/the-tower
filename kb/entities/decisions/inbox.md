@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Inbox: what waits on the user and what is new to them, a bundled extension over a system stream of marks",
   "summary": "The bundled inbox extension derives the user's Inbox from the board: a worker's ask or failure, an extension's ask and a stranded worker first, then a worker's answers past its read mark, documents shown since it was seen and the newest review note someone else left, newest first. The only state it keeps is the user's marks, as facts in its own system stream (a worker seen, its answers read, an item done), so every renderer on every device reads the same; renderers write them through its verbs and read the Inbox from its board part and its client module.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-04",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/inbox/extension.json",
     "hub/extensions/inbox/server.ts",

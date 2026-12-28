@@ -1,11 +1,16 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "doc",
   "name": "PRINCIPLES.md",
   "summary": "The rules a change to the repository keeps, each with its reason and the decision behind it; loaded into every agent's context and taking precedence over a contributor's own or their agent's general instructions when working here.",
   "in": "tower",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/PRINCIPLES.md", "hub/CLAUDE.md", "hub/AGENTS.md", "hub/extensions/reviews/skills/review/SKILL.md"]
+  "refs": [
+    "hub/PRINCIPLES.md",
+    "hub/CLAUDE.md",
+    "hub/AGENTS.md",
+    "hub/extensions/reviews/skills/review/SKILL.md"
+  ]
 }
 ---
 `PRINCIPLES.md` at the repository root states the values the architecture rests on as rules a diff can be checked

@@ -1,11 +1,16 @@
 ---
 {
+  "reviewed": "2026-12-21",
   "type": "container",
   "name": "Watcher process",
   "summary": "The child process that holds every folder watch of the process that forked it, the only one that loads @parcel/watcher, and that never starts a child of its own, so no SIGCHLD can end its watches.",
   "in": "bridge",
-  "reviewed": "2026-12-21",
-  "refs": ["hub/src/watcher/main.ts", "hub/src/watcher/main.ts#ToWatcher", "hub/src/watcher/main.ts#FromWatcher", "hub/src/subscribe.ts#subscribe"],
+  "refs": [
+    "hub/src/watcher/main.ts",
+    "hub/src/watcher/main.ts#ToWatcher",
+    "hub/src/watcher/main.ts#FromWatcher",
+    "hub/src/subscribe.ts#subscribe"
+  ],
   "links": [
     { "to": "live-system", "verb": "sends", "carries": "what each folder watch of the tower reports: the paths that changed, an unknown change, or why it stopped" }
   ]

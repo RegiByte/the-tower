@@ -1,13 +1,30 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The tower is a directory for its agents, and carries their messages",
   "summary": "Every worker the tower runs can learn who it is and who else is on duty, on every floor, through a tower command the mod puts on its PATH; a Claude worker reaches a live peer through Claude Code's own session messaging, by the peer name the board joins onto each card, and the tower carries messages of its own that outlive sessions and restarts, addressed to workers, in its messaging log.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/directory.ts#cardAt", "hub/src/directory.ts#cardFacts", "hub/src/shared/crews.ts#workerAt", "hub/src/shared/crews.ts#holdersOf", "hub/src/mod/bin/tower", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/bridge/resources.ts#sessionClaudes", "hub/src/bridge/resources.ts#registrationFile", "hub/src/machine.ts#peersIn", "hub/src/bridge/board.ts#board", "hub/src/shared/launches.ts#resumeRequest", "hub/src/bridge/chains.ts#resumeName", "hub/src/shared/callsign.ts#callsigns", "hub/src/shared/launches.ts#spawnRequest", "hub/src/shared/spawn-form.ts#spawnCall"]
+  "refs": [
+    "hub/src/cli-verbs.ts#CLI_VERBS",
+    "hub/src/directory.ts#cardAt",
+    "hub/src/directory.ts#cardFacts",
+    "hub/src/shared/crews.ts#workerAt",
+    "hub/src/shared/crews.ts#holdersOf",
+    "hub/src/mod/bin/tower",
+    "hub/src/mod/skills/handbook/SKILL.md",
+    "hub/src/bridge/resources.ts#sessionClaudes",
+    "hub/src/bridge/resources.ts#registrationFile",
+    "hub/src/machine.ts#peersIn",
+    "hub/src/bridge/board.ts#board",
+    "hub/src/shared/launches.ts#resumeRequest",
+    "hub/src/bridge/chains.ts#resumeName",
+    "hub/src/shared/callsign.ts#callsigns",
+    "hub/src/shared/launches.ts#spawnRequest",
+    "hub/src/shared/spawn-form.ts#spawnCall"
+  ]
 }
 ---
 **Problem.** The user names workers by [[callsign]] ("reach out to DAEDALUS-88"), but a worker knew neither its

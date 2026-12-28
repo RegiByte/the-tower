@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "A prompt from outside the terminal is checked against the composer",
   "summary": "submit/at-prompt types a prompt only while the worker sits at its prompt with nothing in its composer, checked as the call arrives and again before Enter; submit/after-clear clears what the composer holds first; submit, which queues while Claude works, refuses a worker asking something or held by a screen. What the composer may hold is folded from the log as a hint, which the screen confirms or denies before a refusal. All answer only once the runtime logs the prompt taken, else not_taken.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-01",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/bridge/composer.ts",
     "hub/src/bridge/composer.ts#heldAfter",

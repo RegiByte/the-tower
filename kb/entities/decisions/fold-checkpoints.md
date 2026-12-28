@@ -1,13 +1,26 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Fold checkpoints: a cache of each log's facts, keyed by the code that folds them",
   "summary": "Every reader that folds whole logs resumes each log from a checkpoint in <root>/cache/facts/: the facts at a line boundary of the log, kept with the log's header, the byte offset and a hash of the source of the code that folds. A checkpoint made by other code, past the log's end or for another header is not used; deleting the cache changes nothing but speed.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/checkpoints.ts#foldLog", "hub/src/checkpoints.ts#FOLD", "hub/src/checkpoints.ts#sourceHash", "hub/src/checkpoints.ts#writeCheckpoint", "hub/src/tail.ts#readHeader", "hub/src/tail.ts#readEvents", "hub/src/tail.ts#factEvents", "hub/src/system.ts#watchSystem", "hub/src/cli.ts", "hub/src/archive.ts#archiveLog", "hub/src/shared/paths.ts#systemPaths", "hub/test/checkpoints.test.ts"],
+  "refs": [
+    "hub/src/checkpoints.ts#foldLog",
+    "hub/src/checkpoints.ts#FOLD",
+    "hub/src/checkpoints.ts#sourceHash",
+    "hub/src/checkpoints.ts#writeCheckpoint",
+    "hub/src/tail.ts#readHeader",
+    "hub/src/tail.ts#readEvents",
+    "hub/src/tail.ts#factEvents",
+    "hub/src/system.ts#watchSystem",
+    "hub/src/cli.ts",
+    "hub/src/archive.ts#archiveLog",
+    "hub/src/shared/paths.ts#systemPaths",
+    "hub/test/checkpoints.test.ts"
+  ],
   "links": [
     { "to": "system-root", "verb": "writes", "carries": "cache/facts/<id>.v8: a checkpoint per log, moved to its last full line by each fold that read past it" }
   ]

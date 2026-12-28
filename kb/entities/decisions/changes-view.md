@@ -1,13 +1,41 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Changes: a worker's diff read from git, and viewed marks per file version",
   "summary": "The tower reads what a worker changed in its repos from git on request (since its branch's base in a worktree, since its upstream on a branch that has one, since HEAD elsewhere), every renderer re-reads it every 30 s while the view is open and when a turn ends, through one shared machine, and a file marked viewed stays viewed only until its diff changes; the marks live in the viewer's browser, shared by every renderer through tower.store.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/changes.ts#goneChangesIn", "hub/src/worktrees.ts#againstForBranch", "hub/src/bridge/checkouts.ts#checkoutState", "hub/src/changed-files.ts#changedSince", "hub/src/changed-files.ts#sinceOf", "hub/src/worktrees.ts#againstChoice", "hub/src/shared/checkouts.ts#changedIn", "hub/src/views/changes.ts#tab", "hub/test/against.test.ts", "hub/src/changes.ts#changesIn", "hub/src/private-index.ts#throughCopy", "hub/src/shared/api.ts#QUERIES", "hub/src/shared/changes-reads.ts#viewedKey", "hub/src/shared/changes-reads.ts#liveScope", "hub/src/bridge/diff.ts#parseDiff", "hub/src/bridge/diff.ts#withBefore", "hub/src/shared/changes-panel.ts#readsWhole", "hub/src/tower/http-reads.ts#changes", "hub/src/worktrees.ts#againstFor", "hub/src/shared/changes-panel.ts#markedChangesHtml", "hub/src/views/changes.ts#mount", "hub/src/shared/changes-lines.ts#splitRows", "hub/src/shared/changes-panel.ts#treeHtml", "hub/src/shared/words.ts#wordRanges", "hub/test/diff.test.ts", "hub/src/shared/changes-reads.ts#changesHandlers", "hub/src/shared/changes-reads.ts#readChanges"],
+  "refs": [
+    "hub/src/changes.ts#goneChangesIn",
+    "hub/src/worktrees.ts#againstForBranch",
+    "hub/src/bridge/checkouts.ts#checkoutState",
+    "hub/src/changed-files.ts#changedSince",
+    "hub/src/changed-files.ts#sinceOf",
+    "hub/src/worktrees.ts#againstChoice",
+    "hub/src/shared/checkouts.ts#changedIn",
+    "hub/src/views/changes.ts#tab",
+    "hub/test/against.test.ts",
+    "hub/src/changes.ts#changesIn",
+    "hub/src/private-index.ts#throughCopy",
+    "hub/src/shared/api.ts#QUERIES",
+    "hub/src/shared/changes-reads.ts#viewedKey",
+    "hub/src/shared/changes-reads.ts#liveScope",
+    "hub/src/bridge/diff.ts#parseDiff",
+    "hub/src/bridge/diff.ts#withBefore",
+    "hub/src/shared/changes-panel.ts#readsWhole",
+    "hub/src/tower/http-reads.ts#changes",
+    "hub/src/worktrees.ts#againstFor",
+    "hub/src/shared/changes-panel.ts#markedChangesHtml",
+    "hub/src/views/changes.ts#mount",
+    "hub/src/shared/changes-lines.ts#splitRows",
+    "hub/src/shared/changes-panel.ts#treeHtml",
+    "hub/src/shared/words.ts#wordRanges",
+    "hub/test/diff.test.ts",
+    "hub/src/shared/changes-reads.ts#changesHandlers",
+    "hub/src/shared/changes-reads.ts#readChanges"
+  ],
   "links": [
     { "to": "tower-server", "verb": "uses", "carries": "GET /changes/<id>?scope: each of the session's repos with its commits since its base, and its files and hunks as the scope shows them" }
   ]

@@ -1,11 +1,19 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "term",
   "name": "Waiting on you",
   "summary": "A session held by a screen (blocked) or a question (needs_input), or holding an answer or failure that nobody has typed into the session since it arrived, unless the answer is a hire's to its hirer's prompt while its hirer (or, once moved by a worker, its new lead) runs; on the board, one wait per such session, in the order to go to them.",
   "in": "tower",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/bridge/status.ts#waitsOnSomeone", "hub/src/bridge/board.ts#withReports", "hub/src/bridge/life.ts#attentionOf", "hub/src/bridge/board.ts#waitingOrder", "hub/src/shared/waits.ts#transitions", "hub/src/shared/waits.ts#nextWait", "hub/src/shared/waits.ts#heededWaits"]
+  "refs": [
+    "hub/src/bridge/status.ts#waitsOnSomeone",
+    "hub/src/bridge/board.ts#withReports",
+    "hub/src/bridge/life.ts#attentionOf",
+    "hub/src/bridge/board.ts#waitingOrder",
+    "hub/src/shared/waits.ts#transitions",
+    "hub/src/shared/waits.ts#nextWait",
+    "hub/src/shared/waits.ts#heededWaits"
+  ]
 }
 ---
 [`waitsOnSomeone`](ref:hub/src/bridge/status.ts#waitsOnSomeone) decides from the log that a session waits; typing into

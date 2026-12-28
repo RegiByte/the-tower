@@ -1,13 +1,33 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The board carries the floor's present; the archive is a read",
   "summary": "Accepted: the pushed board keeps only the cards a renderer needs to draw the present (on duty, waiting, leaving something running, or started today), with what is derived from history (callsigns of referenced sessions, crews, Tidy's plan) computed in the bridge over every card, and what one renderer alone draws from history (Tower 3D's seats and gallery) derived by that renderer; every other card is served by a read that changes rarely.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/bridge/board.ts#board", "hub/src/bridge/board.ts#onBoard", "hub/src/bridge/board.ts#allCards", "hub/src/bridge/board.ts#presentCards", "hub/src/bridge/board.ts#archiveOf", "hub/src/bridge/board.ts#archiveAtOf", "hub/src/tower/http-reads.ts#archive", "hub/src/tower/publisher.ts#archivedCards", "hub/src/tower/publisher.ts#archiveCore", "hub/src/shared/past.ts#pastOf", "hub/src/shared/past.ts#archiveKey", "hub/src/bridge/chains.ts#threads", "hub/src/bridge/chains.ts#SessionRef", "hub/src/shared/status-words.ts#bubbleOf", "hub/src/shared/crews.ts#findCard", "hub/src/directory.ts#everyCard", "hub/src/directory.ts#readArchive", "hub/renderers/page/index.html", "hub/renderers/page/page.js"]
+  "refs": [
+    "hub/src/bridge/board.ts#board",
+    "hub/src/bridge/board.ts#onBoard",
+    "hub/src/bridge/board.ts#allCards",
+    "hub/src/bridge/board.ts#presentCards",
+    "hub/src/bridge/board.ts#archiveOf",
+    "hub/src/bridge/board.ts#archiveAtOf",
+    "hub/src/tower/http-reads.ts#archive",
+    "hub/src/tower/publisher.ts#archivedCards",
+    "hub/src/tower/publisher.ts#archiveCore",
+    "hub/src/shared/past.ts#pastOf",
+    "hub/src/shared/past.ts#archiveKey",
+    "hub/src/bridge/chains.ts#threads",
+    "hub/src/bridge/chains.ts#SessionRef",
+    "hub/src/shared/status-words.ts#bubbleOf",
+    "hub/src/shared/crews.ts#findCard",
+    "hub/src/directory.ts#everyCard",
+    "hub/src/directory.ts#readArchive",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js"
+  ]
 }
 ---
 **Problem.** The board is pushed whole, to every client, on every change. Holding every session ever run, it grows

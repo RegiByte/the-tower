@@ -1,10 +1,10 @@
 ---
 {
+  "reviewed": "2026-12-05",
   "type": "system",
   "name": "Terms",
   "summary": "Plain shells in project directories that outlive renderers, kept apart from the host so the host stays small.",
-  "in": "tower",
-  "reviewed": "2026-12-05"
+  "in": "tower"
 }
 ---
 The [[terms-daemon]] is the only part. Shells are not sessions: nothing is logged and nothing is derived;

@@ -1,13 +1,21 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "A sandbox's tower floor is a clone under its root",
   "summary": "The sandbox's `tower` floor has as hub a clone of the checkout at <root>/tower, with a bare origin of its own at <root>/origins/tower.git that forgets the repository it came from, and its `main` is the checkout's HEAD as of the last `up`. So every verb on a sandbox's floors, Tidy and autotidy among them, acts on git under the root. `up` follows HEAD and mends or re-makes the clone, and moves an older config's hub onto it; `sandbox run` refuses a broken clone naming the fix; `down` removes it.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-07",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/scripts/sandbox.ts#makeFloorClone", "hub/scripts/sandbox.ts#followCheckout", "hub/scripts/sandbox.ts#mendFloorClone", "hub/scripts/sandbox.ts#checkFloorClone", "hub/scripts/sandbox.ts#floorDamage", "hub/extensions/autotidy/server.ts#start", "hub/src/worktrees.ts#tidyable"]
+  "refs": [
+    "hub/scripts/sandbox.ts#makeFloorClone",
+    "hub/scripts/sandbox.ts#followCheckout",
+    "hub/scripts/sandbox.ts#mendFloorClone",
+    "hub/scripts/sandbox.ts#checkFloorClone",
+    "hub/scripts/sandbox.ts#floorDamage",
+    "hub/extensions/autotidy/server.ts#start",
+    "hub/src/worktrees.ts#tidyable"
+  ]
 }
 ---
 **Problem.** The sandbox's `tower` floor had the checkout itself as hub, and a worktree shares its refs with the real

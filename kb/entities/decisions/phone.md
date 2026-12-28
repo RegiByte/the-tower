@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Phone: the tower on a phone, a renderer in a bundled extension",
   "summary": "The bundled phone extension contributes the renderer phone, served at /r/phone/: the Inbox, the workers with their Briefs, and what was shown and kept, as screens sized for a phone, opened full screen from a home screen. It stands on the board, the routes and the shared library as any extension's renderer does; the core names it only among the bundled ids.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-16",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/phone/extension.json",
     "hub/extensions/phone/renderer/phone.js",

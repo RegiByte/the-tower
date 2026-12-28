@@ -1,11 +1,16 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "term",
   "name": "Shelf",
   "summary": "A project's pages kept beside its sessions, in the config or contributed by the extensions on its floor: a built html page, a markdown glob, a url shown in place by the tower page, a link opened in a new tab, a declared renderer, or an item of one of its collections.",
   "in": "tower",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/model.ts#ShelfEntry", "hub/src/views/shelf.ts#mount", "hub/src/shelf.ts#shelfProblem", "hub/docs/config.md"]
+  "refs": [
+    "hub/src/shared/model.ts#ShelfEntry",
+    "hub/src/views/shelf.ts#mount",
+    "hub/src/shelf.ts#shelfProblem",
+    "hub/docs/config.md"
+  ]
 }
 ---
 An `html` entry framed by the tower reads the live board through `/tower.js` ([[renderer-api]]). Its files beside it

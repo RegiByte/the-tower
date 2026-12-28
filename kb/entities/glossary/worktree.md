@@ -1,11 +1,14 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "term",
   "name": "Worktree",
   "summary": "A git working tree the tower cut for a name, at <dir>/.worktrees/<name> in every repo of a project, on one branch (tower/<name> by default); a session started there works only in that name's worktrees, and the name outlives the worker that cut it.",
   "in": "tower",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/model.ts#worktreeName", "hub/src/bridge/worktrees.ts#towerTreeName"]
+  "refs": [
+    "hub/src/shared/model.ts#worktreeName",
+    "hub/src/bridge/worktrees.ts#towerTreeName"
+  ]
 }
 ---
 Decided in [[tower-cuts-worktrees]]. Worktrees elsewhere (another tool's) are invisible to the tower. A fork is a

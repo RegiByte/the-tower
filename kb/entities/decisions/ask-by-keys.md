@@ -1,17 +1,20 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "A waiting worker is answered by keys its screen confirms",
   "summary": "ask/answer and ask/trust answer a worker's dialog (a permission, questions, a plan, the trust screen) by the keys its user would press, each chosen from its screen read again, and press the key that sends the answer only once the screen shows it picked and the worker still waits on that call; what a runtime draws and which keys it takes are a table beside its normalizer.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-03",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/bridge/asks.ts",
     "hub/src/bridge/asks.ts#moveOf",
     "hub/src/bridge/asks.ts#trustMove",
-    "hub/src/bridge/asks.ts#otherQuestion", "hub/src/bridge/asks.ts#otherPermission", "hub/src/bridge/asks.ts#pendingBeside", "hub/src/bridge/asks.ts#withFilesIn",
+    "hub/src/bridge/asks.ts#otherQuestion",
+    "hub/src/bridge/asks.ts#otherPermission",
+    "hub/src/bridge/asks.ts#pendingBeside",
+    "hub/src/bridge/asks.ts#withFilesIn",
     "hub/src/bridge/asks.ts#AskTable",
     "hub/src/bridge/runtimes/claude-asks.ts#claudeAsks",
     "hub/src/bridge/runtimes/claude-asks.ts#readClaudeDialog",

@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "A small detached host owns every PTY and knows no Claude flags",
   "summary": "Session PTYs live in a separate long-running process, so renderers and the bridge can restart without ending sessions; because changing it ends every session, the host stays small: clients compose a spawn's or resume's whole argv and env, and the host adds only its own wiring.",
   "in": "host",
   "status": "accepted",
   "date": "2026-09-30",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/host/main.ts#spawnSession",
     "hub/src/shared/launch.ts#hostSpawn",

@@ -1,13 +1,20 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Every folder watch is a @parcel/watcher subscription",
   "summary": "The repo watches and the collections, streams, sessions and config watches go through subscribe on @parcel/watcher, held in a watcher process that starts no children: on macOS a stream each, so a watch opening or closing never drops another's events; on Linux no SIGCHLD reaches its inotify thread.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-27",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/subscribe.ts#subscribe", "hub/src/watcher/main.ts", "hub/src/system.ts#watchSystem", "hub/src/repo-watch.ts#watchRepos", "hub/src/file-versions.ts#fileVersions", "hub/package.json"]
+  "refs": [
+    "hub/src/subscribe.ts#subscribe",
+    "hub/src/watcher/main.ts",
+    "hub/src/system.ts#watchSystem",
+    "hub/src/repo-watch.ts#watchRepos",
+    "hub/src/file-versions.ts#fileVersions",
+    "hub/package.json"
+  ]
 }
 ---
 **Context.** On macOS Node's recursive `fs.watch` goes through libuv's FSEvents backend, which keeps one

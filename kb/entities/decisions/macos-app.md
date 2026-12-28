@@ -1,13 +1,30 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The tower as a Mac app",
   "summary": "tower app builds apps/macos (Swift, a WKWebView) from the checkout it runs in and opens it: a window of its own over the address of a tower started apart from it (`tower up` in a terminal), and who waits on you as a Dock badge, notifications and a menu bar list, read and worded by the shared modules. Opt-in: the browser stays the default, and the app holds no capability or process of its own.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-09",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/app.ts#openApp", "hub/src/app.ts#infoPlist", "hub/src/app.ts#renderIcon", "hub/apps/macos/icon.svg", "hub/src/cli.ts", "hub/apps/macos/Sources/Tower.swift#Tower", "hub/apps/macos/Sources/Tower.swift#defaultRenderer", "hub/apps/macos/Sources/App.swift#start", "hub/apps/macos/Sources/App.swift#TowerWebView", "hub/apps/macos/Sources/App.swift#AppDelegate", "hub/apps/macos/Sources/App.swift#webViewDidRequestPointerLock", "hub/apps/macos/Sources/Find.swift#FindBar", "hub/apps/macos/Sources/App.swift#TowerWindow", "hub/apps/macos/Sources/Attention.swift#Attention", "hub/src/shared/waits.ts#heededWaits", "hub/src/shared/waits.ts#transitions"]
+  "refs": [
+    "hub/src/app.ts#openApp",
+    "hub/src/app.ts#infoPlist",
+    "hub/src/app.ts#renderIcon",
+    "hub/apps/macos/icon.svg",
+    "hub/src/cli.ts",
+    "hub/apps/macos/Sources/Tower.swift#Tower",
+    "hub/apps/macos/Sources/Tower.swift#defaultRenderer",
+    "hub/apps/macos/Sources/App.swift#start",
+    "hub/apps/macos/Sources/App.swift#TowerWebView",
+    "hub/apps/macos/Sources/App.swift#AppDelegate",
+    "hub/apps/macos/Sources/App.swift#webViewDidRequestPointerLock",
+    "hub/apps/macos/Sources/Find.swift#FindBar",
+    "hub/apps/macos/Sources/App.swift#TowerWindow",
+    "hub/apps/macos/Sources/Attention.swift#Attention",
+    "hub/src/shared/waits.ts#heededWaits",
+    "hub/src/shared/waits.ts#transitions"
+  ]
 }
 ---
 **Problem.** The tower lives in a browser tab, one among many: no Dock icon or window of its own, and it is gone with

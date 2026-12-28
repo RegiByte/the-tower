@@ -1,12 +1,45 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "flow",
   "name": "Sitting at a desk in Tower 3D",
   "summary": "In Tower 3D you aim at a worker's desk and press E: the desk panel opens as a modal over the world, the session's real terminal opens on its terminal stream and claims the PTY size unless another terminal is open on the session, and every key you type reaches the host in order.",
   "in": "tower-core",
-  "reviewed": "2026-12-28",
   "involves": ["operator", "tower3d", "tower-server", "host-daemon", "claude-code", "system-root"],
-  "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/desk.ts#makeSeat", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/panels.ts#RUN", "hub/extensions/tower3d/renderer/src/navigation.ts#goDesk", "hub/extensions/tower3d/renderer/src/panels.ts#focusDesk", "hub/extensions/tower3d/renderer/src/term.ts#lend", "hub/extensions/tower3d/renderer/src/views.ts#terminal", "hub/src/shared/term-view.ts#termHandlers", "hub/src/shared/term-view.ts#mountTermView", "hub/src/shared/termkeys.ts#terminalKeymap", "hub/src/tower/tower.js#keySender", "hub/src/tower/tower.js#keyWrites", "hub/src/tower/tower.js#relay", "hub/src/tower/http-streams.ts#muxWatch", "hub/src/tower/http-streams.ts#screenStream", "hub/src/tower/http-streams.ts#terminalStream", "hub/src/tower/http.ts#command", "hub/extensions/tower3d/renderer/src/hosting.ts#viewHosting", "hub/extensions/tower3d/renderer/src/hosting.ts#deskCard", "hub/extensions/tower3d/renderer/src/panels.ts#TAB_ENTER", "hub/extensions/tower3d/renderer/src/panels.ts#drawDeskFoot", "hub/extensions/tower3d/renderer/src/door.ts#deskTabOf", "hub/src/views/card.ts#mount", "hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen", "hub/extensions/tower3d/renderer/src/panels.ts#replay", "hub/extensions/tower3d/renderer/src/input.ts#startInput", "hub/src/machine.ts#hostRequest", "hub/src/host/main.ts#handle", "hub/extensions/tower3d/renderer/src/views.ts#withDeskFolded", "hub/extensions/tower3d/renderer/src/views.ts#layoutNow", "hub/extensions/tower3d/renderer/renderer.json"]
+  "refs": [
+    "hub/extensions/tower3d/renderer/src/acts.ts#offersOf",
+    "hub/extensions/tower3d/renderer/src/desk.ts#makeSeat",
+    "hub/extensions/tower3d/renderer/src/controls.ts#onKey",
+    "hub/extensions/tower3d/renderer/src/panels.ts#RUN",
+    "hub/extensions/tower3d/renderer/src/navigation.ts#goDesk",
+    "hub/extensions/tower3d/renderer/src/panels.ts#focusDesk",
+    "hub/extensions/tower3d/renderer/src/term.ts#lend",
+    "hub/extensions/tower3d/renderer/src/views.ts#terminal",
+    "hub/src/shared/term-view.ts#termHandlers",
+    "hub/src/shared/term-view.ts#mountTermView",
+    "hub/src/shared/termkeys.ts#terminalKeymap",
+    "hub/src/tower/tower.js#keySender",
+    "hub/src/tower/tower.js#keyWrites",
+    "hub/src/tower/tower.js#relay",
+    "hub/src/tower/http-streams.ts#muxWatch",
+    "hub/src/tower/http-streams.ts#screenStream",
+    "hub/src/tower/http-streams.ts#terminalStream",
+    "hub/src/tower/http.ts#command",
+    "hub/extensions/tower3d/renderer/src/hosting.ts#viewHosting",
+    "hub/extensions/tower3d/renderer/src/hosting.ts#deskCard",
+    "hub/extensions/tower3d/renderer/src/panels.ts#TAB_ENTER",
+    "hub/extensions/tower3d/renderer/src/panels.ts#drawDeskFoot",
+    "hub/extensions/tower3d/renderer/src/door.ts#deskTabOf",
+    "hub/src/views/card.ts#mount",
+    "hub/extensions/tower3d/renderer/src/panels.ts#mountDeskScreen",
+    "hub/extensions/tower3d/renderer/src/panels.ts#replay",
+    "hub/extensions/tower3d/renderer/src/input.ts#startInput",
+    "hub/src/machine.ts#hostRequest",
+    "hub/src/host/main.ts#handle",
+    "hub/extensions/tower3d/renderer/src/views.ts#withDeskFolded",
+    "hub/extensions/tower3d/renderer/src/views.ts#layoutNow",
+    "hub/extensions/tower3d/renderer/renderer.json"
+  ]
 }
 ---
 ```mermaid

@@ -1,13 +1,22 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Names the tower answers to live in the config",
   "summary": "The tower answers 127.0.0.1 and localhost at its port, and each name of the config's top-level hosts, at its port or bare behind a proxy; a POST under a name must carry that name's Origin, over http or https. Read on every request.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-29",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/model.ts#towerHosts", "hub/src/tower/http.ts#namedHostOrigins", "hub/src/tower/http.ts#isFromTower", "hub/src/config-check.ts#configProblems", "hub/docs/config.md", "hub/src/tower/tower.js#randomHex", "hub/src/shared/clipboard.ts#copyText", "hub/src/lib/view.ts"]
+  "refs": [
+    "hub/src/shared/model.ts#towerHosts",
+    "hub/src/tower/http.ts#namedHostOrigins",
+    "hub/src/tower/http.ts#isFromTower",
+    "hub/src/config-check.ts#configProblems",
+    "hub/docs/config.md",
+    "hub/src/tower/tower.js#randomHex",
+    "hub/src/shared/clipboard.ts#copyText",
+    "hub/src/lib/view.ts"
+  ]
 }
 ---
 **Problem.** Two towers open in one browser, one on the machine and one reached through a tunnel, are both

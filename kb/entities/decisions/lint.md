@@ -1,13 +1,18 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Opt-in whole-tree linting",
   "summary": "A pinned Oxlint profile gives fast feedback after edits on correctness and renderer imports.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-23",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/.oxlintrc.json", "hub/package.json", "hub/AGENTS.md", "hub/.github/workflows/ci.yml"]
+  "refs": [
+    "hub/.oxlintrc.json",
+    "hub/package.json",
+    "hub/AGENTS.md",
+    "hub/.github/workflows/ci.yml"
+  ]
 }
 ---
 

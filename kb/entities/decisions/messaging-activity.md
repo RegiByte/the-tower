@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Messaging activity and clear times",
   "summary": "Activity includes sent and received messages even after a recipient clears them, with the first clear time derived per recipient.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-22",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/messaging/fold.ts#cleared",
     "hub/src/messaging/fold.ts#labelsChanged"

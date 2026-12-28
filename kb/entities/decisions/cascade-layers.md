@@ -1,13 +1,27 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "A tower page's CSS in one order of cascade layers",
   "summary": "/design.css declares one order of cascade layers before any CSS: the UI SDK's, vendored sheets, the design, the tower's elements, the renderer's own sheet, views' styles, then themes. Every sheet of the tower sits in its layer, so which rule wins between them is the order, not selector weight or where a sheet loads; the tower's !important rules hold against any theme, and the layer names stay internal.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-23",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/design.ts#designCss", "hub/src/shared/view-parts.ts#viewLayer", "hub/src/shared/view-parts.ts#componentsLayer", "hub/src/shared/view-parts.ts#rendererLayer", "hub/src/shared/view-parts.ts#viewCss", "hub/src/lib-ui/look.css", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/renderers/page/calls.js#watchCalls", "hub/src/shared/tips.ts#watchTips", "hub/src/shared/ask.ts", "hub/extensions/tower3d/renderer/index.html", "hub/renderers/week/index.html"],
+  "refs": [
+    "hub/src/shared/design.ts#designCss",
+    "hub/src/shared/view-parts.ts#viewLayer",
+    "hub/src/shared/view-parts.ts#componentsLayer",
+    "hub/src/shared/view-parts.ts#rendererLayer",
+    "hub/src/shared/view-parts.ts#viewCss",
+    "hub/src/lib-ui/look.css",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
+    "hub/renderers/page/calls.js#watchCalls",
+    "hub/src/shared/tips.ts#watchTips",
+    "hub/src/shared/ask.ts",
+    "hub/extensions/tower3d/renderer/index.html",
+    "hub/renderers/week/index.html"
+  ],
   "links": [
     { "to": "themes", "verb": "orders", "carries": "each renderer's themes in the theme layer, last" },
     { "to": "design-system", "verb": "orders", "carries": "/design.css's tokens and shared components in tower.design" },

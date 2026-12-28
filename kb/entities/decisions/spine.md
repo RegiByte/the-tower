@@ -1,13 +1,30 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "The spine: the tower process as braided resources",
   "summary": "The tower process is eleven braided resources (core:config, core:system, core:extensions, core:perf, core:publisher, core:messaging, core:wakes, core:screens, core:dispatch, core:slots, core:http) and one per extension (x:<cap>), started in dependency order and halted in reverse on SIGTERM and SIGINT; each holds its own state in its closure, a core resource that fails to start fails the boot, an extension fails alone, and GET /extensions answers their topology.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-24",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/tower/perf.ts#perf", "hub/src/tower/spine.ts#tower", "hub/src/tower/spine.ts#config", "hub/src/tower/spine.ts#system", "hub/src/tower/spine.ts#slots", "hub/src/tower/extensions.ts#topologyOf", "hub/src/tower/extensions.ts#runExtensions", "hub/src/tower/publisher.ts#publisher", "hub/src/tower/dispatch.ts#dispatch", "hub/src/tower/http.ts#httpServer", "hub/src/tower/server.ts", "hub/src/system.ts#watchSystem", "hub/src/tower/screens.ts#screenMirrors", "hub/src/tower/screens.ts#screens", "hub/src/shared/shelf-page.ts#Topology", "hub/package.json"]
+  "refs": [
+    "hub/src/tower/perf.ts#perf",
+    "hub/src/tower/spine.ts#tower",
+    "hub/src/tower/spine.ts#config",
+    "hub/src/tower/spine.ts#system",
+    "hub/src/tower/spine.ts#slots",
+    "hub/src/tower/extensions.ts#topologyOf",
+    "hub/src/tower/extensions.ts#runExtensions",
+    "hub/src/tower/publisher.ts#publisher",
+    "hub/src/tower/dispatch.ts#dispatch",
+    "hub/src/tower/http.ts#httpServer",
+    "hub/src/tower/server.ts",
+    "hub/src/system.ts#watchSystem",
+    "hub/src/tower/screens.ts#screenMirrors",
+    "hub/src/tower/screens.ts#screens",
+    "hub/src/shared/shelf-page.ts#Topology",
+    "hub/package.json"
+  ]
 }
 ---
 **Problem.** The tower process was a top-level-await script: about fourteen pieces of state at module scope, its

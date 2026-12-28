@@ -1,11 +1,22 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "runbook",
   "name": "Leftovers after a kill",
   "summary": "Processes a session started can outlive it (servers, nohup'd or detached jobs); they are found by the TOWER_SESSION_ID they inherited, listed by tower ps and on the card, and ended by reap.",
   "in": "tower",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/bridge/resources.ts#resources", "hub/src/bridge/resources.ts#parseProcesses", "hub/src/machine.ts#resourcesOf", "hub/src/machine.ts#scanProcesses", "hub/src/machine.ts#reap", "hub/src/tower/dispatch.ts#reapSession", "hub/src/tower/dispatch.ts#reapProcess", "hub/src/bridge/verbs.ts#cardVerbs", "hub/src/cli.ts", "hub/src/bridge/prunable.ts#prunable"]
+  "refs": [
+    "hub/src/bridge/resources.ts#resources",
+    "hub/src/bridge/resources.ts#parseProcesses",
+    "hub/src/machine.ts#resourcesOf",
+    "hub/src/machine.ts#scanProcesses",
+    "hub/src/machine.ts#reap",
+    "hub/src/tower/dispatch.ts#reapSession",
+    "hub/src/tower/dispatch.ts#reapProcess",
+    "hub/src/bridge/verbs.ts#cardVerbs",
+    "hub/src/cli.ts",
+    "hub/src/bridge/prunable.ts#prunable"
+  ]
 }
 ---
 **Symptom.** A session is exited or lost, yet a port it opened still answers. Its card lists what it left running

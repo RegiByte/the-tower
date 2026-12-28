@@ -1,10 +1,10 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "system",
   "name": "Extension system",
   "summary": "How the tower runs extensions today: folders found and their manifests resolved into a graph before anything runs, each accepted one started as a braided resource beside the core, its verbs, reads, hooks, folds, slots and stores reached through the core, and a broken one costing only itself.",
   "in": "tower",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/extensions.ts#discover",
     "hub/src/extensions.ts#foundIn",

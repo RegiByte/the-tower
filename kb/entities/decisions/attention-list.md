@@ -1,13 +1,14 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Attention as one list: blocked screens, waits on the board, what a viewer does about them shared",
   "summary": "A session held by Claude's trust or sign-in screen is a blocked status folded from its boot-time output; the board lists waits in the order to go to them, extensions' asks and offers after them; transitions, round-robin N, dismissals and the ring setting are shared code and the viewer's tower.store, never facts.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/waits.ts#nextAttended", 
+  "refs": [
+    "hub/src/shared/waits.ts#nextAttended",
     "hub/src/bridge/blocked.ts#blockedBy",
     "hub/src/bridge/status.ts#nextState",
     "hub/src/tail.ts#factEvents",
@@ -28,7 +29,8 @@
     "hub/src/shared/viewer.ts#VIEWER_KEYS",
     "hub/extensions/tower3d/renderer/src/compass.ts#pointers",
     "hub/extensions/tower3d/renderer/src/navigation.ts#goToAsk",
-    "hub/renderers/page/index.html", "hub/renderers/page/page.js"
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js"
   ]
 }
 ---

@@ -1,13 +1,18 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "A project's other repos are file access only",
   "summary": "Claude sessions get the project's other dirs as permissions.additionalDirectories: only the directory a session starts in loads CLAUDE.md, skills, commands and agents.",
   "in": "host",
   "status": "accepted",
   "date": "2026-10-05",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/launch.ts#settingsArgs", "hub/src/shared/launch.ts#grantedDirs", "hub/src/shared/model.ts#sessionDirs", "hub/src/shared/launch-opencode.ts#opencodeSpawn"]
+  "refs": [
+    "hub/src/shared/launch.ts#settingsArgs",
+    "hub/src/shared/launch.ts#grantedDirs",
+    "hub/src/shared/model.ts#sessionDirs",
+    "hub/src/shared/launch-opencode.ts#opencodeSpawn"
+  ]
 }
 ---
 **Context.** Sessions got the project's other dirs with `--add-dir`, which also loads each dir's `.claude/`

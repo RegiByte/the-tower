@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Stats: a reduction of the logs and of what landed, read on demand, today on the board",
   "summary": "Spend, tokens, turns, waits on the user, prompts by origin, asks, failures and the weekly budget are folded as timed facts from events the live fold already reads; a pure stats() reduces them, with what landed on each project's default branches (git log --numstat, read when asked), over any window per project and for all, served as GET /stats; the board carries only today's few numbers, and renderers draw one shared Stats panel.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/bridge/facts.ts#factsAfter",
     "hub/src/bridge/stats.ts#stats",

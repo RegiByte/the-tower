@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "A worker cut off mid-turn carries on through a resume on a prompt",
   "summary": "A worker stranded (the host stopped or lost it, or a signal from outside the tower killed it) while its turn ran is derived as cutOff (the status its log folds to just before the exit), and offers carry-on: a resume whose call passes a fixed prompt as Claude's first, so it takes up the turn without the user typing; the floor's resume-all carries on every cut-off worker.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-09",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/bridge/facts.ts#stepAfter",
     "hub/src/bridge/facts.ts#killedOutside",
@@ -23,7 +23,8 @@
     "hub/src/shared/duty.ts#resumeAllAsk",
     "hub/src/shared/duty.ts#resumeStranded",
     "hub/src/cli.ts",
-    "hub/renderers/page/index.html", "hub/renderers/page/page.js",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
     "hub/extensions/tower3d/renderer/src/ui.ts",
     "hub/test/fixtures/host-stopped-mid-turn.jsonl",
     "hub/src/host/main.ts#spawnSession",

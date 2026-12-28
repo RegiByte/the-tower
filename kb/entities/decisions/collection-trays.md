@@ -1,13 +1,29 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Every collection has a tray; an unsent prompt is kept as a draft",
   "summary": "Every collection a floor declares is browsable in a renderer: one tray per collection listing its items by title, tag, keeper and age, and an item read as its type (markdown as unvetted words, html framed with no API, an image shown, text as written), with delete asked first. Drafts, review threads and policies keep their own places on the same rows, threads Tidy filed are reachable under the threads tray, and a prompt typed into the new-worker form that closes without starting is kept as a draft.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/shared/items.ts#traysInOrder", "hub/src/shared/items.ts", "hub/src/shared/items.ts#collectionTrayHtml", "hub/src/shared/items.ts#collectionPeekHtml", "hub/src/shared/items.ts#itemKind", "hub/src/shared/items.ts#keptTitles", "hub/src/shared/items.ts#deleteAsk", "hub/extensions/reviews/client/reviews.ts#landedThreads", "hub/extensions/drafts/client/drafts.ts#keepUnsent", "hub/extensions/tower3d/renderer/src/kept.ts#keptText", "hub/extensions/tower3d/renderer/src/panels.ts#openKept", "hub/src/shared/spawn.ts#spawnHandlers", "hub/src/views/tray.ts#mount", "hub/src/shared/items.ts#mountKeptTray", "hub/src/shared/view-item.ts#typeView"]
+  "refs": [
+    "hub/src/shared/items.ts#traysInOrder",
+    "hub/src/shared/items.ts",
+    "hub/src/shared/items.ts#collectionTrayHtml",
+    "hub/src/shared/items.ts#collectionPeekHtml",
+    "hub/src/shared/items.ts#itemKind",
+    "hub/src/shared/items.ts#keptTitles",
+    "hub/src/shared/items.ts#deleteAsk",
+    "hub/extensions/reviews/client/reviews.ts#landedThreads",
+    "hub/extensions/drafts/client/drafts.ts#keepUnsent",
+    "hub/extensions/tower3d/renderer/src/kept.ts#keptText",
+    "hub/extensions/tower3d/renderer/src/panels.ts#openKept",
+    "hub/src/shared/spawn.ts#spawnHandlers",
+    "hub/src/views/tray.ts#mount",
+    "hub/src/shared/items.ts#mountKeptTray",
+    "hub/src/shared/view-item.ts#typeView"
+  ]
 }
 ---
 **Problem.** A renderer that draws trays only for the collections it gives a meaning to hides the rest: what a worker

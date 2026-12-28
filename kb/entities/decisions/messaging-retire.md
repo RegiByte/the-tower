@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Messaging assignments, follows and cooldowns",
   "summary": "A retire ends the follows and cooldown override belonging to an ended assignment while preserving pending mail.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/messaging/retire.ts#endOf",
     "hub/src/messaging/retire.ts#missingRetires",

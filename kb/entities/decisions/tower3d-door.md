@@ -1,13 +1,36 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Tower 3D has a door for agents",
   "summary": "Tower 3D exposes a typed window.tower3d surface (state, teleport, aimAt, press, key, drive, step, shot, events) over an intent-driven input layer and a steppable, seeded clock, and renders fabricated boards in place of the live one, so agents test it deterministically.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/extensions/tower3d/renderer/src/door.ts", "hub/extensions/tower3d/renderer/src/record.ts", "hub/extensions/tower3d/renderer/src/input.ts", "hub/extensions/tower3d/renderer/src/random.ts", "hub/extensions/tower3d/renderer/src/clock.ts", "hub/extensions/tower3d/renderer/src/walker.ts", "hub/extensions/tower3d/renderer/src/feed.ts#failStart", "hub/extensions/tower3d/renderer/src/fixtures.ts#startFixture", "hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower", "hub/scripts/tower3d-fixtures.ts#FIXTURES", "hub/extensions/tower3d/renderer/src/fixture-file.ts#FixtureFile", "hub/test/tower3d-fixtures.test.ts", "hub/src/bridge/life.ts#lifeOf", "hub/src/bridge/board.ts#withReports", "hub/extensions/tower3d/renderer/src/contract.ts#CONTRACT", "hub/scripts/drive.ts", "hub/scripts/sandbox.ts", "hub/scripts/frames.ts", "hub/scripts/frames.scenario.js", "hub/scripts/frames.panels.js", "hub/scripts/tower3d-boot.ts", "hub/test/models.test.ts"]
+  "refs": [
+    "hub/extensions/tower3d/renderer/src/door.ts",
+    "hub/extensions/tower3d/renderer/src/record.ts",
+    "hub/extensions/tower3d/renderer/src/input.ts",
+    "hub/extensions/tower3d/renderer/src/random.ts",
+    "hub/extensions/tower3d/renderer/src/clock.ts",
+    "hub/extensions/tower3d/renderer/src/walker.ts",
+    "hub/extensions/tower3d/renderer/src/feed.ts#failStart",
+    "hub/extensions/tower3d/renderer/src/fixtures.ts#startFixture",
+    "hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower",
+    "hub/scripts/tower3d-fixtures.ts#FIXTURES",
+    "hub/extensions/tower3d/renderer/src/fixture-file.ts#FixtureFile",
+    "hub/test/tower3d-fixtures.test.ts",
+    "hub/src/bridge/life.ts#lifeOf",
+    "hub/src/bridge/board.ts#withReports",
+    "hub/extensions/tower3d/renderer/src/contract.ts#CONTRACT",
+    "hub/scripts/drive.ts",
+    "hub/scripts/sandbox.ts",
+    "hub/scripts/frames.ts",
+    "hub/scripts/frames.scenario.js",
+    "hub/scripts/frames.panels.js",
+    "hub/scripts/tower3d-boot.ts",
+    "hub/test/models.test.ts"
+  ]
 }
 ---
 **Problem.** Agents build Tower 3D, and tested it by brute force: stubbing pointer lock, dispatching synthetic

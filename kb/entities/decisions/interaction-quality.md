@@ -1,13 +1,18 @@
 ---
 {
+  "reviewed": "2026-12-24",
   "type": "decision",
   "name": "Interaction quality is a requirement",
   "summary": "A control that replaces a native one keeps what the browser gave: keyboard, focus, touch, text composition, and a role and name assistive technology reads; it has a playground scene and passes tool:lib-ui in Chrome and WebKit before it lands.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-24",
-  "reviewed": "2026-12-24",
-  "refs": ["hub/PRINCIPLES.md", "hub/scripts/lib-ui-check.ts", "hub/renderers/playground/scenes.js#SCENES", "hub/src/lib-ui/combobox.ts#elements"]
+  "refs": [
+    "hub/PRINCIPLES.md",
+    "hub/scripts/lib-ui-check.ts",
+    "hub/renderers/playground/scenes.js#SCENES",
+    "hub/src/lib-ui/combobox.ts#elements"
+  ]
 }
 ---
 **Problem.** A native select, button or text field comes with keyboard handling, focus, touch, input-method
