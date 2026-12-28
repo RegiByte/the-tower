@@ -1,5 +1,6 @@
 import type { Board, Card, Floor } from '../bridge/board.ts'
 import type { Exemption } from '../bridge/facts.ts'
+import type { Job } from '../bridge/jobs.ts'
 import { plural } from './format.ts'
 import { callOf } from './offered.ts'
 
@@ -41,6 +42,15 @@ export const crewOf = (cards: Card[], c: Card): Card[] => hiresOf(cards, c).flat
  */
 export const sentHome = (cards: Card[], c: Card): Card[] =>
   [c, ...crewOf(cards, c)].filter((h) => (callOf(c, 'send-home') ?? []).some(([verb, { id }]) => verb === 'kill' && id === h.id))
+
+/**
+ * The jobs `leavers` started that still run, from any session of their lineage: a job outlives its owner going home, so
+ * whoever sends it home is told what goes on. @since 2.%NEXT:tower%
+ */
+export const jobsLeftBy = (jobs: Job[], leavers: Card[]): Job[] => {
+  const sessions = new Set(leavers.flatMap((c) => c.lineage.map((s) => s.id)))
+  return jobs.filter((j) => j.state === 'running' && sessions.has(j.owner))
+}
 
 /** A worker gone home from a crew: off duty, and nobody under it on duty, so drawing it holds no one up. */
 export const goneHome = (cards: Card[], c: Card) => !c.onDuty && !crewOf(cards, c).some((h) => h.onDuty)

@@ -142,7 +142,8 @@ export const unknownWordLines = (cap: string, words: Word[], name: string): { me
   return { message: `${cap} has no word "${name}"`, fix: nearestSaid(nearest(name, typed), `\`tower x ${cap}\` lists its words`) }
 }
 
-const shellWord = (text: string) => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`)
+/** `text` as one shell word: as it is when the shell reads it so, else single-quoted. */
+export const shellWord = (text: string) => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`)
 
 const typedName = (word: Word) => word.word ?? word.name
 

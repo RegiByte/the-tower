@@ -40,6 +40,7 @@ export {
   /** @provisional */ goneHome,
   /** @provisional */ goneHomeLine,
   /** @provisional */ hiresBy,
+  /** @provisional */ jobsLeftBy,
   /** @provisional */ orderMoving,
   sentHome,
   /** @provisional */ workerCardOf,
