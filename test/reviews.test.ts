@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import type { DiffFile, RepoChanges } from '../src/shared/repo-changes.ts'
-import { anchorState, appended, bodyProblem, nextNumber, parseThread, printThread, unseenBy, type Anchor } from '../extensions/reviews/client/reviews.ts'
+import { anchorState, appended, bodyProblem, landingProblems, landingProblemText, nextNumber, parseThread, printThread, unseenBy, type Anchor, type Carries, type Message } from '../extensions/reviews/client/reviews.ts'
 
 /** Written by `review/append` on the sandbox: an anchored note, a reply, a diff quote beside a plain one, a bare anchor. */
 const text = readFileSync(new URL('./fixtures/review-thread.md', import.meta.url), 'utf8')
@@ -103,3 +103,65 @@ test('anchors in the diff: the quoted lines as they were, changed since, or gone
   assert.equal(anchorState(unquoted, repos), 'same')
   assert.equal(anchorState({ ...unquoted, path: 'server.ts' }, repos), 'gone')
 })
+
+const [head, rebased, other, gone] = ['a', 'b', 'c', 'd'].map((x) => x.repeat(40))
+const AUTHOR = 'ODIN-42'
+const REVIEWER = 'OWL-03'
+const say = (author: string, body: string, re?: number): Omit<Message, 'n'> => ({ author, body, re, at: '2026-12-28 09:00', anchors: [] })
+const shipOf = (sha: string, by = REVIEWER) => say(by, `**ship** ${sha}\nChecked the diff.`)
+/** `head` and `rebased` hold one change, `other` a sibling PR's, `gone` is a commit the repository lost. */
+const carries: Carries = (sha) => (sha === head || sha === rebased ? 'same' : sha === gone ? 'missing' : 'changed')
+const landing = (notes: Omit<Message, 'n'>[], at = head, checkout = 'odin-42') =>
+  landingProblems({ checkout, messages: notes.map((m, i) => ({ ...m, n: i + 1 })) }, at, carries)
+const kinds = (notes: Omit<Message, 'n'>[], at = head) => landing(notes, at).map((p) => (p.t === 'no-ship' || p.t === 'held' ? p.t : `${p.t} n${p.n}`))
+
+test('landing rule: the latest verdict on the change is a ship by another worker, and nits, remarks and replies never hold it', () => {
+  const goal = say(AUTHOR, 'Goal: one landing rule.')
+  assert.deepEqual(kinds([goal, say(REVIEWER, '**nit** · naming'), shipOf(head)]), [])
+  assert.deepEqual(kinds([goal, say(REVIEWER, '**nit** · naming'), shipOf(head), say(AUTHOR, 'Renamed in abc.', 2)]), [])
+  assert.deepEqual(kinds([say('PATHFINDER-03', 'Goal, from the coordinator.'), shipOf(head), say(REVIEWER, '**Retracted:** n1 was fine.'), say(REVIEWER, 'Resolved.')]), [])
+  for (const invalid of [
+    shipOf(head, AUTHOR),
+    shipOf(head, 'Regi'),
+    { ...shipOf(head), anchors: [{ repo: 'hub', path: 'file', from: 1, to: 1 }] },
+    say(REVIEWER, `**ship** ${head.slice(0, 9)}`),
+    say(REVIEWER, '**ship**'),
+    say(REVIEWER, `Mentioning **ship** ${head}`),
+  ]) assert.deepEqual(kinds([goal, invalid]), ['no-ship'], invalid.body)
+})
+
+test('landing rule: a bug or risk someone else wrote needs the author\'s own reply, before or after the ship, or a resolution', () => {
+  const risk = say(REVIEWER, '**risk** · correctness\nA race.')
+  assert.deepEqual(kinds([risk, shipOf(head)]), ['unanswered n1'])
+  assert.deepEqual(kinds([risk, shipOf(head), say(AUTHOR, 'Guarded in abc.', 1)]), [])
+  assert.deepEqual(kinds([risk, say(AUTHOR, 'Guarded in abc.', 1), shipOf(head)]), [])
+  assert.deepEqual(kinds([risk, shipOf(head), say('PATHFINDER-03', 'It is fine.', 1)]), ['unanswered n1'])
+  assert.deepEqual(kinds([risk, shipOf(head), say('PATHFINDER-03', '**Resolved:** n1')]), [])
+  assert.deepEqual(kinds([say('Regi', '**Bug**: wrong file'), shipOf(head)]), ['unanswered n1'])
+  assert.deepEqual(kinds([say(AUTHOR, '**risk** left for later'), shipOf(head)]), [])
+  assert.equal(landingProblemText(landing([risk, shipOf(head)])[0], 'odin-42'), 'n1 **risk** by OWL-03 has no answer from ODIN-42: `tower x reviews note --on odin-42 --re 1`, or resolve it.')
+})
+
+test('landing rule: every verdict carries to a head with the same patches, and only to one', () => {
+  assert.deepEqual(kinds([shipOf(head)], rebased), [])
+  assert.deepEqual(kinds([shipOf(other)]), ['no-ship'])
+  assert.deepEqual(kinds([shipOf(head), say(REVIEWER, `**fix first** ${rebased}`)]), ['held'])
+  assert.deepEqual(kinds([shipOf(head), say(REVIEWER, `**fix first** ${rebased}`), shipOf(rebased, 'OWL-04')]), [])
+  assert.deepEqual(kinds([shipOf(head), say('OWL-04', `**fix first** ${other}`)]), [], 'a sibling PR\'s fix-first holds only its own change')
+  assert.deepEqual(kinds([shipOf(head), say('OWL-04', '**rethink**')]), ['held'], 'a verdict naming no head holds every head')
+  assert.deepEqual(kinds([shipOf(head), say('OWL-04', '**fix first**'), say(AUTHOR, '**Resolved:** n2')]), [], 'a resolved verdict counts for nothing')
+  const [missing] = landing([shipOf(other), shipOf(gone)])
+  assert.deepEqual(missing, { t: 'no-ship', head, last: { n: 2, author: REVIEWER, head: gone }, missing: [{ n: 2, head: gone }] })
+  assert.match(landingProblemText(missing, 'odin-42'), new RegExp(`n2 names ${gone}, which this repository does not hold`))
+})
+
+test('landing rule: a thread whose every note is resolved lands, the only way where the checkout names no author', () => {
+  const finding = say('Regi', 'Why one by one?')
+  assert.deepEqual(kinds([finding, say(AUTHOR, '**Resolved:** n1')]), [])
+  assert.deepEqual(landing([finding, say('ODIN-42', 'Batched now.', 1), say('Regi', '**Resolved:** n1')], head, 'plucky-tulip'), [])
+  assert.deepEqual(landing([finding, say('Regi', '**Resolved:** n1'), say('ODIN-42', 'Batched now.', 1)], head, 'plucky-tulip').map((p) => p.t), ['open'])
+  assert.deepEqual(landing([finding, shipOf(head)], head, 'plucky-tulip').map((p) => p.t), ['open', 'open'])
+  assert.throws(() => landing([say(AUTHOR, '**Resolved:** n2'), finding]), /Invalid review sequence at n1/)
+  assert.throws(() => landing([say(AUTHOR, 'Answer', 2), finding]), /Invalid review sequence at n1/)
+})
+
