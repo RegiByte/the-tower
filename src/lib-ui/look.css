@@ -1356,6 +1356,10 @@
     & [data-tower-dialog="body"] { padding: 0; overflow: hidden; }
     & tower-zoom { flex: 1; min-height: 0; --zoom-padding: var(--sp-l); }
     & tower-zoom img { display: block; max-width: none; }
+    /* On a phone's width it is the screen: a margin around it would only take room from what it shows. */
+    @media (max-width: 639px) {
+      & [data-slot="dialog-content"] { width: 100vw; height: 100dvh; padding-top: env(safe-area-inset-top); border: 0; border-radius: 0; box-shadow: none; }
+    }
   }
 
   tower-composer [data-preview-src] {
