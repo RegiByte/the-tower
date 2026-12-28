@@ -92,6 +92,7 @@ tower-dialog.image-preview {
   & .reading-bar .open-main { background: none; border: none; color: var(--accent); cursor: pointer; font: inherit; }
   & .drawn .doc-name { display: none; }
   & .reading-bar .thread-toggle { display: flex; align-items: center; gap: var(--sp-xs); min-height: var(--control); padding-inline: var(--sp-s); font-variant-numeric: tabular-nums; }
+  & .reading-bar .thread-toggle .unsent:not([hidden]) { display: flex; align-items: center; gap: var(--sp-xs); margin-left: var(--sp-xs); white-space: nowrap; }
   & .reading-bar .thread-toggle[aria-pressed="true"] { color: var(--ink); background: var(--selected-fill); }
   & .reading { height: 100%; background: var(--panel); }
   & .reading-col > .reading { flex: 1; min-height: 0; height: auto; container-type: inline-size; }
@@ -829,24 +830,73 @@ const documentKey = (doc: DocumentLink) =>
 /** Whether the discussion beside a document or an image starts shown, as the viewer last chose it. */
 const THREAD_SHOWN = 'comms.discussion.shown'
 
+/** What a discussion holds, as its controls say it: `3 messages`, `no messages yet`. */
+const messagesWords = (count: number) => (count ? `${count} message${count === 1 ? '' : 's'}` : 'no messages yet')
+
+/** What a document's unsent notes add to its control's words: ` · 2 unsent notes`, nothing with none. */
+const unsentWords = (unsent: number) => (unsent ? ` · ${unsent} unsent note${unsent === 1 ? '' : 's'}` : '')
+
+/**
+ * How many messages a discussion holds, told to `told` now and again as it changes: every thread at a document's
+ * `home`, or the one thread of an attached image, by its `root`. It is counted again as a thread starts at that home or
+ * a reply names a counted thread's root (one naming another reply in it waits for the next). An answer to an earlier
+ * read, arriving after a later one, is dropped. Answers what stops it.
+ */
+const watchMessageCount = (tower: ViewCtx['tower'], at: { home: string } | { root: number }, told: (count: number) => void, toast: (text: string) => void) => {
+  let closed = false
+  /** The roots of the threads counted, whose replies change the count. */
+  let roots = new Set<number>()
+  /** The latest count asked for. */
+  let asked = 0
+  const read = 'root' in at ? `messaging/threads?q=m${at.root}&limit=1` : `messaging/threads?home=${q(at.home)}&limit=500`
+  const recount = () => {
+    const n = ++asked
+    return tower.get(read as 'messaging/threads').then(({ threads }) => {
+      if (closed || n !== asked) return
+      roots = new Set(threads.map((t) => t.root))
+      told(threads.reduce((sum, t) => sum + t.size, 0))
+    }, (err: Error) => toast(`The discussion's messages couldn't be counted: ${err.message}`))
+  }
+  let unwatch: (() => void) | undefined
+  void tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts').then(({ last: from }) => {
+    if (closed) return
+    unwatch = tower.messaging(from, (msg) => {
+      if (msg.t !== 'fact') return toast(msg.message)
+      const { fact } = msg
+      if ((fact.t === 'post' && 'home' in at && fact.home === at.home) || (fact.t === 'reply' && roots.has(fact.re))) void recount()
+    })
+  })
+  void recount()
+  return () => ((closed = true), unwatch?.())
+}
+
+/** A document's unsent notes, shown beside its discussion's count: a quote mark and `2 unsent`. */
+const UNSENT_HTML = `<span class="unsent" hidden>${QUOTE}<span></span></span>`
+
+const drawUnsent = (button: HTMLElement, unsent: number) => {
+  const notes = button.querySelector<HTMLElement>('.unsent')!
+  notes.hidden = !unsent
+  notes.querySelector('span')!.textContent = unsent ? `${unsent} unsent` : ''
+}
+
 /**
  * The toggle at the end of the dialog's bar that shows and hides the discussion beside what it opened, starting as
- * the viewer last chose it (hidden at first), its words saying how many messages the discussion holds: every thread
- * at a document's home, the one thread of an attached image, counted again as a thread starts at that home or a reply
- * names a counted thread's root (one naming another reply in it waits for the next). `show` opens it without changing
- * that choice, for a press that starts a message in it.
+ * the viewer last chose it (hidden at first), its words saying how many messages the discussion holds
+ * (`watchMessageCount`) and, for a document, how many notes on it are unsent. `show` opens it without changing that
+ * choice, for a press that starts a message in it.
  */
 const threadToggle = (col: HTMLElement, tower: ViewCtx['tower'], toast: (text: string) => void, preview: Preview, place: Place) => {
   const button = col.querySelector<HTMLButtonElement>('.thread-toggle')!
   let open = false
   let chosen = false
   let count = 0
+  let unsent = 0
   const draw = () => {
     col.classList.toggle('thread-open', open)
     button.setAttribute('aria-pressed', String(open))
     button.querySelector('span')!.textContent = count ? String(count) : ''
-    const messages = count ? `${count} message${count === 1 ? '' : 's'}` : 'no messages yet'
-    button.ariaLabel = button.dataset.tip = `${open ? 'Hide' : 'Show'} the discussion · ${messages}`
+    drawUnsent(button, unsent)
+    button.ariaLabel = button.dataset.tip = `${open ? 'Hide' : 'Show'} the discussion · ${messagesWords(count)}${unsentWords(unsent)}`
   }
   const set = (on: boolean) => {
     chosen = true
@@ -860,36 +910,13 @@ const threadToggle = (col: HTMLElement, tower: ViewCtx['tower'], toast: (text: s
   void tower.store.get(THREAD_SHOWN).then((stored) => {
     if (!chosen && stored === true) ((open = true), draw())
   })
-  let closed = false
-  /** The roots of the threads counted, whose replies change the count. */
-  let roots = new Set<number>()
-  /** The latest count asked for: an answer to an earlier one, arriving after it, is dropped. */
-  let asked = 0
-  const counted = (): string =>
-    preview.t === 'image' ? `messaging/threads?q=m${place.open}&limit=1` : `messaging/threads?home=${q(place.home)}&limit=500`
-  const recount = () => {
-    const n = ++asked
-    return tower.get(counted() as 'messaging/threads').then(({ threads }) => {
-      if (closed || n !== asked) return
-      roots = new Set(threads.map((t) => t.root))
-      count = threads.reduce((sum, t) => sum + t.size, 0)
-      draw()
-    }, (err: Error) => toast(`The discussion's messages couldn't be counted: ${err.message}`))
-  }
-  let unwatch: (() => void) | undefined
-  void tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts').then(({ last: from }) => {
-    if (closed) return
-    unwatch = tower.messaging(from, (msg) => {
-      if (msg.t !== 'fact') return toast(msg.message)
-      const { fact } = msg
-      if ((fact.t === 'post' && preview.t === 'document' && fact.home === place.home) || (fact.t === 'reply' && roots.has(fact.re))) void recount()
-    })
-  })
+  const at = preview.t === 'image' ? { root: place.open! } : { home: place.home }
+  const uncount = watchMessageCount(tower, at, (next) => ((count = next), draw()), toast)
+  const unstore = preview.t === 'document' ? watchNotes(tower, (notes) => ((unsent = notes[preview.doc.home] ?? 0), draw())) : () => {}
   draw()
-  void recount()
   return {
     show: () => set(true),
-    close: () => ((closed = true), unwatch?.()),
+    close: () => (uncount(), unstore()),
   }
 }
 
@@ -941,7 +968,7 @@ export const discussion = (ctx: ViewCtx) => {
     clear()
     const discussionOnly = preview.t === 'document' && preview.doc.home.startsWith('path:')
     dialog.body.innerHTML = discussionOnly ? '<div class="reading" data-discussion></div>' : `<div class="reading-col">
-      <div class="reading-bar"><span class="where"></span><button type="button" class="icon-btn thread-toggle" aria-pressed="false">${ICON.thread}<span></span></button></div>
+      <div class="reading-bar"><span class="where"></span><button type="button" class="icon-btn thread-toggle" aria-pressed="false">${ICON.thread}<span></span>${UNSENT_HTML}</button></div>
       <tower-split class="reading" data-owned="children" sized="last" step="0" label="Discussion width"
         tip="Drag to resize the discussion · double-click for its usual width"
         default-size="calc(100% / 2.4)" min="min(340px, 45%)" max="calc(100% - min(320px, 45%))">
@@ -1653,14 +1680,14 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
 }
 
 /**
- * Document toolbar contribution. Each open document follows posts at its shared home. Drawn inside a discussion
- * dialog, it draws nothing: the dialog's own toggle shows and hides the same discussion.
+ * Document toolbar contribution: a button with the messages of the discussion at the document's shared home
+ * (`watchMessageCount`) and its unsent notes, as the dialog's toggle counts them. Drawn inside a discussion dialog, it
+ * draws nothing: the dialog's own toggle shows and hides the same discussion.
  */
 export const toolbar: Mount = async (host, ctx) => {
   if (host.closest('tower-dialog.image-preview')) return { update() {}, close() {} }
   const { tower, kit } = ctx
   const { source } = ctx.subject.value as { source: string }
-  const { last } = await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')
   const names = source.startsWith('/') ? `${source}\npath:${source}` : source
   const { documents } = await tower.get(`messaging/documents?names=${q(names)}` as 'messaging/documents')
   const doc = documents[source] ?? documents[`path:${source}`]
@@ -1669,23 +1696,19 @@ export const toolbar: Mount = async (host, ctx) => {
     get: (key: string) => tower.store.get(`view.${ID}.${key}`),
     set: (key: string, value: unknown) => tower.store.set(`view.${ID}.${key}`, value),
   }
-  const threadCount = async () => (await tower.get(`messaging/threads?home=${q(doc.home)}&limit=1` as 'messaging/threads')).total
-  let count = await threadCount()
+  let count = 0
   const preview = discussion({ ...ctx, state })
   const control = `[data-view="comms/discussion"] > button.icon-btn[aria-haspopup] {
     display: flex; align-items: center; gap: var(--sp-xs); padding-inline: var(--sp-s); font-variant-numeric: tabular-nums;
     & .unsent:not([hidden]) { display: flex; align-items: center; gap: var(--sp-xs); margin-left: var(--sp-xs); white-space: nowrap; }
   }`
-  host.innerHTML = `<style>${viewLayer(STYLE + control)}</style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span><span class="unsent" hidden>${QUOTE}<span></span></span></button>`
+  host.innerHTML = `<style>${viewLayer(STYLE + control)}</style><button type="button" class="icon-btn" aria-haspopup="dialog">${ICON.thread}<span></span>${UNSENT_HTML}</button>`
   const button = host.querySelector('button')!
   let unsent = 0
   const draw = () => {
     button.querySelector('span')!.textContent = count ? String(count) : 'Discuss'
-    const notes = button.querySelector<HTMLElement>('.unsent')!
-    notes.hidden = !unsent
-    notes.querySelector('span')!.textContent = unsent ? `${unsent} unsent` : ''
-    const discussion = count ? `Discussion: ${count} thread${count === 1 ? '' : 's'}` : 'Discuss'
-    button.ariaLabel = button.dataset.tip = unsent ? `${discussion} · ${unsent} unsent note${unsent === 1 ? '' : 's'}` : discussion
+    drawUnsent(button, unsent)
+    button.ariaLabel = button.dataset.tip = `${count ? `Discussion: ${messagesWords(count)}` : 'Discuss'}${unsentWords(unsent)}`
   }
   draw()
   const unstore = watchNotes(tower, (notes) => {
@@ -1703,20 +1726,7 @@ export const toolbar: Mount = async (host, ctx) => {
     button.focus({ preventScroll: true })
     discuss()
   }
-  let latest = last
-  const unwatch = tower.messaging(last, (msg) => {
-    if (msg.t !== 'fact') return kit.toast(msg.message)
-    const { fact } = msg
-    if (fact.t === 'post' && fact.home === doc.home) {
-      latest = fact.n
-      void threadCount().then((next) => {
-        if (latest !== fact.n) return
-        count = next
-        draw()
-      })
-        .catch((err: Error) => kit.toast(err.message))
-    }
-  })
+  const unwatch = watchMessageCount(tower, { home: doc.home }, (next) => ((count = next), draw()), kit.toast)
   return {
     update: preview.update,
     close() {
