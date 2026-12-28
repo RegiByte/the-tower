@@ -100,7 +100,7 @@ their sessions; an update has to tell them what it asks of them, and never end t
      ([`updateJobs`](ref:hub/src/update.ts#updateJobs), [[jobs-own-daemon]]);
   6. never touches the host. When the host runs and a file its code is built from
      ([`sourcesOf`](ref:hub/src/machine.ts#sourcesOf): the imports of `src/host/main.ts`, read by esbuild) was
-     written after the host started (its control socket's birth time, [`changedSince`](ref:hub/src/machine.ts#changedSince)),
+     written after the host started (its control socket's modification time, set when it was made, [`changedSince`](ref:hub/src/machine.ts#changedSince)),
      it names the files and says to restart the host when no session is mid-turn.
 
 **Alternatives considered.**
