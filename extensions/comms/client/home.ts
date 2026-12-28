@@ -767,17 +767,24 @@ type Discussing = (section?: string) => void
 /**
  * Where each document's discussion goes on in this page, by the key of the document drawn: an open dialog drawing it,
  * else the Discuss button in its head (`toolbar`). `dialogsAt` holds each open dialog by the home it discusses, so a
- * Discuss button drawn inside it goes on there instead of opening another over it. Each entry is removed by what set
- * it, while it is still the one set.
+ * Discuss button drawn inside it goes on there instead of opening another over it. Each key holds every holder drawn
+ * now, the latest last, so one closing uncovers the one drawn before it (one document in two panes).
  */
-const dialogsOn = new Map<string, Discussing>()
-const buttonsOn = new Map<string, Discussing>()
-const dialogsAt = new Map<string, Discussing>()
+type Holders = Map<string, Discussing[]>
+const dialogsOn: Holders = new Map()
+const buttonsOn: Holders = new Map()
+const dialogsAt: Holders = new Map()
 
-const held = (map: Map<string, Discussing>, key: string, fn: Discussing) => {
-  map.set(key, fn)
-  return () => void (map.get(key) === fn && map.delete(key))
+const held = (map: Holders, key: string, fn: Discussing) => {
+  map.set(key, [...(map.get(key) ?? []), fn])
+  return () => {
+    const rest = (map.get(key) ?? []).filter((f) => f !== fn)
+    if (rest.length) map.set(key, rest)
+    else map.delete(key)
+  }
 }
+
+const topOf = (map: Holders, key: string): Discussing | undefined => map.get(key)?.at(-1)
 
 const rememberDiscussionWidth = (split: HTMLElement, store: ViewCtx['tower']['store']) => {
   const key = 'comms.discussion.split'
@@ -947,7 +954,7 @@ export const discussion = (ctx: ViewCtx) => {
  */
 export const discussSection = ({ target, kit }: { target: Subject; kit: Pick<ViewCtx['kit'], 'toast'> }) => {
   const { of, heading, title } = target.value as { of: string; heading?: string; title?: string }
-  const go = dialogsOn.get(of) ?? buttonsOn.get(of)
+  const go = topOf(dialogsOn, of) ?? topOf(buttonsOn, of)
   if (!go) return kit.toast('This document has no discussion here: open it where its Discuss button is.')
   go(heading ?? title)
 }
@@ -1591,10 +1598,10 @@ export const toolbar: Mount = async (host, ctx) => {
     draw()
   })
   const discuss: Discussing = (section) => {
-    const open = dialogsAt.get(doc.home)
+    const open = topOf(dialogsAt, doc.home)
     if (open) return open(section)
     preview.show({ t: 'document', doc: { ...doc, word: source } }, { home: doc.home })
-    if (section) dialogsAt.get(doc.home)?.(section)
+    if (section) topOf(dialogsAt, doc.home)?.(section)
   }
   const unhold = held(buttonsOn, (ctx.subject.value as { of: Subject }).of.key, discuss)
   button.onclick = () => {
