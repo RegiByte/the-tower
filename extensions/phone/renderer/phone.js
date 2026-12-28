@@ -1,5 +1,6 @@
 /**
- * Phone: the tower on a phone. Three tabs, each answering one question: the Inbox, what wants you (`inbox.js`); Workers,
+ * Phone: the tower on a phone. Three tabs, each answering one question: the Inbox, what needs you (`inbox.js`) and the
+ * messages for you, drawn by Messages' own view (`comms/home`, at its place of what waits on you); Workers,
  * how everyone is, and who went home (`workers.js`); the Library, what was made (`library.js`). The tabs show on their
  * roots and on a list, and hide inside a subject: a worker on its Brief with what writes to it at the foot
  * (`card.composer`), a document in the view the tower picks for its type (`board.main`). An ask that takes more than
@@ -27,7 +28,7 @@ import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
 import { sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorPickHtml, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { clearAsk, inboxHtml, inboxLine, TERMINAL } from './inbox.js'
+import { inboxLine, needsHtml, TERMINAL } from './inbox.js'
 import { addedMenu, confirmHtml, menuHtml, phoneMenu, workerMenu } from './menu.js'
 import { argsOf, argsPart, collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
@@ -101,7 +102,7 @@ const notice = closableNoticer(stack)
 const bus = busOf()
 
 /** The Inbox as the bundled `inbox` extension derives it; empty, and nothing marked, where it doesn't run. */
-const inbox = await /** @type {typeof clientOf<InboxClient>} */ (clientOf)('/x/inbox/inbox.js', { inboxOf: () => [], needsYou: () => false, unreadOn: () => 0, withMail: (items) => items, mailItemsOf: () => [] })
+const inbox = await /** @type {typeof clientOf<InboxClient>} */ (clientOf)('/x/inbox/inbox.js', { inboxOf: () => [], needsYou: () => false, unreadOn: () => 0 })
 
 const declared = /** @type {Renderer} */ ((await tower.get('renderers')).renderers.find((/** @type {Renderer} */ r) => r.name === 'phone'))
 /** The region a document's screen is: a shown file or a shelf entry opens there in the view the tower picks for its type. */
@@ -333,13 +334,16 @@ const hosting = viewHost({
 // A segment's words wait for its view's module.
 hosting.onArrival(() => draw())
 
-/** The user's messages still pending in the tower's messaging, as it last answered. @type {import('/x/inbox/inbox.js').Mail[]} */
+/** The user's messages still pending in the tower's messaging, as it last answered: the Inbox's bar and tab count them. @type {import('/x/inbox/inbox.js').Mail[]} */
 let mail = []
 
-/** The Inbox now: what the extension derives, with the user's pending messages among what needs them. */
-const items = () => inbox.withMail(inbox.inboxOf(board()), inbox.mailItemsOf(mail, cards()))
+/** The Inbox now, as the extension derives it. */
+const items = () => inbox.inboxOf(board())
 
-/** Reads the user's pending messages again and draws them; a read already on its way reads once more after it. */
+/** What needs the user now: the workers' asks and failures, the extensions' offers, workers stranded on duty. */
+const needs = () => items().filter(inbox.needsYou)
+
+/** Reads the user's pending messages again and draws their count; a read already on its way reads once more after it. */
 const readMail = (() => {
   /** @type {Promise<void> | undefined} */
   let reading
@@ -351,7 +355,7 @@ const readMail = (() => {
   }
   const run = () => {
     reading = read()
-      .catch((/** @type {Error} */ err) => toast(`Your messages aren't in the Inbox: ${err.message}`))
+      .catch((/** @type {Error} */ err) => toast(`Your messages can't be counted: ${err.message}`))
       .finally(() => {
         reading = undefined
         if (again) (again = false), run()
@@ -368,12 +372,6 @@ const watchMail = async () => {
 }
 /** Answers from an Inbox row on their way, by the wait's key. @type {Set<string>} */
 const sending = new Set()
-
-/** The title of the showing a subject key names, wherever its worker is. @param {string} key */
-const shownTitleOf = (key) => {
-  const s = subjectOf(key)
-  return s?.kind === 'shown' ? shownTitle(/** @type {CardShown} */ (s.value)) : undefined
-}
 
 /**
  * What each screen kept of itself on the entry stood on: the floor Workers shows, and a list's search. Read from the
@@ -441,7 +439,7 @@ const MORE = `<button class="more" type="button" data-menu="" aria-label="More">
 
 /** @param {Route} r */
 const barHtml = (r) => {
-  if (r.t === 'inbox') return titleHtml('Inbox', esc(inboxLine(items(), inbox.needsYou)), MORE)
+  if (r.t === 'inbox') return titleHtml('Inbox', esc(inboxLine(needs().length, mail.length)), MORE)
   if (r.t === 'workers') return titleHtml('Workers', esc(workersLine(board())), MORE)
   if (r.t === 'library') return titleHtml('Library', 'shown, shelves and collections', MORE)
   if (r.t === 'gone') return `${BACK}${titleHtml('Gone home', floorHtml(r.project))}`
@@ -460,6 +458,7 @@ const barHtml = (r) => {
   }
   const s = subjectOf(r.key)
   const of = listOfDoc(r.key, r.arg)
+  if (r.t === 'doc' && r.view === MESSAGES) return `${BACK}${titleHtml('Messages', '')}`
   if (r.t === 'doc' && r.view !== undefined && r.arg !== undefined) return `${BACK}${titleHtml(decodeURIComponent(r.arg.split('/').pop() ?? r.arg), '')}`
   if (s?.kind === 'shown') {
     const shown = /** @type {CardShown} */ (s.value)
@@ -479,10 +478,10 @@ const TAB_ICON = {
   library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M15.5 5.2l3.7-1 3 14.6-3.8 1z"/></svg>',
 }
 
-/** The tab bar: each tab's badge, the asks waiting on you and the workers needing a look. @param {Route} r */
+/** The tab bar: each tab's badge, what needs you with the messages waiting on you, and the workers needing a look. @param {Route} r */
 const tabsHtml = (r) => {
   const at = tabOf(r)
-  const asks = items().filter(inbox.needsYou).length
+  const asks = needs().length + mail.length
   const look = onDuty(board()).filter(needsLook).length
   const tab = (/** @type {'inbox' | 'workers' | 'library'} */ t, /** @type {string} */ href, /** @type {string} */ name, /** @type {number} */ n, /** @type {string} */ cls) =>
     `<a href="${href}" class="tab" ${at === t ? 'aria-current="page"' : ''}>${TAB_ICON[t]}${n ? `<span class="badge ${cls}" aria-label="${n}">${n}</span>` : ''}<span>${name}</span></a>`
@@ -550,7 +549,25 @@ const drawHtml = (at, html) => {
   morphPanel(screen, html)
 }
 
-const inboxDeps = () => ({ card: cardOf, floorHtml, hrefOf: (/** @type {string} */ subject) => screenOf(subject), shownTitle: shownTitleOf, sending })
+const inboxDeps = () => ({ card: cardOf, floorHtml, sending })
+
+/** The view the Inbox's messages are: Messages' own, on the board, at what waits on the user, which it opens on. */
+const MESSAGES = 'comms/home'
+
+/**
+ * The Inbox screen: the cards of what needs the user, then the messages for them in Messages' own view, so a reply,
+ * a Clear and Clear all act as they do on the page. Without Messages, only the cards.
+ */
+const drawInbox = () => {
+  if (enter('inbox')) screen.innerHTML = '<div class="scroll inbox" data-scroller><div class="needs"></div><div class="messages"></div></div>'
+  morphPanel(/** @type {HTMLElement} */ (screen.querySelector('.needs')), needsHtml(board(), needs(), inboxDeps()))
+  const host = /** @type {HTMLElement} */ (screen.querySelector('.messages'))
+  const view = viewsOf(board()).find((v) => v.id === MESSAGES)
+  const subject = subjectOf('board')
+  if (view && subject) return mountOn(host, view, subject, [])
+  unmount()
+  host.replaceChildren()
+}
 
 /** A list screen: the rows of a collection or a markdown shelf entry, searched, a row opening its document. @param {string} key */
 const drawList = (key) => {
@@ -1105,7 +1122,7 @@ function draw() {
   else if (r.t === 'gone') drawGone(r.project)
   else if (r.t === 'workers') drawHtml('workers', workersHtml(board(), kept.floor, floorHtml, inbox.unreadOn))
   else if (r.t === 'library') drawHtml('library', libraryHtml(board(), floorHtml))
-  else drawHtml('inbox', inboxHtml(board(), items(), inbox.needsYou, inboxDeps()))
+  else drawInbox()
   drawDrawer()
   drawMenu()
   drawConfirm()
@@ -1198,20 +1215,6 @@ const runOffer = async (at) => {
   runCommandWith(board(), action, on, kit).catch((/** @type {Error} */ err) => toast(err.message))
 }
 
-/** Marks an Inbox row done. @param {string} key */
-const done = (key) => {
-  const item = items().find((i) => i.key === key)
-  if (!item || !inbox.doneCall) return
-  callExtension(inbox.doneCall([item])).catch((/** @type {Error} */ err) => toast(err.message))
-}
-
-/** Clears the Inbox's news, every worker seen and every review note done, once confirmed: no mark goes back. */
-const clearNews = async () => {
-  const [seen, news] = [board(), items().filter((i) => !inbox.needsYou(i))]
-  if (!news.length || !inbox.clearCall || !(await confirm(clearAsk(news), 'Clear all'))) return
-  callExtension(inbox.clearCall(seen, news)).catch((/** @type {Error} */ err) => toast(err.message))
-}
-
 document.addEventListener('click', (e) => {
   const at = /** @type {Element} */ (e.target)
   const hit = (/** @type {string} */ sel) => /** @type {HTMLElement | null} */ (at.closest(sel))
@@ -1232,9 +1235,6 @@ document.addEventListener('click', (e) => {
   if (open) return place.openSheet(`ask:${open.dataset.ask}`)
   const row = hit('[data-row-answer]')
   if (row) return answerRow(row.dataset.card ?? '', row.dataset.rowAnswer ?? '')
-  if (hit('[data-clear-news]')) return void clearNews()
-  const doneAt = hit('[data-done]')
-  if (doneAt) return done(doneAt.dataset.done ?? '')
   const reviveAt = hit('[data-revive]')
   if (reviveAt) return revive(reviveAt)
   const offer = hit('[data-offer]')
@@ -1246,7 +1246,7 @@ document.addEventListener('click', (e) => {
   }
 })
 boards.next = draw
-watchMail().catch((/** @type {Error} */ err) => toast(`Your messages aren't in the Inbox: ${err.message}`))
+watchMail().catch((/** @type {Error} */ err) => toast(`Your messages can't be counted: ${err.message}`))
 tower.store.on((key) => {
   if (key !== LAYOUT_KEY) return
   void tower.store.get(LAYOUT_KEY).then((stored) => {

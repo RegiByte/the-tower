@@ -7,12 +7,13 @@ for a phone rather than the tower page made narrower.
 
 **The renderer `phone`**, three tabs, each answering one question.
 
-**Inbox**: what waits on you, then what is new since you last looked. An ask one tap can answer is answered on its card;
-any other opens in a sheet.
+**Inbox**: what needs you, then the messages for you. An ask one tap can answer is answered on its card; any other
+opens in a sheet. The messages are Messages' own list, as the tower page shows them: reply to one, clear it, or clear
+them all. A worker's new turns are counted on its row in Workers.
 
 | Light | Dark |
 | --- | --- |
-| ![The Inbox: a worker's ask, then an answer and a document not yet read](shots/inbox-light.png) | ![The Inbox: a worker's ask, then an answer and a document not yet read](shots/inbox-dark.png) |
+| ![The Inbox: a worker's ask, then the messages for you](shots/inbox-light.png) | ![The Inbox: a worker's ask, then the messages for you](shots/inbox-dark.png) |
 
 **Workers**: those on duty, the ones that ask first, on one floor or all of them, and each floor's past workers. New
 worker opens the tower's own form in a sheet.
@@ -47,7 +48,8 @@ the phone ([The phone](guides/phone.md)).
 
 It runs without any of them, and draws what they add while they run:
 
-- `inbox`: the Inbox tab and the unread counts. Without it the tab is empty.
+- `inbox`: what needs you on the Inbox tab, and the unread counts.
+- `comms`: the messages for you on the Inbox tab, and the screen a reply opens on.
 - `reviews`: a worker's review thread, among its screens.
 - `guides`: the collection its guide joins.
 

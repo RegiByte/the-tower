@@ -6,7 +6,7 @@
 
 The tower has a page made for a phone, at `/r/phone/`. It has three tabs:
 
-- **Inbox**: what waits on you and what is new since you last looked;
+- **Inbox**: what needs you, and the messages for you;
 - **Workers**: how everyone is, and who went home, a.k.a "the archive".
 - **Library**: what your workers made and kept.
 

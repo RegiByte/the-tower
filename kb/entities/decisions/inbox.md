@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Inbox: what waits on the user and what is new to them, a bundled extension over a system stream of marks",
   "summary": "The bundled inbox extension derives the user's Inbox from the board: a worker's ask or failure, an extension's ask and a stranded worker first, then a worker's answers past its read mark, documents shown since it was seen and the newest review note someone else left, newest first. The only state it keeps is the user's marks, as facts in its own system stream (a worker seen, its answers read, an item done), so every renderer on every device reads the same; renderers write them through its verbs and read the Inbox from its board part and its client module.",
@@ -108,8 +108,8 @@ kinds of state.
   [`mailItemsOf`](ref:hub/extensions/inbox/inbox.ts#mailItemsOf) makes each a `mail` item (key `mail:<m>`, its
   author, its words, opening its author's card), and [`withMail`](ref:hub/extensions/inbox/inbox.ts#withMail) puts them
   among what needs the user, after the asks and stranded workers. The `list` read joins them itself, and says so when
-  messaging can't answer; a renderer reads the pending read and reads it again on each fact of `tower.messaging`, as
-  the phone's Inbox does. Done on one acknowledges it in messaging (`messaging/ack`, the user's call alone: a worker's would clear its own copy of a message that reached it too), which keeps
+  messaging can't answer; a renderer reads the pending read and reads it again on each fact of `tower.messaging`. The
+  phone's Inbox draws them in Messages' own view instead, under what needs the user, and only counts them. Done on one acknowledges it in messaging (`messaging/ack`, the user's call alone: a worker's would clear its own copy of a message that reached it too), which keeps
   what is pending: the Inbox writes no mark of its own for it, so `tower m pending` and the Inbox never disagree.
 - **Verbs**: `seen {session, turns}`, the turns the viewer saw, writes only when it tells something new; `clear {workers, notes}`
   clears the news the viewer saw at once ([`clearingOf`](ref:hub/extensions/inbox/inbox.ts#clearingOf)): every worker

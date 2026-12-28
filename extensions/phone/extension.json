@@ -1,12 +1,13 @@
 {
   "id": "phone",
-  "version": "1.1",
+  "version": "1.%NEXT:phone%",
   "title": "Phone",
   "description": "Open Inbox, workers and saved work on your phone.",
   "requires": { "tower": "2.184" },
   "wants": {
     "guides": "1.0",
     "inbox": "1.1",
+    "comms": "1.8",
     "reviews": "2.0"
   },
   "items": { "guides": "guides" },

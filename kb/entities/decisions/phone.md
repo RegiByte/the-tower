@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Phone: the tower on a phone, a renderer in a bundled extension",
   "summary": "The bundled phone extension contributes the renderer phone, served at /r/phone/: the Inbox, the workers with their Briefs, and what was shown and kept, as screens sized for a phone, opened full screen from a home screen. It stands on the board, the routes and the shared library as any extension's renderer does; the core names it only among the bundled ids.",
@@ -22,6 +22,7 @@
   "links": [
     { "to": "renderers-in-config", "verb": "uses", "carries": "a renderer an extension's manifest contributes, at /r/phone/, the config's renderers.phone over its fields" },
     { "to": "inbox", "verb": "uses", "carries": "what wants the user and the read marks, where the inbox extension runs" },
+    { "to": "comms-view", "verb": "uses", "carries": "its home view at what waits on the user, mounted as the Inbox's messages" },
     { "to": "renderer-is-disposable", "verb": "follows", "carries": "it holds no capability: every act is a verb of the API" }
   ]
 }
@@ -42,10 +43,13 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   among a worker's screens. Each is drawn while it runs and left out while it doesn't. The core names it in
   [`BUNDLED`](ref:hub/src/shared/extensions.ts#BUNDLED) alone.
 - *Three tabs, each answering one question.* [`phone.js`](ref:hub/extensions/phone/renderer/phone.js) is sized for a
-  phone rather than the page made narrower: the Inbox, what wants the user, from the bundled `inbox` extension's
+  phone rather than the page made narrower: the Inbox, what needs the user, from the bundled `inbox` extension's
   `inboxOf` ([`inbox.js`](ref:hub/extensions/phone/renderer/inbox.js)), its asks as cards answered in place only where
-  one tap answers them (a permission that writes nothing, the trust screen), anything more opening the ask's sheet in
-  a `<tower-drawer>`, its news as rows with Done; Workers, those on duty by attention (a lamp, the last tool line, how
+  one tap answers them (a permission that writes nothing, the trust screen, an offer's choice), anything more opening
+  the ask's sheet in a `<tower-drawer>`, then the messages for the user in Messages' own view (`comms/home` at what
+  waits on them), mounted under the cards a screen tall, so Reply, Clear and Clear all act as on the page and a reply
+  opens that view's thread on a screen of its own; a worker's unread turns are no Inbox item, only a count on its row
+  in Workers; Workers, those on duty by attention (a lamp, the last tool line, how
   long ago it was heard, its unread turns from `card.x.inbox.unread`), the floor shown picked in a sheet of floors to
   search ([`floorSheet`](ref:hub/src/shared/floor-picker.ts#floorSheet), those with workers on duty first), one New
   worker button opening the shared new-worker form in a sheet (`spawnIn`) on the floor shown, or on the only floor
@@ -62,8 +66,7 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   the view over the screen)
   and every `<tower-drawer>` a view opens on its screen (heard by its `opened` and `closed`), is an entry of its own,
   so Back and the OS gesture close it first and nothing else.
-- *A worker and a document.* Send home in the worker menu uses the shared confirmation and offers Resume for one worker, opening the resumed worker’s screen. A worker opened is marked seen through the inbox's `seen`; Done goes through its `done`,
-  both only on the user's taps. A worker's Brief has its `card.composer` region at the foot; a shown file or a shelf
+- *A worker and a document.* Send home in the worker menu uses the shared confirmation and offers Resume for one worker, opening the resumed worker’s screen. A worker opened is marked seen through the inbox's `seen`, only on the user's tap. A worker's Brief has its `card.composer` region at the foot; a shown file or a shelf
   entry is drawn on a screen that is its `board.main` region, in the view the tower picks for its type (`pickView`: a
   markdown file in `tower/document`, an image in `tower/image`, a shelf entry in `tower/shelf`), through the shared
   view host; a location naming another view than that pick (an image of a document, `tower/image` on the document with
