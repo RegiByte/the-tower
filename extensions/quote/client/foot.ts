@@ -4,6 +4,7 @@ import { type Board, type Card, passageSubject, type Subject } from '/lib/board.
 import type { PickOption, PickResults } from '/lib/elements.js'
 import { pickable } from '/lib/elements.js'
 import { mentionsIn } from '/lib/markdown.js'
+import { offerMentions } from '/lib/mentions.js'
 import { type Found, type Mount, viewCss } from '/lib/view.js'
 import { esc, plural } from '/lib/words.js'
 import { type Doc, editNote, joined, messageOf, type Note, notesOf, removeNotes, said, stateOf, touches, whereOf } from './notes.js'
@@ -301,11 +302,17 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
       return
     }
     const focusedList = root.querySelector('ol.notes') === document.activeElement || root.querySelector('ol.notes')?.contains(document.activeElement)
-    root.innerHTML = `<tower-composer data-owned="children" label="${esc(sendLabel())}" placeholder="Add a message (optional)" aria-label="Notes on this document">${toHtml()}<ol class="notes" slot="items" role="listbox" tabindex="0" aria-label="Notes" aria-activedescendant="note-${esc(notes[active]?.id ?? '')}">${notes.map(noteHtml).join('')}</ol><div class="reach" slot="hint">${reachHtml()}</div></tower-composer>`
+    root.innerHTML = `<tower-composer data-owned="children" chars="@ #" label="${esc(sendLabel())}" placeholder="Add a message (optional)" aria-label="Notes on this document">${toHtml()}<ol class="notes" slot="items" role="listbox" tabindex="0" aria-label="Notes" aria-activedescendant="note-${esc(notes[active]?.id ?? '')}">${notes.map(noteHtml).join('')}</ol><div class="reach" slot="hint">${reachHtml()}</div></tower-composer>`
     const next = root.querySelector<HTMLElement & { items: readonly unknown[]; box: HTMLTextAreaElement }>('tower-composer')!
     next.items = notes
     next.box.value = message
     next.box.addEventListener('input', () => ((message = next.box.value), void reachNow()))
+    offerMentions(next.querySelector('tower-trigger-menu')!, {
+      tower,
+      board: () => board,
+      place: () => ({ floor: home?.startsWith('doc:') ? home.slice(4).split('/')[0] : undefined, followers: new Set(), history: [], thread: [] }),
+      failed: (err) => kit.toast(err.message),
+    })
     wirePicker(root.querySelector('tower-picker')!)
     drawReach()
     const list = root.querySelector<HTMLElement>('ol.notes')!

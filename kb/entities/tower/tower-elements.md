@@ -17,7 +17,7 @@
     "hub/renderers/playground/scenes/zoom.js",
     "hub/src/lib-ui/combobox.ts#elements",
     "hub/src/lib-ui/trigger-menu.ts#elements",
-    "hub/extensions/comms/client/model.ts#mentionablesOf",
+    "hub/src/shared/mention-offers.ts#offerMentions",
     "hub/renderers/playground/scenes/trigger-menu.js",
     "hub/src/lib-ui/dialog.ts#elements",
     "hub/src/lib-ui/drawer.ts#elements",
@@ -339,9 +339,14 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   can declare `chars` and assign each item to a trigger; choosing one replaces the char
   and what was typed with the char, the label and a space. The SDK binds its keys on the field, so an Enter or a Tab the
   list takes has its default prevented there. The composer listens above the field and skips one
-  whose `defaultPrevented` is set, whichever listener was added first. Messages' composer offers the workers to
-  mention after `@` this way, ranking thread participants, on-duty workers who follow the channel or work on the
-  floor, then past channel authors ([`mentionablesOf`](ref:hub/extensions/comms/client/model.ts#mentionablesOf)).
+  whose `defaultPrevented` is set, whichever listener was added first. Every composer that writes a message or a
+  prompt (Messages' boxes, a worker's Brief, Quote's notes) offers the workers to mention after `@` and the channels
+  after `#` this way, through one library function, `/lib/mentions.js`'s
+  [`offerMentions`](ref:hub/src/shared/mention-offers.ts#offerMentions): it ranks thread participants, on-duty workers
+  who follow the place or work on its floor, then past authors there, reads the channels itself and ranks them by
+  their latest message once `#` opens, so a worker or a channel is found the same way wherever it is named. Each
+  composer says only where it writes: Messages its place and open thread, the Brief the worker's floor, Quote the
+  document's.
   The popup scrolls after about eight rows, and items marked `queryOnly` appear only once a query is typed
   ([playground scene](ref:hub/renderers/playground/scenes/trigger-menu.js)).
 - **A combobox named from outside.** `labelledby` names a label the form draws itself (an eyebrow, an optional mark, a

@@ -12,6 +12,7 @@ import { backFrom } from '/lib/history.js'
 import type { Tower } from '/lib/client.js'
 import { chordLabel, DEFAULT_KEYS } from '/lib/keys.js'
 import { actionId } from '/lib/layout.js'
+import { offerMentions } from '/lib/mentions.js'
 import { morph } from '/lib/morph.js'
 import { rankPalette } from '/lib/palette.js'
 import { settingsHtml } from '/lib/settings.js'
@@ -21,7 +22,7 @@ import { closeHtml, type Mount } from '/lib/view.js'
 import { readViewer } from '/lib/viewer.js'
 import { DRAFTS } from '/x/drafts/drafts.js'
 
-export const reach = [answerKind, attending, briefHtml, changedFiles, toaster, comboboxHtml, backFrom, chordLabel, actionId, morph, rankPalette, settingsHtml, spawnDefaults, readViewer, DRAFTS]
+export const reach = [answerKind, attending, briefHtml, changedFiles, toaster, comboboxHtml, backFrom, chordLabel, actionId, offerMentions, morph, rankPalette, settingsHtml, spawnDefaults, readViewer, DRAFTS]
 
 const page: Tower = tower
 

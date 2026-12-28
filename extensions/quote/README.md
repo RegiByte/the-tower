@@ -39,6 +39,7 @@ a composer: the To on top, the notes, an optional message, and a line saying who
   note, or moving to it, lights its passage stronger and scrolls it into sight. A note whose passage is drawn twice,
   or is no longer in the file, says so: it is sent as you quoted it. A file deleted or moved still shows its notes
   under what the view says of it, each saying the file is gone.
+- **The message** suggests workers after `@` and channels after `#`, as Messages' box does.
 - **The reach line** says who is mentioned, who follows the document and is woken, and where a link goes. A mention in
   the message that names no worker holds Send, said beside Send with the closest callsign.
 

@@ -31,6 +31,7 @@ the library joins it as a minor the day something uses it.
 | `/lib/time.js` | generic | authors | crons and periods: slots and their words |
 | `/lib/files.js` | generic | authors | media types, a floor's checkouts and repo names |
 | `/lib/keys.js` | browser | authors | the keymap: commands, chords and their labels |
+| `/lib/mentions.js` | browser | authors | the workers and channels a composer suggests on `@` and `#`, offered in its menu |
 | `/lib/morph.js` | browser | authors | new html morphed into an element, keeping the nodes it still describes and the nodes others own |
 | `/lib/elements.js` | generic | authors | the html of the tower's elements (`/lib-ui/`): a combobox, a choice, tabs, the subject menu and a subject's place to open it |
 | `/lib/design.js` | generic | authors | palettes, type, the terminal theme, the sky |
