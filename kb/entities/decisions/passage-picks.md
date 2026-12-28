@@ -134,8 +134,9 @@ sentence the user picked.
   keeps ([`RESERVED`](ref:hub/src/shared/extensions.ts#RESERVED)).
 - *A page that runs its own scripts reports its selection* ([`reportedSource`](ref:hub/src/shared/view-passages.ts#reportedSource)).
   A shown html page runs at an origin of its own (`allow-scripts`, no `allow-same-origin`), so the page can't read
-  its frame. The tower appends [`/frame-picks.js`](ref:hub/src/tower/frame-picks.js) to every html file it serves
-  sandboxed, beside `/frame-keys.js`: it hears the page's own `selectionchange`, scroll and resize, and sends
+  its frame. The tower adds [`/frame-picks.js`](ref:hub/src/tower/frame-picks.js) to every html file it serves
+  sandboxed, beside `/frame-keys.js`, first after its doctype: a `<meta>` Content-Security-Policy governs only what
+  follows it, so a page that allows only inline scripts (as one written to run offline does) still runs them. It hears the page's own `selectionchange`, scroll and resize, and sends
   `{t: 'pick', token, sig, quote, rect, place}`, or `{t: 'pick', token}` for none, `place` being the words of the
   nearest heading at or above the selection's start, which a passage carries so a note names where an html passage
   sits as it names a markdown passage by its section; the

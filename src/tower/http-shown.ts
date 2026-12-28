@@ -11,7 +11,7 @@ import { headlineOf, titled } from '../shared/titles.ts'
 import { realBeside, shownReach } from '../shelf.ts'
 import { bundledPage, hasModuleScript, readModule } from './shown-modules.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
-import { FRAME_KEYS_TAG, sandboxed, scriptRead, serveSandboxed, serveBytes, type ReadReply, json, failed } from './http-replies.ts'
+import { withFrameScripts, sandboxed, scriptRead, serveSandboxed, serveBytes, type ReadReply, json, failed } from './http-replies.ts'
 
 type Deps = {
   paths: ConfigResource['paths']
@@ -167,7 +167,7 @@ export const shownFiles = ({ paths, system }: Deps) => {
   const serveShown = async (req: http.IncomingMessage, res: http.ServerResponse, file: string, id: string) => {
     if (mediaTypeOf(file) !== 'text/html' || scriptRead(req)) return serveSandboxed(req, res, file)
     const { html } = await shownPage(id, file, readFileSync(file, 'utf8'))
-    serveBytes(res, file, sandboxed(file), () => html + FRAME_KEYS_TAG)
+    serveBytes(res, file, sandboxed(file), () => withFrameScripts(html))
   }
 
   /**

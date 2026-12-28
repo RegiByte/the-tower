@@ -680,13 +680,13 @@ test('server: the modules served before the library are gone', async () => {
   assert.equal((await get('/cards.js')).status, 404)
 })
 
-test('server: a sandboxed html file read by a script is the file as written; loaded any other way, its frame keys follow it', async () => {
+test('server: a sandboxed html file read by a script is the file as written; loaded any other way, its frame scripts come first after its doctype, before any policy it declares', async () => {
   const page = '/shelf/lab/0/report/index.html'
   const read = await request(page, { headers: { 'sec-fetch-dest': 'empty' } })
   assert.equal(read.body, '<!doctype html><title>report</title>')
   for (const dest of ['iframe', 'document', undefined]) {
     const loaded = await request(page, { headers: dest ? { 'sec-fetch-dest': dest } : {} })
-    assert.ok(loaded.body.endsWith('<script src="/frame-keys.js"></script>\n'), `${dest}: ${loaded.body}`)
+    assert.equal(loaded.body, '<!doctype html><script src="/frame-picks.js"></script><script src="/frame-keys.js"></script><title>report</title>', String(dest))
   }
 })
 
@@ -1252,7 +1252,7 @@ test("server: an extension's read that serves a file serves the path its handler
   const page = await get('/pulse/page/lab/beat.html')
   assert.equal(page.status, 200, page.body)
   assert.deepEqual([page.headers['content-type'], String(page.headers['content-security-policy']).startsWith('sandbox')], ['text/html; charset=utf-8', true])
-  assert.ok(page.body.startsWith('<!doctype html>\n<p>beat</p>') && page.body.includes('/frame-keys.js'), 'an html page carries the frame keys, after its doctype')
+  assert.ok(page.body.startsWith('<!doctype html><script src="/frame-picks.js"></script><script src="/frame-keys.js"></script>\n<p>beat</p>'), 'an html page carries the frame scripts, after its doctype')
   assert.match(String(page.headers['content-security-policy']), /\ballow-scripts\b/, 'a page runs its scripts at an origin of its own')
   const svg = await get('/pulse/page/lab/beat.svg')
   assert.deepEqual([svg.status, svg.headers['content-type'], svg.headers['content-security-policy']], [200, 'image/svg+xml', 'sandbox'], 'anything else runs no script, opened in a tab of its own')

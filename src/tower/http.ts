@@ -23,8 +23,8 @@
  *   GET  /screen/<id>   SSE: a snapshot of the session's screen, then its output as the host logs it
  *   GET  /tower.js      the client a renderer page includes to read the board and drive the system (src/shared/shelf-page.ts);
  *                       `?v=<major>.<minor>` pins the version the page was written against
- *   GET  /frame-keys.js a framed page's keys sent to the tower framing it, appended to every html page served sandboxed
- *   GET  /frame-picks.js a framed page's selection sent to the tower framing it, appended the same way
+ *   GET  /frame-keys.js a framed page's keys sent to the tower framing it, added to every html page served sandboxed, after its doctype
+ *   GET  /frame-picks.js a framed page's selection sent to the tower framing it, added the same way
  *   GET  /origins       the web page of each project directory's origin remote, by directory
  *   GET  /config        the config file as it holds it now, parsed: what the config verbs edit (src/config-edit.ts)
  *   GET  /patterns      what users found doing with the tower, from the checkout's docs/patterns/*.md (src/shared/capabilities.ts)

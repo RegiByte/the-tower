@@ -130,7 +130,7 @@ worker that made it.
   bundled, stays as written and is named, with why, on a bar at the top of the page. A file is named in the page's
   served text (the bar, esbuild's messages, the bundle's comments, a module's `import.meta`) only by its path from the
   page's folder, and a file that can't be read by its error's code: never by its path on disk. A page with no module script is
-  served byte for byte as before, `/frame-keys.js` appended; a script's read of the page (`sec-fetch-dest: empty`)
+  served byte for byte as before, `/frame-keys.js` added after its doctype; a script's read of the page (`sec-fetch-dest: empty`)
   gets the file as written. The page's version stream covers the module files its bundling read, and those it would
   read but found gone, found again on each change ([`shownPageVersions`](ref:hub/src/tower/http-streams.ts#shownPageVersions)),
   so an edit to one of them, or one deleted and written back, draws the page again as it would the page; a module the

@@ -239,8 +239,9 @@ permission goes in the header and in each frame that needs it
 ([`tower/shelf`](ref:hub/src/views/shelf.ts#showPage), [`tower/html`](ref:hub/src/views/html.ts#mount), Tower 3D's
 [`relayedFrameHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#relayedFrameHtml)). A file says its length, without
 which WebKit refuses it as a media element's `src` (`MEDIA_ERR_SRC_NOT_SUPPORTED`), and answers a single byte range
-([`byteRange`](ref:hub/src/tower/http-replies.ts#byteRange)), as media players ask to stream and seek a file. An html one gets `<script src="/frame-keys.js">` appended,
-which sends its keys, and nothing else, to the tower framing it ([[keymap]]), and `<script src="/frame-picks.js">`
+([`byteRange`](ref:hub/src/tower/http-replies.ts#byteRange)), as media players ask to stream and seek a file. An html one gets `<script src="/frame-keys.js">` first after its doctype
+([`withFrameScripts`](ref:hub/src/tower/http-replies.ts#withFrameScripts)), before any policy the page declares in a
+`<meta>`, which sends its keys, and nothing else, to the tower framing it ([[keymap]]), and `<script src="/frame-picks.js">`
 before it, which sends its selection ([[passage-picks]]). So are collection items
 (`/collection/<project>/<collection>/<item>`, the project `_tower` for a tower-wide one; a contributed item from its
 extension's folder while the store holds none of its id; `/titles/collection/…` and `/titles/shelf/…` list a
