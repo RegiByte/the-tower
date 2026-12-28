@@ -15,6 +15,8 @@ export type SubjectMenusDeps = {
   dir: Runners['dir']
   /** Deletes a kept item once the user agrees. @since 2.188 */
   unkeep: Runners['unkeep']
+  /** Puts words on the clipboard, saying how it went. @since 2.%NEXT:tower% */
+  copy: Runners['copy']
   pane: (id: string, view: 'tower/terminal' | 'tower/brief') => void
   pick: (does: Extract<MenuPick, { t: 'action' | 'added' | 'open' | 'go' }>, press: Press) => void
   beside: (key: string, place: string | undefined, menu: SubjectMenu) => Beside
@@ -25,13 +27,13 @@ export type SubjectMenusDeps = {
 }
 
 /** A worker's terminal and brief open on that worker, whichever is selected. */
-const menuPicks = ({ display, file, dir, unkeep, pane, pick }: SubjectMenusDeps): Runners => ({
+const menuPicks = ({ display, file, dir, unkeep, copy, pane, pick }: SubjectMenusDeps): Runners => ({
   display: (does) => display(does.subject),
   link: (does) => void window.open(does.href, '_blank', 'noreferrer'),
   file,
   dir,
   unkeep,
-  copy: (does) => void navigator.clipboard.writeText(does.text),
+  copy,
   action: (does, press) =>
     does.subject === 'card' && (does.verb === 'drive' || does.verb === 'brief')
       ? pane(does.id, does.verb === 'drive' ? 'tower/terminal' : 'tower/brief')

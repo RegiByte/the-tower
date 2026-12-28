@@ -16,7 +16,7 @@ import type { Tower } from './api.ts'
 export type Lends = {
   /** Runs a keymap command from inside a view's terminal: true keeps its key from the PTY. */
   runKey: (id: string, e: KeyboardEvent) => boolean
-  menu: Pick<SubjectMenusDeps, 'display' | 'file' | 'dir' | 'unkeep' | 'pick' | 'pane'>
+  menu: Pick<SubjectMenusDeps, 'display' | 'file' | 'dir' | 'unkeep' | 'copy' | 'pick' | 'pane'>
 }
 
 type HostingDeps = {

@@ -19,7 +19,7 @@
       "export": "mount",
       "on": ["board"],
       "scales": ["pane"],
-      "needs": ["region", "display", "toast"],
+      "needs": ["region", "display", "toast", "bus"],
       "words": { "label": "Messages", "hint": "Messages for you, channels, documents and direct messages with workers" }
     },
     "discussion": {
@@ -28,7 +28,7 @@
       "on": ["document"],
       "scales": ["row"],
       "optsInto": ["document.head"],
-      "needs": ["display", "toast", "run", "region"],
+      "needs": ["display", "toast", "run", "region", "bus"],
       "words": { "label": "Discussion", "hint": "Messages about this document" }
     },
     "side": {
