@@ -384,7 +384,7 @@ export type AnchorStates = Record<string, AnchorState>
 export const anchorStates = (thread: ReviewThread, repos: RepoChanges[]): AnchorStates =>
   Object.fromEntries(thread.messages.flatMap((m) => m.anchors.map((a, i) => [`${m.n}|${i}`, anchorState(a, repos)])))
 
-/** Whether `notes` of `thread` hold a verdict `author` gave (`rulingOf`): a send carrying it closes a review round. @since 2.%NEXT:reviews% */
+/** Whether `notes` of `thread` hold a verdict `author` gave (`rulingOf`): a send carrying it closes a review round. @since 2.5 */
 export const givesVerdict = (thread: ReviewThread, notes: number[], author: string): boolean =>
   thread.messages.some((m) => notes.includes(m.n) && m.author === author && rulingOf(m) !== undefined)
 

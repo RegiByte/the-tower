@@ -189,7 +189,7 @@ export const busOf = (): Bus => {
  * worker's terminal: a phone has none) (@since 2.67); `menuArea`, a subject's markup made the place its menu opens (a
  * right-click, the context-menu key on what is focused in it, a long press), `place` naming where it is drawn, lent by a
  * renderer that draws subject menus (@since 2.188); `menuButton`, the ⋯ that opens the subject menu for `key` on a press or
- * the keyboard, named `label`, `place` naming where it is drawn, lent by the same renderers (@since 2.%NEXT:tower%). A
+ * the keyboard, named `label`, `place` naming where it is drawn, lent by the same renderers (@since 2.190). A
  * renderer lends what its `renderer.json` kit names; a view uses `href`, `showing`, `location`, `spawn`, `now`,
  * `displays`, `menuArea` and `menuButton` when they are lent, so a renderer without
  * them still hosts the views that do.

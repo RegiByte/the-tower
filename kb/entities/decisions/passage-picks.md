@@ -185,7 +185,7 @@ sentence the user picked.
   such a view lives, and `display` of a marked passage scrolls it into sight. A document whose file can't be read
   (deleted or moved) still draws the region under what it says of the read, its subject `gone`
   ([`goneFoot`](ref:hub/src/shared/view-marks.ts#goneFoot)), so notes on a deleted file can still be sent.
-- *Picks from the page* ([`pageSource`](ref:hub/src/shared/view-passages.ts#pageSource), API 2.%NEXT:tower%).
+- *Picks from the page* ([`pageSource`](ref:hub/src/shared/view-passages.ts#pageSource), API 2.190).
   Text a view draws in the page itself, not in a frame, is picked the same way: `pickPassages` takes any element, and a
   source says what is picked and of which subject (`take` names it, so one element can hold many). `pageSource` reads
   the page's own selection inside the element, and the view says what a range is a pick of. Messages names the message

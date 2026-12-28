@@ -15,14 +15,14 @@ export type SubjectMenusDeps = {
   dir: Runners['dir']
   /** Deletes a kept item once the user agrees. @since 2.188 */
   unkeep: Runners['unkeep']
-  /** Puts words on the clipboard, saying how it went. @since 2.%NEXT:tower% */
+  /** Puts words on the clipboard, saying how it went. @since 2.190 */
   copy: Runners['copy']
   pane: (id: string, view: 'tower/terminal' | 'tower/brief') => void
   pick: (does: Extract<MenuPick, { t: 'action' | 'added' | 'open' | 'go' }>, press: Press) => void
   beside: (key: string, place: string | undefined, menu: SubjectMenu) => Beside
   pin: (region: string, pin: string, on: boolean) => void
   screen: (region: string, on: boolean) => void
-  /** The viewer subjects the page's views hold, by key, for a subject never on the board (a message). @since 2.%NEXT:tower% */
+  /** The viewer subjects the page's views hold, by key, for a subject never on the board (a message). @since 2.190 */
   held?: (key: string) => Subject | undefined
 }
 
