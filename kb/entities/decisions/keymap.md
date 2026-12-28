@@ -129,7 +129,7 @@ every other key, and reach every renderer the way `user.name` does.
   a shelf page or a kept item. A document frame (a srcdoc the renderer wrote, `allow-same-origin` and never scripts:
   [[markdown-safe]]) is the renderer's own, and it listens on the frame's document at each load. A script frame (an
   html file the tower serves sandboxed, a framed renderer) runs [`/frame-keys.js`](ref:hub/src/tower/frame-keys.js),
-  which the tower appends to every html page it serves sandboxed
+  which the tower adds first after the doctype of every html page it serves sandboxed
   ([`serveSandboxed`](ref:hub/src/tower/http-replies.ts#serveSandboxed)) and `/tower.js` runs first: a key none of the page's
   handlers took (`preventDefault`), typing in a field excepted, is posted to the parent as `{ t: 'key' }`
   ([`FromPage`](ref:hub/src/shared/shelf-page.ts#FromPage)), with no token. The page hears it only from the frame

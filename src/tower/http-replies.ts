@@ -71,11 +71,21 @@ export function revalidated(req: http.IncomingMessage, res: http.ServerResponse,
  */
 const SHELF_SANDBOX = 'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-pointer-lock'
 
+const FRAME_SCRIPTS = '<script src="/frame-picks.js"></script><script src="/frame-keys.js"></script>'
+
+/** A doctype at a page's start, after a byte order mark, white space and comments, which may come before it. */
+const LEADING_DOCTYPE = /^\uFEFF?(?:\s|<!--[\s\S]*?-->)*<!doctype[^>]*>/i
+
 /**
- * What a sandboxed html page gets appended: its selection and its keys sent to the tower framing it, with no API and
- * at its own origin.
+ * A sandboxed html page with the scripts that send its selection and its keys to the tower framing it, with no API and
+ * at its own origin: first after its doctype, so they load before any policy the page declares in a `<meta>` (which
+ * governs only what follows it: a page that allows inline scripts alone would refuse them later on), and the doctype
+ * still first, so the page keeps its mode.
  */
-export const FRAME_KEYS_TAG = '\n<script src="/frame-picks.js"></script>\n<script src="/frame-keys.js"></script>\n'
+export const withFrameScripts = (html: string): string => {
+  const doctype = LEADING_DOCTYPE.exec(html)?.[0] ?? ''
+  return doctype + FRAME_SCRIPTS + html.slice(doctype.length)
+}
 
 /** The tower's own modules and styles, sent as their bare type. */
 const SCRIPTS = ['text/javascript', 'text/css']
@@ -102,13 +112,10 @@ export const serveFile = (res: http.ServerResponse, file: string, headers: http.
 /** Whether a script is reading the response (`sec-fetch-dest: empty`), not loading it as a page or a frame. */
 export const scriptRead = (req: http.IncomingMessage) => req.headers['sec-fetch-dest'] === 'empty'
 
-/**
- * A file served sandboxed: an html page with `/frame-picks.js` and `/frame-keys.js` appended after it, which keeps its doctype first;
- * read by a script, the file as written.
- */
+/** A file served sandboxed: an html page `withFrameScripts`; read by a script, the file as written. */
 export const serveSandboxed = (req: http.IncomingMessage, res: http.ServerResponse, file: string) =>
   mediaTypeOf(file) === 'text/html' && !scriptRead(req)
-    ? serveBytes(res, file, sandboxed(file), (f) => readFileSync(f, 'utf8') + FRAME_KEYS_TAG)
+    ? serveBytes(res, file, sandboxed(file), (f) => withFrameScripts(readFileSync(f, 'utf8')))
     : serveFile(res, file, sandboxed(file))
 
 /** What runs as code when an extension's read serves it: a page, and a script a page or a worker it starts loads. */
