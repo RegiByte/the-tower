@@ -37,7 +37,10 @@ the user opens a worker, the turns it showed them, and `doneCall(items)` (`inbox
 done by reading its worker's answers, what it showed staying news until it is seen. `clearCall(board, news)`
 (`inbox/clear {workers, notes}`) clears the news the viewer saw at once: every worker in it seen up to the turns they
 saw, in one fact, and every review note in it done, in another; a turn or a note that came after, and what needs the
-user, stays. An extension's ask leaves by its own
+user, stays. A renderer calls `muteCall(home)` and `unmuteCall(home)` to mute a place of messaging and unmute it, and
+`closeCall(home, through)` (`inbox/close {home, through}`) to close one up to the latest message it drew there:
+`isClosed(board, home, latest)` says the place stays out of the lists that name it, until a message past that number is
+written there. An extension's ask leaves by its own
 actions, so `done` refuses one. The first start writes the baseline, every worker then on the board seen and every
 review note done, so the Inbox starts with only what waits on the user.
 

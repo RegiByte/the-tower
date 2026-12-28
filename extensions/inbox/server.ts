@@ -116,6 +116,16 @@ const start: Start = (ctx) => {
         await c.streams.append(MARKS, {}, 'm', { home })
         return { said: `${home} is muted: nothing there is new to the user, and what reaches them there still waits` }
       },
+      close: async ({ home, through }: { home: string; through: number }, c: CallCtx) => {
+        const wrong = placeProblem(home)
+        if (wrong) return wrong
+        const last = await lastFact(c)
+        if (isError(last)) return last
+        if (through > last) return apiError('invalid', `Messaging's log ends at ${last}, before ${through}: close a place up to a message its history read gave`)
+        if (through <= (marks().homes?.closed[home] ?? 0)) return { said: `${home} was already closed up to m${through}` }
+        await c.streams.append(MARKS, {}, 'c', { home, through })
+        return { said: `${home} is closed: it leaves the lists that name it until a message past m${through} is written there` }
+      },
       unmute: async ({ home }: { home: string }, c: CallCtx) => {
         if (!marks().homes?.muted.includes(home)) return { said: `${home} wasn't muted` }
         await c.streams.append(MARKS, {}, 'u', { home })

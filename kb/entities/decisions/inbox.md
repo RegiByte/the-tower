@@ -22,6 +22,8 @@
     "hub/extensions/inbox/client/inbox.ts#homeSeenCall",
     "hub/extensions/comms/client/model.ts#unreadIn",
     "hub/extensions/inbox/client/inbox.ts#muteCall",
+    "hub/extensions/inbox/client/inbox.ts#closeCall",
+    "hub/extensions/inbox/client/inbox.ts#isClosed",
     "hub/extensions/inbox/inbox.ts#mailItemsOf",
     "hub/extensions/inbox/inbox.ts#withMail",
     "hub/extensions/phone/renderer/inbox.js",
@@ -94,6 +96,12 @@ kinds of state.
   [`muteCall`](ref:hub/extensions/inbox/client/inbox.ts#muteCall)), folded into `homes.muted`. In a muted place
   nothing is news; what reaches the user there still waits, since muting decides only what counts as new and
   following what reaches them. Two facts, not one with a flag: each is what the user did.
+- **Places closed**: a `c` fact closes a place up to a message's number (verb `close {home, through}`,
+  [`closeCall`](ref:hub/extensions/inbox/client/inbox.ts#closeCall)), folded into `homes.closed`, a number that never
+  moves back. A list that names places leaves one out while its latest message is at or before that number
+  ([`isClosed`](ref:hub/extensions/inbox/client/inbox.ts#isClosed)), so it comes back on the next message written
+  there, with no fact to reopen it. Its history and what waits there stay. Messages closes a direct conversation this
+  way; workers come and go, and a list of everyone the user ever wrote to grows without end.
 - **The derivation** ([`itemsOf`](ref:hub/extensions/inbox/inbox.ts#itemsOf)) is the board fold's: waits (`ask`,
   `failed`, key the wait's), then `stranded` workers on duty, then news newest first: `answer` (unread turns, left out
   while the worker waits on the user, key `answer:<worker>@<turns>`), `shown` (shown after its worker was last seen),

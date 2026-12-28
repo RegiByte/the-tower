@@ -29,6 +29,9 @@ and Messages for you. The width is saved when a resize finishes.
   column goes faint, with no count, and it adds nothing to the rail's badge), through the Inbox's `mute` and
   `unmute`, kept beside the seen marks. What reaches the user there still waits, with its pill: muting hides news,
   never what asks. It is not unfollowing, which decides what reaches the user.
+- **Close**, the ✕ on a direct conversation's row in the column: the conversation leaves the list, on every device,
+  until a message is written there again, through the Inbox's `close` with the latest message the row had. Its
+  history, the documents shown in it and what waits on the user there stay.
 
 - **The column** (`comms/side`, at the rail's `side` scale): Messages for you, the channels with New channel, the workers
   the user has direct messages with, the latest first, and the documents they follow, have mail in, have written in or have unsent notes on, each a link to

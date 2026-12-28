@@ -201,32 +201,35 @@ export const placesOf = (messages: readonly MessageView[]): ((m: MessageView) =>
   return (m) => homeOf(roots.get(m.root) ?? m)
 }
 
+/** A worker the user has direct messages with, and the number of their latest message there. */
+export type Partner = { party: Party; latest: number }
+
 /**
  * The workers the user has direct messages with, the latest first: the other side of each thread among `messages`
  * (the user's inbox), dated by its latest message, then each worker with a direct place among `waiting` and no thread
  * there, so whatever waits on the user has a place to be read. Such a worker is named by its key until the board names
  * it.
  */
-export const partnersOf = (messages: readonly MessageView[], waiting: readonly MessageView[], placeOf: (m: MessageView) => string): Party[] => {
-  const latest = new Map<string, { party: Party; at: number }>()
+export const partnersOf = (messages: readonly MessageView[], waiting: readonly MessageView[], placeOf: (m: MessageView) => string): Partner[] => {
+  const latest = new Map<string, Partner>()
   const roots = new Map(messages.filter((m) => m.n === m.root).map((m) => [m.n, m]))
   for (const m of messages) {
     const root = roots.get(m.root)
     const other = root && otherOf(root)
-    if (other && atOf(m) >= (latest.get(other.w)?.at ?? -Infinity)) latest.set(other.w, { party: other, at: atOf(m) })
+    if (other && m.n >= (latest.get(other.w)?.latest ?? 0)) latest.set(other.w, { party: other, latest: m.n })
   }
   for (const m of waiting) {
     const place = placeOf(m)
     const w = place.slice(1)
     if (!place.startsWith('@') || latest.has(w)) continue
     const party = [m.author, ...(m.addressed ?? [])].find((p) => p.w === w) ?? { w, name: w, onDuty: false, live: false }
-    latest.set(w, { party, at: atOf(m) })
+    latest.set(w, { party, latest: m.n })
   }
-  return [...latest.values()].sort((a, b) => b.at - a.at).map((p) => p.party)
+  return [...latest.values()].sort((a, b) => b.latest - a.latest)
 }
 
 /** How far the user read each place, and the places they muted, as the Inbox keeps them (`HomesSeen` of `/x/inbox/inbox.js`). */
-export type Seen = { since: number; seen: Record<string, number>; muted: string[] }
+export type Seen = { since: number; seen: Record<string, number>; muted: string[]; closed: Record<string, number> }
 
 /** The newest message's number among `messages`, 0 when there are none. */
 export const latestOf = (messages: readonly MessageView[]): number => messages.reduce((n, m) => Math.max(n, m.n), 0)

@@ -8,9 +8,16 @@ import { type Mount, type TabWords, type ViewCtx, ICON, viewLayer } from '/lib/v
 import { esc } from '/lib/words.js'
 import { type MessageView, type Party, type Seen, WAITING, argsOf, documentWords, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
 
-const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined; isMuted(board: Board, home: string): boolean }>('/x/inbox/inbox.js', {
+const inbox = await clientOf<{
+  homesSeenOn(board: Board): Seen | undefined
+  isMuted(board: Board, home: string): boolean
+  isClosed(board: Board, home: string, latest: number): boolean
+  closeCall(home: string, through: number): readonly [string, unknown]
+}>('/x/inbox/inbox.js', {
   homesSeenOn: () => undefined,
   isMuted: () => false,
+  isClosed: () => false,
+  closeCall: (home, through) => ['inbox/close', { home, through }],
 })
 
 /**
@@ -18,7 +25,8 @@ const inbox = await clientOf<{ homesSeenOn(board: Board): Seen | undefined; isMu
  * channels, the workers the user has direct messages with (the latest first) and the documents with mail, a follow,
  * their own posts or unsent notes, each a link to its place in `comms/home`, with how many of its messages wait on the user, else, while the
  * Inbox keeps how far the user read each place, how many are new to them. The open place is marked from the main
- * pane's location. Its tab is the rail's badge: how many messages wait on the user, else how many are new to them.
+ * pane's location. A direct conversation the user closed leaves the list until a message past the close is written
+ * there. Its tab is the rail's badge: how many messages wait on the user, else how many are new to them.
  */
 
 const ID = 'comms/side'
@@ -55,6 +63,15 @@ const STYLE = `:where([data-view="${ID}"]) {
     font: 700 var(--fs-xs)/18px var(--ui); text-align: center; font-variant-numeric: tabular-nums; }
   & form.home { cursor: text; }
   & form.home input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; }
+  & .direct { position: relative; display: flex; align-items: center; }
+  & .direct .home { padding-right: 30px; }
+  & .direct .close { position: absolute; right: var(--sp-xs); display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0;
+    border-radius: var(--radius-control); background: none; color: var(--muted); cursor: pointer; opacity: 0; }
+  & .direct .close .icon { width: 14px; height: 14px; }
+  & .direct:is(:hover, :focus-within) .close { opacity: 1; }
+  & .direct .close:hover { background: var(--panel-2); color: var(--ink); }
+  & .direct .close:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  @media (hover: none) { & .direct .close { opacity: 1; } }
   & .said { padding: 0 var(--sp-m); color: var(--ink); font-size: var(--fs-s); }
   & .failed { margin: var(--sp-l); color: var(--ink); }
 }`
@@ -64,7 +81,7 @@ const MUTED = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="no
 const INBOX = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l2-6h8l2 6v4H2zM2 9h3.5l1 1.5h3l1-1.5H14"/></svg>'
 
 /** A place the column lists: its home, its words, how many of its messages wait on the user, and its latest messages, read while the Inbox keeps marks. */
-type Entry = { home: string; name: string; waits: number; party?: Party; recent?: MessageView[] }
+type Entry = { home: string; name: string; waits: number; party?: Party; latest?: number; recent?: MessageView[] }
 
 type Read = { waiting: number; channels: Entry[]; direct: Entry[]; documents: Entry[] }
 
@@ -119,7 +136,7 @@ const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[]): 
   const recent = (entries: Entry[]) => (seen ? withRecent(tower, entries, seen) : entries)
   const [listed, direct, docs] = await Promise.all([
     recent(channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name))),
-    recent(partnersOf(inbox.messages, pending.messages, placeOf).map((p) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p }))),
+    recent(partnersOf(inbox.messages, pending.messages, placeOf).map(({ party: p, latest }) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p, latest }))),
     recent(documents.map((h) => ({ home: h, name: documentWords(h)!.name, waits: waits.get(h) ?? 0 }))),
   ])
   return { waiting: pending.messages.length, channels: listed, direct, documents: docs }
@@ -188,6 +205,10 @@ export const mount: Mount = (host, ctx) => {
     }
     const offDuty = (p: Party) => ((workerCardOf(board, p.w)?.onDuty ?? p.onDuty) ? '' : ' <span class="sub">· off duty</span>')
     const direct = (e: Entry): Entry => ({ ...e, name: workerCardOf(board, e.party!.w)?.callsign ?? e.name })
+    const listed = read.direct.filter((e) => !inbox.isClosed(board, e.home, e.latest!)).map(direct)
+    const closable = !!inbox.homesSeenOn(board)
+    const directRow = (e: Entry) =>
+      `<div class="direct">${row(open, e, lamp(e.party!), offDuty(e.party!))}${closable ? `<button class="close" data-close="${esc(e.home)}" data-through="${e.latest}" aria-label="${esc(`Close the conversation with ${e.name}`)}" title="Close: it comes back when a message arrives; its history stays">${ICON.close}</button>` : ''}</div>`
     const newChannel = naming
       ? `<form class="home" data-new><span class="pre">#</span><input name="name" placeholder="new-channel" aria-label="New channel's name" pattern="[a-z0-9][a-z0-9-]*" autocomplete="off"></form>`
       : `<button class="home" data-naming><span class="pre">${ICON.plus}</span><span class="name sub">New channel</span></button>`
@@ -195,7 +216,7 @@ export const mount: Mount = (host, ctx) => {
       list,
       `<div class="group">${row(open, { home: WAITING, name: 'Messages for you', waits: read.waiting }, INBOX)}</div>
       <div class="group"><h2>Channels</h2>${read.channels.map((e) => row(open, e, '#')).join('')}${newChannel}${said ? `<p class="said">${esc(said)}</p>` : ''}</div>
-      ${read.direct.length ? `<div class="group"><h2>Direct messages</h2>${read.direct.map((e) => row(open, direct(e), lamp(e.party!), offDuty(e.party!))).join('')}</div>` : ''}
+      ${listed.length ? `<div class="group"><h2>Direct messages</h2>${listed.map(directRow).join('')}</div>` : ''}
       ${documents.length ? `<div class="group"><h2>Documents</h2>${documents.map((e) => row(open, e, ICON.doc)).join('')}</div>` : ''}`,
     )
     const made = opening && list.querySelector<HTMLAnchorElement>(`a[data-go="${CSS.escape(opening)}"]`)
@@ -238,8 +259,15 @@ export const mount: Mount = (host, ctx) => {
   }
 
   host.addEventListener('click', (e) => {
-    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-naming]')
+    const at = (e.target as Element).closest<HTMLElement>('[data-go],[data-naming],[data-close]')
     if (!at) return
+    if (at.dataset.close) {
+      const { close: home, through } = at.dataset
+      return void (tower.call as (v: string, b: unknown) => Promise<unknown>)(...inbox.closeCall(home, Number(through))).catch((err: Error) => {
+        said = err.message
+        draw()
+      })
+    }
     if (at.dataset.naming !== undefined) {
       naming = true
       said = ''
