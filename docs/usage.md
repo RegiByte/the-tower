@@ -178,7 +178,8 @@ passages. **Discuss** in a section's ⋯ menu starts a message naming the sectio
 Press the path in a document thread’s header to see the document and its top-level discussion.
 HTML pages run in the same sandbox as shown pages. **Open in the main pane** closes the dialog and shows the
 document in the tower's main pane, keeping the named worktree copy until the file lands in the main checkout. The ⋯
-beside it is the document's menu: open it in a browser tab, reveal its file in Finder or open it in your editor. An attached image opens with its thread. The discussion starts hidden: the
+beside it is the document's menu: open it in a browser tab, reveal its file in Finder or open it in your editor. A document
+opened in the main pane has the same ⋯ beside its name. An attached image opens with its thread. The discussion starts hidden: the
 button at the end of the dialog's top bar, with its message count, shows or hides it, and the dialog remembers your
 choice. On a narrow screen it opens as a sheet over the document. Press Escape to
 return to the original message, even after opening another link inside the dialog.
