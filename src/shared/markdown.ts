@@ -53,11 +53,12 @@ const imageHtml = ({ href, title, text }: Tokens.Image) => `<img src="${esc(href
 const fenceHtml = ({ text, lang }: Tokens.Code) =>
   `<figure class="code"><button type="button" data-copy-code aria-label="copy the code">copy</button><pre><code>${highlightLines(text.split('\n'), fenceLang(lang)).join('\n')}</code></pre></figure>\n`
 
-const tables = new Renderer()
+/** Marked's own drawing, for what a renderer here wraps. */
+const plainly = new Renderer()
 
 /** A table in a box of its own that scrolls sideways when the table is wider than the text, the table itself left a table. */
 function tableHtml(this: Renderer, token: Tokens.Table) {
-  return `<div class="table-scroll">${tables.table.call(this, token)}</div>\n`
+  return `<div class="table-scroll">${plainly.table.call(this, token)}</div>\n`
 }
 
 const wordsOptions: MarkedExtension = {
@@ -65,6 +66,10 @@ const wordsOptions: MarkedExtension = {
   renderer: {
     table: tableHtml,
     html: ({ text, block }) => (block ? `<p>${esc(text.trim())}</p>\n` : esc(text)),
+    // After a raw `<code>`, `<kbd>`, `<pre>` or `<script>`, marked calls every text that follows escaped and would write it as it is.
+    text(token) {
+      return plainly.text.call(this, 'escaped' in token ? { ...token, escaped: false } : token)
+    },
     code: fenceHtml,
     link(token) {
       return linkHtml(token, this.parser.parseInline(token.tokens), AWAY)
