@@ -192,7 +192,7 @@ What to draw for what (the helpers are `/lib/elements.js`'s):
   once (since 2.%NEXT:tower%). The root then holds `--visual-viewport-height`, `--visual-viewport-top` and
   `--keyboard-inset`, and `data-keyboard` while the keyboard is open: a layer fixed to the screen that holds a field sits
   at `top: var(--visual-viewport-top, 0px)` with `height: var(--visual-viewport-height, 100dvh)`, so its foot meets the
-  keyboard. `<tower-dialog>` drawn as the whole screen reads them.
+  keyboard. `<tower-dialog>` drawn as the whole screen reads them while the keyboard is open.
 
 ```js
 import '/lib-ui/split.js'

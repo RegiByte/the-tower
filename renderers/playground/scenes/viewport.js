@@ -3,9 +3,9 @@ import { fail } from '../checks.js'
 /**
  * A phone-width page in a frame that follows the viewport (`followViewport` on its root), holding the `<tower-dialog>`
  * drawn as the whole screen, a composer at its foot. The root holds the visual viewport's height and pan and the
- * keyboard's inset, and the dialog is that height from that top, so its foot meets the keyboard on a phone. No desktop
- * browser raises an on-screen keyboard: what one changes is checked on iOS (`tool:ios`), these steps the measures it
- * starts from.
+ * keyboard's inset, and while the keyboard is open the dialog is that height from that top, so its foot meets it. No
+ * desktop browser raises an on-screen keyboard: what one changes is checked on iOS (`tool:ios`), these steps the
+ * measures it starts from.
  */
 
 /** The page in the frame: the scene's look (its stylesheets and scheme), its modules from the tower serving the playground. */

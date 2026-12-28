@@ -1357,13 +1357,14 @@
     & tower-zoom { flex: 1; min-height: 0; --zoom-padding: var(--sp-l); }
     & tower-zoom img { display: block; max-width: none; }
     /*
-     * On a phone's width it is the screen: a margin around it would only take room from what it shows. It is the part
-     * of the screen above the keyboard where the renderer follows the viewport (`followViewport`), so a field at its
-     * foot stays in view; the keyboard covers the home indicator, so its inset goes while it is open.
+     * On a phone's width it is the screen: a margin around it would only take room from what it shows. While the
+     * keyboard is open it is the part of the screen above it, where the renderer follows the viewport
+     * (`followViewport`), so a field at its foot stays in view; the keyboard covers the home indicator, so its inset
+     * goes. Only then: a page that can be pinch-zoomed zooms the dialog with the rest of it.
      */
     @media (max-width: 639px) {
-      & [data-slot="dialog-content"] { inset: var(--visual-viewport-top, 0px) 0 auto; margin: 0; width: 100vw; height: var(--visual-viewport-height, 100dvh); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); border: 0; border-radius: 0; box-shadow: none; }
-      :root[data-keyboard] & [data-slot="dialog-content"] { padding-bottom: 0; }
+      & [data-slot="dialog-content"] { inset: 0 0 auto; margin: 0; width: 100vw; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); border: 0; border-radius: 0; box-shadow: none; }
+      :root[data-keyboard] & [data-slot="dialog-content"] { inset: var(--visual-viewport-top) 0 auto; height: var(--visual-viewport-height); padding-bottom: 0; }
     }
   }
 

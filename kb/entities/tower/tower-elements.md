@@ -142,14 +142,15 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   inside a box sized for reading beside an index and never past the window, or, with `size="fit"`, a narrower one as
   tall as what it holds, for a short question such as a confirm; `open` opens and closes it, and its
   `openchange` is fired again on it. The page's `board.dialog` region draws in it ([[ui-model]]). Under 640 px the
-  document and image dialog (`image-preview`) is the whole screen, the part of it above the keyboard where the
-  renderer follows the viewport, so a composer at its foot stays in view as one types on a phone.
+  document and image dialog (`image-preview`) is the whole screen, and while the keyboard is open the part of it above
+  the keyboard where the renderer follows the viewport, so a composer at its foot stays in view as one types on a
+  phone; only then, so a page that can be pinch-zoomed zooms the dialog with the rest of it.
 - **The part of the screen above the keyboard.** [`followViewport`](ref:hub/src/lib-ui/viewport.ts#followViewport) on a
   renderer's root keeps there the visual viewport's height (`--visual-viewport-height`) and how far iOS pans the page
   (`--visual-viewport-top`), the keyboard's inset (`--keyboard-inset`) and `data-keyboard` while it is open, measured by
   the SDK's `bindViewport`. A layer fixed to the screen that holds a field is that height from that top: the phone's
-  frame and the whole-screen dialog. The page and the phone
-  call it; its [playground scene](ref:hub/renderers/playground/scenes/viewport.js) draws a phone-width page
+  frame and the whole-screen dialog. The phone calls it, and the page
+  while it is narrower than 640 px, the only width that reads it; its [playground scene](ref:hub/renderers/playground/scenes/viewport.js) draws a phone-width page
   in a frame.
 - **A drawer the page fills.** `<tower-drawer>` holds the SDK's drawer: a modal sheet from the edge its `side` names
   (bottom by default, top, left or right), dragged and flung back to that edge by the SDK's spring, its backdrop, focus
