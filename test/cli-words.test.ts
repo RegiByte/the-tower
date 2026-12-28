@@ -163,16 +163,26 @@ test('a capability or its word typed at the top names its form under tower x, a 
   assert.equal(movedLine('x-typo', owners), undefined)
 })
 
+test('a bare `-` as a stdin field is refused, naming the heredoc', () => {
+  const reply = wordNamed(MESSAGING_WORDS, 'reply')!
+  assert.deepEqual(parseWord('tower m', reply, ['m12', '-']), {
+    t: 'bad',
+    message: '`-` is not read as stdin: reply would take it as its text',
+    fix: "give the text on stdin alone: tower m reply m12 <<'EOF' … EOF",
+  })
+  assert.deepEqual(parseWord('tower x typed', word('note'), ['--re', '3', '--body', '-']), {
+    t: 'bad',
+    message: '`-` is not read as stdin: note would take it as its body',
+    fix: "give the body on stdin alone: tower x typed note --re 3 <<'EOF' … EOF",
+  })
+})
+
 test('a stdin field given both as an argument and on stdin is refused with a copyable example', () => {
   const send = wordNamed(MESSAGING_WORDS, 'send')!
   const reply = wordNamed(MESSAGING_WORDS, 'reply')!
-  assert.deepEqual(stdinConflict('tower m', reply, { m: 'm12', text: '-' }), {
-    message: 'reply was given text both as an argument and on stdin',
-    fix: "give the text as an argument or on stdin, not both (`-` is not stdin here): tower m reply m12 <<'EOF' … EOF",
-  })
-  assert.deepEqual(stdinConflict('tower m', send, { home: '#releases', text: '-' }), {
+  assert.deepEqual(stdinConflict('tower m', send, { home: '#releases', text: 'hi' }), {
     message: 'send was given text both as an argument and on stdin',
-    fix: "give the text as an argument or on stdin, not both (`-` is not stdin here): tower m send '#releases' <<'EOF' … EOF",
+    fix: "give the text as an argument or on stdin, not both: tower m send '#releases' <<'EOF' … EOF",
   })
   assert.deepEqual(stdinConflict('tower m', reply, { m: 'm12', text: 'hi' }), {
     message: 'reply was given text both as an argument and on stdin',

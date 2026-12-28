@@ -282,6 +282,7 @@ export const parseWord = (at: string, word: Word, args: string[]): Parsed => {
     }
   }
   if (free.length) return bad(`${typedName(word)} takes no argument ${JSON.stringify(free[0])}`)
+  if (word.stdin && input[word.stdin] === '-') return bad(`\`-\` is not read as stdin: ${typedName(word)} would take it as its ${word.stdin}`, `give the ${word.stdin} on stdin alone: ${typedLine(at, word, input)}`)
   return { t: 'input', input }
 }
 
@@ -333,10 +334,9 @@ export const jsonRefusal = (cap: string, word: Word, body: unknown): { message: 
  */
 export const stdinConflict = (at: string, word: Word, input: Record<string, unknown>): { message: string; fix: string } => {
   const field = word.stdin!
-  const dash = input[field] === '-' ? ' (`-` is not stdin here)' : ''
   return {
     message: `${typedName(word)} was given ${field} both as an argument and on stdin`,
-    fix: `give the ${field} as an argument or on stdin, not both${dash}: ${typedLine(at, word, input)}`,
+    fix: `give the ${field} as an argument or on stdin, not both: ${typedLine(at, word, input)}`,
   }
 }
 

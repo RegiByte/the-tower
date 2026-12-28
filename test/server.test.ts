@@ -2450,9 +2450,12 @@ test("server: messaging posts at a channel and an inbox, a worker's reply clears
   assert.equal(conflict.status, 1)
   assert.equal(
     conflict.stderr,
-    `tower: reply was given text both as an argument and on stdin\n  → give the text as an argument or on stdin, not both (\`-\` is not stdin here): tower m reply m${hold.n} <<'EOF' … EOF\n`,
+    `tower: \`-\` is not read as stdin: reply would take it as its text\n  → give the text on stdin alone: tower m reply m${hold.n} <<'EOF' … EOF\n`,
   )
   assert.deepEqual(await pendingOf(asWorker), [[hold.n, ['to']]], 'a rejected reply leaves pending untouched')
+  const blank = onStdin(' \n\n', (fd) => towerWith(fd, SESSION, ['m', 'reply', `m${hold.n}`]))
+  assert.deepEqual([blank.status, blank.stderr], [1, `tower: reply needs its text on stdin: tower m reply m${hold.n} <<'EOF' … EOF\n`])
+  assert.equal(errorCode(await post('messaging/post', { home: '#releases', text: ' \n' })), 'invalid', 'blank text says nothing')
 
   const reply = await preview({ home: `m${hold.n}` }, asWorker)
   const answer = JSON.parse((await post('messaging/reply', { re: hold.n, text: 'Holding.', ack: [hold.n] }, asWorker)).body)
