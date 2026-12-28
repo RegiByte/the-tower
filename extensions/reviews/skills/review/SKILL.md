@@ -65,7 +65,7 @@ Then stop. Never wait for the author's answers, and never review again unless yo
 After your verdict you stay on duty until your author goes home. When the author sends you back (review mail from it pointing to its answers), re-check what changed since the head your verdict named, and only that:
 
 1. `tower x reviews thread`: the author's answers to your notes.
-2. The new head: the branch the author's PR comes from, shared by your worktree (`git branch --list 'tower/<checkout>*'`). `git log --oneline <named head>..<branch>` lists the commits since. If the author rebased, `git range-diff <base>...<named head> <base>...<branch>` with `<base>` the branch it lands on (`origin/main` here): `=` marks a commit whose patch is unchanged, and only the others need reading.
+2. The new head: the branch the author's PR comes from, shared by your worktree (`git branch --list 'tower/<checkout>*'`). `git log --oneline <named head>..<branch>` lists the commits since. If the author rebased, `git range-diff <base>..<named head> <base>..<branch>` with `<base>` the branch it lands on (`origin/main` here): `=` marks a commit whose patch is unchanged, and only the others need reading.
 3. Read each new or changed commit. Does it answer your notes, and do the answers hold? Anything else it changes is reviewed as in the Steps above, with notes of its own.
 4. Close as before, on the new head: `**ship** <full SHA of the branch tip>` (or `**fix first**`), saying which commits you read and that the rest was read in your earlier verdict. Then send it to your author.
 
