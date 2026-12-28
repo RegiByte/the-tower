@@ -23,7 +23,8 @@ About this passage of m412 lines 3-5
 your words
 ```
 
-The lines are left out where Messages doesn't know them. The reply answers the message quoted, so its author hears back, and
+The lines are left out where Messages doesn't know them. The reply answers the message quoted, so its author hears back (a note on your own message answers the latest one
+waiting on you in the thread, else the message quoted), and
 clears every message waiting on you in the thread, as a reply from Messages does.
 
 **The notes, at the document's foot.** Each noted passage stays lit, its number in the margin (numbers on one line

@@ -85,7 +85,7 @@
   there) and focuses it at its end, so which message a reply is about is said in its words, the shape a note on a
   passage of a message starts with. The reply sent with that line answers m<n> as its `re`
   ([`aboutIn`](ref:hub/extensions/comms/client/model.ts#aboutIn)), so the message's author hears back whether or not
-  they follow the thread; the line removed, it answers what any reply in the thread does. A note on a passage answers
+  they follow the thread; the line removed, or naming the user's own message, it answers what any reply in the thread does. A note on a passage answers
   the message quoted the same way. Messaging gains nothing.
 - Words picked inside one message, in a list or a thread, are a passage of its `message:<n>` subject, with the same
   `passage.acts` toolbar as a document's ([[passage-picks]]); a pick across two messages opens none. Quote's Note on

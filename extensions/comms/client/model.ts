@@ -192,11 +192,12 @@ export const aboutLength = (text: string): number => ABOUT.exec(text)?.[0].lengt
 
 /**
  * The message of `thread` a reply's text says it is about on its first line (`aboutLine`), so its author hears back;
- * none when the line is gone or names a message outside the thread.
+ * none when the line is gone, names a message outside the thread, or names one of the user's own, whose author a
+ * reply never reaches.
  */
 export const aboutIn = (thread: Thread, text: string): number | undefined => {
   const n = Number(ABOUT.exec(text)?.[1])
-  return [thread.root, ...thread.replies].some((m) => m.n === n) ? n : undefined
+  return [thread.root, ...thread.replies].some((m) => m.n === n && m.author.w !== USER) ? n : undefined
 }
 
 /** Why a message reached the user, as `messaging/pending` names its reasons, in a few words. */

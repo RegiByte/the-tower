@@ -129,18 +129,19 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
 
   /**
    * The note sent as a reply in the thread of message `n`: it answers the message quoted, so its author hears back, and
-   * clears every one of the user's pending messages in the thread, as a reply from Messages does.
+   * clears every one of the user's pending messages in the thread, as a reply from Messages does. A note on the user's
+   * own message, whose author a reply never reaches, answers the latest of those pending, else the message quoted.
    */
   let sending = false
   async function reply(n: number, words: string) {
     if (sending) return
     sending = true
-    const root = (kit.bus.at(passage.of)!.value as { root: number }).root
+    const { root, author } = kit.bus.at(passage.of)!.value as { root: number; author: string }
     const sent = await tower
       .get('messaging/pending?worker=@user' as 'messaging/pending')
       .then(({ messages }) => {
         const ack = messages.filter((m) => m.root === root).map((m) => m.n)
-        return tower.call('messaging/reply', { re: n, text: aboutMessage(n, passage, words), ...(ack.length && { ack }) })
+        return tower.call('messaging/reply', { re: author === 'user' ? (ack.at(-1) ?? n) : n, text: aboutMessage(n, passage, words), ...(ack.length && { ack }) })
       })
       .then(
         () => true,
