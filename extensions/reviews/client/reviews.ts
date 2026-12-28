@@ -323,11 +323,11 @@ export const landingProblemText = (p: LandingProblem, checkout: string): string 
   switch (p.t) {
     case 'no-ship':
       return [
-        `No **ship** on ${p.head} or on a head with the same patches${p.last ? ` (the last, n${p.last.n} by ${p.last.author}, is on ${p.last.head})` : ''}: it needs one by someone other than ${p.by}, who checks that commit and posts \`**ship** ${p.head}\` alone on the first line.${p.last ? ` If n${p.last.n} read an earlier head of this change, \`tower x reviews send ${p.last.author}\` has ${p.last.author} re-check the commits since.` : ''}`,
+        `No **ship** on ${p.head} or on a head with the same patches${p.last ? ` (the last, n${p.last.n} by ${p.last.author}, is on ${p.last.head})` : ''}: it needs one by someone other than ${p.by}, who checks that commit and posts \`**ship** ${p.head}\` alone on the first line.${p.last ? ` If n${p.last.n} read an earlier head of this change and ${p.last.author} is still on duty, \`tower x reviews send ${p.last.author}\` has it re-check the commits since; otherwise hire a fresh review.` : ''}`,
         ...p.missing.map((m) => `n${m.n} names ${m.head}, which this repository does not hold: fetch it, or ask for a ship of ${p.head}.`),
       ].join('\n')
     case 'held':
-      return `Held by **${p.verdict}** n${p.n} (${p.author}) on this change: a later **ship** on it, or its resolution by someone other than the author, clears it. Once the fixes are in, \`tower x reviews send ${p.author}\` has ${p.author} re-check them.`
+      return `Held by **${p.verdict}** n${p.n} (${p.author}) on this change: a later **ship** on it, or its resolution by someone other than the author, clears it. Once the fixes are in, \`tower x reviews send ${p.author}\` has ${p.author} re-check them if it is still on duty; otherwise hire a fresh review.`
     case 'unanswered':
       return `n${p.n} **${p.severity}** by ${p.author} has no answer from ${p.by}: \`tower x reviews note --on ${checkout} --re ${p.n}\`, or resolve it.`
     case 'open':
