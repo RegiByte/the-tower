@@ -64,7 +64,27 @@ function parseFrontmatter(text) {
 
 const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---\n?/;
 const REVIEWED_LINE_RE = /^\s*"reviewed":\s*"[^"]*",?\s*$/;
-const REFS_RE = /^(\s*)"refs":\s*\[([^\]]*)\](,?)[ \t]*$/m;
+
+/** Where the JSON array opening at `from` closes, reading its strings so a `]` inside a ref doesn't end it. */
+function arrayEnd(text, from) {
+  let quoted = false;
+  for (let i = from + 1; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === "\\") i++; else if (c === '"') quoted = false; }
+    else if (c === '"') quoted = true;
+    else if (c === "]") return i;
+  }
+  throw new Error(`"refs" never closes`);
+}
+
+/** `raw` with its `refs` array, if it has a non-empty one, written one ref per line under its key's indent. */
+function withRefsLaidOut(raw, refs) {
+  const key = /^([ \t]*)"refs":\s*\[/m.exec(raw);
+  if (!key || !Array.isArray(refs) || !refs.length) return raw;
+  const end = arrayEnd(raw, key.index + key[0].length - 1);
+  const indent = key[1];
+  return raw.slice(0, key.index) + [`${indent}"refs": [`, refs.map((r) => `${indent}  ${JSON.stringify(r)}`).join(",\n"), `${indent}]`].join("\n") + raw.slice(end + 1);
+}
 
 /**
  * An entity's text with its front matter laid out as the kb keeps it: `reviewed` the first key and each ref on a line
@@ -84,8 +104,7 @@ export function laidOut(text) {
   if (next?.trim() === "}") lines[at - 1] = lines[at - 1].replace(/,\s*$/, "");
   const rest = lines.slice(1).join("\n").trim() === "}" ? "" : ",";
   lines.splice(1, 0, `  "reviewed": ${JSON.stringify(meta.reviewed)}${rest}`);
-  const raw = lines.join("\n").replace(REFS_RE, (line, indent, _items, comma) => !Array.isArray(meta.refs) || !meta.refs.length ? line
-    : [`${indent}"refs": [`, meta.refs.map((r) => `${indent}  ${JSON.stringify(r)}`).join(",\n"), `${indent}]${comma}`].join("\n"));
+  const raw = withRefsLaidOut(lines.join("\n"), meta.refs);
   const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
   if (!same(JSON.parse(raw), meta)) throw new Error("laying out the front matter would change its data");
   return normal.replace(FRONTMATTER_RE, `---\n${raw}\n---\n`);
@@ -268,11 +287,8 @@ function readView(file, root, d) {
   const where = path.relative(root, file);
   if (!ID_RE.test(id)) { d.error(where, "file name must be a kebab-case id"); return null; }
   let parsed;
-  let text;
-  try { text = fs.readFileSync(file, "utf8"); parsed = parseFrontmatter(text); }
+  try { parsed = parseFrontmatter(fs.readFileSync(file, "utf8")); }
   catch (e) { d.error(where, e.message); return null; }
-  try { if (laidOut(text) !== text.replace(/\r\n/g, "\n")) d.error(where, `front matter layout: "reviewed" first, each ref on its own line (kb.mjs format lays it out)`); }
-  catch (e) { d.error(where, `front matter layout: ${e.message}`); }
   const { meta, body } = parsed;
   for (const k of Object.keys(meta)) if (!["title", "order"].includes(k)) d.error(where, `unknown field "${k}"`);
   if (!isText(meta.title)) d.error(where, `"title" is required`);
