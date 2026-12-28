@@ -53,7 +53,9 @@
   messages it holds (every thread at a document's home, an attached image's one thread), and the viewer's last choice is
   kept in `tower.store` beside the width. Discuss in a section's menu shows it without changing that choice. Inside the
   dialog the document's own Discuss button draws nothing: the toggle is the same control. Where the dialog is narrower
-  than 640px (the phone) the discussion opens as a sheet over the document instead of beside it.
+  than 640px (the phone) the discussion opens as a sheet over the document instead of beside it, the whole width where
+  less than a usable strip of the document would show beside it. There the dialog is the screen, with no margin around
+  it, and Open in the main pane is not drawn: the dialog already shows the document as large as it can be.
   The top bar names where the document lives (its folder and copy, the full path as its tip): the dialog's title is
   its name, and the document view's own name is not drawn inside the dialog, so the name shows once. Open in the main
   pane closes the dialog and displays the document there; the ⋯ beside it is the document's subject menu (a browser
