@@ -6,15 +6,16 @@ import { fail } from '../checks.js'
  * arrows move the highlight, Enter chooses (`@HERMES-43 ` in place of `@` and what was typed) and the form hears no
  * Enter the list took; with the list closed Enter sends. Escape closes the list and keeps the text. An `@` inside a
  * word opens nothing, and an `@word` no item matches closes the list, so Enter sends it. A worker is found by its
- * keywords too (a role its badges name): `@rev` lists HOLMES-42, its hint led by the keyword that matched.
+ * keywords too (a role its badges name): `@rev` lists HOLMES-42, its hint led by the keyword that matched, and `@odin`
+ * lists ODIN-07 first, HERMES-43 (found by a keyword alone) after it.
  */
 
-const ITEMS = [
-  { value: 'w1', label: 'HERMES-43', hint: 'the-tower' },
+const ITEMS = /** @type {import('/lib-ui/trigger-menu.js').TriggerItem[]} */ ([
+  { value: 'w1', label: 'HERMES-43', hint: 'the-tower', keywords: ['reviews ODIN-07'] },
   { value: 'w2', label: 'HOLMES-42', hint: 'the-tower', keywords: ['reviewer'] },
   { value: 'w3', label: 'ODIN-07', hint: 'lab', keywords: ['designer'] },
   { value: 'w4', label: 'TYR-12', hint: 'lab · off duty', queryOnly: true },
-].map((item) => ({ ...item, trigger: '@' })).concat([
+]).map((item) => ({ ...item, trigger: '@' })).concat([
   { value: 'channel:1', label: 'releases', hint: 'Release announcements', trigger: '#' },
   { value: 'channel:2', label: 'review', hint: 'Review requests', trigger: '#' },
 ])

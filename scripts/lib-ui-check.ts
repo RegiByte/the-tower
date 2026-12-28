@@ -1004,7 +1004,7 @@ const DOCUMENT = (shots: (name: string) => Step[]): Step[] => {
  * `<tower-trigger-menu>`: `@` typed at a word's start opens the list above the caret, a letter narrows it, ↓ moves the
  * highlight and Enter chooses without the form hearing it; Enter again sends; Escape closes a list and keeps the text;
  * an `@` inside a word opens nothing, and Enter sends a message ending in an `@word` no item matches; a keyword finds
- * its item, and leads its hint while the label matches nothing typed.
+ * its item, listed after the items whose label matches and leading its hint, so Enter takes the label's match.
  */
 const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
   const t = (step: string, ...args: unknown[]) => act('trigger-menu', step, ...args)
@@ -1022,10 +1022,10 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
     t('listing', ['HERMES-43', 'HOLMES-42', 'ODIN-07'], 'HERMES-43'),
     { key: 'o' },
     { wait: 300 },
-    t('listing', ['HOLMES-42', 'ODIN-07'], 'HOLMES-42'),
+    t('listing', ['HOLMES-42', 'ODIN-07', 'HERMES-43'], 'HOLMES-42'),
     { key: 'ArrowDown' },
     { wait: 200 },
-    t('listing', ['HOLMES-42', 'ODIN-07'], 'ODIN-07'),
+    t('listing', ['HOLMES-42', 'ODIN-07', 'HERMES-43'], 'ODIN-07'),
     ...shots('trigger-menu'),
     { key: 'Enter' },
     { wait: 300 },
@@ -1059,7 +1059,7 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
     t('closed', 'See #review ', ['Ask @ODIN-07 ', 'hi @ mail a@', 'bump to @node-24']),
     t('insert', 'and @rev'),
     { wait: 300 },
-    t('listing', ['HOLMES-42'], 'HOLMES-42'),
+    t('listing', ['HERMES-43', 'HOLMES-42'], 'HERMES-43'),
     t('hinted', 'HOLMES-42', 'reviewer · the-tower'),
     { key: 'Backspace' },
     { key: 'Backspace' },
@@ -1070,6 +1070,13 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
     { key: 'Escape' },
     { wait: 300 },
     t('closed', 'See #review and @h', ['Ask @ODIN-07 ', 'hi @ mail a@', 'bump to @node-24']),
+    t('insert', ' @odin'),
+    { wait: 300 },
+    t('listing', ['ODIN-07', 'HERMES-43'], 'ODIN-07'),
+    t('hinted', 'HERMES-43', 'reviews ODIN-07 · the-tower'),
+    { key: 'Enter' },
+    { wait: 300 },
+    t('closed', 'See #review and @h @ODIN-07 ', ['Ask @ODIN-07 ', 'hi @ mail a@', 'bump to @node-24']),
   ]
 }
 
