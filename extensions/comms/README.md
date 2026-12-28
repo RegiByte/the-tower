@@ -10,6 +10,9 @@ extension and `messaging` is the core's.
 - **Messages for you**: messages for the user across all conversations, newest first. Messages stay here until the user replies, reacts, or selects **Clear**.
 - **Clear** in a place's head, or an open thread's, while more than one message there waits on the user: it acknowledges every one of
   them and marks the place seen, as **Clear all** on Messages for you does for every place.
+- **A message's menu**: the ⋯ among a message's hover actions, where the renderer draws subject menus: **Copy as
+  Markdown**, the message as written, then what extensions offer on a `message` subject, which Messages publishes on
+  the page's bus for each message it draws.
 - **Follow**: on a channel, a document or a thread, so what is written there reaches the user.
 - **React**: the picker offers the user's four most recent emoji outside its fixed eight, read from their own reactions
   in the log, then the eight, then **More**: every emoji, searched by name or keyword (`fire` finds 🔥), the arrow keys

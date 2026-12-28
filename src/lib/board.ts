@@ -62,6 +62,7 @@ export {
   conversationSubject,
   directSubject,
   threadSubject,
+  messageSubject,
   documentSubject,
   fileSubject,
   floorSubject,

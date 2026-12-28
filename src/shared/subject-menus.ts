@@ -1,5 +1,6 @@
 import type { Board } from '../bridge/board.ts'
 import type { Press } from './press.ts'
+import type { Subject } from './subjects.ts'
 import { subjectMenu, type MenuLine, type MenuPick, type Opened, type SubjectMenu } from './subject-menu.ts'
 
 type Runners = { [T in MenuPick['t']]: (does: Extract<MenuPick, { t: T }>, press: Press) => void }
@@ -19,6 +20,8 @@ export type SubjectMenusDeps = {
   beside: (key: string, place: string | undefined, menu: SubjectMenu) => Beside
   pin: (region: string, pin: string, on: boolean) => void
   screen: (region: string, on: boolean) => void
+  /** The viewer subjects the page's views hold, by key, for a subject never on the board (a message). @since 2.%NEXT:tower% */
+  held?: (key: string) => Subject | undefined
 }
 
 /** A worker's terminal and brief open on that worker, whichever is selected. */
@@ -28,6 +31,7 @@ const menuPicks = ({ display, file, dir, unkeep, pane, pick }: SubjectMenusDeps)
   file,
   dir,
   unkeep,
+  copy: (does) => void navigator.clipboard.writeText(does.text),
   action: (does, press) =>
     does.subject === 'card' && (does.verb === 'drive' || does.verb === 'brief')
       ? pane(does.id, does.verb === 'drive' ? 'tower/terminal' : 'tower/brief')
@@ -124,7 +128,7 @@ export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: Subje
 
   menu.addEventListener('payloadchange', (e) => {
     const [key, place] = (e as CustomEvent<{ value: string }>).detail.value.split(PLACED)
-    const m = subjectMenu(board(), key, { open: opened(), origins: origins() })
+    const m = subjectMenu(board(), key, { open: opened(), origins: origins(), held: deps.held })
     if (!m) {
       filled = { key, lines: new Map(), aside: [], pinning: undefined }
       menu.items = [{ value: '', label: 'This menu is no longer available', disabled: true }]
@@ -157,7 +161,7 @@ export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: Subje
   return {
     /** Runs the line `id` of the menu of the subject `key` as picking it in the menu does: a line pinned beside its subject. */
     runLine: (key: string, id: string) => {
-      const m = subjectMenu(board(), key, { open: opened(), origins: origins() })
+      const m = subjectMenu(board(), key, { open: opened(), origins: origins(), held: deps.held })
       const line = m && linesOf(m).get(id)
       if (line) pick(line.does, linePress(key, line))
     },

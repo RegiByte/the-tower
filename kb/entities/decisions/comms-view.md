@@ -76,6 +76,10 @@
   more than one message there waits on the user (one has its own Clear), acknowledges them all (`messaging/ack`) and then marks the place seen, so its
   count leaves the column. A place's waiting messages are the user's pending ones placed there as the column places
   them (`placesOf`); a thread's are those `replyOf` clears.
+- Each message drawn is a viewer subject, `message:<n>`, published on the page's bus while it is drawn and cleared
+  once it is not, and its hover actions end with the ⋯ of its subject menu where the renderer lends one
+  (`kit.menuButton`): Copy as Markdown first, the message as written, then what extensions offer on `message`
+  (narrate's Listen).
 - Pressing a message id in Messages copies the bare id (such as `m789`) for use with `tower m read`
   and briefly shows the result beside it. The worker card’s callsign button uses the same
   [`copyWithStatus`](ref:hub/src/shared/clipboard.ts#copyWithStatus) helper.

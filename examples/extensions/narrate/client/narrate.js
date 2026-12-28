@@ -42,7 +42,7 @@ const fromSubsection = (bus, target) => {
   return [...run, ...sectionsOf(bus, of).filter((s) => s.value.n > section)]
 }
 
-/** What a subject being read is called in the notice: a section's heading, an item's tag, a file's name, a passage's file and lines. */
+/** What a subject being read is called in the notice: a section's heading, an item's tag, a file's name, a passage's file and lines, a message's number. */
 const nameOf = (subject) => {
   const v = subject.value
   if (subject.kind === 'passage') return `a passage of ${v.file?.split('/').pop() ?? 'the document'}${v.from === undefined ? '' : v.from === v.to ? ` (line ${v.from})` : ` (lines ${v.from}–${v.to})`}`
@@ -50,6 +50,7 @@ const nameOf = (subject) => {
   if (subject.kind === 'subsection') return v.heading
   if (subject.kind === 'said') return v.side === 'prompt' ? 'the prompt' : v.side === 'answer' ? 'the answer' : v.side === 'error' ? 'the error' : "Claude's words"
   if (subject.kind === 'shown') return v.target.split('/').pop()
+  if (subject.kind === 'message') return `m${v.n}`
   return v.tag ?? v.id ?? subject.key
 }
 

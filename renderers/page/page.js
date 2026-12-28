@@ -594,7 +594,7 @@ const screensOf = (ids) =>
 
 document.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
 const subjectMenu = subjectMenus(/** @type {HTMLElement & { items: unknown }} */ (document.getElementById(SUBJECT_MENU)), {
-  board, opened: openedViews, origins, display, pick: doPick, beside: menuBeside, pin: pinIn, screen: screenIn,
+  board, opened: openedViews, origins, display, pick: doPick, beside: menuBeside, pin: pinIn, screen: screenIn, held: (key) => bus.at(key),
   pane: (id, view) => goTo({ view: WORKER, subject: `card:${id}`, pane: { view } }),
   file: (does) => void told(tower.run([does.verb, { path: does.path }])),
   unkeep: async (does, press) => {

@@ -23,6 +23,17 @@ export const threadSubject = (root: number) => ({ kind: 'thread' as const, key: 
 /** The user's direct conversation with a worker by its stable key. @since 2.175 */
 export const directSubject = (worker: string) => ({ kind: 'direct' as const, key: `direct:${worker}`, value: { worker } })
 
+/**
+ * A message of the tower's messaging as a renderer draws it, a viewer subject, never on the board, a child of its
+ * thread: its number `n`, its thread's `root`, its `home` and its author's key, and its words as written, markdown, as
+ * its `body`, so what reads a subject's text reads them. @since 2.%NEXT:tower%
+ */
+export const messageSubject = (m: { n: number; root: number; home: string; author: string; text: string }): Subject => ({
+  kind: 'message',
+  key: `message:${m.n}`,
+  value: { n: m.n, root: m.root, home: m.home, author: m.author, body: m.text, type: 'text/markdown' },
+})
+
 /** A worker's card. */
 export const cardSubject = (c: Card): Subject => ({ kind: 'card', key: `card:${c.id}`, project: c.project, value: c })
 
@@ -254,6 +265,7 @@ export const parentOf = (subject: Subject): string | undefined => {
   if (kind === 'card' || kind === 'collection' || kind === 'shelf' || kind === 'doc') return `floor:${project}`
   if (kind === 'conversation' || kind === 'shown' || kind === 'lines' || kind === 'file') return `card:${value.card}`
   if (kind === 'said') return `conversation:${value.conversation}`
+  if (kind === 'message') return `thread:${(subject.value as { root: number }).root}`
   if (kind === 'section' || kind === 'subsection' || kind === 'passage') return value.of
   if (kind.startsWith('item.')) return `collection:${project}/${value.collection}`
   return ownParts(split(key).rest).instance

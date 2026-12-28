@@ -36,6 +36,9 @@ export type FilePick = { t: 'file'; verb: 'reveal' | 'edit'; path: string }
 /** A kept item deleted for good, once the user agrees: the `collection/delete` call on it. @since 2.188 */
 export type UnkeepPick = { t: 'unkeep'; project: string; collection: string; id: string }
 
+/** Words put on the clipboard: a message's markdown as written. @since 2.%NEXT:tower% */
+export type CopyPick = { t: 'copy'; text: string }
+
 /** A page of the web, opened beside the renderer. */
 export type LinkPick = { t: 'link'; href: string }
 
@@ -46,7 +49,7 @@ export type GoPick = { t: 'go'; target: GoTarget }
  * What picking a line of a subject's menu does, tagged by `t`: a verb the board offers, an extension's action, a view
  * opened or a place gone to, as the palette's entries do; or one of the menu's own.
  */
-export type MenuPick = ActionPick | AddedPick | OpenPick | GoPick | DisplayPick | DirPick | FilePick | LinkPick | UnkeepPick
+export type MenuPick = ActionPick | AddedPick | OpenPick | GoPick | DisplayPick | DirPick | FilePick | LinkPick | UnkeepPick | CopyPick
 
 /**
  * One line: its `id`, unique in the menu; `open`, on what can be open, whether the renderer has it open (a tick),
@@ -67,8 +70,11 @@ export type SubjectMenu = { title: string; groups: MenuGroup[] }
 /** A view the renderer has open on a subject, by the view's id and the subject's key: its main view and its tab. */
 export type Opened = { view: string; subject: string }
 
-/** What the renderer adds to the board: what it has open, and the web page of each dir's origin (`GET /origins`). */
-export type MenuContext = { open: readonly Opened[]; origins: Readonly<Record<string, string>> }
+/**
+ * What the renderer adds to the board: what it has open, the web page of each dir's origin (`GET /origins`), and the
+ * viewer subjects its views hold by key (the page's bus, `held` @since 2.%NEXT:tower%), for a subject never on the board.
+ */
+export type MenuContext = { open: readonly Opened[]; origins: Readonly<Record<string, string>>; held?: (key: string) => Subject | undefined }
 
 /** A floor's verbs the menu leaves out: those no list offers, and the floor's shell and editor, which are each dir's. */
 const UNLISTED_FLOOR: ReadonlySet<VerbId> = new Set([...UNLISTED_VERBS, 'floor/shell', 'floor/editor'])
@@ -301,6 +307,21 @@ const documentMenu = (board: Board, key: string, subject: Subject, checkout: str
   }
 }
 
+/**
+ * A message's menu: its markdown as written onto the clipboard, then extensions' actions on it. A message is a viewer
+ * subject, so the menu is drawn from what the view that draws it holds.
+ */
+const messageMenu = (board: Board, subject: Subject): SubjectMenu => {
+  const { n, body } = subject.value as { n: number; body: string }
+  return {
+    title: `m${n}`,
+    groups: groups(
+      { label: `m${n}`, lines: [{ id: 'copy', label: 'Copy as Markdown', hint: 'The message as written', icon: 'copy', does: { t: 'copy', text: body } }] },
+      { label: 'Extensions', lines: addedLines(board, subject) },
+    ),
+  }
+}
+
 /** Every line of `m`, its submenus' included. */
 const linesOf = (m: SubjectMenu): MenuLine[] => m.groups.flatMap((g) => g.lines.flatMap((l) => ('lines' in l ? l.lines : [l])))
 
@@ -338,7 +359,8 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
  * repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its showings, earlier
  * conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions'
  * actions; a kept item its file, a browser tab, deleting it and extensions' actions; a collection every item, its
- * folder and extensions' actions; a document a browser tab, its file and extensions' actions. A menu never offers what a click
+ * folder and extensions' actions; a document a browser tab, its file and extensions' actions; a message the renderer
+ * holds (`message:<n>`, `ctx.held`, @since 2.%NEXT:tower%) its markdown copied and extensions' actions. A menu never offers what a click
  * on its subject does already. Ticks (`open`) for what `ctx.open` holds.
  * Each line's id is its own in the menu, and a menu that would hold two alike throws. Undefined for a key the board
  * doesn't hold, or of another kind.
@@ -379,5 +401,7 @@ export const subjectMenu = (board: Board, key: string, ctx: MenuContext): Subjec
     const s = c?.shown.find((t) => String(t.at) === rest.slice(slash + 1))
     return c && s && unique(key, shownMenu(board, c, s))
   }
+  const held = ctx.held?.(key)
+  if (held?.kind === 'message') return unique(key, messageMenu(board, held))
   return undefined
 }
