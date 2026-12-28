@@ -13,6 +13,10 @@ extension and `messaging` is the core's.
 - **A message's menu**: the ⋯ among a message's hover actions, where the renderer draws subject menus: **Copy as
   Markdown**, the message as written, then what extensions offer on a `message` subject, which Messages publishes on
   the page's bus for each message it draws.
+- **A passage of a message**: words picked inside one message are a `passage` of its `message:<n>` subject, with the
+  same toolbar over them as a document's passages (Listen, Note, Quote, what extensions offer on `passage`). A pick
+  across two messages opens nothing. Its lines are the message's markdown lines holding its first and last lines as
+  written, left out where markup falls inside them.
 - **Follow**: on a channel, a document or a thread, so what is written there reaches the user.
 - **React**: the picker offers the user's four most recent emoji outside its fixed eight, read from their own reactions
   in the log, then the eight, then **More**: every emoji, searched by name or keyword (`fire` finds 🔥), the arrow keys
