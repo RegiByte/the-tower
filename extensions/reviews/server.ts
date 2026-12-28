@@ -14,7 +14,7 @@ import { type Board, type Card, type CheckoutTip, type Floor, workerKeyOf, worke
 import type { RepoChanges } from '/lib/changes.js'
 import { type ApiError, type CallCtx, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type Start, type TriggerCall, apiError, isApiError } from '/lib/extension.js'
 import { threadMarks } from './client/anchors.ts'
-import { anchorStates, appended, bodyProblem, landedThreadId, nextNumber, parseThread, resolutionBody, resolveProblem, REVIEWS, reviewerOf, sendText, THE_USER, stamp, threadCheckoutOf, threadId, unseenBy, type Anchor, type AppendInput, type Appended, type ReviewThread } from './client/reviews.ts'
+import { anchorStates, appended, bodyProblem, landedThreadId, nextNumber, parseThread, resolutionBody, resolveProblem, REVIEWS, reviewerOf, rulingOf, sendText, THE_USER, stamp, threadCheckoutOf, threadId, unseenBy, type Anchor, type AppendInput, type Appended, type ReviewThread } from './client/reviews.ts'
 import { discardNote, tidyEntries } from './filing.ts'
 import { anchorLine, parseAnchor, quotedAnchor } from './quoting.ts'
 import { cardPart, floorThreads, reviewHistory, threadFileOf, type CardPart, type FloorPart, type ThreadFile } from './threads.ts'
@@ -53,8 +53,8 @@ const ofCard = (card: Card, facts?: FoldCtx['own']['facts']): string | undefined
   return typeof fact === 'string' ? fact : (reviewerOf(card) ?? card.crew.callsign)
 }
 
-/** A note that closes a review: its first line a verdict alone, as the land gate reads one. */
-const closesReview = (body: string) => /^(\*\*fix first\*\*|\*\*rethink\*\*|\*\*ship\*\* [a-f0-9]{40})$/.test(body.trim().split('\n', 1)[0])
+/** A note that closes a review: its first line a verdict alone, as a landing reads one. */
+const closesReview = (body: string) => rulingOf({ anchors: [], body: body.trim() }) !== undefined
 
 /**
  * A reviewer moved before its verdict between two boards: a new crew edge, logged by `crew/move`, naming another worker
