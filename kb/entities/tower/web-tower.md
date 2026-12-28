@@ -223,8 +223,9 @@ every item (`tower/collection`), its folder in Finder and the editor once it hol
 ([`keptFolder`](ref:hub/src/shared/items.ts#keptFolder): the first write makes it), and extensions' actions on the collection. A
 document (`doc:` by its home, `doc-copy:` in a worktree) has a menu too: the document in a browser tab (markdown in
 `/r/doc/`, anything else at its read), its file in Finder and the editor where the board holds its floor's dir, and
-extensions' actions. Messages' document dialog draws its ⋯ through the kit's `menuButton`, which the page lends as
-`subjectButtonHtml` ([[comms-view]]). A
+extensions' actions. A document drawn alone, in the main pane, has a head with its name and that ⋯
+([`docHeadHtml`](ref:hub/src/shared/view-item.ts#docHeadHtml)), drawn through the kit's `menuButton`, which the page
+lends as `subjectButtonHtml`; Messages' dialog hides that head, since its own bar draws the same ⋯ ([[comms-view]]). A
 menu's line ids are each its own, and `subjectMenu` throws on two alike. Their ids follow the id rule: `sign:floor:<p>`,
 `row:card:<id>`, `<scope>/tab:shown:<card>/<at>`, each ⋯ its place's `/menu`. The open shown tab draws, before its ⋯, what
 its layout pins in `shown.tab` of its menu, an extension's command or one of the menu's own lines run as the menu
