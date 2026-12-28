@@ -17,6 +17,7 @@
   "files": [
     "../../src/lib/view.ts",
     "../../src/lib/keys.ts",
+    "../../src/lib/mentions.ts",
     "../../src/lib/layout.ts",
     "../../src/lib/brief.ts",
     "../../src/lib/changes.ts",

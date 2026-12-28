@@ -1,5 +1,6 @@
 import { callOf, cardSubject } from '/lib/board.js'
 import { mediaTypeOf } from '/lib/files.js'
+import { offerMentions } from '/lib/mentions.js'
 import '/lib-ui/composer.js'
 import { ICON, typeAtCaret, uploadAll, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
@@ -52,7 +53,8 @@ const TO_TERMINAL = { view: 'tower/terminal' }
 /** Keep an attachment where it was placed, even when the words on either side change. */
 const promptOf = (text, items) => items.reduce((value, item) => value.replaceAll(item.marker, () => item.path), text)
 
-export function mount(host, { tower, subject, kit, state }) {
+export function mount(host, { tower, board: first, subject, kit, state }) {
+  let board = first
   let card = subject.value
   /**
    * What the line under the box says: a refusal until the text changes or is sent again, or `sent` while the worker
@@ -65,12 +67,19 @@ export function mount(host, { tower, subject, kit, state }) {
   let drawn = ''
 
   host.innerHTML = `<style>${viewLayer(STYLE)}</style>
-    <tower-composer data-owned="children"><div slot="items"></div></tower-composer>
+    <tower-composer data-owned="children" chars="@ #"><div slot="items"></div></tower-composer>
     <div class="say" aria-live="polite"></div>`
   const composer = host.querySelector('tower-composer')
   const text = composer.box
   const say = host.querySelector('.say')
   const row = composer.querySelector('[slot="items"]')
+  /** The workers and channels `@` and `#` suggest, ranked from the worker's floor: what a prompt names, the worker reads as written. */
+  const mentions = offerMentions(composer.querySelector('tower-trigger-menu'), {
+    tower,
+    board: () => board,
+    place: () => ({ floor: card.project, followers: new Set(), history: [], thread: [] }),
+    failed: (err) => kit.toast(err.message),
+  })
   let uploading = 0
 
   const draftKey = () => `draft.${card.id}`
@@ -202,8 +211,10 @@ export function mount(host, { tower, subject, kit, state }) {
   })
   draw()
   return {
-    update(_next, now) {
+    update(next, now) {
+      board = next
       card = now.value
+      mentions.refresh()
       draw()
     },
     close() {

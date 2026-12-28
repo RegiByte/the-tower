@@ -14,6 +14,10 @@ The box clears once the prompt is sent, and the turn then shows in the Brief abo
 | --- | --- |
 | ![A worker's Brief with the chat box at its foot](shots/brief-light.png) | ![A worker's Brief with the chat box at its foot](shots/brief-dark.png) |
 
+**Mentions.** Type `@` and part of a callsign, or `#` and part of a channel's name, and the box suggests them as
+Messages' box does: picking one writes `@CALLSIGN` or `#channel` into the prompt, plain text the worker reads as
+written and can pass to `tower m send` or `tower m read`.
+
 **Attach** picks images or files (on a phone: a photo, the camera or Files). You can also paste or drop files.
 Each temporary upload gets a marker like `[File 1]` at the caret. Remove the file or delete its marker to leave
 it out. On Send, the marker becomes the path the worker reads. The operating system clears temporary files.
@@ -67,7 +71,8 @@ that view in `card.composer`, the region at the foot of the Brief. The region gr
 scrolls, so the view draws at its natural height. The view sends only when the card offers the `prompt` verb, and it
 calls the verb's own call, `submit/at-prompt`. Each refusal comes back with a code (`not_at_prompt`,
 `composer_holds`, `composer_unseen`, `moved`) and a message, and the view shows the message. After a `composer_holds`, it offers the card's
-`clear-and-prompt` verb, whose call, `submit/after-clear`, clears the terminal's composer and sends the same prompt. The shared `tower-composer` handles the send shortcut. What you type is kept per worker in the view's state
+`clear-and-prompt` verb, whose call, `submit/after-clear`, clears the terminal's composer and sends the same prompt. The shared `tower-composer` handles the send shortcut, and
+`/lib/mentions.js`'s `offerMentions` fills its `@` and `#` suggestions, ranked from the worker's floor. What you type is kept per worker in the view's state
 (`tower.store`), so it survives a reload.
 
 ## Make it yours

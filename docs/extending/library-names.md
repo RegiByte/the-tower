@@ -453,7 +453,10 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `marksToggled` | `/lib/changes.js` | A repo's marks with `f`'s flipped, keeping only files still changed: what to store under its `viewedKey`. |
 | `measureFolds` | `/lib/brief.js` | Folds the words drawn in `root` past `FOLD_LINES` rendered lines, saying how many lines they hold: run after each draw, and when the stream's width changes, since lines are counted as drawn. |
 | `mediaTypeOf` | `/lib/files.js` | The media type of the file at `path`, by its extension. |
+| `MentionOffer` | `/lib/mentions.js` | A menu `offerMentions` fills. |
+| `MentionPlace` | `/lib/mentions.js` | Where a composer writes, as mentions rank by it: its floor (a worker on duty there ranks high), who follows it, its recent messages, and the messages of the thread it answers, empty for a new thread or a prompt. |
 | `mentionsIn` | `/lib/markdown.js` | The words a text mentions, each once, in the order first written: `HERMES-43` for `@HERMES-43`. |
+| `MentionSource` | `/lib/mentions.js` | What `offerMentions` reads as it fills a menu: the tower, the board and the place as they stand now. |
 | `MENU_LINE_IDS` | `/lib/palette.js` | The ids of a subject's own menu lines, the same on every subject of its kind, by kind: what a region beside the subject can pin of its menu besides extensions' actions. |
 | `MenuContext` | `/lib/palette.js` | What the renderer adds to the board: what it has open, the web page of each dir's origin (`GET /origins`), and the viewer subjects its views hold by key (the page's bus, `held` @since 2.190), for a subject never on the board. |
 | `MenuGroup` | `/lib/palette.js` | A run of lines, named by `label`: the subject's verbs first, then what it holds. |
@@ -502,6 +505,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `offeredIn` | `/lib/layout.js` | The views `region` offers on `subject`: those on it (`viewOn`), at the region's scale, needing only what `kit` lends, asking for it by name when it is opt-in (`Region.optIn`, since 2.35), not hidden there, on a floor their extension is on. |
 | `OfferedSetting` | `/lib/settings.js` | A marked property of a settings schema, as the form draws it. |
 | `offeredSettings` | `/lib/settings.js` | The properties `schema` (an extension's `settings`) marks with `x-settings`, in its order, and why a mark can't be drawn: one naming no tab of the dialog, or on a property the form has no field for (an object, an array). |
+| `offerMentions` | `/lib/mentions.js` | Fills a `<tower-trigger-menu chars="@ #">` (or a `<tower-composer chars="@ #">`'s) with the workers and channels a composer suggests, as it takes the focus and as its list opens. |
 | `ON_DUTY_MEANS` | `/lib/cards.js` | Counts of workers by attention are over the workers on duty (`Card.onDuty`). |
 | `ON_TIME_MS` | `/lib/time.js` | How late a slot may still be started or offered: a later one is missed, and no fact records it. |
 | `onDisk` | `/lib/cards.js` | A path the config names relative to a hub, as it is on disk. |
@@ -662,6 +666,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `RunResult` | `/lib/extension.js` | A command `ctx.run` ran to its end: `exit` its code, `null` when a signal ended it (`signal`); `timedOut` when the tower killed it at its timeout. |
 | `runtimeIcon` | `/lib/view.js` | A worker's face by the runtime it runs (`Card.runtime`): its runtime's mark, or a shell for a runtime the tower doesn't name. |
 | `runVerb` | `/lib/board.js` | Calls a verb an extension offers, with its call: no subject needed, the call holds what it acts on. |
+| `Said` | `/lib/mentions.js` | A message as far as mentions rank by it: who wrote it, by worker key, and when. |
 | `saidKeys` | `/lib/brief.js` | The keys of a brief's prompts and every message written on the way and as its answers, in reading order: never a tool call. |
 | `saidSubject` | `/lib/board.js` | A prompt or an answer as a renderer draws it, a child of its conversation: a viewer subject, never on the board. |
 | `saidText` | `/lib/brief.js` | The text of a prompt, answer or step of a brief by its key, as written. |

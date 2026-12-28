@@ -2858,6 +2858,28 @@
         }
       }
     },
+    "/lib/mentions.js": {
+      "runtime": "browser",
+      "values": {
+        "offerMentions": {
+          "since": "2.%NEXT:tower%"
+        }
+      },
+      "types": {
+        "MentionOffer": {
+          "since": "2.%NEXT:tower%"
+        },
+        "MentionPlace": {
+          "since": "2.%NEXT:tower%"
+        },
+        "MentionSource": {
+          "since": "2.%NEXT:tower%"
+        },
+        "Said": {
+          "since": "2.%NEXT:tower%"
+        }
+      }
+    },
     "/lib/modules.js": {
       "runtime": "server",
       "values": {

@@ -20,6 +20,7 @@ import { copyLabel, type DocumentLink, linkReferences, messageReferences, refere
 import { markdownCss, markdownLined, markdownMentionsLined } from '/lib/markdown.js'
 import '/lib-ui/composer.js'
 import type { ComposerSend } from '/lib-ui/composer.js'
+import { offerMentions } from '/lib/mentions.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type Picked, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, pageSource, pickPassages, runtimeIcon, sourceLinesIn, viewLayer } from '/lib/view.js'
@@ -39,8 +40,7 @@ import {
   clockOf,
   followable,
   mentionedIn,
-  mentionablesOf,
-  type MentionPlace,
+  type MentionHome,
   homeOf,
   isDirect,
   latestOf,
@@ -304,8 +304,8 @@ type Read = {
   /** The messages that wait on the user in the place, by number: what its Clear acknowledges. */
   here: number[]
   open?: Thread & { where: string }
-  mentions?: MentionPlace
-  threadMentions?: MentionPlace
+  mentions?: MentionHome
+  threadMentions?: MentionHome
 }
 
 /** Every message a read shows, in its list, its open thread and what waits on the user. */
@@ -737,7 +737,7 @@ const isChannel = (home: string) => home.startsWith('channel:')
 const followersOn = async (tower: Tower, home: string): Promise<ReadonlySet<string>> =>
   isChannel(home) ? new Set((await tower.get(`messaging/followers?on=${q(home)}` as 'messaging/followers')).followers.map((party) => party.w)) : new Set()
 
-const mentionPlaceOf = (home: string, followers: ReadonlySet<string>, latest: MessageView[]): MentionPlace => ({
+const mentionPlaceOf = (home: string, followers: ReadonlySet<string>, latest: MessageView[]): MentionHome => ({
   floor: home.startsWith('doc:') ? home.slice(4).split('/')[0] : undefined,
   followers,
   history: isChannel(home) ? latest : [],
@@ -1376,8 +1376,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
         else retry.landed()
         draw()
         if (shown.t === 'read') void placeMessages(shown.read)
-        const focusedMenu = host.querySelector<HTMLElementTagNameMap['tower-trigger-menu']>('tower-trigger-menu:focus-within')
-        if (focusedMenu) offer(focusedMenu)
+        for (const offer of offers) offer.refresh()
         markSeen()
         if (again) return ((again = false), reread())
       })
@@ -1465,54 +1464,19 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   }
   document.addEventListener('visibilitychange', markSeen)
 
-  let channelActivity: ReadonlyMap<string, number> = new Map()
-  let ranking: Promise<void> | undefined
-  let ranked = false
-  const rankChannels = (channels: Channel[]) => {
-    if (ranked || ranking) return
-    ranked = true
-    ranking = Promise.all(channels.map(async ({ home }) => {
-      const { messages } = await tower.get(`messaging/history?home=${q(home)}&limit=1` as 'messaging/history')
-      return [home, messages[0] ? atOf(messages[0]) : -Infinity] as const
-    })).then((entries) => {
-      channelActivity = new Map(entries)
-      offerOpen()
-    }).catch((err: Error) => { ranked = false; failed(err) }).finally(() => { ranking = undefined })
-  }
-
-  /** The workers and channels the composer can suggest. */
-  const offer = (menu: HTMLElementTagNameMap['tower-trigger-menu']) => {
-    const read = shown.t === 'read' ? shown.read : undefined
-    const at = read?.mentions ?? { floor: undefined, followers: new Set<string>(), history: [] }
-    const thread = menu.closest('[data-composer="thread"]') ? read?.open : undefined
-    const context = (thread && read?.threadMentions) || at
-    const workers = mentionablesOf(board, { ...context, floor: context.floor ?? ctx.subject.project }, thread)
-      .map((item) => ({ ...item, trigger: '@' }))
-    const channels = (read?.channels ?? []).toSorted((a, b) => {
-      const recent = (channel: Channel) => channelActivity.get(channel.home) ?? -Infinity
-      return recent(b) - recent(a) || a.name.localeCompare(b.name)
-    }).map((channel) => ({ value: channel.home, label: channel.name, hint: channel.about, trigger: '#' }))
-    const items = JSON.stringify([...workers, ...channels])
-    if (menu.getAttribute('items') !== items) menu.setAttribute('items', items)
-  }
-
-  /**
-   * Refresh an open menu when the choices it already displays change.
-   */
-  const offerOpen = () => {
-    for (const menu of host.querySelectorAll('tower-trigger-menu')) if (menu.open) offer(menu)
-  }
-  for (const menu of host.querySelectorAll('tower-trigger-menu')) {
-    if (menu.matches(':focus-within')) offer(menu)
-    menu.querySelector('textarea')!.addEventListener('focus', () => offer(menu))
-    menu.addEventListener('openchange', (e) => {
-      if (e.target !== menu) return
-      const { value, trigger } = (e as CustomEvent<{ value: boolean; trigger: string | null }>).detail
-      if (!value) return
-      offer(menu)
-      if (trigger === '#' && shown.t === 'read') rankChannels(shown.read.channels)
-    })
-  }
+  /** The workers and channels each composer suggests, ranked by where it writes: the place, or the thread open in it. */
+  const offers = [...host.querySelectorAll('tower-trigger-menu')].map((menu) => offerMentions(menu, {
+    tower,
+    board: () => board,
+    place: () => {
+      const read = shown.t === 'read' ? shown.read : undefined
+      const at = read?.mentions ?? { floor: undefined, followers: new Set<string>(), history: [] }
+      const thread = menu.closest('[data-composer="thread"]') ? read?.open : undefined
+      const context = (thread && read?.threadMentions) || at
+      return { ...context, floor: context.floor ?? ctx.subject.project, thread: thread ? [thread.root, ...thread.replies] : [] }
+    },
+    failed,
+  }))
 
   const composerListeners = new AbortController()
   /** The echoes of either composer drawn again as they come and go, wherever the send that made them started. */
@@ -1807,7 +1771,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
           if (fact.t === 'react' && fact.w === USER) page.recent = recentOf([...page.recent.toReversed(), fact.emoji], FIXED)
         }
         if (fact.n <= last) return
-        if (fact.t === 'channel' || ((fact.t === 'post' || fact.t === 'reply') && fact.home?.startsWith('channel:'))) ranked = false
+        if (fact.t === 'channel' || ((fact.t === 'post' || fact.t === 'reply') && fact.home?.startsWith('channel:'))) for (const offer of offers) offer.stale()
         soon()
       } else {
         shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }
@@ -1825,7 +1789,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       const read = shown.t === 'read' ? shown.read : undefined
       const before = read && { commands: headCommands(board, read), lamps: lampsOf(board, read), authors: authorsKeyOf(board, read), muted: inbox.isMuted(board, place.home), marks: !!inbox.homesSeenOn(board) }
       board = next
-      offerOpen()
+      for (const offer of offers) offer.refresh()
       if (read && before) {
         if (headCommands(board, read) !== before.commands || authorsKeyOf(board, read) !== before.authors || !!inbox.homesSeenOn(board) !== before.marks) draw()
         else if (lampsOf(board, read) !== before.lamps || inbox.isMuted(board, place.home) !== before.muted) relamp(read)
