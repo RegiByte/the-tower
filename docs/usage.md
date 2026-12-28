@@ -176,8 +176,9 @@ includes replies. A worktree label tells you which copy is available. If the fil
 answer its discussion. The document is drawn as it is in a worker's tab, with its contents, layout controls and
 passages. **Discuss** in a section's ⋯ menu starts a message naming the section, in the dialog or from a worker's tab.
 Press the path in a document thread’s header to see the document and its top-level discussion.
-HTML pages run in the same sandbox as shown pages. **Open in a tab** keeps the named worktree copy until the
-file lands in the main checkout. An attached image opens with its thread. The discussion starts hidden: the
+HTML pages run in the same sandbox as shown pages. **Open in the main pane** closes the dialog and shows the
+document in the tower's main pane, keeping the named worktree copy until the file lands in the main checkout. The ⋯
+beside it is the document's menu: open it in a browser tab, reveal its file in Finder or open it in your editor. An attached image opens with its thread. The discussion starts hidden: the
 button at the end of the dialog's top bar, with its message count, shows or hides it, and the dialog remembers your
 choice. On a narrow screen it opens as a sheet over the document. Press Escape to
 return to the original message, even after opening another link inside the dialog.
