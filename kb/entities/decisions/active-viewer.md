@@ -45,9 +45,9 @@ frame at the tower's origin are viewers of their own, serves it as `tower.viewer
 malformed one, or a renderer without a viewer, is `invalid`). A framed shelf page has none: it is its framing page's.
 It says the user acted ([`acted`](ref:hub/src/tower/tower.js#acted)) on focus, a pointer press or a key while the
 page is visible and the board doesn't already have it active, one call at a time, and on any board with no active
-viewer while it has focus, as after a tower restart, which forgets them all. It says nothing while it holds no board
-(before the first, or while its stream is lost), since the tower would refuse the call: the first board after the
-stream comes back says it again. The call is
+viewer while it has focus, as after a tower restart, which forgets them all. It says nothing before its board stream's first
+message, nor while the stream is lost, since the tower would refuse the call: the first board after the stream comes
+back says it again. A board the tower couldn't build comes on an open stream, so a press then is still said. The call is
 [`viewer/active`](ref:hub/src/tower/publisher.ts#viewerActive) `{viewer}`, which notes the time; a viewer with no open
 stream is `not_found`. [`viewersNow`](ref:hub/src/tower/publisher.ts#viewersNow) gives the board's `viewers`:
 `active`, the viewer noted last among those with an open stream, absent while none has said so, and `last`, the same

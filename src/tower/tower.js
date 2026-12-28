@@ -426,13 +426,14 @@
     /** Whether a `viewer/active` is on its way: the board says the answer, so one at a time is enough. */
     let saying = false
     /**
-     * The user acted on this page: say so, unless the board already has it active or it is hidden. Not while the board
-     * stream is lost (a tower restart, a dropped connection): the tower takes the verb only from a viewer whose stream
-     * is open, and the first board after it comes back says it again where no viewer is active.
+     * The user acted on this page: say so, unless the board already has it active or it is hidden. Not before the board
+     * stream's first message, nor while the stream is lost (a tower restart, a dropped connection): the tower takes the
+     * verb only from a viewer whose stream is open, and the first board after it comes back says it again where no
+     * viewer is active.
      */
     const acted = () => {
-      const board = latest?.board
-      if (saying || !board || document.visibilityState !== 'visible' || board.viewers.active === viewer) return
+      const open = latest !== undefined && latest.error?.code !== 'disconnected'
+      if (saying || !open || document.visibilityState !== 'visible' || latest?.board?.viewers.active === viewer) return
       saying = true
       call('viewer/active', { viewer })
         .catch((/** @type {Failure} */ err) => {
