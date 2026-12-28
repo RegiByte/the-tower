@@ -20,7 +20,7 @@ import { writeTypes } from './types.ts'
 import { update } from './update.ts'
 import { foldLog } from './checkpoints.ts'
 import { notHere, notHereLine } from './checkouts.ts'
-import { bringAllDown, bringAllUp, checkoutHere, daemons, daemonsNamed, isNoHost, liveIds, hostRequest, reap, resourcesOf, runningCheckouts } from './machine.ts'
+import { bringAllDown, bringAllUp, checkoutHere, daemons, daemonsNamed, isNoHost, liveIds, hostRequest, reap, resourcesOf, runningCheckouts, servedOther } from './machine.ts'
 import { runningNamed } from './bridge/chains.ts'
 import { conversationsOf, latestSaved } from './bridge/conversation.ts'
 import { KILLED_BY, type Session } from './bridge/facts.ts'
@@ -158,10 +158,18 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
   },
   up: async (args) => {
     const port = towerPort(readConfig(paths.config))
-    for (const [daemon, answer] of await bringAllUp(daemonsNamed(paths, port, args))) console.log(`${daemon.name}: ${answer} · ${daemon.where} · log ${daemon.log}`)
+    const brought = await bringAllUp(daemonsNamed(paths, port, args))
+    for (const [daemon, answer] of brought) console.log(`${daemon.name}: ${answer} · ${daemon.where} · log ${daemon.log}`)
+    const all = daemons(paths, port)
+    const running = await runningCheckouts(all)
     const here = checkoutHere()
-    const elsewhere = notHere(await runningCheckouts(daemons(paths, port)), here)
+    const elsewhere = notHere(running, here)
     if (elsewhere.length) console.error(`tower: ${notHereLine(elsewhere, here)}`)
+    const tower = running.find((r) => r.name === 'tower')
+    const started = brought.some(([daemon, answer]) => daemon.name === 'tower' && answer === 'started')
+    if (tower?.t !== 'read' || started) return
+    const other = await servedOther(all.find((d) => d.name === 'tower')!, tower.checkout)
+    if (other) console.error(`tower: serves other code than ${tower.checkout} holds now (served ${other.served}, checkout ${other.checkout}): \`tower down tower && tower up tower\` restarts it and ends no session`)
   },
   down: async (args) => {
     const forced = args.length === 1 && args[0] === FORCE
