@@ -831,7 +831,7 @@
           "since": "2.0"
         },
         "jobsLeftBy": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.189",
           "stability": "provisional"
         },
         "landedByRecord": {
