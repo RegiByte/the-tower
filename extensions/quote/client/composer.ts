@@ -2,13 +2,14 @@ import type { Passage, Subject } from '/lib/board.js'
 import { commandOf } from '/lib/keys.js'
 import { type Mount, viewCss } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { addNote, docOf, MAX_QUOTE, noteOf, sendNotes } from './notes.js'
+import { aboutMessage, addNote, docOf, MAX_QUOTE, noteOf, sendNotes } from './notes.js'
 
 /**
  * `quote/composer`: a note on a passage picked in a document, added to the document's notes with ⌘↩ and sent with
  * nothing: the notes wait in the document's foot (`quote/notes`) until the user sends them, as one message in the
- * document's discussion. ⇧⌘↩ adds the note and sends them all. Once added, or cancelled, the view says it is `done`
- * (a bubbling event on its host), and the document lets the pick go.
+ * document's discussion. ⇧⌘↩ adds the note and sends them all. On a passage of a message (`message:<n>`) the note is a
+ * reply in the message's thread, sent with ⌘↩, the passage quoted at its top. Once added, sent or cancelled, the view
+ * says it is `done` (a bubbling event on its host), and the page lets the pick go.
  */
 
 const ID = 'quote/composer'
@@ -62,9 +63,13 @@ const drafts = new Map<string, string>()
 /** The note box's adding chords: ⌘↩ adds, ⇧⌘↩ adds and sends. */
 const adds = (e: KeyboardEvent) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.isComposing
 
+/** The message a passage is in, by its number, for a passage of a message. */
+const messageIn = (of: string): number | undefined => (of.startsWith('message:') ? Number(of.slice('message:'.length)) : undefined)
+
 export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   let board = first
   let passage = subject.value as Passage
+  const message = messageIn(passage.of)
 
   host.innerHTML = `<style>${STYLE}</style><div class="body"></div>`
   const body = host.querySelector<HTMLElement>('.body')!
@@ -74,13 +79,14 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
 
   /** Why the passage can't be noted here, or none. */
   const whyNot = () => {
-    if (!docOf(passage.of)) return 'Notes are kept for a document drawn with its foot: open it in the tower page to note it.'
+    if (message === undefined && !docOf(passage.of)) return 'Notes are kept for a document drawn with its foot: open it in the tower page to note it.'
     if (passage.quote.length > MAX_QUOTE) return `The passage is ${passage.quote.length} characters, past ${MAX_QUOTE}: pick less, or note a shorter part of it.`
     return undefined
   }
 
   /** What the hint says: how many notes wait with this one, and that nothing is sent. */
   const hintOf = () => {
+    if (message !== undefined) return `Replies in m${message}’s thread`
     const others = docOf(passage.of)?.count ?? 0
     return others ? `Waits with ${others} ${others === 1 ? 'other' : 'others'} · nothing is sent yet` : 'Waits on this document · nothing is sent yet'
   }
@@ -96,8 +102,9 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
       return
     }
     if (!body.querySelector('textarea')) {
-      body.innerHTML = `<textarea data-note-text rows="2" aria-label="Note on this passage" placeholder="Note on this passage"></textarea>
-        <div class="actions"><button class="primary" data-note-add>Add note</button><span class="key" aria-hidden="true">⌘↩\uFE0E</span><button data-note-cancel>Cancel</button><span class="hint"></span></div>`
+      const [label, act] = message === undefined ? ['Note on this passage', 'Add note'] : ['Reply about this passage', 'Reply']
+      body.innerHTML = `<textarea data-note-text rows="2" aria-label="${label}" placeholder="${label}"></textarea>
+        <div class="actions"><button class="primary" data-note-add>${act}</button><span class="key" aria-hidden="true">⌘↩\uFE0E</span><button data-note-cancel>Cancel</button><span class="hint"></span></div>`
       const text = body.querySelector<HTMLTextAreaElement>('[data-note-text]')!
       text.value = drafts.get(passage.of) ?? ''
       text.addEventListener('input', () => drafts.set(passage.of, text.value))
@@ -112,11 +119,37 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   async function add(send: boolean) {
     const text = body.querySelector<HTMLTextAreaElement>('[data-note-text]')!
     if (!text.value.trim()) return void kit.toast('Write the note first')
+    if (message !== undefined) return reply(message, text.value)
     const doc = docOf(passage.of)!
     await addNote(tower.store, noteOf(passage, doc.home, text.value, passage.place ?? placeOf(kit.bus.under(passage.of), passage.from)))
     drafts.delete(passage.of)
     done()
     if (send) sendNotes(doc.home)
+  }
+
+  /**
+   * The note sent as a reply in the thread of message `n`: it answers the latest of the user's pending messages in the
+   * thread, else the message quoted, and clears every one pending there, as a reply from Messages does.
+   */
+  let sending = false
+  async function reply(n: number, words: string) {
+    if (sending) return
+    sending = true
+    const root = (kit.bus.at(passage.of)!.value as { root: number }).root
+    const sent = await tower
+      .get('messaging/pending?worker=@user' as 'messaging/pending')
+      .then(({ messages }) => {
+        const ack = messages.filter((m) => m.root === root).map((m) => m.n)
+        return tower.call('messaging/reply', { re: ack.at(-1) ?? n, text: aboutMessage(n, passage, words), ...(ack.length && { ack }) })
+      })
+      .then(
+        () => true,
+        (err: Error) => (kit.toast(`Nothing was sent: ${err.message}`), false),
+      )
+    sending = false
+    if (!sent) return
+    drafts.delete(passage.of)
+    done()
   }
 
   host.addEventListener('click', (e) => {
