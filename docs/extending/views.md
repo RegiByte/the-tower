@@ -322,7 +322,8 @@ The viewer subjects, each made by its function in `/lib/board.js`:
   its view drawn at once there. A view in it that dispatches a bubbling `done` lets the pick go, as do Escape and a
   click outside. The bundled `quote` extension's `composer` notes the passage, and its `notes` view in `document.foot` marks it.
 
-**Documents.** Since 2.162 the page offers `document.head` before Copy in the Markdown toolbar. Row views on the
+**Documents.** Since 2.162 the page offers `document.head` before Copy in the Markdown toolbar, and since
+2.%NEXT:tower% in a row above an html page with a source, hidden while nothing is drawn in it. Row views on the
 viewer subject `document` receive `{ of, source }` in its value. `of` is the parent subject. `source` is the absolute
 path of a shown or shelf file, or the document tab's `doc:` home. The key is `document:<source>`. Messages uses this
 region to open the discussion without navigating away.

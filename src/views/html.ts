@@ -15,7 +15,7 @@ const RULES = `& .html-view { flex: 1; min-width: 0; min-height: 0; display: fle
   & .html-bar { flex: none; display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-2xs) var(--sp-m); border-bottom: 1px solid var(--line); background: var(--panel); }
   & .html-bar::before { content: ''; flex: 1; }
   & .html-bar > * { flex: none; }
-  & .html-bar:not(:has(button, a)) { display: none; }
+  & .html-bar:not(:has(> :not(:empty))) { display: none; }
   & .html-split { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }
   & .html-split > iframe { flex: 1; min-width: 0; }
   ${PASSAGE_RULES}

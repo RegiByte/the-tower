@@ -1,6 +1,7 @@
 /**
  * frame-keys.js: a framed page's keys, sent to the tower framing it, so the tower's global keys (⌘K, Escape, the pane
- * chords) work while focus is in the page. The tower appends it to every html file it serves sandboxed, and `/tower.js`
+ * chords) work while focus is in the page. The tower adds it to every html file it serves sandboxed, first after its
+ * doctype, and `/tower.js`
  * runs it too: a window sends its keys once, whichever installs first. It calls no verb and holds no token; the tower
  * hears a key only from the frame holding focus, and runs only its global commands (src/shared/keymap.ts).
  *

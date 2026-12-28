@@ -320,9 +320,11 @@ that loads its own data or models is a `renderer`. The viewer's appearance follo
 asks the framing page to change it. A `url` entry's frame gets the colour scheme alone, as `{t: 'scheme', scheme}`.
 
 Every page the tower frames forwards the tower's global keys (⌘K, Escape, the pane chords), with nothing to add:
-`/tower.js` sends them, and the tower appends `/frame-keys.js`, which sends keys and nothing else, to every html file
-it serves sandboxed. It appends `/frame-picks.js` too, which sends the page's selection as `{ t: 'pick' }` and clears
-it on `{ t: 'unpick' }`: `tower/html` takes it as a `passage` only from a frame showing a worker's file, with the
+`/tower.js` sends them, and the tower adds `/frame-keys.js`, which sends keys and nothing else, to every html file
+it serves sandboxed, first after the page's doctype, so it loads before any Content-Security-Policy the page declares in
+a `<meta>`. It adds `/frame-picks.js` the same way, which sends the page's selection as `{ t: 'pick' }` and clears
+it on `{ t: 'unpick' }`: `tower/html` takes it as a `passage` only from a frame showing a page with a source (a worker's
+shown file, or since 2.%NEXT:tower% a document by its `doc:` home, as Messages' discussion dialog draws it), with the
 token that frame's first document was given (`{ t: 'picks', token }`), and only while the frame holds the focus.
 A key one of the page's handlers took stays in the page, as does typing in a field: a page that handles a key (Escape
 closing its own dialog) calls `preventDefault` to keep it. A renderer that frames pages hears them as `{ t: 'key' }`
