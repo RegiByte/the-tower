@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Shared panels: one Changes, one Stats and one Extensions for every renderer",
   "summary": "The Changes, Stats and Extensions panels are pure views gathered in one module, `panels.ts`, the Reviews and Policies panels their extensions' own, gathered from a module per concern (view model in, html out), with the logic of picking lines, one stylesheet and a data-attribute protocol each renderer wires; renderers keep their own state and wiring.",
