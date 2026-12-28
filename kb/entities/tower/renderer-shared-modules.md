@@ -69,8 +69,8 @@ behavior ([[renderer-is-disposable]]):
   `tower/tray` and `drafts/tray`, [[ui-model]]).
 - The reviews extension's `reviews.ts`, served at `/x/reviews/reviews.js` only: the thread format, its parse and
   append, anchors and their state against a diff (`anchorStates`, by `<n>|<i>`, which the extension's
-  `anchors/<project>` read answers), the text that sends notes ([[review-round]], [[review-threads]]), and
-  `reviewerOf`, a reviewer read at `x.reviews.of`. `worker-details.ts` holds no reviewer reading: its `pairLineOf` and
+  `anchors/<project>` read answers), the text that sends notes ([[review-round]], [[review-threads]]), the landing rule
+  (`landingProblems`, [[landing-rule]]), and `reviewerOf`, a reviewer read at `x.reviews.of`. `worker-details.ts` holds no reviewer reading: its `pairLineOf` and
   `whereLineOf` take the reviewed callsign from their caller.
 - `icons.ts`: the inline SVG every renderer draws for the same things, and `withIcons`, which draws the text marks
   shared words carry as those icons ([[design-system]]).
