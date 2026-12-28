@@ -1409,5 +1409,7 @@
   tower-composer .composer-foot > .composer-held { flex: 0 1 auto; min-width: 0; max-width: 40%; color: var(--broken-text); overflow-wrap: break-word; }
   @media (pointer: coarse), (max-width: 600px) {
     tower-composer .composer-foot > button, tower-composer > [slot="items"] button { min-height: 44px; min-width: 44px; }
+    /* Empty, one line: it grows with what is written (field-sizing), and a phone's keyboard leaves little room above it. */
+    tower-composer .composer-text { min-height: 1lh; }
   }
 }
