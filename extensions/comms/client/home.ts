@@ -613,7 +613,7 @@ const threadHtml = (board: Board, picker: string, who: string, read: Read, sent:
   const { root, replies } = read.open!
   const one = (m: MessageView, top: boolean) => {
     const waiting = read.pending.has(m.n)
-    const acts = `${pickHtml(picker, m)}${waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''}${menu(m)}`
+    const acts = `${pickHtml(picker, m)}<button type="button" class="act" data-reply-to="${m.n}">Reply</button>${waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''}${menu(m)}`
     return messageHtml(board, picker, who, m, refLinks, top, '', '', acts, waiting)
   }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
@@ -1378,6 +1378,17 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   }
 
   /** Scrolls to the message numbered `n` in each pane that shows it, and flashes it there so the eye finds it. */
+  /**
+   * Reply on a message in the open thread: the thread's box starts with "About m<n>" on a line of its own, in place of
+   * the one an earlier Reply put there, what the user wrote kept after it, and takes the focus at the end of its text.
+   */
+  const replyTo = (n: number) => {
+    const box = host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')!
+    box.setRangeText(`About m${n}\n`, 0, /^About m\d+\n/.exec(box.value)?.[0].length ?? 0)
+    box.dispatchEvent(new Event('input', { bubbles: true }))
+    box.focus()
+    box.setSelectionRange(box.value.length, box.value.length)
+  }
   const arrive = (n: number) => {
     for (const row of host.querySelectorAll<HTMLElement>(`[data-row="${n}"]`)) {
       row.scrollIntoView({ block: 'center' })
@@ -1601,9 +1612,10 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       const img = opener.querySelector('img')!
       return show({ t: 'image', message: n, src: img.src, name: img.alt || 'Attached image' }, { home: homeOf(m), open: m.root })
     }
-    const at = (e.target as Element).closest<HTMLElement>('[data-message-command],[data-go],[data-clear],[data-react],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id],[data-label-m],[data-label-subject]')
+    const at = (e.target as Element).closest<HTMLElement>('[data-message-command],[data-go],[data-clear],[data-react],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id],[data-label-m],[data-label-subject],[data-reply-to]')
     if (!at) return
     const d = at.dataset
+    if (d.replyTo) return replyTo(Number(d.replyTo))
     if (d.messageCommand) return void kit.run(d.messageCommand, subjectAt(board, d.on!)!).catch(failed)
     if (d.labelSubject) {
       const subject = subjectAt(board, d.labelSubject)
