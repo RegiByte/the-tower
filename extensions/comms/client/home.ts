@@ -515,10 +515,13 @@ const muteHtml = (board: Board, home: string) => {
   return `<button class="act" data-mute="${esc(home)}" data-muted="${muted}" title="${muted ? 'Unmute: what is written here is new to you again' : 'Mute: nothing written here counts as new; messages for you still appear in Messages for you'}">${muted ? `${CHECK}Muted` : 'Mute'}</button>`
 }
 
-/** Clear on a place or a thread, while messages there wait on the user (`ids`): it acknowledges them all. */
+/**
+ * Clear on a place or a thread, while more than one message there waits on the user (`ids`): it acknowledges them
+ * all. One waiting message has its own Clear.
+ */
 const clearHtml = (ids: readonly number[], where: string) =>
-  ids.length
-    ? `<button class="act" data-clear="${ids.join(',')}" title="${esc(`Clear ${ids.length === 1 ? 'the message' : `the ${ids.length} messages`} for you ${where}`)}">${CHECK}Clear</button>`
+  ids.length > 1
+    ? `<button class="act" data-clear="${ids.join(',')}" title="${esc(`Clear the ${ids.length} messages for you ${where}`)}">${CHECK}Clear</button>`
     : ''
 
 const directCommands = (board: Board, read: Read) => read.with ? commandsHtml(board, directSubject(read.with.w)) : ''

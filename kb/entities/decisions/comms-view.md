@@ -73,7 +73,7 @@
   the badges extensions give it, drawn as the page draws them, less those marked `usual` (the default role), so a
   coordinator or a reviewer stands out among plain workers without opening a card, whose hover card says them all.
 - Clear in the head of a channel, a document's discussion, a direct conversation or an open thread, drawn while
-  messages there wait on the user, acknowledges them all (`messaging/ack`) and then marks the place seen, so its
+  more than one message there waits on the user (one has its own Clear), acknowledges them all (`messaging/ack`) and then marks the place seen, so its
   count leaves the column. A place's waiting messages are the user's pending ones placed there as the column places
   them (`placesOf`); a thread's are those `replyOf` clears.
 - Pressing a message id in Messages copies the bare id (such as `m789`) for use with `tower m read`
