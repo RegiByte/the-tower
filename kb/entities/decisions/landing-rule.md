@@ -2,7 +2,7 @@
 {
   "type": "decision",
   "name": "One landing rule, the reviews extension's, adopted by a project",
-  "summary": "Whether a review lets a head land is one pure function of the reviews extension, `landingProblems`: on a callsign checkout, the latest verdict by another worker on a head carrying the same change is a ship, and every bug or risk someone else wrote has the author's reply or a resolution; a thread whose every note is resolved also lands. The caller says which heads carry the same change. The rule blocks nothing by itself: this project's tool:land adopts it as its policy, and every other text points at it instead of restating it.",
+  "summary": "Whether a review lets a head land is one pure function of the reviews extension, `landingProblems`: on a callsign checkout, the latest verdict by another worker on a head carrying the same change is a ship, and every bug or risk someone else wrote has the author's reply or a resolution, and no resolution stands in for that ship; a thread only its author wrote, or on a checkout naming no author, lands once every note is resolved. The caller says which heads carry the same change. The rule blocks nothing by itself: this project's tool:land adopts it as its policy, and every other text points at it instead of restating it.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-28",
@@ -44,11 +44,14 @@ for every tower user: the extension provides the capability and a project adopts
 **How.**
 - *The rule* is [`landingProblems`](ref:hub/extensions/reviews/client/reviews.ts#landingProblems)`(thread, head,
   carries)`, a pure function exported from the reviews client (`/x/reviews/reviews.js`). On a checkout named after its
-  author's callsign: among unresolved verdicts by other workers that name a head carrying the same change (or no head),
-  the latest is a ship; and every note by someone other than the author whose first line leads with `**bug**` or
-  `**risk**` has the author's own `--re` reply, before or after the ship, or a resolution. Nothing else is read: nits,
-  remarks, retractions, goal notes and the author's own notes never hold a landing. A head the rule refuses still lands
-  once every note of the thread is resolved, the only rule on a checkout whose name identifies no author.
+  author's callsign where anyone else has written: among verdicts by other workers that name a head carrying the same
+  change (or no head), the latest is a ship; and every note by someone other than the author whose first line leads
+  with `**bug**` or `**risk**` has the author's own `--re` reply, before or after the ship, or anyone's resolution.
+  Nothing else is read: nits, remarks, retractions, goal notes and the author's own notes never hold a landing. No
+  resolution stands in for the ship: work whose reviewer left without a verdict lands when someone other than the
+  author posts one, on the record. A verdict stops counting only when someone other than the author resolves it (a
+  coordinator clearing a stale fix-first); the author cannot resolve a verdict away. A thread only its author wrote,
+  or one on a checkout whose name identifies no author, lands once every note is resolved.
 - *Verdicts name their head.* [`rulingOf`](ref:hub/extensions/reviews/client/reviews.ts#rulingOf) is the one strict
   parser: an unanchored note whose first line is `**ship** <sha>`, `**fix first** <sha>` or `**rethink** <sha>` alone, a
   ship always naming its commit. A negative verdict naming another pull request's head holds only that change; one
@@ -68,6 +71,8 @@ for every tower user: the extension provides the capability and a project adopts
   commit in the verdict, answer each bug or risk.
 
 **Alternatives considered.**
+- *Resolving every note as a second way to land on a reviewed callsign checkout.* It let an author resolve the
+  reviewer's fix-first and land a head nobody shipped, contradicting the rule's own statement.
 - *Verdicts only.* The verdict decides and findings are never read: one sentence, no duty for the author. Rejected
   because a reviewer who writes a bug after its ship and forgets a fix-first would see it land silently, and authors
   already answer most bug and risk findings.

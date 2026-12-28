@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import type { DiffFile, RepoChanges } from '../src/shared/repo-changes.ts'
-import { anchorState, appended, bodyProblem, landingProblems, landingProblemText, nextNumber, parseThread, printThread, unseenBy, type Anchor, type Carries, type Message } from '../extensions/reviews/client/reviews.ts'
+import { anchorState, appended, bodyProblem, landingProblems, landingProblemText, nextNumber, parseThread, printThread, THE_USER, unseenBy, type Anchor, type Carries, type Message } from '../extensions/reviews/client/reviews.ts'
 
 /** Written by `review/append` on the sandbox: an anchored note, a reply, a diff quote beside a plain one, a bare anchor. */
 const text = readFileSync(new URL('./fixtures/review-thread.md', import.meta.url), 'utf8')
@@ -122,12 +122,12 @@ test('landing rule: the latest verdict on the change is a ship by another worker
   assert.deepEqual(kinds([say('PATHFINDER-03', 'Goal, from the coordinator.'), shipOf(head), say(REVIEWER, '**Retracted:** n1 was fine.'), say(REVIEWER, 'Resolved.')]), [])
   for (const invalid of [
     shipOf(head, AUTHOR),
-    shipOf(head, 'Regi'),
+    shipOf(head, THE_USER),
     { ...shipOf(head), anchors: [{ repo: 'hub', path: 'file', from: 1, to: 1 }] },
     say(REVIEWER, `**ship** ${head.slice(0, 9)}`),
     say(REVIEWER, '**ship**'),
     say(REVIEWER, `Mentioning **ship** ${head}`),
-  ]) assert.deepEqual(kinds([goal, invalid]), ['no-ship'], invalid.body)
+  ]) assert.deepEqual(kinds([say(REVIEWER, 'Read it.'), invalid]), ['no-ship'], invalid.body)
 })
 
 test('landing rule: a bug or risk someone else wrote needs the author\'s own reply, before or after the ship, or a resolution', () => {
@@ -137,7 +137,7 @@ test('landing rule: a bug or risk someone else wrote needs the author\'s own rep
   assert.deepEqual(kinds([risk, say(AUTHOR, 'Guarded in abc.', 1), shipOf(head)]), [])
   assert.deepEqual(kinds([risk, shipOf(head), say('PATHFINDER-03', 'It is fine.', 1)]), ['unanswered n1'])
   assert.deepEqual(kinds([risk, shipOf(head), say('PATHFINDER-03', '**Resolved:** n1')]), [])
-  assert.deepEqual(kinds([say('Regi', '**Bug**: wrong file'), shipOf(head)]), ['unanswered n1'])
+  assert.deepEqual(kinds([say(THE_USER, '**Bug**: wrong file'), shipOf(head)]), ['unanswered n1'])
   assert.deepEqual(kinds([say(AUTHOR, '**risk** left for later'), shipOf(head)]), [])
   assert.equal(landingProblemText(landing([risk, shipOf(head)])[0], 'odin-42'), 'n1 **risk** by OWL-03 has no answer from ODIN-42: `tower x reviews note --on odin-42 --re 1`, or resolve it.')
 })
@@ -149,19 +149,29 @@ test('landing rule: every verdict carries to a head with the same patches, and o
   assert.deepEqual(kinds([shipOf(head), say(REVIEWER, `**fix first** ${rebased}`), shipOf(rebased, 'OWL-04')]), [])
   assert.deepEqual(kinds([shipOf(head), say('OWL-04', `**fix first** ${other}`)]), [], 'a sibling PR\'s fix-first holds only its own change')
   assert.deepEqual(kinds([shipOf(head), say('OWL-04', '**rethink**')]), ['held'], 'a verdict naming no head holds every head')
-  assert.deepEqual(kinds([shipOf(head), say('OWL-04', '**fix first**'), say(AUTHOR, '**Resolved:** n2')]), [], 'a resolved verdict counts for nothing')
+  assert.deepEqual(kinds([shipOf(head), say('OWL-04', '**fix first**'), say('PATHFINDER-03', '**Resolved:** n2')]), [], 'a verdict another worker resolved counts for nothing')
+  assert.deepEqual(kinds([shipOf(head), say('OWL-04', '**fix first**'), say(AUTHOR, '**Resolved:** n2')]), ['held'], 'the author cannot resolve a verdict away')
   const [missing] = landing([shipOf(other), shipOf(gone)])
-  assert.deepEqual(missing, { t: 'no-ship', head, last: { n: 2, author: REVIEWER, head: gone }, missing: [{ n: 2, head: gone }] })
+  assert.deepEqual(missing, { t: 'no-ship', head, by: AUTHOR, last: { n: 2, author: REVIEWER, head: gone }, missing: [{ n: 2, head: gone }] })
   assert.match(landingProblemText(missing, 'odin-42'), new RegExp(`n2 names ${gone}, which this repository does not hold`))
 })
 
-test('landing rule: a thread whose every note is resolved lands, the only way where the checkout names no author', () => {
-  const finding = say('Regi', 'Why one by one?')
-  assert.deepEqual(kinds([finding, say(AUTHOR, '**Resolved:** n1')]), [])
-  assert.deepEqual(landing([finding, say('ODIN-42', 'Batched now.', 1), say('Regi', '**Resolved:** n1')], head, 'plucky-tulip'), [])
-  assert.deepEqual(landing([finding, say('Regi', '**Resolved:** n1'), say('ODIN-42', 'Batched now.', 1)], head, 'plucky-tulip').map((p) => p.t), ['open'])
+test('landing rule: once anyone but the author has written, only a ship by someone else lands the work', () => {
+  const finding = say(REVIEWER, '**bug** · correctness\nWrong file.')
+  const fixFirst = say(REVIEWER, `**fix first** ${head}`)
+  assert.deepEqual(kinds([say(AUTHOR, 'Goal'), finding, fixFirst, say(AUTHOR, 'Fixed in abc.', 2), say(AUTHOR, '**Resolved:** n1, n2, n3')]), ['held'])
+  assert.deepEqual(kinds([say(THE_USER, 'Why one by one?'), say(AUTHOR, '**Resolved:** n1')]), ['no-ship'])
+  assert.deepEqual(kinds([say(THE_USER, 'Why one by one?'), shipOf(head, 'PATHFINDER-03')]), [])
+  assert.equal(landingProblemText(landing([finding])[0], 'odin-42').split(':')[1].trim().startsWith('it needs one by someone other than ODIN-42'), true)
+})
+
+test('landing rule: a thread only its author wrote, or one on a checkout naming no author, lands once every note is resolved', () => {
+  assert.deepEqual(kinds([say(AUTHOR, 'Goal')]).map(String), ['open n1'])
+  assert.deepEqual(kinds([say(AUTHOR, 'Goal'), say(AUTHOR, '**Resolved:** n1')]), [])
+  const finding = say(THE_USER, 'Why one by one?')
+  assert.deepEqual(landing([finding, say('ODIN-42', 'Batched now.', 1), say(THE_USER, '**Resolved:** n1')], head, 'plucky-tulip'), [])
+  assert.deepEqual(landing([finding, say(THE_USER, '**Resolved:** n1'), say('ODIN-42', 'Batched now.', 1)], head, 'plucky-tulip').map((p) => p.t), ['open'])
   assert.deepEqual(landing([finding, shipOf(head)], head, 'plucky-tulip').map((p) => p.t), ['open', 'open'])
   assert.throws(() => landing([say(AUTHOR, '**Resolved:** n2'), finding]), /Invalid review sequence at n1/)
   assert.throws(() => landing([say(AUTHOR, 'Answer', 2), finding]), /Invalid review sequence at n1/)
 })
-
