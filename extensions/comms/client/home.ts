@@ -47,6 +47,9 @@ import {
   reasonWords,
   repliersOf,
   replyOf,
+  aboutIn,
+  aboutLength,
+  aboutLine,
   rowsOf,
   threadsOf,
   documentWords,
@@ -1380,10 +1383,11 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   /**
    * Reply on a message in the open thread: the thread's box starts with "About m<n>" on a line of its own, in place of
    * the one an earlier Reply put there, what the user wrote kept after it, and takes the focus at the end of its text.
+   * Sent with that line, the reply answers message `n`, so its author hears back (`aboutIn`).
    */
   const replyTo = (n: number) => {
     const box = host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')!
-    box.setRangeText(`About m${n}\n`, 0, /^About m\d+\n/.exec(box.value)?.[0].length ?? 0)
+    box.setRangeText(aboutLine(n), 0, aboutLength(box.value))
     box.dispatchEvent(new Event('input', { bubbles: true }))
     box.focus()
     box.setSelectionRange(box.value.length, box.value.length)
@@ -1551,8 +1555,9 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
         draft.echoes.push(echo)
         toEnd = kind === 'thread' ? tlist : list
         echoed()
+        const about = open && aboutIn(open, text)
         return (kind === 'thread' && open
-          ? call('messaging/reply', { text, ...replyOf(open, waiting), ...(inside?.preview.t === 'image' && { re: inside.preview.message }) })
+          ? call('messaging/reply', { text, ...replyOf(open, waiting), ...(about !== undefined && { re: about }), ...(inside?.preview.t === 'image' && { re: inside.preview.message }) })
           : call('messaging/post', { home: place.home, text })) as Promise<{ n: number }>
       })
       await written.then(
