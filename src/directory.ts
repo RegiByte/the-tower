@@ -490,11 +490,11 @@ const ask = async <T>(verb: string, body: unknown): Promise<T | Failure> => {
   return (await res.json()) as T | Failure
 }
 
-/** Stdin as a word's `cli.stdin` field, verbatim, refusing when both an argument and stdin carry text. */
+/** Stdin as a word's `cli.stdin` field, verbatim, refusing when both an argument and stdin carry text. Blank stdin gives none. */
 const withStdin = async (at: string, word: Word, input: Record<string, unknown>): Promise<Record<string, unknown>> => {
   if (!word.stdin || !textOnStdin()) return input
   const text = await readStdin()
-  if (!text) return input
+  if (!text.trim()) return input
   if (input[word.stdin] !== undefined) {
     const { message, fix } = stdinConflict(at, word, input)
     throw new CliError(message, fix)
@@ -753,6 +753,7 @@ const keepContent = async (file: string | undefined): Promise<{ ext: string; hel
   }
   if (!textOnStdin()) throw new CliError(KEEP_USAGE)
   const content = await readStdin()
+  if (!content.trim()) throw new CliError('Stdin was blank: there is nothing to keep', "give the markdown on stdin: tower keep <collection> <<'EOF' … EOF")
   return { ext: 'md', held: { content }, text: content, name: titleIn('stdin.md', content) }
 }
 

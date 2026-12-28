@@ -229,8 +229,11 @@ const labelWord = z
   .regex(/^\S(.*\S)?$/, 'A label is one line with no space at either end')
   .describe('The label: a word or a short expression, up to 32 characters on one line, matched as written.')
 
+/** Text a person reads: blank after trimming is missing, refused with `blank` as its reason. */
+const words = (blank: string) => z.string().regex(/\S/, blank)
+
 const carried = {
-  text: z.string().min(1).describe('The words, as written: they never change. A mention in them, `@CALLSIGN`, `@user` or `@<worker key>` at the start of a word outside code and links, addresses that worker as `to` does, and one that names no worker, or several, refuses the write (since 2.117).'),
+  text: words("blank: write the words, on the command line as a heredoc (`tower m send <home> <<'EOF'`)").describe('The words, as written: they never change. A mention in them, `@CALLSIGN`, `@user` or `@<worker key>` at the start of a word outside code and links, addresses that worker as `to` does, and one that names no worker, or several, refuses the write (since 2.117). Blank text, only whitespace, is refused (`invalid`) @since 2.%NEXT:tower%.'),
   refs,
   to: z.array(id).optional().describe('Who it is addressed to: `@CALLSIGN` (the one worker on duty holding it, else the one worker that ever held it), `@user`, or a worker key. Each gets it in their pending.'),
   ack: z.array(messageNumber).optional().describe("Messages of the caller's own pending this one clears, published with it or not at all. One already cleared is no error; one that never reached the caller is."),
@@ -357,7 +360,7 @@ export const VERBS = {
     input: z
       .strictObject({
         project: id.describe('The floor they were typed for.'),
-        text: z.string().refine((text) => text.trim() !== '', 'words: a blank prompt has nothing to keep'),
+        text: words('words: a blank prompt has nothing to keep'),
         startedFrom: startedFrom.optional().describe('The subject the form was opened on, when it was opened on one.'),
       })
       .describe(
