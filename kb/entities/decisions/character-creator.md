@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The dresser: workers dressed, posed and fitted by hand, saved to the wardrobe",
   "summary": "A Tower 3D page beside the lab (dresser.html) that puts one worker on a stand, dressed through the same avatar path as Tower 3D, to build a look, pose it and fit its rigid pieces head by head, kept as outfits and fits in a copy of the wardrobe that tool:dresser serve writes back, and that agents drive and shoot headless through the same page.",
