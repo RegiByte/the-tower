@@ -15,7 +15,7 @@
     "hub/extensions/tower3d/renderer/src/clock.ts",
     "hub/extensions/tower3d/renderer/src/walker.ts",
     "hub/extensions/tower3d/renderer/src/feed.ts#failStart",
-    "hub/extensions/tower3d/renderer/src/fixtures.ts#startFixture",
+    "hub/extensions/tower3d/renderer/src/fixture-file.ts#startFixture",
     "hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower",
     "hub/scripts/tower3d-fixtures.ts#FIXTURES",
     "hub/extensions/tower3d/renderer/src/fixture-file.ts#FixtureFile",
@@ -79,7 +79,7 @@ layouts) needs repeatable views, and a refactor such as [[tower3d-registries]] n
   differ from what the script writes, so a change to what the bridge derives regenerates them, and a fixture draws
   what the board would while the page reaches nothing in `src/`. A fixture page is its own record
   (`fixtureTower3d`, system.ts): its `fixture` resource fetches the file
-  ([`startFixture`](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#startFixture)), the tower it reads through answers from it
+  ([`startFixture`](ref:hub/extensions/tower3d/renderer/src/fixture-file.ts#startFixture)), the tower it reads through answers from it
   with the live one's interface ([`fixtureTower`](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower)), and its wall clock is the fixture's
   instant ([`clock.ts`](ref:hub/extensions/tower3d/renderer/src/clock.ts)): an `?at` naming another is refused. Tower 3D lends
   that clock to the views it hosts as the kit's `now` ([`viewHosting`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#viewHosting)),

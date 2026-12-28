@@ -1,7 +1,7 @@
-import type { Board, Brief, Card, Tower } from './api.ts'
+import type { Brief, Card, Tower } from './api.ts'
 import type { Clients } from './clients.ts'
 import { bytesOf, FILM_FILE } from './files.ts'
-import type { FixtureFile } from './fixture-file.ts'
+import type { Fixture } from './fixture-file.ts'
 import { GAMES } from './games.ts'
 
 /**
@@ -10,29 +10,6 @@ import { GAMES } from './games.ts'
  * (scripts/tower3d-fixtures.ts holds the scenarios). A fixture page is its own record (`fixtureTower3d`, system.ts):
  * the file is its `fixture` resource, and the tower the page reads through answers from it.
  */
-
-export type Fixture = Awaited<ReturnType<typeof startFixture>>
-
-/** The fixture `name`'s file, and its boards as the door delivers them, one after another, the first on load. */
-export async function startFixture(name: string) {
-  const res = await fetch(new URL(`fixtures/${name}.json`, import.meta.url))
-  if (!res.ok) throw new Error(`no fixture board "${name}": fixtures/${name}.json answered ${res.status}. The fixtures are extensions/tower3d/renderer/fixtures/*.json, copied by npm run tower3d`)
-  const file = (await res.json()) as FixtureFile
-  let at = 0
-  return {
-    name,
-    file,
-    /** The board delivered last, with its floors' archived cards, newest first. */
-    delivered: () => file.boards[at],
-    /** The next board, delivered now. */
-    advance(): Board {
-      const next = file.boards[at + 1]
-      if (!next) throw new Error(`the ${name} fixture has ${file.boards.length} board${file.boards.length === 1 ? '' : 's'}, all delivered`)
-      at++
-      return next.board
-    },
-  }
-}
 
 /** A fixture tower's `tower.store`: kept in the page, so nothing the viewer's browser keeps reaches a fixture. */
 function storeInPage(): Tower['store'] {

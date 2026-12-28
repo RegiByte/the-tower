@@ -133,7 +133,7 @@ of tolerating it, and gives later passes a place to put what `main.ts` holds tod
   ([[machines]]). The frames never add one.
 - *A fixture page is a record, not a mode.* `system.ts` exports the live record (`liveTower3d`) and
   `fixtureTower3d(name)`, the live one with the resources that differ swapped: a `fixture` resource that reads the
-  file ([`startFixture`](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#startFixture)), the `tower` that answers from it
+  file ([`startFixture`](ref:hub/extensions/tower3d/renderer/src/fixture-file.ts#startFixture)), the `tower` that answers from it
   with the live one's interface ([`fixtureTower`](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower)), a clock
   pinned at the instant it was built at ([`fixtureClock`](ref:hub/extensions/tower3d/renderer/src/clock.ts#fixtureClock)), the
   lighting `?lighting=off` gives, and a feed that delivers its boards
