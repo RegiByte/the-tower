@@ -1,6 +1,6 @@
 {
   "id": "comms",
-  "version": "1.8",
+  "version": "1.%NEXT:comms%",
   "title": "Messages",
   "description": "The tower's messaging for the user: a channel, a document's discussion or the direct messages with a worker in the main pane, its threads oldest first with a box to start one, and a thread open beside it with a box to reply; what waits on the user across every home, to reply to or clear; following a home or a thread; a message's labels beside its author, each opening what it points at; what is new to the user in each place, past the mark the Inbox keeps of how far they read it. Images and files pasted or dropped into a message are kept in the attachments collection and named by their path in its text, images drawn inline. Everything is read from messaging's log as it moves.",
   "requires": { "tower": "2.188" },
@@ -27,7 +27,7 @@
       "on": ["document"],
       "scales": ["row"],
       "optsInto": ["document.head"],
-      "needs": ["display", "toast", "run"],
+      "needs": ["display", "toast", "run", "region"],
       "words": { "label": "Discussion", "hint": "Messages about this document" }
     },
     "side": {
@@ -37,6 +37,15 @@
       "scales": ["side"],
       "optsInto": ["board.rail"],
       "words": { "label": "Messages", "hint": "Messages for you, channels, direct messages with workers and documents", "icon": "thread" }
+    }
+  },
+  "commands": {
+    "discuss-section": {
+      "module": "home.js",
+      "export": "discussSection",
+      "on": ["section", "subsection"],
+      "accepts": ["text/markdown"],
+      "words": { "label": "Discuss", "hint": "Start a thread about this section in the document's discussion", "icon": "thread" }
     }
   }
 }

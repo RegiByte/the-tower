@@ -93,14 +93,11 @@ tower-dialog.image-preview {
   & .reading .comms { border: none; border-radius: 0; }
   & .reading .where-copy { display: flex; align-items: center; gap: var(--sp-s); color: var(--muted); font-size: var(--fs-s); }
   & .where-copy span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
-  & .where-copy button, & .section-talk { background: none; border: none; color: var(--accent); cursor: pointer; }
-  & .section-talk { opacity: 0; vertical-align: middle; margin-inline-start: var(--sp-s); }
-  & .section-talk .icon { width: 16px; height: 16px; }
-  & :hover > .section-talk, & .section-talk:focus-visible { opacity: 1; }
-  @media (hover: none) { & .section-talk { opacity: 1; } }
+  & .where-copy button { background: none; border: none; color: var(--accent); cursor: pointer; }
+  & .reading article.document { padding: 0; overflow: hidden; }
+  & .reading article.document > .where-copy { padding: var(--sp-s) var(--sp-l); border-block-end: 1px solid var(--line); }
+  & .reading article.document > .drawn { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
   & .reading .detail { grid-row: 1 / -1; border-inline-start: 0; }
-  & .reading article iframe { flex: 1; width: 100%; border: 0; background: #fff; }
-  & .reading article .md img { max-width: 100%; }
   & .reading .comms.failed > .detail { display: none; }
   & .reading .comms:not(.failed):has(.detail) > :is(.head, .pane:not(.detail)) { display: none; }
 }
@@ -764,6 +761,24 @@ const SETTLE_MS = 120
 type Preview = { t: 'document'; doc: DocumentLink } | { t: 'image'; src: string; name: string; message: number }
 type Inside = { preview: Preview; show(target: Preview, place: Place): void }
 
+/** Goes on with a document's discussion at its home, its composer started on `section` when one is named. */
+type Discussing = (section?: string) => void
+
+/**
+ * Where each document's discussion goes on in this page, by the key of the document drawn: an open dialog drawing it,
+ * else the Discuss button in its head (`toolbar`). `dialogsAt` holds each open dialog by the home it discusses, so a
+ * Discuss button drawn inside it goes on there instead of opening another over it. Each entry is removed by what set
+ * it, while it is still the one set.
+ */
+const dialogsOn = new Map<string, Discussing>()
+const buttonsOn = new Map<string, Discussing>()
+const dialogsAt = new Map<string, Discussing>()
+
+const held = (map: Map<string, Discussing>, key: string, fn: Discussing) => {
+  map.set(key, fn)
+  return () => void (map.get(key) === fn && map.delete(key))
+}
+
 const rememberDiscussionWidth = (split: HTMLElement, store: ViewCtx['tower']['store']) => {
   const key = 'comms.discussion.split'
   let committed = false
@@ -783,29 +798,56 @@ const rememberDiscussionWidth = (split: HTMLElement, store: ViewCtx['tower']['st
   })
 }
 
+/**
+ * The key a document link is drawn by: its copy in the checkout it was found in, else its home. The same file is the
+ * same document wherever it is shown.
+ */
+const documentKey = (doc: DocumentLink) =>
+  doc.location.t === 'worktree' && doc.location.checkout ? `doc-copy:${doc.location.checkout}/${doc.home.slice(4)}` : doc.home
+
 export const discussion = (ctx: ViewCtx) => {
   const dialog = document.createElement('tower-dialog')
   dialog.className = 'image-preview'
   document.body.append(dialog)
   let board = ctx.board
   let current: Awaited<ReturnType<Mount>> | undefined
+  /** The document the dialog draws, by the view the renderer picks for its type, and its key on the board. */
+  let drawn: { key: string; region: ReturnType<ViewCtx['kit']['region']> } | undefined
+  let unhold: (() => void)[] = []
   const frameEscape = (event: MessageEvent) => {
     const msg = event.data
     if (msg?.t !== 'key' || msg.key !== 'Escape' || msg.mods?.length !== 0) return
-    const frame = dialog.body.querySelector('article > iframe')
-    if (!(frame instanceof HTMLIFrameElement) || event.source !== frame.contentWindow || document.activeElement !== frame) return
+    const frames = [...dialog.body.querySelectorAll('article iframe')]
+    if (!frames.some((f) => f instanceof HTMLIFrameElement && event.source === f.contentWindow && document.activeElement === f)) return
     dialog.open = false
     clear()
   }
   const clear = () => {
     window.removeEventListener('message', frameEscape)
+    unhold.forEach((fn) => fn())
+    unhold = []
     current?.close()
     current = undefined
+    drawn?.region.close()
+    drawn = undefined
     dialog.body.replaceChildren()
   }
   dialog.addEventListener('openchange', (event) => {
     if (event.target === dialog && !(event as CustomEvent).detail.value) clear()
   })
+  /**
+   * A document frame the drawn view wrote (a srcdoc where nothing runs) keeps its keys from the page, so Escape pressed
+   * in it closes the dialog here, heard on its document at each load. WebKit runs no listener in such a document.
+   */
+  dialog.addEventListener('load', (event) => {
+    const frame = event.target
+    if (!(frame instanceof HTMLIFrameElement) || frame.sandbox.contains('allow-scripts') || frame.contentDocument?.URL !== 'about:srcdoc') return
+    frame.contentDocument.addEventListener('keydown', (key) => {
+      if (key.key !== 'Escape' || key.defaultPrevented || key.altKey || key.ctrlKey || key.metaKey || key.shiftKey) return
+      dialog.open = false
+      clear()
+    })
+  }, true)
 
   const show = (preview: Preview, place: Place) => {
     clear()
@@ -819,77 +861,66 @@ export const discussion = (ctx: ViewCtx) => {
     if (split) rememberDiscussionWidth(split, ctx.tower.store)
     const article = dialog.body.querySelector('article')
     const pane = dialog.body.querySelector<HTMLElement>('[data-discussion]')!
-    const drawPane = (at: Place) => {
+    /** Where the pane is, and its mount once it settles. */
+    let at = place
+    let mounting: Promise<void> = Promise.resolve()
+    const drawPane = (to: Place) => {
       current?.close()
       current = undefined
+      at = to
       const next = document.createElement('div')
       next.dataset.view = ID
       pane.replaceChildren(next)
-      void messages(next, { ...ctx, board, args: argsOf(at) }, { preview, show: navigate }).then((mounted) => {
+      mounting = messages(next, { ...ctx, board, args: argsOf(to) }, { preview, show: navigate }).then((mounted) => {
         if (!next.isConnected) return mounted.close()
         current = mounted
         mounted.update(board, ctx.subject)
       }).catch((err: Error) => ctx.kit.toast(err.message))
     }
-    const navigate = (target: Preview, at: Place) => {
-      if (target !== preview) return show(target, at)
-      drawPane(at)
+    const navigate = (target: Preview, to: Place) => {
+      if (target !== preview) return show(target, to)
+      drawPane(to)
       dialog.querySelector<HTMLElement>('ui-dialog-content')!.focus()
-    }
-    const startSection = (box: HTMLTextAreaElement, title: string) => {
-      box.setRangeText(`About “${title}” — `, 0, 0, 'end')
-      box.dispatchEvent(new Event('input', { bubbles: true }))
-      box.focus()
     }
     const name = preview.t === 'image' ? preview.name : preview.doc.home.split('/').pop()!
     dialog.setAttribute('label', name)
     if (preview.t === 'image') {
       article!.append(zoomImage(preview.src, name))
-    } else if (article) {
+    } else {
       const { doc } = preview
-      const key = doc.location.t === 'worktree' && doc.location.checkout
-        ? `doc-copy:${doc.location.checkout}/${doc.home.slice(4)}` : doc.home
-      const subject = subjectAt(board, key)!
-      const { text, type } = subject.value as { text: string; type: string }
-      const where = esc(doc.home.slice(4))
-      const gone = doc.location.t === 'gone'
-      article.innerHTML = `<div class="where-copy"><span title="${where}">${where}</span>${gone ? '' : '<button>Open in a tab</button>'}</div><div class="md"></div>`
-      const label = article.querySelector('.where-copy span') as HTMLElement
-      label.textContent = label.title = `${doc.home.slice(4)} · ${copyLabel(doc) || 'in the hub'}`
-      article.querySelector('button')?.addEventListener('click', () => {
-        dialog.open = false
-        clear()
-        ctx.kit.display(subject)
-      })
-      const body = article.querySelector<HTMLElement>('.md')!
-      if (gone) body.textContent = 'This file is gone. Its discussion is still here.'
-      else if (type === 'text/html') {
-        const frame = document.createElement('iframe')
-        frame.title = name
-        frame.sandbox.value = 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-pointer-lock'
-        frame.allow = 'clipboard-write'
-        frame.src = `/${text}`
-        body.replaceWith(frame)
-        window.addEventListener('message', frameEscape)
-      } else if (type.startsWith('image/')) body.innerHTML = `<img src="/${esc(text)}" alt="${esc(name)}">`
-      else if (type.startsWith('text/')) void ctx.tower.text(text).then((source) => {
-        if (!body.isConnected) return
-        body.innerHTML = type === 'text/markdown' ? markdownKept(source) : `<pre>${esc(source)}</pre>`
-        for (const heading of body.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
-          const title = heading.textContent
-          const button = document.createElement('button')
-          button.className = 'section-talk'
-          button.ariaLabel = button.title = 'Discuss this section'
-          button.innerHTML = ICON.thread
-          button.onclick = () => {
-            if (pane.querySelector('[data-tlist]')) drawPane({ home: doc.home })
-            const box = dialog.body.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')!
-            startSection(box, title)
-          }
-          heading.append(button)
+      const home = doc.home
+      const discuss: Discussing = (section) => {
+        if (at.home !== home || at.open !== undefined) drawPane({ home })
+        void mounting.then(() => {
+          const box = pane.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
+          if (!box) return
+          if (section) box.setRangeText(`About “${section}” — `, 0, 0, 'end')
+          box.dispatchEvent(new Event('input', { bubbles: true }))
+          box.focus()
+        })
+      }
+      unhold.push(held(dialogsAt, home, discuss))
+      if (article) {
+        const key = documentKey(doc)
+        const subject = subjectAt(board, key)!
+        const gone = doc.location.t === 'gone'
+        article.classList.add('document')
+        article.innerHTML = `<div class="where-copy"><span></span>${gone ? '' : '<button>Open in a tab</button>'}</div><div class="drawn"></div>`
+        const label = article.querySelector('.where-copy span') as HTMLElement
+        label.textContent = label.title = `${home.slice(4)} · ${copyLabel(doc) || 'in the hub'}`
+        article.querySelector('button')?.addEventListener('click', () => {
+          dialog.open = false
+          clear()
+          ctx.kit.display(subject)
+        })
+        const body = article.querySelector<HTMLElement>('.drawn')!
+        if (gone) body.textContent = 'This file is gone. Its discussion is still here.'
+        else {
+          drawn = { key, region: ctx.kit.region(body, 'board.main', subject) }
+          unhold.push(held(dialogsOn, key, discuss))
+          window.addEventListener('message', frameEscape)
         }
-      }, (err: Error) => { body.textContent = err.message })
-      else body.textContent = 'Open this file in a tab to view it.'
+      }
     }
     drawPane(place)
     if (dialog.open) dialog.querySelector<HTMLElement>('ui-dialog-content')!.focus()
@@ -900,6 +931,7 @@ export const discussion = (ctx: ViewCtx) => {
     update(next: Board) {
       board = next
       current?.update(next, ctx.subject)
+      if (drawn) drawn.region.update(subjectAt(next, drawn.key)!)
     },
     close() {
       dialog.open = false
@@ -907,6 +939,17 @@ export const discussion = (ctx: ViewCtx) => {
       dialog.remove()
     },
   }
+}
+
+/**
+ * "Discuss this section", on each section and sub-section of a document: the document's discussion, its home's
+ * composer started on the heading, in the dialog drawing the document or by the document's Discuss button.
+ */
+export const discussSection = ({ target, kit }: { target: Subject; kit: Pick<ViewCtx['kit'], 'toast'> }) => {
+  const { of, heading, title } = target.value as { of: string; heading?: string; title?: string }
+  const go = dialogsOn.get(of) ?? buttonsOn.get(of)
+  if (!go) return kit.toast('This document has no discussion here: open it where its Discuss button is.')
+  go(heading ?? title)
 }
 
 export const mount: Mount = (host, ctx) => messages(host, ctx, undefined)
@@ -1547,9 +1590,16 @@ export const toolbar: Mount = async (host, ctx) => {
     unsent = notes[doc.home] ?? 0
     draw()
   })
+  const discuss: Discussing = (section) => {
+    const open = dialogsAt.get(doc.home)
+    if (open) return open(section)
+    preview.show({ t: 'document', doc: { ...doc, word: source } }, { home: doc.home })
+    if (section) dialogsAt.get(doc.home)?.(section)
+  }
+  const unhold = held(buttonsOn, (ctx.subject.value as { of: Subject }).of.key, discuss)
   button.onclick = () => {
     button.focus({ preventScroll: true })
-    preview.show({ t: 'document', doc: { ...doc, word: source } }, { home: doc.home })
+    discuss()
   }
   let latest = last
   const unwatch = tower.messaging(last, (msg) => {
@@ -1570,6 +1620,7 @@ export const toolbar: Mount = async (host, ctx) => {
     close() {
       unwatch()
       unstore()
+      unhold()
       preview.close()
     },
   }

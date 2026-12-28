@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Messages conversations and discussions",
   "summary": "The Messages client keeps navigation, drafts and pending echoes local while drawing conversations from the shared log.",
@@ -41,8 +41,12 @@
   frame. The same Messages mount draws its home or thread, with its own cursor and composer.
   The dialog sizes the discussion with a split. Documents and attached images share its saved width in
   `tower.store`, separate from the message list width. Double-clicking the grip restores the default.
-  A nested link replaces the dialog contents, keeping the original opener. A heading puts its title into the home
-  composer. An attached image uses the same dialog with its thread and replies directly to the attaching message.
+  A nested link replaces the dialog contents, keeping the original opener. The document beside the discussion is
+  drawn by the view the renderer picks for its type, asked for as its `board.main` region, so it has what a worker's
+  tab has: contents, layout controls, section menus and passages. Discuss in a section's menu (the
+  [`discussSection`](ref:hub/extensions/comms/client/home.ts#discussSection) command on `section` and `subsection`)
+  puts the heading into the home composer of the dialog drawing that document, else opens the discussion from the
+  document's Discuss button; that button, drawn inside the dialog, goes on in it. An attached image uses the same dialog with its thread and replies directly to the attaching message.
 - Messages draws the head of the place being read (a channel, a document, the direct messages, Messages for you) as one
   row across the top, over the list and the open thread, so resizing the split between them never moves it; the
   thread keeps its own small head in its pane. A document's discussion is named as the tower names any document, by
