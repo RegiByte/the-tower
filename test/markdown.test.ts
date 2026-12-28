@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { contentsShown, documentHtml, markdownHtml, readmeHtml, readmeRefs, safeHref, sectionsOf, subsectionsOf } from '../src/shared/markdown.ts'
+import { contentsShown, documentHtml, markdownHtml, markdownMentions, readmeHtml, readmeRefs, safeHref, sectionsOf, subsectionsOf } from '../src/shared/markdown.ts'
 
 /** What an answer may carry to the page: the payloads of the brief's audit, and the ways around a scheme check. */
 const PAYLOADS = [
@@ -33,6 +33,9 @@ const PAYLOADS = [
   '- [ ] task <b onclick="alert(1)">bold</b>',
   '```html\n<script>alert(1)</script>\n```',
   '`<img src=x onerror=alert(1)>`',
+  // After one of these tags marked calls the text that follows escaped already, in later blocks too, and a tag it doesn't read as one is that text.
+  ...['code', 'kbd', 'pre', 'script'].map((tag) => `see <${tag}><img/src="x"/onerror="alert(1)">`),
+  'open <code> here\n\nlater <img/src="x"/onerror="alert(1)">\n\n- item <img/src="x"/onerror="alert(1)">\n\n| a |\n|---|\n| <img/src="x"/onerror="alert(1)"> |',
 ]
 
 const TAGS = new Set(['p', 'a', 'img', 'em', 'strong', 'del', 'code', 'pre', 'ul', 'ol', 'li', 'input', 'blockquote', 'hr', 'br',
@@ -68,6 +71,18 @@ test('markdownHtml: every payload comes out as markdown tags alone, links to the
       }
     }
   }
+})
+
+test('markdownHtml: an entity written in the words is drawn as its character, after a raw tag too', () => {
+  assert.equal(markdownHtml('a &copy; b & c'), '<p>a &copy; b &amp; c</p>\n')
+  assert.equal(markdownHtml('<kbd>a &copy; b & c</kbd>'), '<p>&lt;kbd&gt;a &copy; b &amp; c&lt;/kbd&gt;</p>\n')
+})
+
+test('markdownMentions: words after a raw tag are escaped, the mention drawn as its caller says', () => {
+  assert.equal(
+    markdownMentions('<code> @user <img/src="x"/onerror="alert(1)">', (word) => `<b>${word}</b>`),
+    '<p>&lt;code&gt; <b>user</b> &lt;img/src=&quot;x&quot;/onerror=&quot;alert(1)&quot;&gt;</p>\n',
+  )
 })
 
 /** A README's own payloads beside the answer's: the raw HTML it may keep, used to carry what it may not. */

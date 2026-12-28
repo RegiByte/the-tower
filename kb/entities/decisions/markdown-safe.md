@@ -59,7 +59,8 @@ would reach for a markdown library's `parse` and draw it inline.
 **How.** [`markdown.ts`](ref:hub/src/shared/markdown.ts), whose names the library serves as `/lib/markdown.js`, holds its own `Marked`
 instances (none mutates marked's global) and two functions:
 - [`markdownHtml`](ref:hub/src/shared/markdown.ts#markdownHtml), for words nobody vetted: the `html` renderer returns
-  the raw HTML escaped (a block one as a paragraph), the `link` renderer keeps a link only when
+  the raw HTML escaped (a block one as a paragraph), the `text` renderer escapes every text (marked calls what follows a
+  raw `<code>`, `<kbd>`, `<pre>` or `<script>` escaped already, in later blocks too), the `link` renderer keeps a link only when
   [`safeHref`](ref:hub/src/shared/markdown.ts#safeHref) allows it and otherwise draws its words, and the `image`
   renderer keeps only an image that resolves to the tower's own origin (a path), drawing any other as a link to it.
   Markdown syntax emits only a fixed set of tags, so with raw HTML escaped and URLs allowlisted the output is safe by
