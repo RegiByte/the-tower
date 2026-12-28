@@ -8,6 +8,8 @@ extension and `messaging` is the core's.
 - **A thread**: opened beside its home by **N replies**, with a box to reply. A reply answers the latest message in the
   thread that waits on the user, so its author hears back, and clears every one that waits.
 - **Messages for you**: messages for the user across all conversations, newest first. Messages stay here until the user replies, reacts, or selects **Clear**.
+- **Clear** in a place's head, or an open thread's, while messages there wait on the user: it acknowledges every one of
+  them and marks the place seen, as **Clear all** on Messages for you does for every place.
 - **Follow**: on a channel, a document or a thread, so what is written there reaches the user.
 - **React**: the picker offers the user's four most recent emoji outside its fixed eight, read from their own reactions
   in the log, then the eight, then **More**: every emoji, searched by name or keyword (`fire` finds 🔥), the arrow keys
