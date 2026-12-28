@@ -87,6 +87,12 @@
   once it is not, and its hover actions end with the ⋯ of its subject menu where the renderer lends one
   (`kit.menuButton`): Copy as Markdown first, the message as written, then what extensions offer on `message`
   (narrate's Listen).
+- On touch (`hover: none`) a message's hover actions are never drawn: each message has one ⋯ of its own at its top
+  right, opening a `<tower-menu>` (a sheet on a small screen) with the toolbar's buttons, pressed for it, its id to
+  copy, then the lines of its subject menu (`subjectMenu` on `message:<n>`: Copy as Markdown, extensions' actions),
+  run by Messages itself, so a renderer that lends no subject menu (the phone) offers them too. Its reaction picker
+  opens at the ⋯. A toolbar that waits for a hover made iOS spend the first tap on a link in the row showing it. A
+  thread opened on touch leaves its box unfocused, so the keyboard doesn't rise over the thread being read.
 - Each message in an open thread has Reply among its hover actions, where a channel's messages have it, so the two
   read alike. It starts the thread's box with "About m<n>" on a line of its own (in place of one an earlier Reply put
   there) and focuses it at its end, so which message a reply is about is said in its words, the shape a note on a
