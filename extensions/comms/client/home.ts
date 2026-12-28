@@ -1771,7 +1771,6 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
           if (fact.t === 'react' && fact.w === USER) page.recent = recentOf([...page.recent.toReversed(), fact.emoji], FIXED)
         }
         if (fact.n <= last) return
-        if (fact.t === 'channel' || ((fact.t === 'post' || fact.t === 'reply') && fact.home?.startsWith('channel:'))) for (const offer of offers) offer.stale()
         soon()
       } else {
         shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }

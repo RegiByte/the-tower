@@ -86,18 +86,17 @@ export type MentionSource = {
 
 /**
  * A menu `offerMentions` fills. `refresh`: fill it again while it is open or has the focus, after the place or the
- * board changed. `stale`: a channel was added or written in, so the channels are read and ranked again the next time
- * the list wants them.
+ * board changed.
  * @since 2.%NEXT:tower%
  */
-export type MentionOffer = { refresh(): void; stale(): void }
+export type MentionOffer = { refresh(): void }
 
 const q = encodeURIComponent
 
 /**
  * Fills a `<tower-trigger-menu chars="@ #">` (or a `<tower-composer chars="@ #">`'s) with the workers and channels a
- * composer suggests, as it takes the focus and as its list opens. It reads the channels itself as the field first
- * takes the focus, and ranks them by their latest message the first time `#` opens, both again once `stale`.
+ * composer suggests, as it takes the focus and as its list opens. It reads the channels itself each time the field
+ * takes the focus, and ranks them by their latest message the first time `#` opens after it.
  * @since 2.%NEXT:tower%
  */
 export const offerMentions = (menu: Menu, source: MentionSource): MentionOffer => {
@@ -141,7 +140,9 @@ export const offerMentions = (menu: Menu, source: MentionSource): MentionOffer =
       })
       .finally(() => { ranking = undefined })
   }
+  /** A composer stays open for hours: what it suggests is read again each time it takes the focus. */
   const focused = () => {
+    listed = ranked = false
     fill()
     list().catch(source.failed)
   }
@@ -155,10 +156,5 @@ export const offerMentions = (menu: Menu, source: MentionSource): MentionOffer =
     if (trigger === '#') rank()
   })
   if (menu.matches(':focus-within')) focused()
-  return {
-    refresh,
-    stale() {
-      listed = ranked = false
-    },
-  }
+  return { refresh }
 }
