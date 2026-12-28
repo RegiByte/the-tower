@@ -133,6 +133,7 @@ tower-dialog.image-preview {
   }
   & .reading .detail { grid-row: 1 / -1; border-inline-start: 0; }
   & .reading { ${ONE_COLUMN_HEAD} }
+  & .reading .detail .head .about:has([data-discussion-home]) { display: none; }
   & .reading .comms.failed > .detail { display: none; }
   & .reading .comms:not(.failed):has(.detail) > :is(.head, .pane:not(.detail)) { display: none; }
 }
