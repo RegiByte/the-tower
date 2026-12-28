@@ -2607,3 +2607,17 @@ test('server: a resume of a lineage a launch contributor restricted is refused w
   assert.equal(errorCode(resumed), 'refused', resumed.body)
   assert.match(JSON.parse(resumed.body).message, /^\S+ was started restricted by tally, so its resume must be restricted too: tally's launch contributor failed or gave no restriction\. Bring it back \(`tower extensions` says what is wrong\), or start a new session$/)
 })
+
+test("server: review mail copies the recipient's hirer only when it carries the sender's own verdict", async () => {
+  const board = await boardWhere(() => true)
+  const card = board.floors.flatMap((f) => f.cards).find((c) => c.hiredBy?.session === DESK_SESSIONS.lark && reviewerOf(c) === AUTHOR)!
+  const asAuthor = callerHeaders(DESK_SESSIONS.author)
+  const mailed = async (body: string) => {
+    assert.equal((await post('reviews/note', { project: 'desk', body }, asAuthor)).status, 200)
+    const sent = await post('reviews/send', { to: card.callsign }, asAuthor)
+    assert.equal(sent.status, 200, sent.body)
+    return (JSON.parse(sent.body) as { reached: { name: string }[] }).reached.map((r) => r.name)
+  }
+  assert.deepEqual(await mailed('Answered.'), [card.callsign], 'notes without the sender\'s verdict reach the recipient alone')
+  assert.deepEqual((await mailed(`**ship** ${'a'.repeat(40)}`)).sort(), [card.callsign, deskCallsign(DESK_SESSIONS.lark)].sort(), 'a send carrying its verdict copies the recipient\'s hirer')
+})

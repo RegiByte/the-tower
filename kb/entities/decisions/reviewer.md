@@ -85,9 +85,10 @@ and how its findings reach the author.
   With `tell` after the callsign, the reviewer runs `tower x reviews send <CALLSIGN>`, which mails the author
   [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText), signed by the reviewer: a pointer naming the reviewer's callsign and the notes new to
   the author, and, when the author was hired, its hirer to report to once they are answered. An author hiring its own reviewer
-  passes `tell`. When the author was hired, the reviewer adds `--cc <HIRER>` to that send, the one carrying its
-  verdict, so the hirer gets one mail per review and knows it is in even if the author stalls; without `tell` it
-  mails the hirer the verdict line with `tower m send`. The author, once it has answered
+  passes `tell`. When the author was hired, the send carrying the reviewer's verdict copies the hirer by itself
+  ([[review-threads]]), so the hirer gets one mail per verdict and knows the review is in even if the author stalls,
+  and a send of notes alone reaches the author only; without `tell` the reviewer mails the hirer the verdict line with
+  `tower m send`. The author, once it has answered
   the notes, reports to its hirer what changed and whether the work is ready (the `reviews:threads` skill).
 - *A hire.* `tower x reviews review` calls `reviews/review`, which shares `reviews/hire`'s function, with the calling worker as `by`, a spawn with `hire` like `tower hire`, so the tower logs
   `tower.hire` in the hirer's log and the reviewer's card names who hired it; the floor's hiring limits never refuse a
