@@ -251,8 +251,9 @@ async function land(number: string) {
     reviewed(checkout, pr.headRefOid, beforePush, carriesTo(base, pr.headRefOid))
     // A resolved conflict or a regeneration commit changes the patches, so the pushed head needs a verdict of its own.
     const carries = carriesTo(base, head)
-    if (reviewProblems(checkout, head, beforePush, carries).length)
-      console.log(`The pushed head ${head} will need a fresh verdict or explicit resolutions before merge.`)
+    const pending = reviewProblems(checkout, head, beforePush, carries)
+    if (pending.length)
+      console.log([`Before merge, the review must take the pushed head ${head}:`, ...pending.map(p => landingProblemText(p, checkout))].join('\n'))
     progress = 'Push attempted. Verify the remote ref before retrying.'
     run('git', ...push)
     progress = `Pushed ${head} to origin/${pr.headRefName}.`
