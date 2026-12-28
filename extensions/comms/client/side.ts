@@ -208,7 +208,7 @@ export const mount: Mount = (host, ctx) => {
     const listed = read.direct.filter((e) => !inbox.isClosed(board, e.home, e.latest!)).map(direct)
     const closable = !!inbox.homesSeenOn(board)
     const directRow = (e: Entry) =>
-      `<div class="direct">${row(open, e, lamp(e.party!), offDuty(e.party!))}${closable ? `<button class="close" data-close="${esc(e.home)}" data-through="${e.latest}" aria-label="${esc(`Close the conversation with ${e.name}`)}" title="Close: it comes back when a message arrives; its history stays">${ICON.close}</button>` : ''}</div>`
+      `<div class="direct">${row(open, e, lamp(e.party!), offDuty(e.party!))}${closable ? `<button class="close" data-close="${esc(e.home)}" data-through="${e.latest}" aria-label="${esc(`Close the conversation with ${e.name}`)}" title="Close: it comes back when a message arrives; its history stays, and what waits on you stays in Messages for you">${ICON.close}</button>` : ''}</div>`
     const newChannel = naming
       ? `<form class="home" data-new><span class="pre">#</span><input name="name" placeholder="new-channel" aria-label="New channel's name" pattern="[a-z0-9][a-z0-9-]*" autocomplete="off"></form>`
       : `<button class="home" data-naming><span class="pre">${ICON.plus}</span><span class="name sub">New channel</span></button>`

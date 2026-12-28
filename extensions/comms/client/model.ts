@@ -205,24 +205,19 @@ export const placesOf = (messages: readonly MessageView[]): ((m: MessageView) =>
 export type Partner = { party: Party; latest: number }
 
 /**
- * The workers the user has direct messages with, the latest first: the other side of each thread among `messages`
- * (the user's inbox), dated by its latest message, then each worker with a direct place among `waiting` and no thread
- * there, so whatever waits on the user has a place to be read. Such a worker is named by its key until the board names
- * it.
+ * The workers the user has direct messages with, the latest first, each with the number of the newest message in its
+ * place among `messages` (the user's inbox) and `waiting`, so whatever waits on the user has a place to be read. A
+ * message is placed by `placeOf`, by itself when its thread's root is among neither. A worker is named as the message
+ * names it, by its key where none does, until the board names it.
  */
 export const partnersOf = (messages: readonly MessageView[], waiting: readonly MessageView[], placeOf: (m: MessageView) => string): Partner[] => {
   const latest = new Map<string, Partner>()
-  const roots = new Map(messages.filter((m) => m.n === m.root).map((m) => [m.n, m]))
-  for (const m of messages) {
-    const root = roots.get(m.root)
-    const other = root && otherOf(root)
-    if (other && m.n >= (latest.get(other.w)?.latest ?? 0)) latest.set(other.w, { party: other, latest: m.n })
-  }
-  for (const m of waiting) {
+  for (const m of [...messages, ...waiting]) {
     const place = placeOf(m)
     const w = place.slice(1)
-    if (!place.startsWith('@') || latest.has(w)) continue
-    const party = [m.author, ...(m.addressed ?? [])].find((p) => p.w === w) ?? { w, name: w, onDuty: false, live: false }
+    const was = latest.get(w)
+    if (!place.startsWith('@') || (was && was.latest >= m.n)) continue
+    const party = [m.author, ...(m.addressed ?? [])].find((p) => p.w === w) ?? was?.party ?? { w, name: w, onDuty: false, live: false }
     latest.set(w, { party, latest: m.n })
   }
   return [...latest.values()].sort((a, b) => b.latest - a.latest)
