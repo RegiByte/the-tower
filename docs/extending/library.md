@@ -188,6 +188,11 @@ What to draw for what (the helpers are `/lib/elements.js`'s):
   `detail.value` on `input` to save, and set `value` only to replace the text with another. Its toolbar's tips show
   through `watchTips`.
 - **Pan and zoom:** `<tower-zoom>` around one element sized by itself; it draws its own bar of controls (zoom, fit, 100%, rotate, reset) under it.
+- **A field above a phone's keyboard:** call `followViewport(document.documentElement)` from `/lib-ui/viewport.js`
+  once (since 2.%NEXT:tower%). The root then holds `--visual-viewport-height`, `--visual-viewport-top` and
+  `--keyboard-inset`, and `data-keyboard` while the keyboard is open: a layer fixed to the screen that holds a field sits
+  at `top: var(--visual-viewport-top, 0px)` with `height: var(--visual-viewport-height, 100dvh)`, so its foot meets the
+  keyboard. `<tower-dialog>` drawn as the whole screen reads them.
 
 ```js
 import '/lib-ui/split.js'

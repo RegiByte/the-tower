@@ -43,7 +43,8 @@
  * zoomed in and out at the pointer by a plain wheel, turned by `r` and back by Shift+R, zoomed in by its slider's large step
  * and its arrow, out by `-`, its bar's buttons pressed, its bar still driving it once
  * taken out of the page and put back and its slider's range following the frame as it grows, and in Chrome its bar walked by Tab and the
- * toolbar's arrows; each checked as it happens by the scene's own steps
+ * toolbar's arrows; a phone-width page that follows the viewport, its root holding the viewport's measures and its
+ * whole-screen dialog filling them, nothing left once stopped; each checked as it happens by the scene's own steps
  * (`playground.act`); a check failing fails the run.
  * Run it on every bump of the UI SDK, in both engines:
  *
@@ -1207,7 +1208,13 @@ const PICKER = (): Step[] => [
   act('picker', 'check'),
 ]
 
-const RUNS = { picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, zoom: ZOOM }
+/** `followViewport`: the root holds the viewport's measures, the whole-screen dialog fills it, and stopping clears them. */
+const VIEWPORT = (shots: (name: string) => Step[]): Step[] => {
+  const v = (step: string, ...args: unknown[]) => act('viewport', step, ...args)
+  return [READY, v('follows'), v('fills'), ...shots('viewport'), v('stop'), v('follows'), v('fills'), v('errors')]
+}
+
+const RUNS = { viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, zoom: ZOOM }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
