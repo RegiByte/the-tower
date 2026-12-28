@@ -105,14 +105,12 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 .act.deny { color: var(--needs-text, var(--needs)); }
 .act:disabled { opacity: .55; }
 
-/* New: a row each, with Done; Clear all at its head. */
-.group-head { display: flex; align-items: center; padding-right: var(--sp-s); }
-.group-head .group-h { flex: 1; }
-.group-head .clear { min-height: var(--tap); margin-top: var(--sp-s); padding: 0 var(--sp-m); border: 0; background: none; color: var(--accent); font-size: var(--fs-m); font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.news { display: flex; align-items: stretch; border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent); }
-.news .row { flex: 1; min-width: 0; border-bottom: 0; padding-right: 0; }
-.news .done { flex: none; width: 56px; border: 0; background: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.news .done:active { background: var(--hover); }
+/* The Inbox: what needs you, then the messages for you in Messages' view, a screen tall, flush with the phone's edges. */
+.scroll.inbox { display: flex; flex-direction: column; }
+.inbox .needs .group-h { align-items: center; min-height: 52px; padding: var(--sp-s) var(--sp-l) var(--sp-s) var(--sp-xl); color: var(--ink); font: var(--display-weight) var(--fs-xl)/1.2 var(--display); }
+.inbox .needs .group-h .count { font: var(--fs-m)/1 var(--ui); }
+.inbox > .messages { flex: none; height: 100%; display: flex; flex-direction: column; --pane-pad: 0px; }
+.inbox > .messages > .view-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* Workers: the floor shown and New worker, a row's unread count. */
 .workers-head { display: flex; gap: var(--sp-s); padding: var(--sp-l) var(--sp-l) 0; }
