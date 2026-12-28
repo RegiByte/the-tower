@@ -15,13 +15,13 @@ type Item = { value: string; label: string; hint?: string; keywords?: string[]; 
 /** A `<tower-trigger-menu>`, as far as `offerMentions` fills it. */
 type Menu = HTMLElement & { readonly open: boolean }
 
-/** A message as far as mentions rank by it: who wrote it, by worker key, and when. @since 2.%NEXT:tower% */
+/** A message as far as mentions rank by it: who wrote it, by worker key, and when. @since 2.191 */
 export type Said = { author: { w: string }; at: string }
 
 /**
  * Where a composer writes, as mentions rank by it: its floor (a worker on duty there ranks high), who follows it, its
  * recent messages, and the messages of the thread it answers, empty for a new thread or a prompt.
- * @since 2.%NEXT:tower%
+ * @since 2.191
  */
 export type MentionPlace = { floor: string | undefined; followers: ReadonlySet<string>; history: readonly Said[]; thread: readonly Said[] }
 
@@ -80,7 +80,7 @@ export const channelMentions = (channels: readonly MentionChannel[], activity: R
     return recent(b) - recent(a) || a.name.localeCompare(b.name)
   }).map((channel) => ({ value: channel.home, label: channel.name, hint: channel.about, trigger: '#' }))
 
-/** What `offerMentions` reads as it fills a menu: the tower, the board and the place as they stand now. @since 2.%NEXT:tower% */
+/** What `offerMentions` reads as it fills a menu: the tower, the board and the place as they stand now. @since 2.191 */
 export type MentionSource = {
   tower: Tower
   board: () => Board
@@ -92,7 +92,7 @@ export type MentionSource = {
 /**
  * A menu `offerMentions` fills. `refresh`: fill it again while it is open or has the focus, after the place or the
  * board changed.
- * @since 2.%NEXT:tower%
+ * @since 2.191
  */
 export type MentionOffer = { refresh(): void }
 
@@ -102,7 +102,7 @@ const q = encodeURIComponent
  * Fills a `<tower-trigger-menu chars="@ #">` (or a `<tower-composer chars="@ #">`'s) with the workers and channels a
  * composer suggests, as it takes the focus and as its list opens. It reads the channels itself each time the field
  * takes the focus, and ranks them by their latest message the first time `#` opens after it.
- * @since 2.%NEXT:tower%
+ * @since 2.191
  */
 export const offerMentions = (menu: Menu, source: MentionSource): MentionOffer => {
   let channels: readonly MentionChannel[] = []

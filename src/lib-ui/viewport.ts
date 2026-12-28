@@ -11,7 +11,7 @@
  * and `data-keyboard` while the keyboard is open. A layer fixed to the screen that holds a field (the app's own frame,
  * a dialog that is the whole screen) sits at `top: var(--visual-viewport-top, 0px)` with `height:
  * var(--visual-viewport-height, 100dvh)`, so its foot meets the keyboard and returns to the screen's foot as the
- * keyboard closes. The tower's elements read these too: `<tower-dialog>` drawn as the whole screen follows them while the keyboard is open. @since 2.%NEXT:tower%
+ * keyboard closes. The tower's elements read these too: `<tower-dialog>` drawn as the whole screen follows them while the keyboard is open. @since 2.191
  */
 import { bindViewport } from './sdk.ts'
 import type { ElementContract } from './contract.d.ts'
@@ -19,7 +19,7 @@ import type { ElementContract } from './contract.d.ts'
 /** It defines no element: what it offers is `followViewport`. */
 export const elements = {} satisfies Record<string, ElementContract>
 
-/** Follows the viewport on `root` (the variables and attribute above); answers what stops it. @since 2.%NEXT:tower% */
+/** Follows the viewport on `root` (the variables and attribute above); answers what stops it. @since 2.191 */
 export function followViewport(root: HTMLElement): () => void {
   return bindViewport(root)
 }

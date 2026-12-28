@@ -1,10 +1,10 @@
 {
   "id": "quote",
-  "version": "2.%NEXT:quote%",
+  "version": "2.3",
   "title": "Notes on passages",
   "description": "Pick text in a markdown, text, code or html document and note it: notes wait on the document, their passages lit and numbered, until you send them as one message in its discussion, mentioning the workers you address and linking it in the channels and threads you add. A note on a message in Messages is a reply in its thread, quoting the passage.",
   "requires": {
-    "tower": "2.%NEXT:tower%"
+    "tower": "2.191"
   },
   "wants": {
     "guides": "1.0",
