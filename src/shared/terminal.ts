@@ -109,7 +109,11 @@ export function copyToClipboard(term: CopyTerm, failed: (err: Error) => void) {
         return navigator.clipboard.writeText(text)
       })
       .catch((err: Error) =>
-        failed(err.name === 'NotAllowedError' ? new Error('A copy from the terminal did not reach your clipboard: the browser lets a page write it only shortly after a key or a click in it. Copy again.') : err),
+        failed(
+          err.name === 'NotAllowedError' ? new Error('A copy from the terminal did not reach your clipboard: the browser lets a page write it only shortly after a key or a click in it. Copy again.')
+          : err.name === 'InvalidCharacterError' ? new Error('A copy from the terminal did not reach your clipboard: its program sent text that is not base64 (OSC 52).')
+          : err,
+        ),
       )
     return true
   })
