@@ -35,13 +35,13 @@ const tint = (l: Level) => (l.kind === 'floor' ? (l.floor.color ?? NO_BAND) : LO
 const levelKey = (l: Level) => (l.kind === 'roof' ? 'R' : String(l.index))
 
 /** A project's lamp: its colour, never an attention. */
-const swatch = (color: string) => `<span class="lamp" style="--c:${color}"></span>`
+const swatch = (color: string) => `<span class="lamp" style="--c:${esc(color)}"></span>`
 /** A worker's status, said once: its lamp, its word and how long it has been so. */
 const stateHtml = (c: Card, now: number) =>
   `<span class="state ${lampOf(c)}" data-tip="${esc(statusTitle(c))}"><span class="lamp"></span><span class="word">${esc(statusName(c))}</span> ${ago(now - c.enteredAt)}</span>`
 /** A floor sign: the key that rides there on a tile in the floor's colour, then the name. */
 const sign = (key: string, name: string, band: string, extra = '') =>
-  `<div class="sign" style="--p:${band}"><span class="num">${esc(key)}</span><span class="name">${esc(name)}</span>${extra}</div>`
+  `<div class="sign" style="--p:${esc(band)}"><span class="num">${esc(key)}</span><span class="name">${esc(name)}</span>${extra}</div>`
 /** A project's floor sign, as the elevator and the HUD draw it. */
 export const floorSignHtml = (p: Plan, project: string) => {
   const l = p.levels.find((l) => l.kind === 'floor' && l.floor.id === project)!
@@ -79,13 +79,14 @@ export function hudHtml(board: Board, here: Level, { music, sharing, fresh, wait
   const age = now - (account.rateLimitsAt ?? now)
   const stale = age > LIMITS_STALE_MS
   const limits = account.rateLimits.map((r) => {
+    const pct = Number(r.percentUsed)
     const elapsed = weekElapsed(r, now)
-    const title = [`${r.kind.replaceAll('_', ' ')}: ${r.percentUsed}% used`, r.resetsAt && resetLine(r.resetsAt, now),
-      elapsed !== undefined && paceLine(r.percentUsed, elapsed), `as of ${span(age)} ago`].filter(Boolean).join(' · ')
-    const pace = elapsed === undefined ? '' : `<s style="left:${elapsed}%"></s>`
+    const title = [`${r.kind.replaceAll('_', ' ')}: ${pct}% used`, r.resetsAt && resetLine(r.resetsAt, now),
+      elapsed !== undefined && paceLine(pct, elapsed), `as of ${span(age)} ago`].filter(Boolean).join(' · ')
+    const pace = elapsed === undefined ? '' : `<s style="left:${Number(elapsed)}%"></s>`
     const reset = r.resetsAt ? `<small>${resetWhen(r.resetsAt, now) ?? 'reset'}</small>` : ''
     return `<span data-tip="${esc(title)}">${esc(limitName(r.kind))}
-      <span class="meter" style="--fill:${fillOf(r.percentUsed)}"><i style="width:${r.percentUsed}%"></i>${pace}</span><b>${r.percentUsed}%</b>${reset}</span>`
+      <span class="meter" style="--fill:${fillOf(pct)}"><i style="width:${pct}%"></i>${pace}</span><b>${pct}%</b>${reset}</span>`
   })
   const asOf = stale ? [`<small data-tip="${esc(limitsFromTitle(account))}">as of ${span(age)} ago</small>`] : []
   /** Extra usage only once it is spent from: the HUD stays short while the plan's limits hold. */
@@ -256,7 +257,7 @@ export function promptHtml(act: Act, board: Board, offers: Offer[], marked: numb
 export function elevatorHtml(p: Plan, here: number, riding: boolean, heeded: Wait[]) {
   const rows = [...p.levels].reverse().map((l) => {
     const waits = waitingAt(l, heeded)
-    return `<button class="lift-row${l.index === here ? ' here' : ''}" style="--p:${tint(l)}" data-ride="${l.index}" ${riding ? 'disabled' : ''}>
+    return `<button class="lift-row${l.index === here ? ' here' : ''}" style="--p:${esc(tint(l))}" data-ride="${l.index}" ${riding ? 'disabled' : ''}>
       <span class="num">${levelKey(l)}</span><span class="name">${esc(l.name)}</span>${waits.length ? `<span class="chip ${loudest(waits)} some"><span class="lamp"></span><b>${waits.length}</b></span>` : ''}</button>`
   }).join('')
   return `<h3 class="eyebrow">Elevator${riding ? ' · riding' : ''}</h3>${rows}`
@@ -534,7 +535,7 @@ export function floorHtml(board: Board, f: Floor, origins: Record<string, string
   ].filter(Boolean).join('')
   return `${sign(String(level), f.name, f.color ?? NO_BAND, closeButton)}
     <div class="section eyebrow">Dirs</div>${dirs}
-    ${shelf && `<div class="section eyebrow">Shelf</div><div class="shelf" style="--p:${f.color ?? NO_BAND}">${shelf}</div>`}
+    ${shelf && `<div class="section eyebrow">Shelf</div><div class="shelf" style="--p:${esc(f.color ?? NO_BAND)}">${shelf}</div>`}
     <div class="section eyebrow">On duty</div><div class="cards">${workerCards(duty, now) || '<div class="past">lights off</div>'}</div>
     ${resumeAllButton(f, held)}${spawnButton(f, held)}
     ${running && `<div class="section eyebrow">Running</div>${running}`}
