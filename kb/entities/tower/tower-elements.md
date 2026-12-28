@@ -344,7 +344,10 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   after `#` this way, through one library function, `/lib/mentions.js`'s
   [`offerMentions`](ref:hub/src/shared/mention-offers.ts#offerMentions): it ranks thread participants, on-duty workers
   who follow the place or work on its floor, then past authors there, reads the channels itself and ranks them by
-  their latest message once `#` opens, so a worker or a channel is found the same way wherever it is named. Each
+  their latest message once `#` opens, so a worker or a channel is found the same way wherever it is named. The words
+  of a worker's badges, which any extension gives its card through a card fold (the roles extension its role), are its
+  item's `keywords`, so `@reviewer` lists the reviewers without Messages naming roles; while what was typed matches a
+  keyword and no part of the callsign, the list leads that item's hint with the keyword (`reviewer · the-tower`). Each
   composer says only where it writes: Messages its place and open thread, the Brief the worker's floor, Quote the
   document's.
   The popup scrolls after about eight rows, and items marked `queryOnly` appear only once a query is typed
