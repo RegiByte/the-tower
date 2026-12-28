@@ -23,7 +23,7 @@ type PassageKey = { press: KeyPress & { repeat: boolean }; editable: boolean }
  * note-passage chord opens its first view. Returns whether the toolbar took the key. A renderer forwarding
  * script-frame keys checks the sender and focus first. @since 2.178
  */
-export function passageKey(frame: HTMLIFrameElement, press: KeyPress & { repeat: boolean }, editable: boolean): boolean {
+export function passageKey(frame: HTMLElement, press: KeyPress & { repeat: boolean }, editable: boolean): boolean {
   const id = frame.getAttribute('aria-details')
   if (!id || frame.ownerDocument.querySelector(':modal, ui-dialog-content:not([hidden])')) return false
   const bar = frame.ownerDocument.getElementById(id)?.querySelector('tower-toolbar')

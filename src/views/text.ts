@@ -45,7 +45,7 @@ async function draw(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
       const [start, end] = [from + (picked.length - picked.replace(/^\n+/, '').length), to - (picked.length - picked.replace(/\s+$/, '').length)]
       return { quote: text.slice(start, end), ...textLines(text, start, end) }
     }
-    picks = pickPassages(frame, split, at.kit, at.subject, frameSource(frame, where))
+    picks = pickPassages(frame, split, at.kit, frameSource(frame, where, at.subject))
     marks = markPassages(frame, split, at.kit, at.subject, frameMarks(frame, where), (found) => regions?.found(found))
     if (!seen) (picks.visible(false), marks.visible(false))
     if (at.scroll !== undefined) doc.defaultView!.scrollTo(0, at.scroll)

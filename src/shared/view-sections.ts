@@ -573,7 +573,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     if (kit.href) writeImageLinks(doc, of.key, kit.href)
     follow = followSections(frame, placed.map((p) => p.block), mores.map((m) => m.button), targets, reading, () => layout.docGutterSide === 'left')
     fit()
-    picks = pickPassages(frame, split, kit, of, frameSource(frame, sectionsWhere))
+    picks = pickPassages(frame, split, kit, frameSource(frame, sectionsWhere, of))
     marks = markPassages(frame, el.querySelector<HTMLElement>('.doc-frame')!, kit, of, frameMarks(frame, sectionsWhere), (found) => documentRegions?.found(found))
     if (!seen) (follow.visible(false), picks.visible(false), marks.visible(false))
     if (wanted) scrollTo(wanted)
