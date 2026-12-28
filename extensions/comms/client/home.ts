@@ -1118,9 +1118,12 @@ export const discussion = (ctx: ViewCtx) => {
     drawPane(place)
     if (dialog.open) dialog.querySelector<HTMLElement>('ui-dialog-content')!.focus()
     else dialog.open = true
+    return thread
   }
   return {
     show,
+    /** Shows what `preview` holds with its discussion shown, whatever the viewer last chose for the toggle. */
+    discuss: (preview: Preview, place: Place) => show(preview, place)?.show(),
     update(next: Board) {
       board = next
       current?.update(next, ctx.subject)
@@ -1816,8 +1819,9 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
 
 /**
  * Document toolbar contribution: a button with the messages of the discussion at the document's shared home
- * (`watchMessageCount`) and its unsent notes, as the dialog's toggle counts them. Drawn inside a discussion dialog, it
- * draws nothing: the dialog's own toggle shows and hides the same discussion.
+ * (`watchMessageCount`) and its unsent notes, as the dialog's toggle counts them. A press opens the discussion dialog
+ * with its discussion shown: the document is already on screen where the button is. Drawn inside a discussion dialog,
+ * it draws nothing: the dialog's own toggle shows and hides the same discussion.
  */
 export const toolbar: Mount = async (host, ctx) => {
   if (host.closest('tower-dialog.image-preview')) return { update() {}, close() {} }
@@ -1857,7 +1861,7 @@ export const toolbar: Mount = async (host, ctx) => {
   const discuss: Discussing = (section) => {
     const open = topOf(dialogsAt, doc.home)
     if (open) return open(section)
-    preview.show({ t: 'document', doc: { ...doc, word: source } }, { home: doc.home })
+    preview.discuss({ t: 'document', doc: { ...doc, word: source } }, { home: doc.home })
     if (section) topOf(dialogsAt, doc.home)?.(section)
   }
   const unhold = held(buttonsOn, (ctx.subject.value as { of: Subject }).of.key, discuss)
