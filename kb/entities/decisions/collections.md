@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Collections: files a project keeps, meaning left to renderers",
   "summary": "A collection is a kind of files declared in the config, for every project or for one, kept under collections/<project>/<collection>/ in the system root; the core lists, reads, writes and deletes them and offers submit on workers, and what the files mean is decided by the renderers that use them.",
@@ -49,7 +49,9 @@ primitives every renderer can reach.
   worker knows where an item belongs. Declaring one in both places is a config error
   ([`projectCollections`](ref:hub/src/shared/model.ts#projectCollections)). Items always belong to a project.
 - An item is any file at `collections/<project>/<collection>/<id>` in [[system-root]]. The id is the file name,
-  extension included. Created items are named by the moment they were made, to the second in UTC, and by a slug of
+  extension included. Projects and collections are folders and items are files: anything else at their depth (a
+  file copied beside a floor's folders, a folder inside a collection) is none of them and stays off the board, as an
+  undeclared directory does, so a stray copy never stops the scan [[live-system]] starts on. Created items are named by the moment they were made, to the second in UTC, and by a slug of
   the `name` `collection/create` was given ([`slugOf`](ref:hub/src/collections.ts#slugOf)), with `-2`, `-3`… for a
   second item of the same second and name: names sort in creation order, a person browsing the directory reads what
   each holds, and an edit never renames one. The folder [`_tower`](ref:hub/src/shared/model.ts#TOWER_WIDE) under
