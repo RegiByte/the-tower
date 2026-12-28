@@ -3,14 +3,14 @@ import type { Tower } from './shelf-page.ts'
 import type { Kit, RegionHandle } from './views.ts'
 import { esc } from './format.ts'
 import { contentsShown, type ContentsEntry, sectionLabels, sectionsHtml, sectionsOf, subsectionsOf } from './markdown.ts'
-import { linesPicked, SOURCE_MARK, type SourceLines } from './source-lines.ts'
+import { SOURCE_MARK } from './source-lines.ts'
 import { ICON } from './icons.ts'
 import { drawerHtml, popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from './elements.ts'
 import { copyTelling } from './clipboard.ts'
 import { type DocColumn, type DocWidth, readViewer, type Viewer, VIEWER_DEFAULT, VIEWER_KEYS } from './viewer.ts'
 import { contain, DOCUMENT_SANDBOX, type LinkTo, writeImageLinks, writeLinks } from './view-frame.ts'
 import { type Drawn, frameDoc } from './view-item.ts'
-import { frameSource, PASSAGE_RULES, pickPassages, type Picks, type Where } from './view-passages.ts'
+import { frameSource, PASSAGE_RULES, pickPassages, type Picks, sourceLinesIn, type Where } from './view-passages.ts'
 import { documentFoot, FOOT_RULES, frameMarks, MARK_RULES, markPassages, type Marks } from './view-marks.ts'
 
 /**
@@ -239,23 +239,8 @@ function followSections(frame: HTMLIFrameElement, blocks: HTMLElement[], buttons
   }
 }
 
-/** The source lines `range` spans, read from the marks `sectionsHtml` wrote before each block (`linesPicked`). */
-function rangeLines(doc: Document, range: Range): SourceLines | undefined {
-  const before: SourceLines[] = []
-  const within: SourceLines[] = []
-  const marks = doc.createTreeWalker(doc.body, NodeFilter.SHOW_COMMENT)
-  for (let mark = marks.nextNode(); mark; mark = marks.nextNode()) {
-    const found = SOURCE_MARK.exec(mark.nodeValue ?? '')
-    if (!found) continue
-    const at = range.comparePoint(mark, 0)
-    if (at > 0) break
-    ;(at < 0 ? before : within).push({ from: Number(found[1]), to: Number(found[2]) })
-  }
-  return linesPicked(before, within)
-}
-
 /** Where a range is in a document drawn by sections: its words and the source lines of the blocks it spans. */
-const sectionsWhere: Where = (doc, range) => ({ quote: range.toString().trim(), ...rangeLines(doc, range) })
+const sectionsWhere: Where = (doc, range) => ({ quote: range.toString().trim(), ...sourceLinesIn(doc.body, range) })
 
 /**
  * What a document drawn by sections is drawn from: `of`, the subject whose document it is (its sections' parent);

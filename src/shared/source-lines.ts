@@ -4,7 +4,7 @@
  * written reads them from its own text.
  */
 
-/** The lines of the source a top-level block was written on, first and last, from 1, as a mark before its html says them. */
+/** The lines of the source a top-level block was written on, first and last, from 1, as a mark before its html says them. @since 2.%NEXT:tower% */
 export type SourceLines = { from: number; to: number }
 
 /** The comment written before a block's html, naming its source lines: `<!--src:12-15-->`. */

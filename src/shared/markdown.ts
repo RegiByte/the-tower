@@ -269,13 +269,22 @@ export function readmeRefs(text: string): { images: string[]; links: string[] } 
  * code and links and naming a callsign, `user` or a worker key, which messaging reads as an address. `mention` gets the word named
  * (`HERMES-43` for `@HERMES-43`) and the mention as written (`raw`), and the html it returns is put in as it is. @since 2.117
  */
-export const markdownMentions = (text: string, mention: (word: string, raw: string) => string): string => {
+export const markdownMentions = (text: string, mention: (word: string, raw: string) => string): string => messages.parser(mentionTokens(text, mention))
+
+/** A message's words lexed, each mention's html as `mention` draws it set on its token. */
+const mentionTokens = (text: string, mention: (word: string, raw: string) => string): TokensList => {
   const tokens = messages.lexer(text)
   messages.walkTokens(tokens, (token) => {
     if (token.type === 'mention') (token as DrawnMention).html = mention((token as MentionToken).word, token.raw)
   })
-  return messages.parser(tokens)
+  return tokens
 }
+
+/**
+ * A message's words as `markdownMentions` draws them, each top-level block after a mark naming the source lines it
+ * was written on, as `markdownLined` marks them. @since 2.%NEXT:tower%
+ */
+export const markdownMentionsLined = (text: string, mention: (word: string, raw: string) => string): string => linedHtml(messages, mentionTokens(text, mention))
 
 /** How many texts' markdown a page keeps drawn: a brief at work is drawn on every event, its words mostly the same. */
 const MARKDOWN_KEPT = 500
@@ -284,6 +293,17 @@ const markdowns = new Map<string, string>()
 /** A text as `markdownHtml` draws it, a pure function of the text, kept for the texts this page drew most lately. @since 2.22 */
 export function markdownKept(text: string) {
   return keepNewest(markdowns, text, markdowns.get(text) ?? markdownHtml(text), MARKDOWN_KEPT)
+}
+
+const lineds = new Map<string, string>()
+
+/**
+ * A text as `markdownKept` draws it, each top-level block after a mark naming the source lines it was written on, so
+ * the lines of what is picked in it can be read back (`sourceLinesIn`, `/lib/view.js`). What a mark is otherwise is
+ * unspecified and may change in any version. Kept as `markdownKept` keeps its texts. @since 2.%NEXT:tower%
+ */
+export function markdownLined(text: string) {
+  return keepNewest(lineds, text, lineds.get(text) ?? linedHtml(words, words.lexer(text)), MARKDOWN_KEPT)
 }
 
 /**
@@ -469,6 +489,12 @@ const linesOf = (lexed: TokensList): Map<Token, SourceLines> => {
 
 /** Tokens that draw nothing: no mark goes before them. */
 const UNDRAWN = new Set(['space', 'def'])
+
+/** `tokens`, lexed by `m`, drawn a top-level block at a time, each after the mark naming its source lines (`sourceMark`). */
+const linedHtml = (m: Marked, tokens: TokensList): string => {
+  const lines = linesOf(tokens)
+  return tokens.map((t) => (UNDRAWN.has(t.type) ? '' : sourceMark(lines.get(t)!)) + m.parser(Object.assign([t], { links: tokens.links }))).join('')
+}
 
 /**
  * Each section of a markdown file served at `url` as html for a frame without scripts, as `documentHtml` draws the

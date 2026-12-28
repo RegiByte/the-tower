@@ -6,6 +6,7 @@ import type { FromPage, ToPage } from './shelf-page.ts'
 import { passageSubject, type Passage } from './passage.ts'
 import type { Subject } from './subjects.ts'
 import type { Kit, RegionHandle } from './views.ts'
+import { linesPicked, SOURCE_MARK, type SourceLines } from './source-lines.ts'
 
 /**
  * Text picked in a framed file, as a `passage` of the subject the frame draws (decision `passage-picks`), for any view
@@ -475,4 +476,23 @@ export function pageSource(within: HTMLElement, at: (range: Range) => { of: Subj
       delete within.dataset.picks
     },
   }
+}
+
+/**
+ * The source lines `range` spans, read from the marks before each block inside `root` (`linesPicked`): those
+ * `sectionsHtml` writes in a document, and `markdownLined` and `markdownMentionsLined` in a message. None where no
+ * mark is at or before it. @since 2.%NEXT:tower%
+ */
+export function sourceLinesIn(root: Element, range: Range): SourceLines | undefined {
+  const before: SourceLines[] = []
+  const within: SourceLines[] = []
+  const marks = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_COMMENT)
+  for (let mark = marks.nextNode(); mark; mark = marks.nextNode()) {
+    const found = SOURCE_MARK.exec(mark.nodeValue ?? '')
+    if (!found) continue
+    const at = range.comparePoint(mark, 0)
+    if (at > 0) break
+    ;(at < 0 ? before : within).push({ from: Number(found[1]), to: Number(found[2]) })
+  }
+  return linesPicked(before, within)
 }
