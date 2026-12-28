@@ -18,6 +18,7 @@ import '/lib-ui/popover.js'
 import '/lib-ui/collapsible.js'
 import '/lib-ui/choice.js'
 import '/lib-ui/rail.js'
+import { followViewport } from '/lib-ui/viewport.js'
 import { loadTerminalFont } from '/lib/terminal.js'
 import { sendHome as sendWorkerHome, contributionRegions, contributionsCss, tabRegionsCss, pinsForLines, FIT_MARGIN, gapBeside, isDrawn, lineWidth, ICON, passageKey, pressOf, componentsLayer, rendererLayer, copyTelling, deleteAsk, fileButtonsHtml, fileCall, itemPath, itemsCss, keptTitles, morphPanel, panelsCss, pressing, pressingAs, traysInOrder, writeSince } from '/lib/view.js'
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
@@ -62,6 +63,9 @@ import { asksHtml } from './added.js'
  * @typedef {NonNullable<Beside['first']>[number]} AsideGroup
  * @import { MainView } from './view.js'
  */
+
+/** A dialog drawn as the whole screen of a narrow window (a phone, an iPad's split) keeps its foot above the keyboard. */
+followViewport(document.documentElement)
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(contributionsCss + panelsCss + settingsCss + itemsCss + briefCss + markdownCss + toastsCss) + rendererLayer(tabRegionsCss) }))
 watchTips(document)

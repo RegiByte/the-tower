@@ -7,11 +7,11 @@ button.primary { background: var(--primary); color: var(--on-primary); border-co
 /* One step larger than the tower's desktop scale: body text at 16 px, and no field under 16 px, which iOS zooms into
    on focus. */
 :root { --fs-xs: .75rem; --fs-s: .8125rem; --fs-m: .9375rem; --fs-l: 1rem; --fs-xl: 1.125rem; --fs-2xl: 1.375rem;
-  --tap: 44px; --bar-h: 52px; --vvh: 100dvh; }
+  --tap: 44px; --bar-h: 52px; }
 /* The page never scrolls: its screens scroll inside the fixed app, and a document scrolled by a swipe over the keyboard would leave them. */
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--wall); color: var(--ink); font: var(--fs-l)/1.45 var(--ui); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
-#app { position: fixed; inset: 0 0 auto 0; height: var(--vvh); display: flex; flex-direction: column; background: var(--panel); }
+#app { position: fixed; inset: var(--visual-viewport-top, 0px) 0 auto 0; height: var(--visual-viewport-height, 100dvh); display: flex; flex-direction: column; background: var(--panel); }
 /* No pinch or double-tap zoom anywhere: the phone's screens are laid out for its width. */
 #app, tower-drawer, dialog { touch-action: pan-x pan-y; }
 textarea, input { font-size: max(16px, 1em); }
@@ -61,7 +61,7 @@ body[data-tabs] #bar .title:first-child { padding-left: var(--sp-m); }
 /* The Brief's frame on a phone: narrower gutters, and a foot that may take more room while the keyboard is up. */
 .worker [data-view="tower/brief"] .brief { padding: 0 var(--sp-l) var(--sp-2xl); }
 .worker [data-view="tower/brief"] .brief-foot { padding: var(--sp-s) var(--sp-l) calc(var(--sp-s) + env(safe-area-inset-bottom)); max-height: 45%; }
-body[data-keyboard] .worker [data-view="tower/brief"] .brief-foot { max-height: 65%; }
+:root[data-keyboard] .worker [data-view="tower/brief"] .brief-foot { max-height: 65%; }
 
 /* The form that answers a worker, at its Brief's foot and in its sheet: sized for a finger. */
 .answer-form { --answer-press: 52px; }
@@ -158,9 +158,9 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 
 /*
  * The sheet over the screen (board.dialog): nearly the whole screen, its view filling it under the title. Its height
- * follows the visual viewport (--vvh), so a field in it keeps above the keyboard.
+ * follows the visual viewport (`--visual-viewport-height`), so a field in it keeps above the keyboard.
  */
-#dialog-drawer [data-slot="drawer-content"] { height: calc(var(--vvh, 100dvh) - var(--sp-3xl) - var(--sp-l)); max-height: none; }
+#dialog-drawer [data-slot="drawer-content"] { height: calc(var(--visual-viewport-height, 100dvh) - var(--sp-3xl) - var(--sp-l)); max-height: none; }
 #dialog-drawer [data-tower-drawer="body"] { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--sp-m) var(--sp-s); }
 #dialog-drawer .view-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
@@ -182,7 +182,7 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 .worker .seg .n { color: var(--faint); font-weight: 600; font-variant-numeric: tabular-nums; }
 .worker .seg .n.unseen { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: var(--radius-pill); display: inline-grid; place-items: center; background: var(--needs); color: #fff; font-size: .6875rem; }
 /* While a field has the keyboard up, the screen is the field's. */
-body[data-keyboard] .worker .segs { display: none; }
+:root[data-keyboard] .worker .segs { display: none; }
 }
 
 /* The new-worker form in its sheet: one column at the sheet's width, its buttons kept at the sheet's foot. */
@@ -220,5 +220,5 @@ body[data-keyboard] .worker .segs { display: none; }
 .floor-sheet .item-row .line { font-size: var(--fs-s); }
 tower-drawer[data-shutting] .spawn-form footer .primary { visibility: hidden; }
 /* With the keyboard up a sheet fits above it, and the form's summary gives its room to the field typed in. */
-body[data-keyboard] tower-drawer [data-slot="drawer-content"] { max-height: calc(var(--vvh) - env(safe-area-inset-top) - var(--sp-l)); }
-body[data-keyboard] #spawn-drawer .spawn-form .summary { display: none; }
+:root[data-keyboard] tower-drawer [data-slot="drawer-content"] { max-height: calc(var(--visual-viewport-height) - env(safe-area-inset-top) - var(--sp-l)); }
+:root[data-keyboard] #spawn-drawer .spawn-form .summary { display: none; }

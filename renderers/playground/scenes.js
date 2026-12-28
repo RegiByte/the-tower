@@ -38,6 +38,7 @@ import { scene as toolbar } from './scenes/toolbar.js'
 import { scene as tips } from './scenes/tips.js'
 import { scene as toasts } from './scenes/toasts.js'
 import { scene as writes } from './scenes/writes.js'
+import { scene as viewport } from './scenes/viewport.js'
 
 /**
  * A scene: one element or behavior, drawn in a frame from fixture data, its module `scenes/<id>.js` exporting it as
@@ -53,4 +54,4 @@ import { scene as writes } from './scenes/writes.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, workerCard, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, marks, discussions, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, fit, framePress, escapeOut, menuInDialog]
+export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, workerCard, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, marks, discussions, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, fit, framePress, escapeOut, menuInDialog, viewport]

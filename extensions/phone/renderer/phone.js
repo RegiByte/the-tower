@@ -15,6 +15,7 @@
 import '/lib-ui/drawer.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
+import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
@@ -65,36 +66,11 @@ document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.preventD
 /** Whether a field that raises the keyboard has the focus. */
 const typing = () => document.activeElement?.matches('input, textarea, [contenteditable="true"], [contenteditable=""]') ?? false
 
-/** The element holding the caret: the line it is on in an editable, the field itself otherwise. */
-const caret = () => {
-  const field = document.activeElement
-  if (!(field instanceof HTMLElement) || !field.isContentEditable) return field
-  const node = getSelection()?.focusNode
-  return node instanceof Element ? node : node?.parentElement
-}
-
 /**
- * The app's height: the whole layout viewport, so it meets the screen's foot, where iOS Safari samples the colour of its
- * toolbar; the visual viewport while a field has the focus, so the field sits right above the keyboard. The page itself
- * stays at its top: iOS Safari scrolls it to bring a focused field above the keyboard, and the app is already there, but
- * a caret low in a tall field is left under the keyboard, so a shrink brings it back into view.
+ * The app follows the part of the screen above the keyboard (`followViewport`): its foot, and a field there, meet the
+ * keyboard, and return to the screen's foot as it closes.
  */
-const fitViewport = () => {
-  const vv = window.visualViewport
-  const root = document.documentElement.style
-  const before = parseFloat(root.getPropertyValue('--vvh'))
-  const height = vv && typing() ? vv.height : innerHeight
-  if (scrollX || scrollY) scrollTo(0, 0)
-  root.setProperty('--vvh', `${height}px`)
-  document.body.toggleAttribute('data-keyboard', height < innerHeight)
-  if (height < before && typing()) caret()?.scrollIntoView({ block: 'nearest' })
-}
-window.visualViewport?.addEventListener('resize', fitViewport)
-window.visualViewport?.addEventListener('scroll', fitViewport)
-window.addEventListener('scroll', fitViewport)
-document.addEventListener('focusin', fitViewport)
-document.addEventListener('focusout', () => requestAnimationFrame(fitViewport))
-fitViewport()
+followViewport(document.documentElement)
 
 const stack = /** @type {HTMLElement} */ (document.getElementById('toasts'))
 const toast = toaster(stack)
