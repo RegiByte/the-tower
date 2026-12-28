@@ -491,15 +491,21 @@ const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.e
 /** The `<tower-menu>` holding a message's actions on touch, one per mount, named after the mount's picker. */
 const touchMenuId = (picker: string) => `${picker}-acts`
 
+/** Where a message's actions are drawn: a thread's root is drawn in its home's list and atop the open thread. */
+type ActsPane = 'list' | 'thread'
+
+/** A message's hover actions, `html`, and the pane they are drawn in, which its ⋯ on touch names in its payload. */
+type Acts = { html: string; pane: ActsPane }
+
 /**
  * A message as a list draws it, `top` when it starts a run, with what goes under it, hover actions and a muted unread
  * mark. On touch the actions are behind a ⋯ of their own, since a toolbar that waits for a hover makes iOS spend the
  * first tap on a link in the row showing it.
  */
-const messageHtml = (board: Board, picker: string, who: string, m: MessageView, refLinks: RefLinks, top: boolean, under = '', cls = '', actions = '', unread = false) => {
+const messageHtml = (board: Board, picker: string, who: string, m: MessageView, refLinks: RefLinks, top: boolean, under = '', cls = '', actions?: Acts, unread = false) => {
   const mark = unread ? '<span class="unread-mark" title="In Messages for you" aria-label="In Messages for you"></span>' : ''
   const lead = top ? avatarHtml(board, who, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
-  const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span>${actions}</div><tower-menu-button class="touch-acts" for="${touchMenuId(picker)}" payload="${m.n}" label="m${m.n}: actions" data-owned="children"></tower-menu-button>` : ''
+  const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span>${actions.html}</div><tower-menu-button class="touch-acts" for="${touchMenuId(picker)}" payload="${actions.pane}:${m.n}" label="m${m.n}: actions" data-owned="children"></tower-menu-button>` : ''
   return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
   ${lead}
   <div>
@@ -523,7 +529,7 @@ const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row
   const clear = ack.length ? `<button class="act" data-clear="${ack.join(',')}">${CHECK}Clear</button>` : ''
   const acts = `${pickHtml(picker, root)}<a class="act" ${link(root.n)}>Reply</a>${clear}${menu(root)}`
   const cls = read.open?.root.n === root.n ? ' open' : ''
-  return messageHtml(board, picker, who, root, refLinks, !row.cont, replies, cls, acts, ack.length > 0)
+  return messageHtml(board, picker, who, root, refLinks, !row.cont, replies, cls, { html: acts, pane: 'list' }, ack.length > 0)
 }
 
 /**
@@ -651,7 +657,7 @@ const threadHtml = (board: Board, picker: string, who: string, read: Read, sent:
   const one = (m: MessageView, top: boolean) => {
     const waiting = read.pending.has(m.n)
     const acts = `${pickHtml(picker, m)}<button type="button" class="act" data-reply-to="${m.n}">Reply</button>${waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''}${menu(m)}`
-    return messageHtml(board, picker, who, m, refLinks, top, '', '', acts, waiting)
+    return messageHtml(board, picker, who, m, refLinks, top, '', '', { html: acts, pane: 'thread' }, waiting)
   }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
   const all = [...replies, ...sent]
@@ -1638,10 +1644,13 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
    * the ⋯, since the toolbar's button is not drawn there.
    */
   const touchMenu = host.querySelector<HTMLElementTagNameMap['tower-menu']>(`#${touchMenuId(picker)}`)!
-  let touched: { n: number; own: HTMLElement[]; lines: Map<string, MenuLine> } = { n: 0, own: [], lines: new Map() }
+  const panes: Record<ActsPane, string> = { list: '[data-list]', thread: '[data-tlist]' }
+  let touched: { n: number; msg: HTMLElement | undefined; own: HTMLElement[]; lines: Map<string, MenuLine> } = { n: 0, msg: undefined, own: [], lines: new Map() }
   touchMenu.addEventListener('payloadchange', (e) => {
-    const n = Number((e as CustomEvent<{ value: string }>).detail.value)
-    const acts = host.querySelector(`.msg[data-row="${n}"] .msg-acts`)!
+    const [pane, at] = (e as CustomEvent<{ value: string }>).detail.value.split(':') as [ActsPane, string]
+    const n = Number(at)
+    const msg = host.querySelector<HTMLElement>(`${panes[pane]} .msg[data-row="${n}"]`)!
+    const acts = msg.querySelector('.msg-acts')!
     const own = [...acts.querySelectorAll<HTMLElement>('.act:not(.num)')]
     const shared = subjectMenu(board, `message:${n}`, { open: [], origins: {}, held: (key) => kit.bus.at(key) })
     const groups = (shared?.groups ?? []).map((g) => ({
@@ -1652,7 +1661,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       }),
     }))
     const lines = new Map(groups.flatMap((g) => g.lines).map((l) => [l.id, l]))
-    touched = { n, own, lines }
+    touched = { n, msg, own, lines }
     touchMenu.items = [
       { value: 'react', label: 'Add reaction' },
       ...own.map((b, i) => ({ value: `own:${i}`, label: b.textContent!.trim() })),
@@ -1664,9 +1673,9 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   const copied = (text: string, words: string) => navigator.clipboard.writeText(text).then(() => kit.toast(words), failed)
   touchMenu.addEventListener('action', (e) => {
     const value = (e as CustomEvent<{ value: string }>).detail.value
-    const { n, own, lines } = touched
+    const { n, msg, own, lines } = touched
     if (value === 'react') {
-      const trigger = host.querySelector<HTMLElement>(`.touch-acts[payload="${n}"]`)!
+      const trigger = msg!.querySelector<HTMLElement>('.touch-acts')!
       const message = shown.t === 'read' ? messageOf(shown.read, n) : undefined
       picking = message && { message, trigger }
       pop.setAttribute('align', 'end')
