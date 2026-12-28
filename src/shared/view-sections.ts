@@ -66,7 +66,6 @@ export const SECTIONS_RULES = `& .doc-view { flex: 1; min-width: 0; min-height: 
   & .doc-bar .icon-btn:hover { color: var(--ink); border-color: var(--line); }
   & .doc-bar .icon-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--line); background: var(--panel-2); }
   & .doc-bar [data-document-head]:empty { display: none; }
-  & .doc-bar .doc-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   & .doc-view { container: doc / inline-size; }
   & .doc-view.full .doc-bar [data-doc-column] { display: none; }
   @container doc (max-width: 559px) {
@@ -351,7 +350,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
   const contents = contentsShown(text)
   const n = ++popovers
   const popId = `doc-contents-${n}`
-  el.innerHTML = `<div class="doc-view"><div class="doc-bar">${contents.length ? contentsButtonHtml(popId) : ''}${of.kind === 'doc' ? `<span class="doc-name" title="${esc(title)}">${esc(title)}</span>` : ''}${toolbarHtml('The document', 'doc-tools')}<div data-document-head></div><button type="button" class="icon-btn" data-doc-copy aria-label="Copy the markdown" data-tip="Copy the markdown, as written">${ICON.copy}</button></div><div class="doc-split"><div class="doc-frame"><iframe title="${esc(title)}" sandbox="${DOCUMENT_SANDBOX}"></iframe><div class="doc-mores" role="group" aria-label="on each section"></div></div>${
+  el.innerHTML = `<div class="doc-view"><div class="doc-bar">${contents.length ? contentsButtonHtml(popId) : ''}${toolbarHtml('The document', 'doc-tools')}<div data-document-head></div><button type="button" class="icon-btn" data-doc-copy aria-label="Copy the markdown" data-tip="Copy the markdown, as written">${ICON.copy}</button></div><div class="doc-split"><div class="doc-frame"><iframe title="${esc(title)}" sandbox="${DOCUMENT_SANDBOX}"></iframe><div class="doc-mores" role="group" aria-label="on each section"></div></div>${
     contents.length ? `<nav class="doc-contents" aria-label="Contents">${contentsHtml(contents)}</nav>` : ''
   }</div><div data-document-foot></div>${contents.length ? popoverHtml(popId, 'Contents', { align: 'start' }, 'doc-contents-pop') : ''}${popoverHtml(`doc-more-${n}`, 'On the section', { align: 'end' }, 'doc-more-pop')}${drawerHtml('', 'bottom', 'doc-more-drawer')}${contents.length ? drawerHtml('Contents', 'bottom', 'doc-contents-drawer') : ''}<div class="doc-held" hidden></div></div>`
   const view = el.querySelector<HTMLElement>('.doc-view')!
