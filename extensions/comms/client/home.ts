@@ -1377,7 +1377,6 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     if (!closed && host.isConnected) draw()
   }
 
-  /** Scrolls to the message numbered `n` in each pane that shows it, and flashes it there so the eye finds it. */
   /**
    * Reply on a message in the open thread: the thread's box starts with "About m<n>" on a line of its own, in place of
    * the one an earlier Reply put there, what the user wrote kept after it, and takes the focus at the end of its text.
@@ -1389,6 +1388,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     box.focus()
     box.setSelectionRange(box.value.length, box.value.length)
   }
+  /** Scrolls to the message numbered `n` in each pane that shows it, and flashes it there so the eye finds it. */
   const arrive = (n: number) => {
     for (const row of host.querySelectorAll<HTMLElement>(`[data-row="${n}"]`)) {
       row.scrollIntoView({ block: 'center' })
