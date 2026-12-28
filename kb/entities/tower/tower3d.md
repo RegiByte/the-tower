@@ -73,7 +73,7 @@
     "hub/extensions/tower3d/renderer/src/acts.ts#KEY",
     "hub/extensions/tower3d/renderer/src/door.ts",
     "hub/extensions/tower3d/renderer/src/input.ts",
-    "hub/extensions/tower3d/renderer/src/fixtures.ts#startFixture",
+    "hub/extensions/tower3d/renderer/src/fixture-file.ts#startFixture",
     "hub/scripts/tower3d-fixtures.ts",
     "hub/extensions/tower3d/renderer/src/contract.ts#CONTRACT",
     "hub/extensions/tower3d/renderer/src/lab.ts",
@@ -238,7 +238,7 @@ a model, who opens it by its address or a shelf entry. `dresser.html` dresses, p
 **The door** ([[tower3d-door]]): `window.tower3d` ([`door.ts`](ref:hub/extensions/tower3d/renderer/src/door.ts)) is how an
 agent drives and sees it: intents in ([`input.ts`](ref:hub/extensions/tower3d/renderer/src/input.ts)), a simulated clock
 stepped frame by frame, a seeded `random`, and fixture boards
-([`startFixture`](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#startFixture)) whose tower opens no streams
+([`startFixture`](ref:hub/extensions/tower3d/renderer/src/fixture-file.ts#startFixture)) whose tower opens no streams
 ([`fixtureTower`](ref:hub/extensions/tower3d/renderer/src/fixtures.ts#fixtureTower)), so two loads with the same seed and steps
 give the same pixels. The fixture boards are data the page fetches; their scenarios live in core tooling,
 [`tower3d-fixtures.ts`](ref:hub/scripts/tower3d-fixtures.ts), which builds them with the bridge into
