@@ -192,7 +192,7 @@ only by the page that picked them. The Changes ask the kit for `lines.acts`, a r
 a command `on: ["lines"]` runs on them, and a view `on: ["lines"]` is drawn there (`reviews/composer`). A view done with
 the lines dispatches a bubbling `done` event on its host, and the Changes let the pick go. Lines can be picked while
 the worker's checkout is live and something is offered on them. The viewer kinds (`lines`, `file`, `said`, `section`,
-`subsection`, `passage`, `settings`) are ones a view, a command or a region may be on; a fold on one is refused, since
+`subsection`, `passage`, `message`, `settings`) are ones a view, a command or a region may be on; a fold on one is refused, since
 the board never carries the subject to fold. A command's `limits` take no fold either: the board carries them, with no
 place for an extension's part.
 
@@ -311,6 +311,9 @@ The viewer subjects, each made by its function in `/lib/board.js`:
 - `said` (`saidSubject`): a prompt, an answer, a step of a turn or what it failed with (`error`, since 2.83) in the Brief, keyed
   `said:<session>:<conversation>:<startedAt>:<side>`. The Brief asks the kit for `said.acts` beside each copy button,
   where anything is offered on `said`, and takes `show(said)`, scrolling to it.
+- `message` (`messageSubject`, since 2.%NEXT:tower%): a message of the tower's messaging as Messages draws it, keyed
+  `message:<n>`, its markdown as `body`, a child of its thread. Messages publishes each one it draws on the page's bus,
+  and its subject menu offers the commands on `message` after Copy as Markdown.
 - `section` (`sectionSubject`): a section of a markdown document, keyed `section:<of key>#<n>`. A document splits before
   each heading of the shallowest level that occurs more than once; `sectionsOf`, `sectionsHtml` and `sectionLabels` in
   `/lib/markdown.js` split and name it so. Don't parse `sectionsHtml`'s html.

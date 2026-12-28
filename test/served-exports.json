@@ -855,6 +855,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "messageSubject": {
+          "since": "2.%NEXT:tower%"
+        },
         "noLongerOffered": {
           "since": "2.0"
         },

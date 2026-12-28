@@ -6,7 +6,7 @@ import { zoomImage } from '/lib-ui/zoom.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
-import { type Board, type Card, type Subject, cardSubject, directSubject, threadSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
+import { type Board, type Card, type Subject, cardSubject, directSubject, messageSubject, threadSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { actionId, actionWords, addedActions, glyphHtml, glyphOf } from '/lib/layout.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
@@ -472,7 +472,10 @@ const messageHtml = (board: Board, picker: string, who: string, m: MessageView, 
   </div>${acts}</div>`
 }
 
-const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row, link: Link, refLinks: RefLinks) => {
+/** A message's ⋯, opening its subject menu where the renderer lends one. */
+type MenuOf = (m: MessageView) => string
+
+const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row, link: Link, refLinks: RefLinks, menu: MenuOf) => {
   const { root } = row
   const repliers = repliersOf(row)
   const last = row.replies.at(-1)
@@ -481,7 +484,7 @@ const rowHtml = (board: Board, picker: string, who: string, read: Read, row: Row
     : ''
   const { ack } = replyOf(row, new Set(read.pending.keys()))
   const clear = ack.length ? `<button class="act" data-clear="${ack.join(',')}">${CHECK}Clear</button>` : ''
-  const acts = `${pickHtml(picker, root)}<a class="act" ${link(root.n)}>Reply</a>${clear}`
+  const acts = `${pickHtml(picker, root)}<a class="act" ${link(root.n)}>Reply</a>${clear}${menu(root)}`
   const cls = read.open?.root.n === root.n ? ' open' : ''
   return messageHtml(board, picker, who, root, refLinks, !row.cont, replies, cls, acts, ack.length > 0)
 }
@@ -565,10 +568,10 @@ const sentHtml = (board: Board, picker: string, who: string, m: MessageView, ref
   messageHtml(board, picker, who, m, refLinks, top, '', ' sending')
 
 /** A home's threads, then what the user sent there that the read doesn't hold yet (`sent`), each run and day as one. */
-const listHtml = (board: Board, picker: string, who: string, read: Read, sent: readonly MessageView[], now: number, link: Link, refLinks: RefLinks) => {
+const listHtml = (board: Board, picker: string, who: string, read: Read, sent: readonly MessageView[], now: number, link: Link, refLinks: RefLinks, menu: MenuOf) => {
   const rows = sent.length ? rowsOf([...read.rows, ...sent.map((root) => ({ root, replies: [] }))]) : read.rows
   return rows.length
-    ? datedHtml(rows.map((r) => ({ day: r.day, html: r.root.n < 0 ? sentHtml(board, picker, who, r.root, refLinks, !r.cont) : rowHtml(board, picker, who, read, r, link, refLinks) })), now)
+    ? datedHtml(rows.map((r) => ({ day: r.day, html: r.root.n < 0 ? sentHtml(board, picker, who, r.root, refLinks, !r.cont) : rowHtml(board, picker, who, read, r, link, refLinks, menu) })), now)
     : '<p class="empty">Nothing written here yet: write the first message below.</p>'
 }
 
@@ -579,7 +582,7 @@ const waitingHeadHtml = (read: Read) => {
   return `<h2>${esc(read.title)}</h2><span class="about">${esc(read.about ?? '')}</span>${clear}`
 }
 
-const waitingHtml = (board: Board, who: string, read: Read, link: Link, refLinks: RefLinks) =>
+const waitingHtml = (board: Board, who: string, read: Read, link: Link, refLinks: RefLinks, menu: MenuOf) =>
   read.waiting.length
     ? read.waiting
         .map(
@@ -589,7 +592,7 @@ const waitingHtml = (board: Board, who: string, read: Read, link: Link, refLinks
     <div><div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${badgesBesideHtml(board, m.author.w)}${labelsHtml(board, m)}</div>
     <div class="text md">${textHtml(board, who, m, refLinks)}</div>
     <div class="where">${esc(where)} · ${esc(reasonWords(reasons))}</div>
-    <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button></div></div></div>`,
+    <div class="acts"><a class="act" ${link(m.root)}>Reply</a><button class="act" data-clear="${m.n}">${CHECK}Clear</button>${menu(m)}</div></div></div>`,
         )
         .join('')
     : '<p class="empty">No messages for you.</p>'
@@ -605,11 +608,11 @@ const threadHeadHtml = (board: Board, read: Read, place: Place, to: To) => {
 }
 
 /** The open thread, then the replies the user sent in it that the read doesn't hold yet (`sent`). */
-const threadHtml = (board: Board, picker: string, who: string, read: Read, sent: readonly MessageView[], now: number, refLinks: RefLinks) => {
+const threadHtml = (board: Board, picker: string, who: string, read: Read, sent: readonly MessageView[], now: number, refLinks: RefLinks, menu: MenuOf) => {
   const { root, replies } = read.open!
   const one = (m: MessageView, top: boolean) => {
     const waiting = read.pending.has(m.n)
-    const acts = `${pickHtml(picker, m)}${waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''}`
+    const acts = `${pickHtml(picker, m)}${waiting ? `<button class="act" data-clear="${m.n}">${CHECK}Clear</button>` : ''}${menu(m)}`
     return messageHtml(board, picker, who, m, refLinks, top, '', '', acts, waiting)
   }
   const count = replies.length ? `<div class="day"><span>${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}</span></div>` : ''
@@ -1202,11 +1205,22 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   const head = (read: Read) => inside?.preview.t === 'document'
     ? homeHeadHtml(board, place, { ...read, title: 'Discussion' })
     : feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read)
+  /** The ⋯ on a message, opening its subject menu: its markdown copied, extensions' actions on it. */
+  const menu: MenuOf = (m) => kit.menuButton?.('comms/message', `message:${m.n}`, `m${m.n}: menu`) ?? ''
+  /** The messages drawn, each published on the page's bus, by key, as a subject its menu and passages are on. */
+  let published = new Set<string>()
+  const publish = (messages: readonly MessageView[]) => {
+    const drawn = new Map(messages.filter((m) => m.n > 0).map((m) => [`message:${m.n}`, m]))
+    for (const key of published) if (!drawn.has(key)) kit.bus.clear(key)
+    for (const [key, m] of drawn) if (!published.has(key)) kit.bus.publish(messageSubject({ n: m.n, root: m.root, home: m.home, author: m.author.w, text: m.text }), `thread:${m.root}`)
+    published = new Set(drawn.keys())
+  }
   const draw = () => {
     const now = kit.now?.() ?? Date.now()
     const stick = [list, tlist].map((el) => !!el && (el === toEnd || !placed || atBottom(el)))
     toEnd = null
     $('.comms')!.classList.toggle('failed', shown.t === 'failed')
+    publish(shown.t === 'read' ? shownMessages(shown.read) : [])
     if (shown.t !== 'read') {
       morph($('[data-head]')!, '')
       morph(list, shown.t === 'failed' ? `<p class="failed">${esc(shown.message)}</p>` : '')
@@ -1231,12 +1245,12 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     const focused = host.querySelector('.reacts :focus')?.closest<HTMLElement>('.msg')
     const focusedMessage = focused && messageOf(read, Number(focused.dataset.row))
     morph($('[data-head]')!, head(read))
-    morph(list, feed ? waitingHtml(board, who, read, link, refLinks) : listHtml(board, picker, who, read, sentOf(homeDraftKey, read, undefined), now, link, refLinks))
+    morph(list, feed ? waitingHtml(board, who, read, link, refLinks, menu) : listHtml(board, picker, who, read, sentOf(homeDraftKey, read, undefined), now, link, refLinks, menu))
     const composer = host.querySelector<HTMLElement>('[data-composer="home"]')
     composer?.setAttribute('placeholder', inside?.preview.t === 'document' ? `Message about ${place.home.split('/').pop()}` : `Message ${read.title}`)
     if (tlist && read.open) {
       morph($('[data-thead]')!, threadHeadHtml(board, read, place, to))
-      morph(tlist, threadHtml(board, picker, who, read, sentOf(threadDraftKey, read, read.open.root.n), now, refLinks))
+      morph(tlist, threadHtml(board, picker, who, read, sentOf(threadDraftKey, read, read.open.root.n), now, refLinks, menu))
       if (inside?.preview.t === 'image') {
         const { message, src } = inside.preview
         for (const img of tlist.querySelectorAll<HTMLImageElement>(`[data-row="${message}"] [data-image] img`)) {
@@ -1684,6 +1698,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     },
     close() {
       closed = true
+      publish([])
       owner?.close()
       composerListeners.abort()
       document.removeEventListener('visibilitychange', markSeen)

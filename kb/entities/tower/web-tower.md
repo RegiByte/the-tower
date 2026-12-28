@@ -226,6 +226,9 @@ document (`doc:` by its home, `doc-copy:` in a worktree) has a menu too: the doc
 extensions' actions. A document drawn alone, in the main pane, has a head with its name and that ⋯
 ([`docHeadHtml`](ref:hub/src/shared/view-item.ts#docHeadHtml)), drawn through the kit's `menuButton`, which the page
 lends as `subjectButtonHtml`; Messages' dialog hides that head, since its own bar draws the same ⋯ ([[comms-view]]). A
+message (`message:<n>`) has a menu too, though the board never holds one: Messages publishes each message it draws on
+the page's bus ([`messageSubject`](ref:hub/src/shared/subjects.ts#messageSubject)), the menu reads it from there
+(`MenuContext.held`), and offers its markdown as written onto the clipboard, then extensions' actions on it. A
 menu's line ids are each its own, and `subjectMenu` throws on two alike. Their ids follow the id rule: `sign:floor:<p>`,
 `row:card:<id>`, `<scope>/tab:shown:<card>/<at>`, each ⋯ its place's `/menu`. The open shown tab draws, before its ⋯, what
 its layout pins in `shown.tab` of its menu, an extension's command or one of the menu's own lines run as the menu
