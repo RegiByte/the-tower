@@ -42,8 +42,9 @@
   open thread takes the whole width: the place's head and list hide, and the thread's head leads with a back link
   named after the place it returns to (the channel, Messages for you, the discussion), in place of its ✕ and of the
   home link when that is the same place. Two columns of about 190px each could not be read on a phone. Keyed on
-  width, not on touch or on a region the renderer declares, so one render path serves every host; the discussion
-  dialog's thread uses the same head.
+  width, not on touch or on a region the renderer declares, so one render path serves every host. A read that
+  failed keeps the list, where its error is drawn. The discussion dialog's thread always takes its pane's whole width,
+  so it draws the same head at every width.
 - A document path in a history or thread opens a [discussion](ref:hub/extensions/comms/client/home.ts#discussion)
   over the current place. The path in a document thread's header opens the document with its top-level
   discussion. Switching threads within it keeps the document mounted, including an HTML page's sandboxed
