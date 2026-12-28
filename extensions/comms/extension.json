@@ -19,6 +19,7 @@
       "export": "mount",
       "on": ["board"],
       "scales": ["pane"],
+      "needs": ["region", "display", "toast"],
       "words": { "label": "Messages", "hint": "Messages for you, channels, documents and direct messages with workers" }
     },
     "discussion": {
