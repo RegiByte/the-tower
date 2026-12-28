@@ -556,7 +556,7 @@ const MESSAGES = 'comms/home'
 
 /**
  * The Inbox screen: the cards of what needs the user, then the messages for them in Messages' own view, so a reply,
- * a Clear and Clear all act as they do on the page. Without Messages, only the cards.
+ * a Clear and Clear all act as they do on the page. Without Messages, only the cards, or a line saying there are none.
  */
 const drawInbox = () => {
   if (enter('inbox')) screen.innerHTML = '<div class="scroll inbox" data-scroller><div class="needs"></div><div class="messages"></div></div>'
@@ -566,7 +566,7 @@ const drawInbox = () => {
   const subject = subjectOf('board')
   if (view && subject) return mountOn(host, view, subject, [])
   unmount()
-  host.replaceChildren()
+  host.innerHTML = needs().length ? '' : '<p class="empty">Nothing waits on you.</p>'
 }
 
 /** A list screen: the rows of a collection or a markdown shelf entry, searched, a row opening its document. @param {string} key */
