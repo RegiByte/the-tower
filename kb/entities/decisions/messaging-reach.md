@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Messaging reach and direct conversations",
   "summary": "The desk resolves addresses at send time so the fold can reproduce the audience from the log alone.",

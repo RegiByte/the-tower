@@ -46,6 +46,15 @@ export const isMuted = (board: Board, home: string): boolean => homesSeenOn(boar
 export const muteCall = (home: string) => ['inbox/mute', { home }] as const
 export const unmuteCall = (home: string) => ['inbox/unmute', { home }] as const
 
+/**
+ * Whether the user closed a place of messaging and nothing was written there since: `latest`, the number of its newest
+ * message. A closed place leaves the lists that name it; its history stays. None is while the extension doesn't run.
+ */
+export const isClosed = (board: Board, home: string, latest: number): boolean => latest <= (homesSeenOn(board)?.closed[home] ?? 0)
+
+/** The call that closes a place of messaging up to message `through`, the latest the viewer saw there. */
+export const closeCall = (home: string, through: number) => ['inbox/close', { home, through }] as const
+
 /** The call that marks the worker on `card` seen up to the turns the viewer saw: a renderer makes it on opening its Brief. */
 export const seenCall = (card: Card) => ['inbox/seen', { session: card.id, turns: card.turns }] as const
 

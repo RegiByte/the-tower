@@ -1,7 +1,8 @@
 /**
  * The viewer's marks, folded from the extension's system stream `marks`: `s` workers seen, up to some of their turns, at
  * the fact's time; `a` workers' answers read up to some of their turns, what they showed left unread; `d` Inbox items
- * done with; `h` places of messaging seen up to a message; `m` a place muted, `u` unmuted. Pure.
+ * done with; `h` places of messaging seen up to a message; `m` a place muted, `u` unmuted; `c` a place closed up to a
+ * message. Pure.
  *
  * A worker is keyed by its first session (`workerKeyOf`), so its mark survives a resume. A worker never marked has read
  * nothing, as a new hire's answers are all new; the first fact ever written is the baseline (`baselineOf`), every worker
@@ -31,14 +32,18 @@ export type HomesRead = { homes: Record<string, number> }
 /** What an `m` or a `u` fact holds: the place muted or unmuted. */
 export type HomeOf = { home: string }
 
+/** What a `c` fact holds: the place closed, up to the number of the latest message the viewer saw there. */
+export type HomeClosed = { home: string; through: number }
+
 /**
  * How far the viewer read each place of messaging, by its key as messaging's `history` read takes it (`channel:2`, a
  * `doc:` or `path:` home, `@<worker key>` for the direct messages with a worker): its messages up to `seen[key]` are
  * no news, and so is any written before `since`, the first `h` fact's time (epoch ms), the baseline its server writes,
  * so a place never seen holds only what came after the user had places to see. In a place in `muted` nothing is news,
- * though what reaches the user there still waits on them.
+ * though what reaches the user there still waits on them. A place in `closed` is left out of the lists that name it
+ * until a message past its number is written there.
  */
-export type HomesSeen = { since: number; seen: Record<string, number>; muted: string[] }
+export type HomesSeen = { since: number; seen: Record<string, number>; muted: string[]; closed: Record<string, number> }
 
 /** The marks standing: each worker's read, and each item done with, by key, with when (epoch ms). `since`: the first fact's time, `undefined` before any. `homes`: none before the first `h` fact. */
 export type Marks = { since?: number; read: Record<string, ReadMark>; done: Record<string, number>; homes?: HomesSeen }
@@ -70,7 +75,7 @@ const seeing = (read: Marks['read'], fact: Read, at: number) => marking(read, fa
 const answering = (read: Marks['read'], fact: Read) => marking(read, fact, (mark) => mark?.at)
 
 /** The places' marks standing, or none yet, begun at `at`. */
-const homesAt = (state: Marks, at: number): HomesSeen => state.homes ?? { since: at, seen: {}, muted: [] }
+const homesAt = (state: Marks, at: number): HomesSeen => state.homes ?? { since: at, seen: {}, muted: [], closed: {} }
 
 export const step = (state: Marks, [at, code, fact]: StreamFact): Marks => {
   const since = state.since ?? at
@@ -91,6 +96,11 @@ export const step = (state: Marks, [at, code, fact]: StreamFact): Marks => {
     case 'u': {
       const homes = homesAt(state, at)
       return { ...state, since, homes: { ...homes, muted: homes.muted.filter((h) => h !== (fact as HomeOf).home) } }
+    }
+    case 'c': {
+      const homes = homesAt(state, at)
+      const { home, through } = fact as HomeClosed
+      return { ...state, since, homes: { ...homes, closed: { ...homes.closed, [home]: Math.max(through, homes.closed[home] ?? 0) } } }
     }
     default:
       throw new Error(`The inbox's marks stream holds a fact "${code}", which inbox never writes`)

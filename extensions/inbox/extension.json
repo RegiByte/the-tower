@@ -1,6 +1,6 @@
 {
   "id": "inbox",
-  "version": "1.6",
+  "version": "1.%NEXT:inbox%",
   "title": "Inbox",
   "description": "See worker questions, messages and recent work.",
   "requires": {
@@ -118,6 +118,27 @@
               "home": {
                 "type": "string",
                 "minLength": 1
+              }
+            }
+          }
+        },
+        "c": {
+          "description": "A place of messaging closed, by its key as `h` takes it, up to the number of the latest message the viewer saw there: it leaves the lists that name it, its history kept, until a message past that number is written there. A later `c` never moves the number back.",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "home",
+              "through"
+            ],
+            "properties": {
+              "home": {
+                "type": "string",
+                "minLength": 1
+              },
+              "through": {
+                "type": "integer",
+                "minimum": 1
               }
             }
           }
@@ -302,6 +323,49 @@
         ],
         "print": "said",
         "usage": "unmute <home>"
+      }
+    },
+    "close": {
+      "scope": "system",
+      "description": "Close a place of messaging up to a message (`through`), the latest the viewer saw there: it leaves the lists that name it, such as Messages' direct messages, on every device, and comes back when a message past it is written there. Its history and what waits on the user there stay. Writes nothing when it was closed that far already; refuses a key that names no place, and a number past messaging's log.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "home",
+          "through"
+        ],
+        "properties": {
+          "home": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The place, as `messaging/history` takes it: `channel:2`, a `doc:` or `path:` home, `@<worker key>` for the direct messages with a worker."
+          },
+          "through": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The number of the latest message the viewer saw there."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "properties": {
+          "said": {
+            "type": "string"
+          }
+        }
+      },
+      "words": {
+        "label": "Close",
+        "hint": "out of the lists until something new is written there, on every device"
+      },
+      "cli": {
+        "print": "said",
+        "usage": "close --home <key> --through <n>"
       }
     },
     "done": {
@@ -526,9 +590,10 @@
             "required": [
               "since",
               "seen",
-              "muted"
+              "muted",
+              "closed"
             ],
-            "description": "How far the user read each place of messaging, from the first `h` fact on: `seen`, each place's mark by its key, the number of the latest message seen there; `since`, the first `h` fact's time (epoch ms), before which every message is no news; `muted`, the places the user muted, where nothing is news. Absent until that fact is written.",
+            "description": "How far the user read each place of messaging, from the first `h` fact on: `seen`, each place's mark by its key, the number of the latest message seen there; `since`, the first `h` fact's time (epoch ms), before which every message is no news; `muted`, the places the user muted, where nothing is news; `closed`, the places the user closed, each by the number of the latest message seen when they closed it, left out of the lists that name them until a message past it is written there. Absent until that fact is written.",
             "properties": {
               "muted": {
                 "type": "array",
@@ -540,6 +605,13 @@
                 "type": "number"
               },
               "seen": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "closed": {
                 "type": "object",
                 "additionalProperties": {
                   "type": "integer",
@@ -603,6 +675,6 @@
   },
   "guidance": {
     "brief": "The user's Inbox, what waits on them and what is new to them: `tower x inbox list`. It is the user's: don't mark it done unless they ask.",
-    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). What a worker gone home `retentionDays` ago (a setting, 3 by default) left leaves the Inbox, unless the worker is pinned (`tower x pins pin`); a document it showed that is pinned (`tower x pins pin-shown`) stays. Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does. `tower x inbox seen-home --home <key> --through <n>` marks a place of messaging seen up to a message, as having it open in Messages does: only when the user asks. `tower x inbox mute <home>` and `unmute <home>` mute a place and unmute it, as Messages' Mute does: only when the user asks."
+    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). What a worker gone home `retentionDays` ago (a setting, 3 by default) left leaves the Inbox, unless the worker is pinned (`tower x pins pin`); a document it showed that is pinned (`tower x pins pin-shown`) stays. Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does. `tower x inbox seen-home --home <key> --through <n>` marks a place of messaging seen up to a message, as having it open in Messages does: only when the user asks. `tower x inbox mute <home>` and `unmute <home>` mute a place and unmute it, as Messages' Mute does: only when the user asks. `tower x inbox close --home <key> --through <n>` closes a place up to a message, as Messages' Close does: only when the user asks."
   }
 }
