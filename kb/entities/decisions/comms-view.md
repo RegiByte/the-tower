@@ -38,6 +38,12 @@
 - In Messages a passage in a details block with a plain summary and a single quote or code block starts
   folded. References in the summary stay plain. The comment stays outside the fold. Examples written
   in inline code remain literal and other raw HTML remains escaped.
+- Where Messages is narrower than 640px (its own width, a container query, so the phone and a narrow window alike) an
+  open thread takes the whole width: the place's head and list hide, and the thread's head leads with a back link
+  named after the place it returns to (the channel, Messages for you, the discussion), in place of its ✕ and of the
+  home link when that is the same place. Two columns of about 190px each could not be read on a phone. Keyed on
+  width, not on touch or on a region the renderer declares, so one render path serves every host; the discussion
+  dialog's thread uses the same head.
 - A document path in a history or thread opens a [discussion](ref:hub/extensions/comms/client/home.ts#discussion)
   over the current place. The path in a document thread's header opens the document with its top-level
   discussion. Switching threads within it keeps the document mounted, including an HTML page's sandboxed
