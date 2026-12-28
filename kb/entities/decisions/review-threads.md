@@ -129,7 +129,8 @@ checkout's unlanded work, sometimes pointing at code. One primitive covers all o
   to its hirer (`card.hiredBy`) once it has, whoever sends it; `x.reviews` carries `{checkout, notes}`. Sending a few notes and "go read the
   new ones" are the same call. `send` takes its recipients, `to`, and `cc` for others on the same
   mail, and adds one by itself: the recipient's hirer, when the notes it points to hold the sender's own verdict
-  ([`givesVerdict`](ref:hub/extensions/reviews/client/reviews.ts#givesVerdict)). A hired author reports to its hirer once
+  ([`givesVerdict`](ref:hub/extensions/reviews/client/reviews.ts#givesVerdict)), a worker's: the user's notes are signed
+  with the user's name and a send from the page is signed `the user`, so the user's own verdict copies no one. A hired author reports to its hirer once
   it has answered, so the hirer hears of a review when a round closes, never of each batch of notes or answers: copied
   on every send, a coordinator of several lanes was woken by each batch with nothing to do. The page's Send and Tower 3D's world (a desk's papers, a thread in the pigeonholes,
   [`sendNotes`](ref:hub/extensions/tower3d/renderer/src/panels.ts#sendNotes)) both call it with the thread as `on`.
