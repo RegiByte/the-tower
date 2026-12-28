@@ -118,6 +118,11 @@ tower-dialog.image-preview {
   & .head h2 { margin: 0; font: var(--display-weight) var(--fs-xl)/1.2 var(--display); white-space: nowrap; display: flex; align-items: center; gap: var(--sp-s); }
   & .head h2 > .icon { flex: none; width: var(--icon-m); height: var(--icon-m); color: var(--muted); }
   & .head .about { flex: 1; min-width: 0; color: var(--faint); font-size: var(--fs-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 559px) {
+    & .head { flex-wrap: wrap; row-gap: 0; }
+    & .head h2 { margin-inline-end: auto; }
+    & .head .about { order: 1; flex-basis: 100%; white-space: normal; }
+  }
   & .channel-editor [data-slot="dialog-content"] { width: min(26rem, calc(100vw - 2 * var(--gutter))); height: fit-content; max-height: calc(100dvh - 2 * var(--gutter)); }
   & .channel-editor :is(form, label) { display: grid; gap: var(--sp-xs); }
   & .channel-editor form { gap: var(--sp-m); }
