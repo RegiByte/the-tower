@@ -21,7 +21,7 @@ export const elements = {
     attributes: {
       chars: 'Space-separated opening triggers for a field that offers more than one kind of item.',
       char: 'The text that opens the list where a word starts: `@`, `#`, `[[`.',
-      items: 'What the list offers, as JSON: each `{value, label, hint?, keywords?, queryOnly?, trigger?}`, in order. `label` is what typing narrows by and what choosing inserts; `hint`, words drawn after it in a quieter ink; `keywords`, more words typing matches, and the one it matched leads the hint while what was typed matches no part of the label (since 2.%NEXT:tower%). `queryOnly` hides an item until the viewer types after the trigger. An item with a trigger appears only for that trigger. Items may change while the list is open.',
+      items: 'What the list offers, as JSON: each `{value, label, hint?, keywords?, queryOnly?, trigger?}`, in order. `label` is what typing narrows by and what choosing inserts; `hint`, words drawn after it in a quieter ink; `keywords`, more words typing matches: an item found by a keyword alone is listed after those whose label holds what was typed, the keyword leading its hint (since 2.%NEXT:tower%). `queryOnly` hides an item until the viewer types after the trigger. An item with a trigger appears only for that trigger. Items may change while the list is open.',
       empty: 'What the list says when no item matches what was typed; absent, the list closes until one does. Set, the list stays open on no match and takes every Enter while it is: leave it out where Enter sends, so text ending in a word no item matches still sends.',
       side: 'The side of the caret the list opens on: `bottom`, the default, or `top`, for a field at the foot of its page. It flips when there is no room.',
     },
@@ -67,6 +67,7 @@ class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
   static observedAttributes = Object.keys(elements['tower-trigger-menu'].attributes)
   #hasQuery = false
   #query = ''
+  #drawnByKeyword = ''
   #trigger = ''
   #items: TriggerItem[] = []
   #inner?: HTMLElementTagNameMap['ui-trigger-menu']
@@ -86,13 +87,12 @@ class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
     const syncItems = () => {
       const match = inner.api.getMatch()
       this.#query = match?.query ?? ''
-      this.#hint(inner)
       const hasQuery = !!match?.query.trim()
       const trigger = match?.trigger ?? ''
-      if (this.#hasQuery === hasQuery && this.#trigger === trigger) return
+      const scoped = (this.#hasQuery !== hasQuery || this.#trigger !== trigger) && this.#items.some((item) => item.queryOnly || item.trigger)
       this.#hasQuery = hasQuery
       this.#trigger = trigger
-      if (!this.#items.some((item) => item.queryOnly || item.trigger)) return
+      if (!scoped && this.#byKeyword() === this.#drawnByKeyword) return this.#hint(inner)
       this.#drawItems(inner)
       // The SDK settles the input before the new composed items have registered.
       queueMicrotask(() => {
@@ -129,9 +129,30 @@ class TowerTriggerMenu extends HTMLElement implements TowerTriggerMenuElement {
     }
   }
 
+  /** The items the list offers now, for this trigger and query. */
+  #offered() {
+    return this.#items.filter((item) => (!item.trigger || item.trigger === this.#trigger) && (!item.queryOnly || this.#hasQuery))
+  }
+
+  /** Whether `item` is found by a keyword alone: what was typed is in no part of its label. */
+  #keywordOnly(item: TriggerItem) {
+    return !!this.#query.trim() && !holds(item.label, this.#query) && !!item.keywords?.some((word) => holds(word, this.#query))
+  }
+
+  /** The values of the items found by a keyword alone, which the list draws after every other. */
+  #byKeyword() {
+    return this.#offered().filter((item) => this.#keywordOnly(item)).map((item) => item.value).join('\n')
+  }
+
+  /**
+   * Draws the offered items in their order, those found by a keyword alone after the rest, so a callsign typed whole
+   * is first and Enter takes it, even where another worker's badge names it.
+   */
   #drawItems(inner: HTMLElementTagNameMap['ui-trigger-menu']) {
-    inner.querySelector('ui-trigger-menu-list')!.innerHTML = this.#items
-      .filter((item) => (!item.trigger || item.trigger === this.#trigger) && (!item.queryOnly || this.#hasQuery))
+    const offered = this.#offered()
+    const later = offered.filter((item) => this.#keywordOnly(item))
+    this.#drawnByKeyword = later.map((item) => item.value).join('\n')
+    inner.querySelector('ui-trigger-menu-list')!.innerHTML = [...offered.filter((item) => !later.includes(item)), ...later]
       .map((item) => itemHtml(item, this.#query)).join('')
   }
 
