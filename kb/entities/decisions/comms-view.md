@@ -81,9 +81,12 @@
   (`kit.menuButton`): Copy as Markdown first, the message as written, then what extensions offer on `message`
   (narrate's Listen).
 - Each message in an open thread has Reply among its hover actions, where a channel's messages have it, so the two
-  read alike. It answers nothing on its own: it starts the thread's box with "About m<n>" on a line of its own (in
-  place of one an earlier Reply put there) and focuses it at its end, so which message a reply is about is said in its
-  words, the shape a note on a passage of a message starts with. Messaging gains nothing.
+  read alike. It starts the thread's box with "About m<n>" on a line of its own (in place of one an earlier Reply put
+  there) and focuses it at its end, so which message a reply is about is said in its words, the shape a note on a
+  passage of a message starts with. The reply sent with that line answers m<n> as its `re`
+  ([`aboutIn`](ref:hub/extensions/comms/client/model.ts#aboutIn)), so the message's author hears back whether or not
+  they follow the thread; the line removed, it answers what any reply in the thread does. A note on a passage answers
+  the message quoted the same way. Messaging gains nothing.
 - Words picked inside one message, in a list or a thread, are a passage of its `message:<n>` subject, with the same
   `passage.acts` toolbar as a document's ([[passage-picks]]); a pick across two messages opens none. Quote's Note on
   one replies in the message's thread, quoting the passage, so what can be done on a document's words can be done on

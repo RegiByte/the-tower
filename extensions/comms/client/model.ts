@@ -182,6 +182,23 @@ export const replyOf = (thread: Thread, pending: ReadonlySet<number>): { re: num
   return { re: waiting.at(-1) ?? thread.root.n, ack: waiting }
 }
 
+/** The first line a Reply on message `n` starts a thread's box with. */
+export const aboutLine = (n: number): string => `About m${n}\n`
+
+const ABOUT = /^About m(\d+)(?:\n|$)/
+
+/** The length of the `aboutLine` that starts `text`, 0 when none does. */
+export const aboutLength = (text: string): number => ABOUT.exec(text)?.[0].length ?? 0
+
+/**
+ * The message of `thread` a reply's text says it is about on its first line (`aboutLine`), so its author hears back;
+ * none when the line is gone or names a message outside the thread.
+ */
+export const aboutIn = (thread: Thread, text: string): number | undefined => {
+  const n = Number(ABOUT.exec(text)?.[1])
+  return [thread.root, ...thread.replies].some((m) => m.n === n) ? n : undefined
+}
+
 /** Why a message reached the user, as `messaging/pending` names its reasons, in a few words. */
 export const reasonWords = (reasons: readonly string[]): string => {
   const words = reasons.map((r) =>
