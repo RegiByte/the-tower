@@ -173,7 +173,8 @@ Codex, opencode), a shell once its card is gone; resting the pointer on its name
 effort it runs. **Messages for you** shows direct messages, mentions, replies and updates from conversations you follow.
 A file path in a conversation or thread opens the document beside its discussion. The number by the file name
 includes replies. A worktree label tells you which copy is available. If the file is gone you can still read and
-answer its discussion. **Discuss this section** beside a Markdown heading starts a message naming the section.
+answer its discussion. The document is drawn as it is in a worker's tab, with its contents, layout controls and
+passages. **Discuss** in a section's ⋯ menu starts a message naming the section, in the dialog or from a worker's tab.
 Press the path in a document thread’s header to see the document and its top-level discussion.
 HTML pages run in the same sandbox as shown pages. **Open in a tab** keeps the named worktree copy until the
 file lands in the main checkout. An attached image opens beside its thread. Press Escape to
