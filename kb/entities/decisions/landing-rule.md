@@ -1,0 +1,84 @@
+---
+{
+  "type": "decision",
+  "name": "One landing rule, the reviews extension's, adopted by a project",
+  "summary": "Whether a review lets a head land is one pure function of the reviews extension, `landingProblems`: on a callsign checkout, the latest verdict by another worker on a head carrying the same change is a ship, and every bug or risk someone else wrote has the author's reply or a resolution; a thread whose every note is resolved also lands. The caller says which heads carry the same change. The rule blocks nothing by itself: this project's tool:land adopts it as its policy, and every other text points at it instead of restating it.",
+  "in": "tower",
+  "status": "accepted",
+  "date": "2026-12-28",
+  "reviewed": "2026-12-28",
+  "refs": [
+    "hub/extensions/reviews/client/reviews.ts#landingProblems",
+    "hub/extensions/reviews/client/reviews.ts#landingProblemText",
+    "hub/extensions/reviews/client/reviews.ts#rulingOf",
+    "hub/extensions/reviews/client/reviews.ts#Carries",
+    "hub/extensions/reviews/server.ts#closesReview",
+    "hub/scripts/land.ts#carriesTo",
+    "hub/scripts/land.ts#reviewProblems",
+    "hub/extensions/reviews/skills/review/SKILL.md",
+    "hub/extensions/reviews/skills/threads/SKILL.md",
+    "hub/AGENTS.md",
+    "hub/test/reviews.test.ts",
+    "hub/test/land.test.ts"
+  ],
+  "links": [
+    { "to": "review-threads", "verb": "reads", "carries": "a checkout's thread: its verdicts, findings, replies and resolutions" },
+    { "to": "reviewer", "verb": "reads", "carries": "the reviewer's closing verdict, naming the commit it read" },
+    { "to": "extensions", "verb": "follows", "carries": "a capability an extension provides and a project adopts" }
+  ]
+}
+---
+**Problem.** The rule deciding whether a reviewed pull request lands was written in four places that disagreed:
+tool:land's own gate, the review mail and skills, AGENTS.md and the lander's role prompt. The gate was built around
+notes ("is every note settled?") while the review process is built around verdicts and severities, so it blocked on
+what the process calls harmless: a reviewer's own nit in a one-round review, the author's reply after a ship, a
+retraction, a fix-first about a sibling pull request on the same checkout. Coordinators spent their time resolving notes
+by hand to unblock landings, and the rule was patched edge by edge. Separately, a ship bound to one head SHA, so
+every rebase that kept the change asked for a fresh review unless the landing run itself had rebased it.
+
+**Why.** One rule, stated once, stops the copies drifting, and stating it in the process's own terms (verdicts that
+name a head, findings that lead with a severity) removes the special cases instead of enumerating them. The rule
+belongs to the extension that owns review threads, but a project's development process must not become a constraint
+for every tower user: the extension provides the capability and a project adopts it as its policy.
+
+**How.**
+- *The rule* is [`landingProblems`](ref:hub/extensions/reviews/client/reviews.ts#landingProblems)`(thread, head,
+  carries)`, a pure function exported from the reviews client (`/x/reviews/reviews.js`). On a checkout named after its
+  author's callsign: among unresolved verdicts by other workers that name a head carrying the same change (or no head),
+  the latest is a ship; and every note by someone other than the author whose first line leads with `**bug**` or
+  `**risk**` has the author's own `--re` reply, before or after the ship, or a resolution. Nothing else is read: nits,
+  remarks, retractions, goal notes and the author's own notes never hold a landing. A head the rule refuses still lands
+  once every note of the thread is resolved, the only rule on a checkout whose name identifies no author.
+- *Verdicts name their head.* [`rulingOf`](ref:hub/extensions/reviews/client/reviews.ts#rulingOf) is the one strict
+  parser: an unanchored note whose first line is `**ship** <sha>`, `**fix first** <sha>` or `**rethink** <sha>` alone, a
+  ship always naming its commit. A negative verdict naming another pull request's head holds only that change; one
+  naming no head, as older threads hold them, holds every head of the checkout until a later ship. The server's
+  `closesReview`, which moves a reviewer done with its review, reads the same parser.
+- *Carry.* Whether two heads hold the same change needs git, so the caller supplies
+  [`Carries`](ref:hub/extensions/reviews/client/reviews.ts#Carries): `same`, `changed`, or `missing` for a commit the
+  repository doesn't hold, which carries nothing and is named in the refusal. Every verdict carries this way, fix-first
+  included. This project's tool:land supplies [`carriesTo`](ref:hub/scripts/land.ts#carriesTo): the same ordered patch
+  IDs since each head's merge-base with main. CI still runs on every landing, since a carried verdict never saw the new
+  base.
+- *Refusals are data.* The rule returns tagged problems (`no-ship`, `held`, `unanswered`, `open`), each naming the
+  note and who can act; [`landingProblemText`](ref:hub/extensions/reviews/client/reviews.ts#landingProblemText) words
+  one.
+- *Adoption.* tool:land ([[releases]]) calls the rule and refuses on its answer. The review skill, the threads skill
+  and AGENTS.md point at the rule instead of restating it, saying only what each reader must do: name the reviewed
+  commit in the verdict, answer each bug or risk.
+
+**Alternatives considered.**
+- *Verdicts only.* The verdict decides and findings are never read: one sentence, no duty for the author. Rejected
+  because a reviewer who writes a bug after its ship and forgets a fix-first would see it land silently, and authors
+  already answer most bug and risk findings.
+- *Scope every note to a pull request.* Keeps notes as gate inputs with a field and a flag per note, and still needs a
+  clause for each kind of remark; the verdict already names a head, and the severity already says what is a finding.
+- *Fix the instructions only.* No wording makes a one-round reviewer's nit non-blocking under a gate that blocks on it.
+- *A read on the extension's server.* Would let anyone ask over HTTP, but the carry needs git against the branch a
+  project lands on, which the extension doesn't know; a pure function with the carry supplied keeps one answer.
+- *Carry only within the run that rebased.* Ties approval to who rebased rather than what changed.
+
+**Impact.** The reviews extension gains `rulingOf`, `landingProblems`, `landingProblemText` and the `Carries` and
+`LandingProblem` types, and negative verdicts may name a head. tool:land's own gate and in-run carry are gone. Authors'
+replies after a ship, reviewers' nits and remarks no longer block, and a rebase that keeps every patch keeps its
+verdicts.

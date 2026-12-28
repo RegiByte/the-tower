@@ -30,6 +30,6 @@ When told of new notes (review mail points to a thread; ack it with `tower m ack
 
 1. `tower x reviews thread`: the thread, the notes new to you and the repo names anchors take.
 2. Act on each note: change the code, or decide it stays.
-3. Answer each: `tower x reviews note --re <k> <<'EOF'` … `EOF`: what you changed, with the commit, or why it stays.
-4. Once a note is dealt with: `tower x reviews resolve <k> …`. A body is optional: `--body "…"` or a heredoc says why.
+3. Answer each: `tower x reviews note --re <k> <<'EOF'` … `EOF`: what you changed, with the commit, or why it stays. Answer a **bug** or **risk** even after a ship: the landing rule (`landingProblems`, the reviews extension's) waits for your reply to each.
+4. Resolve a note that is dealt with and needs no answer: `tower x reviews resolve <k> …`. A body is optional: `--body "…"` or a heredoc says why.
 5. When a worker hired you (`hired by` in `tower whoami`), report to it what changed and whether the work is ready: in a message, or in your last answer where workers can't message each other. The thread alone is no report.
