@@ -240,6 +240,8 @@ const SHOWN_RULES = `& > .shown-body { flex: 1; min-height: 0; position: relativ
   & > .shown-body iframe { border: 0; background: var(--panel); }
   & > .shown-body iframe.page { background: #fff; }
   & > .shown-body .item-video { position: relative; padding: 0; background: var(--enamel); }
+  & > .doc-head { flex: none; display: flex; align-items: center; gap: var(--sp-s); min-height: var(--control); padding: var(--sp-2xs) var(--sp-s) var(--sp-2xs) var(--sp-l); border-block-end: 1px solid var(--line); }
+  & > .doc-head .doc-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   & > .shown-body .item-video video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }`
 
 /** What a body is drawn from, for a subject drawn alone, by its kind: a showing's, a file served or an address its own text. */
@@ -272,12 +274,23 @@ const versionedRead = (subject: Subject) => {
 }
 
 /**
+ * A document's head, over its body drawn alone: its name, its path in its repo as the name's tip, and the ⋯ of its
+ * subject menu where the renderer lends one (`kit.menuButton`). A showing's head is its tab, so it has none.
+ */
+const docHeadHtml = (subject: Subject, kit: Kit, scope: string): string => {
+  if (subject.kind !== 'doc') return ''
+  const { path } = subject.value as { path: string }
+  const name = path.split('/').pop()!
+  return `<div class="doc-head"><span class="doc-name" title="${esc(path)}">${esc(name)}</span>${kit.menuButton?.(`${scope}/head`, subject.key, `${name}: menu`) ?? ''}</div>`
+}
+
+/**
  * The frame of a subject drawn alone, a showing among them: its body alone, filling its tab, whose head is the tab
- * strip's, drawn again, where it was scrolled to, each time a shown file changes on disk. A video it shows plays as it
+ * strip's, under a document's own head (`docHeadHtml`), drawn again, where it was scrolled to, each time a shown file changes on disk. A video it shows plays as it
  * opens and pauses while hidden.
  */
-const bareFrame = (spec: TypeViewSpec): Mount => (host, { tower, subject, kit, kept }) => {
-  host.innerHTML = `<style>${viewCss(spec.id, `${spec.rules}\n${SHOWN_RULES}`)}</style><div class="shown-body"></div>`
+const bareFrame = (spec: TypeViewSpec): Mount => (host, { tower, subject, kit, kept, scope }) => {
+  host.innerHTML = `<style>${viewCss(spec.id, `${spec.rules}\n${SHOWN_RULES}`)}</style>${docHeadHtml(subject, kit, scope)}<div class="shown-body"></div>`
   const body = host.querySelector<HTMLElement>('.shown-body')!
   const bodies = draws(spec, body, keptScroll(kept))
   /** The file's version as last said, undefined until the watch says one: the body drawn as the view opens is of it. */

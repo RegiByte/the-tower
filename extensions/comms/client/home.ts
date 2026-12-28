@@ -90,7 +90,7 @@ tower-dialog.image-preview {
   & .reading-bar { flex: none; display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-2xs) var(--sp-s) var(--sp-2xs) var(--sp-l); border-block-end: 1px solid var(--line); color: var(--muted); font-size: var(--fs-s); }
   & .reading-bar .where { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   & .reading-bar .open-main { background: none; border: none; color: var(--accent); cursor: pointer; font: inherit; }
-  & .drawn .doc-name { display: none; }
+  & .drawn .doc-head { display: none; }
   & .reading-bar .thread-toggle { display: flex; align-items: center; gap: var(--sp-xs); min-height: var(--control); padding-inline: var(--sp-s); font-variant-numeric: tabular-nums; }
   & .reading-bar .thread-toggle .unsent:not([hidden]) { display: flex; align-items: center; gap: var(--sp-xs); margin-left: var(--sp-xs); white-space: nowrap; }
   & .reading-bar .thread-toggle[aria-pressed="true"] { color: var(--ink); background: var(--selected-fill); }
