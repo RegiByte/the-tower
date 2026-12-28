@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The shared wall: drafts in, showings out, on one wall per floor",
   "summary": "Every floor in Tower 3D has a freestanding wall before the back glass: the corkboard (drafts, what goes in) on its left when the floor keeps drafts, and a gallery of the floor's latest showings (what came out) on its right, any worker's, on duty or not.",
