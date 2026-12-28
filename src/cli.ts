@@ -20,7 +20,7 @@ import { writeTypes } from './types.ts'
 import { update } from './update.ts'
 import { foldLog } from './checkpoints.ts'
 import { notHere, notHereLine } from './checkouts.ts'
-import { bringAllDown, bringAllUp, checkoutHere, daemons, daemonsNamed, isNoHost, liveIds, hostRequest, reap, resourcesOf, runningCheckouts, servedOther } from './machine.ts'
+import { bringAllDown, bringAllUp, checkoutHere, daemons, daemonsNamed, isNoHost, liveIds, hostRequest, reap, resourcesOf, runningCheckouts, RESTART_ENDS, staleCode, staleWords } from './machine.ts'
 import { runningNamed } from './bridge/chains.ts'
 import { conversationsOf, latestSaved } from './bridge/conversation.ts'
 import { KILLED_BY, type Session } from './bridge/facts.ts'
@@ -165,11 +165,12 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
     const here = checkoutHere()
     const elsewhere = notHere(running, here)
     if (elsewhere.length) console.error(`tower: ${notHereLine(elsewhere, here)}`)
-    const tower = running.find((r) => r.name === 'tower')
-    const started = brought.some(([daemon, answer]) => daemon.name === 'tower' && answer === 'started')
-    if (tower?.t !== 'read' || started) return
-    const other = await servedOther(all.find((d) => d.name === 'tower')!, tower.checkout)
-    if (other) console.error(`tower: serves other code than ${tower.checkout} holds now (served ${other.served}, checkout ${other.checkout}): \`tower down tower && tower up tower\` restarts it and ends no session`)
+    const startedHere = new Set(brought.flatMap(([daemon, answer]) => (answer === 'started' ? [daemon.name] : [])))
+    for (const r of running) {
+      if (r.t !== 'read' || startedHere.has(r.name)) continue
+      const stale = await staleCode(all.find((d) => d.name === r.name)!, r.checkout)
+      if (stale) console.error(`${r.name}: runs other code than ${r.checkout} holds now (${staleWords(stale)}): \`tower down ${r.name} && tower up ${r.name}\` restarts it, which ends ${RESTART_ENDS[r.name]}`)
+    }
   },
   down: async (args) => {
     const forced = args.length === 1 && args[0] === FORCE

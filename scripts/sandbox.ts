@@ -14,9 +14,10 @@
  *                                        `renderers/playground`, at /r/playground/); only --port is written into it,
  *                                        and a later `up` without --port keeps the port. A config from an older script
  *                                        keeps its old shape otherwise: delete the root to get the current one. `up` refuses a port another tower holds,
- *                                        and a root inside a git repository. A tower already up that serves other code
+ *                                        and a root inside a git repository. A daemon already up that runs other code
  *                                        than this checkout holds (a commit, a rebase, an edit since it started) is
- *                                        restarted, and `up` says so; the host, terms and jobs are left running
+ *                                        restarted, and `up` says so and what that ended: the host's sessions, the
+ *                                        terms' shells, the jobs' running jobs
  *   npm run sandbox -- down              stop this sandbox's three, and no other's, then remove the `tower` floor's clone
  *   npm run -s sandbox -- run <cmd…>     run a command against the sandbox: TOWER_CONFIG names its config, so `tower`
  *                                        reads it; TOWER_URL is its URL; this checkout's `tower` is first on PATH; and
@@ -88,7 +89,7 @@ import { text } from 'node:stream/consumers'
 import { isatty } from 'node:tty'
 import { parseArgs } from 'node:util'
 import { initialConfig } from '../src/init.ts'
-import { bringAllDown, bringAllUp, bringDown, bringUp, daemons, servedOther, type Daemon } from '../src/machine.ts'
+import { bringAllDown, bringAllUp, bringDown, bringUp, daemons, RESTART_ENDS, staleCode, staleWords, type Daemon } from '../src/machine.ts'
 import { towerPort } from '../src/shared/model.ts'
 import { systemPaths } from '../src/shared/paths.ts'
 import { readConfig } from '../src/system.ts'
@@ -249,16 +250,16 @@ const sandboxEnv = (): NodeJS.ProcessEnv => {
 }
 
 /**
- * A tower already up, restarted when it serves other code than this checkout holds: it reads its code once, as it
- * starts, so after a commit, a rebase or an edit it would keep serving the code before. The host, terms and jobs
- * have no such id and are left as they run: a change to one of them is restarted by name.
+ * A daemon already up, restarted when it runs other code than this checkout holds: each reads its code once, as it
+ * starts, so after a commit, a rebase or an edit it would keep running the code before (`staleCode`). The sandbox is
+ * throwaway, so what a restart ends is said, not asked.
  */
-async function current(tower: Daemon): Promise<string> {
-  const other = await servedOther(tower, REPO)
-  if (!other) return 'already up'
-  await bringDown(tower)
-  await bringUp(tower)
-  return `restarted, since it served other code than this checkout (served ${other.served}, checkout ${other.checkout})`
+async function current(daemon: Daemon): Promise<string> {
+  const stale = await staleCode(daemon, REPO)
+  if (!stale) return 'already up'
+  await bringDown(daemon)
+  await bringUp(daemon)
+  return `restarted, since it ran other code than this checkout (${staleWords(stale)}), which ended ${RESTART_ENDS[daemon.name]}`
 }
 
 const RUN_LINE = `npm run -s sandbox -- run <command>    one command, or several as a script: run sh <<'SH' … SH`
@@ -291,7 +292,8 @@ if (command === 'run') {
   const brought = await bringAllUp(daemons(paths, port)).catch((err: Error) => {
     throw new Error(`${err.message}. ${OWN_SANDBOX}`)
   })
-  const answers = await Promise.all(brought.map(async ([daemon, answer]) => `${daemon.name}: ${daemon.name === 'tower' && answer === 'already up' ? await current(daemon) : answer}`))
+  const answers: string[] = []
+  for (const [daemon, answer] of brought) answers.push(`${daemon.name}: ${answer === 'already up' ? await current(daemon) : answer}`)
   answers.push(`${URL}/ · ${URL}/r/tower3d/`, '', `${ROOT}: run anything against it, never the real tower, as`, `  ${RUN_LINE}`, '  npm run sandbox -- down                stops it, and only it')
   console.log(answers.join('\n'))
   if (ROOT === SHARED_SANDBOX && answers.some((a) => a.includes('already up'))) console.log(`\n${ROOT} was already up: another worker may be using it, and its down stops yours. ${OWN_SANDBOX}`)

@@ -9,10 +9,8 @@
  * changed so and it runs no job, since a restart ends every running job; while one runs, the update says so instead.
  */
 import { execFileSync } from 'node:child_process'
-import { statSync } from 'node:fs'
-import path from 'node:path'
 import { updateRefusal } from './checkouts.ts'
-import { bringDown, bringUp, checkoutHere, daemonsNamed, heldJobs, hostLive, JOBS_SCRIPT, REPO, runningCheckouts, startedPid, type Daemon } from './machine.ts'
+import { bringDown, bringUp, checkoutHere, changedSince, daemonsNamed, heldJobs, hostLive, REPO, runningCheckouts, startedPid, type Daemon } from './machine.ts'
 import { towerPort } from './shared/model.ts'
 import type { SystemPaths } from './shared/model.ts'
 import { readConfig } from './system.ts'
@@ -69,27 +67,10 @@ const leftBehindNote = (left: LeftBehind, release: string): string =>
     ? `${left.branch} has ${left.ahead} commit(s) ${release} lacks, so it was not moved: they stay on ${left.branch}, which this checkout left. Merge or rebase it onto ${release} to bring them along.`
     : `HEAD was detached at ${left.sha}, ${left.ahead} commit(s) ahead of ${release}: they are on no branch now. Keep them with \`git branch <name> ${left.sha}\`.`
 
-/** Every file a daemon's code is built from, relative to the checkout, read from the imports of its `script`. */
-const sourcesOf = async (script: string): Promise<string[]> => {
-  const { build } = await import('esbuild')
-  const { metafile } = await build({
-    entryPoints: [script],
-    absWorkingDir: REPO,
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    packages: 'external',
-    write: false,
-    metafile: true,
-    logLevel: 'silent',
-  })
-  return Object.keys(metafile.inputs)
-}
-
 const npm = (...args: string[]) => execFileSync('npm', args, { cwd: REPO, stdio: 'inherit', env: withoutParentSession(process.env) })
 
 export async function update(paths: SystemPaths): Promise<void> {
-  const [jobs, tower] = daemonsNamed(paths, towerPort(readConfig(paths.config)), ['jobs', 'tower'])
+  const [host, jobs, tower] = daemonsNamed(paths, towerPort(readConfig(paths.config)), ['host', 'jobs', 'tower'])
   const refusal = updateRefusal(await runningCheckouts([jobs, tower]), checkoutHere())
   if (refusal) throw new CliError(refusal.message, refusal.fix)
   // From origin by name: a bare fetch reads the branch's upstream, which may be a fork without the releases' tags.
@@ -135,24 +116,18 @@ export async function update(paths: SystemPaths): Promise<void> {
   if (move.t === 'checkout' && move.leftBehind) console.log(`\n${leftBehindNote(move.leftBehind, newest)}`)
   await updateJobs(paths, jobs)
   if (!(await hostLive(paths))) return
-  const changed = await changedSince(paths.control, 'src/host/main.ts')
+  const changed = await changedSince(host, REPO)
   if (changed.length)
     console.log(
       `\nThe running host is older than this checkout (${changed.join(', ')}): it updates when restarted (tower down, then tower up), which ends every session and shell. Restart it when no session is mid-turn; sessions can be resumed.`,
     )
 }
 
-/** The files `script` is built from that changed after the daemon serving at `socket` started, when it made the socket. */
-const changedSince = async (socket: string, script: string): Promise<string[]> => {
-  const started = statSync(socket).birthtimeMs
-  return (await sourcesOf(script)).filter((file) => statSync(path.join(REPO, file)).mtimeMs > started)
-}
-
 /** Restarts the jobs daemon when its code changed since it started and it runs no job; says why not otherwise. */
 const updateJobs = async (paths: SystemPaths, jobs: Daemon) => {
   const held = await heldJobs(paths)
   if (!held) return console.log(`jobs: not running · tower up starts it`)
-  const changed = await changedSince(jobs.where, JOBS_SCRIPT)
+  const changed = await changedSince(jobs, REPO)
   if (!changed.length) return
   const running = held.filter((job) => job.endedAt === undefined)
   if (!running.length) {
