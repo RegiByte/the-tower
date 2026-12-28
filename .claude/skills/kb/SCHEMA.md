@@ -23,6 +23,7 @@ node <skill-dir>/tool/kb.mjs tree [id]   print the entity tree (id, type, name, 
 node <skill-dir>/tool/kb.mjs verify      report repo freshness, errors and warnings
 node <skill-dir>/tool/kb.mjs verify --since <rev>   the same, with only the suspects commits in <rev>..HEAD caused
 node <skill-dir>/tool/kb.mjs review <id>...   set each entity's reviewed to today (refuses an unknown id before writing any)
+node <skill-dir>/tool/kb.mjs format      lay out every entity's front matter (see Layout)
 node <skill-dir>/tool/kb.mjs render      build kb/dist/<project-id>.html (refuses on errors)
 node <skill-dir>/tool/kb.mjs diagrams    parse every diagram the page draws with its mermaid, in headless Chrome
 ```
@@ -65,12 +66,14 @@ A file is JSON frontmatter between `---` lines, then a Markdown body:
 ```md
 ---
 {
+  "reviewed": "2026-09-25",
   "type": "container",
   "name": "Recommender",
   "summary": "Turns the latest observed competitor prices into Acme price recommendations.",
   "in": "pricing",
-  "reviewed": "2026-09-25",
-  "refs": ["api/app/pricing/recommender.py#run_pipeline"],
+  "refs": [
+    "api/app/pricing/recommender.py#run_pipeline"
+  ],
   "links": [
     { "to": "snowflake", "verb": "writes", "carries": "one recommendation round per run" }
   ]
@@ -93,6 +96,11 @@ Runs when [[scrape-cron]] calls it after a scrape round. The cheapest-carrier ru
 | `links`    | no                  | array of `{ "to", "verb", "carries" }`: what this entity sends or does to another |
 
 Unknown fields are errors.
+
+**Layout.** `reviewed` is the first key, and each ref stands on a line of its own; the other keys are laid out as
+written. Two branches that review or extend the same entity then touch different lines and rebase without a
+conflict. `verify` reports any other layout as an error, and `kb.mjs format` lays out every entity without changing
+its data.
 
 ### Core types
 

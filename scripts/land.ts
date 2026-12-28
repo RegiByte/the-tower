@@ -7,9 +7,9 @@
  * for one of several PRs from a checkout, read on that checkout's thread. Runs its code.
  * Checks the review thread by the reviews extension's landing rule (`landingProblems`),
  * which this project adopts as its policy, before and after the rebase. Rebases detached
- * (the author can have the branch checked out), regenerates, checks, pushes with a lease,
- * waits up to 30 minutes for CI and rebase-merges the checked commit. No deploy, restart,
- * tag or release.
+ * (the author can have the branch checked out), regenerates (the kb's front matter layout
+ * included), checks, pushes with a lease, waits up to 30 minutes for CI and rebase-merges
+ * the checked commit. No deploy, restart, tag or release.
  *
  * Success returns to the starting branch. Failure leaves the checkout for inspection.
  * For a conflict, resolve and git rebase --continue or git rebase --abort. To keep
@@ -185,6 +185,7 @@ function regenerate(base: string) {
   run('npm', 'run', 'tool:stamps', '--', 'check')
   run('npm', 'run', 'schema:board')
   run('npm', 'run', 'tower3d:fixtures')
+  run('node', '.claude/skills/kb/tool/kb.mjs', 'format')
   // Only the fixture generator creates new paths. Leave unexpected files for the clean-tree check.
   if (git('status', '--porcelain')) {
     run('git', 'add', '-u')

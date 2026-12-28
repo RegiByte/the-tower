@@ -23,7 +23,7 @@ their sessions; an update has to tell them what it asks of them, and never end t
   all on its one thread). It places the branch by the threads that have notes: its whole name first, else the one
   checkout name it extends; it refuses a branch two threads could claim, or a thread-less one shaped
   `<callsign>-<topic>`, so a misplaced branch never lands unreviewed. It then rebases a detached copy onto origin/main, converts old stamps, regenerates served files, board
-  schema and Tower 3D fixtures, then renders the kb after committing changes. Regeneration keeps main's historical served versions when the lists conflict.
+  schema and Tower 3D fixtures, lays out the kb's front matter (`kb.mjs format`), then renders the kb after committing changes. Regeneration keeps main's historical served versions when the lists conflict.
   A source conflict stays in the lander's checkout for judgment. After local checks, an explicit lease protects
   author pushes and the rebase merge names the commit that passed CI.
   Whether the review lets a head land is the reviews extension's landing rule ([[landing-rule]]), which this project
