@@ -7,7 +7,7 @@ import { briefKey, briefNewHtml, expandedSaid, measureFolds, tickSince, followEx
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
-import { sendHome, deleteAsk, pressingAs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
+import { sendHome, copyTelling, deleteAsk, pressingAs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
 import { readViewer, seenOf } from '/lib/viewer.js'
 import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Subject } from '/lib/board.js'
@@ -737,6 +737,7 @@ export function startPanels(started: PanelsDeps) {
     menu: {
       display: (subject) => started.views.kit.display(subject),
       file: (does) => void tried(() => tower.run([does.verb, { path: does.path }] as never)),
+      copy: (does) => void copyTelling(does.text, 'the message as Markdown', toast),
       dir(does) {
         const f = floorOf(does.project)
         if (does.verb === 'shell') return void tried(() => spawnShell(offeredCall(f, 'shell', f.name), does.dir))
