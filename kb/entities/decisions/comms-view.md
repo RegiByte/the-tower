@@ -29,7 +29,8 @@
 - The Messages row in `document.head` reads the path or home of the displayed Markdown document or html page when
   mounted and counts the messages at that home, as the dialog's toggle does
   ([`watchMessageCount`](ref:hub/extensions/comms/client/home.ts#watchMessageCount)), so the number is the same
-  wherever the document is open. Its button opens the discussion and shows unsent notes beside the count, from Quote’s
+  wherever the document is open: it follows the log before its first read, and the button is drawn once that read
+  answers. Its button opens the discussion and shows unsent notes beside the count, from Quote’s
   per-home counts in the viewer’s store; the dialog's toggle shows the same cue. Messages lists those documents
   and the ones the user wrote in, even without a follow or pending mail. Authorship comes from the user’s
   sent messages and live posts and replies. Every listed document contributes to unread counts in the
