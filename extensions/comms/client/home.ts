@@ -86,17 +86,30 @@ const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="n
 
 const STYLE = `
 tower-dialog.image-preview {
+  & .reading-col { height: 100%; display: flex; flex-direction: column; background: var(--panel); }
+  & .reading-bar { flex: none; display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-2xs) var(--sp-s) var(--sp-2xs) var(--sp-l); border-block-end: 1px solid var(--line); color: var(--muted); font-size: var(--fs-s); }
+  & .reading-bar .where { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  & .reading-bar .open-tab { background: none; border: none; color: var(--accent); cursor: pointer; font: inherit; }
+  & .reading-bar .thread-toggle { display: flex; align-items: center; gap: var(--sp-xs); min-height: var(--control); padding-inline: var(--sp-s); font-variant-numeric: tabular-nums; }
+  & .reading-bar .thread-toggle[aria-pressed="true"] { color: var(--ink); background: var(--selected-fill); }
   & .reading { height: 100%; background: var(--panel); }
+  & .reading-col > .reading { flex: 1; min-height: 0; height: auto; container-type: inline-size; }
   & .reading article { display: flex; flex-direction: column; overflow: auto; padding: var(--sp-l) var(--sp-xl); }
   & tower-split.reading [data-discussion] { border-inline-start: 1px solid var(--line); }
   & .reading [data-discussion] > div, & .reading[data-discussion] > div { height: 100%; }
   & .reading .comms { border: none; border-radius: 0; }
-  & .reading .where-copy { display: flex; align-items: center; gap: var(--sp-s); color: var(--muted); font-size: var(--fs-s); }
-  & .where-copy span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
-  & .where-copy button { background: none; border: none; color: var(--accent); cursor: pointer; }
   & .reading article.document { padding: 0; overflow: hidden; }
-  & .reading article.document > .where-copy { padding: var(--sp-s) var(--sp-l); border-block-end: 1px solid var(--line); }
   & .reading article.document > .drawn { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  & .reading article.document > .drawn > * { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  & .reading-col:not(.thread-open) tower-split :is(ui-resizable-handle, ui-resizable-panel:last-of-type) { display: none !important; }
+  & .reading-col:not(.thread-open) tower-split ui-resizable-panel:first-of-type { flex: 1 1 100% !important; }
+  & .reading-col tower-split ui-resizable { position: relative; }
+  @container (max-width: 640px) {
+    & .reading-col tower-split ui-resizable-handle { display: none !important; }
+    & .reading-col tower-split ui-resizable-panel:first-of-type { flex: 1 1 100% !important; }
+    & .reading-col.thread-open tower-split ui-resizable-panel:last-of-type { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 2;
+      width: min(100%, 380px); flex: none !important; background: var(--panel); box-shadow: var(--shadow); }
+  }
   & .reading .detail { grid-row: 1 / -1; border-inline-start: 0; }
   & .reading .comms.failed > .detail { display: none; }
   & .reading .comms:not(.failed):has(.detail) > :is(.head, .pane:not(.detail)) { display: none; }
@@ -812,6 +825,63 @@ const rememberDiscussionWidth = (split: HTMLElement, store: ViewCtx['tower']['st
 const documentKey = (doc: DocumentLink) =>
   doc.location.t === 'worktree' && doc.location.checkout ? `doc-copy:${doc.location.checkout}/${doc.home.slice(4)}` : doc.home
 
+/** Whether the discussion beside a document or an image starts shown, as the viewer last chose it. */
+const THREAD_SHOWN = 'comms.discussion.shown'
+
+/**
+ * The toggle at the end of the dialog's bar that shows and hides the discussion beside what it opened, starting as
+ * the viewer last chose it (hidden at first), its words saying how many messages the discussion holds: every thread
+ * at a document's home, the one thread of an attached image. `show` opens it without changing that choice, for a
+ * press that starts a message in it.
+ */
+const threadToggle = (col: HTMLElement, tower: ViewCtx['tower'], toast: (text: string) => void, preview: Preview, place: Place) => {
+  const button = col.querySelector<HTMLButtonElement>('.thread-toggle')!
+  let open = false
+  let chosen = false
+  let count = 0
+  const draw = () => {
+    col.classList.toggle('thread-open', open)
+    button.setAttribute('aria-pressed', String(open))
+    button.querySelector('span')!.textContent = count ? String(count) : ''
+    const messages = count ? `${count} message${count === 1 ? '' : 's'}` : 'no messages yet'
+    button.ariaLabel = button.dataset.tip = `${open ? 'Hide' : 'Show'} the discussion · ${messages}`
+  }
+  const set = (on: boolean) => {
+    chosen = true
+    open = on
+    draw()
+  }
+  button.onclick = () => {
+    set(!open)
+    tower.store.set(THREAD_SHOWN, open)
+  }
+  void tower.store.get(THREAD_SHOWN).then((stored) => {
+    if (!chosen && stored === true) ((open = true), draw())
+  })
+  let closed = false
+  const recount = () =>
+    tower.get(`messaging/threads?home=${q(place.home)}&limit=500` as 'messaging/threads').then(({ threads }) => {
+      if (closed) return
+      const counted = preview.t === 'image' ? threads.filter((t) => t.root === place.open) : threads
+      count = counted.reduce((n, t) => n + t.size, 0)
+      draw()
+    }, (err: Error) => toast(`The discussion's messages couldn't be counted: ${err.message}`))
+  let unwatch: (() => void) | undefined
+  void tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts').then(({ last: from }) => {
+    if (closed) return
+    unwatch = tower.messaging(from, (msg) => {
+      if (msg.t !== 'fact') return toast(msg.message)
+      if (msg.fact.t === 'post' && msg.fact.home === place.home) void recount()
+    })
+  })
+  draw()
+  void recount()
+  return {
+    show: () => set(true),
+    close: () => ((closed = true), unwatch?.()),
+  }
+}
+
 export const discussion = (ctx: ViewCtx) => {
   const dialog = document.createElement('tower-dialog')
   dialog.className = 'image-preview'
@@ -859,15 +929,19 @@ export const discussion = (ctx: ViewCtx) => {
   const show = (preview: Preview, place: Place) => {
     clear()
     const discussionOnly = preview.t === 'document' && preview.doc.home.startsWith('path:')
-    dialog.body.innerHTML = discussionOnly ? '<div class="reading" data-discussion></div>' : `<tower-split class="reading" data-owned="children" sized="last" step="0" label="Discussion width"
-      tip="Drag to resize the discussion · double-click for its usual width"
-      default-size="calc(100% / 2.4)" min="min(340px, 45%)" max="calc(100% - min(320px, 45%))">
-      <article></article><div data-discussion></div>
-    </tower-split>`
+    dialog.body.innerHTML = discussionOnly ? '<div class="reading" data-discussion></div>' : `<div class="reading-col">
+      <div class="reading-bar"><span class="where"></span><button type="button" class="icon-btn thread-toggle" aria-pressed="false">${ICON.thread}<span></span></button></div>
+      <tower-split class="reading" data-owned="children" sized="last" step="0" label="Discussion width"
+        tip="Drag to resize the discussion · double-click for its usual width"
+        default-size="calc(100% / 2.4)" min="min(340px, 45%)" max="calc(100% - min(320px, 45%))">
+        <article></article><div data-discussion></div>
+      </tower-split></div>`
     const split = dialog.body.querySelector('tower-split')
     if (split) rememberDiscussionWidth(split, ctx.tower.store)
     const article = dialog.body.querySelector('article')
     const pane = dialog.body.querySelector<HTMLElement>('[data-discussion]')!
+    const thread = split && threadToggle(dialog.body.querySelector<HTMLElement>('.reading-col')!, ctx.tower, ctx.kit.toast, preview, place)
+    if (thread) unhold.push(thread.close)
     /** Where the pane is, and its mount once it settles. */
     let at = place
     let mounting: Promise<void> = Promise.resolve()
@@ -897,6 +971,7 @@ export const discussion = (ctx: ViewCtx) => {
       const { doc } = preview
       const home = doc.home
       const discuss: Discussing = (section) => {
+        thread?.show()
         if (at.home !== home || at.open !== undefined) drawPane({ home })
         void mounting.then(() => {
           const box = pane.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')
@@ -911,15 +986,18 @@ export const discussion = (ctx: ViewCtx) => {
         const key = documentKey(doc)
         const subject = subjectAt(board, key)!
         const gone = doc.location.t === 'gone'
+        const where = dialog.body.querySelector<HTMLElement>('.reading-bar .where')!
+        where.textContent = where.title = `${home.slice(4)} · ${copyLabel(doc) || 'in the hub'}`
+        if (!gone) {
+          where.insertAdjacentHTML('afterend', '<button type="button" class="open-tab">Open in a tab</button>')
+          dialog.body.querySelector('.reading-bar .open-tab')!.addEventListener('click', () => {
+            dialog.open = false
+            clear()
+            ctx.kit.display(subject)
+          })
+        }
         article.classList.add('document')
-        article.innerHTML = `<div class="where-copy"><span></span>${gone ? '' : '<button>Open in a tab</button>'}</div><div class="drawn"></div>`
-        const label = article.querySelector('.where-copy span') as HTMLElement
-        label.textContent = label.title = `${home.slice(4)} · ${copyLabel(doc) || 'in the hub'}`
-        article.querySelector('button')?.addEventListener('click', () => {
-          dialog.open = false
-          clear()
-          ctx.kit.display(subject)
-        })
+        article.innerHTML = '<div class="drawn"></div>'
         const body = article.querySelector<HTMLElement>('.drawn')!
         if (gone) body.textContent = 'This file is gone. Its discussion is still here.'
         else {
@@ -1561,8 +1639,12 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   }
 }
 
-/** Document toolbar contribution. Each open document follows posts at its shared home. */
+/**
+ * Document toolbar contribution. Each open document follows posts at its shared home. Drawn inside a discussion
+ * dialog, it draws nothing: the dialog's own toggle shows and hides the same discussion.
+ */
 export const toolbar: Mount = async (host, ctx) => {
+  if (host.closest('tower-dialog.image-preview')) return { update() {}, close() {} }
   const { tower, kit } = ctx
   const { source } = ctx.subject.value as { source: string }
   const { last } = await tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts')

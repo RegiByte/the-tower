@@ -177,7 +177,9 @@ answer its discussion. The document is drawn as it is in a worker's tab, with it
 passages. **Discuss** in a section's ⋯ menu starts a message naming the section, in the dialog or from a worker's tab.
 Press the path in a document thread’s header to see the document and its top-level discussion.
 HTML pages run in the same sandbox as shown pages. **Open in a tab** keeps the named worktree copy until the
-file lands in the main checkout. An attached image opens beside its thread. Press Escape to
+file lands in the main checkout. An attached image opens with its thread. The discussion starts hidden: the
+button at the end of the dialog's top bar, with its message count, shows or hides it, and the dialog remembers your
+choice. On a narrow screen it opens as a sheet over the document. Press Escape to
 return to the original message, even after opening another link inside the dialog.
 
 Press **⌘+Enter** or **Ctrl+Enter** to send. Press **⌘↩ sends** beside the attachment button to make Enter
