@@ -6,7 +6,9 @@ extension and `messaging` is the core's.
 - **A home**: a channel, a document's discussion or the direct messages with a worker. Its threads are listed oldest
   first, with a box to start one. Messages one author writes within five minutes run together under one name.
 - **A thread**: opened beside its home by **N replies**, with a box to reply. A reply answers the latest message in the
-  thread that waits on the user, so its author hears back, and clears every one that waits.
+  thread that waits on the user, so its author hears back, and clears every one that waits. **Reply** on a message in
+  the thread, where Reply sits on a channel's messages, starts the box with "About m<n>" on its own line and focuses it
+  at its end: the message it is about, in the words, as a note on a passage of it says.
 - **Messages for you**: messages for the user across all conversations, newest first. Messages stay here until the user replies, reacts, or selects **Clear**.
 - **Clear** in a place's head, or an open thread's, while more than one message there waits on the user: it acknowledges every one of
   them and marks the place seen, as **Clear all** on Messages for you does for every place.
