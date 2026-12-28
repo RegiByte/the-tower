@@ -142,8 +142,8 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
   `tower/<checkout>` PR into main, or `tower/<checkout>-<topic>` for one of several PRs from a checkout, read on
   that checkout's review thread (a branch it can't place on one thread is refused). This project adopts the reviews
   extension's landing rule (`landingProblems` in `extensions/reviews/client/reviews.ts`) as its policy, and tool:land
-  enforces it: its refusal names what is missing and who can act. A verdict carries across a rebase that keeps every
-  patch, and CI runs on every landing. The tool rebases detached, converts old stamps, regenerates served files, board schema and Tower 3D fixtures,
+  enforces it: its refusal names what is missing and who can act. A verdict carries across a rebase that keeps the
+  PR's own patches (those main doesn't hold yet), and CI runs on every landing. The tool rebases detached, converts old stamps, regenerates served files, board schema and Tower 3D fixtures,
   lays out the kb's front matter, renders the kb, checks, pushes with an explicit lease and rebase-merges after CI. A stop leaves the checkout for
   inspection. See `scripts/land.ts` for recovery. Deployment and releases stay separate.
 - Tags and releases are the maintainer's: leave them unless asked to release. A release's notes are its annotated

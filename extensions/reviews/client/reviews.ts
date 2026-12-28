@@ -235,8 +235,8 @@ export const rulingOf = (m: Pick<Message, 'anchors' | 'body'>): Ruling | undefin
 
 /**
  * Whether a commit a verdict names carries the same change as the head being landed, as the caller's git says: `same`
- * when both hold the same ordered patches since their merge-base with the branch they land on, `missing` when the
- * repository holds no such commit. @since 2.4
+ * when both hold the same ordered patches of their own (since their merge-base with the branch they land on, leaving out
+ * those that branch already holds), `missing` when the repository holds no such commit. @since 2.4
  */
 export type Carries = (sha: string) => 'same' | 'changed' | 'missing'
 
