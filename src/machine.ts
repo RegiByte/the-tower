@@ -8,12 +8,14 @@ import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { CliError } from './cli-error.ts'
 import type { DaemonCheckout } from './checkouts.ts'
+import { servedCode } from './served-code.ts'
 import { run as runGit } from './git.ts'
 import { parseListening, parseProcesses, registrationFile, resources, sessionClaudes, type Peer, type Process, type Resource } from './bridge/resources.ts'
 import { connectHost, connectJobs, connectTerms } from './shared/client.ts'
 import { withoutParentSession } from './shared/env.ts'
 import { platform } from './platform.ts'
 import type { SystemPaths } from './shared/model.ts'
+import type { BoardMsg } from './shared/shelf-page.ts'
 import { answers } from './shared/socket.ts'
 import { promptPastes, SUBMIT_KEY, type FromHost, type HostLive, type ToHost } from './shared/protocol.ts'
 import type { FromJobs, HeldJob, ToJobs } from './shared/jobs.ts'
@@ -422,6 +424,31 @@ const checkoutOf = async (daemon: Daemon): Promise<DaemonCheckout[]> => {
 
 /** The checkout of each of `picked` that runs. */
 export const runningCheckouts = async (picked: Daemon[]): Promise<DaemonCheckout[]> => (await Promise.all(picked.map(checkoutOf))).flat()
+
+/** The code id the running tower serves, from the first `/board` message, which carries it beside a board and an error alike. */
+const servedBy = async (tower: Daemon): Promise<string> => {
+  const res = await fetch(`${tower.where}/board`)
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let text = ''
+  while (!text.includes('\n\n')) {
+    const { value, done } = await reader.read()
+    if (done) throw new CliError(`the tower at ${tower.where} closed /board before its first message: see ${tower.log}`)
+    text += value
+  }
+  await reader.cancel()
+  const msg: Pick<BoardMsg, 'served'> = JSON.parse(text.split('\n').find((line) => line.startsWith('data:'))!.slice('data:'.length))
+  return msg.served.id
+}
+
+/**
+ * The code the running tower serves and the code `checkout` holds now, while they differ: the tower reads its code
+ * once, as it starts (`servedNow`), so a commit, a rebase or an edit after that leaves it serving the code before.
+ */
+export const servedOther = async (tower: Daemon, checkout: string): Promise<{ served: string; checkout: string } | undefined> => {
+  const served = await servedBy(tower)
+  const now = servedCode(checkout)
+  return served === now ? undefined : { served, checkout: now }
+}
 
 /** Stops the daemon `tower up` started, found by the pid it wrote (`startedPid`). */
 export const bringDown = async (daemon: Daemon): Promise<'stopped' | 'not running'> => {

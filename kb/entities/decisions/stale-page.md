@@ -8,9 +8,10 @@
   "date": "2026-11-03",
   "reviewed": "2026-12-26",
   "refs": [
-    "hub/src/tower/served.ts#servedCode",
+    "hub/src/served-code.ts#servedCode",
     "hub/src/tower/served.ts#servedVersion",
     "hub/src/tower/served.ts#servedNow",
+    "hub/src/machine.ts#servedOther",
     "hub/src/tower/served.ts#towerClient",
     "hub/src/tower/spine.ts#config",
     "hub/src/tower/publisher.ts#built",
@@ -44,7 +45,7 @@ progress.
 - The tower reads what it runs as it starts ([`servedNow`](ref:hub/src/tower/served.ts#servedNow), held by
   `core:config`): `id`, a hash over every file of the checkout's `src/`, `renderers/` and `extensions/` and its
   `package-lock.json`, each by its path and bytes, names starting with a dot left out (`.DS_Store`, swap files)
-  ([`servedCode`](ref:hub/src/tower/served.ts#servedCode)), so it changes with any of them and is the same on every start over the same files; and `version`, `git describe --tags
+  ([`servedCode`](ref:hub/src/served-code.ts#servedCode)), so it changes with any of them and is the same on every start over the same files; and `version`, `git describe --tags
   --always` of the checkout ([`servedVersion`](ref:hub/src/tower/served.ts#servedVersion)), null outside git.
 - Every `/board` message carries it beside `v` ([`BoardMsg`](ref:hub/src/shared/shelf-page.ts#BoardMsg)), the board
   and the error alike: it is about the tower, not the board, and a page whose board can't be built is stale all the
@@ -71,6 +72,11 @@ progress.
 - Watching the files while the tower runs: renderer files are read live, but the tower's own code changes only on a
   restart; a renderer edited in place is reloaded by whoever edits it.
 - Reloading by itself when nothing unsaved is on screen: decided against, since no renderer can tell for certain.
+
+- `tower up` reads the same id from a running tower's first `/board` message and computes it over that tower's
+  checkout now ([`servedOther`](ref:hub/src/machine.ts#servedOther)): while they differ it says the tower serves other
+  code and how to restart it, never restarting it ([[bring-up]]). The sandbox's `up` restarts its own tower on the same
+  fact.
 
 **Impact.** `served` on every board message, `tower.served`, `tower.stale()`, `tower.onStale`,
 `closableNoticer` in `toasts.ts`, `RELOAD_ENTRY` and the `reload` pick in `palette.ts`. A renderer or extension the

@@ -27,6 +27,7 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { moduleScripts, tagText, type Tag } from '../page-modules.ts'
+import { servedCode } from '../served-code.ts'
 import { API_VERSION } from '../shared/api.ts'
 import type { Served } from '../shared/shelf-page.ts'
 import { type } from '../shared/design.ts'
@@ -211,32 +212,6 @@ export const FRAME_KEYS = path.join(import.meta.dirname, 'frame-keys.js')
 /** `/frame-picks.js`: a framed page's selection sent to the tower framing it, run by every sandboxed html page. @since 1.170 */
 export const FRAME_PICKS = path.join(import.meta.dirname, 'frame-picks.js')
 
-/** The folders of the checkout whose files the tower runs or serves, and the lock that pins the packages it serves at `/vendor/`. */
-const CODE = { dirs: ['src', 'renderers', 'extensions'], files: ['package-lock.json'] }
-
-/**
- * An id of the code the tower runs and serves: a hash over every file of `CODE`, each by its path in the checkout and
- * its bytes, read as the tower starts. It changes with any of them and is the same on every start over the same files;
- * a page loaded with another id runs code the tower no longer serves (`tower.stale()` in `/tower.js`). A name starting
- * with a dot is left out, file or folder: what the system and editors drop there (`.DS_Store`, swap files) is no code,
- * and git-ignored files are kept, since a built renderer (`extensions/tower3d/renderer/out`) is served. A renderer or an
- * extension the config roots outside the checkout is not in it.
- */
-function servedCode(): string {
-  const files = [
-    ...CODE.files,
-    ...CODE.dirs.flatMap((dir) =>
-      readdirSync(path.join(REPO, dir), { recursive: true, withFileTypes: true })
-        .filter((e) => e.isFile())
-        .map((e) => path.relative(REPO, path.join(e.parentPath, e.name)))
-        .filter((file) => !file.split(path.sep).some((name) => name.startsWith('.'))),
-    ),
-  ].sort()
-  const hash = createHash('sha256')
-  for (const file of files) hash.update(`${file}\0`).update(readFileSync(path.join(REPO, file))).update('\0')
-  return hash.digest('hex').slice(0, 16)
-}
-
 /**
  * The checkout's release as `git describe --tags --always` says it: `v1.87.1` on a tag, `v1.87.1-3-gabc1234` ahead of
  * one, the commit alone where no tag is reached. Null for a checkout outside git, which has none.
@@ -250,7 +225,7 @@ function servedVersion(): string | null {
 }
 
 /** What the tower runs and serves, read once as it starts: the process runs that code until it restarts. */
-export const servedNow = (): Served => ({ id: servedCode(), version: servedVersion() })
+export const servedNow = (): Served => ({ id: servedCode(REPO), version: servedVersion() })
 
 /**
  * `/tower.js` speaks the API version this tower serves, knows the code it was served from (`served`, from `servedNow`), starts a viewer from the default appearance and knows the shipped
