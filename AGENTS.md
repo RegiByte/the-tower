@@ -144,7 +144,7 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
   extension's landing rule (`landingProblems` in `extensions/reviews/client/reviews.ts`) as its policy, and tool:land
   enforces it: its refusal names what is missing and who can act. A verdict carries across a rebase that keeps every
   patch, and CI runs on every landing. The tool rebases detached, converts old stamps, regenerates served files, board schema and Tower 3D fixtures,
-  renders the kb, checks, pushes with an explicit lease and rebase-merges after CI. A stop leaves the checkout for
+  lays out the kb's front matter, renders the kb, checks, pushes with an explicit lease and rebase-merges after CI. A stop leaves the checkout for
   inspection. See `scripts/land.ts` for recovery. Deployment and releases stay separate.
 - Tags and releases are the maintainer's: leave them unless asked to release. A release's notes are its annotated
   tag's message (`CHANGELOG.md` is frozen): `vX.Y.Z`, a blank line, then the notes, flagging **host restart**, **API
