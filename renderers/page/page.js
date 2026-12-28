@@ -64,8 +64,18 @@ import { asksHtml } from './added.js'
  * @import { MainView } from './view.js'
  */
 
-/** A dialog drawn as the whole screen of a narrow window (a phone, an iPad's split) keeps its foot above the keyboard. */
-followViewport(document.documentElement)
+/**
+ * A dialog drawn as the whole screen of a narrow window (a phone, an iPad's split) keeps its foot above the keyboard:
+ * the page follows the viewport while it is that narrow, the only width that reads it.
+ */
+const narrow = matchMedia('(max-width: 639px)')
+let unfollow = () => {}
+const followWhileNarrow = () => {
+  unfollow()
+  unfollow = narrow.matches ? followViewport(document.documentElement) : () => {}
+}
+narrow.addEventListener('change', followWhileNarrow)
+followWhileNarrow()
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(contributionsCss + panelsCss + settingsCss + itemsCss + briefCss + markdownCss + toastsCss) + rendererLayer(tabRegionsCss) }))
 watchTips(document)
