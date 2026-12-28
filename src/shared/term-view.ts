@@ -6,7 +6,7 @@ import { ansi, terminalThemeOn, type Ansi } from './design.ts'
 import type { Keys } from './keymap.ts'
 import { loop, timers, type Handlers, type StateEffect, type TimerEffect } from './loop.ts'
 import type { ScreenMsg, TerminalMsg, Tower } from './shelf-page.ts'
-import { fitSize, loadTerminalFont, reportWheel, type TermFont } from './terminal.ts'
+import { copyToClipboard, fitSize, loadTerminalFont, reportWheel, type TermFont } from './terminal.ts'
 import { SHELL_SCROLLBACK, type ShellStream } from './terms.ts'
 import { terminalKeymap } from './termkeys.ts'
 import { uploadAll } from './uploads.ts'
@@ -338,7 +338,9 @@ const themeAt = (el: HTMLElement) =>
 
 /**
  * Opens a view of a PTY's stream in `host`, which it fits and watches for resizes, until `close`. The terminal takes
- * focus as the first snapshot opens a live PTY's: the view is where the viewer types.
+ * focus as the first snapshot opens a live PTY's: the view is where the viewer types. What the program copies (OSC 52)
+ * reaches the clipboard of the viewer whose terminal has focus, a failed copy said through `io.error`.
+ * @since 2.%NEXT:tower% for the copy
  */
 export const mountTermView = (host: HTMLElement, xterm: Xterm, io: TermViewIo): TermViewHandle => mountTerm(host, xterm, io, (term) => term.focus())
 
@@ -394,6 +396,7 @@ function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (ter
         if (exited) return term.attachCustomKeyEventHandler(terminalKeymap(io.keymap, io.run, () => {}))
         term.attachCustomKeyEventHandler(terminalKeymap(io.keymap, io.run, typed))
         term.onData(typed)
+        copyToClipboard(term, io.error)
         if (io.wheelReports) reportWheel(term, (data) => machine.dispatch({ type: 'wheeled', data }))
         if (held) term.focus()
         else if (!liveBefore) opened(term)

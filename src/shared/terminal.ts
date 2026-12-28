@@ -80,6 +80,42 @@ export function reportWheel(term: WheelTerm, send: (data: string) => void) {
 }
 
 /**
+ * The text an OSC 52 asks to copy (`ESC ] 52 ; <selections> ; <base64> BEL`, its payload after `52;`), decoded as
+ * UTF-8, or undefined when it asks to read the clipboard (`?`), which no terminal of the tower answers.
+ */
+export function osc52Text(payload: string): string | undefined {
+  const data = payload.slice(payload.indexOf(';') + 1)
+  if (data === '?') return undefined
+  return new TextDecoder().decode(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)))
+}
+
+/** The parts of an xterm `Terminal` a copy handler reads. */
+type CopyTerm = { textarea: HTMLTextAreaElement | undefined; parser: { registerOscHandler(ident: number, handler: (data: string) => boolean): unknown } }
+
+/**
+ * Writes what the program copies (OSC 52: Claude Code sends one on every copy, beside its `pbcopy` on the machine it
+ * runs on) to the clipboard of the viewer whose terminal has focus, so a copy reaches the device the user watches from.
+ * Every other view of the PTY ignores it. The browser allows the write only in a secure context (https or localhost),
+ * and Safari only shortly after a key or a press in the page (about 5 s), which a copy the user asked for falls within.
+ */
+export function copyToClipboard(term: CopyTerm, failed: (err: Error) => void) {
+  term.parser.registerOscHandler(52, (payload) => {
+    if (!document.hasFocus() || document.activeElement !== term.textarea) return true
+    Promise.resolve()
+      .then(() => {
+        const text = osc52Text(payload)
+        if (text === undefined) return
+        if (!navigator.clipboard) throw new Error('A copy from the terminal reaches no clipboard: the browser gives one only to a page at https or localhost.')
+        return navigator.clipboard.writeText(text)
+      })
+      .catch((err: Error) =>
+        failed(err.name === 'NotAllowedError' ? new Error('A copy from the terminal did not reach your clipboard: the browser lets a page write it only shortly after a key or a click in it. Copy again.') : err),
+      )
+    return true
+  })
+}
+
+/**
  * A cell of `family` at `size` px, as xterm lays it out: a W's advance wide, and as tall as the face's box rounded up
  * to whole device pixels. Measured at the size itself, since a face's ascent and descent round per size: JetBrains Mono
  * is 132 px tall at 100 px but 17 px, not 17.16, at 13 px.
