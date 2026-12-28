@@ -15,12 +15,12 @@ import { clientOf } from '/lib/client.js'
 import { reducedMotion } from '/lib/viewer.js'
 import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
 import { copyLabel, type DocumentLink, linkReferences, messageReferences, referenceCss, type RefLinks, threadHome } from '/lib/view.js'
-import { markdownCss, markdownKept, markdownMentions } from '/lib/markdown.js'
+import { markdownCss, markdownLined, markdownMentionsLined } from '/lib/markdown.js'
 import '/lib-ui/composer.js'
 import type { ComposerSend } from '/lib-ui/composer.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type Picked, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, pageSource, pickPassages, runtimeIcon, viewLayer } from '/lib/view.js'
+import { type Mount, type Picked, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, pageSource, pickPassages, runtimeIcon, sourceLinesIn, viewLayer } from '/lib/view.js'
 import type { WorkerActDetail } from '/lib-ui/worker-card.js'
 import { dayHeading, dayKey, esc } from '/lib/words.js'
 import {
@@ -413,11 +413,11 @@ const mentionHtml = (who: string, p: Party) =>
 /** A message's words, each mention that addressed someone drawn as a mention; an `@` that addressed nobody stays as written. */
 const wordsHtml = (who: string, m: MessageView) =>
   m.addressed?.length && m.text.includes('@')
-    ? markdownMentions(m.text, (word, raw) => {
+    ? markdownMentionsLined(m.text, (word, raw) => {
         const p = mentionedIn(m, word)
         return p ? mentionHtml(who, p) : esc(raw)
       })
-    : markdownKept(m.text)
+    : markdownLined(m.text)
 
 /** Markdown escapes HTML in messages. Only fold a complete passage around a single quote or code block. */
 const passagesHtml = (html: string) => {
@@ -434,7 +434,8 @@ const passagesHtml = (html: string) => {
     details.dataset.owned = 'attributes'
     details.innerHTML = `<summary>${ICON.caret}<span>${esc(summary[1]!)}</span></summary>`
     start.replaceWith(details)
-    details.append(passage)
+    const mark = passage.previousSibling
+    details.append(...(mark?.nodeType === Node.COMMENT_NODE ? [mark] : []), passage)
     end.remove()
   }
   return template.innerHTML
@@ -1234,7 +1235,8 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     const m = n > 0 ? shownMessages(shown.read).find((m) => m.n === n) : undefined
     if (!m) return undefined
     const quote = range.toString().trim()
-    return { of: messageSubject({ n: m.n, root: m.root, home: m.home, author: m.author.w, text: m.text }), picked: { quote, ...quoteLines(m.text, quote) } }
+    const block = sourceLinesIn(text, range)
+    return { of: messageSubject({ n: m.n, root: m.root, home: m.home, author: m.author.w, text: m.text }), picked: { quote, ...(block && quoteLines(m.text, quote, block)) } }
   }
   const passages = [list, tlist].flatMap((el) => (el ? [pickPassages(el, host, kit, pageSource(el, pickedIn))] : []))
   const draw = () => {

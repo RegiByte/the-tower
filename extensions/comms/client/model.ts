@@ -183,21 +183,21 @@ export const replyOf = (thread: Thread, pending: ReadonlySet<number>): { re: num
 }
 
 /**
- * The lines of a message's markdown a passage picked in it spans, from 1: the one line holding the passage's first
- * line as written, to the one from there holding its last. None where either is not found so, as where markup the
- * drawn words leave out falls inside one, or is found on more than one line, as a short pick may be.
+ * The lines of a message's markdown a passage picked in it spans, from 1, within `block`, the lines of the blocks it
+ * spans as their marks say: the one line there holding the passage's first line as written, to the one after it
+ * holding its last. Where either is held by no line or by several (markup the drawn words leave out, a short pick),
+ * the block's lines.
  */
-export const quoteLines = (text: string, quote: string): { from: number; to: number } | undefined => {
+export const quoteLines = (text: string, quote: string, block: { from: number; to: number }): { from: number; to: number } => {
   const said = quote.split('\n').map((line) => line.trim()).filter(Boolean)
-  if (!said.length) return undefined
-  const lines = text.split('\n')
+  const lines = text.split('\n').slice(block.from - 1, block.to)
   const holding = (words: string, after: number) => lines.flatMap((line, i) => (i >= after && line.includes(words) ? [i] : []))
-  const first = holding(said[0]!, 0)
-  if (first.length !== 1) return undefined
-  const from = first[0]!
-  if (said.length === 1) return { from: from + 1, to: from + 1 }
-  const last = holding(said.at(-1)!, from + 1)
-  return last.length === 1 ? { from: from + 1, to: last[0]! + 1 } : undefined
+  const first = said.length ? holding(said[0]!, 0) : []
+  if (first.length !== 1) return block
+  const from = block.from + first[0]!
+  if (said.length === 1) return { from, to: from }
+  const last = holding(said.at(-1)!, first[0]! + 1)
+  return last.length === 1 ? { from, to: block.from + last[0]! } : block
 }
 
 /** Why a message reached the user, as `messaging/pending` names its reasons, in a few words. */
