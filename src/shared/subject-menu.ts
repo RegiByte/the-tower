@@ -14,10 +14,14 @@ import { pastCount } from './past.ts'
 import { listedCardActions, reapLine } from './tidy.ts'
 import { shownTitle } from './worker-details.ts'
 import { PANES } from './keymap.ts'
+import { documentReference } from './document-key.ts'
+import { mediaTypeOf } from './media.ts'
+import { projectDirs, repoName, worktreePath } from './repos.ts'
+import { hashOf } from './views.ts'
 import type { IconName } from './icons.ts'
 import type { ActionPick, AddedPick, GoTarget, OpenPick } from './palette.ts'
 import type { Hold } from './regions.ts'
-import { type Subject, cardSubject, collectionSubject, floorSubject, itemSubject, shownSubject } from './subjects.ts'
+import { type Subject, cardSubject, collectionSubject, floorSubject, itemSubject, shownSubject, subjectAt } from './subjects.ts'
 import { earlierLabel, UNLISTED_VERBS, VERB_WORDS, verbHint, verbId, type VerbId } from './verb-words.ts'
 
 /** Showing the subject a key names, in the view the renderer picks for it. */
@@ -252,6 +256,51 @@ const collectionMenu = (board: Board, project: string, c: FloorCollection, ctx: 
   }
 }
 
+/**
+ * Where a document is on disk: in its repo's main checkout, or in the worktree its key names (`doc-copy:`). Undefined
+ * when the board holds no floor or repo of that name.
+ */
+const documentFile = (board: Board, project: string, repo: string, path: string, checkout: string | undefined): string | undefined => {
+  const floor = board.floors.find((f) => f.id === project)
+  const dir = floor && projectDirs(floor).find((d) => repoName(d) === repo)
+  return dir && `${checkout ? worktreePath(dir, checkout) : dir}/${path}`
+}
+
+/**
+ * Where a document opens in a browser tab of its own: markdown in the doc renderer, drawn by `tower/document` with its
+ * read the location's one arg, as a showing's tab is (`shownTabHref`); anything else at its read.
+ */
+const documentTabHref = (key: string, text: string, path: string): string =>
+  mediaTypeOf(path) === 'text/markdown' ? `/r/doc/${hashOf({ view: 'tower/document', subject: key, args: [text] })}` : `/${text}`
+
+/**
+ * A document's menu (`doc:` by its home, `doc-copy:` in a checkout), which a click on it opens already: the document in a
+ * browser tab, its file in Finder and the editor where the board holds its floor's dir, and extensions' actions on it.
+ */
+const documentMenu = (board: Board, key: string, subject: Subject, checkout: string | undefined): SubjectMenu => {
+  const { project, repo, path, text } = subject.value as { project: string; repo: string; path: string; text: string }
+  const name = base(path)
+  const file = documentFile(board, project, repo, path, checkout)
+  return {
+    title: name,
+    groups: groups(
+      {
+        label: name,
+        lines: [
+          { id: 'out', label: 'Open in a browser tab', hint: path, icon: 'remote', does: { t: 'link', href: documentTabHref(key, text, path) } },
+          ...(file
+            ? ([
+                { id: 'reveal', label: 'Reveal in Finder', hint: file, icon: 'finder', does: { t: 'file', verb: 'reveal', path: file } },
+                { id: 'edit', label: 'Open in your editor', icon: 'editor', does: { t: 'file', verb: 'edit', path: file } },
+              ] as const)
+            : []),
+        ],
+      },
+      { label: 'Extensions', lines: addedLines(board, subject) },
+    ),
+  }
+}
+
 /** Every line of `m`, its submenus' included. */
 const linesOf = (m: SubjectMenu): MenuLine[] => m.groups.flatMap((g) => g.lines.flatMap((l) => ('lines' in l ? l.lines : [l])))
 
@@ -283,12 +332,13 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
 
 /**
  * The menu of the subject `key` names (`floor:<project>`, `card:<id>`, `shown:<card>/<at>`, a kept item's
- * `item.<collection>:<project>/<id>`, a floor's collection's `collection:<project>/<id>`, @since 2.188) as the board holds it now:
+ * `item.<collection>:<project>/<id>`, a floor's collection's `collection:<project>/<id>`, @since 2.188, a document's
+ * `doc:<project>/<repo>/<path>` or its copy's `doc-copy:<checkout>/<project>/<repo>/<path>`, @since 2.%NEXT:tower%) as the board holds it now:
  * its verbs, each run with the call the board offers; then what it holds: a floor its archive, collections, shelf,
  * repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its showings, earlier
  * conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions'
  * actions; a kept item its file, a browser tab, deleting it and extensions' actions; a collection every item, its
- * folder and extensions' actions. A menu never offers what a click
+ * folder and extensions' actions; a document a browser tab, its file and extensions' actions. A menu never offers what a click
  * on its subject does already. Ticks (`open`) for what `ctx.open` holds.
  * Each line's id is its own in the menu, and a menu that would hold two alike throws. Undefined for a key the board
  * doesn't hold, or of another kind.
@@ -312,6 +362,11 @@ export const subjectMenu = (board: Board, key: string, ctx: MenuContext): Subjec
     const c = board.floors.find((f) => f.id === rest.slice(0, slash))?.collections.find((d) => d.id === kind.slice('item.'.length))
     const item = c?.items.find((i) => i.id === rest.slice(slash + 1))
     return c && item && unique(key, itemMenu(board, rest.slice(0, slash), c, item))
+  }
+  const ref = documentReference(key)
+  if (ref) {
+    const subject = subjectAt(board, key)
+    return subject && unique(key, documentMenu(board, key, subject, ref.checkout))
   }
   const cards = board.floors.flatMap((f) => f.cards)
   if (kind === 'card') {
