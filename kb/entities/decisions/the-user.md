@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Agents read \"the user\"; a name, when needed, comes from the config",
   "summary": "Everything a worker reads (the system-prompt brief, the mod's skills, the tower CLI, API descriptions) calls the person running the tower \"the user\". The config's optional user.name signs the notes renderers write for them (\"user\" when unset), reaches renderers as board.user.name, and is said once in the brief so a worker can match it on review notes.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/shared/model.ts#UserConfig",
     "hub/src/shared/model.ts#userName",

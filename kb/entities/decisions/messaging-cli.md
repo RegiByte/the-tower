@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Messaging from the command line",
   "summary": "Each tower m word maps to one call and distinguishes a refused connection from an unconfirmed send.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/messaging/words.ts#MESSAGING_WORDS",
     "hub/src/messaging/words.ts#requestOf",

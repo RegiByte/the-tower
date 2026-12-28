@@ -1,13 +1,24 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The port lives in the config",
   "summary": "The tower's loopback port is the config's top-level port (4317 unless set), the one source every reader takes it from: the server, tower up, down, doctor and update, the workers' directory, setup and the sandbox tools. The TOWER_PORT variable is gone.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/shared/model.ts#towerPort", "hub/src/shared/model.ts#towerUrl", "hub/src/machine.ts#daemons", "hub/src/machine.ts#startedPid", "hub/src/tower/http.ts#PORT", "hub/src/directory.ts#towerAt", "hub/src/doctor.ts#running", "hub/src/init.ts#initialConfig", "hub/scripts/sandbox.ts", "hub/scripts/sandbox-root.ts"]
+  "refs": [
+    "hub/src/shared/model.ts#towerPort",
+    "hub/src/shared/model.ts#towerUrl",
+    "hub/src/machine.ts#daemons",
+    "hub/src/machine.ts#startedPid",
+    "hub/src/tower/http.ts#PORT",
+    "hub/src/directory.ts#towerAt",
+    "hub/src/doctor.ts#running",
+    "hub/src/init.ts#initialConfig",
+    "hub/scripts/sandbox.ts",
+    "hub/scripts/sandbox-root.ts"
+  ]
 }
 ---
 **Problem.** A port read from the environment, while everything else about a system comes from its config, works

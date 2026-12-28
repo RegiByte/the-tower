@@ -1,10 +1,14 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "project",
   "name": "tower",
   "summary": "A local-first surface for managing many Claude Code sessions, where sessions are data and the presentation is swappable.",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/AGENTS.md", "hub/package.json", "hub/src/shared/model.ts"]
+  "refs": [
+    "hub/AGENTS.md",
+    "hub/package.json",
+    "hub/src/shared/model.ts"
+  ]
 }
 ---
 The tower runs Claude Code in real PTYs (the full TUI, never `claude -p`) and records everything that

@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Log retention: ended workers' logs archived by Tidy, gzipped in place",
   "summary": "A session's log whose worker, as it runs now, ended more than the config's retention.days ago (not running, not stranded with a conversation to resume) is offered by its floor's Tidy to be archived: gzipped in place as <id>.jsonl.gz; so is a stream's month file closed that long, a system stream's on every floor's Tidy and a project's on its own floor's. Every reader reads an archived log as the plain log it was, its offsets in plain bytes; the fold takes the checkpoint archiving leaves at the log's end without inflating it. Never automatic, never deleted; retention.days unset offers nothing.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/bridge/retention.ts#oldLogs",
     "hub/src/bridge/retention.ts#LogFile",

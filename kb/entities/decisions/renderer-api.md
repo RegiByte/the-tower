@@ -1,13 +1,26 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The tower's routes are the renderer API",
   "summary": "Every renderer drives the system through the tower server's HTTP routes, versioned major.minor by API_VERSION: framed shelf pages reach them over a postMessage tunnel, pages at the tower's origin call them directly, and streams share one multiplexed connection.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-03",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/shared/api.ts", "hub/src/shared/api.ts#QUERIES", "hub/src/shared/shelf-page.ts", "hub/src/tower/tower.js", "hub/src/tower/http-streams.ts#openMux", "hub/src/tower/http-shelf.ts#run", "hub/src/tower/tower.js#relay", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/tower/publisher.ts#streamChanges", "hub/src/shared/board-patch.ts#change", "hub/src/shared/board-patch.ts#changedBoard"]
+  "refs": [
+    "hub/src/shared/api.ts",
+    "hub/src/shared/api.ts#QUERIES",
+    "hub/src/shared/shelf-page.ts",
+    "hub/src/tower/tower.js",
+    "hub/src/tower/http-streams.ts#openMux",
+    "hub/src/tower/http-shelf.ts#run",
+    "hub/src/tower/tower.js#relay",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
+    "hub/src/tower/publisher.ts#streamChanges",
+    "hub/src/shared/board-patch.ts#change",
+    "hub/src/shared/board-patch.ts#changedBoard"
+  ]
 }
 ---
 **Context.** Shelf pages and renderers need to read the system and act on it, or no renderer could ever do what

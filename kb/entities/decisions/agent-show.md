@@ -1,13 +1,51 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "A worker shows the user things beside itself, as facts in its log",
   "summary": "tower show puts a file a worker wrote, or a web page, in front of the user, and tower open asks them to open a page in a browser tab; each is an tower.show event in the worker's own log, folded onto its card, and every renderer draws them beside the worker that showed them.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/views/shown.ts#mount", "hub/src/tower/http-shown.ts#shownTitles", "hub/src/thumbnails.ts#thumbnailOf", "hub/src/shared/shown-tab.ts#shownTabHref", "hub/src/directory.ts#shownOf", "hub/src/tower/dispatch.ts#logFact", "hub/src/tower/dispatch.ts#showBeside", "hub/src/shared/api.ts#VERBS", "hub/src/bridge/facts.ts#Shown", "hub/src/bridge/facts.ts#factsAfter", "hub/src/bridge/board.ts#Card", "hub/src/bridge/board.ts#shownBy", "hub/src/bridge/chains.ts#lineage", "hub/src/shelf.ts#shownReach", "hub/src/shelf.ts#realBeside", "hub/src/tower/http-shown.ts#shownFile", "hub/src/tower/http-shown.ts#shownStat", "hub/src/tower/http-shown.ts#reportStat", "hub/src/tower/http-shown.ts#serveShown", "hub/src/tower/http-streams.ts#shownPageVersions", "hub/src/tower/shown-modules.ts#bundledPage", "hub/src/page-modules.ts#bundleGraph", "hub/src/shared/worker-details.ts#shownTitle", "hub/src/shared/launch.ts#towerBrief", "hub/src/mod/skills/handbook/SKILL.md", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/shared/view-item.ts#typeView", "hub/src/shared/view-item.ts#versionedRead", "hub/src/tower/http-streams.ts#versionStream", "hub/src/views/link.ts#mount", "hub/src/shared/subjects.ts#shownSubject", "hub/extensions/tower3d/renderer/src/showing.ts#posterOf", "hub/extensions/tower3d/renderer/src/desk.ts#holdUp", "hub/extensions/tower3d/renderer/src/gallery.ts", "hub/test/fixtures/shown.jsonl", "hub/test/fixtures/lineage-heir.jsonl"]
+  "refs": [
+    "hub/src/views/shown.ts#mount",
+    "hub/src/tower/http-shown.ts#shownTitles",
+    "hub/src/thumbnails.ts#thumbnailOf",
+    "hub/src/shared/shown-tab.ts#shownTabHref",
+    "hub/src/directory.ts#shownOf",
+    "hub/src/tower/dispatch.ts#logFact",
+    "hub/src/tower/dispatch.ts#showBeside",
+    "hub/src/shared/api.ts#VERBS",
+    "hub/src/bridge/facts.ts#Shown",
+    "hub/src/bridge/facts.ts#factsAfter",
+    "hub/src/bridge/board.ts#Card",
+    "hub/src/bridge/board.ts#shownBy",
+    "hub/src/bridge/chains.ts#lineage",
+    "hub/src/shelf.ts#shownReach",
+    "hub/src/shelf.ts#realBeside",
+    "hub/src/tower/http-shown.ts#shownFile",
+    "hub/src/tower/http-shown.ts#shownStat",
+    "hub/src/tower/http-shown.ts#reportStat",
+    "hub/src/tower/http-shown.ts#serveShown",
+    "hub/src/tower/http-streams.ts#shownPageVersions",
+    "hub/src/tower/shown-modules.ts#bundledPage",
+    "hub/src/page-modules.ts#bundleGraph",
+    "hub/src/shared/worker-details.ts#shownTitle",
+    "hub/src/shared/launch.ts#towerBrief",
+    "hub/src/mod/skills/handbook/SKILL.md",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
+    "hub/src/shared/view-item.ts#typeView",
+    "hub/src/shared/view-item.ts#versionedRead",
+    "hub/src/tower/http-streams.ts#versionStream",
+    "hub/src/views/link.ts#mount",
+    "hub/src/shared/subjects.ts#shownSubject",
+    "hub/extensions/tower3d/renderer/src/showing.ts#posterOf",
+    "hub/extensions/tower3d/renderer/src/desk.ts#holdUp",
+    "hub/extensions/tower3d/renderer/src/gallery.ts",
+    "hub/test/fixtures/shown.jsonl",
+    "hub/test/fixtures/lineage-heir.jsonl"
+  ]
 }
 ---
 **Problem.** A worker that wrote a report, a plan or a page had no way to put it in front of the user except

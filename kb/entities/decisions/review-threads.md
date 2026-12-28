@@ -1,13 +1,14 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Review threads: one conversation per checkout, kept as a markdown file",
   "summary": "Notes about work that hasn't landed live in one append-only markdown thread per checkout (a tower worktree across every repo of its project, or the main checkouts as `main`), kept in a `reviews` collection; the user, the workers in that checkout and reviewers all write to it, a note may quote the lines it is about, and delivery is a submit into the worker the user picks.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/extensions/reviews/client/thread.ts#threadMount", 
+  "refs": [
+    "hub/extensions/reviews/client/thread.ts#threadMount",
     "hub/extensions/reviews/extension.json",
     "hub/extensions/reviews/server.ts",
     "hub/src/bridge/checkouts.ts#checkoutState",
@@ -38,7 +39,8 @@
     "hub/src/changes.ts#changesIn",
     "hub/src/worktrees.ts#cut",
     "hub/src/worktrees.ts#ownCommits",
-    "hub/renderers/page/index.html", "hub/renderers/page/page.js",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
     "hub/src/shared/checkouts.ts#sendTargets",
     "hub/src/shared/checkouts.ts#sendTarget",
     "hub/extensions/reviews/client/panel.ts#threadViewOf",

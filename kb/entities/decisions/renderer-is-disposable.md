@@ -1,13 +1,22 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Renderers are disposable: no capability lives in a renderer",
   "summary": "Every capability is a non-prescriptive primitive in the core (the bridge, the system, the renderer API), reachable by every renderer and every agent; a renderer may grow as sophisticated as it likes, and losing one loses presentation, never a capability.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-02",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/system.ts#watchSystem", "hub/src/bridge/board.ts#board", "hub/src/shared/api.ts", "hub/src/tower/tower.js", "hub/src/tower/served.ts#libraryUrls", "hub/src/shared/waits.ts#neighbours", "hub/src/collections.ts", "hub/PRINCIPLES.md"]
+  "refs": [
+    "hub/src/system.ts#watchSystem",
+    "hub/src/bridge/board.ts#board",
+    "hub/src/shared/api.ts",
+    "hub/src/tower/tower.js",
+    "hub/src/tower/served.ts#libraryUrls",
+    "hub/src/shared/waits.ts#neighbours",
+    "hub/src/collections.ts",
+    "hub/PRINCIPLES.md"
+  ]
 }
 ---
 **Problem.** Every renderer is a stepping stone toward the next, and living in the tower produces a new want every

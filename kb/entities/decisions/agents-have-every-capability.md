@@ -1,13 +1,19 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Workers hold every capability; the boundary is the machine",
   "summary": "A worker may call every verb of the renderer API, spawning, prompting, resuming and killing workers included, and uses them when the task calls for it; same-user processes are trusted, and what the tower guards against is browser pages; the machine's own accounts and network are the machine's to guard.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/tower/http.ts#isFromTower", "hub/src/directory.ts#command", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/host/main.ts", "hub/src/git.ts#spawnGit"]
+  "refs": [
+    "hub/src/tower/http.ts#isFromTower",
+    "hub/src/directory.ts#command",
+    "hub/src/mod/skills/handbook/SKILL.md",
+    "hub/src/host/main.ts",
+    "hub/src/git.ts#spawnGit"
+  ]
 }
 ---
 **Problem.** The tower skill told workers never to start, prompt, kill or resume workers ([[agent-directory]]).

@@ -1,13 +1,45 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The renderer API is declared once, as schemas",
   "summary": "Every verb of the renderer API is a zod schema of its input and reply in one module; the tower parses every request with it and answers failures as typed errors, each action the board offers carries its ready request, and the schemas are served as JSON Schema for renderers in any language. Its version is major.minor, moved once per release: pull requests stamp what they add pending, the tower reads a pending stamp as the number its release will give it, and the release writes the numbers; only a major breaks a renderer. What the tower serves for renderers to build on (/tower.js, /design.css and the shared modules) is part of the contract: removing or renaming an export is a major, adding one a minor, held by a test over a checked-in list of every served name.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/shared/api.ts#VERBS", "hub/src/shared/board-patch.ts#change", "hub/src/shared/extensions.ts#MANIFEST_SCHEMA", "hub/src/shared/api.ts#ApiError", "hub/src/tower/http.ts#command", "hub/src/tower/http.ts#READS", "hub/src/tower/http.ts#apiSchema", "hub/src/shared/api.ts#API_VERSION", "hub/src/shared/api.ts#API_STAMP", "hub/src/shared/versions.ts#readStamps", "hub/src/shared/released.ts#RELEASED", "hub/scripts/stamps.ts", "hub/src/update.ts#update", "hub/test/stamps.test.ts", "hub/src/tower/tower.js", "hub/src/tower/served.ts#towerClient", "hub/src/tower/served.ts#libraryUrls", "hub/test/served.test.ts", "hub/test/served-exports.json", "hub/docs/extending/api.md", "hub/src/bridge/verbs.ts#cardOffers", "hub/test/board.test.ts", "hub/src/shared/api.ts#ERROR_STATUS", "hub/src/shared/api.ts#ERROR_CODES", "hub/src/collections.ts#itemVersion", "hub/scripts/board-schema.ts", "hub/test/board-schema.test.ts", "hub/src/shared/shelf-page.ts#Tower", "hub/tsconfig.client.json", "hub/tsconfig.page.json", "hub/src/shared/views.ts"]
+  "refs": [
+    "hub/src/shared/api.ts#VERBS",
+    "hub/src/shared/board-patch.ts#change",
+    "hub/src/shared/extensions.ts#MANIFEST_SCHEMA",
+    "hub/src/shared/api.ts#ApiError",
+    "hub/src/tower/http.ts#command",
+    "hub/src/tower/http.ts#READS",
+    "hub/src/tower/http.ts#apiSchema",
+    "hub/src/shared/api.ts#API_VERSION",
+    "hub/src/shared/api.ts#API_STAMP",
+    "hub/src/shared/versions.ts#readStamps",
+    "hub/src/shared/released.ts#RELEASED",
+    "hub/scripts/stamps.ts",
+    "hub/src/update.ts#update",
+    "hub/test/stamps.test.ts",
+    "hub/src/tower/tower.js",
+    "hub/src/tower/served.ts#towerClient",
+    "hub/src/tower/served.ts#libraryUrls",
+    "hub/test/served.test.ts",
+    "hub/test/served-exports.json",
+    "hub/docs/extending/api.md",
+    "hub/src/bridge/verbs.ts#cardOffers",
+    "hub/test/board.test.ts",
+    "hub/src/shared/api.ts#ERROR_STATUS",
+    "hub/src/shared/api.ts#ERROR_CODES",
+    "hub/src/collections.ts#itemVersion",
+    "hub/scripts/board-schema.ts",
+    "hub/test/board-schema.test.ts",
+    "hub/src/shared/shelf-page.ts#Tower",
+    "hub/tsconfig.client.json",
+    "hub/tsconfig.page.json",
+    "hub/src/shared/views.ts"
+  ]
 }
 ---
 **Problem.** The [[renderer-api]] is the contract the next renderer reads, and that renderer may not be written in

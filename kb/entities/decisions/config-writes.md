@@ -1,13 +1,28 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The tower writes the config through four checked verbs, per key, compare-and-set",
   "summary": "config/add, config/append, config/set and config/remove each make one edit of the config file through one pure core, edited; set and remove take was, the value the caller read at the key, and apply only while the key still holds it, deep-equal, so an edit conflicts only with a change at its own key. An edit is refused when it would bring the config any new problem tower config check names, a warning included. The file is written whole beside its real path and the verb has the tower read it again itself; GET /config reads it. The verbs live in the core, every flow built on them in extensions.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-04",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/config-edit.ts#edited", "hub/src/config-edit.ts#configValueAt", "hub/src/config-edit.ts#checkedEdit", "hub/src/config-edit.ts#newProblems", "hub/src/config-edit.ts#editConfig", "hub/src/config-cli.ts#parseConfigArgs", "hub/src/tower/dispatch.ts#configEdited", "hub/src/shared/api.ts#CONFIG_WRITE", "hub/src/shared/api.ts#ERROR_CODES", "hub/src/tower/http.ts#READS", "hub/src/shared/extensions.ts#RESERVED", "hub/test/config-edit.test.ts", "hub/test/server.test.ts", "hub/docs/config.md"]
+  "refs": [
+    "hub/src/config-edit.ts#edited",
+    "hub/src/config-edit.ts#configValueAt",
+    "hub/src/config-edit.ts#checkedEdit",
+    "hub/src/config-edit.ts#newProblems",
+    "hub/src/config-edit.ts#editConfig",
+    "hub/src/config-cli.ts#parseConfigArgs",
+    "hub/src/tower/dispatch.ts#configEdited",
+    "hub/src/shared/api.ts#CONFIG_WRITE",
+    "hub/src/shared/api.ts#ERROR_CODES",
+    "hub/src/tower/http.ts#READS",
+    "hub/src/shared/extensions.ts#RESERVED",
+    "hub/test/config-edit.test.ts",
+    "hub/test/server.test.ts",
+    "hub/docs/config.md"
+  ]
 }
 ---
 **Problem.** The config is the user's intent ([[logs-are-facts]]), and only a hand edit changed it. A user wants to add

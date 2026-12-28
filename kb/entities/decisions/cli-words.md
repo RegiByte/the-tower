@@ -1,13 +1,29 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Extension words: verbs and reads typed like commands under tower x",
   "summary": "Every extension verb is a word under tower x by its name, and a read is one when its cli names it. Flags come from the input schema with no declaration, stdin is text, the caller and its floor are filled through one path, and no extension code runs in the command.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/shared/cli-words.ts#wordsOf", "hub/src/shared/cli-words.ts#parseWord", "hub/src/shared/cli-words.ts#missingLine", "hub/src/shared/cli-words.ts#stdinConflict", "hub/src/shared/cli-words.ts#jsonRefusal", "hub/src/shared/extensions.ts#Manifest", "hub/src/bridge/extensions.ts#cliProblems", "hub/src/bridge/extensions.ts#contractNames", "hub/src/directory.ts#runWord", "hub/src/directory.ts#withCallerFloor", "hub/src/directory.ts#textOnStdin", "hub/src/directory.ts#withStdin", "hub/src/directory.ts#keepContent", "hub/src/cli-verbs.ts#movedLine", "hub/test/cli-words.test.ts"]
+  "refs": [
+    "hub/src/shared/cli-words.ts#wordsOf",
+    "hub/src/shared/cli-words.ts#parseWord",
+    "hub/src/shared/cli-words.ts#missingLine",
+    "hub/src/shared/cli-words.ts#stdinConflict",
+    "hub/src/shared/cli-words.ts#jsonRefusal",
+    "hub/src/shared/extensions.ts#Manifest",
+    "hub/src/bridge/extensions.ts#cliProblems",
+    "hub/src/bridge/extensions.ts#contractNames",
+    "hub/src/directory.ts#runWord",
+    "hub/src/directory.ts#withCallerFloor",
+    "hub/src/directory.ts#textOnStdin",
+    "hub/src/directory.ts#withStdin",
+    "hub/src/directory.ts#keepContent",
+    "hub/src/cli-verbs.ts#movedLine",
+    "hub/test/cli-words.test.ts"
+  ]
 }
 ---
 **Problem.** `tower x` took one JSON argument. A worker had to write a whole object by hand to do what a core word does

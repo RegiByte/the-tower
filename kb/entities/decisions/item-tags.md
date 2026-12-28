@@ -1,13 +1,23 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "A kept item is called by a tag of two words, derived from its id",
   "summary": "Every collection item carries a tag hashed from its id (ivory-otter), on the board and beside its title wherever a renderer shows it; workers and the user name items by tag and title, never by file name.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-05",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/shared/tags.ts#tagOf", "hub/src/shared/hash.ts", "hub/src/bridge/board.ts#FloorItem", "hub/src/bridge/board.ts#FloorCollection", "hub/src/directory.ts#itemNamed", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/extensions/tower3d/renderer/src/cork.ts#noteTexture", "hub/extensions/tower3d/renderer/src/ui.ts#draftHeadHtml"]
+  "refs": [
+    "hub/src/shared/tags.ts#tagOf",
+    "hub/src/shared/hash.ts",
+    "hub/src/bridge/board.ts#FloorItem",
+    "hub/src/bridge/board.ts#FloorCollection",
+    "hub/src/directory.ts#itemNamed",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
+    "hub/extensions/tower3d/renderer/src/cork.ts#noteTexture",
+    "hub/extensions/tower3d/renderer/src/ui.ts#draftHeadHtml"
+  ]
 }
 ---
 **Problem.** Workers name kept items in their answers and pages, while the user sees titles on screen: a reference

@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Runtime normalizers: logs stay native, folds read what a line means",
   "summary": "A session's log stays as its runtime wrote it. Every fold reads it through a pure per-line normalizer chosen by the header's runtime, which turns each hook line into tagged plain data (neutral events, the tower's own facts, and the runtime's extras) in log order; a runtime's raw field names are read only inside its normalizer.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-11-15",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/bridge/events.ts#NormalEvent",
     "hub/src/bridge/events.ts#Happening",

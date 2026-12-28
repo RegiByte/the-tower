@@ -1,13 +1,17 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Not a framework: grow through the contribution points that exist",
   "summary": "A new capability rides a contribution point the manifest already has before it gets a registration system of its own, and a new abstraction arrives with the concrete case that needs it, so the tower's pieces don't add up to a framework nobody chose.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-24",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/PRINCIPLES.md", "hub/src/shared/extensions.ts#Manifest", "hub/src/shared/extensions.ts#Started"]
+  "refs": [
+    "hub/PRINCIPLES.md",
+    "hub/src/shared/extensions.ts#Manifest",
+    "hub/src/shared/extensions.ts#Started"
+  ]
 }
 ---
 **Problem.** Renderers, elements, themes, contextual actions, shelf items and annotations each look reasonable on

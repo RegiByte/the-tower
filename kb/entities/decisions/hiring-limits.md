@@ -1,13 +1,32 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Who hired whom is a fact, and hiring through the tower command has limits",
   "summary": "A spawn with hire is its by's hire: the tower refuses it past the floor's hiring limits (how deep a hire stands, how many of a worker's hires run at once), takes a hirer's hires one at a time, and logs tower.hire in the hirer's own log; the board derives card.hiredBy across resumes. tower hire and tower x reviews review spawn that way; reviews, and hires a launch contributor exempts, are never refused. It guards against a chain of hires running away by accident, not against a worker that spawns without hire.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/directory.ts#hireArgs", "hub/src/directory.ts#hireFloor", "hub/src/tower/spawning.ts#hired", "hub/src/tower/spawning.ts#gate", "hub/src/tower/spawning.ts#inTurn", "hub/src/tower/hires.ts#hireSettled", "hub/src/shared/api.ts#VERBS", "hub/src/shared/crews.ts#hireRefusal", "hub/src/shared/crews.ts#hireDepth", "hub/src/shared/crews.ts#liveHires", "hub/src/shared/crews.ts#exemptFromHiring", "hub/src/bridge/facts.ts#EXEMPT", "hub/src/shared/model.ts#hiringConfig", "hub/src/bridge/board.ts#hirersOf", "hub/src/bridge/facts.ts", "hub/src/mod/skills/handbook/SKILL.md", "hub/src/shared/worker-details.ts#pairLineOf", "hub/src/shared/worker-details.ts#hirerName"]
+  "refs": [
+    "hub/src/directory.ts#hireArgs",
+    "hub/src/directory.ts#hireFloor",
+    "hub/src/tower/spawning.ts#hired",
+    "hub/src/tower/spawning.ts#gate",
+    "hub/src/tower/spawning.ts#inTurn",
+    "hub/src/tower/hires.ts#hireSettled",
+    "hub/src/shared/api.ts#VERBS",
+    "hub/src/shared/crews.ts#hireRefusal",
+    "hub/src/shared/crews.ts#hireDepth",
+    "hub/src/shared/crews.ts#liveHires",
+    "hub/src/shared/crews.ts#exemptFromHiring",
+    "hub/src/bridge/facts.ts#EXEMPT",
+    "hub/src/shared/model.ts#hiringConfig",
+    "hub/src/bridge/board.ts#hirersOf",
+    "hub/src/bridge/facts.ts",
+    "hub/src/mod/skills/handbook/SKILL.md",
+    "hub/src/shared/worker-details.ts#pairLineOf",
+    "hub/src/shared/worker-details.ts#hirerName"
+  ]
 }
 ---
 **Problem.** `tower hire` made starting a worker one command for every worker ([[agent-directory]]), and a hired

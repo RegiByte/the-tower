@@ -1,13 +1,26 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "One folder of skills, one name each, on every runtime",
   "summary": "An extension's manifest names a folder of SKILL.md skills; every session on its floors is given them as <capability>:<skill>, the tower's own the same way as tower:<skill>: Claude and opencode through a tree of links cached under the system root, Codex as a list in its instructions. tower/spawn starts a worker on one by name, each runtime wording it, and refuses a name the tower doesn't give that floor.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-12",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/skills.ts#skillsIn", "hub/src/skills.ts#linkedSkills", "hub/src/skills.ts#claudeOnlyIn", "hub/src/shared/skills.ts#skillId", "hub/src/shared/launches.ts#skillLinks", "hub/src/shared/launches.ts#skillPrompt", "hub/src/shared/launch.ts#claudeSkillLinks", "hub/src/shared/launch-opencode.ts#opencodeSkillLinks", "hub/src/shared/launch-codex.ts#skillsBlock", "hub/src/tower/spawning.ts#startingOn", "hub/src/extension-check.ts#checkFolder", "hub/examples/extensions/handoff/extension.json"]
+  "refs": [
+    "hub/src/skills.ts#skillsIn",
+    "hub/src/skills.ts#linkedSkills",
+    "hub/src/skills.ts#claudeOnlyIn",
+    "hub/src/shared/skills.ts#skillId",
+    "hub/src/shared/launches.ts#skillLinks",
+    "hub/src/shared/launches.ts#skillPrompt",
+    "hub/src/shared/launch.ts#claudeSkillLinks",
+    "hub/src/shared/launch-opencode.ts#opencodeSkillLinks",
+    "hub/src/shared/launch-codex.ts#skillsBlock",
+    "hub/src/tower/spawning.ts#startingOn",
+    "hub/src/extension-check.ts#checkFolder",
+    "hub/examples/extensions/handoff/extension.json"
+  ]
 }
 ---
 **Problem.** An extension could teach only Claude, by a Claude plugin. The handbook sent every worker to

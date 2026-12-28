@@ -1,19 +1,20 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The board stream says why it can't build the board",
   "summary": "When building the board throws, GET /board sends {v, error: {code, message}} in place of the board, config for a config the tower can't read or take and internal otherwise; tower.js hands it to onBoardError, every renderer shows it over its last board, and a watch on the config file brings the board back once it is fixed.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/system.ts#takenConfig",
     "hub/src/system.ts#configLack",
     "hub/src/tower/publisher.ts#built",
     "hub/src/tower/answers.ts#errorOf",
     "hub/src/inside.ts#OutsideError",
-    "hub/src/tower/http-replies.ts#problemPage", "hub/src/tower/http.ts#withConfig",
+    "hub/src/tower/http-replies.ts#problemPage",
+    "hub/src/tower/http.ts#withConfig",
     "hub/src/shared/shelf-page.ts#BoardMsg",
     "hub/src/shared/shelf-page.ts#BoardError",
     "hub/src/shared/health.ts#boardErrorTitle",
@@ -23,7 +24,8 @@
     "hub/src/system.ts#readConfig",
     "hub/src/system.ts#watchSystem",
     "hub/src/tower/tower.js",
-    "hub/renderers/page/index.html", "hub/renderers/page/page.js",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
     "hub/extensions/tower3d/renderer/src/feed.ts#onBoardError"
   ]
 }

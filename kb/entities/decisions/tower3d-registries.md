@@ -1,13 +1,20 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Tower 3D's shell is state with its owners, keyed layers, act tables and ticks",
   "summary": "Tower 3D's mutable state lives with its owners; what the page has chosen is the app's db, and each type lives in the module that owns its field (no shared state record); desks, walls and guests are keyed layers reconciled against the plan; what each act kind offers and does are tables keyed by kind; a frame is an ordered list of ticks; the door drives a typed Engine.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/extensions/tower3d/renderer/src/app.ts#Db", "hub/extensions/tower3d/renderer/src/layers.ts#reconcile", "hub/extensions/tower3d/renderer/src/acts.ts#byKind", "hub/extensions/tower3d/renderer/src/panels.ts", "hub/extensions/tower3d/renderer/src/stage.ts#startStage", "hub/extensions/tower3d/renderer/src/door.ts#installDoor"]
+  "refs": [
+    "hub/extensions/tower3d/renderer/src/app.ts#Db",
+    "hub/extensions/tower3d/renderer/src/layers.ts#reconcile",
+    "hub/extensions/tower3d/renderer/src/acts.ts#byKind",
+    "hub/extensions/tower3d/renderer/src/panels.ts",
+    "hub/extensions/tower3d/renderer/src/stage.ts#startStage",
+    "hub/extensions/tower3d/renderer/src/door.ts#installDoor"
+  ]
 }
 ---
 **Problem.** A renderer that grows a thing at a time (a layer of things drawn per board, a kind of thing to aim at, a

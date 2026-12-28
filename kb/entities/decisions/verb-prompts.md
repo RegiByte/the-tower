@@ -1,13 +1,23 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Tower 3D lists an object's verbs, each on its own key",
   "summary": "What you aim at in Tower 3D lists its verbs in the corner, each bound to one key that means the same on every object; verbs that end something run on a hold. No menu opens, so you never stop walking.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/extensions/tower3d/renderer/src/acts.ts#offersOf", "hub/extensions/tower3d/renderer/src/acts.ts#OFFERS", "hub/extensions/tower3d/renderer/src/acts.ts#KEY", "hub/extensions/tower3d/renderer/src/acts.ts#HELD", "hub/src/shared/health.ts#heldWhy", "hub/src/shared/health.ts#whyNot", "hub/extensions/tower3d/renderer/src/controls.ts#onKey", "hub/extensions/tower3d/renderer/src/ui.ts#promptHtml", "hub/extensions/tower3d/renderer/index.html"]
+  "refs": [
+    "hub/extensions/tower3d/renderer/src/acts.ts#offersOf",
+    "hub/extensions/tower3d/renderer/src/acts.ts#OFFERS",
+    "hub/extensions/tower3d/renderer/src/acts.ts#KEY",
+    "hub/extensions/tower3d/renderer/src/acts.ts#HELD",
+    "hub/src/shared/health.ts#heldWhy",
+    "hub/src/shared/health.ts#whyNot",
+    "hub/extensions/tower3d/renderer/src/controls.ts#onKey",
+    "hub/extensions/tower3d/renderer/src/ui.ts#promptHtml",
+    "hub/extensions/tower3d/renderer/index.html"
+  ]
 }
 ---
 **Problem.** Each object in Tower 3D did one thing on E. Everything else (brief, resume, reap, kill, spawn, a

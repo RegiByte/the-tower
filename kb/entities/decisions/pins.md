@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Pins: a worker or a document it showed pinned to come back to, a bundled extension over a system stream",
   "summary": "The bundled pins extension pins a worker, or a document a worker showed together with that worker, with a note on why, through its verbs (`pin`, `unpin`, `pin-shown`, `unpin-shown`) and their CLI words. Pins live in its own system stream, so its board fold lists every pin, archived workers included, for its section view in the page's board.sections, where a document's row opens its worker with the document; card and shown folds add a `pinned` badge and the pin or unpin action; a read lists pins across floors with their session ids.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-25",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/pins/extension.json",
     "hub/extensions/pins/server.ts",

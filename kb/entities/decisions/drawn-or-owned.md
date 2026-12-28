@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "An attribute on a drawn node is drawn into its html, or its node is owned",
   "summary": "The morph makes a kept node's attributes what the new html says, so an attribute that script writes onto a node a view draws is lost on the next redraw: the view renders it into its html, or the node is marked data-owned and given an id, or, for a node whose attributes another piece of code writes while the view draws its children (a UI SDK trigger), data-owned=\"attributes\", which keeps the attributes the html doesn't name. A writer that serves every renderer and can do neither, as pressing's aria-busy and a shown tip's aria-describedby, puts its attribute back after each redraw, only where it is missing.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-11-18",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/shared/morph.ts#morph",
     "hub/src/shared/press.ts#pressingAs",

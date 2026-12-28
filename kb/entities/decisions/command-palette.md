@@ -1,13 +1,31 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The command palette: a new way in to what exists, its entries and ranking shared",
   "summary": "⌘K opens a palette that goes to any worker, floor, shelf entry or kept item of a collection that asks for it, runs global commands, any verb the selected worker and the floors offer and anything extensions add to them, and finds what the tower can teach. Entries and their ranking are pure shared code (palette.ts), a verb's words come from verb-words.ts, and a pick runs the same handler as the button or key it stands for: the palette takes no arguments and opens no form of its own.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-21",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/shared/duty.ts#offDutyVerb", "hub/src/shared/palette.ts#paletteEntries", "hub/src/shared/palette.ts#addedEntries", "hub/src/shared/adds.ts#unboundCommands", "hub/src/shared/palette.ts#rankPalette", "hub/src/shared/palette.ts#spawnPickEntries", "hub/src/shared/palette.ts#rankSpawnPick", "hub/src/shared/palette.ts#WEIGHTS", "hub/src/shared/palette.ts#matchScore", "hub/src/shared/waits.ts#heededWaits", "hub/src/shared/verb-words.ts#VERB_WORDS", "hub/src/shared/keymap.ts#COMMANDS", "hub/src/shared/capabilities.ts#CAPABILITIES", "hub/renderers/page/palette.js#palette", "hub/renderers/page/page.js#doPick", "hub/renderers/page/page.js#runAddedAt", "hub/test/palette.test.ts"]
+  "refs": [
+    "hub/src/shared/duty.ts#offDutyVerb",
+    "hub/src/shared/palette.ts#paletteEntries",
+    "hub/src/shared/palette.ts#addedEntries",
+    "hub/src/shared/adds.ts#unboundCommands",
+    "hub/src/shared/palette.ts#rankPalette",
+    "hub/src/shared/palette.ts#spawnPickEntries",
+    "hub/src/shared/palette.ts#rankSpawnPick",
+    "hub/src/shared/palette.ts#WEIGHTS",
+    "hub/src/shared/palette.ts#matchScore",
+    "hub/src/shared/waits.ts#heededWaits",
+    "hub/src/shared/verb-words.ts#VERB_WORDS",
+    "hub/src/shared/keymap.ts#COMMANDS",
+    "hub/src/shared/capabilities.ts#CAPABILITIES",
+    "hub/renderers/page/palette.js#palette",
+    "hub/renderers/page/page.js#doPick",
+    "hub/renderers/page/page.js#runAddedAt",
+    "hub/test/palette.test.ts"
+  ]
 }
 ---
 **Problem.** The tower's capabilities were reachable only by the mouse, by chords nobody had learned yet, or by tips

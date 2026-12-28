@@ -1,13 +1,35 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "The board advertises verbs",
   "summary": "Each card, conversation and floor on the board lists what can be done with it right now as its actions, decided in the bridge, each request among them with its call ready; renderers map a verb to a label and never decide availability.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-04",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/bridge/checkouts.ts#checkoutState", "hub/src/bridge/verbs.ts#resourceOffers", "hub/src/bridge/verbs.ts", "hub/src/bridge/verbs.ts#cardVerbs", "hub/src/bridge/verbs.ts#conversationVerbs", "hub/src/bridge/board.ts#unresumableAt", "hub/src/bridge/board.ts#checkoutGone", "hub/src/bridge/verbs.ts#floorVerbs", "hub/src/shared/verb-words.ts#VERB_WORDS", "hub/src/bridge/verbs.ts#cardOffers", "hub/src/bridge/verbs.ts#isLive", "hub/src/bridge/board.ts#board", "hub/test/board.test.ts", "hub/src/shared/offered.ts#can", "hub/src/shared/health.ts#whyNot", "hub/src/bridge/verbs.ts#worktreeVerbs", "hub/src/bridge/verbs.ts#branchOffers", "hub/src/tower/spawning.ts#resume", "hub/src/tower/dispatch.ts#reapProcess", "hub/src/bridge/verbs.ts#floorOffers", "hub/src/bridge/verbs.ts#sendHomeActions"]
+  "refs": [
+    "hub/src/bridge/checkouts.ts#checkoutState",
+    "hub/src/bridge/verbs.ts#resourceOffers",
+    "hub/src/bridge/verbs.ts",
+    "hub/src/bridge/verbs.ts#cardVerbs",
+    "hub/src/bridge/verbs.ts#conversationVerbs",
+    "hub/src/bridge/board.ts#unresumableAt",
+    "hub/src/bridge/board.ts#checkoutGone",
+    "hub/src/bridge/verbs.ts#floorVerbs",
+    "hub/src/shared/verb-words.ts#VERB_WORDS",
+    "hub/src/bridge/verbs.ts#cardOffers",
+    "hub/src/bridge/verbs.ts#isLive",
+    "hub/src/bridge/board.ts#board",
+    "hub/test/board.test.ts",
+    "hub/src/shared/offered.ts#can",
+    "hub/src/shared/health.ts#whyNot",
+    "hub/src/bridge/verbs.ts#worktreeVerbs",
+    "hub/src/bridge/verbs.ts#branchOffers",
+    "hub/src/tower/spawning.ts#resume",
+    "hub/src/tower/dispatch.ts#reapProcess",
+    "hub/src/bridge/verbs.ts#floorOffers",
+    "hub/src/bridge/verbs.ts#sendHomeActions"
+  ]
 }
 ---
 **Problem.** What can be done with a session (resume it, kill it, reap it) depends on rules over its status, its

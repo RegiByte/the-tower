@@ -1,10 +1,10 @@
 ---
 {
+  "reviewed": "2026-12-05",
   "type": "system",
   "name": "Bridge",
   "summary": "Everything a renderer needs and nothing it draws: the data model, pure reductions over session logs, and a live store kept current as the host appends.",
-  "in": "tower",
-  "reviewed": "2026-12-05"
+  "in": "tower"
 }
 ---
 A renderer subscribes to [[live-system]], reads [[session]]s with their facts from it, and draws. The facts

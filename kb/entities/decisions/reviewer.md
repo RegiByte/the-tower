@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "A reviewer is a worker hired in a fork of the author's checkout",
   "summary": "Any worker's card offers Review, the reviews extension's `reviews/hire`: a spawn in a new worktree forked from a snapshot of the author's checkout (uncommitted work included), started on the extension's `reviews:review` skill; the reviewer reads the author's goal and diff, runs checks in its own copy, leaves one note per finding on the author's thread, and stops after one round. The pair is logged at its spawn: its `of` field, and the crew edge and hiring exemption reviews' launch contributor gives; a worker that logged none of them is no reviewer, whatever its prompt.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-06",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/worktrees.ts#fork",
     "hub/src/worktrees.ts#snapshot",
@@ -23,7 +23,8 @@
     "hub/extensions/reviews/skills/review/SKILL.md",
     "hub/extensions/reviews/skills/threads/SKILL.md",
     "hub/src/directory.ts",
-    "hub/renderers/page/index.html", "hub/renderers/page/page.js",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
     "hub/extensions/tower3d/renderer/src/acts.ts#KEY",
     "hub/extensions/tower3d/renderer/src/seating.ts#seatsOf",
     "hub/extensions/tower3d/renderer/src/desk.ts#makeVisitor",

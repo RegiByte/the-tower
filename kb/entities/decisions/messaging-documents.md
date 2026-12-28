@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-23",
   "type": "decision",
   "name": "Messaging homes, document copies and participants",
   "summary": "A document has one discussion across checkouts while a link can identify a particular copy.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-23",
   "refs": [
     "hub/src/messaging/keys.ts#placeOf",
     "hub/src/messaging/documents.ts#documentHome",

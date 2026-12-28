@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Machines: a renderer's stateful logic as pure steps run by one small loop",
   "summary": "State with a lifecycle (more than two states, anything timed, or anything two renderers need) is a machine: pure steps over plain state that return the next state and tagged effects, wired as one handler per event type into the shared loop, which applies the state and hands every other effect to the renderer's executors. A machine any renderer needs lives in src/shared and is served; one renderer's own lives beside it.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-19",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/shared/loop.ts",
     "hub/src/shared/loop.ts#loop",

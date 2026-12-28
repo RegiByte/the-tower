@@ -1,13 +1,19 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "A feature nobody uses costs nothing",
   "summary": "An extension turned off starts no code and contributes nothing, and work done for a view runs only while a client watches it, so the tower's cost at rest is what is in use, not everything it can do.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-24",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/PRINCIPLES.md", "hub/src/bridge/extensions.ts#resolve", "hub/src/shared/extensions.ts#OFF_UNTIL_ON", "hub/src/tower/screens.ts#screenMirrors", "hub/src/system.ts#watchSystem"]
+  "refs": [
+    "hub/PRINCIPLES.md",
+    "hub/src/bridge/extensions.ts#resolve",
+    "hub/src/shared/extensions.ts#OFF_UNTIL_ON",
+    "hub/src/tower/screens.ts#screenMirrors",
+    "hub/src/system.ts#watchSystem"
+  ]
 }
 ---
 **Problem.** The tower grows by capabilities, most of them in use only some of the time, and it runs all day on one

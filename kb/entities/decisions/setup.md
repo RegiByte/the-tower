@@ -1,13 +1,29 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Setup in one command",
   "summary": "npm run setup takes a fresh clone to a running tower: npm ci, tower init writes a first config unless one exists, the doctor's checks stop it on a failure, and tower up starts the host, the terms daemon, the jobs daemon and the tower, detached.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/scripts/setup.ts", "hub/src/init.ts#initialConfig", "hub/src/init.ts#init", "hub/src/doctor.ts#readiness", "hub/src/doctor.ts#claudes", "hub/src/doctor.ts#supported", "hub/src/doctor.ts#running", "hub/src/doctor.ts#doctor", "hub/src/doctor.ts#checkable", "hub/src/shared/claude.ts#releaseRange", "hub/src/machine.ts#daemons", "hub/src/cli.ts", "hub/package.json", "hub/README.md", "hub/docs/config.md"]
+  "refs": [
+    "hub/scripts/setup.ts",
+    "hub/src/init.ts#initialConfig",
+    "hub/src/init.ts#init",
+    "hub/src/doctor.ts#readiness",
+    "hub/src/doctor.ts#claudes",
+    "hub/src/doctor.ts#supported",
+    "hub/src/doctor.ts#running",
+    "hub/src/doctor.ts#doctor",
+    "hub/src/doctor.ts#checkable",
+    "hub/src/shared/claude.ts#releaseRange",
+    "hub/src/machine.ts#daemons",
+    "hub/src/cli.ts",
+    "hub/package.json",
+    "hub/README.md",
+    "hub/docs/config.md"
+  ]
 }
 ---
 **Problem.** A tower that starts only after writing `config.json` by hand and running each process in a terminal of

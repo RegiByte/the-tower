@@ -1,13 +1,23 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "One name: the tower",
   "summary": "The repo, the package, the kb project, the command, the mod, its skills, the env, the log's derived events and the system root all say tower; one tower command holds the user's verbs and the workers', and no other name is read.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/cli.ts", "hub/src/cli-verbs.ts#CLI_VERBS", "hub/src/mod/bin/tower", "hub/src/mod/.claude-plugin/plugin.json", "hub/src/shared/paths.ts#configPath", "hub/src/host/session.ts#sessionEnv", "hub/src/shared/env.ts#withoutParentSession", "hub/src/bridge/facts.ts", "hub/package.json"]
+  "refs": [
+    "hub/src/cli.ts",
+    "hub/src/cli-verbs.ts#CLI_VERBS",
+    "hub/src/mod/bin/tower",
+    "hub/src/mod/.claude-plugin/plugin.json",
+    "hub/src/shared/paths.ts#configPath",
+    "hub/src/host/session.ts#sessionEnv",
+    "hub/src/shared/env.ts#withoutParentSession",
+    "hub/src/bridge/facts.ts",
+    "hub/package.json"
+  ]
 }
 ---
 **Problem.** A project that answers to several names (the repo's, the package's, the command's, the mod's, its env's

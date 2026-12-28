@@ -1,11 +1,13 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "term",
   "name": "Collection",
   "summary": "A kind of files a project, or the tower as a whole, keeps in the system root, declared in the config for every project or for one, or by an extension that may own it; the tower lists, reads, writes and deletes its items, and renderers decide what they mean.",
   "in": "tower",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/model.ts#projectCollections"]
+  "refs": [
+    "hub/src/shared/model.ts#projectCollections"
+  ]
 }
 ---
 An item is any file at `collections/<project>/<collection>/<id>` (a tower-wide collection's at

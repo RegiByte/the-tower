@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Messages attachments as paths",
   "summary": "A lasting collection holds attachments so every reader can use ordinary Markdown paths.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/comms/client/model.ts#ATTACHMENTS",
     "hub/extensions/comms/client/model.ts#attachmentLine",

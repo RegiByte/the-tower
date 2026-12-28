@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The messaging desk and live API",
   "summary": "The desk resolves callers and names against the live system and serves durable facts to every client.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/messaging/desk.ts#messagingDesk",
     "hub/src/messaging/desk.ts#isSettled",

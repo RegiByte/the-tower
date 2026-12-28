@@ -1,13 +1,21 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Sessions run Claude's fullscreen TUI",
   "summary": "Every Claude the tower starts is given tui: fullscreen in its --settings: the viewer's terminal keeps no scrollback, so only Claude's own alternate-screen transcript, scrolled by mouse reports, can be scrolled.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/terminal.ts#reportWheel", "hub/src/shared/term-view.ts", "hub/src/shared/launch.ts#settingsArgs", "hub/src/shared/claude.ts#CLAUDE_SURFACES", "hub/renderers/page/index.html", "hub/renderers/page/page.js", "hub/src/bridge/screen.ts#lastFrame"]
+  "refs": [
+    "hub/src/shared/terminal.ts#reportWheel",
+    "hub/src/shared/term-view.ts",
+    "hub/src/shared/launch.ts#settingsArgs",
+    "hub/src/shared/claude.ts#CLAUDE_SURFACES",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
+    "hub/src/bridge/screen.ts#lastFrame"
+  ]
 }
 ---
 **Context.** A session's screen is replayed into a viewer's xterm with no scrollback: the log is the history, and a

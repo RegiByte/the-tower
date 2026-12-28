@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Messaging reach and direct conversations",
   "summary": "The desk resolves addresses at send time so the fold can reproduce the audience from the log alone.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/messaging/fold.ts#reachOf",
     "hub/src/messaging/desk.ts#authorFollow",

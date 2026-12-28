@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "The break room: a hire whose answer waits on its hirer passes the time in the game room",
   "summary": "In Tower 3D, a worker the board says waits on its hirer (`card.waitsOn`) leaves its desk, or its seat in a meeting, for its floor's game room two minutes after its answer came, and plays at a free cabinet or stands about until someone prompts it or it goes home. Its desk reads AWAY in the Game room. A pure function of one board and the wall clock: the plan says when it next changes by time alone, and the page plans again then.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-17",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/extensions/tower3d/renderer/src/breaks.ts#breaksOf",
     "hub/extensions/tower3d/renderer/src/breaks.ts#GRACE",

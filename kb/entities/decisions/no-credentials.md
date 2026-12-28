@@ -1,13 +1,19 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "The config holds no credentials",
   "summary": "No key, token or password goes in the config or an extension's settings: workers read the config all the time and every client reads it. An integration that needs a credential keeps it in the script or command its settings name.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-07",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/settings-offered.ts#offeredSettings", "hub/src/shared/model.ts#ExtensionConfig", "hub/src/shared/extensions.ts#ExtensionView", "hub/src/shared/extensions.ts#settingsOf", "hub/examples/extensions/narrate/voices/elevenlabs.sh"]
+  "refs": [
+    "hub/src/shared/settings-offered.ts#offeredSettings",
+    "hub/src/shared/model.ts#ExtensionConfig",
+    "hub/src/shared/extensions.ts#ExtensionView",
+    "hub/src/shared/extensions.ts#settingsOf",
+    "hub/examples/extensions/narrate/voices/elevenlabs.sh"
+  ]
 }
 ---
 **Problem.** An extension's settings are the obvious place to put what an integration needs, a key among them. But the

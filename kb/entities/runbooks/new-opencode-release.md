@@ -1,11 +1,24 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "runbook",
   "name": "New opencode release",
   "summary": "An opencode release outside the tested range: the board flags each worker on it, doctor names it, and the range moves only after `tool:opencode-check` records the scenarios again on it and reads clean against the baseline and the fixtures.",
   "in": "tower",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/opencode.ts#OPENCODE_TESTED", "hub/src/shared/opencode.ts#OPENCODE_SURFACES", "hub/scripts/runtime-check.ts", "hub/scripts/runtime-check.ts#due", "hub/scripts/runtime-check.ts#sessionPid", "hub/scripts/runtime-check.opencode.ts#OPENCODE", "hub/scripts/runtime-check.opencode.scenarios.ts#SCENARIOS", "hub/scripts/runtime-check.opencode.fakes.ts#fakes", "hub/scripts/runtime-check.report.ts#scenarioDifferences", "hub/test/opencode-shapes.json", "hub/test/opencode.test.ts", "hub/test/fixtures/"]
+  "refs": [
+    "hub/src/shared/opencode.ts#OPENCODE_TESTED",
+    "hub/src/shared/opencode.ts#OPENCODE_SURFACES",
+    "hub/scripts/runtime-check.ts",
+    "hub/scripts/runtime-check.ts#due",
+    "hub/scripts/runtime-check.ts#sessionPid",
+    "hub/scripts/runtime-check.opencode.ts#OPENCODE",
+    "hub/scripts/runtime-check.opencode.scenarios.ts#SCENARIOS",
+    "hub/scripts/runtime-check.opencode.fakes.ts#fakes",
+    "hub/scripts/runtime-check.report.ts#scenarioDifferences",
+    "hub/test/opencode-shapes.json",
+    "hub/test/opencode.test.ts",
+    "hub/test/fixtures/"
+  ]
 }
 ---
 **Symptom.** The tower reads [[opencode]]'s v2 plugin API, its bus events and a few config keys and flags, each listed

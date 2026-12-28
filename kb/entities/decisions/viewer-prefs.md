@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "A viewer's settings: one appearance record, one popover, one tooltip",
   "summary": "Scheme, the text, heading and code faces (any installed face, by name), the terminal's size, motion, contrast, whether waits flash and text size are one record, tower.prefs, that tower.js keeps in the viewer's browser, puts on every page's root before it paints, syncs across tabs and relays to framed pages; the settings dialog (a popover in Tower 3D) draws it, the ring and the alerts from shared pure views, and one shared tooltip shows any data-tip's text on focus and on a resting hover, through which every renderer explains its controls.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/shared/prefs.ts",
     "hub/src/shared/prefs.ts#PREFS_DEFAULT",
@@ -34,8 +34,11 @@
     "hub/src/shared/design.ts#reduced",
     "hub/src/shared/design.ts#designCss",
     "hub/src/shared/shelf-page.ts",
-    "hub/renderers/page/index.html", "hub/renderers/page/page.js",
-    "hub/renderers/page/calls.js#watchCalls", "hub/src/views/skyline.ts#mount", "hub/extensions/tower3d/renderer/src/frames.ts#tickLamps",
+    "hub/renderers/page/index.html",
+    "hub/renderers/page/page.js",
+    "hub/renderers/page/calls.js#watchCalls",
+    "hub/src/views/skyline.ts#mount",
+    "hub/extensions/tower3d/renderer/src/frames.ts#tickLamps",
     "hub/src/shared/term-view.ts",
     "hub/extensions/tower3d/renderer/src/ui.ts#hudHtml",
     "hub/extensions/tower3d/renderer/src/hud.ts#paintSettings"

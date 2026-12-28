@@ -1,13 +1,23 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "A collection of documents is a list to search, titled by one read",
   "summary": "A collection's view and a markdown shelf entry list their files as a search box over rows of a title, a date and the first line, grouped by month where the rows are dated, each a row in the shared list (`mountItemList`). The titles and first lines come from one read per collection or shelf entry (`titles/…`), derived from the files on each read and never stored.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-04",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/item-list.ts#mountItemList", "hub/src/shared/item-list.ts#byMonth", "hub/src/shared/item-list.ts#dateInName", "hub/src/shared/titles.ts#headlineOf", "hub/src/shared/titles.ts#firstLineIn", "hub/src/tower/http-shelf.ts#shelfTitles", "hub/src/tower/http-shelf.ts#collectionTitles", "hub/src/views/collection.ts#mount", "hub/src/views/shelf.ts#mount"]
+  "refs": [
+    "hub/src/shared/item-list.ts#mountItemList",
+    "hub/src/shared/item-list.ts#byMonth",
+    "hub/src/shared/item-list.ts#dateInName",
+    "hub/src/shared/titles.ts#headlineOf",
+    "hub/src/shared/titles.ts#firstLineIn",
+    "hub/src/tower/http-shelf.ts#shelfTitles",
+    "hub/src/tower/http-shelf.ts#collectionTitles",
+    "hub/src/views/collection.ts#mount",
+    "hub/src/views/shelf.ts#mount"
+  ]
 }
 ---
 **Problem.** A long collection (a floor's session logs on the shelf, its drafts) was a column of bare names, or under

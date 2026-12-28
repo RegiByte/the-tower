@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Messages conversations and discussions",
   "summary": "The Messages client keeps navigation, drafts and pending echoes local while drawing conversations from the shared log.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-20",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/shared/references.ts#messageReferences",
     "hub/extensions/comms/extension.json"

@@ -1,13 +1,32 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Releases, their notes, and tower update",
   "summary": "A release is an annotated tag vX.Y.Z cut by hand, its message holding the notes that flag what it asks of the user (host restart, API major, config), with a CI check on the tag; CHANGELOG.md is frozen history; tower update moves a checkout to the newest release, restarts the tower and never the host, says when the running host is older than the checkout, and refuses while the tower or the jobs daemon runs from another checkout.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/machine.ts#sourcesOf", "hub/src/machine.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/.github/workflows/ci.yml", "hub/scripts/stamps.ts", "hub/scripts/land.ts", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
+  "refs": [
+    "hub/src/update.ts#update",
+    "hub/src/update.ts#moveTo",
+    "hub/src/update.ts#leftBehindNote",
+    "hub/src/update.ts#releasesBetween",
+    "hub/src/update.ts#releasesOf",
+    "hub/src/update.ts#notesFor",
+    "hub/src/machine.ts#sourcesOf",
+    "hub/src/machine.ts#changedSince",
+    "hub/src/update.ts#updateJobs",
+    "hub/src/cli.ts",
+    "hub/CHANGELOG.md#L3-L15",
+    "hub/.github/workflows/release.yml",
+    "hub/.github/workflows/ci.yml",
+    "hub/scripts/stamps.ts",
+    "hub/scripts/land.ts",
+    "hub/src/machine.ts#REPO",
+    "hub/src/checkouts.ts#updateRefusal",
+    "hub/src/machine.ts#runningCheckouts"
+  ]
 }
 ---
 **Problem.** A `git pull` says nothing about whether it changed the host, whose restart ends every session, and gives

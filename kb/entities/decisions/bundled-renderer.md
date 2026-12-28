@@ -1,13 +1,25 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "A renderer that outgrows a file is bundled",
   "summary": "A renderer too big for one html file is TypeScript modules bundled by esbuild into one ES module per page, with Three.js and xterm inside and the library (/lib/) and extension clients (/x/) left out, imported at run time; its models are built beside it as files it fetches as it starts: a renderer's files are served with CORS, so it reads them framed too.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-03",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/package.json", "hub/extensions/tower3d/renderer/tsconfig.json", "hub/extensions/tower3d/renderer/src/api.ts", "hub/extensions/tower3d/renderer/src/cards.ts", "hub/extensions/tower3d/renderer/src/clients.ts", "hub/extensions/tower3d/renderer/src/files.ts#bytesOf", "hub/src/tower/http-replies.ts#ANY_ORIGIN", "hub/src/tower/served.ts#importMap", "hub/src/tower/served.ts#withImportMap", "hub/scripts/served-modules.ts#answerModule", "hub/scripts/tower3d-boot.ts"]
+  "refs": [
+    "hub/package.json",
+    "hub/extensions/tower3d/renderer/tsconfig.json",
+    "hub/extensions/tower3d/renderer/src/api.ts",
+    "hub/extensions/tower3d/renderer/src/cards.ts",
+    "hub/extensions/tower3d/renderer/src/clients.ts",
+    "hub/extensions/tower3d/renderer/src/files.ts#bytesOf",
+    "hub/src/tower/http-replies.ts#ANY_ORIGIN",
+    "hub/src/tower/served.ts#importMap",
+    "hub/src/tower/served.ts#withImportMap",
+    "hub/scripts/served-modules.ts#answerModule",
+    "hub/scripts/tower3d-boot.ts"
+  ]
 }
 ---
 **Context.** A first-person tower is too large for one html file. Framed in the tower, a page runs at an opaque

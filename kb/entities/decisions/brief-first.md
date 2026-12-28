@@ -1,13 +1,18 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "The system prompt carries the everyday recipes; the tower:handbook skill is the handbook",
   "summary": "The three runtimes share a brief for startup, peer contact, showing work, stopping by PID and worktree safety. The directory gives current values. Skills and extension guidance teach tasks on demand.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-07",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/shared/launch.ts#towerBrief", "hub/src/shared/launch-opencode.ts#opencodeSpawn", "hub/extensions/drafts/server.ts", "hub/src/mod/skills/handbook/SKILL.md"]
+  "refs": [
+    "hub/src/shared/launch.ts#towerBrief",
+    "hub/src/shared/launch-opencode.ts#opencodeSpawn",
+    "hub/extensions/drafts/server.ts",
+    "hub/src/mod/skills/handbook/SKILL.md"
+  ]
 }
 ---
 **Problem.** A worker learns the tower from two texts: the tower brief in its system prompt, sent on every turn,

@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-24",
   "type": "decision",
   "name": "A floor's plan: a wing loft with the control room, rooms under and before it",
   "summary": "Every floor is a double-height storey with a loft: a deck over the left wing's back holding the control room, glazed toward the desks with a two-sided video wall, reached by a stair along the wing's face; under and before it, rooms placed from anchors (archive, game room, lounge, meeting rooms along the front glass); desks face +x, away from the control room. The walker stands on a ground height and a collision layer chosen by height.",
   "in": "tower3d",
   "status": "accepted",
   "date": "2026-10-17",
-  "reviewed": "2026-12-24",
   "refs": [
     "hub/extensions/tower3d/renderer/src/meetings.ts#meetingKit",
     "hub/extensions/tower3d/renderer/src/floorplan.ts#loftOf",

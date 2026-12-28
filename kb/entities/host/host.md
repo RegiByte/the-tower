@@ -1,10 +1,10 @@
 ---
 {
+  "reviewed": "2026-12-05",
   "type": "system",
   "name": "Host",
   "summary": "Owns every session's PTY and is the single writer of every session log, so sessions outlive any renderer.",
-  "in": "tower",
-  "reviewed": "2026-12-05"
+  "in": "tower"
 }
 ---
 The [[host-daemon]] starts sessions, relays keystrokes and resizes, and appends every fact about a session

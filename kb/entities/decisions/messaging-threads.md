@@ -1,12 +1,12 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "Messaging thread search",
   "summary": "Thread search ranks whole conversations by their latest message and reads each month once per request.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-22",
-  "reviewed": "2026-12-26",
   "refs": [
     "hub/src/messaging/fold.ts#recentThreads",
     "hub/src/messaging/log.ts#messageReader"

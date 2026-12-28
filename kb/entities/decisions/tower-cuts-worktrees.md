@@ -1,13 +1,40 @@
 ---
 {
+  "reviewed": "2026-12-26",
   "type": "decision",
   "name": "The tower cuts a worktree per worker, and tidies them by hand",
   "summary": "The tower cuts one git worktree per name in every repo of a project, inside each repo at .worktrees/<name>, and a session in one gets only those worktrees as its directories; git is read on each poll, never mirrored, and removal is a manual Tidy that never loses unmerged or uncommitted work; work that never landed goes only by a deliberate discard that notes its tips first.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-05",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/worktrees.ts#cut", "hub/src/git.ts#PINNED", "hub/src/git.ts#exec", "hub/src/worktrees.ts#deleteAt", "hub/src/worktrees.ts#writingConfig", "hub/src/worktrees.ts#fetchOrigin", "hub/src/worktrees.ts#fork", "hub/src/worktrees.ts#snapshot", "hub/src/worktrees.ts#readRepo", "hub/src/worktrees.ts#absorbed", "hub/src/worktrees.ts#tidyable", "hub/src/bridge/worktrees.ts#floorWorktrees", "hub/src/bridge/board.ts#occupantsOf", "hub/src/shared/model.ts#sessionDirs", "hub/src/shared/launch.ts#worktreeBrief", "hub/src/shared/launch.ts#grantedDirs", "hub/src/worktrees.ts#linkedSources", "hub/src/tower/spawning.ts#spawnCut", "hub/src/packages.ts#packageDir", "hub/src/shared/spawn-form.ts#spawnFormHtml", "hub/src/shared/spawn-form.ts#defaultWhere", "hub/src/bridge/worktrees.ts#cutBlocker", "hub/src/shared/spawn-form.ts#cutWhy", "hub/src/shared/spawn-form.ts#hireBlocked", "hub/src/bridge/worktrees.ts#commonBases", "hub/src/bridge/worktrees.ts#sharedDefault"]
+  "refs": [
+    "hub/src/worktrees.ts#cut",
+    "hub/src/git.ts#PINNED",
+    "hub/src/git.ts#exec",
+    "hub/src/worktrees.ts#deleteAt",
+    "hub/src/worktrees.ts#writingConfig",
+    "hub/src/worktrees.ts#fetchOrigin",
+    "hub/src/worktrees.ts#fork",
+    "hub/src/worktrees.ts#snapshot",
+    "hub/src/worktrees.ts#readRepo",
+    "hub/src/worktrees.ts#absorbed",
+    "hub/src/worktrees.ts#tidyable",
+    "hub/src/bridge/worktrees.ts#floorWorktrees",
+    "hub/src/bridge/board.ts#occupantsOf",
+    "hub/src/shared/model.ts#sessionDirs",
+    "hub/src/shared/launch.ts#worktreeBrief",
+    "hub/src/shared/launch.ts#grantedDirs",
+    "hub/src/worktrees.ts#linkedSources",
+    "hub/src/tower/spawning.ts#spawnCut",
+    "hub/src/packages.ts#packageDir",
+    "hub/src/shared/spawn-form.ts#spawnFormHtml",
+    "hub/src/shared/spawn-form.ts#defaultWhere",
+    "hub/src/bridge/worktrees.ts#cutBlocker",
+    "hub/src/shared/spawn-form.ts#cutWhy",
+    "hub/src/shared/spawn-form.ts#hireBlocked",
+    "hub/src/bridge/worktrees.ts#commonBases",
+    "hub/src/bridge/worktrees.ts#sharedDefault"
+  ]
 }
 ---
 **Problem.** Workers sharing one checkout interleave edits, test each other's half-done changes and move each

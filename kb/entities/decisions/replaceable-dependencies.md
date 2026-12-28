@@ -1,13 +1,20 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "Dependencies stay replaceable: behind our names, pinned when they move",
   "summary": "A dependency sits behind names of the tower's own, so the contract renderers and extensions rely on never includes a library's API; a prerelease is pinned exactly and bumped in a commit of its own; a large dependency is not taken on for a sliver of what it does.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-24",
-  "reviewed": "2026-12-28",
-  "refs": ["hub/PRINCIPLES.md", "hub/package.json", "hub/src/lib-ui/sdk.ts", "hub/src/lib-ui/markdown-engine.ts#createEditor", "hub/src/shared/pty.ts", "hub/src/tower/served.ts#vendorModule"]
+  "refs": [
+    "hub/PRINCIPLES.md",
+    "hub/package.json",
+    "hub/src/lib-ui/sdk.ts",
+    "hub/src/lib-ui/markdown-engine.ts#createEditor",
+    "hub/src/shared/pty.ts",
+    "hub/src/tower/served.ts#vendorModule"
+  ]
 }
 ---
 **Problem.** Libraries change on their own schedule. A beta's API moves between releases, a maintained library can

@@ -1,12 +1,27 @@
 ---
 {
+  "reviewed": "2026-12-28",
   "type": "flow",
   "name": "Bring-up",
   "summary": "tower up starts the host, the terms daemon, the jobs daemon and the tower detached, each only if this system's own does not already answer where it serves, and records their pids, and says which daemons run from another checkout, and when a running daemon runs other code than its checkout holds now; tower down stops what it started. Either takes daemons by name.",
   "in": "tower",
-  "reviewed": "2026-12-28",
   "involves": ["operator", "tower-cli", "host-daemon", "terms-daemon", "jobs-daemon", "tower-server"],
-  "refs": ["hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringAllUp", "hub/src/machine.ts#bringDown", "hub/src/machine.ts#bringAllDown", "hub/src/machine.ts#daemons", "hub/src/machine.ts#daemonsNamed", "hub/src/machine.ts#startedPid", "hub/src/shared/socket.ts#claimSocket", "hub/src/shared/model.ts#towerPort", "hub/src/machine.ts#runningCheckouts", "hub/src/checkouts.ts#notHere", "hub/src/machine.ts#staleCode", "hub/src/machine.ts#changedSince", "hub/scripts/sandbox.ts#current"]
+  "refs": [
+    "hub/src/machine.ts#bringUp",
+    "hub/src/machine.ts#bringAllUp",
+    "hub/src/machine.ts#bringDown",
+    "hub/src/machine.ts#bringAllDown",
+    "hub/src/machine.ts#daemons",
+    "hub/src/machine.ts#daemonsNamed",
+    "hub/src/machine.ts#startedPid",
+    "hub/src/shared/socket.ts#claimSocket",
+    "hub/src/shared/model.ts#towerPort",
+    "hub/src/machine.ts#runningCheckouts",
+    "hub/src/checkouts.ts#notHere",
+    "hub/src/machine.ts#staleCode",
+    "hub/src/machine.ts#changedSince",
+    "hub/scripts/sandbox.ts#current"
+  ]
 }
 ---
 ```mermaid
