@@ -20,7 +20,7 @@ import '/lib-ui/composer.js'
 import type { ComposerSend } from '/lib-ui/composer.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, runtimeIcon, viewLayer } from '/lib/view.js'
+import { type Mount, type Picked, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, pageSource, pickPassages, runtimeIcon, viewLayer } from '/lib/view.js'
 import type { WorkerActDetail } from '/lib-ui/worker-card.js'
 import { dayHeading, dayKey, esc } from '/lib/words.js'
 import {
@@ -46,6 +46,7 @@ import {
   placesOf,
   reasonWords,
   repliersOf,
+  quoteLines,
   replyOf,
   rowsOf,
   threadsOf,
@@ -1215,6 +1216,27 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     for (const [key, m] of drawn) if (!published.has(key)) kit.bus.publish(messageSubject({ n: m.n, root: m.root, home: m.home, author: m.author.w, text: m.text }), `thread:${m.root}`)
     published = new Set(drawn.keys())
   }
+  /**
+   * What a range picked in a list is a pick of: the message whose words hold it all, and its lines there where they are
+   * found. A range that runs on past the words without picking more, as a triple-click on a message's last paragraph
+   * does, is in them.
+   */
+  const pickedIn = (range: Range): { of: Subject; picked: Picked } | undefined => {
+    const textOf = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>('[data-row] .text')
+    const text = textOf(range.startContainer)
+    if (!text || shown.t !== 'read') return undefined
+    if (textOf(range.endContainer) !== text) {
+      const past = range.cloneRange()
+      past.setStartAfter(text)
+      if (past.toString().trim() !== '') return undefined
+    }
+    const n = Number(text.closest<HTMLElement>('[data-row]')!.dataset.row)
+    const m = n > 0 ? shownMessages(shown.read).find((m) => m.n === n) : undefined
+    if (!m) return undefined
+    const quote = range.toString().trim()
+    return { of: messageSubject({ n: m.n, root: m.root, home: m.home, author: m.author.w, text: m.text }), picked: { quote, ...quoteLines(m.text, quote) } }
+  }
+  const passages = [list, tlist].flatMap((el) => (el ? [pickPassages(el, host, kit, pageSource(el, pickedIn))] : []))
   const draw = () => {
     const now = kit.now?.() ?? Date.now()
     const stick = [list, tlist].map((el) => !!el && (el === toEnd || !placed || atBottom(el)))
@@ -1682,6 +1704,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   return {
     update(next) {
       owner?.update(next)
+      for (const p of passages) p.update()
       const read = shown.t === 'read' ? shown.read : undefined
       const before = read && { commands: headCommands(board, read), lamps: lampsOf(board, read), authors: authorsKeyOf(board, read), muted: inbox.isMuted(board, place.home), marks: !!inbox.homesSeenOn(board) }
       board = next
@@ -1694,10 +1717,12 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     },
     visible(on) {
       hidden = !on
+      for (const p of passages) p.visible(on)
       markSeen()
     },
     close() {
       closed = true
+      for (const p of passages) p.close()
       publish([])
       owner?.close()
       composerListeners.abort()

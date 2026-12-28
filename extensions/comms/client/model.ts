@@ -182,6 +182,21 @@ export const replyOf = (thread: Thread, pending: ReadonlySet<number>): { re: num
   return { re: waiting.at(-1) ?? thread.root.n, ack: waiting }
 }
 
+/**
+ * The lines of a message's markdown a passage picked in it spans, from 1: the first line holding the passage's first
+ * line as written, to the first from there holding its last. None where either is not found so, as where markup the
+ * drawn words leave out falls inside one.
+ */
+export const quoteLines = (text: string, quote: string): { from: number; to: number } | undefined => {
+  const said = quote.split('\n').map((line) => line.trim()).filter(Boolean)
+  if (!said.length) return undefined
+  const lines = text.split('\n')
+  const from = lines.findIndex((line) => line.includes(said[0]!))
+  if (from < 0) return undefined
+  const to = lines.findIndex((line, i) => i >= from && line.includes(said.at(-1)!))
+  return to < 0 ? undefined : { from: from + 1, to: to + 1 }
+}
+
 /** Why a message reached the user, as `messaging/pending` names its reasons, in a few words. */
 export const reasonWords = (reasons: readonly string[]): string => {
   const words = reasons.map((r) =>
