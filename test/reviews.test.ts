@@ -154,6 +154,8 @@ test('landing rule: every verdict carries to a head with the same patches, and o
   const [missing] = landing([shipOf(other), shipOf(gone)])
   assert.deepEqual(missing, { t: 'no-ship', head, by: AUTHOR, last: { n: 2, author: REVIEWER, head: gone }, missing: [{ n: 2, head: gone }] })
   assert.match(landingProblemText(missing, 'odin-42'), new RegExp(`n2 names ${gone}, which this repository does not hold`))
+  assert.match(landingProblemText(missing, 'odin-42'), /`tower x reviews send OWL-03` has OWL-03 re-check the commits since/)
+  assert.match(landingProblemText(landing([say(REVIEWER, `**fix first** ${head}`)])[0], 'odin-42'), /`tower x reviews send OWL-03` has OWL-03 re-check them/)
 })
 
 test('landing rule: each pull request of one checkout lands on its own latest verdict, whatever the others got since', () => {
