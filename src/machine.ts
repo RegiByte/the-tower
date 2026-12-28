@@ -457,9 +457,13 @@ const sourcesOf = async (script: string, checkout: string): Promise<string[]> =>
   return Object.keys(metafile.inputs)
 }
 
-/** The files a socket daemon's code is built from in `checkout` that changed after it started, when it made its socket. */
+/**
+ * The files a socket daemon's code is built from in `checkout` that changed after it started, when it made its socket.
+ * The socket's modification time dates that: bind sets it and traffic on the socket never moves it, on every platform,
+ * where a birth time reads as 0 on filesystems that keep none.
+ */
 export const changedSince = async ({ script, where }: Daemon, checkout: string): Promise<string[]> => {
-  const started = statSync(where).birthtimeMs
+  const started = statSync(where).mtimeMs
   return (await sourcesOf(script, checkout)).filter((file) => statSync(path.join(checkout, file)).mtimeMs > started)
 }
 
