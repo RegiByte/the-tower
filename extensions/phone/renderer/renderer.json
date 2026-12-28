@@ -13,6 +13,7 @@
     { "id": "document.head", "subject": "document", "holds": ["views"], "scale": "row", "arity": "all", "description": "in a markdown document's bar, before Copy, and above a page with a path or shared home: for that path or home", "overflows": ["wrap"] },
     { "id": "document.foot", "subject": "document", "holds": ["views"], "scale": "row", "arity": "one", "optIn": true, "description": "under a markdown document, a text file or a page a worker showed, for its path or shared home: what gathers about the document as it is read" },
     { "id": "passage.acts", "subject": "passage", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "over a markdown document, at text picked in it: what acts on the passage, as a toolbar", "overflows": ["wrap"] },
+    { "id": "lines.acts", "subject": "lines", "holds": ["commands", "views"], "scale": "row", "arity": "one", "description": "under lines picked in a worker's Changes: what acts on them, a review's note box among them", "overflows": ["wrap"] },
     { "id": "item.head", "subject": "item.*", "holds": ["badges", "verbs", "commands"], "description": "the item's view", "overflows": ["wrap"] }
   ],
   "layout": { "board.dialog": { "hidden": ["tower/settings"] }, "card.panes": { "order": ["tower/brief", "tower/shown", "tower/changes", "reviews/thread"], "hidden": ["tower/terminal"] } },
