@@ -45,7 +45,7 @@ export const sentHome = (cards: Card[], c: Card): Card[] =>
 
 /**
  * The jobs `leavers` started that still run, from any session of their lineage: a job outlives its owner going home, so
- * whoever sends it home is told what goes on. @since 2.%NEXT:tower%
+ * whoever sends it home is told what goes on. @since 2.189
  */
 export const jobsLeftBy = (jobs: Job[], leavers: Card[]): Job[] => {
   const sessions = new Set(leavers.flatMap((c) => c.lineage.map((s) => s.id)))

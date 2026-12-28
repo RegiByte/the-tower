@@ -223,7 +223,7 @@ export const resolvedIn = (thread: ReviewThread): Map<number, number> => {
 /**
  * A verdict as a landing reads one: an unanchored note whose first line is the verdict alone, naming the commit its
  * reviewer read (`**ship** <sha>`, `**fix first** <sha>`, `**rethink** <sha>`, each SHA in full). A ship always names
- * one; a negative verdict without a head holds every head of its checkout. @since 2.%NEXT:reviews%
+ * one; a negative verdict without a head holds every head of its checkout. @since 2.4
  */
 export type Ruling = { verdict: Verdict; head?: string }
 
@@ -236,11 +236,11 @@ export const rulingOf = (m: Pick<Message, 'anchors' | 'body'>): Ruling | undefin
 /**
  * Whether a commit a verdict names carries the same change as the head being landed, as the caller's git says: `same`
  * when both hold the same ordered patches since their merge-base with the branch they land on, `missing` when the
- * repository holds no such commit. @since 2.%NEXT:reviews%
+ * repository holds no such commit. @since 2.4
  */
 export type Carries = (sha: string) => 'same' | 'changed' | 'missing'
 
-/** Why a head doesn't land yet, each naming what is missing and who can act. @since 2.%NEXT:reviews% */
+/** Why a head doesn't land yet, each naming what is missing and who can act. @since 2.4 */
 export type LandingProblem =
   | { t: 'no-ship'; head: string; by: string; last?: { n: number; author: string; head: string }; missing: { n: number; head: string }[] }
   | { t: 'held'; n: number; author: string; verdict: Exclude<Verdict, 'ship'> }
@@ -310,7 +310,7 @@ const verdictProblems = (thread: ReviewThread, author: string, head: string, car
  * by itself and is a project's to adopt. On a checkout named after its author's callsign where anyone else has written,
  * the verdict rule, and no resolution stands in for a ship. Elsewhere, on a thread only its author wrote or on a
  * checkout whose author the thread can't name, every note must be resolved. `carries` says which commits the verdicts
- * name hold the same change. Refuses a thread whose numbering or references are broken. @since 2.%NEXT:reviews%
+ * name hold the same change. Refuses a thread whose numbering or references are broken. @since 2.4
  */
 export const landingProblems = (thread: ReviewThread, head: string, carries: Carries): LandingProblem[] => {
   checkSequence(thread)
@@ -318,7 +318,7 @@ export const landingProblems = (thread: ReviewThread, head: string, carries: Car
   return CALLSIGN.test(author) && thread.messages.some((m) => m.author !== author) ? verdictProblems(thread, author, head, carries) : unsettled(thread)
 }
 
-/** What a refusal says of one problem: what is missing, and who can act. @since 2.%NEXT:reviews% */
+/** What a refusal says of one problem: what is missing, and who can act. @since 2.4 */
 export const landingProblemText = (p: LandingProblem, checkout: string): string => {
   switch (p.t) {
     case 'no-ship':
