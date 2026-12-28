@@ -31,7 +31,6 @@
     "hub/src/views/html.ts#mount",
     "hub/src/shared/view-passages.ts#reportedSource",
     "hub/src/shared/view-passages.ts#pageSource",
-    "hub/extensions/comms/client/model.ts#quoteLines",
     "hub/src/shared/markdown.ts#markdownLined",
     "hub/src/shared/markdown.ts#markdownMentionsLined",
     "hub/src/shared/view-passages.ts#sourceLinesIn",
@@ -194,10 +193,9 @@ sentence the user picked.
   marks as a document's ([`markdownLined`](ref:hub/src/shared/markdown.ts#markdownLined),
   [`markdownMentionsLined`](ref:hub/src/shared/markdown.ts#markdownMentionsLined)), read by the same walk
   ([`sourceLinesIn`](ref:hub/src/shared/view-passages.ts#sourceLinesIn), served for any view that draws them), so a
-  pick's lines are the blocks it spans; [`quoteLines`](ref:hub/extensions/comms/client/model.ts#quoteLines) narrows
-  them to the one line holding its words where only one line in them does. Matching words against the whole message
-  was tried first and credited a pick to another line holding the same words, or missed a line whose words markup
-  splits: a wrong line said in a reply is worse than a block's lines. A range across two
+  pick's lines are the blocks it spans, never narrowed, as in a document. Matching the picked words against the
+  message's lines, whole or within a block, was tried first and credited a pick to another line holding the same words
+  where markup split them on the line picked: a wrong line said in a reply is worse than a block's lines. A range across two
   messages is no pick, so no toolbar opens. A range that runs past a message's words without picking more (a
   triple-click on its last paragraph ends in the next element) is in them. The page has one selection, which a field
   takes as it is focused, so while the focus is in the popover the selection is not read and the pick stays held; its

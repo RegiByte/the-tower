@@ -46,7 +46,6 @@ import {
   placesOf,
   reasonWords,
   repliersOf,
-  quoteLines,
   replyOf,
   rowsOf,
   threadsOf,
@@ -1218,8 +1217,8 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     published = new Set(drawn.keys())
   }
   /**
-   * What a range picked in a list is a pick of: the message whose words hold it all, and its lines there where they are
-   * found. A range that runs on past the words without picking more, as a triple-click on a message's last paragraph
+   * What a range picked in a list is a pick of: the message whose words hold it all, and the source lines of the
+   * blocks it spans there. A range that runs on past the words without picking more, as a triple-click on a message's last paragraph
    * does, is in them.
    */
   const pickedIn = (range: Range): { of: Subject; picked: Picked } | undefined => {
@@ -1235,8 +1234,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     const m = n > 0 ? shownMessages(shown.read).find((m) => m.n === n) : undefined
     if (!m) return undefined
     const quote = range.toString().trim()
-    const block = sourceLinesIn(text, range)
-    return { of: messageSubject({ n: m.n, root: m.root, home: m.home, author: m.author.w, text: m.text }), picked: { quote, ...(block && quoteLines(m.text, quote, block)) } }
+    return { of: messageSubject({ n: m.n, root: m.root, home: m.home, author: m.author.w, text: m.text }), picked: { quote, ...sourceLinesIn(text, range) } }
   }
   const passages = [list, tlist].flatMap((el) => (el ? [pickPassages(el, host, kit, pageSource(el, pickedIn))] : []))
   const draw = () => {
