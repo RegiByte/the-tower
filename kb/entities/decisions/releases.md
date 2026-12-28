@@ -7,7 +7,7 @@
   "status": "accepted",
   "date": "2026-10-08",
   "reviewed": "2026-12-28",
-  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/update.ts#sourcesOf", "hub/src/update.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/.github/workflows/ci.yml", "hub/scripts/stamps.ts", "hub/scripts/land.ts", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
+  "refs": ["hub/src/update.ts#update", "hub/src/update.ts#moveTo", "hub/src/update.ts#leftBehindNote", "hub/src/update.ts#releasesBetween", "hub/src/update.ts#releasesOf", "hub/src/update.ts#notesFor", "hub/src/machine.ts#sourcesOf", "hub/src/machine.ts#changedSince", "hub/src/update.ts#updateJobs", "hub/src/cli.ts", "hub/CHANGELOG.md#L3-L15", "hub/.github/workflows/release.yml", "hub/.github/workflows/ci.yml", "hub/scripts/stamps.ts", "hub/scripts/land.ts", "hub/src/machine.ts#REPO", "hub/src/checkouts.ts#updateRefusal", "hub/src/machine.ts#runningCheckouts"]
 }
 ---
 **Problem.** A `git pull` says nothing about whether it changed the host, whose restart ends every session, and gives
@@ -99,8 +99,8 @@ their sessions; an update has to tell them what it asks of them, and never end t
      every running job; otherwise it names the files and says to restart it once they end
      ([`updateJobs`](ref:hub/src/update.ts#updateJobs), [[jobs-own-daemon]]);
   6. never touches the host. When the host runs and a file its code is built from
-     ([`sourcesOf`](ref:hub/src/update.ts#sourcesOf): the imports of `src/host/main.ts`, read by esbuild) was
-     written after the host started (its control socket's birth time, [`changedSince`](ref:hub/src/update.ts#changedSince)),
+     ([`sourcesOf`](ref:hub/src/machine.ts#sourcesOf): the imports of `src/host/main.ts`, read by esbuild) was
+     written after the host started (its control socket's birth time, [`changedSince`](ref:hub/src/machine.ts#changedSince)),
      it names the files and says to restart the host when no session is mid-turn.
 
 **Alternatives considered.**

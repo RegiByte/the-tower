@@ -1,7 +1,7 @@
 /** The machine outside the logs: the host's live sessions, the terms daemon's shells, the jobs daemon's jobs, processes, git remotes, and the editor. */
 import { execFile, execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, type Stats, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, statSync, type Stats, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -440,14 +440,56 @@ const servedBy = async (tower: Daemon): Promise<string> => {
   return msg.served.id
 }
 
+/** Every file a daemon's code is built from, relative to `checkout`, read from the imports of its `script`. */
+const sourcesOf = async (script: string, checkout: string): Promise<string[]> => {
+  const { build } = await import('esbuild')
+  const { metafile } = await build({
+    entryPoints: [script],
+    absWorkingDir: checkout,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    packages: 'external',
+    write: false,
+    metafile: true,
+    logLevel: 'silent',
+  })
+  return Object.keys(metafile.inputs)
+}
+
+/** The files a socket daemon's code is built from in `checkout` that changed after it started, when it made its socket. */
+export const changedSince = async ({ script, where }: Daemon, checkout: string): Promise<string[]> => {
+  const started = statSync(where).birthtimeMs
+  return (await sourcesOf(script, checkout)).filter((file) => statSync(path.join(checkout, file)).mtimeMs > started)
+}
+
 /**
- * The code the running tower serves and the code `checkout` holds now, while they differ: the tower reads its code
- * once, as it starts (`servedNow`), so a commit, a rebase or an edit after that leaves it serving the code before.
+ * How a running daemon's code differs from the code `checkout` holds now: a daemon reads its code once, as it starts,
+ * so a commit, a rebase, an update or an edit after that leaves it running the code before. The tower is compared by
+ * the id of the code it serves (`served.id`); the host, terms and jobs, which have none, by the files their code is
+ * built from that changed after they started.
  */
-export const servedOther = async (tower: Daemon, checkout: string): Promise<{ served: string; checkout: string } | undefined> => {
-  const served = await servedBy(tower)
-  const now = servedCode(checkout)
-  return served === now ? undefined : { served, checkout: now }
+export type Stale = { t: 'served'; served: string; checkout: string } | { t: 'changed'; files: string[] }
+
+/** How `daemon`, running, differs from the code `checkout` holds now; undefined while it runs that code. */
+export const staleCode = async (daemon: Daemon, checkout: string): Promise<Stale | undefined> => {
+  if (daemon.name === 'tower') {
+    const served = await servedBy(daemon)
+    const now = servedCode(checkout)
+    return served === now ? undefined : { t: 'served', served, checkout: now }
+  }
+  const files = await changedSince(daemon, checkout)
+  return files.length ? { t: 'changed', files } : undefined
+}
+
+/** What restarting a daemon ends. */
+export const RESTART_ENDS: Record<string, string> = { host: 'every session', terms: 'every shell', jobs: 'every running job', tower: 'no session' }
+
+/** A stale daemon's difference, in words: the two ids, or the first few changed files. */
+export const staleWords = (stale: Stale): string => {
+  if (stale.t === 'served') return `served ${stale.served}, checkout ${stale.checkout}`
+  const shown = stale.files.slice(0, 3).join(', ')
+  return stale.files.length > 3 ? `${shown} and ${stale.files.length - 3} more changed since it started` : `${shown} changed since it started`
 }
 
 /** Stops the daemon `tower up` started, found by the pid it wrote (`startedPid`). */

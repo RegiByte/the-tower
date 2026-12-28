@@ -11,7 +11,7 @@
     "hub/src/served-code.ts#servedCode",
     "hub/src/tower/served.ts#servedVersion",
     "hub/src/tower/served.ts#servedNow",
-    "hub/src/machine.ts#servedOther",
+    "hub/src/machine.ts#staleCode",
     "hub/src/tower/served.ts#towerClient",
     "hub/src/tower/spine.ts#config",
     "hub/src/tower/publisher.ts#built",
@@ -74,7 +74,7 @@ progress.
 - Reloading by itself when nothing unsaved is on screen: decided against, since no renderer can tell for certain.
 
 - `tower up` reads the same id from a running tower's first `/board` message and computes it over that tower's
-  checkout now ([`servedOther`](ref:hub/src/machine.ts#servedOther)): while they differ it says the tower serves other
+  checkout now ([`staleCode`](ref:hub/src/machine.ts#staleCode)): while they differ it says the tower serves other
   code and how to restart it, never restarting it ([[bring-up]]). The sandbox's `up` restarts its own tower on the same
   fact.
 

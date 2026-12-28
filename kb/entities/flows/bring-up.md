@@ -2,11 +2,11 @@
 {
   "type": "flow",
   "name": "Bring-up",
-  "summary": "tower up starts the host, the terms daemon, the jobs daemon and the tower detached, each only if this system's own does not already answer where it serves, and records their pids, and says which daemons run from another checkout, and when the running tower serves other code than its checkout holds now; tower down stops what it started. Either takes daemons by name.",
+  "summary": "tower up starts the host, the terms daemon, the jobs daemon and the tower detached, each only if this system's own does not already answer where it serves, and records their pids, and says which daemons run from another checkout, and when a running daemon runs other code than its checkout holds now; tower down stops what it started. Either takes daemons by name.",
   "in": "tower",
   "reviewed": "2026-12-28",
   "involves": ["operator", "tower-cli", "host-daemon", "terms-daemon", "jobs-daemon", "tower-server"],
-  "refs": ["hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringAllUp", "hub/src/machine.ts#bringDown", "hub/src/machine.ts#bringAllDown", "hub/src/machine.ts#daemons", "hub/src/machine.ts#daemonsNamed", "hub/src/machine.ts#startedPid", "hub/src/shared/socket.ts#claimSocket", "hub/src/shared/model.ts#towerPort", "hub/src/machine.ts#runningCheckouts", "hub/src/checkouts.ts#notHere", "hub/src/machine.ts#servedOther", "hub/scripts/sandbox.ts#current"]
+  "refs": ["hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringAllUp", "hub/src/machine.ts#bringDown", "hub/src/machine.ts#bringAllDown", "hub/src/machine.ts#daemons", "hub/src/machine.ts#daemonsNamed", "hub/src/machine.ts#startedPid", "hub/src/shared/socket.ts#claimSocket", "hub/src/shared/model.ts#towerPort", "hub/src/machine.ts#runningCheckouts", "hub/src/checkouts.ts#notHere", "hub/src/machine.ts#staleCode", "hub/src/machine.ts#changedSince", "hub/scripts/sandbox.ts#current"]
 }
 ---
 ```mermaid
@@ -34,11 +34,11 @@ sequenceDiagram
   opt any runs elsewhere, or its checkout can't be read
     M-->>O: say so on stderr: up stops nothing, so it does not refuse
   end
-  opt the tower was already up
-    M->>T: GET /board: its first message's served.id
-    M->>M: the same hash over the tower's checkout now
-    alt they differ
-      M-->>O: say so on stderr, with the command that restarts the tower alone: up restarts nothing
+  opt a daemon was already up
+    M->>T: the tower: GET /board, its first message's served.id, against the same hash over its checkout now
+    M->>M: host, terms, jobs: the files of their code written after their socket was made
+    alt one differs
+      M-->>O: say so on stderr, with the command that restarts it alone and what that ends: up restarts nothing
     end
   end
   O->>M: tower down [host|terms|jobs|tower...]
@@ -79,14 +79,17 @@ sequenceDiagram
 - The tower answers on its port once its core has started, and says `tower up` in its log once its extensions have
   too ([[extensions]]): `tower up` may return while an extension is still starting, and `tower extensions` says how
   each stands. An extension that fails to start fails alone.
-- The tower reads its code once, as it starts, and publishes a hash of it as `served.id` ([[stale-page]]); a commit, a
-  rebase, an update or a build in its checkout afterwards leaves it serving the code before. When the tower was
-  already up, `tower up` compares that id with the same hash over the tower's checkout now
-  ([`servedOther`](ref:hub/src/machine.ts#servedOther)) and says on stderr that it serves other code, naming `tower
-  down tower && tower up tower`. It restarts nothing: the real tower is the user's to restart. The id covers
-  `renderers/` too, so a renderer-only change is said as well, which is true of the pages it serves. The host, terms
-  and jobs have no such id; the host's protocol is checked on the board (`hostOutdated`).
+- Each daemon reads its code once, as it starts: a commit, a rebase, an update or a build in its checkout afterwards
+  leaves it running the code before. For each daemon `tower up` did not just start, it compares the running code with
+  the daemon's checkout now ([`staleCode`](ref:hub/src/machine.ts#staleCode)): the tower by the id it publishes as
+  `served.id` ([[stale-page]]) against the same hash over the checkout; the host, terms and jobs, which have no id, by
+  the files their code is built from (esbuild's import graph) written after they made their socket
+  ([`changedSince`](ref:hub/src/machine.ts#changedSince), which `tower update` uses too, [[releases]]). It says each
+  stale one on stderr, naming `tower down <name> && tower up <name>` and what that ends (every session, shell or
+  running job; the tower none). It restarts nothing: the real system is the user's to restart. `served.id` covers
+  `renderers/` too, so a renderer-only change is said as well, which is true of the pages the tower serves. The files'
+  times can name a file touched without a change; that costs a restart, never a missed one.
 - `npm run setup` ends with the same bring-up ([[setup]]), and the sandbox brings its own system up and down through
-  it. The sandbox's `up` restarts its tower on the same comparison, against the checkout the script runs from
-  ([`current`](ref:hub/scripts/sandbox.ts#current)), and says so: a sandbox is throwaway, and a tower serving old code
-  there vouches for code it does not run.
+  it. The sandbox's `up` restarts each of its daemons that the same comparison finds stale, against the checkout the
+  script runs from ([`current`](ref:hub/scripts/sandbox.ts#current)), and says which, why and what that ended: a
+  sandbox is throwaway, and a daemon running old code there vouches for code it does not run.

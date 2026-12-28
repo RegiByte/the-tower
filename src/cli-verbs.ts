@@ -28,7 +28,7 @@ export const CLI_VERBS = {
   up: {
     of: 'user',
     usage: 'up [host|terms|jobs|tower...]',
-    help: 'start the host, the terms daemon, the jobs daemon and the tower in the background, each unless already running; only the ones named, when named. Says when any runs from another checkout, and when a running tower serves other code than its checkout holds now, never restarting it',
+    help: 'start the host, the terms daemon, the jobs daemon and the tower in the background, each unless already running; only the ones named, when named. Says when any runs from another checkout, and when any running one runs other code than its checkout holds now, never restarting it',
   },
   down: {
     of: 'user',
