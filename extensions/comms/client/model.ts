@@ -183,18 +183,21 @@ export const replyOf = (thread: Thread, pending: ReadonlySet<number>): { re: num
 }
 
 /**
- * The lines of a message's markdown a passage picked in it spans, from 1: the first line holding the passage's first
- * line as written, to the first from there holding its last. None where either is not found so, as where markup the
- * drawn words leave out falls inside one.
+ * The lines of a message's markdown a passage picked in it spans, from 1: the one line holding the passage's first
+ * line as written, to the one from there holding its last. None where either is not found so, as where markup the
+ * drawn words leave out falls inside one, or is found on more than one line, as a short pick may be.
  */
 export const quoteLines = (text: string, quote: string): { from: number; to: number } | undefined => {
   const said = quote.split('\n').map((line) => line.trim()).filter(Boolean)
   if (!said.length) return undefined
   const lines = text.split('\n')
-  const from = lines.findIndex((line) => line.includes(said[0]!))
-  if (from < 0) return undefined
-  const to = lines.findIndex((line, i) => i >= from && line.includes(said.at(-1)!))
-  return to < 0 ? undefined : { from: from + 1, to: to + 1 }
+  const holding = (words: string, after: number) => lines.flatMap((line, i) => (i >= after && line.includes(words) ? [i] : []))
+  const first = holding(said[0]!, 0)
+  if (first.length !== 1) return undefined
+  const from = first[0]!
+  if (said.length === 1) return { from: from + 1, to: from + 1 }
+  const last = holding(said.at(-1)!, from + 1)
+  return last.length === 1 ? { from: from + 1, to: last[0]! + 1 } : undefined
 }
 
 /** Why a message reached the user, as `messaging/pending` names its reasons, in a few words. */
