@@ -98,7 +98,14 @@ and how its findings reach the author.
   Without a snapshot fork, reviews takes the checkout from the author's card by the session `reportsTo` names,
   including through resumes. A role alone identifies no author. If the author's card is missing on that floor,
   the worker must name the checkout explicitly.
-- *One round.* The reviewer stops after delivering. A re-review is a new request: a new fork from a new snapshot.
+- *One round, and re-checks when sent back.* The reviewer stops after delivering. Its verdict names the head it read,
+  so fixing its notes in new commits leaves the head without a ship ([[landing-rule]]). The reviewer stays on duty
+  after its verdict until its author goes home, so the author sends it back (`tower x reviews send <REVIEWER>`), and it
+  re-checks only the commits since the head it named, which its fork reaches through the refs its worktree shares with
+  the author's (`git range-diff` skips a rebased commit whose patch is unchanged), then posts a verdict on the new head
+  (the `reviews:review` skill's *Sent back*). The rule doesn't change: every patch that lands was read by a reviewer, the
+  earlier ones in its first verdict and the fix-ups in its re-check. A reviewer gone home means a fresh review: a new
+  fork from a new snapshot.
 - *A review outlives its author.* The launch contributor gives the reviewer's crew edge `stays` ([[crews]]), so when its
   author is sent home, by the user, by its hirer or by itself, before the verdict, `send-home` moves the reviewer up to
   the author's own lead instead of ending it, and its notes still land on the author's thread. Authors hand off mid-review, and
@@ -153,6 +160,10 @@ and how its findings reach the author.
 - *Claude's `/code-review` alone.* No goal, nothing kept. The skill may use it for the bug hunt.
 - *Agents iterate until the reviewer approves.* Cost and drift are unbounded with nobody watching; rounds stay one
   request each.
+- *A ship covers later commits that only answer its notes.* Saves the re-check, but no code can tell such a commit from
+  any other, so patches would land that no reviewer read.
+- *A fresh reviewer for each fix-up.* Reads the whole change again for a one-line fix, and was what authors did: four
+  reviewers for two small pull requests.
 - *Tower 3D: the reviewer at its own desk, with a clipboard or a ribbon naming the author.* Reads as two workers
   who happen to share a word.
 - *Gate Review on `floor.bases`*: a fork needs no base on origin, so floors of local repos would lose it; `floor.git`

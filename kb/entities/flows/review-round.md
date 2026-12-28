@@ -73,7 +73,9 @@ sequenceDiagram
   author it ends with whom to report to once the notes are answered: its hirer (`card.hiredBy`).
   An author can also send answers back with `tower x reviews send <REVIEWER>`. The recipient's default thread
   determines the checkout and its new notes, so both directions use the author's thread even for a direct hire.
-- **One round.** The reviewer stops after delivering; a re-review is a new hire. The author answers with
+- **One round.** The reviewer stops after delivering. An author that fixes notes after the verdict sends it back with
+  `tower x reviews send <REVIEWER>`, and it re-checks the commits since and gives a verdict on the new head ([[reviewer]]);
+  once it has gone home, a re-review is a new hire. The author answers with
   `tower x reviews note --on <checkout> --re <k>`; a note once dealt with is resolved by a note marking it
   (`reviews/resolve`, `tower x reviews resolve <k>`), so it no longer counts as new ([[review-threads]]).
 - **The loop closes at the hirer.** When the author was hired, the reviewer copies the author's hirer on the send
