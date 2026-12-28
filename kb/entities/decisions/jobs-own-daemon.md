@@ -6,8 +6,8 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-04",
-  "reviewed": "2026-12-26",
-  "refs": ["hub/src/jobs/main.ts", "hub/src/shared/jobs.ts#JobStart", "hub/src/shared/jobs.ts#JobFact", "hub/src/bridge/jobs.ts#jobState", "hub/src/machine.ts#daemons", "hub/src/update.ts#updateJobs", "hub/src/tower/dispatch.ts#jobs", "hub/src/tower/dispatch.ts#ownerOf"]
+  "reviewed": "2026-12-28",
+  "refs": ["hub/src/jobs/main.ts", "hub/src/shared/jobs.ts#JobStart", "hub/src/shared/jobs.ts#JobFact", "hub/src/bridge/jobs.ts#jobState", "hub/src/machine.ts#daemons", "hub/src/update.ts#updateJobs", "hub/src/tower/dispatch.ts#jobs", "hub/src/tower/dispatch.ts#ownerOf", "hub/src/shared/crews.ts#jobsLeftBy"]
 }
 ---
 **Problem.** Some work outlives a request: a `git clone`, a dependency install for a new floor, a build. Run as a
@@ -40,6 +40,9 @@ and read back like every other fact ([[logs-are-facts]]).
 - **The tower's verbs.** `job/start` and `job/cancel` act for their caller, who owns the job. They do no more than
   `spawn` can, so the same-user trust and the Origin rules cover them ([[agents-have-every-capability]]). Extensions
   start jobs through `ctx.jobs`, owned by their capability; `ctx.run` stays for short commands.
+- **A job outlives its owner going home.** It may still serve another worker or the user, so going home cancels
+  nothing: `tower home` names each job the workers it sends leave running, with its command, folder, age and
+  `tower job cancel <id>` ([[leave]]). Only a cancel or the daemon's restart ends it.
 
 **Alternatives considered.**
 

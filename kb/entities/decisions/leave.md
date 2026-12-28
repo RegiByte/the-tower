@@ -6,7 +6,7 @@
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-13",
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "refs": [
     "hub/src/directory.ts",
     "hub/src/bridge/facts.ts#LEAVE",
@@ -15,6 +15,7 @@
     "hub/src/bridge/board.ts#Card",
     "hub/src/tower/dispatch.ts#sendLeaversHome",
     "hub/src/shared/status-words.ts#statusName",
+    "hub/src/shared/crews.ts#jobsLeftBy",
     "hub/src/mod/skills/handbook/SKILL.md"
   ],
   "links": [
@@ -50,6 +51,11 @@ answer, and a next run reading its predecessors would find no handoff note.
   it that runs, deepest first, then itself.
   Each kill is `by` the leaving worker ([[worker-prompts]]). A worker is sent once while it is leaving; a host that goes away ends the card's leaving until it is back, which sends the worker again, and a config the tower can't take holds the leave until it is fixed. The leave lives in
   the log, so a turn that completed while the tower was down is acted on when it starts.
+- *Its jobs are named, not cancelled.* A job outlives its owner ([[jobs-own-daemon]]), and it may serve another
+  worker or the user, so going home leaves it running. `tower home`, for oneself or a worker sent home, names each job
+  that those going home started, from any session of their lineage, and that still runs: its id, owner, command,
+  folder and age, and `tower job cancel <id>`. It reads them off the board's `jobs`
+  ([`jobsLeftBy`](ref:hub/src/shared/crews.ts#jobsLeftBy), in `/lib/board.js` for any renderer), and stores nothing.
 - *Drawn as a word.* `statusName` adds `going home` (`working, going home`), which every renderer and `tower agents`
   read. The `tower:handbook` skill says to end oneself with one's own callsign, after this turn.
 

@@ -830,6 +830,10 @@
         "itemSubject": {
           "since": "2.0"
         },
+        "jobsLeftBy": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "landedByRecord": {
           "since": "2.0"
         },

@@ -22,7 +22,7 @@ import type { Flow, OpenStage, Stage } from './shared/flows.ts'
 import { nextSlot, ruleWords, slotWords } from './shared/slots.ts'
 import { capabilityOf, FACT_DOOR, type Deprecated, type ExtensionView } from './shared/extensions.ts'
 import { MESSAGING_WORDS, printed, requestOf, wordHelp, wordsHelp } from './messaging/words.ts'
-import { helpLines, jsonArgument, jsonRefusal, missingLine, parseWord, printedOf, readUrl, stdinConflict, unknownWordLines, usageOf, wordNamed, type Word } from './shared/cli-words.ts'
+import { helpLines, jsonArgument, jsonRefusal, missingLine, parseWord, printedOf, readUrl, shellWord, stdinConflict, unknownWordLines, usageOf, wordNamed, type Word } from './shared/cli-words.ts'
 import { renderersOf } from './renderers.ts'
 import { contributedIn } from './extensions.ts'
 import { layoutOf } from './shared/views.ts'
@@ -48,7 +48,7 @@ import { isMidTurn } from './bridge/status.ts'
 import { CliError } from './cli-error.ts'
 import { checkFolder, freezeFolder } from './extension-check.ts'
 import { plural, when, ago, sizeOf, base, modelName, sliceWhole } from './shared/format.ts'
-import { workerKeyOf, exemptionWords, findCard, hiresOf, sentHome, holdersOf, workerAt } from './shared/crews.ts'
+import { workerKeyOf, exemptionWords, findCard, hiresOf, sentHome, holdersOf, workerAt, jobsLeftBy } from './shared/crews.ts'
 import type { MessagingReads } from './messaging/reads.ts'
 import { usageLine, type Run, type VerbOf, type WordOwner } from './cli-verbs.ts'
 import { SHELF_KINDS } from './shelf.ts'
@@ -887,6 +887,17 @@ const jobLine = (j: Job): string => {
   return `${j.id}  ${j.state}${end}  ${j.label}  · ${j.owner}, started ${ago(now - j.startedAt)} ago in ${j.cwd}`
 }
 
+/** What `home` says of the jobs those it sends leave running, each with whose it is and how to stop it; nothing when none runs. */
+const jobsLeftLines = (jobs: Job[], leavers: Card[]): string[] => {
+  const left = jobsLeftBy(jobs, leavers)
+  if (!left.length) return []
+  const ownerOf = (j: Job) => leavers.find((c) => c.lineage.some((s) => s.id === j.owner))!.callsign
+  return [
+    `${left.length === 1 ? 'A job keeps' : `${left.length} jobs keep`} running after going home, until someone cancels ${left.length === 1 ? 'it' : 'them'} (\`tower job cancel <id>\`):`,
+    ...left.map((j) => `  ${j.id}  ${ownerOf(j)}  ${j.argv.map(shellWord).join(' ')}  · started ${ago(now - j.startedAt)} ago in ${j.cwd}`),
+  ]
+}
+
 const showFact =
   (parse: Showing, label: string): Run =>
   async ([target, ...title]) => {
@@ -1227,6 +1238,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       console.log(`You go home when this turn ends${crew.length ? `, with ${crew.map((c) => c.callsign).join(', ')} under you` : ''}${staying.length ? `; ${staying.map((c) => c.callsign).join(', ')} stay on duty, moving up a crew` : ''}; your last answer is kept, and you can be resumed. The user typing to you before then keeps you on duty.`)
       const line = myPendingLine(await pendingCount(card))
       if (line) console.log(line)
+      for (const left of jobsLeftLines(board.jobs, [card, ...crew])) console.log(left)
       return
     }
     const calls = callOf(card, 'send-home')
@@ -1241,6 +1253,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       const line = workerPendingLine(c, await pendingCount(c))
       if (line) console.log(line)
     }
+    for (const left of jobsLeftLines(board.jobs, sent)) console.log(left)
   },
   crew: async ([sub, callsign, leadCallsign, ...flags]) => {
     const stays = flags.includes('--stays')
