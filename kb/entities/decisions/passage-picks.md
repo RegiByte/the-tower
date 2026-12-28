@@ -192,7 +192,10 @@ sentence the user picked.
   messages is no pick, so no toolbar opens. A range that runs past a message's words without picking more (a
   triple-click on its last paragraph ends in the next element) is in them. The page has one selection, which a field
   takes as it is focused, so while the focus is in the popover the selection is not read and the pick stays held; its
-  highlight keeps the words lit. Keys reach the toolbar from the page, outside the popover. The `quote` composer on a
+  highlight keeps the words lit. Keys reach the toolbar from the page, outside the popover. The page's selection is heard
+  (`selectionchange`, the source's `listen`), so its picks are read each animation frame only while one is made or held,
+  and a view open all day, as Messages is, costs nothing while no one picks: a frame where nothing runs hears nothing,
+  so a framed document is read every frame it is seen. The `quote` composer on a
   passage of a message replies in its thread instead of keeping a note
   ([`aboutMessage`](ref:hub/extensions/quote/client/notes.ts#aboutMessage): "About this passage of m<n> lines a-b", the
   passage quoted, the user's words), answering the latest message waiting on the user there, else the message quoted,
