@@ -7,18 +7,18 @@
  *   npm run tool:tour -- <label>           builds the bundle, writes <TOWER_TOUR>/<label>/<time>-<spot>.png
  *   npm run tool:tour -- <label> --only lobby,roof
  *
- * TOWER_TOUR defaults to /tmp/tower-tour. Spots are in the busy board's level coordinates: yaw 0 faces +z (the front glass),
- * π/2 faces +x.
+ * TOWER_TOUR defaults to `tour/` under the sandbox's root, so a worker's tours are its own, and `down` keeps them. Spots
+ * are in the busy board's level coordinates: yaw 0 faces +z (the front glass), π/2 faces +x.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { withPage } from './drive.ts'
-import { sandboxUrl } from './sandbox-root.ts'
+import { SANDBOX_ROOT, sandboxUrl } from './sandbox-root.ts'
 
 const REPO = path.join(import.meta.dirname, '..')
-const ROOT = process.env.TOWER_TOUR ?? '/tmp/tower-tour'
+const ROOT = process.env.TOWER_TOUR ?? path.join(SANDBOX_ROOT, 'tour')
 const TOWER = sandboxUrl()
 /** The fixture each time of day is shot on: busy, and `night`, busy's first board built at 22:30. */
 const TIMES = { day: 'busy', night: 'night' }
