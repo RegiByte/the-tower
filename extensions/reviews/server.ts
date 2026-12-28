@@ -14,7 +14,7 @@ import { type Board, type Card, type CheckoutTip, type Floor, workerKeyOf, worke
 import type { RepoChanges } from '/lib/changes.js'
 import { type ApiError, type CallCtx, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type Start, type TriggerCall, apiError, isApiError } from '/lib/extension.js'
 import { threadMarks } from './client/anchors.ts'
-import { anchorStates, appended, bodyProblem, landedThreadId, nextNumber, parseThread, resolutionBody, resolveProblem, REVIEWS, reviewerOf, rulingOf, sendText, THE_USER, stamp, threadCheckoutOf, threadId, unseenBy, type Anchor, type AppendInput, type Appended, type ReviewThread } from './client/reviews.ts'
+import { anchorStates, appended, bodyProblem, givesVerdict, landedThreadId, nextNumber, parseThread, resolutionBody, resolveProblem, REVIEWS, reviewerOf, rulingOf, sendText, THE_USER, stamp, threadCheckoutOf, threadId, unseenBy, type Anchor, type AppendInput, type Appended, type ReviewThread } from './client/reviews.ts'
 import { discardNote, tidyEntries } from './filing.ts'
 import { anchorLine, parseAnchor, quotedAnchor } from './quoting.ts'
 import { cardPart, floorThreads, reviewHistory, threadFileOf, type CardPart, type FloorPart, type ThreadFile } from './threads.ts'
@@ -348,20 +348,24 @@ const start: Start = (ctx) => {
         const recipient = floor.cards.find((c) => c.id === target.id)
         const checkout = on ?? (recipient ? defaultThread(recipient) : apiError('not_found', `${target.callsign} is off the board: name the thread with --on <checkout>`))
         if (isApiError(checkout)) return checkout
-        const { text, unseen, send } = await said(target.project, { checkout, reader: target.callsign, sender: sender?.callsign ?? THE_USER, hirer: target.hiredBy?.callsign })
+        const signer = sender?.callsign ?? THE_USER
+        const hirer = target.hiredBy?.callsign
+        const { text, unseen, send } = await said(target.project, { checkout, reader: target.callsign, sender: signer, hirer })
         if (text === undefined) return apiError('not_found', `Checkout ${checkout} has no notes to send`)
+        // The author reports to its hirer once it has answered: the hirer hears of a review only when one closes.
+        const copied = hirer && hirer !== signer && !cc.includes(hirer) && givesVerdict(parseThread(text), unseen, signer) ? [...cc, hirer] : cc
         const posted = (await call('messaging/post', {
           home: workerKeyOf(target),
           text: send!,
-          ...(cc.length && { to: cc.map((c) => `@${c}`) }),
+          ...(copied.length && { to: copied.map((c) => `@${c}`) }),
           x: { [CAP]: { checkout, notes: unseen } },
         })) as Posted | ApiError
         if (isApiError(posted)) return posted
-        const copied = posted.reached.filter((r) => r.w !== workerKeyOf(target)).map((r) => r.name)
+        const others = posted.reached.filter((r) => r.w !== workerKeyOf(target)).map((r) => r.name)
         return {
           n: posted.n,
           reached: posted.reached,
-          said: `Mailed ${target.callsign}${copied.length ? `, copying ${copied.join(', ')},` : ''} m${posted.n}, pointing to ${unseen.length ? unseen.map((n) => `n${n}`).join(', ') : 'the thread'} on checkout ${checkout}.${reachedLine(posted.reached)}`,
+          said: `Mailed ${target.callsign}${others.length ? `, copying ${others.join(', ')},` : ''} m${posted.n}, pointing to ${unseen.length ? unseen.map((n) => `n${n}`).join(', ') : 'the thread'} on checkout ${checkout}.${reachedLine(posted.reached)}`,
         }
       },
       resolve: async ({ project, checkout: named, on, author: signed, notes: given, resolves, body }: ResolveInput, { call, caller }: CallCtx) => {

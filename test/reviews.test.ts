@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import type { DiffFile, RepoChanges } from '../src/shared/repo-changes.ts'
-import { anchorState, appended, bodyProblem, landingProblems, landingProblemText, nextNumber, parseThread, printThread, THE_USER, unseenBy, type Anchor, type Carries, type Message } from '../extensions/reviews/client/reviews.ts'
+import { anchorState, appended, bodyProblem, givesVerdict, landingProblems, landingProblemText, nextNumber, parseThread, printThread, THE_USER, unseenBy, type Anchor, type Carries, type Message } from '../extensions/reviews/client/reviews.ts'
 
 /** Written by `review/append` on the sandbox: an anchored note, a reply, a diff quote beside a plain one, a bare anchor. */
 const text = readFileSync(new URL('./fixtures/review-thread.md', import.meta.url), 'utf8')
@@ -188,4 +188,12 @@ test('landing rule: a thread only its author wrote, or one on a checkout naming 
   assert.deepEqual(landing([finding, shipOf(head)], head, 'plucky-tulip').map((p) => p.t), ['open', 'open'])
   assert.throws(() => landing([say(AUTHOR, '**Resolved:** n2'), finding]), /Invalid review sequence at n1/)
   assert.throws(() => landing([say(AUTHOR, 'Answer', 2), finding]), /Invalid review sequence at n1/)
+})
+
+test('review mail: a send closes a round only when the notes it points to hold the sender\'s own verdict', () => {
+  const thread = { checkout: 'odin-42', messages: [say(REVIEWER, '**nit** · naming'), shipOf(head), say('OWL-04', `**fix first** ${head}`), say(REVIEWER, `Mentioning **ship** ${head}`)].map((m, i) => ({ ...m, n: i + 1 })) }
+  assert.equal(givesVerdict(thread, [1, 2], REVIEWER), true)
+  assert.equal(givesVerdict(thread, [1], REVIEWER), false, 'notes without a verdict copy no hirer')
+  assert.equal(givesVerdict(thread, [3], REVIEWER), false, 'another worker\'s verdict is not the sender\'s')
+  assert.equal(givesVerdict(thread, [4], REVIEWER), false, 'a verdict mentioned in prose is none')
 })

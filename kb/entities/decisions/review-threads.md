@@ -25,6 +25,7 @@
     "hub/extensions/reviews/client/composer.ts#mount",
     "hub/extensions/reviews/client/panel.ts#threadViewAt",
     "hub/extensions/reviews/client/reviews.ts#sendText",
+    "hub/extensions/reviews/client/reviews.ts#givesVerdict",
     "hub/extensions/reviews/threads.ts#floorThreads",
     "hub/extensions/reviews/server.ts",
     "hub/extensions/reviews/server.ts#append",
@@ -126,8 +127,11 @@ checkout's unlanded work, sometimes pointing at code. One primitive covers all o
   [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText), the mail's text, never carries notes inline: one line naming the sender, the
   notes new to the target and the checkout, how to read and answer them, and, to a hired worker, that it reports
   to its hirer (`card.hiredBy`) once it has, whoever sends it; `x.reviews` carries `{checkout, notes}`. Sending a few notes and "go read the
-  new ones" are the same call. `send` takes its recipients and decides none: `to`, and `cc` for others on the same
-  mail. The page's Send and Tower 3D's world (a desk's papers, a thread in the pigeonholes,
+  new ones" are the same call. `send` takes its recipients, `to`, and `cc` for others on the same
+  mail, and adds one by itself: the recipient's hirer, when the notes it points to hold the sender's own verdict
+  ([`givesVerdict`](ref:hub/extensions/reviews/client/reviews.ts#givesVerdict)). A hired author reports to its hirer once
+  it has answered, so the hirer hears of a review when a round closes, never of each batch of notes or answers: copied
+  on every send, a coordinator of several lanes was woken by each batch with nothing to do. The page's Send and Tower 3D's world (a desk's papers, a thread in the pigeonholes,
   [`sendNotes`](ref:hub/extensions/tower3d/renderer/src/panels.ts#sendNotes)) both call it with the thread as `on`.
 - *Where the work stands.* [`checkoutState`](ref:hub/src/bridge/checkouts.ts#checkoutState) folds each checkout to
   `live`, `landed` or `gone`: `main` is always live; a worktree is landed by the rule Tidy files on (absorbed or
