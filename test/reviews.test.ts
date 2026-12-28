@@ -156,6 +156,18 @@ test('landing rule: every verdict carries to a head with the same patches, and o
   assert.match(landingProblemText(missing, 'odin-42'), new RegExp(`n2 names ${gone}, which this repository does not hold`))
 })
 
+test('landing rule: each pull request of one checkout lands on its own latest verdict, whatever the others got since', () => {
+  const [v1, v2] = ['e', 'f'].map((x) => x.repeat(40))
+  const own: Carries = (sha) => (sha === v1 || sha === v2 ? 'changed' : 'missing')
+  const thread = (notes: Omit<Message, 'n'>[]) => ({ checkout: 'odin-42', messages: notes.map((m, i) => ({ ...m, n: i + 1 })) })
+  const stacked = thread([shipOf(v1), say('OWL-04', `**fix first** ${v2}`), shipOf(v2, 'OWL-04'), say(REVIEWER, `**fix first** ${v1}`), shipOf(v1)])
+  assert.deepEqual(landingProblems(stacked, v1, own), [])
+  assert.deepEqual(landingProblems(stacked, v2, own), [])
+  const heldOne = thread([shipOf(v1), shipOf(v2, 'OWL-04'), say(REVIEWER, `**fix first** ${v1}`)])
+  assert.deepEqual(landingProblems(heldOne, v1, own).map((p) => p.t), ['held'])
+  assert.deepEqual(landingProblems(heldOne, v2, own), [])
+})
+
 test('landing rule: once anyone but the author has written, only a ship by someone else lands the work', () => {
   const finding = say(REVIEWER, '**bug** · correctness\nWrong file.')
   const fixFirst = say(REVIEWER, `**fix first** ${head}`)
