@@ -326,7 +326,7 @@ export const CORE_VIEWS: readonly View[] = [
   served(core('tower/tray', ['collection'], ['row'], { label: 'Tray', hint: "open to see the latest items in this collection" }), ['display']),
   { ...served(core('tower/shelf', ['shelf'], ['pane'], { label: 'Shelf', hint: 'a shelf entry' }), ['region', 'bus', 'display', 'go', 'toast']), shows: ['section', 'subsection', 'passage'], regions: ['document.head', 'document.foot', 'section.acts', 'subsection.acts', 'passage.acts'] },
   { ...byType('document', ['text/markdown'], { label: 'Document', hint: 'the markdown drawn as a document' }), shows: ['section', 'subsection', 'passage'], regions: ['document.head', 'document.foot', 'section.acts', 'subsection.acts', 'passage.acts'], needs: ['region', 'bus', 'display', 'toast', 'confirm'] },
-  { ...byType('html', ['text/html'], { label: 'Page', hint: 'the page, running framed at an origin of its own' }), shows: ['passage'], regions: ['document.foot', 'passage.acts'], needs: ['region', 'bus', 'display', 'toast', 'confirm'] },
+  { ...byType('html', ['text/html'], { label: 'Page', hint: 'the page, running framed at an origin of its own' }), shows: ['passage'], regions: ['document.head', 'document.foot', 'passage.acts'], needs: ['region', 'bus', 'display', 'toast', 'confirm'] },
   byType('image', ['image/*'], { label: 'Image', hint: 'the image' }),
   byType('video', ['video/*'], { label: 'Video', hint: 'the video, playing' }),
   byType('pdf', ['application/pdf'], { label: 'PDF', hint: "the document in the browser's viewer" }),

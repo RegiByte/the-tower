@@ -142,7 +142,8 @@ sentence the user picked.
   sits as it names a markdown passage by its section; the
   tower sends `{t: 'unpick'}` to let it go. Since any script in the page can send the same, the words are the page's
   word, and four things bound what it can do. Only [`tower/html`](ref:hub/src/views/html.ts#mount) listens, and only
-  for a showing of a file: an address a worker showed is `tower/link`'s, framed from its own server, with no tower
+  for a page with a source (a showing of a file, or a document by its home, as Messages' discussion dialog draws it):
+  an address a worker showed is `tower/link`'s, framed from its own server, with no tower
   script in it. It hears only its own frame's window. Only the document the frame holds at its first load: on the
   frame's first `load` the tower sends it a random token (`{t: 'picks', token}`), which every pick must carry, and a second `load`
   (a link followed, a script sending the frame elsewhere, a reload) ends it, failing closed. The token closes the

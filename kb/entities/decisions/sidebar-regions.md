@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-28",
   "type": "decision",
   "name": "The sidebar's sections: a region of arity all at list scale",
   "summary": "The tower page's sidebar draws board.sections between the limits and the floors: a region of arity all at the new list scale, every view on the board it offers drawn as a section of its own under a heading with its tab's tally, in the layout's order, less its hidden, folded per screen through the layout's folded key. Who waits on you is the core view tower/waiting, the list N walks, on by default.",
