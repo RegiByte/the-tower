@@ -9,7 +9,7 @@ extension and `messaging` is the core's.
   thread that waits on the user, so its author hears back, and clears every one that waits. **Reply** on a message in
   the thread, where Reply sits on a channel's messages, starts the box with "About m<n>" on its own line and focuses it
   at its end: the message it is about, in the words, as a note on a passage of it says. Sent with that line, the reply
-  answers that message, so its author hears back.
+  answers that message, so its author hears back, unless it is the user's own.
 - **Messages for you**: messages for the user across all conversations, newest first. Messages stay here until the user replies, reacts, or selects **Clear**.
 - **Clear** in a place's head, or an open thread's, while more than one message there waits on the user: it acknowledges every one of
   them and marks the place seen, as **Clear all** on Messages for you does for every place.
