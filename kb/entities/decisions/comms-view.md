@@ -26,7 +26,7 @@
   tinted. Messages batches unseen ids through `messaging/locations` (API 2.158), which reads thread roots and inbox
   peers from the index without opening each thread or building worker cards. The view ignores results after navigation.
   An id that is no message stays text, as do ids in code and existing links. The target is the place's third argument (`<home>/m<root>/m<n>`), so a link, a reload and Back keep it.
-- The Messages row in `document.head` reads the path or home of the displayed Markdown document when mounted
+- The Messages row in `document.head` reads the path or home of the displayed Markdown document or html page when mounted
   and counts threads at that home on mount and on new posts. Its button opens the discussion and shows
   unsent notes beside the thread count, from Quote’s per-home counts in the viewer’s store. Messages lists those documents
   and the ones the user wrote in, even without a follow or pending mail. Authorship comes from the user’s

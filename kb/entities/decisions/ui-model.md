@@ -139,7 +139,8 @@ and a framed document's section are the same thing.
 **How.**
 - Messages offers commands on a thread by its root number and on the user's direct conversation by worker key.
   Both subjects belong to the board and can open a dialog on the same subject, as [[exports]] does.
-- On the page, `document.head` holds row views before Copy in the Markdown toolbar. The viewer subject
+- On the page, `document.head` holds row views before Copy in the Markdown toolbar, and in a row above an html page
+  with a source, hidden while it holds nothing. The viewer subject
   `document` names the file shown, the selected shelf file or the tab's document home.
 - Under each document view (markdown, text, html), `document.foot` holds one row view on the same subject, whose
   `found` says where each passage marked on the document is drawn now ([[passage-picks]]).
