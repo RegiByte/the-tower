@@ -2862,21 +2862,21 @@
       "runtime": "browser",
       "values": {
         "offerMentions": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.191"
         }
       },
       "types": {
         "MentionOffer": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.191"
         },
         "MentionPlace": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.191"
         },
         "MentionSource": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.191"
         },
         "Said": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.191"
         }
       }
     },
