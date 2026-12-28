@@ -23,7 +23,7 @@ import { sendHome as sendWorkerHome, contributionRegions, contributionsCss, tabR
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
 import { esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
-import { SUBJECT_MENU, subjectAreaHtml, subjectMenuHtml } from '/lib/elements.js'
+import { SUBJECT_MENU, subjectAreaHtml, subjectButtonHtml, subjectMenuHtml } from '/lib/elements.js'
 import { subjectMenus, menuPins } from '/lib/palette.js'
 import { HOME, SKYLINE, cardIdOf, floorOfView, hashOf, isHome, located, mainClass, mainViewOf, sameRoom, viewOf } from './view.js'
 import { regions } from './regions.js'
@@ -972,7 +972,7 @@ const mainRegion = regions({
   kit: KIT,
   termFont,
   run,
-  commandKit: { ...commandKit, displays, go: (location) => void goTo(location), href: (to) => ('view' in to ? hashOf({ t: 'view', location: to }, board()) || '#' : linkHash(to)), location: () => viewing('view')?.location, spawn: (on, open) => spawnFor(on, open), menuArea: subjectAreaHtml },
+  commandKit: { ...commandKit, displays, go: (location) => void goTo(location), href: (to) => ('view' in to ? hashOf({ t: 'view', location: to }, board()) || '#' : linkHash(to)), location: () => viewing('view')?.location, spawn: (on, open) => spawnFor(on, open), menuArea: subjectAreaHtml, menuButton: subjectButtonHtml },
   tower: viewTower,
   contributions: fills.contributions,
   subjectOf,
