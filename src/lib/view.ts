@@ -121,6 +121,13 @@ export {
 export type {
   /** @provisional */ Found,
 } from '../shared/view-marks.ts'
+export {
+  pageSource,
+  pickPassages,
+} from '../shared/view-passages.ts'
+export type {
+  Picked,
+} from '../shared/view-passages.ts'
 export type {
   Hosted,
   HostDeps,

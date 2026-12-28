@@ -521,6 +521,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Pace` | `/lib/cards.js` | Whether the day's spending lasts: `perDay`, the even daily spend that spends what is left exactly at the reset (all of it in the reset's last day), and `runsOutAt` (epoch ms), when what is left runs out at today's rate, only when that is before the reset. |
 | `paceLine` | `/lib/cards.js` | A limit's pace in words: `61% of the week gone, 34 points under pace`. |
 | `paceWords` | `/lib/cards.js` | The budget's pace in words: what to spend a day to last, and when it runs out at today's rate, if before the reset. |
+| `pageSource` | `/lib/view.js` | The page's own selection inside `within`, an element of the page drawing text a view publishes as subjects (Messages' messages): `at` says what a range is a pick of, the subject whose text holds it all and where it is there, or none for a range across two or outside any. |
 | `paintOnce` | `/lib/view.js` | Writes `html` into `el` only when it changed, so a focused or hovered control in it survives a board. |
 | `pairLineOf` | `/lib/cards.js` | How a worker's work stands to others': `reviews`, the callsign whose work it reviews, else the checkout its worktree was forked from; and who hired it, when that isn't whose work it reviews. |
 | `PaletteContext` | `/lib/palette.js` | What the palette is drawn from: the board, the worker selected, the capabilities, the entry ids the viewer picked, the latest first, the waits the viewer dismissed (`new Set(viewer.dismissed)`, of `readViewer`'s `Viewer` in `/lib/viewer.js`), and a kept item's title as the renderer has read it (`itemTitle`, `keptTitles`' of `/lib/view.js`, @since 2.85), with which the palette lists the items of every collection that asks for it (`palette`). |
@@ -552,8 +553,10 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Pick` | `/lib/palette.js` | What picking an entry does, for the renderer to carry out. |
 | `pickable` | `/lib/elements.js` | Search results for tower-picker. |
 | `picked` | `/lib/changes.js` | The pick after a click on a line number (`data-pick`): extended within its hunk, dropped when its one line is clicked again. |
+| `Picked` | `/lib/view.js` | What a pick says of itself: all of a passage but whose and where the file is, which the subject drawn says. |
 | `PickGroup` | `/lib/elements.js` | One named group in display order, with an optional explanation even when empty. |
 | `PickOption` | `/lib/elements.js` | A picker row. |
+| `pickPassages` | `/lib/view.js` | Follows what `source` says is picked in `frame`, a framed file or an element of the page, as passages of the subject the source names, with what acts on the one held (`passage.acts`) in a `<tower-popover>` appended to `host` and opened in the top layer at the passage: over its first line, where it starts, or under it where there is no room above. |
 | `PickResults` | `/lib/elements.js` | Ordered groups and a notice for the search box. |
 | `PickSources` | `/lib/elements.js` | Board, messaging results and context a host supplies for one search. |
 | `pickView` | `/lib/layout.js` | The view that draws `subject` among those a region offers (`offered`, in `viewsOf` order), by `order`, the region's layout order. |

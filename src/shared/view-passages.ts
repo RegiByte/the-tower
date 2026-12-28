@@ -20,8 +20,8 @@ import type { Kit, RegionHandle } from './views.ts'
 /** Where a range is in what a view draws: its words and its source lines. */
 export type Where = (doc: Document, range: Range) => Picked
 
-/** What a pick says of itself: all of a passage but whose and where the file is, which the subject drawn says. */
-type Picked = Omit<Passage, 'of' | 'project' | 'card' | 'file'>
+/** What a pick says of itself: all of a passage but whose and where the file is, which the subject drawn says. @since 2.%NEXT:tower% */
+export type Picked = Omit<Passage, 'of' | 'project' | 'card' | 'file'>
 
 /**
  * Where a pick is in the frame's viewport: the box around it, and `first`, where its first line starts and ends, which
@@ -30,13 +30,13 @@ type Picked = Omit<Passage, 'of' | 'project' | 'card' | 'file'>
 export type Spot = { top: number; bottom: number; left: number; right: number; first: { left: number; right: number } }
 
 /**
- * Where picks in a frame come from: `sig`, the selection's signature now, none while nothing is picked; `take`, the
- * selection as it is now as a pick, and where it stands as the frame scrolls; `light` and `unlight`, the pick taken
+ * Where picks come from: `sig`, the selection's signature now, none while nothing is picked; `take`, the selection as
+ * it is now as a pick of the subject it is in (`of`), and where it stands as the frame or the page scrolls; `light` and `unlight`, the pick taken
  * shown in the frame and not; `clear`, the frame's selection let go; `close`, the source ended.
  */
 export type PickSource = {
   sig(): string | undefined
-  take(): { picked: Picked; rect(): Spot } | undefined
+  take(): { of: Subject; picked: Picked; rect(): Spot } | undefined
   light(): void
   unlight(): void
   clear(): void
@@ -110,7 +110,7 @@ function spotOf(range: Range): Spot {
  * reach (`allow-same-origin`). The view says where a range is (`where`); the pick is lit by a highlight registered on
  * the frame's window, not by an element written into the document.
  */
-export function frameSource(frame: HTMLIFrameElement, where: Where): PickSource {
+export function frameSource(frame: HTMLIFrameElement, where: Where, of: Subject): PickSource {
   const doc = frame.contentDocument!
   const win = frame.contentWindow as FrameWindow
   doc.head.append(Object.assign(doc.createElement('style'), { textContent: HIGHLIGHT_CSS }))
@@ -127,7 +127,7 @@ export function frameSource(frame: HTMLIFrameElement, where: Where): PickSource 
       const selection = doc.getSelection()!
       if (!selection.rangeCount || selection.isCollapsed) return undefined
       const range = (taken = selection.getRangeAt(0).cloneRange())
-      return { picked: where(doc, range), rect: () => spotOf(range) }
+      return { of, picked: where(doc, range), rect: () => spotOf(range) }
     },
     light: () => void win.CSS.highlights.set(HIGHLIGHT, new win.Highlight(taken!)),
     unlight: () => void win.CSS.highlights.delete(HIGHLIGHT),
@@ -151,7 +151,7 @@ export function frameSource(frame: HTMLIFrameElement, where: Where): PickSource 
  * script in it could report others than those selected, or another heading for their `place`. The page's own selection
  * shows the pick; letting it go sends `unpick`.
  */
-export function reportedSource(frame: HTMLIFrameElement): PickSource {
+export function reportedSource(frame: HTMLIFrameElement, of: Subject): PickSource {
   const token = crypto.randomUUID()
   let loads = 0
   let report: Extract<FromPage, { t: 'pick' }> | undefined
@@ -182,7 +182,7 @@ export function reportedSource(frame: HTMLIFrameElement): PickSource {
         if (latest && latest.sig === sig) rect = latest.rect!
         return rect
       }
-      return { picked: { quote: quote!, ...(place && { place }) }, rect: now }
+      return { of, picked: { quote: quote!, ...(place && { place }) }, rect: now }
     },
     light() {},
     unlight() {},
@@ -219,25 +219,30 @@ let popovers = 0
 type Popover = HTMLElement & { open: boolean; body: HTMLElement; openAt(anchor: { getBoundingClientRect(): DOMRect }): Promise<unknown> }
 
 /**
- * Follows what `source` says is picked in `frame` as passages of `of`, with what acts on the one held (`passage.acts`)
+ * Follows what `source` says is picked in `frame`, a framed file or an element of the page, as passages of the subject
+ * the source names, with what acts on the one held (`passage.acts`)
  * in a `<tower-popover>` appended to `host` and opened in the top layer at the passage: over its first line, where it
  * starts, or under it where there is no room above. The popover follows the passage as the frame scrolls, and stands
  * aside while the passage is out of the frame's sight and while a new selection is moving; one the focus going into
  * the frame closed opens again while the selection stands, what it holds as it was. It never takes the focus as it opens, so the selection keeps it. Escape, a press on
  * the page outside it, the selection collapsing and a bubbling `done` from what it holds let the pick go.
  * `visible(false)` stops reading and puts the popover aside until `visible(true)`; `update` hands the region the board
- * as it stands; `close` lets the pick go and ends it, the source with it.
+ * as it stands; `close` lets the pick go and ends it, the source with it. Keys reach the toolbar from the frame's
+ * document, or for an element of the page from the page, outside the popover. @since 2.%NEXT:tower%
  */
-export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: Kit, of: Subject, source: PickSource): Picks {
+export function pickPassages(frame: HTMLElement, host: HTMLElement, kit: Kit, source: PickSource): Picks {
   const pop = document.createElement('tower-popover') as Popover
   pop.id = `passage-picks-${++popovers}`
   for (const [name, value] of Object.entries({ class: 'passage-pop', label: 'on the passage picked', side: 'top', align: 'start', offset: String(GAP_PX), 'initial-focus': 'none', 'data-owned': 'children' })) pop.setAttribute(name, value)
   host.append(pop)
-  const doc = frame.contentDocument
-  const key = (e: KeyboardEvent) => {
-    if (!e.defaultPrevented && document.activeElement === frame && passageKey(frame, e, typedInto(e))) e.preventDefault()
+  const framed = frame instanceof HTMLIFrameElement
+  const keys = framed ? frame.contentDocument : document
+  const key = (e: Event) => {
+    const press = e as KeyboardEvent
+    const heard = framed ? document.activeElement === frame : !pop.contains(press.target as Node)
+    if (!press.defaultPrevented && heard && passageKey(frame, press, typedInto(press))) press.preventDefault()
   }
-  doc?.addEventListener('keydown', key)
+  keys?.addEventListener('keydown', key)
   const acts = document.createElement('div')
   pop.body.append(acts)
 
@@ -254,7 +259,7 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
   const anchor = {
     getBoundingClientRect() {
       const f = frame.getBoundingClientRect()
-      const [x, y] = [f.left + frame.clientLeft, f.top + frame.clientTop]
+      const [x, y] = framed ? [f.left + frame.clientLeft, f.top + frame.clientTop] : [0, 0]
       return new DOMRect(x + spot.first.left, y + spot.top, spot.first.right - spot.first.left, spot.bottom - spot.top)
     },
   }
@@ -309,7 +314,7 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
       pick() {
         const taken = source.take()
         if (!taken) return picks.dispatch({ type: 'drop' })
-        const subject = passageSubject({ ...passageFrom(of), ...taken.picked })
+        const subject = passageSubject({ ...passageFrom(taken.of), ...taken.picked })
         held?.region.close()
         held = { subject, region: kit.region(acts, 'passage.acts', subject) }
         where = taken.rect
@@ -376,11 +381,15 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
   const pressedOutside = (e: PointerEvent) => void (held && !pop.contains(e.target as Node) && picks.dispatch({ type: 'drop' }))
   document.addEventListener('pointerdown', pressedOutside, true)
 
-  /** Each animation frame while seen: the selection as the source says it now, and the popover where its passage is. */
+  /**
+   * Each animation frame while seen: the selection as the source says it now, and the popover where its passage is.
+   * While the focus is in the popover the selection is left unread: on the page it is the page's one selection, which
+   * a field there takes as it is focused, and the passage stays held while the user writes about it.
+   */
   let tick = 0
   const look = () => {
     tick = requestAnimationFrame(look)
-    picks.dispatch({ type: 'seen', sig: source.sig() })
+    if (!pop.contains(document.activeElement)) picks.dispatch({ type: 'seen', sig: source.sig() })
     place()
   }
   tick = requestAnimationFrame(look)
@@ -398,9 +407,58 @@ export function pickPassages(frame: HTMLIFrameElement, host: HTMLElement, kit: K
       cancelAnimationFrame(tick)
       picks.dispatch({ type: 'drop' })
       document.removeEventListener('pointerdown', pressedOutside, true)
-      doc?.removeEventListener('keydown', key)
+      keys?.removeEventListener('keydown', key)
       source.close()
       pop.remove()
+    },
+  }
+}
+
+/** How many page sources this page made: each scopes its look to its own element. */
+let pageSources = 0
+
+/**
+ * The page's own selection inside `within`, an element of the page drawing text a view publishes as subjects (Messages'
+ * messages): `at` says what a range is a pick of, the subject whose text holds it all and where it is there, or none for
+ * a range across two or outside any. The pick is lit by a highlight registered on the page's window, and the selection
+ * and the highlight inside `within` look as in a frame. @since 2.%NEXT:tower%
+ */
+export function pageSource(within: HTMLElement, at: (range: Range) => { of: Subject; picked: Picked } | undefined): PickSource {
+  const id = String(++pageSources)
+  within.dataset.picks = id
+  const style = Object.assign(document.createElement('style'), { textContent: `@scope ([data-picks="${id}"]) { ${HIGHLIGHT_CSS} }` })
+  document.head.append(style)
+  /** The last selection read and what it is a pick of, read once for each selection. */
+  let read: { sig: string; pick?: { of: Subject; picked: Picked } } | undefined
+  let taken: Range | undefined
+  const range = () => {
+    const selection = document.getSelection()
+    return selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : undefined
+  }
+  return {
+    sig() {
+      const sig = selectionSig(document)
+      const now = sig === undefined ? undefined : range()
+      if (sig === undefined || !now || !within.contains(now.commonAncestorContainer)) return undefined
+      if (sig !== read?.sig) read = { sig, ...(now.toString().trim() !== '' && { pick: at(now) }) }
+      return read.pick ? sig : undefined
+    },
+    take() {
+      const now = range()
+      const pick = now && within.contains(now.commonAncestorContainer) ? at(now) : undefined
+      if (!now || !pick) return undefined
+      const kept = (taken = now.cloneRange())
+      return { ...pick, rect: () => spotOf(kept) }
+    },
+    light: () => void CSS.highlights.set(HIGHLIGHT, new Highlight(taken!)),
+    unlight: () => void CSS.highlights.delete(HIGHLIGHT),
+    clear() {
+      const now = range()
+      if (now && within.contains(now.commonAncestorContainer)) document.getSelection()!.removeAllRanges()
+    },
+    close() {
+      style.remove()
+      delete within.dataset.picks
     },
   }
 }

@@ -3619,6 +3619,9 @@
         "originIcon": {
           "since": "2.0"
         },
+        "pageSource": {
+          "since": "2.%NEXT:tower%"
+        },
         "paintOnce": {
           "since": "2.0"
         },
@@ -3627,6 +3630,9 @@
         },
         "passageKey": {
           "since": "2.178"
+        },
+        "pickPassages": {
+          "since": "2.%NEXT:tower%"
         },
         "pinsForLines": {
           "since": "2.184",
@@ -3774,6 +3780,9 @@
         "PaneScope": {
           "since": "2.184",
           "stability": "provisional"
+        },
+        "Picked": {
+          "since": "2.%NEXT:tower%"
         },
         "Placed": {
           "since": "2.0"

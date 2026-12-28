@@ -33,7 +33,7 @@ function draw(el: HTMLElement, at: Body): Drawn | undefined {
   const frame = split.querySelector('iframe')!
   const head = el.querySelector<HTMLElement>('[data-document-head]')!
   const regions = documentFoot(at.kit, el.querySelector<HTMLElement>('[data-document-foot]')!, at.subject, source, (s) => [at.kit.region(head, 'document.head', s)])
-  const picks = pickPassages(frame, split, at.kit, at.subject, reportedSource(frame))
+  const picks = pickPassages(frame, split, at.kit, reportedSource(frame, at.subject))
   const marks = markPassages(frame, split, at.kit, at.subject, reportedMarks(frame), (found) => regions.found(found))
   return {
     update: () => (picks.update(), regions.update()),

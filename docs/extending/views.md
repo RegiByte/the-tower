@@ -325,6 +325,11 @@ The viewer subjects, each made by its function in `/lib/board.js`:
   the kit for `passage.acts` and draw it in a `<tower-popover>` at the passage; a renderer that declares it `one` gets
   its view drawn at once there. A view in it that dispatches a bubbling `done` lets the pick go, as do Escape and a
   click outside. The bundled `quote` extension's `composer` notes the passage, and its `notes` view in `document.foot` marks it.
+  Since 2.%NEXT:tower% a view drawing text of its own subjects in the page gets the same toolbar on its words:
+  `pickPassages(el, host, kit, pageSource(el, at))` (`/lib/view.js`), where `at(range)` names the subject a range is
+  in and what is picked (a `Picked`: `quote`, and `from`/`to` where the view knows them), or none for a range across
+  two; call the result's `visible`, `update` and `close` from the view's own. Messages does so for each message, a
+  passage of `message:<n>`, and Note on one replies in its thread.
 
 **Documents.** Since 2.162 the page offers `document.head` before Copy in the Markdown toolbar, and since
 2.%NEXT:tower% in a row above an html page with a source, hidden while nothing is drawn in it. Row views on the
