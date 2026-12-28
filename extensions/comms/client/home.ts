@@ -88,6 +88,14 @@ const PAGE = 500
 const QUOTE = '<svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor"><path d="M2.5 8.2C2.5 5.6 3.9 3.8 6.3 3.3l.4 1.1C5.4 4.9 4.8 5.8 4.7 7H7v5.5H2.5zM9 8.2c0-2.6 1.4-4.4 3.8-4.9l.4 1.1c-1.3.5-1.9 1.4-2 2.6h2.3v5.5H9z"/></svg>'
 const PERSON = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14c.6-2.9 2.8-4.3 5.5-4.3s4.9 1.4 5.5 4.3"/></svg>'
 
+/** A thread's head where the thread takes the whole width: its Back to the place leads, in place of its ✕ and its home link there. */
+const ONE_COLUMN_HEAD = `
+    & .detail .head { padding-inline-start: var(--sp-s); }
+    & .detail .head :is(h2, .about.here, .close) { display: none; }
+    & .detail .head .back { display: inline-flex; margin-inline-end: auto; min-width: 0; color: var(--ink); font: var(--display-weight) var(--fs-xl)/1.2 var(--display); }
+    & .detail .head .back span { overflow: hidden; text-overflow: ellipsis; }
+    & .detail .head .back .icon { width: var(--icon-m); height: var(--icon-m); color: var(--accent); }`
+
 const STYLE = `
 tower-dialog.image-preview {
   & .reading-col { height: 100%; display: flex; flex-direction: column; background: var(--panel); }
@@ -117,6 +125,7 @@ tower-dialog.image-preview {
       width: min(100%, 380px); flex: none !important; background: var(--panel); box-shadow: var(--shadow); }
   }
   & .reading .detail { grid-row: 1 / -1; border-inline-start: 0; }
+  & .reading { ${ONE_COLUMN_HEAD} }
   & .reading .comms.failed > .detail { display: none; }
   & .reading .comms:not(.failed):has(.detail) > :is(.head, .pane:not(.detail)) { display: none; }
 }
@@ -128,14 +137,12 @@ tower-dialog.image-preview {
   & .comms > :not(.head) { grid-row: 2; }
   & .detail .head .back { display: none; }
   @container comms (max-width: 639px) {
-    & .comms:has(.detail) > .head, & .comms tower-split :is(ui-resizable-handle, ui-resizable-panel:first-of-type) { display: none !important; }
-    & .comms tower-split ui-resizable-panel:last-of-type { flex: 1 1 100% !important; }
+    & .comms:not(.failed):has(.detail) > .head, & .comms:not(.failed) tower-split :is(ui-resizable-handle, ui-resizable-panel:first-of-type) { display: none !important; }
+    & .comms:not(.failed) tower-split ui-resizable-panel:last-of-type { flex: 1 1 100% !important; }
+    & .comms.failed tower-split :is(ui-resizable-handle, ui-resizable-panel:last-of-type) { display: none !important; }
+    & .comms.failed tower-split ui-resizable-panel:first-of-type { flex: 1 1 100% !important; }
     & .comms .detail { border-inline-start: 0; }
-    & .detail .head { padding-inline-start: var(--sp-s); }
-    & .detail .head :is(h2, .about.here, .close) { display: none; }
-    & .detail .head .back { display: inline-flex; margin-inline-end: auto; min-width: 0; color: var(--ink); font: var(--display-weight) var(--fs-xl)/1.2 var(--display); }
-    & .detail .head .back span { overflow: hidden; text-overflow: ellipsis; }
-    & .detail .head .back .icon { width: var(--icon-m); height: var(--icon-m); color: var(--accent); }
+    ${ONE_COLUMN_HEAD}
   }
   & .pane { --shot-limit: 50cqh; display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: size; }
   & .detail { border-inline-start: 1px solid var(--line); }
