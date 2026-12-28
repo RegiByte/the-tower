@@ -124,8 +124,19 @@ tower-dialog.image-preview {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
   ${referenceCss}
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
-    border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; container-type: inline-size; }
+    border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; container: comms / inline-size; }
   & .comms > :not(.head) { grid-row: 2; }
+  & .detail .head .back { display: none; }
+  @container comms (max-width: 639px) {
+    & .comms:has(.detail) > .head, & .comms tower-split :is(ui-resizable-handle, ui-resizable-panel:first-of-type) { display: none !important; }
+    & .comms tower-split ui-resizable-panel:last-of-type { flex: 1 1 100% !important; }
+    & .comms .detail { border-inline-start: 0; }
+    & .detail .head { padding-inline-start: var(--sp-s); }
+    & .detail .head :is(h2, .about.here, .close) { display: none; }
+    & .detail .head .back { display: inline-flex; margin-inline-end: auto; min-width: 0; color: var(--ink); font: var(--display-weight) var(--fs-xl)/1.2 var(--display); }
+    & .detail .head .back span { overflow: hidden; text-overflow: ellipsis; }
+    & .detail .head .back .icon { width: var(--icon-m); height: var(--icon-m); color: var(--accent); }
+  }
   & .pane { --shot-limit: 50cqh; display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: size; }
   & .detail { border-inline-start: 1px solid var(--line); }
   & .head { display: flex; align-items: center; gap: var(--sp-l); min-height: 52px; padding: var(--sp-s) var(--sp-l) var(--sp-s) var(--sp-xl);
@@ -601,14 +612,15 @@ const waitingHtml = (board: Board, who: string, read: Read, link: Link, refLinks
         .join('')
     : '<p class="empty">No messages for you.</p>'
 
-const threadHeadHtml = (board: Board, read: Read, place: Place, to: To) => {
+/** The open thread's head; `back` names the place its Back returns to, drawn where the thread takes the whole width. */
+const threadHeadHtml = (board: Board, read: Read, place: Place, to: To, back: string) => {
   const open = read.open!
   const on = `thread:${open.root.n}`
   const home = homeOf(open.root)
   const target = home.startsWith('doc:')
     ? `<button class="act" data-discussion-home="${esc(home)}" title="Open document and discussion" aria-label="Open document and discussion: ${esc(open.where)}">${ICON.doc}<span>${esc(open.where)}</span></button>`
     : `<a class="act" ${to({ home, open: open.root.n })}>${esc(open.where)}</a>`
-  return `<h2>Thread</h2><span class="about">${target}</span>${commandsHtml(board, threadSubject(open.root.n))}${clearHtml(replyOf(open, new Set(read.pending.keys())).ack, 'in this thread')}${followable(open.root.home) ? followHtml(board, on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
+  return `<a class="act back" ${to({ home: place.home })} aria-label="Back to ${esc(back)}">${ICON.back}<span>${esc(back)}</span></a><h2>Thread</h2><span class="about${home === place.home ? ' here' : ''}">${target}</span>${commandsHtml(board, threadSubject(open.root.n))}${clearHtml(replyOf(open, new Set(read.pending.keys())).ack, 'in this thread')}${followable(open.root.home) ? followHtml(board, on, read.follows.has(on)) : ''}<a class="act close" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
 }
 
 /** The open thread, then the replies the user sent in it that the read doesn't hold yet (`sent`). */
@@ -1274,14 +1286,14 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     const composer = host.querySelector<HTMLElement>('[data-composer="home"]')
     composer?.setAttribute('placeholder', inside?.preview.t === 'document' ? `Message about ${place.home.split('/').pop()}` : `Message ${read.title}`)
     if (tlist && read.open) {
-      morph($('[data-thead]')!, threadHeadHtml(board, read, place, to))
+      morph($('[data-thead]')!, threadHeadHtml(board, read, place, to, inside?.preview.t === 'document' ? 'Discussion' : read.title))
       morph(tlist, threadHtml(board, picker, who, read, sentOf(threadDraftKey, read, read.open.root.n), now, refLinks, menu))
       if (inside?.preview.t === 'image') {
         const { message, src } = inside.preview
         for (const img of tlist.querySelectorAll<HTMLImageElement>(`[data-row="${message}"] [data-image] img`)) {
           if (img.src === src) img.parentElement!.remove()
         }
-        $('[data-thead]')!.querySelector('[aria-label="Close the thread"]')?.remove()
+        $('[data-thead]')!.querySelectorAll('.back, .close').forEach((link) => link.remove())
       }
       const { ack } = replyOf(read.open, new Set(read.pending.keys()))
       const say = host.querySelector<HTMLElement>('[data-composer="thread"] .say')
