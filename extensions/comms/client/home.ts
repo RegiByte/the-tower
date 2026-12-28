@@ -43,6 +43,7 @@ import {
   isDirect,
   latestOf,
   placeOf,
+  placesOf,
   reasonWords,
   repliersOf,
   replyOf,
@@ -265,6 +266,8 @@ type Read = {
   /** The newest message's number the place's read holds, 0 for what waits on the user, which is no place to mark seen. */
   latest: number
   waiting: { m: MessageView; reasons: string[]; where: string }[]
+  /** The messages that wait on the user in the place, by number: what its Clear acknowledges. */
+  here: number[]
   open?: Thread & { where: string }
   mentions?: MentionPlace
   threadMentions?: MentionPlace
@@ -512,6 +515,12 @@ const muteHtml = (board: Board, home: string) => {
   return `<button class="act" data-mute="${esc(home)}" data-muted="${muted}" title="${muted ? 'Unmute: what is written here is new to you again' : 'Mute: nothing written here counts as new; messages for you still appear in Messages for you'}">${muted ? `${CHECK}Muted` : 'Mute'}</button>`
 }
 
+/** Clear on a place or a thread, while messages there wait on the user (`ids`): it acknowledges them all. */
+const clearHtml = (ids: readonly number[], where: string) =>
+  ids.length
+    ? `<button class="act" data-clear="${ids.join(',')}" title="${esc(`Clear ${ids.length === 1 ? 'the message' : `the ${ids.length} messages`} for you ${where}`)}">${CHECK}Clear</button>`
+    : ''
+
 const directCommands = (board: Board, read: Read) => read.with ? commandsHtml(board, directSubject(read.with.w)) : ''
 
 const headCommands = (board: Board, read: Read) =>
@@ -532,7 +541,7 @@ const homeHeadHtml = (board: Board, place: Place, read: Read) => {
   const edit = read.channel === undefined ? '' : `<button type="button" class="icon-btn" data-edit-channel aria-label="Edit channel" data-tip="Edit channel" aria-haspopup="dialog">${ICON.draft}</button>`
   const doc = documentWords(place.home)
   const face = doc ? ICON.doc : lamp
-  return `<h2${doc ? ` title="${esc(doc.where)}"` : ''}>${face}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${directCommands(board, read)}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}`
+  return `<h2${doc ? ` title="${esc(doc.where)}"` : ''}>${face}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${directCommands(board, read)}${clearHtml(read.here, 'here')}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}`
 }
 
 /** Keeps each separator inside the messages it labels, so the next group scrolls it away. */
@@ -589,7 +598,7 @@ const threadHeadHtml = (board: Board, read: Read, place: Place, to: To) => {
   const target = home.startsWith('doc:')
     ? `<button class="act" data-discussion-home="${esc(home)}" title="Open document and discussion" aria-label="Open document and discussion: ${esc(open.where)}">${ICON.doc}<span>${esc(open.where)}</span></button>`
     : `<a class="act" ${to({ home, open: open.root.n })}>${esc(open.where)}</a>`
-  return `<h2>Thread</h2><span class="about">${target}</span>${commandsHtml(board, threadSubject(open.root.n))}${followable(open.root.home) ? followHtml(board, on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
+  return `<h2>Thread</h2><span class="about">${target}</span>${commandsHtml(board, threadSubject(open.root.n))}${clearHtml(replyOf(open, new Set(read.pending.keys())).ack, 'in this thread')}${followable(open.root.home) ? followHtml(board, on, read.follows.has(on)) : ''}<a class="act" ${to({ home: place.home })} aria-label="Close the thread" title="Close the thread">${CLOSE}</a>`
 }
 
 /** The open thread, then the replies the user sent in it that the read doesn't hold yet (`sent`). */
@@ -745,7 +754,7 @@ const readPlace = async (tower: Tower, place: Place, preview: Preview | undefine
     const base = { channels: directory.channels, follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
     if (image && opened) {
       const threadMentions = mentionPlaceOf(opened.home, followers!, opened.messages)
-      return { t: 'read', read: { ...base, threadMentions, title: preview.name, rows: [], latest: 0, waiting: [] } }
+      return { t: 'read', read: { ...base, threadMentions, title: preview.name, rows: [], latest: 0, waiting: [], here: [] } }
     }
     if (feed) {
       const waiting = pending.messages.toReversed().map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
@@ -754,17 +763,19 @@ const readPlace = async (tower: Tower, place: Place, preview: Preview | undefine
         (await Promise.all([followersOn(tower, opened.home), isChannel(opened.home) ? historyOf(tower, opened.home) : undefined]).then(([by, around]) =>
           mentionPlaceOf(opened.home, by, around?.messages ?? []),
         ))
-      return { t: 'read', read: { ...base, threadMentions, title: 'Messages for you', about: 'Messages stay here until you reply, react, or select Clear.', rows: [], latest: 0, waiting } }
+      return { t: 'read', read: { ...base, threadMentions, title: 'Messages for you', about: 'Messages stay here until you reply, react, or select Clear.', rows: [], latest: 0, waiting, here: [] } }
     }
     if (!history) return { t: 'failed', message: `No channel ${place.home}: pick one in Messages' column or start one.` }
     const mentions = mentionPlaceOf(history.home, history.home === place.home ? followers! : await followersOn(tower, history.home), history.messages)
     const rows = rowsOf(threadsOf(history.messages))
     const latest = latestOf(history.messages)
-    if (isDirect(place.home)) return { t: 'read', read: { ...base, mentions, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [] } }
+    const placed = placesOf([...history.messages, ...pending.messages])
+    const here = pending.messages.filter((m) => placed(m) === place.home).map((m) => m.n)
+    if (isDirect(place.home)) return { t: 'read', read: { ...base, mentions, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [], here } }
     const channel = isChannel(place.home) ? directory.channels.find((c) => c.home === place.home) : undefined
     const doc = documentWords(place.home)
     const title = channel ? `#${channel.name}` : doc ? doc.name : named(history.names, place.home)
-    return { t: 'read', read: { ...base, mentions, title, channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? (doc ? `${doc.where} · discussion` : ''), rows, latest, waiting: [] } }
+    return { t: 'read', read: { ...base, mentions, title, channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? (doc ? `${doc.where} · discussion` : ''), rows, latest, waiting: [], here } }
   } catch (err) {
     return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}`, again: true }
   }
@@ -1580,7 +1591,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       if (!kit.href) kit.go(locationOf(goes))
       return
     }
-    if (d.clear) return void call('messaging/ack', { ids: d.clear.split(',').map(Number) }).catch(failed)
+    if (d.clear) return void call('messaging/ack', { ids: d.clear.split(',').map(Number) }).then(markSeen, failed)
     if (d.react && shown.t === 'read') {
       const m = Number(d.react)
       const mine = at.classList.contains('mine')
