@@ -4,10 +4,12 @@ import { retryReads } from './retry.ts'
 import '/lib-ui/dialog.js'
 import { zoomImage } from '/lib-ui/zoom.js'
 import '/lib-ui/popover.js'
+import '/lib-ui/menu.js'
 import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
 import { type Board, type Card, type Subject, cardSubject, directSubject, messageSubject, threadSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { actionId, actionWords, addedActions, glyphHtml, glyphOf } from '/lib/layout.js'
+import { type MenuLine, subjectMenu } from '/lib/palette.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
@@ -201,6 +203,12 @@ tower-dialog.image-preview {
   & .msg-acts .act { min-height: 22px; padding: 0 var(--sp-s); font-size: var(--fs-s); }
   & .msg:is(:hover, :focus-within, .open) .msg-acts, & .msg-acts:has([aria-expanded="true"]) { opacity: 1; pointer-events: auto; }
   & .msg-acts .icon-btn { min-width: 22px; min-height: 22px; }
+  & .touch-acts { display: none; }
+  @media (hover: none) {
+    & .msg:has(.touch-acts) { padding-inline-end: calc(var(--sp-s) + 40px); }
+    & .msg-acts { display: none; }
+    & .touch-acts { display: block; position: absolute; top: 0; right: var(--sp-s); }
+  }
   & :is(.msg-acts, .reacts) .icon-btn[aria-expanded="true"] { background: var(--selected-fill); color: var(--ink); }
   ${PICKER_CSS}
   & .av { cursor: pointer; }
@@ -480,11 +488,18 @@ const messageOf = (read: Read, n: number): MessageView | undefined =>
 /** Whether the user has reacted to `m` with `emoji`. */
 const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.emoji === emoji && r.by.some((p) => p.w === USER))
 
-/** A message as a list draws it, `top` when it starts a run, with what goes under it, hover actions and a muted unread mark. */
+/** The `<tower-menu>` holding a message's actions on touch, one per mount, named after the mount's picker. */
+const touchMenuId = (picker: string) => `${picker}-acts`
+
+/**
+ * A message as a list draws it, `top` when it starts a run, with what goes under it, hover actions and a muted unread
+ * mark. On touch the actions are behind a ⋯ of their own, since a toolbar that waits for a hover makes iOS spend the
+ * first tap on a link in the row showing it.
+ */
 const messageHtml = (board: Board, picker: string, who: string, m: MessageView, refLinks: RefLinks, top: boolean, under = '', cls = '', actions = '', unread = false) => {
   const mark = unread ? '<span class="unread-mark" title="In Messages for you" aria-label="In Messages for you"></span>' : ''
   const lead = top ? avatarHtml(board, who, m.author) : unread ? `<span class="gutter">${mark}</span>` : '<span></span>'
-  const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span>${actions}</div>` : ''
+  const acts = actions ? `<div class="msg-acts"><span class="msg-copy"><button type="button" class="act num" data-copy-id="m${m.n}" aria-label="Copy m${m.n}" data-tip="Copy m${m.n}">m${m.n}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span>${actions}</div><tower-menu-button class="touch-acts" for="${touchMenuId(picker)}" payload="${m.n}" label="m${m.n}: actions" data-owned="children"></tower-menu-button>` : ''
   return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
   ${lead}
   <div>
@@ -1140,7 +1155,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   const listPane = `<section class="pane"><div class="msgs" data-list></div>${feed || inside?.preview.t === 'image' ? '' : composerHtml('home', 'Message')}</section>`
   const detailPane = `<section class="pane detail"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>`
   host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss + badgeCss)}</style>
-  <div class="comms"><header class="head" data-head></header>${inside && split ? listPane + detailPane : split ? `<tower-split step="0" label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
+  <div class="comms"><header class="head" data-head></header>${inside && split ? listPane + detailPane : split ? `<tower-split step="0" label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-menu id="${touchMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
   const splitter = host.querySelector('tower-split')
   splitter?.addEventListener('sizecommit', (event) => {
     if (event.target === splitter) tower.store.set(splitKey, (event as CustomEvent<{ value: number | null }>).detail.value)
@@ -1617,6 +1632,56 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     picks.offer(page.recent, (emoji) => !!message && mineOf(message, emoji))
   }, true)
 
+  /**
+   * A message's ⋯ on touch: its toolbar's own buttons, each pressed for it as a click would, then its subject menu's
+   * lines (its markdown copied, extensions' actions), drawn as a sheet on a small screen. Its reaction picker opens at
+   * the ⋯, since the toolbar's button is not drawn there.
+   */
+  const touchMenu = host.querySelector<HTMLElementTagNameMap['tower-menu']>(`#${touchMenuId(picker)}`)!
+  let touched: { n: number; own: HTMLElement[]; lines: Map<string, MenuLine> } = { n: 0, own: [], lines: new Map() }
+  touchMenu.addEventListener('payloadchange', (e) => {
+    const n = Number((e as CustomEvent<{ value: string }>).detail.value)
+    const acts = host.querySelector(`.msg[data-row="${n}"] .msg-acts`)!
+    const own = [...acts.querySelectorAll<HTMLElement>('.act:not(.num)')]
+    const shared = subjectMenu(board, `message:${n}`, { open: [], origins: {}, held: (key) => kit.bus.at(key) })
+    const groups = (shared?.groups ?? []).map((g) => ({
+      label: g.label,
+      lines: g.lines.map((l) => {
+        if ('lines' in l) throw new Error(`A message's menu has a submenu, "${l.label}", which its ⋯ on touch does not draw`)
+        return l
+      }),
+    }))
+    const lines = new Map(groups.flatMap((g) => g.lines).map((l) => [l.id, l]))
+    touched = { n, own, lines }
+    touchMenu.items = [
+      { value: 'react', label: 'Add reaction' },
+      ...own.map((b, i) => ({ value: `own:${i}`, label: b.textContent!.trim() })),
+      { type: 'separator' as const },
+      { value: 'copy-id', label: `Copy m${n}`, hint: 'Its id, to name it elsewhere' },
+      ...groups.flatMap((g) => [{ type: 'separator' as const }, ...g.lines.map((l) => ({ value: `line:${l.id}`, label: l.label, ...(l.hint && { hint: l.hint }) }))]),
+    ]
+  })
+  const copied = (text: string, words: string) => navigator.clipboard.writeText(text).then(() => kit.toast(words), failed)
+  touchMenu.addEventListener('action', (e) => {
+    const value = (e as CustomEvent<{ value: string }>).detail.value
+    const { n, own, lines } = touched
+    if (value === 'react') {
+      const trigger = host.querySelector<HTMLElement>(`.touch-acts[payload="${n}"]`)!
+      const message = shown.t === 'read' ? messageOf(shown.read, n) : undefined
+      picking = message && { message, trigger }
+      pop.setAttribute('align', 'end')
+      picks.offer(page.recent, (emoji) => !!message && mineOf(message, emoji))
+      return void pop.openAt(trigger)
+    }
+    // The menu gives the focus back to its ⋯ as it closes: a button that moves the focus (Reply) is pressed after that.
+    if (value.startsWith('own:')) return void requestAnimationFrame(() => own[Number(value.slice(4))].click())
+    if (value === 'copy-id') return void copied(`m${n}`, `Copied m${n}`)
+    const does = lines.get(value.slice(5))!.does
+    if (does.t === 'copy') return void copied(does.text, 'Copied')
+    if (does.t === 'added') return void kit.run(actionId(does.action), subjectAt(board, does.subject) ?? kit.bus.at(does.subject)!).catch(failed)
+    throw new Error(`A message's ⋯ on touch can't run a "${does.t}" line`)
+  })
+
   host.addEventListener('click', (e) => {
     const link = (e.target as Element).closest<HTMLButtonElement>('[data-discussion-home]')
     if (link) {
@@ -1716,7 +1781,8 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     page = reactionsAt(tower, last, failed)
     await reread()
     if (!host.isConnected) return
-    if (place.open !== undefined) host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
+    // On touch a focused box raises the keyboard over the thread being opened to read; Reply there still focuses it.
+    if (place.open !== undefined && !matchMedia('(hover: none)').matches) host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
     // Catch up across mounts as well as reconnects. The place itself only needs changes after its own cursor.
     return tower.messaging(Math.min(last, page.through), (msg) => {
       if (msg.t === 'fact') {
