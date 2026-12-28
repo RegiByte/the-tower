@@ -14,7 +14,8 @@ The box clears once the prompt is sent, and the turn then shows in the Brief abo
 | --- | --- |
 | ![A worker's Brief with the chat box at its foot](shots/brief-light.png) | ![A worker's Brief with the chat box at its foot](shots/brief-dark.png) |
 
-**Mentions.** Type `@` and part of a callsign, or `#` and part of a channel's name, and the box suggests them as
+**Mentions.** Type `@` and part of a callsign or of a word on the worker's badges (its role: `@reviewer`), or `#` and
+part of a channel's name, and the box suggests them as
 Messages' box does: picking one writes `@CALLSIGN` or `#channel` into the prompt, plain text the worker reads as
 written and can pass to `tower m send` or `tower m read`.
 

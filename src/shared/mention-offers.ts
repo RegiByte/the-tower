@@ -4,11 +4,13 @@
  * message or a prompt takes the same items, so a worker or a channel is found the same way wherever it is named.
  */
 import type { Board, Card } from '../bridge/board.ts'
+import { rankedBadges } from './adds.ts'
 import { workerKeyOf } from './crews.ts'
+import { cardSubject } from './subjects.ts'
 import type { Tower } from './shelf-page.ts'
 
 /** An item of the list, as `<tower-trigger-menu items>` takes it. */
-type Item = { value: string; label: string; hint?: string; queryOnly?: boolean; trigger: '@' | '#' }
+type Item = { value: string; label: string; hint?: string; keywords?: string[]; queryOnly?: boolean; trigger: '@' | '#' }
 
 /** A `<tower-trigger-menu>`, as far as `offerMentions` fills it. */
 type Menu = HTMLElement & { readonly open: boolean }
@@ -39,7 +41,9 @@ const authorActivity = (messages: readonly Said[]) => {
 
 /**
  * The workers `@` suggests, one per unambiguous callsign, ranked by the worker's activity in the thread, on duty at
- * this place, or as a past author here. The remaining workers are found by typing their callsign.
+ * this place, or as a past author here. The remaining workers are found by typing their callsign. The words of each
+ * worker's badges, which extensions give its card (a role, what it reviews), find it too: typing `@reviewer` lists the
+ * workers whose badges say so.
  */
 export const workerMentions = (board: Board, place: MentionPlace): Item[] => {
   const inThread = authorActivity(place.thread)
@@ -58,7 +62,8 @@ export const workerMentions = (board: Board, place: MentionPlace): Item[] => {
     const activeHere = card.onDuty && (place.followers.has(value) || card.project === place.floor)
     const tier = threadAt !== undefined ? 1 : activeHere ? 2 : !card.onDuty && placeAt !== undefined ? 3 : 4
     const at = threadAt ?? (tier === 3 ? placeAt! : Math.max(placeAt ?? 0, card.enteredAt, card.typedAt ?? 0, card.heardAt ?? 0))
-    const item: Item = { value, label: card.callsign, hint: card.onDuty ? floor : `${floor} · off duty`, trigger: '@', ...(tier === 4 && { queryOnly: true }) }
+    const keywords = rankedBadges(board, cardSubject(card)).map((badge) => badge.label)
+    const item: Item = { value, label: card.callsign, hint: card.onDuty ? floor : `${floor} · off duty`, ...(keywords.length && { keywords }), trigger: '@', ...(tier === 4 && { queryOnly: true }) }
     return { tier, at, item }
   })
     .sort((a, b) => a.tier - b.tier || b.at - a.at || a.item.label.localeCompare(b.item.label))

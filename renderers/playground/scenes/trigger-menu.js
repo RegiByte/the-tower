@@ -5,13 +5,14 @@ import { fail } from '../checks.js'
  * form. `@` at a word's start opens the list of callsigns at the caret, each with its floor; typing narrows it, the
  * arrows move the highlight, Enter chooses (`@HERMES-43 ` in place of `@` and what was typed) and the form hears no
  * Enter the list took; with the list closed Enter sends. Escape closes the list and keeps the text. An `@` inside a
- * word opens nothing, and an `@word` no item matches closes the list, so Enter sends it.
+ * word opens nothing, and an `@word` no item matches closes the list, so Enter sends it. A worker is found by its
+ * keywords too (a role its badges name): `@rev` lists HOLMES-42, its hint led by the keyword that matched.
  */
 
 const ITEMS = [
   { value: 'w1', label: 'HERMES-43', hint: 'the-tower' },
-  { value: 'w2', label: 'HOLMES-42', hint: 'the-tower' },
-  { value: 'w3', label: 'ODIN-07', hint: 'lab' },
+  { value: 'w2', label: 'HOLMES-42', hint: 'the-tower', keywords: ['reviewer'] },
+  { value: 'w3', label: 'ODIN-07', hint: 'lab', keywords: ['designer'] },
   { value: 'w4', label: 'TYR-12', hint: 'lab · off duty', queryOnly: true },
 ].map((item) => ({ ...item, trigger: '@' })).concat([
   { value: 'channel:1', label: 'releases', hint: 'Release announcements', trigger: '#' },
@@ -65,6 +66,13 @@ export const scene = {
       closed: (/** @type {string} */ text, /** @type {string[]} */ sends) => {
         const seen = { open: menu.open, text: box.value, focused: doc.activeElement === box, sent, chosen, errors }
         if (seen.open || seen.text !== text || !seen.focused || JSON.stringify(sent) !== JSON.stringify(sends) || errors.length) fail('the list should be closed, the text and the sends as said', seen)
+        return seen
+      },
+      /** The hint drawn after the shown option `label` is `hint`. */
+      hinted: (/** @type {string} */ label, /** @type {string} */ hint) => {
+        const item = [...menu.querySelectorAll('[data-slot="trigger-menu-item"]')].find((i) => i.querySelector('span')?.textContent === label)
+        const seen = { label, hint: item?.querySelector('small')?.textContent ?? null }
+        if (seen.hint !== hint) fail(`the hint after ${label} should be ${hint}`, seen)
         return seen
       },
       /** The point of a shown option, for a press. */

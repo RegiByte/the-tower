@@ -1003,7 +1003,8 @@ const DOCUMENT = (shots: (name: string) => Step[]): Step[] => {
 /**
  * `<tower-trigger-menu>`: `@` typed at a word's start opens the list above the caret, a letter narrows it, ↓ moves the
  * highlight and Enter chooses without the form hearing it; Enter again sends; Escape closes a list and keeps the text;
- * an `@` inside a word opens nothing, and Enter sends a message ending in an `@word` no item matches.
+ * an `@` inside a word opens nothing, and Enter sends a message ending in an `@word` no item matches; a keyword finds
+ * its item, and leads its hint while the label matches nothing typed.
  */
 const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
   const t = (step: string, ...args: unknown[]) => act('trigger-menu', step, ...args)
@@ -1056,6 +1057,19 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
     { key: 'Tab' },
     { wait: 300 },
     t('closed', 'See #review ', ['Ask @ODIN-07 ', 'hi @ mail a@', 'bump to @node-24']),
+    t('insert', 'and @rev'),
+    { wait: 300 },
+    t('listing', ['HOLMES-42'], 'HOLMES-42'),
+    t('hinted', 'HOLMES-42', 'reviewer · the-tower'),
+    { key: 'Backspace' },
+    { key: 'Backspace' },
+    { key: 'Backspace' },
+    { key: 'h' },
+    { wait: 300 },
+    t('hinted', 'HOLMES-42', 'the-tower'),
+    { key: 'Escape' },
+    { wait: 300 },
+    t('closed', 'See #review and @h', ['Ask @ODIN-07 ', 'hi @ mail a@', 'bump to @node-24']),
   ]
 }
 
