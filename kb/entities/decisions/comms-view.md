@@ -26,9 +26,11 @@
   tinted. Messages batches unseen ids through `messaging/locations` (API 2.158), which reads thread roots and inbox
   peers from the index without opening each thread or building worker cards. The view ignores results after navigation.
   An id that is no message stays text, as do ids in code and existing links. The target is the place's third argument (`<home>/m<root>/m<n>`), so a link, a reload and Back keep it.
-- The Messages row in `document.head` reads the path or home of the displayed Markdown document or html page when mounted
-  and counts threads at that home on mount and on new posts. Its button opens the discussion and shows
-  unsent notes beside the thread count, from Quote’s per-home counts in the viewer’s store. Messages lists those documents
+- The Messages row in `document.head` reads the path or home of the displayed Markdown document or html page when
+  mounted and counts the messages at that home, as the dialog's toggle does
+  ([`watchMessageCount`](ref:hub/extensions/comms/client/home.ts#watchMessageCount)), so the number is the same
+  wherever the document is open. Its button opens the discussion and shows unsent notes beside the count, from Quote’s
+  per-home counts in the viewer’s store; the dialog's toggle shows the same cue. Messages lists those documents
   and the ones the user wrote in, even without a follow or pending mail. Authorship comes from the user’s
   sent messages and live posts and replies. Every listed document contributes to unread counts in the
   column and on the rail, subject to the same mute and pending rules as other homes.
@@ -44,6 +46,10 @@
   kept in `tower.store` beside the width. Discuss in a section's menu shows it without changing that choice. Inside the
   dialog the document's own Discuss button draws nothing: the toggle is the same control. Where the dialog is narrower
   than 640px (the phone) the discussion opens as a sheet over the document instead of beside it.
+  The top bar names where the document lives (its folder and copy, the full path as its tip): the dialog's title is
+  its name, and the document view's own name is not drawn inside the dialog, so the name shows once. Open in the main
+  pane closes the dialog and displays the document there; the ⋯ beside it is the document's subject menu (a browser
+  tab, its file in Finder and the editor, extensions' actions), drawn through the kit's `menuButton`.
   The dialog sizes the discussion with a split. Documents and attached images share its saved width in
   `tower.store`, separate from the message list width. Double-clicking the grip restores the default.
   A nested link replaces the dialog contents, keeping the original opener. The document beside the discussion is
