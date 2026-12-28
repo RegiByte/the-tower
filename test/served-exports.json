@@ -856,7 +856,7 @@
           "stability": "provisional"
         },
         "messageSubject": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.190"
         },
         "noLongerOffered": {
           "since": "2.0"
@@ -2811,13 +2811,13 @@
           "since": "2.21"
         },
         "markdownLined": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.190"
         },
         "markdownMentions": {
           "since": "2.117"
         },
         "markdownMentionsLined": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.190"
         },
         "mentionsIn": {
           "since": "2.173"
@@ -3626,7 +3626,7 @@
           "since": "2.0"
         },
         "pageSource": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.190"
         },
         "paintOnce": {
           "since": "2.0"
@@ -3638,7 +3638,7 @@
           "since": "2.178"
         },
         "pickPassages": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.190"
         },
         "pinsForLines": {
           "since": "2.184",
@@ -3683,7 +3683,7 @@
           "since": "2.0"
         },
         "sourceLinesIn": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.190"
         },
         "tabRegions": {
           "since": "2.184",
@@ -3791,7 +3791,7 @@
           "stability": "provisional"
         },
         "Picked": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.190"
         },
         "Placed": {
           "since": "2.0"
@@ -3818,7 +3818,7 @@
           "stability": "provisional"
         },
         "SourceLines": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.190"
         },
         "Tab": {
           "since": "2.0"

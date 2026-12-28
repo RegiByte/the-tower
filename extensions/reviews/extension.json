@@ -1,6 +1,6 @@
 {
   "id": "reviews",
-  "version": "2.%NEXT:reviews%",
+  "version": "2.5",
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
@@ -737,7 +737,7 @@
           }
         }
       },
-      "description": "Mail a worker a pointer to the notes new to it on a thread, signed by the caller: it waits in the worker's pending, and the tower's notice wakes it, never typing into its composer (since 2.3). A reviewer receives notes from the author's thread. When the notes include the caller's own verdict, the mail also goes to the worker's hirer (since 2.%NEXT:reviews%).",
+      "description": "Mail a worker a pointer to the notes new to it on a thread, signed by the caller: it waits in the worker's pending, and the tower's notice wakes it, never typing into its composer (since 2.3). A reviewer receives notes from the author's thread. When the notes include the caller's own verdict, the mail also goes to the worker's hirer (since 2.5).",
       "cli": {
         "positional": [
           "to"

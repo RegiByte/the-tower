@@ -36,7 +36,7 @@ export type FilePick = { t: 'file'; verb: 'reveal' | 'edit'; path: string }
 /** A kept item deleted for good, once the user agrees: the `collection/delete` call on it. @since 2.188 */
 export type UnkeepPick = { t: 'unkeep'; project: string; collection: string; id: string }
 
-/** Words put on the clipboard: a message's markdown as written. @since 2.%NEXT:tower% */
+/** Words put on the clipboard: a message's markdown as written. @since 2.190 */
 export type CopyPick = { t: 'copy'; text: string }
 
 /** A page of the web, opened beside the renderer. */
@@ -72,7 +72,7 @@ export type Opened = { view: string; subject: string }
 
 /**
  * What the renderer adds to the board: what it has open, the web page of each dir's origin (`GET /origins`), and the
- * viewer subjects its views hold by key (the page's bus, `held` @since 2.%NEXT:tower%), for a subject never on the board.
+ * viewer subjects its views hold by key (the page's bus, `held` @since 2.190), for a subject never on the board.
  */
 export type MenuContext = { open: readonly Opened[]; origins: Readonly<Record<string, string>>; held?: (key: string) => Subject | undefined }
 
@@ -354,13 +354,13 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
 /**
  * The menu of the subject `key` names (`floor:<project>`, `card:<id>`, `shown:<card>/<at>`, a kept item's
  * `item.<collection>:<project>/<id>`, a floor's collection's `collection:<project>/<id>`, @since 2.188, a document's
- * `doc:<project>/<repo>/<path>` or its copy's `doc-copy:<checkout>/<project>/<repo>/<path>`, @since 2.%NEXT:tower%) as the board holds it now:
+ * `doc:<project>/<repo>/<path>` or its copy's `doc-copy:<checkout>/<project>/<repo>/<path>`, @since 2.190) as the board holds it now:
  * its verbs, each run with the call the board offers; then what it holds: a floor its archive, collections, shelf,
  * repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its showings, earlier
  * conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions'
  * actions; a kept item its file, a browser tab, deleting it and extensions' actions; a collection every item, its
  * folder and extensions' actions; a document a browser tab, its file and extensions' actions; a message the renderer
- * holds (`message:<n>`, `ctx.held`, @since 2.%NEXT:tower%) its markdown copied and extensions' actions. A menu never offers what a click
+ * holds (`message:<n>`, `ctx.held`, @since 2.190) its markdown copied and extensions' actions. A menu never offers what a click
  * on its subject does already. Ticks (`open`) for what `ctx.open` holds.
  * Each line's id is its own in the menu, and a menu that would hold two alike throws. Undefined for a key the board
  * doesn't hold, or of another kind.

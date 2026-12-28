@@ -282,7 +282,7 @@ const mentionTokens = (text: string, mention: (word: string, raw: string) => str
 
 /**
  * A message's words as `markdownMentions` draws them, each top-level block after a mark naming the source lines it
- * was written on, as `markdownLined` marks them. @since 2.%NEXT:tower%
+ * was written on, as `markdownLined` marks them. @since 2.190
  */
 export const markdownMentionsLined = (text: string, mention: (word: string, raw: string) => string): string => linedHtml(messages, mentionTokens(text, mention))
 
@@ -300,7 +300,7 @@ const lineds = new Map<string, string>()
 /**
  * A text as `markdownKept` draws it, each top-level block after a mark naming the source lines it was written on, so
  * the lines of what is picked in it can be read back (`sourceLinesIn`, `/lib/view.js`). What a mark is otherwise is
- * unspecified and may change in any version. Kept as `markdownKept` keeps its texts. @since 2.%NEXT:tower%
+ * unspecified and may change in any version. Kept as `markdownKept` keeps its texts. @since 2.190
  */
 export function markdownLined(text: string) {
   return keepNewest(lineds, text, lineds.get(text) ?? linedHtml(words, words.lexer(text)), MARKDOWN_KEPT)

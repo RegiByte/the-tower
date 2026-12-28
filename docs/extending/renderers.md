@@ -65,7 +65,7 @@ Its keys are those a `Renderer` of `/lib/board.js` carries, each region a `Regio
 - `kit`: what it lends the views it hosts: a view is offered only where the kit holds every member it `needs`
   ([Views](views.md#views)). A renderer that draws subject menus (`subjectMenus` of `/lib/palette.js`) lends
   `menuArea`, `subjectAreaHtml` of `/lib/elements.js`, so a view's rows open their subject's menu on a right-click
-  (since 2.188), and `menuButton`, `subjectButtonHtml`, the ⋯ that opens it on a press (since 2.%NEXT:tower%).
+  (since 2.188), and `menuButton`, `subjectButtonHtml`, the ⋯ that opens it on a press (since 2.190).
 - `keeps`: the chords it takes for itself, as the config's `keys` writes them: no extension's default chord takes one.
 - `layout`: its own default arrangement of its regions, by region id. The config's `renderers.<name>.layout` lies over
   it, and the viewer's, kept in `tower.store` under `layoutKey(name)`, over both: draw by
@@ -324,7 +324,7 @@ Every page the tower frames forwards the tower's global keys (⌘K, Escape, the 
 it serves sandboxed, first after the page's doctype, so it loads before any Content-Security-Policy the page declares in
 a `<meta>`. It adds `/frame-picks.js` the same way, which sends the page's selection as `{ t: 'pick' }` and clears
 it on `{ t: 'unpick' }`: `tower/html` takes it as a `passage` only from a frame showing a page with a source (a worker's
-shown file, or since 2.%NEXT:tower% a document by its `doc:` home, as Messages' discussion dialog draws it), with the
+shown file, or since 2.190 a document by its `doc:` home, as Messages' discussion dialog draws it), with the
 token that frame's first document was given (`{ t: 'picks', token }`), and only while the frame holds the focus.
 A key one of the page's handlers took stays in the page, as does typing in a field: a page that handles a key (Escape
 closing its own dialog) calls `preventDefault` to keep it. A renderer that frames pages hears them as `{ t: 'key' }`

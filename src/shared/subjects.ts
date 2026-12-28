@@ -26,7 +26,7 @@ export const directSubject = (worker: string) => ({ kind: 'direct' as const, key
 /**
  * A message of the tower's messaging as a renderer draws it, a viewer subject, never on the board, a child of its
  * thread: its number `n`, its thread's `root`, its `home` and its author's key, and its words as written, markdown, as
- * its `body`, so what reads a subject's text reads them. @since 2.%NEXT:tower%
+ * its `body`, so what reads a subject's text reads them. @since 2.190
  */
 export const messageSubject = (m: { n: number; root: number; home: string; author: string; text: string }): Subject => ({
   kind: 'message',

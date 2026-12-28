@@ -340,7 +340,7 @@ const themeAt = (el: HTMLElement) =>
  * Opens a view of a PTY's stream in `host`, which it fits and watches for resizes, until `close`. The terminal takes
  * focus as the first snapshot opens a live PTY's: the view is where the viewer types. What the program copies (OSC 52)
  * reaches the clipboard of the viewer whose terminal has focus, a failed copy said through `io.error`.
- * @since 2.%NEXT:tower% for the copy
+ * @since 2.190 for the copy
  */
 export const mountTermView = (host: HTMLElement, xterm: Xterm, io: TermViewIo): TermViewHandle => mountTerm(host, xterm, io, (term) => term.focus())
 

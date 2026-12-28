@@ -21,7 +21,7 @@ import { linesPicked, SOURCE_MARK, type SourceLines } from './source-lines.ts'
 /** Where a range is in what a view draws: its words and its source lines. */
 export type Where = (doc: Document, range: Range) => Picked
 
-/** What a pick says of itself: all of a passage but whose and where the file is, which the subject drawn says. @since 2.%NEXT:tower% */
+/** What a pick says of itself: all of a passage but whose and where the file is, which the subject drawn says. @since 2.190 */
 export type Picked = Omit<Passage, 'of' | 'project' | 'card' | 'file'>
 
 /**
@@ -232,7 +232,7 @@ type Popover = HTMLElement & { open: boolean; body: HTMLElement; openAt(anchor: 
  * the page outside it, the selection collapsing and a bubbling `done` from what it holds let the pick go.
  * `visible(false)` stops reading and puts the popover aside until `visible(true)`; `update` hands the region the board
  * as it stands; `close` lets the pick go and ends it, the source with it. Keys reach the toolbar from the frame's
- * document, or for an element of the page from the page, outside the popover. @since 2.%NEXT:tower%
+ * document, or for an element of the page from the page, outside the popover. @since 2.190
  */
 export function pickPassages(frame: HTMLElement, host: HTMLElement, kit: Kit, source: PickSource): Picks {
   const pop = document.createElement('tower-popover') as Popover
@@ -432,7 +432,7 @@ let pageSources = 0
  * The page's own selection inside `within`, an element of the page drawing text a view publishes as subjects (Messages'
  * messages): `at` says what a range is a pick of, the subject whose text holds it all and where it is there, or none for
  * a range across two or outside any. The pick is lit by a highlight registered on the page's window, and the selection
- * and the highlight inside `within` look as in a frame. @since 2.%NEXT:tower%
+ * and the highlight inside `within` look as in a frame. @since 2.190
  */
 export function pageSource(within: HTMLElement, at: (range: Range) => { of: Subject; picked: Picked } | undefined): PickSource {
   const id = String(++pageSources)
@@ -481,7 +481,7 @@ export function pageSource(within: HTMLElement, at: (range: Range) => { of: Subj
 /**
  * The source lines `range` spans, read from the marks before each block inside `root` (`linesPicked`): those
  * `sectionsHtml` writes in a document, and `markdownLined` and `markdownMentionsLined` in a message. None where no
- * mark is at or before it. @since 2.%NEXT:tower%
+ * mark is at or before it. @since 2.190
  */
 export function sourceLinesIn(root: Element, range: Range): SourceLines | undefined {
   const before: SourceLines[] = []
