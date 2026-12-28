@@ -89,7 +89,8 @@ tower-dialog.image-preview {
   & .reading-col { height: 100%; display: flex; flex-direction: column; background: var(--panel); }
   & .reading-bar { flex: none; display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-2xs) var(--sp-s) var(--sp-2xs) var(--sp-l); border-block-end: 1px solid var(--line); color: var(--muted); font-size: var(--fs-s); }
   & .reading-bar .where { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  & .reading-bar .open-tab { background: none; border: none; color: var(--accent); cursor: pointer; font: inherit; }
+  & .reading-bar .open-main { background: none; border: none; color: var(--accent); cursor: pointer; font: inherit; }
+  & .drawn .doc-name { display: none; }
   & .reading-bar .thread-toggle { display: flex; align-items: center; gap: var(--sp-xs); min-height: var(--control); padding-inline: var(--sp-s); font-variant-numeric: tabular-nums; }
   & .reading-bar .thread-toggle[aria-pressed="true"] { color: var(--ink); background: var(--selected-fill); }
   & .reading { height: 100%; background: var(--panel); }
@@ -997,10 +998,12 @@ export const discussion = (ctx: ViewCtx) => {
         const subject = subjectAt(board, key)!
         const gone = doc.location.t === 'gone'
         const where = dialog.body.querySelector<HTMLElement>('.reading-bar .where')!
-        where.textContent = where.title = `${home.slice(4)} · ${copyLabel(doc) || 'in the hub'}`
+        const copy = copyLabel(doc) || 'in the hub'
+        where.textContent = `${home.slice(4, home.lastIndexOf('/'))} · ${copy}`
+        where.title = `${home.slice(4)} · ${copy}`
         if (!gone) {
-          where.insertAdjacentHTML('afterend', '<button type="button" class="open-tab">Open in a tab</button>')
-          dialog.body.querySelector('.reading-bar .open-tab')!.addEventListener('click', () => {
+          where.insertAdjacentHTML('afterend', `<button type="button" class="open-main">Open in the main pane</button>${ctx.kit.menuButton?.(`${ctx.scope}/dialog`, key, `${name}: menu`) ?? ''}`)
+          dialog.body.querySelector('.reading-bar .open-main')!.addEventListener('click', () => {
             dialog.open = false
             clear()
             ctx.kit.display(subject)
