@@ -839,8 +839,9 @@ const unsentWords = (unsent: number) => (unsent ? ` · ${unsent} unsent note${un
 /**
  * How many messages a discussion holds, told to `told` now and again as it changes: every thread at a document's
  * `home`, or the one thread of an attached image, by its `root`. It is counted again as a thread starts at that home or
- * a reply names a counted thread's root (one naming another reply in it waits for the next). An answer to an earlier
- * read, arriving after a later one, is dropped. Answers what stops it.
+ * a reply names a counted thread's root (one naming another reply in it waits for the next). It follows the log before
+ * its first read, so nothing written between the two goes uncounted. An answer to an earlier read, arriving after a
+ * later one, is dropped. Answers what stops it, and `counted`, settled once the first read is told or failed.
  */
 const watchMessageCount = (tower: ViewCtx['tower'], at: { home: string } | { root: number }, told: (count: number) => void, toast: (text: string) => void) => {
   let closed = false
@@ -858,16 +859,16 @@ const watchMessageCount = (tower: ViewCtx['tower'], at: { home: string } | { roo
     }, (err: Error) => toast(`The discussion's messages couldn't be counted: ${err.message}`))
   }
   let unwatch: (() => void) | undefined
-  void tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts').then(({ last: from }) => {
+  const counted = tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts').then(({ last: from }) => {
     if (closed) return
     unwatch = tower.messaging(from, (msg) => {
       if (msg.t !== 'fact') return toast(msg.message)
       const { fact } = msg
       if ((fact.t === 'post' && 'home' in at && fact.home === at.home) || (fact.t === 'reply' && roots.has(fact.re))) void recount()
     })
-  })
-  void recount()
-  return () => ((closed = true), unwatch?.())
+    return recount()
+  }, (err: Error) => toast(`The discussion's messages couldn't be followed: ${err.message}`))
+  return { stop: () => ((closed = true), unwatch?.()), counted }
 }
 
 /** A document's unsent notes, shown beside its discussion's count: a quote mark and `2 unsent`. */
@@ -911,7 +912,7 @@ const threadToggle = (col: HTMLElement, tower: ViewCtx['tower'], toast: (text: s
     if (!chosen && stored === true) ((open = true), draw())
   })
   const at = preview.t === 'image' ? { root: place.open! } : { home: place.home }
-  const uncount = watchMessageCount(tower, at, (next) => ((count = next), draw()), toast)
+  const { stop: uncount } = watchMessageCount(tower, at, (next) => ((count = next), draw()), toast)
   const unstore = preview.t === 'document' ? watchNotes(tower, (notes) => ((unsent = notes[preview.doc.home] ?? 0), draw())) : () => {}
   draw()
   return {
@@ -1697,6 +1698,9 @@ export const toolbar: Mount = async (host, ctx) => {
     set: (key: string, value: unknown) => tower.store.set(`view.${ID}.${key}`, value),
   }
   let count = 0
+  let drawn = false
+  const counting = watchMessageCount(tower, { home: doc.home }, (next) => ((count = next), drawn && draw()), kit.toast)
+  await counting.counted
   const preview = discussion({ ...ctx, state })
   const control = `[data-view="comms/discussion"] > button.icon-btn[aria-haspopup] {
     display: flex; align-items: center; gap: var(--sp-xs); padding-inline: var(--sp-s); font-variant-numeric: tabular-nums;
@@ -1710,6 +1714,7 @@ export const toolbar: Mount = async (host, ctx) => {
     drawUnsent(button, unsent)
     button.ariaLabel = button.dataset.tip = `${count ? `Discussion: ${messagesWords(count)}` : 'Discuss'}${unsentWords(unsent)}`
   }
+  drawn = true
   draw()
   const unstore = watchNotes(tower, (notes) => {
     unsent = notes[doc.home] ?? 0
@@ -1726,11 +1731,10 @@ export const toolbar: Mount = async (host, ctx) => {
     button.focus({ preventScroll: true })
     discuss()
   }
-  const unwatch = watchMessageCount(tower, { home: doc.home }, (next) => ((count = next), draw()), kit.toast)
   return {
     update: preview.update,
     close() {
-      unwatch()
+      counting.stop()
       unstore()
       unhold()
       preview.close()
