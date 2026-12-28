@@ -53,7 +53,9 @@
   frame. The same Messages mount draws its home or thread, with its own cursor and composer.
   The discussion starts hidden: a toggle at the end of the dialog's top bar shows and hides it, saying how many
   messages it holds (every thread at a document's home, an attached image's one thread), and the viewer's last choice is
-  kept in `tower.store` beside the width. Discuss in a section's menu shows it without changing that choice. Inside the
+  kept in `tower.store` beside the width. The document's own Discuss button, and Discuss in a section's menu, open it
+  shown without changing that choice: the document is already on screen where they are pressed, so the dialog
+  showing it again with its discussion hidden would ask a second press for what the first one asked. Inside the
   dialog the document's own Discuss button draws nothing: the toggle is the same control. Where the dialog is narrower
   than 640px (the phone) the discussion opens as a sheet over the document instead of beside it, the whole width where
   less than a usable strip of the document would show beside it. There the dialog is the screen, with no margin around
