@@ -328,7 +328,8 @@ The viewer subjects, each made by its function in `/lib/board.js`:
   Since 2.%NEXT:tower% a view drawing text of its own subjects in the page gets the same toolbar on its words:
   `pickPassages(el, host, kit, pageSource(el, at))` (`/lib/view.js`), where `at(range)` names the subject a range is
   in and what is picked (a `Picked`: `quote`, and `from`/`to` where the view knows them), or none for a range across
-  two; call the result's `visible`, `update` and `close` from the view's own. Messages does so for each message, a
+  two. Markdown drawn by `markdownLined` or `markdownMentionsLined` (`/lib/markdown.js`) carries source-line marks,
+  which `sourceLinesIn(el, range)` reads back as `from`/`to`; call the result's `visible`, `update` and `close` from the view's own. Messages does so for each message, a
   passage of `message:<n>`, and Note on one replies in its thread.
 
 **Documents.** Since 2.162 the page offers `document.head` before Copy in the Markdown toolbar, and since

@@ -2810,8 +2810,14 @@
         "markdownKept": {
           "since": "2.21"
         },
+        "markdownLined": {
+          "since": "2.%NEXT:tower%"
+        },
         "markdownMentions": {
           "since": "2.117"
+        },
+        "markdownMentionsLined": {
+          "since": "2.%NEXT:tower%"
         },
         "mentionsIn": {
           "since": "2.173"
@@ -3676,6 +3682,9 @@
         "settledHtml": {
           "since": "2.0"
         },
+        "sourceLinesIn": {
+          "since": "2.%NEXT:tower%"
+        },
         "tabRegions": {
           "since": "2.184",
           "stability": "provisional"
@@ -3807,6 +3816,9 @@
         "RegionOptions": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "SourceLines": {
+          "since": "2.%NEXT:tower%"
         },
         "Tab": {
           "since": "2.0"

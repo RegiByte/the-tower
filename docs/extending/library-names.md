@@ -445,7 +445,9 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `markdownCss` | `/lib/markdown.js` | `markdownHtml` drawn inside an element of class `md`, at any width; reads the design's tokens from `/design.css`. |
 | `markdownHtml` | `/lib/markdown.js` | Words nobody vetted as html safe in any element: raw HTML escaped, links `safeHref` opening a tab of their own, remote images as links to them. |
 | `markdownKept` | `/lib/markdown.js` | A text as `markdownHtml` draws it, a pure function of the text, kept for the texts this page drew most lately. |
+| `markdownLined` | `/lib/markdown.js` | A text as `markdownKept` draws it, each top-level block after a mark naming the source lines it was written on, so the lines of what is picked in it can be read back (`sourceLinesIn`, `/lib/view.js`). |
 | `markdownMentions` | `/lib/markdown.js` | A message's words as `markdownHtml` draws them, each mention as `mention` draws it: an `@` starting a word outside code and links and naming a callsign, `user` or a worker key, which messaging reads as an address. |
+| `markdownMentionsLined` | `/lib/markdown.js` | A message's words as `markdownMentions` draws them, each top-level block after a mark naming the source lines it was written on, as `markdownLined` marks them. |
 | `markdownSection` | `/lib/settings.js` | How the brief draws prompts and answers, as a section of the popover (`markdownBody`). |
 | `marksOf` | `/lib/layout.js` | The marks extensions put on the lines the worker of `card` changed, in fold order. |
 | `marksToggled` | `/lib/changes.js` | A repo's marks with `f`'s flipped, keeping only files still changed: what to store under its `viewedKey`. |
@@ -742,6 +744,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `soundBody` | `/lib/settings.js` | How often a wait rings, and each sound to hear. |
 | `SOUNDS` | `/lib/cards.js` | Each sound as a score every renderer plays its own way: notes in Hz, one after another `step` seconds apart. |
 | `soundSection` | `/lib/settings.js` | How often a wait rings and its sounds, as a section of the popover (`soundBody`). |
+| `SourceLines` | `/lib/view.js` | The lines of the source a top-level block was written on, first and last, from 1, as a mark before its html says them. |
+| `sourceLinesIn` | `/lib/view.js` | The source lines `range` spans, read from the marks before each block inside `root` (`linesPicked`): those `sectionsHtml` writes in a document, and `markdownLined` and `markdownMentionsLined` in a message. |
 | `span` | `/lib/words.js` | A span to the minute: `<1m`, `40m`, `1h 12m`, `3d`. |
 | `spanned` | `/lib/changes.js` | The pick of a drag from one line number (`data-pick`) to another of the same file, within the first line's hunk. |
 | `spawnCall` | `/lib/spawn.js` | The request a form sends: a cut, or a start in the directory picked. |
