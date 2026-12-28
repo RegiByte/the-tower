@@ -35,6 +35,7 @@
     "hub/src/views/link.ts#mount",
     "hub/src/views/brief.ts#mount",
     "hub/extensions/tower3d/renderer/src/ui.ts#docHtml",
+    "hub/extensions/tower3d/renderer/src/md-page.ts#mdPage",
     "hub/extensions/tower3d/renderer/src/showing.ts",
     "hub/src/shared/picks.ts"
   ],
@@ -159,7 +160,9 @@ instances (none mutates marked's global) and two functions:
   the page anywhere. Every link's target is written by the rule and nested frames are emptied, so the page goes only
   to its own address; in Tower.app a web address in the main frame opens in the default browser anyway. The page's other document frames
   (`tower/text`, `tower/link`) and Tower 3D's are sandboxed without top navigation and write no links: a
-  `<base target="_blank">` opens each link in a tab of its own
+  `<base target="_blank">` opens each link in a tab of its own. Tower 3D's hold a policy that runs no script
+  ([`mdPage`](ref:hub/extensions/tower3d/renderer/src/md-page.ts#mdPage)), so a raw `javascript:` link opens nothing: the
+  tab would leave the sandbox with the tower's origin, and WebKit asks for one where Chrome refuses
   ([`mount`](ref:hub/src/views/text.ts#mount), [`docHtml`](ref:hub/extensions/tower3d/renderer/src/ui.ts#docHtml)).
 - *An image opens alone* ([`writeImageLinks`](ref:hub/src/shared/view-frame.ts#writeImageLinks)). In a document drawn
   by sections, each image the tower serves that no link holds is made a link, by the same rule: to the page location

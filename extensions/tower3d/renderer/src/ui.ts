@@ -3,7 +3,7 @@ import type { Draft } from '../../../drafts/client/drafts.ts'
 import { collectionTrayHtml, deletable, deleteAsk, itemKind, itemPath, itemsCss, keptFile, itemTextHtml, failedHtml, fileButtonsHtml, ICON, SHELF_ICON, originIcon } from '/lib/view.js'
 import { type FloorCollection, type FloorItem, defaultLimits } from '/lib/board.js'
 import { usd } from '/lib/stats.js'
-import { documentHtml, markdownKept } from '/lib/markdown.js'
+import { markdownKept } from '/lib/markdown.js'
 import { boardFaces, foldedBriefHtml as lineageBriefHtml, RESUMED_IDLE, resumedIdle, sessionLabel, sessionWhen, type BriefView } from '/lib/brief.js'
 import { drawerLabel, type Archive, type Drawer } from './archive.ts'
 import { CAT_CARDS, catName, HELD, KEY, type Act, type CatNames, type Offer } from './acts.ts'
@@ -15,6 +15,7 @@ import { waitingAt, type Level, type Plan } from './layout.ts'
 import type { Titles } from './titles.ts'
 import type { Clients } from './clients.ts'
 import { gameItem, gamePath, gamesOf } from './games.ts'
+import { MD_SANDBOX, mdPage } from './md-page.ts'
 import { isImage, isMarkdown, isVideo, type Shown } from './showing.ts'
 import { LOBBY_BAND } from './sign.ts'
 
@@ -310,13 +311,6 @@ export const statsHeadHtml = () =>
 export const threadHeadHtml = (f: Floor, checkout: string, worker: Card | undefined) =>
   `${swatch(f.color ?? NO_BAND)}<span class="call">Thread</span><span class="meta">${esc(f.name)} · ${esc(checkout)} · ${worker ? `${esc(worker.callsign)} works there` : 'nobody works there now'}</span>
     <span class="acts">${closeButton}</span>`
-
-/**
- * The sandbox of a markdown frame: nothing runs, links open a tab of their own, and the panel reaches in to keep where
- * it was scrolled when the file is drawn again. It never gets `allow-scripts`: with `allow-same-origin` a script in the
- * file would run as Tower 3D and could lift its own sandbox.
- */
-const MD_SANDBOX = 'allow-same-origin allow-popups allow-popups-to-escape-sandbox'
 
 /**
  * A showing in the desk panel: a file framed from the tower, sandboxed; a web page framed at its address; markdown
@@ -693,11 +687,3 @@ export function docHtml(doc: { files: string[]; file?: string; text: string; url
   const list = doc.files.map((f) => `<div class="doc-file-row"><button class="doc-file${f === doc.file ? ' on' : ''}" data-file="${esc(f)}"${f === doc.file ? ' aria-current="true"' : ''} data-tip="${esc(f)}">${esc(base(f).replace(/\.md$/, ''))}</button>${fileButtonsHtml(onDisk(doc.hub, f))}</div>`).join('')
   return `<div class="doc-files">${list || '<i>no files</i>'}</div><iframe class="doc-frame" sandbox="${MD_SANDBOX}" srcdoc="${esc(mdPage(doc.text, doc.url, look))}"></iframe>`
 }
-
-/**
- * Markdown served at `url` as a page in the viewer's appearance, its root's attributes `root` (`tower.prefs.attributes`),
- * for a frame without scripts (`documentHtml` keeps raw HTML).
- */
-export const mdPage = (text: string, url: string, look: FrameLook) =>
-  `<!doctype html><html ${look.root}><meta charset="utf-8"><base target="_blank">${look.links}
-    <style>${documentCss}</style><article>${documentHtml(text, url)}</article>`
