@@ -6,7 +6,7 @@
   "in": "tower",
   "reviewed": "2026-12-26",
   "involves": ["operator", "tower-cli", "host-daemon", "terms-daemon", "jobs-daemon", "tower-server"],
-  "refs": ["hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringAllUp", "hub/src/machine.ts#bringDown", "hub/src/machine.ts#bringAllDown", "hub/src/machine.ts#daemons", "hub/src/machine.ts#daemonsNamed", "hub/src/machine.ts#startedPid", "hub/src/shared/socket.ts#claimSocket", "hub/src/shared/model.ts#towerPort", "hub/src/machine.ts#runningCheckouts", "hub/src/checkouts.ts#notHere", "hub/src/machine.ts#servedOther"]
+  "refs": ["hub/src/machine.ts#bringUp", "hub/src/machine.ts#bringAllUp", "hub/src/machine.ts#bringDown", "hub/src/machine.ts#bringAllDown", "hub/src/machine.ts#daemons", "hub/src/machine.ts#daemonsNamed", "hub/src/machine.ts#startedPid", "hub/src/shared/socket.ts#claimSocket", "hub/src/shared/model.ts#towerPort", "hub/src/machine.ts#runningCheckouts", "hub/src/checkouts.ts#notHere", "hub/src/machine.ts#servedOther", "hub/scripts/sandbox.ts#current"]
 }
 ---
 ```mermaid
@@ -86,4 +86,7 @@ sequenceDiagram
   down tower && tower up tower`. It restarts nothing: the real tower is the user's to restart. The id covers
   `renderers/` too, so a renderer-only change is said as well, which is true of the pages it serves. The host, terms
   and jobs have no such id; the host's protocol is checked on the board (`hostOutdated`).
-- `npm run setup` ends with the same bring-up ([[setup]]), and the sandbox brings its own system up and down through it.
+- `npm run setup` ends with the same bring-up ([[setup]]), and the sandbox brings its own system up and down through
+  it. The sandbox's `up` restarts its tower on the same comparison, against the checkout the script runs from
+  ([`current`](ref:hub/scripts/sandbox.ts#current)), and says so: a sandbox is throwaway, and a tower serving old code
+  there vouches for code it does not run.
