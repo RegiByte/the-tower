@@ -32,9 +32,12 @@ export type Spot = { top: number; bottom: number; left: number; right: number; f
 /**
  * Where picks come from: `sig`, the selection's signature now, none while nothing is picked; `take`, the selection as
  * it is now as a pick of the subject it is in (`of`), and where it stands as the frame or the page scrolls; `light` and `unlight`, the pick taken
- * shown in the frame and not; `clear`, the frame's selection let go; `close`, the source ended.
+ * shown in the frame and not; `clear`, the frame's selection let go; `close`, the source ended. `listen`, where the
+ * source hears a selection start, calls `wake` then, and its picks are read only while one is made or held; a source
+ * without it is read on every animation frame while seen, as a frame where nothing runs is heard by no listener.
  */
 export type PickSource = {
+  listen?(wake: () => void): () => void
   sig(): string | undefined
   take(): { of: Subject; picked: Picked; rect(): Spot } | undefined
   light(): void
@@ -382,29 +385,36 @@ export function pickPassages(frame: HTMLElement, host: HTMLElement, kit: Kit, so
   document.addEventListener('pointerdown', pressedOutside, true)
 
   /**
-   * Each animation frame while seen: the selection as the source says it now, and the popover where its passage is.
+   * Each animation frame while read: the selection as the source says it now, and the popover where its passage is.
    * While the focus is in the popover the selection is left unread: on the page it is the page's one selection, which
-   * a field there takes as it is focused, and the passage stays held while the user writes about it.
+   * a field there takes as it is focused, and the passage stays held while the user writes about it. A source that
+   * hears selections start is read until nothing is picked or held, then woken by the next.
    */
   let tick = 0
   const look = () => {
-    tick = requestAnimationFrame(look)
     if (!pop.contains(document.activeElement)) picks.dispatch({ type: 'seen', sig: source.sig() })
     place()
+    tick = source.listen && picks.state().t === 'none' ? 0 : requestAnimationFrame(look)
   }
-  tick = requestAnimationFrame(look)
+  const wake = () => void (seen && !tick && (tick = requestAnimationFrame(look)))
+  const unlisten = source.listen?.(wake)
+  wake()
 
   return {
     visible(on) {
       if (on === seen) return
       seen = on
-      if (on) tick = requestAnimationFrame(look)
-      else cancelAnimationFrame(tick)
+      if (on) wake()
+      else {
+        cancelAnimationFrame(tick)
+        tick = 0
+      }
       place()
     },
     update: () => held?.region.update(held.subject),
     close() {
       cancelAnimationFrame(tick)
+      unlisten?.()
       picks.dispatch({ type: 'drop' })
       document.removeEventListener('pointerdown', pressedOutside, true)
       keys?.removeEventListener('keydown', key)
@@ -436,6 +446,10 @@ export function pageSource(within: HTMLElement, at: (range: Range) => { of: Subj
     return selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : undefined
   }
   return {
+    listen(wake) {
+      document.addEventListener('selectionchange', wake)
+      return () => document.removeEventListener('selectionchange', wake)
+    },
     sig() {
       const sig = selectionSig(document)
       const now = sig === undefined ? undefined : range()
