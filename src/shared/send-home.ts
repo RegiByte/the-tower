@@ -1,6 +1,6 @@
 import type { Board, Card } from '../bridge/board.ts'
 import { cardsOf, findCard, sentHome } from './crews.ts'
-import { resumeAfterSendHome, sendHomeAsk } from './duty.ts'
+import { jobsLeftWords, resumeAfterSendHome, sendHomeAsk } from './duty.ts'
 import { callOf, noLongerOffered } from './offered.ts'
 import { pressingAs, type Press } from './press.ts'
 import type { Tower } from './shelf-page.ts'
@@ -33,7 +33,8 @@ export async function sendHome(io: Home, press: Press, worker: Card) {
   const stale = () => toast(noLongerOffered(worker.callsign, 'send-home'))
   if (!c || !calls) return stale()
   const sent = sentHome(cardsOf(board()), c)
-  if (!(await confirm(sendHomeAsk(c, sent), verbLabel('card', 'send-home')))) return
+  const left = jobsLeftWords(board().jobs, sent, Date.now())
+  if (!(await confirm(`${sendHomeAsk(c, sent)}${left ? `\n\n${left}` : ''}`, verbLabel('card', 'send-home')))) return
   const now = current()
   const offered = now && callOf(now, 'send-home')
   if (!offered || offered.length !== calls.length || calls.some((call, i) => JSON.stringify(offered[i]) !== JSON.stringify(call))) return stale()

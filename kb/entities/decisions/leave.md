@@ -16,6 +16,7 @@
     "hub/src/tower/dispatch.ts#sendLeaversHome",
     "hub/src/shared/status-words.ts#statusName",
     "hub/src/shared/crews.ts#jobsLeftBy",
+    "hub/src/shared/duty.ts#jobsLeftWords",
     "hub/src/mod/skills/handbook/SKILL.md"
   ],
   "links": [
@@ -54,8 +55,9 @@ answer, and a next run reading its predecessors would find no handoff note.
 - *Its jobs are named, not cancelled.* A job outlives its owner ([[jobs-own-daemon]]), and it may serve another
   worker or the user, so going home leaves it running. `tower home`, for oneself or a worker sent home, names each job
   that those going home started, from any session of their lineage, and that still runs: its id, owner, command,
-  folder and age, and `tower job cancel <id>`. It reads them off the board's `jobs`
-  ([`jobsLeftBy`](ref:hub/src/shared/crews.ts#jobsLeftBy), in `/lib/board.js` for any renderer), and stores nothing.
+  folder and age, and `tower job cancel <id>`. Send home on the page, the phone or Tower 3D asks with the same words
+  ([`jobsLeftWords`](ref:hub/src/shared/duty.ts#jobsLeftWords), in the shared `sendHome`). Both read the board's `jobs`
+  ([`jobsLeftBy`](ref:hub/src/shared/crews.ts#jobsLeftBy), in `/lib/board.js` for any renderer), and store nothing.
 - *Drawn as a word.* `statusName` adds `going home` (`working, going home`), which every renderer and `tower agents`
   read. The `tower:handbook` skill says to end oneself with one's own callsign, after this turn.
 

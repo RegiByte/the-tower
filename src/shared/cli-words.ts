@@ -5,6 +5,7 @@
  * code runs in the command and each text an agent acts on can be held by a test.
  */
 import { FACT_DOOR, matchRead, paramsOf, type Manifest, type Scope } from './extensions.ts'
+import { shellWord } from './format.ts'
 
 /** How a flag's value is taken: a string as typed, a number or boolean converted, anything structured as JSON. */
 export type Takes = 'string' | 'integer' | 'number' | 'boolean' | 'json'
@@ -142,8 +143,6 @@ export const unknownWordLines = (cap: string, words: Word[], name: string): { me
   return { message: `${cap} has no word "${name}"`, fix: nearestSaid(nearest(name, typed), `\`tower x ${cap}\` lists its words`) }
 }
 
-/** `text` as one shell word: as it is when the shell reads it so, else single-quoted. */
-export const shellWord = (text: string) => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`)
 
 const typedName = (word: Word) => word.word ?? word.name
 
