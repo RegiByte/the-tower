@@ -47,7 +47,7 @@ sequenceDiagram
 - **Order.** Claude awaits each hook, and the mod awaits each post, so `h` events land in the order Claude
   raised them. Status depends on that order.
 - **Who decides what.** Classic hooks decide most status transitions
-  ([`statusOf`](ref:hub/src/bridge/status.ts#statusOf)), `PreCompact` the start of the main loop's compaction (a subagent's names its subagent and is left out); the mod's `turn.complete` decides
+  ([`statusOf`](ref:hub/src/bridge/status.ts#statusOf)), `PreCompact` the start of the main loop's compaction (a subagent's names its subagent and is left out); the mod's `turn.start` moves it to working (the only event of a turn Claude opens on prompts it queued), its `turn.complete` decides
   interrupts and failures, its `turn.step` carries model, effort, why the model stopped and the text Claude showed the user that
   step, and its `session.measure` carries context, cost and rate limits. Claude's conversation id comes only from classic hooks (`session_id`).
   The folds read none of these names: Claude's normalizer reads each line into what it means ([[runtime-normalizers]]).

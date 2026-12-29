@@ -52,12 +52,14 @@ export type SessionState =
 /**
  * The status the main loop's event moves it to, when it moves it. A turn the user interrupts ends with no stop (Esc
  * aborts it, a denied permission abandons its tool call), and Claude raises no stop after a failed turn. Claude awaits
- * each of its posts in turn, so they reach the log in the order Claude raised them.
+ * each of its posts in turn, so they reach the log in the order Claude raised them. A turn starting is working: Claude
+ * opens one on prompts it queued, once a turn ends or an Esc stops it, with no prompt of its own (recorded on 2.1.349).
  */
 const statusOf = (event: Happening): Unblocked | undefined => {
   switch (event.t) {
     case 'ready':
       return 'idle'
+    case 'turn.started':
     case 'prompt.accepted':
     case 'permission.answered':
     case 'tool.started':

@@ -72,3 +72,12 @@ test('Codex: a prompt sent mid-turn enters the running turn at once, never queue
   const log = fixture('codex-queued')
   assert.deepEqual(log.events.flatMap((e) => queuedAt(log, e[0])), [])
 })
+
+test('Claude: the turn it opens on queued follow-ups once a turn ends reads working while it runs', () => {
+  const log = fixture('follow-up-queued')
+  const opened = hookAt(log, 'turn.start', (h) => h.text === 'And reply with exactly the word TWO.')
+  const stepped = log.events.find((e) => e[0] > opened && e[1] === 'h' && e[2].hook_event_name === 'turn.step')![0]
+  const at = (t: number) => factsOf({ header: log.header, events: log.events.filter((e) => e[0] <= t) }).state.status
+  assert.equal(at(opened), 'working')
+  assert.equal(at(stepped), 'working')
+})
