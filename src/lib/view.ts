@@ -15,6 +15,12 @@ export {
   highlightLines,
 } from '../shared/highlight.ts'
 export {
+  drawnHue,
+  hueProperties,
+  hueStyle,
+  swatchHtml,
+} from '../shared/hue-drawn.ts'
+export {
   GIST_ICON,
   ICON,
   originIcon,

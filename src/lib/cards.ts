@@ -17,12 +17,8 @@ export type {
   Head,
 } from '../shared/head.ts'
 export {
-  drawnHue,
   HUE_CSS,
   hueOf,
-  hueProperties,
-  hueStyle,
-  swatchHtml,
   washes,
   washing,
 } from '../shared/hue.ts'

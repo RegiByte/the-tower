@@ -14,7 +14,7 @@
     "hub/src/shared/hue.ts#hueOf",
     "hub/src/shared/hue.ts#washes",
     "hub/src/shared/hue.ts#washing",
-    "hub/src/shared/hue.ts#drawnHue",
+    "hub/src/shared/hue-drawn.ts#drawnHue",
     "hub/src/shared/hue.ts#HUE_CSS",
     "hub/src/bridge/folds.ts#foldBoard",
     "hub/src/views/card.ts",
@@ -46,7 +46,7 @@ competing with it: readable in every theme, and never louder than a card that ne
   no title shows before its callsign.
 - **Fitted per theme.** [`fitColour`](ref:hub/src/shared/design.ts#fitColour) keeps a colour's OKLCH hue and moves
   its lightness until it reaches 3:1 on the card's `--panel` and `--panel-2`, the contrast a mark that isn't text
-  needs. A colour that already reaches it is drawn as picked. [`drawnHue`](ref:hub/src/shared/hue.ts#drawnHue) reads
+  needs. A colour that already reaches it is drawn as picked. [`drawnHue`](ref:hub/src/shared/hue-drawn.ts#drawnHue) reads
   the theme's tokens when it draws, so a user's theme fits like a bundled one. Renderers draw again when the scheme,
   the themes or the viewer's prefs change.
 - **The wash keeps the background's lightness.** [`washOf`](ref:hub/src/shared/design.ts#washOf) gives the hue's

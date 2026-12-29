@@ -1482,9 +1482,6 @@
         "dismissing": {
           "since": "2.0"
         },
-        "drawnHue": {
-          "since": "2.%NEXT:tower%"
-        },
         "editedRowAction": {
           "since": "2.183"
         },
@@ -1555,12 +1552,6 @@
           "since": "2.0"
         },
         "hueOf": {
-          "since": "2.%NEXT:tower%"
-        },
-        "hueProperties": {
-          "since": "2.%NEXT:tower%"
-        },
-        "hueStyle": {
           "since": "2.%NEXT:tower%"
         },
         "isAsk": {
@@ -1752,9 +1743,6 @@
         "subagentTitle": {
           "since": "2.0",
           "stability": "provisional"
-        },
-        "swatchHtml": {
-          "since": "2.%NEXT:tower%"
         },
         "tidiedLine": {
           "since": "2.0"
@@ -3675,6 +3663,9 @@
         "drawPanel": {
           "since": "2.0"
         },
+        "drawnHue": {
+          "since": "2.%NEXT:tower%"
+        },
         "failedHtml": {
           "since": "2.0"
         },
@@ -3712,6 +3703,12 @@
         },
         "highlightLines": {
           "since": "2.0"
+        },
+        "hueProperties": {
+          "since": "2.%NEXT:tower%"
+        },
+        "hueStyle": {
+          "since": "2.%NEXT:tower%"
         },
         "iconButtonsHtml": {
           "since": "2.184",
@@ -3865,6 +3862,9 @@
         "sourcesHtml": {
           "since": "2.%NEXT:tower%",
           "stability": "provisional"
+        },
+        "swatchHtml": {
+          "since": "2.%NEXT:tower%"
         },
         "tabRegions": {
           "since": "2.184",
