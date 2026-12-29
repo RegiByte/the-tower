@@ -206,7 +206,7 @@ const whoami = (board: WorkerContext): string[] => {
     peerLine(board.runtime, card),
     ...(card.context === undefined ? [] : [`You've used ${card.context}% of your context window, as last measured, which may trail your latest steps.`]),
     ...(card.hiredBy ? [`${hirerWords(card)} hired you: \`tower agent ${card.hiredBy.callsign}\` says how to reach it.`] : []),
-    ...(card.crew ? [`You are in ${card.crew.callsign}'s crew, by ${card.crew.by}: \`tower agent ${card.crew.callsign}\` says how to reach it.`] : []),
+    ...(card.crew ? [crewLine(card.crew, card.hiredBy)] : []),
     ...(card.exempt ?? []).map((e) => `You are ${exemptionWords(e)}.`),
     ...board.lines,
     ...(card.worktree ? worktreeLines(board.paths, card.worktree) : [`You work in ${card.cwd}.`]),
@@ -218,6 +218,14 @@ const whoami = (board: WorkerContext): string[] => {
     ...guidanceLines(board.guidance),
     `The tower's config is ${board.config}: \`tower config get|add|append|set|remove\` reads and edits it through the tower, and \`tower config check\` checks it.`,
   ]
+}
+
+/** A worker's crew, its lead said as whom it reports to (`withReports`) when that lead isn't its hirer. */
+const crewLine = (crew: NonNullable<Card['crew']>, hiredBy: Card['hiredBy']): string => {
+  const reach = `\`tower agent ${crew.callsign}\` says how to reach it.`
+  return crew.callsign === hiredBy?.callsign
+    ? `You are in ${crew.callsign}'s crew, by ${crew.by}: ${reach}`
+    : `You report to ${crew.callsign}${hiredBy ? ' now' : ''}: you are in its crew, by ${crew.by}. ${reach}`
 }
 
 /** A worker's hirer, with its floor when it hired from another: `PEDRINHO-33 (floor tower)`. */
