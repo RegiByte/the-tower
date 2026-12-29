@@ -28,6 +28,7 @@ import { BUNDLED, type Adds } from '../src/shared/extensions.ts'
 import type { BoardMsg, ChangeMsg, Reads, ScreenMsg } from '../src/shared/shelf-page.ts'
 import { changedBoard } from '../src/shared/board-patch.ts'
 import type { Card } from '../src/bridge/board.ts'
+import { messageData } from '../src/sse.ts'
 import { CORE_VIEWS_DIR, sourceUrl, libraryUrls, SERVER_ONLY } from '../src/tower/served.ts'
 import type { Library } from './library.ts'
 import { bundledClient } from '../src/extensions.ts'
@@ -470,8 +471,10 @@ test('server: /board/changes sends the whole board, then a change that turns it 
     res.setEncoding('utf8').on('data', (chunk) => {
       text += chunk
       for (let end = text.indexOf('\n\n'); end >= 0; end = text.indexOf('\n\n')) {
-        events.push(JSON.parse(text.slice(0, end).replace(/^data: /, '')))
+        const data = messageData(text.slice(0, end))
         text = text.slice(end + 2)
+        if (data === undefined) continue
+        events.push(JSON.parse(data))
         heard()
       }
     })
@@ -1693,8 +1696,10 @@ const boardAfter = (act: () => Promise<unknown>, holds: (board: Board) => boolea
       res.setEncoding('utf8').on('data', (chunk) => {
         text += chunk
         for (let end = text.indexOf('\n\n'); end >= 0; end = text.indexOf('\n\n')) {
-          const event = JSON.parse(text.slice(0, end).replace(/^data: /, '')) as BoardMsg
+          const data = messageData(text.slice(0, end))
           text = text.slice(end + 2)
+          if (data === undefined) continue
+          const event = JSON.parse(data) as BoardMsg
           if (!acted) actWhenQuiet()
           else if ('board' in event && holds(event.board)) done()
         }

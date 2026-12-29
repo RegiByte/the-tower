@@ -34,6 +34,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { type Scene, takeScene, until } from './scenes.ts'
 import { type Counts, stressFiles } from './stress/extension.ts'
+import { firstMessage } from '../src/sse.ts'
 
 const ROOT = process.env.TOWER_SANDBOX
 const URL = process.env.TOWER_URL
@@ -89,11 +90,7 @@ async function gen([dir, a, b, l, t, icons, ...rest]: string[]) {
 /** The sandbox's workers on its `lab` floor, in board order. */
 async function labWorkers(): Promise<string[]> {
   const res = await fetch(`${URL}/board`)
-  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
-  let text = ''
-  while (!text.includes('\n\n')) text += (await reader.read()).value
-  await reader.cancel()
-  const board = JSON.parse(text.split('\n').find((l) => l.startsWith('data:'))!.slice(5)).board
+  const board = (await firstMessage<{ board: { floors: { id: string; cards: { id: string }[] }[] } }>(res))!.board
   const lab = board.floors.find((f: { id: string }) => f.id === 'lab')
   const ids: string[] = lab?.cards.map((c: { id: string }) => c.id) ?? []
   if (ids.length < 4) throw new Error(`the sandbox's lab floor has ${ids.length} workers and the grid scenes need 4: spawn more (the header of scripts/stress.ts shows how)`)

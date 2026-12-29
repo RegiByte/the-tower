@@ -20,6 +20,7 @@ import { answers } from './shared/socket.ts'
 import { promptPastes, SUBMIT_KEY, type FromHost, type HostLive, type ToHost } from './shared/protocol.ts'
 import type { FromJobs, HeldJob, ToJobs } from './shared/jobs.ts'
 import type { FromTerms, Shell, ToTerms } from './shared/terms.ts'
+import { messages } from './sse.ts'
 
 export const hostRequest = async (paths: SystemPaths, msg: ToHost): Promise<FromHost> => {
   const host = await connectHost(paths.control)
@@ -428,16 +429,8 @@ export const runningCheckouts = async (picked: Daemon[]): Promise<DaemonCheckout
 /** The code id the running tower serves, from the first `/board` message, which carries it beside a board and an error alike. */
 const servedBy = async (tower: Daemon): Promise<string> => {
   const res = await fetch(`${tower.where}/board`)
-  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
-  let text = ''
-  while (!text.includes('\n\n')) {
-    const { value, done } = await reader.read()
-    if (done) throw new CliError(`the tower at ${tower.where} closed /board before its first message: see ${tower.log}`)
-    text += value
-  }
-  await reader.cancel()
-  const msg: Pick<BoardMsg, 'served'> = JSON.parse(text.split('\n').find((line) => line.startsWith('data:'))!.slice('data:'.length))
-  return msg.served.id
+  for await (const msg of messages<Pick<BoardMsg, 'served'>>(res)) return msg.served.id
+  throw new CliError(`the tower at ${tower.where} closed /board before its first message: see ${tower.log}`)
 }
 
 /** Every file a daemon's code is built from, relative to `checkout`, read from the imports of its `script`. */
