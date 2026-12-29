@@ -82,16 +82,16 @@ export function startViews(started: ViewsDeps) {
     run: async (command, on) => (await runActionOn(board(), command, on, kit)) || toPaneOf(command),
     display(target, options) {
       const key = typeof target === 'string' ? target : target.key
-      const id = desk.at()
-      if (options?.view && id && key === `card:${id}`) return desk.toPane(id, options.view)
       if (!options?.view) return port.dispatch({ type: 'display', subject: target })
       const subject = typeof target === 'string' ? subjectOf(target) : target
       if (!subject) return toast('That is no longer on the board')
       const renderer = declared()!
       const region = renderer.regions!.find((r) => r.id === 'board.dialog')!
       const view = offeredIn(viewsOf(board()), region, layout(), renderer.kit ?? [], subject).find((v) => v.id === options.view)
-      if (!view) return toast(`Nothing here shows ${options.view}`)
-      dialog.open(view, subject, options.options)
+      if (view) return dialog.open(view, subject, options.options)
+      const id = desk.at()
+      if (id && key === `card:${id}`) return desk.toPane(id, options.view)
+      toast(`Nothing here shows ${options.view}`)
     },
   }
 
