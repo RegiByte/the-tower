@@ -1,0 +1,53 @@
+{
+  "id": "titles",
+  "version": "1.0",
+  "title": "Titles",
+  "description": "What a worker is for, drawn above its callsign: set at hire, by the user or by any worker.",
+  "requires": { "tower": "2.%NEXT:tower%" },
+  "client": "client",
+  "settings": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "length": {
+        "type": "integer",
+        "minimum": 20,
+        "maximum": 200,
+        "default": 60,
+        "x-settings": "extensions",
+        "title": "Longest title",
+        "description": "The longest title Set title… takes, in characters. A surface that has less room ends a title in … and keeps it whole in its tip."
+      }
+    }
+  },
+  "facts": {
+    "title": {
+      "description": "What the worker is for, drawn above its callsign; null clears it.",
+      "schema": { "type": "string", "maxLength": 200 },
+      "writable": ["user", "workers"]
+    }
+  },
+  "spawn": {
+    "fields": {
+      "title": {
+        "schema": { "type": "string", "maxLength": 200 },
+        "words": { "label": "Title", "hint": "What this worker is for, drawn above its callsign" }
+      }
+    }
+  },
+  "folds": {
+    "card": { "project": { "title": { "from": "fact:title", "pick": "last" } } }
+  },
+  "commands": {
+    "set": {
+      "module": "titles.js",
+      "export": "set",
+      "on": ["card"],
+      "words": { "label": "Set title", "hint": "What this worker is for, above its callsign" }
+    }
+  },
+  "guidance": {
+    "brief": "Give each hire a title, what it is for: `tower hire x.titles.title 'PR lander' …`; retitle any worker with `tower x titles facts/title`.",
+    "full": "A worker's title says what it is for, above its callsign on every surface: a few words, like `PR lander` or `Auth refactor`. It stays as the worker works; the tab line says what it is on now.\n\nGive one on each hire: `tower hire x.titles.title 'PR lander' <<'EOF'` … `EOF`. Set or change any worker's, your own or your crew's, by callsign: `tower x titles facts/title --session RIGEL-68 --value 'Coordinator'`; leave `--session` out for your own, and `--value null` clears it. The newest write wins, and its tip says who set it. A worker with no title shows the first line of its first prompt instead, so a brief that starts with what the worker is for titles it already."
+  }
+}
