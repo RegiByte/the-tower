@@ -171,8 +171,10 @@ export const briefConfig = (config: Config, projectId: string): Required<BriefCo
  * How long a session's log stays plain: `days` after its worker ended, Tidy offers to archive it (gzip it in place),
  * and a stream's month file, an extension's or a policy's, `days` after its month closed. `screenDays` after its
  * worker ended, Tidy offers to trim an archived session's screen recording to its last frame. Unset: never offered.
+ * `finishedDays` after a worker went home, an answer of it the user hasn't seen is no longer finished (`Board.finished`),
+ * 3 when left out.
  */
-export type RetentionConfig = { days?: number; screenDays?: number }
+export type RetentionConfig = { days?: number; screenDays?: number; finishedDays?: number }
 
 /** The person running the tower, as renderers name them and review notes are signed: `name` is free text a message heading can carry. */
 export type UserConfig = { name?: string }
@@ -438,7 +440,7 @@ export const COLLECTION_KEYS = keysOf<CollectionType>()(['label', 'description',
 export const WORKTREES_KEYS = keysOf<WorktreesConfig>()(['branchPrefix', 'links', 'cutByDefault'])
 export const HIRING_KEYS = keysOf<HiringConfig>()(['depth', 'live'])
 export const BRIEF_KEYS = keysOf<BriefConfig>()(['pairs'])
-export const RETENTION_KEYS = keysOf<RetentionConfig>()(['days', 'screenDays'])
+export const RETENTION_KEYS = keysOf<RetentionConfig>()(['days', 'screenDays', 'finishedDays'])
 export const USER_KEYS = keysOf<UserConfig>()(['name'])
 export const EDITOR_KEYS = keysOf<EditorConfig>()(['window', 'open', 'goto'])
 export const RUNTIME_KEYS = keysOf<RuntimeConfig>()(['argv', 'plugins', 'appServer'])

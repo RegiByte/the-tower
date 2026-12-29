@@ -90,6 +90,7 @@ export type {
   CommandLimits,
   Card,
   CardShown,
+  FinishedWait,
   Floor,
   FloorCollection,
   FloorItem,

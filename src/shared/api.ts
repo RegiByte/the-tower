@@ -490,9 +490,20 @@ export const VERBS = {
   },
   'marks/dismiss': {
     input: z
-      .object({ keys: z.array(z.string().min(1)).min(1).describe("Keys of what waits on the user, as the board gives them: a wait's, an ask's, a stranded worker's (`stranded:<id>`).") })
+      .object({ keys: z.array(z.string().min(1)).min(1).describe("Keys of what waits on the user, as the board gives them: a wait's, a finished worker's, an ask's, a stranded worker's (`stranded:<id>`).") })
       .describe(
         "Put what waits on the user out of their way on every device: a fact in the tower's stream `tower.marks`, which the board's `dismissed` reads. A wait's key names that one wait, so the worker's next wait is heeded again; an ask stays out while it stands. Refused `not_found` for a key nothing on the board has now. @since 2.%NEXT:tower%",
+      ),
+    reply: ok,
+  },
+  'marks/seen': {
+    input: z
+      .object({
+        session: id.describe('Any session the worker ran as.'),
+        turns: z.int().min(0).describe("The worker's turns the user saw, as the board's card gave them (`card.turns`): no more than it ran."),
+      })
+      .describe(
+        "Mark that the user saw a worker up to its turns, on every device: a fact in the tower's stream `tower.marks`, by the worker's first session, so it survives a resume. Its answers up to them are no longer finished (`board.finished`); its next answer is. A renderer calls it as the user opens the worker (`seenCall` of `/lib/cards.js`). A mark never moves back: one at or below the worker's writes nothing. Refused `not_found` for a session no worker ran as, `invalid` for more turns than it ran. @since 2.%NEXT:tower%",
       ),
     reply: ok,
   },

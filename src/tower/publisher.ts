@@ -13,7 +13,7 @@ import { defineResource, type StartedResource } from 'braided'
 import type { PerfResource, Cause } from './perf.ts'
 import { logged } from '../logged.ts'
 import { allCards, archiveOf, boardOf as boardFrom, withDismissed, callsignLookup, cardReads, cardReadsOf, heardMovesAt, placedOn, presentBuild, presentCards, type Board, type Card, type CardReads, type PresentBuild, type PendingMail, type SystemView, type Viewers } from '../bridge/board.ts'
-import { MARKS_STREAM, marksStep, NO_MARKS, type Marks } from '../bridge/marks.ts'
+import { MARKS_STREAM, marksStep, NO_MARKS, seenTurns, type Marks } from '../bridge/marks.ts'
 import { appendFact } from '../streams.ts'
 import { systemStreamPath } from '../shared/paths.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
@@ -160,6 +160,10 @@ export const publisher = defineResource({
     const marks = system.foldStream({ stream: MARKS_STREAM, scope: 'system', init: NO_MARKS, step: (state, fact) => marksStep(state as Marks, fact), label: 'tower/marks' })
     /** Writes that the user dismissed `keys`: the stream's fold moves, and the board with it. */
     const dismiss = (keys: string[]) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 'd', { keys })
+    /** The turns the user saw of the worker keyed `workerKey`, as the marks stand. */
+    const seenOf = (workerKey: string) => seenTurns(marks.state() as Marks, workerKey)
+    /** Writes that the user saw the worker keyed `workerKey` up to `turns`. */
+    const see = (workerKey: string, turns: number) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 's', { workers: { [workerKey]: turns } })
     /**
      * What the messages pending for the user are read from, and the change their reads follow: messaging's desk, which
      * starts after the publisher, names them (`mailFrom`).
@@ -298,7 +302,7 @@ export const publisher = defineResource({
       const { view, cards, core, reads, callsignOf } = archiveCore(at)
       const { now } = view
       const every = cards()
-      const archived = archiveOf(every, project, now)
+      const archived = archiveOf(every, project, now, core.finished)
       const floors = core.floors.map((f) => (f.id === project ? { ...f, cards: [...f.cards, ...archived] } : f))
       const folders = extensions.folders().map((f) => ({ ...f, folds: Object.fromEntries(Object.entries(f.folds).filter(([kind]) => kind === 'card')) }))
       const byId = new Map(every.map((c) => [c.id, c]))
@@ -510,7 +514,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, dismiss, mailFrom, stop }
+    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, dismiss, seenOf, see, mailFrom, stop }
   },
   halt: ({ stop }) => stop(),
 })

@@ -85,7 +85,7 @@ seatingTest("Tower 3D's seats and galleries, derived from each floor's board and
   for (const now of [0, latest + 2 * DAY]) {
     const view = fixtureView(now)
     const cards = allCards(view)
-    assertSeating(now === 0 ? 'sessions at the epoch' : 'sessions two days after the latest', board(view), (project) => archiveOf(cards, project, now))
+    assertSeating(now === 0 ? 'sessions at the epoch' : 'sessions two days after the latest', board(view), (project) => archiveOf(cards, project, now, []))
   }
 })
 
@@ -113,7 +113,7 @@ seatingTest('a long-running worker keeps its desk at midnight, when the worker w
     now,
   })
   const [floor] = board(view).floors
-  const archive = archiveOf(allCards(view), 'tower', now)
+  const archive = archiveOf(allCards(view), 'tower', now, [])
   assert.deepEqual([floor.cards.map((c) => c.id), archive.map((c) => c.id)], [[long.header.id], [early.header.id]])
   const history = historyFrom(floor.cards, archive)
   assert.deepEqual(seatsOf(history, history).get(long.header.id), { n: 1 }, 'the history keeps it at the workstation it took beside the earlier worker')
@@ -132,6 +132,6 @@ seatingTest("a board built just before midnight, with its archive served just af
     viewOf(configFor([early, long]), { sessions: [early, long].map((log) => ({ header: log.header, facts: factsOf(log) })), host: { ids: new Set([long.header.id]), protocol: HOST_PROTOCOL }, now })
   const midnight = new Date(2026, 9, 5).getTime()
   const [floor] = board(at(midnight - 1000)).floors
-  const history = historyFrom(floor.cards, archiveOf(allCards(at(midnight + 1000)), 'tower', midnight + 1000))
+  const history = historyFrom(floor.cards, archiveOf(allCards(at(midnight + 1000)), 'tower', midnight + 1000, []))
   assert.deepEqual(seatsOf(history, history).get(long.header.id), { n: 1 }, 'the workstation it took beside the earlier worker')
 })

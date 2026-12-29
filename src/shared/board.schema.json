@@ -137,6 +137,17 @@
           },
           "description": "The messages pending for the user in the tower's messaging, oldest first: they need the user."
         },
+        "finished": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FinishedWait"
+          },
+          "description": "The workers with an answer the user hasn't seen (`marks/seen`), nothing stuck: each in a standing `done` wait, or gone home within `finishedDays`, nobody's hire, with what it said after the user's first mark (`finishedOf`). Each a `done` wait keyed `<id>@<turns>`, its `unseen` the turns the user hasn't seen; its card is on the board while it stands. What the user dismissed is left out. `waitsOnYouOf` of `/lib/cards.js` reads it."
+        },
+        "finishedDays": {
+          "type": "number",
+          "description": "How many days after a worker went home its unseen answer stays finished: the config's `retention.finishedDays`, `FINISHED_DAYS` when left out."
+        },
         "archiveAt": {
           "type": "number",
           "description": "The latest change to any archived card (epoch ms; 0 with none archived): a renderer holding a floor's archive reads it again when this or the floor's `archived` moves."
@@ -292,6 +303,8 @@
         "waiting",
         "dismissed",
         "mail",
+        "finished",
+        "finishedDays",
         "archiveAt",
         "limits",
         "extensions",
@@ -2941,6 +2954,9 @@
         },
         "asked": {
           "$ref": "#/definitions/BoardAskCall"
+        },
+        "unseen": {
+          "type": "number"
         }
       },
       "required": [
@@ -2950,7 +2966,7 @@
         "since"
       ],
       "additionalProperties": false,
-      "description": "One wait of one worker. `key` (`id@since`) names this wait alone: the worker's next wait has another, so a renderer keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`. `detail`: the screen that blocks it, or the tool it asks to run, when known. On an `asks` wait (@since 2.63), `ask`: what it asks, and `call`: the tool call it asks about, read with `GET /conversations/<id>/tool/<call>`, absent when the runtime named none; when it asks several at once, the first, which its screen shows. `asked` (@since 2.69): that call as the ask about it, what the read's `ask` holds but what a permission writes, said by its lines; absent with `call`, and for a question or plan tool whose input holds none."
+      "description": "One wait of one worker. `key` (`id@since`) names this wait alone: the worker's next wait has another, so a renderer keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`. `detail`: the screen that blocks it, or the tool it asks to run, when known. On an `asks` wait (@since 2.63), `ask`: what it asks, and `call`: the tool call it asks about, read with `GET /conversations/<id>/tool/<call>`, absent when the runtime named none; when it asks several at once, the first, which its screen shows. `asked` (@since 2.69): that call as the ask about it, what the read's `ask` holds but what a permission writes, said by its lines; absent with `call`, and for a question or plan tool whose input holds none. On a finished worker's (`Board.finished`), `unseen`: the turns of it the user hasn't seen (@since 2.%NEXT:tower%)."
     },
     "WaitReason": {
       "type": "string",
@@ -3199,6 +3215,34 @@
       ],
       "additionalProperties": false,
       "description": "A message pending for the user: `id`, `m<n>`, and `m` its number; `at`, when it was written (epoch ms); `author`, its author's worker key (`w`, the user's or an extension's when none is a worker) and name; `text`, its first line, cut at `MAIL_PREVIEW` characters: `messaging/thread` reads the whole."
+    },
+    "FinishedWait": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/definitions/WaitReason"
+        },
+        "since": {
+          "type": "number"
+        },
+        "unseen": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "reason",
+        "since"
+      ],
+      "additionalProperties": false,
+      "description": "A finished worker's entry of `Board.finished`: a `done` wait, and the turns of it the user hasn't seen."
     },
     "CommandLimits": {
       "type": "object",

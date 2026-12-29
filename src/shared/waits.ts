@@ -1,4 +1,4 @@
-import type { Board, BoardMail, Card, Wait, WaitReason } from '../bridge/board.ts'
+import type { Board, BoardMail, Card, FinishedWait, Wait, WaitReason } from '../bridge/board.ts'
 import type { AskOpens, BoardAsk } from './extensions.ts'
 import { cardsOf, dutyOrderIn, findCard, stepFrom } from './crews.ts'
 import { VIEWER_KEYS } from './viewer.ts'
@@ -12,10 +12,11 @@ import { VIEWER_KEYS } from './viewer.ts'
  * What waits on the user, as every renderer counts and draws it. `needs`, what is held until they act, in the order to
  * go to them: the workers' screens, questions and failures (`waits`), the extensions' asks and the policies' offers
  * (`asks`), the workers on duty stranded while nobody meant it to (`stranded`), the messages pending for them (`mail`).
- * `finished`: the workers whose answer nobody has typed into since, worth a look, nothing stuck. What the user dismissed
- * (`board.dismissed`) is left out. @since 2.%NEXT:tower%
+ * `finished`: the workers with an answer the user hasn't seen (`board.finished`), worth a look, nothing stuck: opening
+ * the worker on any device or typing into it ends it. What the user dismissed (`board.dismissed`) is left out.
+ * @since 2.%NEXT:tower%
  */
-export type WaitsOnYou = { waits: Wait[]; asks: BoardAsk[]; stranded: Stranded[]; mail: BoardMail[]; finished: Wait[] }
+export type WaitsOnYou = { waits: Wait[]; asks: BoardAsk[]; stranded: Stranded[]; mail: BoardMail[]; finished: FinishedWait[] }
 
 /** A worker on duty stranded while nobody meant it to, that holds no wait of `needs`: `key`, `stranded:<id>`, names it. @since 2.%NEXT:tower% */
 export type Stranded = { id: string; key: string; since: number }
@@ -34,17 +35,26 @@ const strandedOn = (board: Board): Stranded[] => {
     .map((c) => ({ id: c.id, key: strandedKey(c.id), since: c.enteredAt }))
 }
 
-/** The keys a dismissal of what is on `board` takes: its waits', its asks', its stranded workers'. @since 2.%NEXT:tower% */
-export const attentionKeys = (board: Pick<Board, 'floors' | 'waiting' | 'asks'>): string[] =>
-  [...board.waiting.map((w) => w.key), ...board.asks.map((a) => a.key), ...strandedOn(board as Board).map((s) => s.key)]
+/** The keys a dismissal of what is on `board` takes: its waits', its finished workers', its asks', its stranded workers'. @since 2.%NEXT:tower% */
+export const attentionKeys = (board: Pick<Board, 'floors' | 'waiting' | 'finished' | 'asks'>): string[] =>
+  [...board.waiting.map((w) => w.key), ...board.finished.map((w) => w.key), ...board.asks.map((a) => a.key), ...strandedOn(board as Board).map((s) => s.key)]
 
 /** What waits on the user on `board`, what they dismissed left out. @since 2.%NEXT:tower% */
 export const waitsOnYouOf = (board: Board): WaitsOnYou => {
   const dismissed = new Set(board.dismissed)
   const heeded = <T extends { key: string }>(xs: T[]) => xs.filter((x) => !dismissed.has(x.key))
-  const waits = heeded(board.waiting)
-  return { waits: waits.filter(holds), asks: heeded(board.asks), stranded: heeded(strandedOn(board)), mail: board.mail, finished: waits.filter((w) => !holds(w)) }
+  return { waits: heeded(board.waiting.filter(holds)), asks: heeded(board.asks), stranded: heeded(strandedOn(board)), mail: board.mail, finished: heeded(board.finished) }
 }
+
+/**
+ * The call that marks the worker on `card` seen up to its turns, when `board` holds it finished: a renderer makes it
+ * as the user opens the worker, on any device. None when nothing of it is unseen. @since 2.%NEXT:tower%
+ */
+export const seenCall = (board: Board, card: Card) =>
+  board.finished.some((w) => w.id === card.id) ? (['marks/seen', { session: card.id, turns: card.turns }] as const) : undefined
+
+/** The finished workers that began and those that ended between two boards, as `transitions` reads waits. @since 2.%NEXT:tower% */
+export const finishedTransitions = (prev: Board | undefined, next: Board): { began: FinishedWait[]; ended: FinishedWait[] } => (prev ? keyed(prev.finished, next.finished) : { began: [], ended: [] })
 
 /** How many things need the user: the one count every renderer shows for "needs you". @since 2.%NEXT:tower% */
 export const needsCount = (a: WaitsOnYou) => a.waits.length + a.asks.length + a.stranded.length + a.mail.length
@@ -80,8 +90,14 @@ export type Heed = { dismissed: ReadonlySet<string>; visited: ReadonlySet<string
 /** Where `tower.store` kept the waits a viewer dismissed, unread since 2.%NEXT:tower%: the board's `dismissed` holds them. */
 export const DISMISSED_KEY = VIEWER_KEYS.dismissed
 
-/** The waits a viewer hasn't dismissed, in the board's order. */
-export const heededWaits = (board: Board, heed: Pick<Heed, 'dismissed'>) => board.waiting.filter((w) => !heed.dismissed.has(w.key))
+/**
+ * The waits a viewer hasn't dismissed, in the board's order: a `done` wait only while its worker is finished
+ * (`board.finished`) and that isn't dismissed either.
+ */
+export const heededWaits = (board: Board, heed: Pick<Heed, 'dismissed'>) => {
+  const finished = new Set(board.finished.filter((w) => !heed.dismissed.has(w.key)).map((w) => w.id))
+  return board.waiting.filter((w) => !heed.dismissed.has(w.key) && (holds(w) || finished.has(w.id)))
+}
 
 /** The asks of extensions a viewer hasn't dismissed, oldest first. */
 export const heededAsks = (board: Board, heed: Pick<Heed, 'dismissed'>) => board.asks.filter((a) => !heed.dismissed.has(a.key))

@@ -7,7 +7,7 @@ import { current } from '../shared/status-words.ts'
 import { crewsOf, workerKeyOf } from '../shared/crews.ts'
 import { USER } from '../messaging/keys.ts'
 import { attentionKeys } from '../shared/waits.ts'
-import { dismissedOf, type Marks } from './marks.ts'
+import { dismissedOf, seenTurns, type Marks } from './marks.ts'
 import { HOST_PROTOCOL, type HostLive } from '../shared/protocol.ts'
 import { CLAUDE_EFFORTS, CLAUDE_LABEL, CLAUDE_MODELS, CLAUDE_TESTED, releaseRange, type TestedRange } from '../shared/claude.ts'
 import { CODEX_LABEL, CODEX_TESTED, programOf } from '../shared/codex.ts'
@@ -493,9 +493,13 @@ const boardMail = (mail: PendingMail[], cards: Card[], user: string): BoardMail[
  * what it asks, and `call`: the tool call it asks about, read with `GET /conversations/<id>/tool/<call>`, absent when
  * the runtime named none; when it asks several at once, the first, which its screen shows. `asked` (@since 2.69): that
  * call as the ask about it, what the read's `ask` holds but what a permission writes, said by its lines; absent with
- * `call`, and for a question or plan tool whose input holds none.
+ * `call`, and for a question or plan tool whose input holds none. On a finished worker's (`Board.finished`), `unseen`:
+ * the turns of it the user hasn't seen (@since 2.%NEXT:tower%).
  */
-export type Wait = { id: string; key: string; reason: WaitReason; since: number; detail?: string; ask?: AskKind; call?: string; asked?: BoardAskCall }
+export type Wait = { id: string; key: string; reason: WaitReason; since: number; detail?: string; ask?: AskKind; call?: string; asked?: BoardAskCall; unseen?: number }
+
+/** A finished worker's entry of `Board.finished`: a `done` wait, and the turns of it the user hasn't seen. @since 2.%NEXT:tower% */
+export type FinishedWait = Pick<Wait, 'id' | 'key' | 'reason' | 'since' | 'unseen'>
 
 /** A worker's first ask, with the call it asks about as the board carries it. */
 type FirstAsk = Ask & { asked?: BoardAskCall }
@@ -554,6 +558,15 @@ export type Board = {
   dismissed: string[]
   /** The messages pending for the user in the tower's messaging, oldest first: they need the user. @since 2.%NEXT:tower% */
   mail: BoardMail[]
+  /**
+   * The workers with an answer the user hasn't seen (`marks/seen`), nothing stuck: each in a standing `done` wait, or
+   * gone home within `finishedDays`, nobody's hire, with what it said after the user's first mark (`finishedOf`). Each a `done` wait
+   * keyed `<id>@<turns>`, its `unseen` the turns the user hasn't seen; its card is on the board while it stands. What
+   * the user dismissed is left out. `waitsOnYouOf` of `/lib/cards.js` reads it. @since 2.%NEXT:tower%
+   */
+  finished: FinishedWait[]
+  /** How many days after a worker went home its unseen answer stays finished: the config's `retention.finishedDays`, `FINISHED_DAYS` when left out. @since 2.%NEXT:tower% */
+  finishedDays: number
   /**
    * The latest change to any archived card (epoch ms; 0 with none archived): a renderer holding a floor's archive reads
    * it again when this or the floor's `archived` moves.
@@ -671,6 +684,44 @@ export const waitingOrder = (cards: Card[], askOf: (id: string) => FirstAsk | un
     .filter((c) => c.waiting)
     .map((c) => waitOf(c, askOf(c.id)))
     .sort((a, b) => REASON_RANK.indexOf(a.reason) - REASON_RANK.indexOf(b.reason) || a.since - b.since)
+
+/** How many days after a worker went home its unseen answer stays finished, when the config leaves `retention.finishedDays` out. */
+export const FINISHED_DAYS = 3
+
+const DAY_MS = 86_400_000
+
+/** The day a worker gone home must have gone home after to still be finished at `now` (epoch ms). */
+export const finishedFrom = (config: Config, now: number) => now - (config.retention?.finishedDays ?? FINISHED_DAYS) * DAY_MS
+
+/** The key of a finished worker's answer up to its `turns`: its next answer is another, so news again. */
+export const finishedKey = (id: string, turns: number) => `${id}@${turns}`
+
+/**
+ * The workers of `cards` with turns the user hasn't seen (`marks.seen`) and no wait of `waiting` that holds them: each
+ * in a standing `done` wait, in the board's order, then each gone home (neither live nor on duty) at or after `from`
+ * (epoch ms) that was heard at or after the marks' first fact, newest first, if nobody hired it: a hire reports to its
+ * hirer, so only a worker the user started keeps its last answer for them. What a gone worker said before the user's
+ * first mark is no news, so a tower whose marks are new shows none of its history as finished. What the user dismissed
+ * is left out, so its card leaves the board with it. A worker is its latest card, the one no session carries on.
+ */
+export const finishedOf = (cards: Card[], waiting: Wait[], marks: Marks, from: number): FinishedWait[] => {
+  const done = new Map(waiting.filter((w) => w.reason === 'done').map((w) => [w.id, w]))
+  const held = new Set(waiting.filter((w) => w.reason !== 'done').map((w) => w.id))
+  const unseenOf = (c: Card) => c.turns - seenTurns(marks, workerKeyOf(c))
+  const latest = cards.filter((c) => !c.continuedBy && !held.has(c.id) && unseenOf(c) > 0)
+  const entry = (c: Card, since: number): FinishedWait => ({ id: c.id, key: finishedKey(c.id, c.turns), reason: 'done', since, unseen: unseenOf(c) })
+  const standing = latest.flatMap((c) => {
+    const w = done.get(c.id)
+    return w ? [entry(c, w.since)] : []
+  })
+  const since = marks.since
+  const gone = since === undefined ? [] : latest.filter((c) => !c.live && !c.onDuty && !c.hiredBy && (c.letGoAt ?? c.enteredAt) >= from && (c.heardAt ?? -Infinity) >= since)
+  const order = new Map(waiting.map((w, i) => [w.id, i]))
+  return [
+    ...standing.sort((a, b) => order.get(a.id)! - order.get(b.id)!),
+    ...gone.map((c) => entry(c, c.heardAt!)).sort((a, b) => b.since - a.since),
+  ].filter((w) => !Object.hasOwn(marks.dismissed, w.key))
+}
 
 /** Showing a target again, in any session of the worker, moves it last. */
 const shownBy = (worker: Session[]): CardShown[] =>
@@ -986,9 +1037,16 @@ export const occupantsOf = (cards: Pick<Card, 'id' | 'cwd' | 'onDuty'>[], shells
  */
 export const onBoard = (dayStart: number) => (c: Card) => c.onDuty || c.waiting || c.resources.length > 0 || c.startedAt >= dayStart
 
-/** A project's archived cards, newest first. */
-export const archiveOf = (cards: Card[], project: string, now: number): Card[] => {
-  const kept = onBoard(bucketStart(now, 'day'))
+/** Whether a card is carried on the board at `now`: the floor's present (`onBoard`), or a worker `finished` (`finishedOf`). */
+const keptOn = (now: number, finished: FinishedWait[]) => {
+  const present = onBoard(bucketStart(now, 'day'))
+  const ids = new Set(finished.map((w) => w.id))
+  return (c: Card) => present(c) || ids.has(c.id)
+}
+
+/** A project's archived cards, newest first: those the board at `now` doesn't carry, of the workers `finished` on it. */
+export const archiveOf = (cards: Card[], project: string, now: number, finished: FinishedWait[]): Card[] => {
+  const kept = keptOn(now, finished)
   return cards.filter((c) => c.project === project && !kept(c)).sort((a, b) => b.startedAt - a.startedAt)
 }
 
@@ -1214,12 +1272,20 @@ export const presentBuild = (view: SystemView): PresentBuild => {
 }
 
 /** The sessions of `view` whose cards can be on the board (`mayBeOnBoard`). */
-const presentSeeds = ({ sessions, host, processes, now }: SystemView, { chains }: Indices): Session[] => {
+const presentSeeds = ({ sessions, host, processes, config, marks, now }: SystemView, { chains, hirers }: Indices): Session[] => {
   const liveIds = host?.ids ?? new Set<string>()
   const running = new Set(processes.map((r) => r.session))
   const dayStart = bucketStart(now, 'day')
-  return sessions.filter((s) => mayBeOnBoard(s, chains, liveIds, running, dayStart))
+  const finished = mayBeFinished(finishedFrom(config, now), marks.since)
+  return sessions.filter((s) => mayBeOnBoard(s, chains, liveIds, running, dayStart) || (!hirers.has(s.header.id) && finished(s)))
 }
+
+/**
+ * Whether a session's card can be of a worker gone home and finished (`finishedOf`), its hire left aside: it ended at
+ * or after `from` and was heard at or after `since`, the marks' first fact (epoch ms); none can before any.
+ */
+const mayBeFinished = (from: number, since: number | undefined) => ({ header, facts }: Session): boolean =>
+  since !== undefined && facts.heardAt !== undefined && header.startedAt + facts.heardAt * 1000 >= since && header.startedAt + (facts.letGoAt ?? facts.state.since) * 1000 >= from
 
 /** Whether the worker on a card is on duty, or went home (`letGoAt`, else `enteredAt`) at or after `at` (epoch ms). */
 export const homeSince = (at: number) => (c: Pick<Card, 'onDuty' | 'letGoAt' | 'enteredAt'>): boolean => c.onDuty || (c.letGoAt ?? c.enteredAt) >= at
@@ -1407,7 +1473,9 @@ const todayOf = keptToday()
 export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices, cards: Card[]): Board => {
   const { config, sessions, host, shells, items, repos, firstReads, logFiles, readings, streams, stores, paths, keeps, themes, offeredThemes, renderersAt, viewers, now } = view
   const { keys, extensions } = keysOf(config, view.extensions, keeps, now)
-  const kept = onBoard(bucketStart(now, 'day'))
+  const waiting = waitingOrder(cards.filter((c) => Object.hasOwn(config.projects, c.project)), asksOf(sessions))
+  const finished = finishedOf(cards.filter((c) => Object.hasOwn(config.projects, c.project)), waiting, view.marks, finishedFrom(config, now))
+  const kept = keptOn(now, finished)
   const entries = pastEntries(sessions, chains, continued, cards)
   const presentIds = new Set(cards.filter(kept).map((c) => c.id))
   const keptBy = keepers(sessions, nameOf)
@@ -1415,7 +1483,6 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
   const accounts = accountsOf(config, sessions, readings)
   const limits = accounts.map(commandLimits)
   const systemStreams = oldStreams(streams.filter((m) => m.file.startsWith('system/') || m.file.startsWith('jobs/') || m.file.startsWith('messaging/')), config.retention?.days, now)
-  const waiting = waitingOrder(cards.filter((c) => Object.hasOwn(config.projects, c.project)), asksOf(sessions))
   return withDismissed({
     user: { name: userName(config) },
     context: config.context,
@@ -1474,6 +1541,8 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
       }
     }),
     waiting,
+    finished,
+    finishedDays: config.retention?.finishedDays ?? FINISHED_DAYS,
     dismissed: [],
     mail: boardMail(view.mail, cards, userName(config)),
     archiveAt: archiveAtOf(entries.filter((e) => !presentIds.has(e.id))),

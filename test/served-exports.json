@@ -1041,6 +1041,9 @@
         "ContextChange": {
           "since": "2.185"
         },
+        "FinishedWait": {
+          "since": "2.%NEXT:tower%"
+        },
         "Floor": {
           "since": "2.0"
         },
@@ -1515,6 +1518,9 @@
         "fillOf": {
           "since": "2.183"
         },
+        "finishedTransitions": {
+          "since": "2.%NEXT:tower%"
+        },
         "gistLine": {
           "since": "2.0"
         },
@@ -1704,6 +1710,9 @@
         "satellitesOf": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "seenCall": {
+          "since": "2.%NEXT:tower%"
         },
         "sendHomeAsk": {
           "since": "2.0"
