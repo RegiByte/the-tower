@@ -58,3 +58,5 @@ keep its ideas and reach a peer correctly.
 **Impact.** One composer keeps the everyday lines in order across all three runtimes. A Claude session gets the brief its conversation
 started with: `--resume` ignores a new `--append-system-prompt`, so a changed brief reaches a resumed Claude worker
 only in a new conversation. An opencode resume composes its config again, so it carries the current brief.
+A change to the brief runs `tool:evals` first, whose cases guard its lines against the slips they came from
+([[worker-evals]]).
