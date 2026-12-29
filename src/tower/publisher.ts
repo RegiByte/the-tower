@@ -199,10 +199,10 @@ export const publisher = defineResource({
     const derive = (): Board => {
       if (folding) throw new Error('ctx.board() was called inside a fold: a fold reads the board as its ctx.board')
       const view = viewOf()
-      const { core, cards, reads } = coreBuilt(view, keyOf(view))
+      const { core, cards, reads, callsignOf } = coreBuilt(view, keyOf(view))
       folding = true
       try {
-        const folded = foldBoard({ board: core, cards, ...reads, callsignOf: callsignLookup(view), folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
+        const folded = foldBoard({ board: core, cards, ...reads, callsignOf, folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
         perf.active?.folded('board', folded.spent)
         return { ...folded.board, extensions: extensions.folded(folded.problems, view.now) }
       } finally {
@@ -231,7 +231,7 @@ export const publisher = defineResource({
      * `ARCHIVE_SHARE_MS` after it fold on it while its key holds, each then served as a read at the instant it was built.
      * A cache, dropped once that time is over.
      */
-    let shared: { key: ArchiveKey; view: SystemView; cards: () => Card[]; core: Board; reads: CardReads } | undefined
+    let shared: { key: ArchiveKey; view: SystemView; cards: () => Card[]; core: Board; reads: CardReads; callsignOf: (id: string) => string | undefined } | undefined
     let sharedUntil: NodeJS.Timeout | undefined
     const keyOf = (view: SystemView): ArchiveKey => ({ changes, config: JSON.stringify(view.config), viewers: JSON.stringify(view.viewers), day: bucketStart(view.now, 'day') })
 
@@ -242,7 +242,7 @@ export const publisher = defineResource({
     const coreBuilt = (view: SystemView, key: ArchiveKey) => {
       let every: Card[] | undefined
       const built = presentBuild(view)
-      shared = { key, view, cards: () => (every ??= frozen(allCards(view))), core: boardFrom(view, frozen(built.cards)), reads: frozenReads(view, built) }
+      shared = { key, view, cards: () => (every ??= frozen(allCards(view))), core: boardFrom(view, built.indices, frozen(built.cards)), reads: frozenReads(view, built), callsignOf: callsignLookup(view, built.indices) }
       clearTimeout(sharedUntil)
       sharedUntil = setTimeout(() => (shared = undefined), ARCHIVE_SHARE_MS).unref()
       return shared
@@ -274,7 +274,7 @@ export const publisher = defineResource({
      */
     const archivedCards = (project: string, at: number): Card[] => {
       if (folding) throw new Error('an archive was read inside a fold: a fold reads the board as its ctx.board')
-      const { view, cards, core, reads } = archiveCore(at)
+      const { view, cards, core, reads, callsignOf } = archiveCore(at)
       const { now } = view
       const every = cards()
       const archived = archiveOf(every, project, now)
@@ -283,7 +283,7 @@ export const publisher = defineResource({
       const byId = new Map(every.map((c) => [c.id, c]))
       folding = true
       try {
-        const folded = foldBoard({ board: { ...core, floors }, cards, ...reads, card: (session) => byId.get(session), callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
+        const folded = foldBoard({ board: { ...core, floors }, cards, ...reads, card: (session) => byId.get(session), callsignOf, folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
         perf.active?.folded('archive', folded.spent)
         for (const { id, problem } of folded.problems.filter((p) => p.problem.code !== 'slow')) console.error(`${id}: ${problem.message} (${problem.path}${problem.subject ? `, ${problem.subject}` : ''}), folding ${project}'s archive`)
         for (const [id, ms] of folded.spent) if (ms > SLOW_MS) console.error(`${id}: its card folds took ${Math.round(ms)} ms of one read of ${project}'s archive, over ${SLOW_MS} ms: the read waits on them`)

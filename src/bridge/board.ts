@@ -11,7 +11,7 @@ import { OPENCODE_LABEL, OPENCODE_TESTED } from '../shared/opencode.ts'
 import type { SessionHeader, SystemPaths } from '../shared/model.ts'
 import { shellActivity, type Shell } from '../shared/terms.ts'
 import { reportedModels, runtimeDefaults, type ModelChoice, type RuntimeDefaults } from './defaults.ts'
-import { chainsOf, continuations, lineage, namer, resumedBy, threads, type Chains, type SessionRef, type Thread } from './chains.ts'
+import { continuations, keptChains, lineage, namer, resumedBy, threads, type Chains, type SessionRef, type Thread } from './chains.ts'
 import { accountsOf, commandLimits, type ExtraUsage, type LimitFacts, type LimitsFrom } from './rate-limits.ts'
 import { killedByHost, killedOutside, type CrewEdge, type Exemption, type RateLimit, type Session, type Shown, type StartedFrom, type SubagentRun } from './facts.ts'
 import type { Peer, Resource } from './resources.ts'
@@ -999,9 +999,8 @@ const floorGit = (config: Config, projectId: string, project: Project, repos: Ma
 export const placedOn = (config: Pick<Config, 'projects'>) => (session: Session): Session =>
   session.header.project ? session : { ...session, header: { ...session.header, project: floorOf(config, session.header.cwd) ?? '' } }
 
-/** The callsign of the worker a session ran as, over every session of `view`; `undefined` for an id no log holds. */
-export const callsignLookup = ({ config, sessions }: Pick<SystemView, 'config' | 'sessions'>): ((id: string) => string | undefined) => {
-  const nameOf = namer(continuations(sessions, chainsOf(sessions)), callsignsOf(config))
+/** The callsign of the worker a session ran as, over every session of `view` and their `indices`; `undefined` for an id no log holds. */
+export const callsignLookup = ({ sessions }: Pick<SystemView, 'sessions'>, { nameOf }: Pick<Indices, 'nameOf'>): ((id: string) => string | undefined) => {
   const byId = new Map(sessions.map((s) => [s.header.id, s]))
   return (id) => {
     const session = byId.get(id)
@@ -1036,10 +1035,14 @@ const sessionLookups = (continued: Map<Session, Session>, running: Resource[], p
 export const allCards = (view: SystemView): Card[] => cardsAmong(view, indicesOf(view), view.sessions)
 
 /** What every card is derived with, over every session: the resume chains, who continues whom, the names, the hirers. */
-type Indices = { chains: Chains; continued: Map<Session, Session>; nameOf: (s: Session) => string; hirers: Map<string, HiredBy> }
+export type Indices = { chains: Chains; continued: Map<Session, Session>; nameOf: (s: Session) => string; hirers: Map<string, HiredBy> }
 
-const indicesOf = ({ config, sessions }: Pick<SystemView, 'config' | 'sessions'>): Indices => {
-  const chains = chainsOf(sessions)
+/** The resume chains of a view's sessions, the archived ones' kept from the build before (`keptChains`). */
+const chainsNow = keptChains()
+
+const indicesOf = ({ config, sessions, logFiles }: Pick<SystemView, 'config' | 'sessions' | 'logFiles'>): Indices => {
+  const archived = Map.groupBy(sessions, (s) => logFiles.get(s.header.id)?.archived === true)
+  const chains = chainsNow(archived.get(true) ?? [], archived.get(false) ?? [])
   const continued = continuations(sessions, chains)
   const nameOf = namer(continued, callsignsOf(config))
   return { chains, continued, nameOf, hirers: hirersOf(sessions, nameOf) }
@@ -1334,21 +1337,22 @@ const keysOf = (config: Config, extensions: ExtensionView[], keeps: string[], no
   return { keys: { ...core, ...keys }, extensions: withDropped(extensions, dropped, now) }
 }
 
-export const board = (view: SystemView): Board => boardOf(view, presentCards(view))
+export const board = (view: SystemView): Board => {
+  const { indices, cards } = presentBuild(view)
+  return boardOf(view, indices, cards)
+}
 
 /** Today and the weekly budget, the same until the facts they read change, the day turns or the budget's window resets. */
 const todayOf = keptToday()
 
-/** The board of `view` from its cards: `presentCards`, or every card (`allCards`) when a caller reads them too. */
-export const boardOf = (view: SystemView, cards: Card[]): Board => {
+/** The board of `view` from its present build's indices and cards (`presentBuild`). */
+export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices, cards: Card[]): Board => {
   const { config, sessions, host, shells, items, repos, firstReads, logFiles, readings, streams, stores, paths, keeps, themes, offeredThemes, renderersAt, viewers, now } = view
   const { keys, extensions } = keysOf(config, view.extensions, keeps, now)
-  const chains = chainsOf(sessions)
-  const continued = continuations(sessions, chains)
   const kept = onBoard(bucketStart(now, 'day'))
   const entries = pastEntries(sessions, chains, continued, cards)
   const presentIds = new Set(cards.filter(kept).map((c) => c.id))
-  const keptBy = keepers(sessions, namer(continued, callsignsOf(config)))
+  const keptBy = keepers(sessions, nameOf)
   const occupants = occupantsOf(cards, shells)
   const accounts = accountsOf(config, sessions, readings)
   const limits = accounts.map(commandLimits)

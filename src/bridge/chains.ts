@@ -8,21 +8,55 @@ const byStart = (a: Session, b: Session) => a.header.startedAt - b.header.starte
  * The sessions of each conversation, by its id, oldest first: those that hold it saved and those that resumed it. Built
  * once over every session, so following a chain looks up a conversation's few sessions rather than reading them all.
  */
-export type Chains = { saved: Map<string, Session[]>; resumed: Map<string, Session[]> }
+export type Chains = { saved: Grouped; resumed: Grouped }
 
-export const chainsOf = (sessions: Session[]): Chains => {
-  const by = (holds: (c: Conversation) => boolean | undefined) => {
-    const of = new Map<string, Session[]>()
-    for (const s of sessions)
-      for (const id of new Set(s.facts.conversations.filter(holds).map((c) => c.id))) {
-        const held = of.get(id)
-        if (held) held.push(s)
-        else of.set(id, [s])
-      }
-    for (const list of of.values()) list.sort(byStart)
-    return of
+/** Sessions by conversation id, oldest first. */
+type Grouped = Pick<ReadonlyMap<string, readonly Session[]>, 'get'>
+
+const grouped = (sessions: Session[], holds: (c: Conversation) => boolean | undefined): Map<string, Session[]> => {
+  const of = new Map<string, Session[]>()
+  for (const s of sessions)
+    for (const id of new Set(s.facts.conversations.filter(holds).map((c) => c.id))) {
+      const held = of.get(id)
+      if (held) held.push(s)
+      else of.set(id, [s])
+    }
+  for (const list of of.values()) list.sort(byStart)
+  return of
+}
+
+export const chainsOf = (sessions: Session[]): Chains => ({ saved: grouped(sessions, (c) => c.saved), resumed: grouped(sessions, (c) => c.resumed) })
+
+/** `chains` with `sessions` added: a conversation both hold reads their sessions merged, oldest first, the rest read from one alone. */
+export const chainsWith = (chains: Chains, sessions: Session[]): Chains => {
+  const over = (under: Grouped, added: Map<string, Session[]>): Grouped => {
+    const merged = new Map<string, Session[]>()
+    return {
+      get: (id) => {
+        const more = added.get(id)
+        const base = under.get(id)
+        if (!more || !base) return more ?? base
+        return merged.get(id) ?? merged.set(id, [...base, ...more].sort(byStart)).get(id)
+      },
+    }
   }
-  return { saved: by((c) => c.saved), resumed: by((c) => c.resumed) }
+  return { saved: over(chains.saved, grouped(sessions, (c) => c.saved)), resumed: over(chains.resumed, grouped(sessions, (c) => c.resumed)) }
+}
+
+const sameItems = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((x, i) => x === b[i])
+
+/**
+ * The chains of `settled` and `rest` (`chainsWith`), those of `settled`, sessions whose logs no longer change, kept
+ * from the call before while they are the same sessions. A cache in memory, keyed by the sessions themselves and so
+ * never stale, never authoritative: archived logs are most of every session, and each board build would otherwise
+ * group them all again.
+ */
+export const keptChains = () => {
+  let kept: { settled: Session[]; chains: Chains } | undefined
+  return (settled: Session[], rest: Session[]): Chains => {
+    if (!kept || !sameItems(kept.settled, settled)) kept = { settled, chains: chainsOf(settled) }
+    return chainsWith(kept.chains, rest)
+  }
 }
 
 /**
