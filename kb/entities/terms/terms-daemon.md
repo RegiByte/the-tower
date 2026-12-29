@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-29",
   "type": "container",
   "name": "Terms daemon",
   "summary": "The detached Node process that owns login shells started in project directories and streams their screens to viewers.",
