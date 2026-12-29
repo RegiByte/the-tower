@@ -53,18 +53,15 @@ export const wakeCall = (card: Pick<Card, 'id'>) => ['marks/wake', { session: ca
 export const WAKE = 'wake'
 
 /**
- * What a snooze menu offers on the worker `id` of `board` at `now`: each choice, the time it wakes as its hint; or, on
- * a worker snoozed, waking it. An item's value is its `SnoozeChoice`, or `WAKE`. @since 2.%NEXT:tower%
+ * What a snooze menu offers on the worker `id` of `board` at `now`: each choice, the time it wakes as its hint, after
+ * waking it on a worker snoozed, whom a new snooze takes from now. An item's value is its `SnoozeChoice`, or `WAKE`.
+ * @since 2.%NEXT:tower%
  */
 export const snoozeItems = (board: Board, id: string, now: number) => {
   const snoozed = board.snoozed.find((s) => s.id === id)
-  if (snoozed) return [{ value: WAKE, label: 'Wake now', hint: `Snoozed ${snoozeSaid(snoozed, now)}` }]
-  return SNOOZE_CHOICES.map(({ choice, label }) => {
+  const choices = SNOOZE_CHOICES.map(({ choice, label }) => {
     const until = snoozeUntil(choice, now)
-    return { value: choice, label, hint: until === undefined ? 'only its questions, screens and failures show' : `until ${clockAt(until, now)}` }
+    return { value: choice as string, label, hint: until === undefined ? 'only its questions, screens and failures show' : `until ${clockAt(until, now)}` }
   })
+  return snoozed ? [{ value: WAKE, label: 'Wake now', hint: `snoozed ${snoozeSaid(snoozed, now)}` }, ...choices] : choices
 }
-
-/** The call a snooze menu's item `value` makes on `card` at `now`: a snooze, or a wake. @since 2.%NEXT:tower% */
-export const snoozeMenuCall = (card: Pick<Card, 'id'>, value: string, now: number) =>
-  value === WAKE ? wakeCall(card) : snoozeCall(card, value as SnoozeChoice, now)

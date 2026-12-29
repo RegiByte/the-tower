@@ -51,6 +51,6 @@ test('snooze choices: absolute times in the viewer’s time zone, a morning the 
   assert.equal(snoozeUntil('needs', evening), undefined)
   assert.deepEqual(snoozeCall({ id: 'A' }, 'needs', evening), ['marks/snooze', { session: 'A' }])
   const board = boardOf({ snoozed: [{ id: 'A', at: 1 }] })
-  assert.deepEqual(snoozeItems(board, 'A', evening).map((i) => i.value), [WAKE], 'a snoozed worker is offered a wake')
+  assert.deepEqual(snoozeItems(board, 'A', evening).map((i) => i.value), [WAKE, 'hour', 'hours', 'morning', 'needs'], 'a snoozed worker is offered a wake, then a new snooze')
   assert.deepEqual(snoozeItems(board, 'B', evening).map((i) => i.value), ['hour', 'hours', 'morning', 'needs'])
 })

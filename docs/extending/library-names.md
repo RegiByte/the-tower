@@ -795,8 +795,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `SnoozeChoice` | `/lib/cards.js` | How long a snooze lasts: an hour, three, till the next morning, or until the worker needs the user. |
 | `snoozedKeys` | `/lib/cards.js` | The keys a snooze holds back on `board` (`board.snoozed`): of each snoozed worker, its answer (its `done` wait and its `finished` entry), and a wait that holds it or its stranding when that began by the time it was snoozed, so a snoozed question waits till later; what holds it after that is heeded as ever. |
 | `SnoozedWorker` | `/lib/board.js` | A worker the user snoozed, as `Board.snoozed` holds it: `id`, its latest card; `at`, when it was snoozed (epoch ms); `until`, when it wakes, none while it waits to need the user. |
-| `snoozeItems` | `/lib/cards.js` | What a snooze menu offers on the worker `id` of `board` at `now`: each choice, the time it wakes as its hint; or, on a worker snoozed, waking it. |
-| `snoozeMenuCall` | `/lib/cards.js` | The call a snooze menu's item `value` makes on `card` at `now`: a snooze, or a wake. |
+| `snoozeItems` | `/lib/cards.js` | What a snooze menu offers on the worker `id` of `board` at `now`: each choice, the time it wakes as its hint, after waking it on a worker snoozed, whom a new snooze takes from now. |
 | `snoozeOf` | `/lib/cards.js` | The snooze of the worker `id` standing on `board`, if it has one. |
 | `snoozeSaid` | `/lib/cards.js` | How a snooze is said: `until 17:40`, `until Wed 9:00`, or `until it needs you`. |
 | `snoozeUntil` | `/lib/cards.js` | When a snooze chosen at `now` wakes the worker (epoch ms): none for `needs`, which waits until it needs the user. |

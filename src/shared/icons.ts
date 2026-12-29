@@ -46,6 +46,7 @@ export const ICON = {
   search: stroke('<circle cx="7" cy="7" r="4.6"/><path d="m10.4 10.4 3.6 3.6"/>', 1.5),
   caret: stroke('<path d="m4 6 4 4 4-4"/>', 1.6),
   back: stroke('<path d="m10 4-4 4 4 4"/>', 1.6),
+  snooze: stroke('<circle cx="8" cy="9" r="5"/><path d="M8 6.5V9l1.6 1.4M2.6 3.4 4.6 1.9M13.4 3.4l-2-1.5"/>'),
   check: stroke('<path d="m3.5 8.5 3 3 6-7"/>', 2),
   warn: stroke('<path d="M7.1 2.6a1 1 0 0 1 1.8 0l5.4 9.9a1 1 0 0 1-.9 1.5H2.6a1 1 0 0 1-.9-1.5z"/><path d="M8 6.3v3.2"/><circle cx="8" cy="11.6" r=".5" fill="currentColor"/>'),
   shield: stroke('<path d="M8 1.8 13 3.6v4.1c0 3.1-2.1 5.5-5 6.5-2.9-1-5-3.4-5-6.5V3.6z"/>', 1.4),
