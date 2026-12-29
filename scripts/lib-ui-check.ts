@@ -712,7 +712,7 @@ const BRIEF_MESSAGES = (shots: (name: string) => Step[]): Step[] => {
 
 const BRIEF_LONG = (shots: (name: string) => Step[]): Step[] => {
   const b = (step: string, ...args: unknown[]) => act('brief-long', step, ...args)
-  return [READY, b('following'), b('add'), b('add'), b('following'), ...shots('brief-long'), b('findAndCopy'), b('topFolded'), b('add'), b('jump'), b('following')]
+  return [READY, b('following'), b('add'), b('add'), b('following'), ...shots('brief-long'), b('findAndCopy'), b('topFolded'), b('add'), b('jump'), b('following'), b('steadyUp')]
 }
 
 /** In the markdown editor's scene: the first task's box, and the toolbar's Bold over the paragraph's first word selected. */
