@@ -87,7 +87,7 @@ export const palettes = {
     working: '#e9a13a',
     quiet: '#8e9891',
     broken: '#b65c54',
-    needsText: '#f57c78',
+    needsText: '#f6827d',
     readyText: '#6fbf8a',
     workingText: '#e9a13a',
     brokenText: '#d68d85',
