@@ -80,6 +80,8 @@ kbd { display: inline-grid; place-items: center; min-width: 1.7em; padding: var(
 #prompt { position: fixed; right: 14px; bottom: 14px; width: 320px; padding: var(--sp-l); pointer-events: none; display: grid; gap: var(--sp-xs); }
 #prompt .head { display: flex; align-items: center; gap: var(--sp-m); }
 #prompt .head .meta { margin-left: var(--sp-2xs); }
+#prompt .title { font: var(--name-weight) var(--fs-m)/1.25 var(--display); color: var(--ink); overflow-wrap: anywhere; }
+#prompt .head.titled .call { font: 600 var(--fs-s)/1 var(--display); color: var(--muted); }
 .state { display: inline-flex; align-items: center; gap: var(--sp-s); font-size: var(--fs-s); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .state .word { font-weight: 600; }
 .state:is(.needs, .broken, .working, .ready) .word { color: var(--c-text); }
