@@ -135,6 +135,7 @@ const VERB_FLOWS: Record<Verb, FlowOf> = {
     hooked('apply', 'tidy.apply'),
   ]),
   submit: single('Send a prompt', 'Type a prompt into a worker and submit it.', 'named, typed, then seen taken'),
+  'submit/follow-up': single('Send a follow-up', "Type a prompt into a working worker's composer, into its runtime's own queue or running turn.", 'checked, named, typed, checked again, submitted, then seen taken'),
   'submit/at-prompt': single('Send at its prompt', 'Type a prompt into a worker waiting at its prompt and submit it.', 'checked, named, typed, checked again, submitted, then seen taken'),
   'submit/after-clear': single('Clear and send', "Clear what a worker's composer holds, then type a prompt at its prompt and submit it.", 'checked, cleared and read, named, typed, checked again, submitted, then seen taken'),
   interrupt: single('Interrupt its turn', "Stop a worker's running turn by its runtime's interrupt keys.", 'checked, named, pressed, then seen ended'),

@@ -25,6 +25,8 @@
     "hub/src/tower/prompting.ts#typeAtPrompt",
     "hub/src/bridge/runtimes/claude-composer.ts#readClaudeComposer",
     "hub/src/tower/prompting.ts#submit",
+    "hub/src/tower/prompting.ts#composerReady",
+    "hub/src/tower/prompting.ts#typeChecked",
     "hub/src/tower/prompting.ts#movedWhileTyped",
     "hub/src/tower/prompting.ts#typePrompt",
     "hub/src/tower/prompting.ts#submitTaken",
@@ -109,7 +111,11 @@ always submitting.
   them. `#`, `@`, `?`, `&` and `\` submit as prompts: typed, `@` opens a file picker, but a paste does not (checked on
   Claude 2.1.316).
 - [`submit`](ref:hub/src/tower/prompting.ts#submit) keeps queueing while Claude works, and refuses `not_at_prompt`
-  outside `AT_COMPOSER`. `tower submit` goes through the tower, so the CLI gets the same refusal.
+  outside `AT_COMPOSER`. `tower submit` goes through the tower, so the CLI gets the same refusal. A prompt while the
+  worker works with the composer checked is `submit/follow-up` ([[follow-up-prompts]]), over the same
+  [`composerReady`](ref:hub/src/tower/prompting.ts#composerReady) and
+  [`typeChecked`](ref:hub/src/tower/prompting.ts#typeChecked), checked again before Enter against where the worker
+  still takes a prompt.
 - Both press Enter through [`submitTaken`](ref:hub/src/tower/prompting.ts#submitTaken), which answers only once the
   fold records a new prompt from the composer ([`TYPED_ORIGINS`](ref:hub/src/bridge/composer.ts#TYPED_ORIGINS):
   `composer`, or `peer` for a worker's), and `not_taken` when none comes within 10 s. `peer` is also a Claude

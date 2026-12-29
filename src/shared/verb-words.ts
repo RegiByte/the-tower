@@ -36,13 +36,14 @@ export const verbId = <S extends Subject>(subject: S, verb: SubjectVerbs[S]) => 
  * Verbs no list of a subject's verbs offers: a prompt is typed in the worker's terminal, a worker is ended by sending it
  * home, a worktree is chosen in the new-worker form.
  */
-export const UNLISTED_VERBS: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/clear-and-prompt', 'card/kill', 'floor/cut'])
+export const UNLISTED_VERBS: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/clear-and-prompt', 'card/follow-up', 'card/kill', 'floor/cut'])
 
 export const VERB_WORDS: Record<VerbId, VerbWords> = {
   'card/drive': { label: 'Open terminal', hint: 'Answer in its terminal, as you would in Claude.', command: 'pane-terminal' },
   'card/submit': { label: 'Send a prompt', hint: 'Type a prompt into its composer from outside its terminal, and submit it.', api: 'submit' },
   'card/prompt': { label: 'Send at its prompt', hint: 'Type a prompt into its composer and submit it, while it waits at its prompt with nothing typed there.', api: 'submit/at-prompt' },
   'card/clear-and-prompt': { label: 'Clear it and send', hint: 'Clear what its composer holds, typed in its terminal, then send the prompt at its prompt.', api: 'submit/after-clear' },
+  'card/follow-up': { label: 'Send a follow-up', hint: 'Type a prompt into its composer while it works, into its runtime\'s own queue or running turn, with nothing typed there.', api: 'submit/follow-up' },
   'card/resume': { label: 'Resume', hint: 'Continue its latest conversation as a new session.', api: 'resume' },
   'card/carry-on': { label: 'Carry on', hint: 'Resume it on a prompt telling it it was cut off mid-turn, so it takes the turn up again.', api: 'resume' },
   'card/goto': { label: 'Go to its resume', hint: 'Go to the worker that carries on its conversation.' },

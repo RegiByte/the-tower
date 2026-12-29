@@ -148,6 +148,33 @@ export const SCENARIOS: Scenario[] = [
       { on: DONE, pause: 1500 },
     ],
   }),
+  /**
+   * Follow-ups typed while the worker works wait in Claude's queue: one while a command runs, taken at its result,
+   * which Claude reaches by moving the command to the background.
+   */
+  one('follow-up-tool', {
+    prompt: 'Run the shell command `sleep 20` in the foreground with your Bash tool, then reply with exactly the word FIRST.',
+    steps: [{ on: { event: 'tool.call' }, pause: 3000, do: { followUp: 'Also reply with exactly the word SECOND.' } }, { on: TURN, pause: 1500 }],
+  }),
+  /**
+   * Follow-ups typed while a turn streams with no tool call, taken once it ends by the turns Claude opens on them. A
+   * key typed and deleted is read off the screen, the composer empty; then the hint Claude draws over an empty composer
+   * while a prompt waits ("Press up to edit queued messages") reads empty too; text typed in the terminal is refused.
+   */
+  one('follow-up-queued', {
+    prompt: 'Write a 600-word story about a lighthouse keeper. Do not use any tools.',
+    steps: [
+      { on: { event: 'turn.start' }, pause: 1500, do: { keys: 'x' } },
+      { pause: 500, do: { keys: BACKSPACE } },
+      { pause: 500, do: { followUp: 'Then reply with exactly the word ONE.' } },
+      { pause: 1000, do: { keys: 'half' } },
+      { pause: 800, do: { followUp: 'And reply with exactly the word TWO.', refused: 'composer_holds' } },
+      { pause: 500, do: { keys: BACKSPACE.repeat(4) } },
+      { pause: 800, do: { followUp: 'And reply with exactly the word TWO.' } },
+      { on: { event: 'turn.start', where: { text: /TWO/ } } },
+      { on: TURN, pause: 1500 },
+    ],
+  }),
   one('escaped-prompt', {
     prompt: 'Write a 900-word story about a lighthouse keeper. Do not use any tools.',
     steps: [{ on: { event: 'turn.start' }, pause: 150, do: { keys: ESC } }, { pause: 2000, do: { atPrompt: 'reply with exactly the word PONG', refused: 'composer_holds' } }, { pause: 1500 }],

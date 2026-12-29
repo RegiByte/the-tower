@@ -1,7 +1,7 @@
 import { AT_COMPOSER, AT_PROMPT, COMPOSER_CLEARED, isPlain, promptRefusal, TYPED_ORIGINS } from '../bridge/composer.ts'
 import { towerFact, type ComposerRead } from '../bridge/events.ts'
 import { KEYED_BY, PROMPTED_BY, type Facts } from '../bridge/facts.ts'
-import { composerOf, interruptOf } from '../bridge/normalize.ts'
+import { composerOf, interruptOf, midTurnOf } from '../bridge/normalize.ts'
 import type { Status } from '../bridge/status.ts'
 import { isUpload, pressSubmit, typeText } from '../machine.ts'
 import { queue } from '../queue.ts'
@@ -291,9 +291,12 @@ export const promptHandlers = ({
 
   const readiness = async (id: string): Promise<Readiness> => {
     const facts = system.session(id)!.facts
-    const refusal = promptRefusal(facts.state.status, facts.heldSince)
-    if (refusal === 'not_at_prompt') return notAtPrompt(id, facts.state.status)
-    if (refusal === undefined) return { t: 'ready', facts }
+    return promptRefusal(facts.state.status, facts.heldSince) === 'not_at_prompt' ? notAtPrompt(id, facts.state.status) : composerReady(id, facts)
+  }
+
+  /** Whether the composer is free to type into, by `facts`, the screen deciding where the log says it may hold text. */
+  const composerReady = async (id: string, facts: Facts): Promise<Readiness> => {
+    if (facts.heldSince === undefined) return { t: 'ready', facts }
     const screen = await composerOnScreen(id)
     if (screen.t === 'unseen') return unseenRefusal(id, screen)
     if (screen.t === 'holds') return screen
@@ -352,22 +355,37 @@ export const promptHandlers = ({
     return isApiError(marked) ? marked : readiness(id)
   }
 
-  /** Why the worker moved while the text was typed, by what the log says now against what it said before. */
-  const movedWhileTyped = (id: string, before: Facts, after: Facts, typed: number) => {
+  /**
+   * Why Enter wasn't pressed on the text typed, by what the log says now against what it said before: the worker left
+   * where it took the prompt (`left`), someone else typed, or the fold didn't read the text back in time.
+   */
+  const movedWhileTyped = (id: string, before: Facts, after: Facts, typed: number, left: boolean) => {
     const name = nameOf(id)
     const where = 'the text waits unsent in its composer'
-    if (after.state.status !== before.state.status || after.state.since !== before.state.since)
+    if (left)
       return apiError('moved', `${name} went from ${STATUS_NAME[before.state.status]} to ${STATUS_NAME[after.state.status]} while the text was typed: ${where}`)
     if (after.typed > typed) return apiError('moved', `Someone typed into ${name}'s terminal while the text was typed: ${where}`)
     return apiError('moved', `The tower did not see the text reach ${name}'s log within ${TRACK_TIMEOUT_MS / 1000} s: ${where}`)
   }
 
+  /** At its prompt, the worker still sits where it sat: the same status since the same moment. */
+  const samePlace = (before: Facts, after: Facts) => after.state.status === before.state.status && after.state.since === before.state.since
+
+  /**
+   * While it works, the worker still takes a typed prompt: working, or its turn ended to its prompt, where Enter sends
+   * the text as a prompt of its own; not asking or held by a screen, where Enter would answer it.
+   */
+  const stillTakes = (_before: Facts, after: Facts) => AT_COMPOSER.has(after.state.status)
+
+  /** `typeChecked` at its prompt. */
+  const typeAtPrompt = (id: string, pieces: PromptPiece[], by: string | undefined, before: Facts) => typeChecked(id, pieces, by, before, samePlace)
+
   /**
    * Types a prompt into a composer that reads empty in `before`, then checks again once the fold has read every paste
-   * back from the log: Enter is pressed only if nothing moved the worker and nobody else typed in between. A worker's
-   * prompt is named just before Enter, so text left unsent names nobody.
+   * back from the log: Enter is pressed only if the worker is still where `still` wants it and nobody else typed in
+   * between. A worker's prompt is named just before Enter, so text left unsent names nobody.
    */
-  const typeAtPrompt = async (id: string, pieces: PromptPiece[], by: string | undefined, before: Facts): Promise<Answer> => {
+  const typeChecked = async (id: string, pieces: PromptPiece[], by: string | undefined, before: Facts, still: (before: Facts, after: Facts) => boolean): Promise<Answer> => {
     const unnamed = by ? hostRefused(PROMPT_FROM_WORKER) : undefined
     if (unnamed) return unnamed
     const typing = await typePrompt(id, pieces)
@@ -375,8 +393,8 @@ export const promptHandlers = ({
     const typed = before.typed + writesOf(pieces)
     await system.until(() => system.session(id)!.facts.typed >= typed, TRACK_TIMEOUT_MS)
     const after = system.session(id)!.facts
-    const still = after.state.status === before.state.status && after.state.since === before.state.since && after.typed === typed
-    if (!still) return movedWhileTyped(id, before, after, typed)
+    const left = !still(before, after)
+    if (left || after.typed !== typed) return movedWhileTyped(id, before, after, typed, left)
     const named = by ? await actedBy(id, PROMPTED_BY, by) : OK
     return named.t === 'error' ? named : submitTaken(id, pieces)
   }
@@ -405,6 +423,34 @@ export const promptHandlers = ({
         const ready = found.t === 'holds' ? await clearHeld(id, found) : found
         if (ready.t === 'holds') return holdsRefusal(id, ready)
         return ready.t === 'error' ? ready : typeAtPrompt(id, pieces, by, ready.facts)
+      })),
+    )
+
+  /**
+   * A prompt typed while the worker works goes where its runtime puts one (`midTurnOf`): into its own queue, or into
+   * the running turn at once. It is typed only into a composer that holds nothing the tower didn't write, read off the
+   * screen where the runtime draws one, as at its prompt. A worker at its prompt takes it as `submitAtPrompt` would:
+   * that closes the race where the turn ends between a caller reading the card working and the call arriving, so the
+   * caller never has to send it again by another verb.
+   */
+  const submitFollowUp = (id: string, text: string, by: string | undefined) =>
+    withSession(id, () =>
+      fromWorker(by, () => prompting(id, async () => {
+        const pieces = piecesOf(text)
+        const plain = notPlain(id, pieces)
+        if (plain) return plain
+        const { header, facts } = system.session(id)!
+        const { status } = facts.state
+        if (AT_PROMPT.has(status)) {
+          const ready = await readiness(id)
+          if (ready.t === 'holds') return holdsRefusal(id, ready)
+          return ready.t === 'error' ? ready : typeAtPrompt(id, pieces, by, ready.facts)
+        }
+        if (status !== 'working') return notAtPrompt(id, status)
+        if (midTurnOf(header) === 'none') return apiError('not_at_prompt', `${nameOf(id)} takes no prompt while it works: send it once its turn ends`)
+        const ready = await composerReady(id, facts)
+        if (ready.t === 'holds') return holdsRefusal(id, ready)
+        return ready.t === 'error' ? ready : typeChecked(id, pieces, by, ready.facts, stillTakes)
       })),
     )
 
@@ -439,5 +485,5 @@ export const promptHandlers = ({
       })),
     )
 
-  return { submit, submitAtPrompt, submitAfterClear, interrupt }
+  return { submit, submitAtPrompt, submitAfterClear, submitFollowUp, interrupt }
 }

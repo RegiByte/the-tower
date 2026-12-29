@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "runbook",
   "name": "New opencode release",
   "summary": "An opencode release outside the tested range: the board flags each worker on it, doctor names it, and the range moves only after `tool:opencode-check` records the scenarios again on it and reads clean against the baseline and the fixtures.",
