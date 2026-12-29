@@ -6,6 +6,7 @@
  */
 import type { Board, Card } from '/lib/board.js'
 import type { BoardAsk } from '/lib/extension.js'
+import { waitsOnYouOf } from '/lib/cards.js'
 import { clearingInputOf, keyed, mailItemsOf, needsYou, withMail, type InboxItem, type Mail } from '../inbox.ts'
 import type { HomesSeen } from '../marks.ts'
 
@@ -27,7 +28,7 @@ const offerOf = (ask: BoardAsk): InboxItem => ({ t: 'offer', ...keyed(ask.key), 
 export const inboxOf = (board: Board): InboxItem[] => {
   const items = (board.x?.inbox as BoardPart | undefined)?.items ?? []
   const waits = items.filter((i) => i.t === 'ask' || i.t === 'failed')
-  return [...waits, ...board.asks.map(offerOf), ...items.filter((i) => !waits.includes(i))]
+  return [...waits, ...waitsOnYouOf(board).asks.map(offerOf), ...items.filter((i) => !waits.includes(i))]
 }
 
 /** The turns of the worker on `card` the viewer hasn't read; 0 while the extension doesn't run. */

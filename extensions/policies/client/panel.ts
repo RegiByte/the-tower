@@ -10,7 +10,7 @@ import { esc } from '/lib/words.js'
 import { shortHash, type Offer, type PolicyReplies, type PolicyView, type ValidPolicyView } from '../policies.ts'
 import { floorPolicies, heldWords, offerAskKey, offeredWords, pausedWords, POLICIES, slotWords, standingWords, type Problem } from './policies.ts'
 
-/** A floor's policies as the panel draws them, at `now`, and the asks this viewer dismissed (`DISMISSED_KEY`): an offer's is `offerAskKey`. */
+/** A floor's policies as the panel draws them, at `now`, and the asks the user dismissed (the board's `dismissed`): an offer's is `offerAskKey`. */
 export type PoliciesView = { board: Board; floor: Floor; now: number; dismissed: ReadonlySet<string> }
 
 /** A worker by its session id, as a link the renderer wires (`data-worker`). */

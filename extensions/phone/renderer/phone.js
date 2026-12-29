@@ -19,7 +19,7 @@ import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, offeredCall, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, headOf, HUE_CSS, hueOf, lampOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, headOf, HUE_CSS, hueOf, lampOf, needsCount, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -321,42 +321,12 @@ const hosting = viewHost({
 // A segment's words wait for its view's module.
 hosting.onArrival(() => draw())
 
-/** The user's messages still pending in the tower's messaging, as it last answered: the Inbox's bar and tab count them. @type {import('/x/inbox/inbox.js').Mail[]} */
-let mail = []
-
 /** The Inbox now, as the extension derives it. */
 const items = () => inbox.inboxOf(board())
 
 /** What needs the user now: the workers' asks and failures, the extensions' offers, workers stranded on duty. */
 const needs = () => items().filter(inbox.needsYou)
 
-/** Reads the user's pending messages again and draws their count; a read already on its way reads once more after it. */
-const readMail = (() => {
-  /** @type {Promise<void> | undefined} */
-  let reading
-  let again = false
-  const read = async () => {
-    const got = /** @type {{ messages: import('/x/inbox/inbox.js').Mail[] }} */ (await tower.get(/** @type {never} */ ('messaging/pending?worker=%40user')))
-    mail = got.messages
-    draw()
-  }
-  const run = () => {
-    reading = read()
-      .catch((/** @type {Error} */ err) => toast(`Your messages can't be counted: ${err.message}`))
-      .finally(() => {
-        reading = undefined
-        if (again) (again = false), run()
-      })
-  }
-  return () => (reading ? (again = true) : run())
-})()
-
-/** From the log's last fact on, each fact messaging writes reads the user's pending messages again. */
-const watchMail = async () => {
-  const { last } = /** @type {{ last: number }} */ (await tower.get(/** @type {never} */ ('messaging/facts?after=0&limit=1')))
-  readMail()
-  tower.messaging(last, (msg) => (msg.t === 'error' ? toast(`Your messages stopped updating: ${msg.message}`) : readMail()))
-}
 /** Answers from an Inbox row on their way, by the wait's key. @type {Set<string>} */
 const sending = new Set()
 
@@ -434,7 +404,10 @@ const MORE = `<button class="more" type="button" data-menu="" aria-label="More">
 
 /** @param {Route} r */
 const barHtml = (r) => {
-  if (r.t === 'inbox') return titleHtml('Inbox', esc(inboxLine(needs().length, mail.length)), MORE)
+  if (r.t === 'inbox') {
+    const onYou = waitsOnYouOf(board())
+    return titleHtml('Inbox', esc(inboxLine(needsCount(onYou) - onYou.mail.length, onYou.mail.length)), MORE)
+  }
   if (r.t === 'workers') return titleHtml('Workers', esc(workersLine(board())), MORE)
   if (r.t === 'library') return titleHtml('Library', 'shown, shelves and collections', MORE)
   if (r.t === 'gone') return `${BACK}${titleHtml('Gone home', floorHtml(r.project))}`
@@ -476,7 +449,7 @@ const TAB_ICON = {
 /** The tab bar: each tab's badge, what needs you with the messages waiting on you, and the workers needing a look. @param {Route} r */
 const tabsHtml = (r) => {
   const at = tabOf(r)
-  const asks = needs().length + mail.length
+  const asks = needsCount(waitsOnYouOf(board()))
   const look = onDuty(board()).filter(needsLook).length
   const tab = (/** @type {'inbox' | 'workers' | 'library'} */ t, /** @type {string} */ href, /** @type {string} */ name, /** @type {number} */ n, /** @type {string} */ cls) =>
     `<a href="${href}" class="tab" ${at === t ? 'aria-current="page"' : ''}>${TAB_ICON[t]}${n ? `<span class="badge ${cls}" aria-label="${n}">${n}</span>` : ''}<span>${name}</span></a>`
@@ -1287,7 +1260,6 @@ document.addEventListener('click', (e) => {
   }
 })
 boards.next = draw
-watchMail().catch((/** @type {Error} */ err) => toast(`Your messages can't be counted: ${err.message}`))
 tower.store.on((key) => {
   if (key !== LAYOUT_KEY) return
   void tower.store.get(LAYOUT_KEY).then((stored) => {
