@@ -154,9 +154,9 @@ body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
 .crew-group.drop-before::before, .sessions.drop-end::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none; }
 .crew-group.drop-before::before { top: calc(var(--sp-s) / -2 - 1px); }
 .sessions.drop-end::after { bottom: calc(var(--sp-s) / -2 - 1px); }
-.sess { position: relative; padding: var(--sp-m) var(--sp-l); border-radius: var(--radius-card); background: var(--card-surface);
+.sess { position: relative; padding: var(--sp-m) var(--sp-l); border-radius: var(--radius-card); background-color: var(--card-surface);
   border: 1px solid var(--line); box-shadow: var(--shadow-card); cursor: pointer; transition: border-color .15s ease-out, box-shadow .15s ease-out; }
-.sess:hover { background: var(--card-hover); box-shadow: var(--shadow-lift); }
+.sess:hover { background-color: var(--card-hover); box-shadow: var(--shadow-lift); }
 /* A card's glow, drawn by a box of its own so it adds to whatever shadow the card has: outside the card only. */
 .sess::after { --glow: var(--card-glow); --glow-mix: var(--card-glow-mix); content: ''; position: absolute; inset: -1px;
   border-radius: inherit; pointer-events: none; box-shadow: 0 0 var(--glow) calc(var(--glow) / -4) color-mix(in oklab, var(--c) var(--glow-mix), transparent); transition: box-shadow .15s ease-out; }
@@ -177,7 +177,7 @@ body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
 /* Hidden, an arrow keeps blinking unseen, so it shows again in step rather than starting its blink over. */
 .edge-call[data-gone] { visibility: hidden; }
 :is(.tab.open, .tray.on, .side-views button[aria-current]) { color: var(--ink); background: var(--selected-fill); }
-.sess.sel { background: var(--selected-fill); border-color: var(--line-strong); }
+.sess.sel { background-color: var(--selected-fill); border-color: var(--line-strong); }
 .sess.waits.needs.sel { background: color-mix(in oklab, var(--needs) 14%, var(--card-surface)); border-color: var(--needs); }
 .sess .top { display: flex; align-items: center; gap: var(--sp-m); }
 .sess .call { color: inherit; text-decoration: none; }
