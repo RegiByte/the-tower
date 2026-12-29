@@ -124,7 +124,8 @@
               "branches": [],
               "prune": [],
               "logs": [],
-              "streams": []
+              "streams": [],
+              "splits": []
             },
             "cards": [
               {

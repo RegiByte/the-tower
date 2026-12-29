@@ -185,7 +185,8 @@
                 }
               ],
               "logs": [],
-              "streams": []
+              "streams": [],
+              "splits": []
             },
             "cards": [
               {
@@ -1110,7 +1111,8 @@
                         }
                       ],
                       "logs": [],
-                      "streams": []
+                      "streams": [],
+                      "splits": []
                     }
                   }
                 ]

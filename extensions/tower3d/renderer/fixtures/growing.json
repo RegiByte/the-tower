@@ -124,7 +124,8 @@
               "branches": [],
               "prune": [],
               "logs": [],
-              "streams": []
+              "streams": [],
+              "splits": []
             },
             "cards": [
               {
@@ -866,7 +867,8 @@
               "branches": [],
               "prune": [],
               "logs": [],
-              "streams": []
+              "streams": [],
+              "splits": []
             },
             "cards": [
               {
@@ -1704,7 +1706,8 @@
               "branches": [],
               "prune": [],
               "logs": [],
-              "streams": []
+              "streams": [],
+              "splits": []
             },
             "cards": [
               {
@@ -2734,7 +2737,8 @@
               "branches": [],
               "prune": [],
               "logs": [],
-              "streams": []
+              "streams": [],
+              "splits": []
             },
             "cards": [
               {
@@ -3747,7 +3751,8 @@
               "branches": [],
               "prune": [],
               "logs": [],
-              "streams": []
+              "streams": [],
+              "splits": []
             },
             "cards": [
               {
