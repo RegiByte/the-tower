@@ -11,13 +11,14 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { archiveLog, splitArchive } from '../src/archive.ts'
+import { archiveLog, splitArchive, trimScreen } from '../src/archive.ts'
+import { snapshot } from '../src/bridge/screen.ts'
 import { BOOTING } from '../src/bridge/status.ts'
 import { checkpointFor, foldLog } from '../src/checkpoints.ts'
 import { sessionLogPath, systemPaths } from '../src/shared/paths.ts'
 import type { LogEvent, SessionHeader } from '../src/shared/model.ts'
 import { KEPT_WHOLE, SPLIT_RULE } from '../src/bridge/split-rule.ts'
-import { unsplitLogs } from '../src/bridge/retention.ts'
+import { oldScreens, unsplitLogs, type LogFile } from '../src/bridge/retention.ts'
 import { mergeLog, readScreen, screenHeadOf, splitLog, splitRuleOf } from '../src/split.ts'
 import { eventsIn, factEvents, logBytes, logSize, readLog, screenEvents, screenPartOf, turnEvents } from '../src/tail.ts'
 import { fixture } from './replay.ts'
@@ -205,4 +206,52 @@ test('a screen part left by a split cut short pairs with no archive: the archive
   assert.deepEqual(await splitArchive(paths, id), {})
   assert.equal(splitRuleOf(archive), SPLIT_RULE)
   assert.deepEqual(readsOfArchive(paths, archive), before)
+})
+
+for (const name of names) {
+  test(`${name}: Tidy trims an archive's screen part to the last frame it served, and its facts read the same`, async () => {
+    const { paths, id } = rootWith(name)
+    await archiveLog(paths, id)
+    const archive = `${sessionLogPath(paths, id)}.gz`
+    const facts = logBytes(archive)
+    const before = { ...readsOfArchive(paths, archive), frame: await snapshot(readScreen(archive).log) }
+    const at = new Date(Date.UTC(2026, 0, 31))
+    assert.deepEqual(await trimScreen(paths, id, at), {})
+    const part = gunzipSync(readFileSync(screenPartOf(archive)))
+    assert.equal(part.indexOf(0x0a), part.length - 1, 'the trimmed part is its head alone')
+    assert.deepEqual(screenHeadOf(part), { of: facts.length, rule: SPLIT_RULE, trimmed: at.toISOString(), frame: before.frame })
+    assert.ok(logBytes(archive).equals(facts), 'the facts part is not touched')
+    assert.equal(splitRuleOf(archive), SPLIT_RULE)
+    const after = readsOfArchive(paths, archive)
+    assert.deepEqual(after.session, before.session)
+    assert.deepEqual(after.cold, before.cold)
+    assert.deepEqual(after.screen, readLog(archive, screenEvents).log, "a trimmed archive's screen events are its facts part's own")
+    assert.match((await trimScreen(paths, id, at)).kept!, /trimmed on 2026-01-31/)
+  })
+}
+
+test("a screen part that pairs with no archive is not trimmed, and the frame is never taken from the facts part alone", async () => {
+  const { paths, id, archive } = archivedWhole('codex-basic')
+  assert.match((await trimScreen(paths, id, new Date())).kept!, /no screen part/)
+  const { screen } = splitLog(fixture('codex-basic').header, bytesOf('codex-basic'))
+  writeFileSync(screenPartOf(archive), gzipSync(screen))
+  assert.match((await trimScreen(paths, id, new Date())).kept!, /no screen part/)
+  assert.ok(gunzipSync(readFileSync(screenPartOf(archive))).equals(screen))
+})
+
+test('Tidy lists an archive split by this rule and not yet trimmed once its worker ended screenDays ago, and never splits a trimmed one again', () => {
+  const day = 86_400_000
+  const now = 100 * day
+  const ended = (id: string, enteredAt: number) => ({ id, startedAt: enteredAt - day, enteredAt, live: false, onDuty: false })
+  const sessions = [ended('old', now - 40 * day), ended('recent', now - 10 * day), ended('trimmed', now - 50 * day), ended('older-rule', now - 60 * day), ended('plain', now - 70 * day)]
+  const logs = new Map<string, LogFile>([
+    ['old', { archived: true, bytes: 10, split: SPLIT_RULE, screen: { bytes: 900 } }],
+    ['recent', { archived: true, bytes: 10, split: SPLIT_RULE, screen: { bytes: 800 } }],
+    ['trimmed', { archived: true, bytes: 10, split: 'older/0', screen: { bytes: 5, trimmed: '2026-01-31T00:00:00.000Z' } }],
+    ['older-rule', { archived: true, bytes: 10, split: 'older/0', screen: { bytes: 700 } }],
+    ['plain', { archived: false, bytes: 10 }],
+  ])
+  assert.deepEqual(oldScreens(sessions, logs, 30, now), [{ id: 'old', bytes: 900 }])
+  assert.deepEqual(oldScreens(sessions, logs, undefined, now), [])
+  assert.deepEqual(unsplitLogs(sessions, logs).map((l) => l.id), ['older-rule'])
 })
