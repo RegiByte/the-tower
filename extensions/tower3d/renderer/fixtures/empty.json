@@ -139,7 +139,8 @@
               "branches": [],
               "prune": [],
               "logs": [],
-              "streams": []
+              "streams": [],
+              "splits": []
             },
             "cards": [],
             "runtimes": {
@@ -196,7 +197,8 @@
               "branches": [],
               "prune": [],
               "logs": [],
-              "streams": []
+              "streams": [],
+              "splits": []
             },
             "cards": [],
             "runtimes": {
