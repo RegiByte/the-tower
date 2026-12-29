@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Opt-in whole-tree linting",
   "summary": "A pinned Oxlint profile gives fast feedback after edits on correctness and renderer imports.",
