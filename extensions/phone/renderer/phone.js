@@ -769,14 +769,15 @@ const drawMenu = () => {
 
 /**
  * The drawer a view opened over the screen (a document's ⋯ section menu, a draft's actions), while one is: an entry of
- * its own (`view`), so Back and the OS back gesture close it, and nothing else.
+ * its own (`view`), so Back and the OS back gesture close it, and nothing else. A sheet opened inside one still open
+ * (a chip's) takes no entry of its own, so its closing never steps off the drawer's: Back closes the drawer with it.
  * @type {(HTMLElement & { open: boolean }) | undefined}
  */
 let viewSheet
 screen.addEventListener('opened', (e) => {
   const el = /** @type {HTMLElement & { open: boolean }} */ (e.target)
   afterClose(() => {
-    if (!el.open || !el.isConnected) return
+    if (!el.open || !el.isConnected || (viewSheet?.open && viewSheet !== el)) return
     viewSheet = el
     delete el.dataset.shutting
     if (place.entry().sheet !== 'view') place.openSheet('view')

@@ -276,11 +276,11 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     drawChips(f, v)
     return v
   }
-  /** The first field that refuses what was typed, its chip opened with it focused; the chip already says why. */
+  /** The first field that refuses what was typed, its chip opened with it focused once the popover has placed its own focus; the chip already says why. */
   const reveal = (input: HTMLInputElement) => {
     const pop = input.closest<Topic>('tower-popover')!
     if (pop.open) return input.focus()
-    pop.addEventListener('opened', () => input.focus(), { once: true })
+    pop.addEventListener('focusin', () => input.focus(), { once: true })
     void pop.openFrom(root.querySelector(`tower-popover-button[for="${CSS.escape(pop.id)}"] button`)!)
   }
   /** Starts a worker on the form as it stands, once every field takes what was typed; `stay`, the form stays on its choices. */
@@ -342,11 +342,13 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     const options = JSON.parse(box?.getAttribute('options') ?? '[]') as { value?: string }[]
     if (box && (box.hasAttribute('custom') || options.some((o) => o.value === value))) box.setAttribute('value', value)
   }
-  /** The floors a worker can start on, in the Floor chip's list; a floor picked there moves the form once the list has closed. */
+  /** The floors a worker can start on, in the Floor chip's list; a floor picked there moves the form once the list has closed, a sheet once it says so. */
   const mountFloors = (chosen: string | undefined) => {
     const pop = topic('floor')
     const list = mountItemList(pop.body.querySelector<HTMLElement>('[data-floor-list]')!, 'floors', 'no floor', (project) => {
-      pop.addEventListener('closed', () => machine.dispatch({ type: 'floor', project }), { once: true })
+      const move = () => machine.dispatch({ type: 'floor', project })
+      if (pop.querySelector('[data-presentation="sheet"]')) pop.addEventListener('closed', move, { once: true })
+      else queueMicrotask(move)
       pop.open = false
     })
     list.draw(floorRows(io.board().floors.filter((f) => can(f, 'spawn'))), chosen)
