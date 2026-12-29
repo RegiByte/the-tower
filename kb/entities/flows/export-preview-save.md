@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "flow",
   "name": "Previewing and saving an export",
   "summary": "The user chooses turns, messages and documents in the export picker, which asks the format's verb for a preview; Save asks the same verb again with the preview's seal and moment, and the file is downloaded, or handed to the share sheet on a touch screen, only when nothing it carries changed in between.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-29",
   "type": "system",
   "name": "Host",
   "summary": "Owns every session's PTY and is the single writer of every session log, so sessions outlive any renderer.",

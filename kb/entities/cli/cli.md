@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-29",
   "type": "system",
   "name": "CLI",
   "summary": "The tower command: brings the daemons up and drives sessions from a terminal, reading the logs directly; the same command holds the workers' verbs.",

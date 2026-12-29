@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-29",
   "type": "system",
   "name": "Jobs",
   "summary": "Commands run to their end outside the tower, each a job whose start, cancel and end are facts in the jobs log, so a clone or a build outlives a tower restart and its outcome survives it.",

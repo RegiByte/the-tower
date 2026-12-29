@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-29",
   "type": "actor",
   "name": "User",
   "summary": "The one human running sessions, shells and projects from a renderer.",
