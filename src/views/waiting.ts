@@ -1,5 +1,5 @@
 import { type Board, findCard, projectOfKey, workerKeyOf } from '/lib/board.js'
-import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissedOn, gistLine, headOf, isAsk, lampOf, needsCount, snoozeCall, type SnoozeChoice, snoozeItems, snoozeSaid, type Stranded, WAKE, WAIT_SAID, wakeCall, waitsOnYouOf } from '/lib/cards.js'
+import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissedOn, gistLine, headOf, isAsk, lampOf, needsCount, chooseSnooze, snoozeCall, type SnoozeChoice, type SnoozeMenu, snoozeSaid, type Stranded, WAKE, WAIT_SAID, wakeCall, waitsOnYouOf } from '/lib/cards.js'
 import { menuHtml } from '/lib/elements.js'
 import type { BoardMail } from '/lib/board.js'
 import { domId } from '/lib/morph.js'
@@ -74,9 +74,6 @@ const actHtml = (key: string, label: string, tip: string, icon: string) => `<but
 /** A worker row's snooze, which opens the menu of how long. */
 const snoozeHtml = (id: string, callsign: string) =>
   `<button class="icon-btn" data-snooze="${esc(id)}" aria-haspopup="menu" aria-label="Snooze ${esc(callsign)}" data-tip="snooze: its answers wait until later, its questions still reach you">${ICON.snooze}</button>`
-
-/** A `<tower-menu>` (`/lib-ui/menu.js`), as the section opens it. */
-type SnoozeMenu = HTMLElement & { items: ReturnType<typeof snoozeItems>; openAt(payload: string, anchor: Element): Promise<unknown> }
 
 /** The tip of a finished answer's act, which marks it seen. */
 const DONE_TITLE = 'done: mark this answer seen on every device'
@@ -253,14 +250,9 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
    */
   const openSnooze = async (id: string, button: HTMLElement) => {
     const row = button.closest<HTMLElement>('.wait[data-key]')
-    let chosen: string | undefined
-    const take = (e: Event) => (chosen = (e as CustomEvent<{ value: string }>).detail.value)
-    snoozeMenu.addEventListener('action', take, { once: true })
-    snoozeMenu.items = snoozeItems(board, id, now())
-    await snoozeMenu.openAt(id, button)
-    snoozeMenu.removeEventListener('action', take)
+    const chosen = await chooseSnooze(snoozeMenu, board, id, button, now())
     const card = findCard(board, id)
-    if (chosen === undefined || !card || !row) return button.isConnected && document.activeElement === document.body && button.focus()
+    if (chosen === undefined || !card || !row) return
     const next = keyAfter(row.dataset.key!)
     if (chosen === WAKE) return void wake(id).then(() => focusRow(next))
     hidden = new Set([...hidden, row.dataset.key!])
