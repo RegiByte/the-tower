@@ -16,13 +16,13 @@ const ID = 'titles/form'
 const STYLE = viewCss(
   ID,
   `& form { display: flex; flex-direction: column; gap: var(--sp-l); min-width: min(420px, 100%); }
-  & label { display: flex; flex-direction: column; gap: var(--sp-xs); font-weight: 600; font-size: var(--fs-s); }
-  & input { padding: var(--sp-m) var(--sp-l); font: 400 max(16px, var(--fs-m))/1.3 var(--ui); color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
+  & input { min-height: 44px; box-sizing: border-box; padding: var(--sp-m) var(--sp-l); font: 400 max(16px, var(--fs-m))/1.3 var(--ui); color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
   & input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   & .hint { margin: 0; color: var(--muted); font-size: var(--fs-s); }
   & .error { margin: 0; color: var(--broken-text, var(--broken)); font-size: var(--fs-s); }
   & .error:empty { display: none; }
-  & footer { display: flex; justify-content: flex-end; gap: var(--sp-m); }`,
+  & footer { display: flex; justify-content: flex-end; gap: var(--sp-m); }
+  @media (pointer: coarse) { & footer button { min-height: 44px; min-width: 88px; } }`,
 )
 
 /** The longest title the floor's settings take. @param {Board} board @param {string} floor */
@@ -40,7 +40,7 @@ export const mount = (host, { tower, board, subject, kit }) => {
   const max = lengthOf(board, card.project)
   host.innerHTML = `<style>${STYLE}</style>
   <form novalidate>
-    <label>Title<input name="title" type="text" autocomplete="off" maxlength="${max}" value="${esc(titleOf(board, card.id))}" aria-describedby="${ID}-hint ${ID}-error"></label>
+    <input name="title" type="text" autocomplete="off" maxlength="${max}" value="${esc(titleOf(board, card.id))}" aria-label="Title" aria-describedby="${ID}-hint ${ID}-error">
     <p class="hint" id="${ID}-hint">What ${esc(card.callsign)} is for, above its callsign: up to ${max} characters. Empty clears it.</p>
     <p class="error" id="${ID}-error" role="alert"></p>
     <footer><button type="button" class="secondary" data-cancel>Cancel</button><button type="submit" class="primary">Save</button></footer>
