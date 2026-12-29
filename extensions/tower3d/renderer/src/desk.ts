@@ -27,7 +27,7 @@ const SCREEN = { width: 1.56, height: 0.98, y: 1.33, z: 0.32 }
 const BUBBLE_Y = 1.8
 const TAG_Y = SCREEN.y + SCREEN.height / 2 + 0.36
 const GIST_Y = TAG_Y + 0.19
-/** How far a title's plate stands over the tag, and the gist over it, at the desk's tag height. */
+/** How far a title's plate stands over the tag, and the gist and speech over it, at the desk's tag height. */
 const TITLE_RISE = new THREE.Vector3(0, 0.19, 0)
 const SPEECH_Y = GIST_Y + 0.13
 const SPEECH_LINE = 0.11
@@ -505,9 +505,11 @@ export function syncDesk(desk: Desk, card: Card, reads: DeskReads) {
   if (gistText !== desk.gistText) {
     desk.gistText = gistText
     const gist = gistText ? sprite(gistText, 0.15, { color: WORLD.ink, bg: WORLD.panel, px: 40, weight: 400, face: 'ui', shape: 'card' }) : undefined
-    if (gist && gistAt) gist.position.copy(gistAt)
     relabel(desk, 'gist', gist)
   }
+  if (gistAt) desk.gist?.position.copy(gistAt)
+  desk.speech.position.copy(desk.marks.speech)
+  if (head && desk.marks.gist) desk.speech.position.add(TITLE_RISE)
   const bubbleText = bubbleOf(card)
   if (bubbleText !== desk.bubbleText) {
     desk.bubbleText = bubbleText
