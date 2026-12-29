@@ -3,7 +3,7 @@ import { attending, attendNext, watchedIn } from '/lib/attend.js'
 import { boardSubject, callOf, can, cardSubject, limitsSubject, rendererSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, shownSubject, subjectAt } from '/lib/board.js'
 import { briefCss } from '/lib/brief.js'
 import { CAPABILITIES } from '/lib/capabilities.js'
-import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorHtml, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
+import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorHtml, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, stoppedTurnLine, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
 import { ask, asking, closePopoversOnFramePress, toastsCss, watchTips } from '/lib/chrome.js'
 import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf, typedInto } from '/lib/keys.js'
 import { busOf, railCurrent, railEntries, declaredLayout, displayed, offeredIn, isOnScreen, fill, layoutKey, layoutOf, offeredIds, openable, rankedLines, regionsOf, replacingView, runAdded as runExtension, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
@@ -549,6 +549,7 @@ function doPick(does, press) {
   if (verb === 'reap') return void reapAll(press, c)
   if (verb === 'let-go') return void letGo(press, c)
   if (verb === 'send-home') return void sendHome(press, c)
+  if (verb === 'interrupt') return void stopTurn(press, c)
 }
 
 /** The views open in the main pane, each on its subject: the main view, and the tab open in it. @returns {Opened[]} */
@@ -1452,6 +1453,11 @@ const openInEditor = (press, f, dir) => told(pressingAs(press, async () => tower
 
 /** @param {Press} press @param {Card} c */
 const sendHome = (press, c) => sendWorkerHome({ board, tower, confirm: ask, toast, arriving: selectArriving }, press, c)
+
+/** Stops a working worker's turn, said once its log shows the turn ended. @param {Press} press @param {Card} c */
+async function stopTurn(press, c) {
+  if (await told(pressingAs(press, async () => tower.run(offeredCall(c, 'interrupt', c.callsign))))) toast(stoppedTurnLine(c))
+}
 
 /** @param {Press} press @param {Card} c */
 async function letGo(press, c) {

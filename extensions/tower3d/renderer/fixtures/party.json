@@ -191,6 +191,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-p1xx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -1526,6 +1535,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-p4xx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -2351,6 +2369,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090000-p7xx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090000-p7xx"
                       }

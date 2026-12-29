@@ -15,6 +15,7 @@ export {
   resumeStranded,
   sendHomeAsk,
   strandedOf,
+  stoppedTurnLine,
 } from '../shared/duty.ts'
 export {
   /** @provisional */ EXTENSION_ATTENTION,

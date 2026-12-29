@@ -79,20 +79,20 @@ export const reachOf = (a: Act) => (a.kind === 'tile' ? 9 : a.kind === 'tv' ? 12
  * What can be done to an aimed thing. `use` is the thing's own action (sit, read, watch, open its panel); the rest
  * are the board's verbs for what it stands for, plus the building's own (`next`, `overview`, `stop`).
  */
-export type Verb = 'use' | 'resume' | 'goto' | 'next' | 'brief' | 'overview' | 'review' | 'thread' | 'spawn' | 'shell' | 'editor' | 'kill' | 'let-go' | 'stop' | 'reap' | 'hand' | 'send'
+export type Verb = 'use' | 'resume' | 'goto' | 'next' | 'brief' | 'overview' | 'review' | 'thread' | 'spawn' | 'shell' | 'editor' | 'interrupt' | 'kill' | 'let-go' | 'stop' | 'reap' | 'hand' | 'send'
 
 /**
  * Each verb's key, the same on every object, grouped by meaning: E use, F go on, Q look closer, Y hire a reviewer, T a
- * review thread (or a shell at the console), X end, H hand over what you carry or the review notes to their worker.
+ * review thread (or a shell at the console), I interrupt a worker's turn, X end, H hand over what you carry or the review notes to their worker.
  * Verbs sharing a key are never offered together. An aimed verb's key comes before the building's own (H, the
  * overview, while a carried note or review notes can be handed over).
  */
 export const KEY: Record<Verb, string> = {
-  use: 'E', resume: 'F', goto: 'F', next: 'F', brief: 'Q', overview: 'Q', review: 'Y', thread: 'T', spawn: 'G', shell: 'T', editor: 'C', kill: 'X', 'let-go': 'X', stop: 'X', reap: 'Z', hand: 'H', send: 'H',
+  use: 'E', resume: 'F', goto: 'F', next: 'F', brief: 'Q', overview: 'Q', review: 'Y', thread: 'T', spawn: 'G', shell: 'T', editor: 'C', interrupt: 'I', kill: 'X', 'let-go': 'X', stop: 'X', reap: 'Z', hand: 'H', send: 'H',
 }
 
 /** Verbs that end something run only once their key or the mouse button is held: the hold is the confirmation. */
-export const HELD: ReadonlySet<Verb> = new Set(['kill', 'let-go', 'stop', 'reap'])
+export const HELD: ReadonlySet<Verb> = new Set(['interrupt', 'kill', 'let-go', 'stop', 'reap'])
 export const HOLD_MS = 1200
 /** How full a hold started at `start` is at `now`, 0 to 1: it runs at 1. */
 export const holdFill = (start: number, now: number) => Math.min(1, (now - start) / HOLD_MS)
@@ -170,6 +170,7 @@ const workerOffers = (board: Board, scene: Scene, c: Card, drive: string, reads:
     ...(can(c, 'brief') ? [{ verb: 'brief' as const, label: 'logbook' }] : []),
     ...threadOffer(board, c, reads),
     ...(reviewAction(board, c) ? [holding(board, scene, 'spawn', { verb: 'review', label: 'hire a reviewer' })] : []),
+    ...(can(c, 'interrupt') ? [{ verb: 'interrupt' as const, label: 'stop its turn' }] : []),
     ...(can(c, 'reap') ? [{ verb: 'reap' as const, label: c.live ? `end ${c.resources.length} process${c.resources.length === 1 ? '' : 'es'}` : `reap ${c.resources.length} leftover${c.resources.length === 1 ? '' : 's'}` }] : []),
     ...(can(c, 'send-home') ? [{ verb: 'kill' as const, label: homeLabel(board, c) }] : []),
     ...(can(c, 'let-go') ? [holding(board, scene, 'let-go', { verb: 'let-go', label: 'let go' })] : []),

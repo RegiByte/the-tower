@@ -688,7 +688,7 @@ test("an event the fold can't follow breaks its session there: its facts stop, t
   assert.equal(statusName(running), 'broken')
   assert.match(gistLine(running), /^log unreadable past a hook \(.+\): the fold threw on purpose$/)
   assert.deepEqual(speechOf(running), [])
-  assert.deepEqual(verbsOf(running), ['drive', 'submit', 'follow-up', 'brief', 'kill', 'send-home'])
+  assert.deepEqual(verbsOf(running), ['drive', 'submit', 'follow-up', 'interrupt', 'brief', 'kill', 'send-home'])
 
   const [killed] = cardsOf([log])
   assert.equal(killed.status, 'lost')

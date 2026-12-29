@@ -191,6 +191,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-logs"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {

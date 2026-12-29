@@ -789,6 +789,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `statusTitle` | `/lib/cards.js` | What a worker's status says on hover. |
 | `statusWord` | `/lib/cards.js` | A worker's status in a word or two, for a row that has no room for more: a stranded worker is `stranded`, its `statusName` on hover. |
 | `stepped` | `/lib/machine.js` | A step's effects with the state it left, for a handler to return; a step that calls for nothing changed nothing. |
+| `stoppedTurnLine` | `/lib/cards.js` | What is said once a worker's running turn was stopped (its card's `interrupt`). |
 | `strandedOf` | `/lib/cards.js` | A floor's stranded workers, waiting to be resumed or let go, the first started first. |
 | `StreamFact` | `/lib/extension.js` | A fact at its moment, epoch ms, with its code. |
 | `StreamMsg` | `/lib/client.js` | What a watch hands its callback: a stream's messages, or the error that ended it. |

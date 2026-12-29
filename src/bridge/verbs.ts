@@ -21,9 +21,9 @@ import type { WorktreeState } from './worktrees.ts'
  * session that resumed the conversation; `send-home`
  * ends the worker and every worker under it that runs (`crewOf`), alone when nobody runs under it; `let-go` takes a
  * stranded worker off duty, its conversation left resumable; `carry-on` resumes a worker the host cut off mid-turn on a
- * prompt telling it so.
+ * prompt telling it so; `interrupt` stops its running turn.
  */
-export type CardVerb = 'drive' | 'submit' | 'prompt' | 'clear-and-prompt' | 'follow-up' | 'resume' | 'carry-on' | 'goto' | 'brief' | 'reap' | 'kill' | 'let-go' | 'send-home'
+export type CardVerb = 'drive' | 'submit' | 'prompt' | 'clear-and-prompt' | 'follow-up' | 'interrupt' | 'resume' | 'carry-on' | 'goto' | 'brief' | 'reap' | 'kill' | 'let-go' | 'send-home'
 export type ConversationVerb = 'resume' | 'goto'
 /** A process a session left running can always be ended on its own. */
 export type ResourceVerb = 'reap'
@@ -71,6 +71,7 @@ const cardVerbs = (status: Status, readsComposer: boolean, takesMidTurn: boolean
     ...(AT_PROMPT.has(status) ? ['prompt' as const] : []),
     ...(AT_PROMPT.has(status) && readsComposer ? ['clear-and-prompt' as const] : []),
     ...(AT_PROMPT.has(status) || (status === 'working' && takesMidTurn) ? ['follow-up' as const] : []),
+    ...(status === 'working' ? ['interrupt' as const] : []),
     ...(latest ? conversationVerbs(live, resumable, latest.resumedBy) : []),
     ...(awaitsResume && cutOff ? ['carry-on' as const] : []),
     'brief',
@@ -95,7 +96,7 @@ const worktreeVerbs = (state: WorktreeState, occupied: boolean, recordsDiscards:
   state === 'lost' ? (occupied ? ['recut'] : ['recut', 'prune']) : state === 'removable' || state === 'carried' ? ['remove'] : state === 'at-risk' && recordsDiscards ? ['discard'] : []
 
 /** `send-home` moves each worker that stays up a crew, then kills each other running worker, the deepest first. */
-type CardCalls = { submit?: Call<'submit'>; prompt?: Call<'submit/at-prompt'>; 'follow-up'?: Call<'submit/follow-up'>; resume?: Call<'resume'>; 'carry-on'?: Call<'resume'>; reap?: Call<'reap'>; kill?: Call<'kill'>; 'let-go'?: Call<'let-go'>; 'send-home'?: (Call<'crew/move'> | Call<'kill'>)[] }
+type CardCalls = { submit?: Call<'submit'>; prompt?: Call<'submit/at-prompt'>; 'follow-up'?: Call<'submit/follow-up'>; interrupt?: Call<'interrupt'>; resume?: Call<'resume'>; 'carry-on'?: Call<'resume'>; reap?: Call<'reap'>; kill?: Call<'kill'>; 'let-go'?: Call<'let-go'>; 'send-home'?: (Call<'crew/move'> | Call<'kill'>)[] }
 type ConversationCalls = { resume?: Call<'resume'> }
 type ResourceCalls = { reap: Call<'reap/process'> }
 /** `spawn` and `shell` take the directory the user picks, `editor` too; `cut` takes the name, branch and base the user picks, or none. */
@@ -144,6 +145,7 @@ export const cardOffers = (
     prompt: (): Call<'submit/at-prompt'> => ['submit/at-prompt', { id }],
     'clear-and-prompt': (): Call<'submit/after-clear'> => ['submit/after-clear', { id }],
     'follow-up': (): Call<'submit/follow-up'> => ['submit/follow-up', { id }],
+    interrupt: (): Call<'interrupt'> => ['interrupt', { id }],
     resume: (): Call<'resume'> => ['resume', { id, conversation: conversations.at(-1)!.id }],
     'carry-on': (): Call<'resume'> => ['resume', { id, conversation: conversations.at(-1)!.id, prompt: CARRY_ON }],
     reap: (): Call<'reap'> => ['reap', { id }],
