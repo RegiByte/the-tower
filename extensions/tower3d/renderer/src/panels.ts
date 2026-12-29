@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Deleted, Draft } from '../../../drafts/client/drafts.ts'
 import type { Action, Added, Call } from '/lib/extension.js'
 import { byKind, keepsThreads, reviewAction, type Act, type ActOf, type ByKind, type Verb } from './acts.ts'
-import { briefKey, briefNewHtml, expandedSaid, measureFolds, tickSince, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
+import { briefKey, briefNewHtml, expandedSaid, measureFolds, measureNewFolds, tickSince, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
@@ -1065,8 +1065,14 @@ export function startPanels(started: PanelsDeps) {
   const toolRead = (key: string) => toolsRead.get(key)
 
   /** What the viewer opened in a drawn logbook, and how they read its words. */
-  /** A logbook's lines are counted as drawn: a width change counts them again. */
-  const briefWidths = new ResizeObserver((seen) => seen.forEach((s) => measureFolds(s.target)))
+  /** A logbook's lines are counted as drawn: a width change counts them again, a logbook growing taller none. */
+  const briefWidthsSeen = new WeakMap<Element, number>()
+  const briefWidths = new ResizeObserver((seen) => seen.forEach((s) => {
+    const width = s.contentBoxSize[0]!.inlineSize
+    const was = briefWidthsSeen.get(s.target)
+    if (was !== undefined && was !== width) measureFolds(s.target)
+    briefWidthsSeen.set(s.target, width)
+  }))
   /** The words whose actions a touch opened in a logbook (`data-said-more`). */
   let saidMore: string | undefined
   const briefLook = (el: HTMLElement) => ({ open: openFolds(el), expanded: expandedSaid(el), openTools: openTools(el), tools: toolRead, markdown: port.state().viewer.briefMarkdown, more: saidMore })
@@ -1084,7 +1090,7 @@ export function startPanels(started: PanelsDeps) {
     const look = briefLook(el)
     foldsDrawn.set(el, foldsKey(look.open))
     morphPanel(el, logbookBriefHtml(board, c, threads, look, 'logbook'))
-    measureFolds(el)
+    measureNewFolds(el)
     readerFollow?.follow.dispatch({ type: 'drawn', said: saidKeys(threads ?? []) })
     for (const details of el.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }

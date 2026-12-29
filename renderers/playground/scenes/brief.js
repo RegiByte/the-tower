@@ -1,7 +1,7 @@
 /**
  * A worker's brief at a phone's width (`foldedBriefHtml`), following its end (`followHandlers`): one stream of runs, each
  * author's under its avatar, the worker's tool calls in a row folded to one line that says what failed, long paths and
- * commands kept inside the width, and words past ten lines folded to their start (`measureFolds`). Scrolled up, what
+ * commands kept inside the width, and words past ten lines folded to their start (`measureNewFolds`). Scrolled up, what
  * arrives is counted on the "N new" button; a press, or reaching the end, follows again. Opening a tool call at the end
  * keeps it in view. The session it resumed is folded at the top, drawn as its summary alone until opened: the scene
  * draws again on the fold's `toggle`, as a renderer does, so opening it draws its turns, the last one stopped on an error said
@@ -87,7 +87,7 @@ export const scene = {
   .brief { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--sp-m) var(--sp-xl); }`,
   html: () => '<div class="pane"><div class="brief"></div></div>',
   async wire(doc) {
-    const { briefCss, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureFolds, openFolds, openTools, saidKeys, watchFollow } = await import('/lib/brief.js')
+    const { briefCss, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureNewFolds, openFolds, openTools, saidKeys, watchFollow } = await import('/lib/brief.js')
     const { loop } = await import('/lib/machine.js')
     const { markdownCss, markdownKept } = await import('/lib/markdown.js')
     const { morphPanel } = await import('/lib/view.js')
@@ -106,7 +106,7 @@ export const scene = {
       const open = openFolds(el)
       foldsDrawn = [...open].join(' ')
       morphPanel(el, foldedBriefHtml({ briefs: read, agent: 'Claude Code', callsign: SESSION.callsign, said: markdownKept, promptBy: () => undefined, open, expanded: expandedSaid(el), openTools: openTools(el), opens: (target) => target.startsWith('/'), scope: 'scene', now: SESSION.startedAt + 3_600_000 }))
-      measureFolds(el)
+      measureNewFolds(el)
       follow.dispatch({ type: 'drawn', said: saidKeys(read) })
     }
     el.addEventListener('toggle', (e) => {
