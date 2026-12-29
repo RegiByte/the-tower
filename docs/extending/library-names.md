@@ -55,16 +55,16 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `askTransitions` | `/lib/cards.js` | The asks that began and the asks that ended between two boards, as `transitions` reads waits. |
 | `attachHtml` | `/lib/view.js` | A field's attach button: it picks files (on a phone, its photos, its camera or its files) whose paths go in the field (`wireAttach`). |
 | `Attended` | `/lib/cards.js` | What asks for you: a worker's wait, or an extension's ask (`board.asks`), a policy's slot offered among them. |
-| `AttendEffect` | `/lib/attend.js` | `announce` a sentence to a polite live region; `notify` the viewer of what began, and `unnotify` once it is over or dismissed; `sound` a ring; `mark` the user's mark of keys dismissed (`marks/dismiss`); `keep` a field of the viewer's record; the reminder is the timer `remind`. |
+| `AttendEffect` | `/lib/attend.js` | `announce` a sentence to a polite live region; `notify` the viewer of what began, and `unnotify` once it is over or dismissed; `sound` a ring; `mark` the user's mark of keys dismissed (`marks/dismiss`); `see` the user's mark of a worker seen up to its turns (`marks/seen`); `keep` a field of the viewer's record; the reminder is the timer `remind`. |
 | `AttendEvent` | `/lib/attend.js` | What moves attention: a board arriving or lost, the viewer's record or window changing, a wait dismissed, a worker looked at. |
 | `attending` | `/lib/attend.js` | Attention before any board, the viewer looking at no worker, their window as `eye` says. |
-| `Attending` | `/lib/attend.js` | The board the last transitions were read against (none until the first, which is silent: what waited when the renderer opened is not news), the keys the user dismissed (the board's `dismissed`, with those dismissed here that the board doesn't carry yet), their ring setting (as their `Viewer` record keeps it), whether the tower stopped answering, which only `lost` says: a board seen again while it is lost is the one it held, and what the viewer looks at: whether their window has their eye, and the worker their view is on (`at`, if any). |
+| `Attending` | `/lib/attend.js` | The board the last transitions were read against (none until the first, which is silent: what waited when the renderer opened is not news), the keys the user dismissed (the board's `dismissed`, with those dismissed here that the board doesn't carry yet), their ring setting (as their `Viewer` record keeps it), whether the tower stopped answering, which only `lost` says: a board seen again while it is lost is the one it held, and what the viewer looks at: whether their window has their eye, and the worker their view is on (`at`, if any); `saw`, the key of the finished answer last marked seen here, so a board that doesn't carry the mark yet asks no other. |
 | `attendNext` | `/lib/attend.js` | The state after `e`, and what it calls for beside it. |
 | `AttendOut` | `/lib/attend.js` | What a step calls for beside the next state, which the step returns apart. |
 | `Attention` | `/lib/board.js` | How loudly a worker asks for you, the one thing every renderer colours: the status word keeps the fact. |
 | `ATTENTION_MEANS` | `/lib/cards.js` | What puts a worker in each attention, for a count's tooltip and a legend. |
 | `ATTENTION_NAME` | `/lib/cards.js` | A worker's attention in a word, as a count of workers or a legend names it. |
-| `attentionKeys` | `/lib/cards.js` | The keys a dismissal of what is on `board` takes: its waits', its asks', its stranded workers'. |
+| `attentionKeys` | `/lib/cards.js` | The keys a dismissal of what is on `board` takes: its waits', its finished workers', its asks', its stranded workers'. |
 | `attentionOrder` | `/lib/cards.js` | Everything asking for you that a viewer heeds, in the order to go to them: the workers' waits, then the extensions' asks, the policies' offers among them. |
 | `Author` | `/lib/brief.js` | Who a run is by: the user, the worker the brief is of, or another worker by its callsign. |
 | `backFrom` | `/lib/history.js` | What Back does from `entry`: steps back to the entry before it while the renderer added this one (a sheet's entry among them, so the sheet closes), and leaves for the renderer's home on the entry it opened on. |
@@ -270,6 +270,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `fill` | `/lib/layout.js` | How many of `widths` (rank order) a region draws in place in `room`, the menu control taking `menu` when any is left out: fewer than `was` as soon as they don't fit; more than `was` only with `margin` to spare, so a region at the edge doesn't flicker. |
 | `fillOf` | `/lib/cards.js` | A meter uses ink through `hot` and the broken colour above it. |
 | `findCard` | `/lib/board.js` | The worker whose session is `id`, where the board holds it. |
+| `finishedTransitions` | `/lib/cards.js` | The finished workers that began and those that ended between two boards, as `transitions` reads waits. |
+| `FinishedWait` | `/lib/board.js` | A finished worker's entry of `Board.finished`: a `done` wait, and the turns of it the user hasn't seen. |
 | `FIT_MARGIN` | `/lib/view.js` | The px a region must have to spare before it draws one more item in place, so a region at its edge doesn't flicker. |
 | `fitColour` | `/lib/design.js` | `hex` as drawn on `surface` so it reaches `min` contrast: its hue kept, its OKLCH lightness moved away from the surface (darker on light paper, lighter on dark) one step at a time, its chroma eased as it moves so it stays in gamut. |
 | `Floor` | `/lib/board.js` | A project as a floor: its config, shelf included, its sessions' cards, its collections, and the tower's worktrees and kept branches in its repos. |
@@ -324,7 +326,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `headTip` | `/lib/cards.js` | A head's tip: the whole title, then where it came from. |
 | `Heed` | `/lib/cards.js` | What one viewer did about the waits on the board, keyed by `Wait.key`: `dismissed`, out of their way until the worker's next wait (the board's `dismissed`, the user's marks, so every renderer on every device agrees: `dismissedOn`), and `visited`, gone to in this round of `nextWait` (kept by each renderer). |
 | `heededAsks` | `/lib/cards.js` | The asks of extensions a viewer hasn't dismissed, oldest first. |
-| `heededWaits` | `/lib/cards.js` | The waits a viewer hasn't dismissed, in the board's order. |
+| `heededWaits` | `/lib/cards.js` | The waits a viewer hasn't dismissed, in the board's order: a `done` wait only while its worker is finished (`board.finished`) and that isn't dismissed either. |
 | `heldActions` | `/lib/cards.js` | The actions a region holding `holds` draws, as `landing` places them: a command where it holds commands, a verb where it holds verbs. |
 | `heldButtonHtml` | `/lib/cards.js` | An inert button whose tip explains why a daemon verb is unavailable. |
 | `heldHandlers` | `/lib/machine.js` | The machine of plain held reads: a renderer's loop runs it with an executor for each `ReadEffect`. |
@@ -731,6 +733,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `SectionState` | `/lib/settings.js` | How a section of the sidebar is drawn for the viewer: open, folded to its heading, or off. |
 | `sectionSubject` | `/lib/board.js` | A section of a document a renderer draws (`sectionsOf` of `/lib/markdown.js`), a child of the subject whose document it is part of (`of`, a showing or an item), with its heading (section 0's title), its markdown and the document's type. |
 | `sectionViews` | `/lib/layout.js` | The views a region of arity `all` draws, each as a section of its own (`board.sections`): those it offers on the board, in its layout's `order`, the rest after in their own. |
+| `seenCall` | `/lib/cards.js` | The call that marks the worker on `card` seen up to its turns, when `board` holds it finished: a renderer makes it as the user opens the worker, on any device. |
 | `seenMarker` | `/lib/viewer.js` | What marks actions seen by the viewer for a renderer: `keep`, told the whole `seen` when any of them was new to them. |
 | `seenOf` | `/lib/viewer.js` | What the viewer has seen: `kept`, their record's `seen`, or everything `offered` (`offeredIds(board)`) while nothing was ever kept, so a fresh tower, or a window whose store keeps nothing, shows nothing as new. |
 | `sendHome` | `/lib/view.js` | Asks before sending the worker and its running crew home, deepest first. |

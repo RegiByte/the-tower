@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Board, Card, CardShown, Wait } from '../src/bridge/board.ts'
+import type { Board, Card, CardShown, FinishedWait, Wait } from '../src/bridge/board.ts'
 import type { BoardAsk } from '../src/shared/extensions.ts'
 import { inboxOf } from '../extensions/inbox/client/inbox.ts'
 import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, needsYou, noteKeysOf } from '../extensions/inbox/inbox.ts'
@@ -12,8 +12,10 @@ const shown = (session: string, at: number): CardShown => ({ kind: 'file', targe
 const card = (id: string, over: Partial<Card> = {}) =>
   ({ id, callsign: `${id}-01`, lineage: [{ id: `${id}0`, startedAt: 0 }], turns: 0, shown: [], stranded: false, onDuty: true, enteredAt: 0, ...over }) as Card
 type Thread = { key: string; landed: boolean; last?: { author: string; at: string; n: number } }
-const boardOf = (cards: Card[], { waiting = [], asks = [], threads = [], inbox }: { waiting?: Wait[]; asks?: BoardAsk[]; threads?: Thread[]; inbox?: unknown } = {}) =>
-  ({ user: { name: 'Ada' }, floors: [{ id: 'p', cards, x: { reviews: { threads } } }], waiting, asks, ...(inbox !== undefined && { x: { inbox } }) }) as unknown as Board
+const boardOf = (cards: Card[], { waiting = [], finished = [], asks = [], threads = [], inbox }: { waiting?: Wait[]; finished?: FinishedWait[]; asks?: BoardAsk[]; threads?: Thread[]; inbox?: unknown } = {}) =>
+  ({ user: { name: 'Ada' }, floors: [{ id: 'p', cards, x: { reviews: { threads } } }], waiting, finished, dismissed: [], mail: [], asks, ...(inbox !== undefined && { x: { inbox } }) }) as unknown as Board
+/** A worker the core holds finished at `turns`, its answer heard at `since`. */
+const answered = (id: string, turns: number, since = 0, unseen = 1): FinishedWait => ({ id, key: `${id}@${turns}`, reason: 'done', since, unseen })
 const wait = (id: string, reason: Wait['reason'], since = 0): Wait => ({ id, key: `${id}@${since}`, reason, since })
 const offer: BoardAsk = { key: 'policies:nightly:1', cap: 'policies', subject: 'item.policies:p/nightly', title: 'Nightly', since: 5, sound: 'offer', actions: [] }
 const fold = (...facts: [number, string, unknown][]): Marks => facts.reduce(step, NO_MARKS)
@@ -49,7 +51,7 @@ test('inbox: what needs you first in the board order, offers after the waits, th
     { key: 'p/c', landed: false, last: { author: 'Ada', at: '2026-12-04 10:00', n: 2 } },
     { key: 'p/d', landed: true, last: { author: 'BISHOP-52', at: '2026-12-04 10:00', n: 5 } },
   ]
-  const core = boardOf([a, b, c, d], { waiting: [wait('A', 'asks', 3), wait('B', 'done', 50)], asks: [offer], threads })
+  const core = boardOf([a, b, c, d], { waiting: [wait('A', 'asks', 3), wait('B', 'done', 50)], finished: [answered('B', 4, 50, 2)], asks: [offer], threads })
   const marks = fold([45, 's', { workers: { A0: 0, B0: 2, C0: 0, D0: 1 } }])
   const items = itemsOf(core, marks, NONE)
   const note = Date.parse('2026-12-04T10:00')
@@ -70,8 +72,8 @@ test('inbox: done leaves an item out for good, an answer key names the read Done
   const b = card('B', { turns: 1 })
   const threads = (n: number) => [{ key: 'p/b', landed: false, last: { author: 'BISHOP-52', at: '2026-12-04 10:00', n } }]
   const marks = fold([0, 's', { workers: { A0: 0, B0: 0 } }], [20, 'd', { keys: ['shown:A|/notes/10.md|10', 'note:p/b#3'] }])
-  assert.deepEqual(itemsOf(boardOf([a, b], { threads: threads(3) }), marks, NONE).map((i) => i.key), ['answer:B0@1'])
-  assert.deepEqual(itemsOf(boardOf([a, b], { threads: threads(4) }), marks, NONE).map((i) => i.key), ['note:p/b#4', 'answer:B0@1'])
+  assert.deepEqual(itemsOf(boardOf([a, b], { finished: [answered('B', 1)], threads: threads(3) }), marks, NONE).map((i) => i.key), ['answer:B0@1'])
+  assert.deepEqual(itemsOf(boardOf([a, b], { finished: [answered('B', 1)], threads: threads(4) }), marks, NONE).map((i) => i.key), ['note:p/b#4', 'answer:B0@1'])
   assert.deepEqual(answerRead('answer:B0@1'), { worker: 'B0', turns: 1 })
   assert.equal(answerRead('note:p/b#4'), undefined)
 })
@@ -82,13 +84,13 @@ test('inbox: clearing sees what the viewer saw: their workers up to the turns th
   const c = card('C', { turns: 1 })
   const threads = (n: number) => [{ key: 'p/b', landed: false, last: { author: 'BISHOP-52', at: '2026-12-04 10:00', n } }]
   const marks = fold([100, 's', { workers: { A0: 1, B0: 2, C0: 0 } }])
-  const drawn = boardOf([a, b, c], { waiting: [wait('C', 'asks', 9)], threads: threads(3) })
+  const drawn = boardOf([a, b, c], { waiting: [wait('C', 'asks', 9)], finished: [answered('A', 3, 30, 2)], threads: threads(3) })
   const news = itemsOf(drawn, marks, NONE).filter((i) => !needsYou(i))
   const asked = clearingInputOf(drawn, news)
   assert.deepEqual(asked, { workers: { A0: 3, B0: 2 }, notes: ['note:p/b#3'] }, 'C waits, so its turns are no news item and it is left out')
   assert.deepEqual(clearingOf(drawn, marks, NONE, asked), { seen: { workers: { A0: 3, B0: 2 } }, notes: ['note:p/b#3'] })
 
-  const now = boardOf([card('A', { turns: 4, heardAt: 40 }), b, c], { waiting: [wait('C', 'asks', 9)], threads: threads(4) })
+  const now = boardOf([card('A', { turns: 4, heardAt: 40 }), b, c], { waiting: [wait('C', 'asks', 9)], finished: [answered('A', 4, 40)], threads: threads(4) })
   const cleared = clearingOf(now, marks, NONE, asked)
   assert.deepEqual(cleared, { seen: { workers: { A0: 3, B0: 2 } }, notes: [] }, 'the note followed since is not the one asked')
   const after = fold([100, 's', { workers: { A0: 1, B0: 2, C0: 0 } }], [200, 's', cleared.seen])
@@ -116,11 +118,11 @@ test('retention: a worker gone home the retention or longer ago leaves only what
   )
 
   const threads = ['a', 'b', 'c'].map((x, i) => ({ key: `p/${x}`, landed: false, last: { author: 'BISHOP-52', at: '2026-12-04 10:00', n: i + 1 } }))
-  const board = boardOf(cards, { waiting: [wait('B', 'failed', 5)], threads })
+  const board = boardOf(cards, { waiting: [wait('B', 'failed', 5)], finished: [answered('A', 1), answered('D', 1)], threads })
   const keys = itemsOf(board, fold([0, 's', { workers: {} }]), forgotten).map((i) => i.key)
   assert.ok(keys.includes('B@5'), 'what needs you is never forgotten')
   assert.deepEqual(keys.filter((k) => /B|p\/b/.test(k) && k !== 'B@5'), [], "B's answers, what it showed and its checkout's notes are forgotten")
-  assert.ok(['answer:A0@1', 'shown:A|/notes/1.md|1', 'note:p/a#1', 'answer:C0@1', 'note:p/c#3'].every((k) => keys.includes(k)))
+  assert.ok(['answer:A0@1', 'shown:A|/notes/1.md|1', 'note:p/a#1', 'shown:C|/notes/1.md|1', 'note:p/c#3', 'answer:D0@1'].every((k) => keys.includes(k)), 'answers are the core finished, what a pinned worker showed stays')
 
   const b = gone('B', 4, { lineage: [{ id: 'B0', startedAt: 0 }, { id: 'B1', startedAt: 1 }], shown: [shown('B0', 1), shown('B1', 2), { ...shown('B1', 3), target: '/notes/1.md' }] })
   const pinnedDoc = forgottenOf([b], [], readsOf([b]), { workers: new Set(), shown: [{ session: 'B1', target: '/notes/1.md' }] }, now, 3)

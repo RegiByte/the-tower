@@ -12,7 +12,7 @@ const SURFACE = { module: 'desk.js', export: 'side', on: ['board'], scales: ['si
 const SHELF = { module: 'shelf.js', export: 'side', on: ['board'], scales: ['side'], optsInto: ['board.rail'], words: { label: 'Extensions', hint: 'what to install, update or review', icon: 'extensions' } }
 const HOME = { module: 'desk.js', export: 'home', on: ['board'], scales: ['pane'], words: { label: 'Room', hint: 'one room' } }
 
-const BOARD = { floors: [], waiting: [], asks: [], limits: [], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [{ id: 'desk', provides: 'desk', state: 'started', commands: [], views: [{ id: 'desk/side', ...SURFACE }, { id: 'desk/home', ...HOME }] }, { id: 'shelf', provides: 'shelf', state: 'started', commands: [], views: [{ id: 'shelf/side', ...SHELF }] }] }
+const BOARD = { floors: [], waiting: [], finished: [], dismissed: [], asks: [], limits: [], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [{ id: 'desk', provides: 'desk', state: 'started', commands: [], views: [{ id: 'desk/side', ...SURFACE }, { id: 'desk/home', ...HOME }] }, { id: 'shelf', provides: 'shelf', state: 'started', commands: [], views: [{ id: 'shelf/side', ...SHELF }] }] }
 
 const PAGE = {
   name: 'page',

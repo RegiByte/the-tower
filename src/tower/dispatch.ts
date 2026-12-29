@@ -8,7 +8,7 @@
 import { existsSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { defineResource, type StartedResource } from 'braided'
-import { placedOn } from '../bridge/board.ts'
+import { placedOn, type Card } from '../bridge/board.ts'
 import { KILLED_BY, leavesNow, LET_GO, REPORTS_TO } from '../bridge/facts.ts'
 import { towerFact } from '../bridge/events.ts'
 import type { Resource } from '../bridge/resources.ts'
@@ -18,7 +18,7 @@ import { hostRequest, jobsRequest, reap, termsRequest } from '../machine.ts'
 import { apiError, isApiError, refusal, ROUTES, VERBS, type ApiError, type Replies, type Route, type RouteInput } from '../shared/api.ts'
 import { attentionKeys } from '../shared/waits.ts'
 import { callOf, can } from '../shared/offered.ts'
-import { crewOf, workerNamed } from '../shared/crews.ts'
+import { crewOf, workerKeyOf, workerNamed } from '../shared/crews.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Caller } from '../shared/extensions.ts'
 import { worktreesConfig, type Config, type Project } from '../shared/model.ts'
 import { HOST_PROTOCOL, type FromHost, type ToHost } from '../shared/protocol.ts'
@@ -78,7 +78,7 @@ const isVerb = (name: string): name is Verb => Object.hasOwn(VERBS, name)
 
 export const dispatch = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher', 'core:extensions', 'core:screens', 'core:messaging'],
-  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, viewerActive, viewerSelected, dismiss }, 'core:extensions': holder, 'core:screens': screens, 'core:messaging': messaging }: Deps) => {
+  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, cardsAt, viewerActive, viewerSelected, dismiss, seenOf, see }, 'core:extensions': holder, 'core:screens': screens, 'core:messaging': messaging }: Deps) => {
 
     /** The branches a verb kept, each with why, when it kept any. */
     const keptOf = (kept: string[]) => (kept.length ? { kept } : {})
@@ -338,6 +338,16 @@ export const dispatch = defineResource({
         const gone = keys.filter((k) => !standing.has(k))
         if (gone.length) return apiError('not_found', `Nothing waits on the user as ${gone.join(', ')} now: the board's waits, asks and stranded workers give the keys (\`tower x inbox list\`)`)
         dismiss(keys)
+        return { t: 'ok' as const }
+      },
+      'marks/seen': ({ session, turns }) => {
+        const reads = cardsAt(Date.now())
+        const latest = (c: Card | undefined): Card | undefined => (c?.continuedBy ? latest(reads.card(c.continuedBy.id)) : c)
+        const card = latest(reads.card(session))
+        if (!card) return apiError('not_found', `No worker ran as the session ${session}: \`tower agents --all\` lists them`)
+        if (turns > card.turns) return apiError('invalid', `${card.callsign} has run ${card.turns} turns, fewer than ${turns}: mark it seen up to the turns the board gave`)
+        const key = workerKeyOf(card)
+        if (turns > seenOf(key)) see(key, turns)
         return { t: 'ok' as const }
       },
       'viewer/active': ({ viewer }) => viewerActive(viewer),

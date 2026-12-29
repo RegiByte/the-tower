@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Board, Wait } from '../src/bridge/board.ts'
+import type { Board, FinishedWait, Wait } from '../src/bridge/board.ts'
 import type { BoardAsk } from '../src/shared/extensions.ts'
 import { nextAttended } from '../src/shared/waits.ts'
 import { attendNext, attending, eyeStep, watching, type AttendEffect, type AttendEvent, type AttendOut, type Attending } from '../src/shared/attend.ts'
@@ -10,8 +10,8 @@ import type { Viewer } from '../src/shared/viewer.ts'
 const wait = (id: string, reason: Wait['reason'] = 'asks'): Wait => ({ id, key: `${id}:1`, reason, since: 0 })
 /** A policy's slot offered, as the policies extension asks it. */
 const offerAsk: BoardAsk = { key: 'policies:nightly:1', cap: 'policies', subject: 'item.policies:p/nightly', title: 'Nightly', since: 0, until: 1, sound: 'offer', actions: [] }
-const boardOf = (waiting: Wait[], asks: BoardAsk[] = [], dismissed: string[] = []) =>
-  ({ waiting, asks, dismissed, mail: [], floors: [{ cards: ['A', 'B'].map((id) => ({ id, callsign: `${id}-01` })) }] }) as unknown as Board
+const boardOf = (waiting: Wait[], asks: BoardAsk[] = [], dismissed: string[] = [], finished: FinishedWait[] = []) =>
+  ({ waiting, finished, asks, dismissed, mail: [], floors: [{ cards: ['A', 'B'].map((id) => ({ id, callsign: `${id}-01`, turns: 3 })) }] }) as unknown as Board
 /** The machine as a viewer sees it with the window focused and visible, watching `watched`. */
 const watchingAs = (a: Attending, watched: string | undefined): Attending => ({ ...a, eye: { focused: true, visible: true }, at: watched })
 const seeBoard = (a: Attending, board: Board, watched: string | undefined) => attendNext(watchingAs(a, watched), { type: 'board', board })
@@ -104,4 +104,19 @@ test('attend: a wait dismissed on another device is out of the way here once the
   const [elsewhere, closed] = seeBoard(waited, boardOf([wait('A')], [], ['A:1']), undefined)
   assert.deepEqual(closed, [{ type: 'unnotify', key: 'A:1' }])
   assert.deepEqual(kinds(remind(chooseRing(elsewhere, 'remind')[0], undefined)[1]), ['timer/start'])
+})
+
+test('attend: the watched worker is seen once per answer while the board holds it finished, and only while the window has their eye', () => {
+  const answer = (key = 'A@3'): FinishedWait => ({ id: 'A', key, reason: 'done', since: 0, unseen: 1 })
+  const finished = (key?: string) => ({ type: 'board', board: boardOf([], [], [], [answer(key)]) }) as const
+  const [opened] = attendNext(attending(), { type: 'board', board: boardOf([]) })
+  const run = (events: AttendEvent[]) => events.reduce(([a, out], e) => { const [next, more] = attendNext(a, e); return [next, [...out, ...more]] as ReturnType<typeof attendNext> }, [opened, []] as ReturnType<typeof attendNext>)
+  const seen = (events: AttendEvent[]) => run(events)[1].filter((e) => e.type === 'see')
+  assert.deepEqual(seen([finished(), { type: 'watch', at: 'A' }]), [{ type: 'see', session: 'A', turns: 3 }], 'opening a finished worker sees it')
+  assert.deepEqual(seen([{ type: 'watch', at: 'A' }, finished()]), [{ type: 'see', session: 'A', turns: 3 }], 'an answer that comes while it is open is seen')
+  assert.equal(seen([{ type: 'watch', at: 'A' }, finished(), finished()]).length, 1, 'a board that does not carry the mark yet asks no other')
+  assert.equal(seen([{ type: 'watch', at: 'A' }, finished(), finished('A@4')]).length, 2, 'its next answer is seen again')
+  assert.deepEqual(seen([{ type: 'focus', focused: false }, { type: 'watch', at: 'A' }, finished()]), [], 'nothing is seen while the window lacks their eye')
+  assert.equal(seen([{ type: 'focus', focused: false }, { type: 'watch', at: 'A' }, finished(), { type: 'focus', focused: true }]).length, 1, 'until it has it again')
+  assert.deepEqual(seen([{ type: 'watch', at: 'B' }, finished()]), [], 'another worker open sees nothing')
 })

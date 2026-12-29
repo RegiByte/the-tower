@@ -293,6 +293,8 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
       return { ...f, cards: present, archived: cards.length - present.length }
     }),
     waiting: waitingOrder(seated, () => undefined),
+    finished: [],
+    finishedDays: 3,
     dismissed: [],
     mail: [],
     archiveAt: archiveAtOf(seated.filter((c) => !kept(c)).map((c) => pastEntryOf(c, new Map(seated.map((s) => [s.id, s.startedAt]))))),
