@@ -1050,12 +1050,14 @@ spawnSheet.body.addEventListener('opened', (e) => {
   afterClose(() => {
     if (!el.open || !el.isConnected) return
     spawnTopic = el
+    spawnSheet.dataset.stacked = ''
     if (place.entry().sheet !== 'spawn/topic') place.openSheet('spawn/topic')
   })
 })
 spawnSheet.body.addEventListener('closed', (e) => {
   if (e.target !== spawnTopic) return
   spawnTopic = undefined
+  delete spawnSheet.dataset.stacked
   if (place.entry().sheet !== 'spawn/topic') return
   closing = true
   place.closeSheet()
@@ -1075,6 +1077,7 @@ const drawSpawn = () => {
   if (sheet !== 'spawn/topic' && spawnTopic) {
     const was = spawnTopic
     spawnTopic = undefined
+    delete spawnSheet.dataset.stacked
     was.open = false
   }
   if (on && st.t === 'closed' && !closing) return void ((closing = true), place.closeSheet())

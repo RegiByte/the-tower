@@ -286,7 +286,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
   /** Starts a worker on the form as it stands, once every field takes what was typed; `stay`, the form stays on its choices. */
   const start = (stay: boolean) => {
     const v = sync()
-    if (!v) return
+    if (!v) return reveal(topic('floor').body.querySelector<HTMLInputElement>('input[type=search]')!)
     const refused = [...form().elements].find((el): el is HTMLInputElement => el instanceof HTMLInputElement && !el.validity.valid)
     if (refused) return reveal(refused)
     machine.dispatch(stay ? { type: 'start', form: v, stay: true } : { type: 'start', form: v })

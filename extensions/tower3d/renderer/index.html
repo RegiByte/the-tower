@@ -15,6 +15,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 button, select, textarea { font: inherit; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-xs) var(--sp-l); }
 button { cursor: pointer; font-weight: 700; font-size: var(--fs-s); transition: border-color .15s ease-out, background .15s ease-out; }
 button:hover { border-color: var(--deco); }
+#spawn .spawn-chip { all: revert-layer; }
 button:disabled { opacity: .5; cursor: default; }
 button.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 button.danger:hover { border-color: var(--broken); color: var(--broken-text); }

@@ -226,7 +226,7 @@ const detailHtml = (words: string, mono = false) => `<span class="d${mono ? ' mo
 
 /** The Floor chip: the floor's sign as the renderer draws it, or a floor still to pick. */
 const floorChip = (f: Floor | undefined, sign: string): Chip =>
-  f ? { id: 'floor', label: 'Floor', value: sign, words: f.name, tip: 'Floor' } : { id: 'floor', label: 'Floor', value: valueHtml('Pick a floor', true), words: 'none picked', tip: 'Floor' }
+  f ? { id: 'floor', label: 'Floor', value: sign, words: f.name, tip: 'Floor' } : { id: 'floor', label: 'Floor', value: valueHtml('Pick a floor', true), words: 'none picked, required', tip: 'Floor' }
 
 /** Where the worker starts, the branch it works on as the detail. */
 const whereChip = (f: Floor, v: SpawnForm): Chip => {
@@ -395,9 +395,8 @@ const openedOnHtml = ({ title, collection }: OpenedOn) =>
 const headHtml = (opened: string) =>
   `<header><h2>New worker</h2>${opened}<button type="button" class="icon-btn close" data-close="cancel" aria-label="Close" data-tip="Close · Esc">${ICON.close}</button></header>`
 
-/** The first prompt, Start in its foot: an empty one starts the worker idle. `held`: why Start waits. */
-const composerHtml = (label: string, held?: string) =>
-  `<tower-composer placeholder="${esc(promptPlaceholder(label))}" label="Start" allow-empty${held ? ` held="${esc(held)}"` : ''} data-owned="children"></tower-composer>`
+/** The first prompt, Start in its foot: an empty one starts the worker idle. */
+const composerHtml = (label: string) => `<tower-composer placeholder="${esc(promptPlaceholder(label))}" label="Start" allow-empty data-owned="children"></tower-composer>`
 
 /** What follows the chips: the files on their way up, and why the last Start failed. */
 const statusHtml = '<p class="attach-status" role="status" data-attach-status></p><p class="spawn-error" role="alert" data-spawn-error></p>'
@@ -459,13 +458,13 @@ export function spawnFormHtml(f: Floor, board: Board, { sign, on, draft, fields 
 }
 
 /**
- * The new-worker form before a floor is picked: the first prompt, typed while the floor is still to choose, and Start
- * held until one is; the Floor chip alone, since where and how the worker starts follow the floor (`spawnFormHtml`).
+ * The new-worker form before a floor is picked: the first prompt, typed while the floor is still to choose, Start
+ * opening the Floor chip as a field still to fill; the Floor chip alone, since where and how the worker starts follow the floor (`spawnFormHtml`).
  * `label`: the runtime the prompt's placeholder names.
  */
 export const floorlessFormHtml = (board: Board, label: string): string => `<form class="spawn-form floorless">
   ${headHtml('')}
-  ${composerHtml(label, 'Pick a floor to start')}
+  ${composerHtml(label)}
   ${chipsHtml(chipsOf(board, undefined, undefined, ''), { floor: floorBody })}
   ${statusHtml}
 </form>`

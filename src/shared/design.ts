@@ -562,7 +562,7 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
 .spawn-chip .v { white-space: nowrap; }
 .spawn-chip .v.unset, .spawn-chip .d { color: var(--muted); }
 .spawn-chip .d { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.spawn-chip .d.mono { font: var(--fs-xs)/1.2 var(--mono); }
+.spawn-chip .d.mono { font: var(--fs-xs)/1.2 var(--mono); font-variant-ligatures: none; }
 .spawn-chip .why { color: var(--broken-text); font-weight: 700; white-space: nowrap; }
 .spawn-chip .sign { padding: 0; gap: var(--sp-s); }
 .spawn-chip .sign .name { font-size: var(--fs-s); }
@@ -591,6 +591,7 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
 .spawn-form input[type=radio]:focus-visible { outline: 2px solid var(--pe); outline-offset: 2px; border-radius: 50%; }
 .spawn-form ::placeholder { color: var(--faint); font-style: italic; }
 .spawn-form input[aria-invalid="true"] { border-color: var(--broken-text); }
+.spawn-form .topic input[aria-invalid="true"]:focus-visible { outline-offset: 2px; }
 .spawn-form .where { display: grid; gap: var(--sp-s); }
 .spawn-form .choice { display: grid; grid-template-columns: auto 1fr auto; column-gap: var(--sp-l); row-gap: var(--sp-2xs); align-items: baseline; padding: var(--sp-m) var(--sp-l);
   border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); cursor: pointer; transition: border-color .15s ease-out, background .15s ease-out; }
@@ -603,6 +604,8 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
 .spawn-form .fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-l); }
 .spawn-form .fields :is(label, .field) { display: grid; gap: var(--sp-s); }
 .spawn-form .fields .wide { grid-column: 1 / -1; }
+.spawn-form [data-presentation="sheet"] .fields { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 480px) { .spawn-form .fields { grid-template-columns: minmax(0, 1fr); } }
 .spawn-form .why { color: var(--broken-text); font-size: var(--fs-s); }
 .spawn-form .why:empty { display: none; }
 .spawn-form .fields .provider { display: contents; }

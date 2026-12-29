@@ -209,6 +209,8 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 #spawn-drawer .spawn-form .opened-on { white-space: normal; }
 #spawn-drawer .spawn-form tower-composer .composer-text { font-size: max(16px, var(--fs-m)); }
 #spawn-drawer .spawn-chips { margin: 0; }
+/* A sheet stacked on the form's: the form's grip can't be dragged under it, and would show as a second grip. */
+#spawn-drawer[data-stacked] [data-tower-drawer="grip"] { visibility: hidden; }
 /* The floors' sheet: its search stays at the top as the floors scroll under it. */
 .floor-sheet [data-tower-drawer="body"] { padding: 0 0 env(safe-area-inset-bottom); --item-list-bg: var(--panel); }
 .floor-sheet .item-search { position: sticky; top: 0; z-index: 2; margin: 0 var(--sp-l) var(--sp-s); min-height: 44px; box-shadow: 0 0 0 var(--sp-s) var(--panel); }
