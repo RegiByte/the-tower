@@ -24,6 +24,7 @@ import type { SystemPaths } from './shared/model.ts'
 import type { Reads } from './shared/shelf-page.ts'
 import { readConfig } from './system.ts'
 import { detected, LINUX } from './platform.ts'
+import { CHROME_FIX, chromePath } from './headless.ts'
 
 export type Verdict = { level: 'ok' | 'warn' | 'fail'; what: string; fix?: string }
 
@@ -52,6 +53,14 @@ const ran = (file: string, args: string[]): Promise<Ran | undefined> => ranIn(pr
 
 /** On a platform the tower doesn't run on, the platform's own check fails first and names the fix that matters. */
 const installs = (tool: string): string => detected()?.installs(tool) ?? `install ${tool}`
+
+/** Whether `tower look` can start Chrome: a warning when not, since only that verb needs it. */
+const chrome = async (): Promise<Verdict> => {
+  const run = await ran(chromePath(), ['--version'])
+  return run?.code === 0
+    ? { level: 'ok', what: `${run.stdout.trim()} (tower look)` }
+    : { level: 'warn', what: `no Chrome runs at ${chromePath()}: tower look can't render pages`, fix: CHROME_FIX }
+}
 
 const supported = (): Verdict => {
   const here = detected()
@@ -355,6 +364,7 @@ export const readiness = async (paths: SystemPaths): Promise<Verdict[]> => {
     writable(paths),
     configValid(paths, config),
     await editor(checked),
+    await chrome(),
   ]
 }
 

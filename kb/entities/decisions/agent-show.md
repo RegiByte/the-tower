@@ -32,6 +32,10 @@
     "hub/src/page-modules.ts#bundleGraph",
     "hub/src/shared/worker-details.ts#shownTitle",
     "hub/src/shared/launch.ts#towerBrief",
+    "hub/src/look.ts#look",
+    "hub/src/look.ts#lookable",
+    "hub/src/headless.ts#withPage",
+    "hub/src/doctor.ts#readiness",
     "hub/src/mod/skills/handbook/SKILL.md",
     "hub/renderers/page/index.html",
     "hub/renderers/page/page.js",
@@ -80,6 +84,18 @@ worker that made it.
 - The tower brief (`launch.ts`) says that the user watches from the tower and that every file or page written for
   them to read gets `tower show`, again after a change ([[brief-first]]). The handbook covers `tower open`. Showing adds to how a worker answers or
   publishes, and replaces neither.
+- Before showing an html page it wrote, a worker looks at it: `tower look <file|url> [--size WxH] [--shot <file>]`
+  ([`look`](ref:hub/src/look.ts#look)) renders it once in a fresh headless Chrome and prints the path of a picture of
+  it (below the fold too, up to 4000 px), its size (saying when it is wider than the window), and every console
+  message, page error and failed load. A page can be broken (an uncaught error, an empty chart, a layout that
+  overflows) while it looks fine to the worker that wrote it, and the user is the one who finds out. It runs no tower
+  and logs nothing: one run, one result, no browser kept between runs. It renders files and loopback URLs only
+  ([`lookable`](ref:hub/src/look.ts#lookable)), and refuses any other host: the page runs its JavaScript, and a worker
+  looks at what it wrote or serves itself. The core it drives Chrome with
+  ([`withPage`](ref:hub/src/headless.ts#withPage)) is the one the repository's browser scripts use. Chrome is
+  `CHROME`, else the platform's usual install; without it the verb fails naming the fix, and `tower doctor` warns.
+  The brief names it in one clause beside `tower show`, and nowhere else: agents overuse a tool they are nudged
+  toward.
 - The bridge folds them into `facts.shown`, oldest first. Showing a target again moves it last with a new `at`,
   so a renderer shows it again, as news. The fold retains the session's earliest `firstAt` for the target too,
   so a later showing cannot change who showed the document first ([[messaging-documents]]). Only the latest time

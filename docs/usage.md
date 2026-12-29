@@ -47,6 +47,12 @@ sandboxed and reads nothing of the tower; its own module scripts and what they i
 as it is served, so a page built from modules runs as it does from disk. A module it can't load there is named on a
 bar at its top.
 
+Before showing an html page it wrote, a worker renders it with `tower look <file|url>`: once, in a fresh headless
+Chrome, which prints where a picture of the page is, its size, and every console message and page error, so a broken
+page is caught before you see it. It renders files and loopback URLs (`localhost`, `127.0.0.1`, `[::1]`) only and
+refuses any other host, since the page runs its JavaScript; what the page itself loads, such as a script from a CDN,
+it loads. It needs Chrome: `CHROME`, else the usual install, and `tower doctor` says whether it can run.
+
 > "Open that file in my editor." · "Reveal the build output in Finder."
 
 `tower edit` and `tower reveal`, with the editor set in the config.

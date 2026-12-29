@@ -21,7 +21,8 @@ const SHOWING_LINE =
   'make for the user (a report, a plan, a picture, an html page) gets `tower show <file|url> [title]`, which puts it beside ' +
   'you: naming its path in your answer does not. Keep it where it lasts (the project, or a notes folder the ' +
   "user's instructions name), not a temporary folder, unless it is truly throwaway. Show it again after you " +
-  'change it. Still answer the user. Make local html pages. Publish a claude.ai artifact only on request.'
+  'change it. Before `tower show` of an html page you wrote, `tower look` at it: its picture, size and console errors. ' +
+  'Still answer the user. Make local html pages. Publish a claude.ai artifact only on request.'
 
 const STOPPING_LINE =
   "- Stopping what you started: other workers' command lines carry their briefs and paths, so `pkill -f` or " +
