@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Tidy: one list of what can go, computed, applied as shown",
   "summary": "Each floor's Tidy is a plan computed in the bridge: removable worktrees, absorbed kept branches, the processes of sessions no longer running, hired workers done with their purpose (hirer gone, quiet, work landed), and old logs and stream months to archive, with what extensions' floor folds add (the reviews extension's landed threads); a worker the user started is never offered. Its call carries the plan; POST /tidy applies exactly that list, or any part of it (each row of the list is its own call), and is refused once any of it no longer qualifies. A worker working with no word from Claude for 20 min is stuck: flagged on its card, never killed.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "term",
   "name": "Waiting on you",
   "summary": "A session held by a screen (blocked) or a question (needs_input), or holding an answer or failure that nobody has typed into the session since it arrived, unless the answer is a hire's to its hirer's prompt while its hirer (or, once moved by a worker, its new lead) runs; on the board, one wait per such session, in the order to go to them.",

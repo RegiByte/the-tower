@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Who hired whom is a fact, and hiring through the tower command has limits",
   "summary": "A spawn with hire is its by's hire: the tower refuses it past the floor's hiring limits (how deep a hire stands, how many of a worker's hires run at once), takes a hirer's hires one at a time, and logs tower.hire in the hirer's own log; the board derives card.hiredBy across resumes. tower hire and tower x reviews review spawn that way; reviews, and hires a launch contributor exempts, are never refused. It guards against a chain of hires running away by accident, not against a worker that spawns without hire.",

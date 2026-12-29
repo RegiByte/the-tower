@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Autotidy: what a worker leaves applied by itself once it goes home, by a bundled extension, opted into by kind",
   "summary": "The bundled extension autotidy reads who is going home from the floor's cards (off duty for less than two minutes, continued by none, ended by the tower's kill (card.killed) or let go, never stranded nor exited by itself) and from the running cards a board stops carrying as they end, and its board trigger asks the core's tidy once for the part of the floor's Tidy that is theirs, as its settings say (reap, worktrees, branches, extensions, each off unless set): their worktrees and the kept branches the tower recorded as cut under their checkouts as Tidy lists them, their processes and the extensions' entries naming their checkout unless someone on duty works there. It keeps nothing; what isn't safe to remove as a worker goes is left for Tidy's press. The core keeps Tidy a press and learns only whose an extension's entry is (TidyEntry.checkout).",
