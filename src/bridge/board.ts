@@ -559,9 +559,9 @@ export type Board = {
   /** The messages pending for the user in the tower's messaging, oldest first: they need the user. @since 2.%NEXT:tower% */
   mail: BoardMail[]
   /**
-   * The workers with an answer the user hasn't seen (`marks/seen`), nothing stuck: each in a standing `done` wait, or
-   * gone home within `finishedDays`, nobody's hire, with what it said after the user's first mark (`finishedOf`). Each a `done` wait
-   * keyed `<id>@<turns>`, its `unseen` the turns the user hasn't seen; its card is on the board while it stands. What
+   * The workers with an answer the user hasn't seen (`marks/seen`), nothing stuck: each in a standing `done` wait, keyed
+   * as that wait, or gone home within `finishedDays`, nobody's hire, with what it said after the user's first mark,
+   * keyed `<id>@<turns>` (`finishedOf`). Each a `done` wait, its `unseen` the turns the user hasn't seen; its card is on the board while it stands. What
    * the user dismissed is left out. `waitsOnYouOf` of `/lib/cards.js` reads it. @since 2.%NEXT:tower%
    */
   finished: FinishedWait[]
@@ -693,7 +693,7 @@ const DAY_MS = 86_400_000
 /** The day a worker gone home must have gone home after to still be finished at `now` (epoch ms). */
 export const finishedFrom = (config: Config, now: number) => now - (config.retention?.finishedDays ?? FINISHED_DAYS) * DAY_MS
 
-/** The key of a finished worker's answer up to its `turns`: its next answer is another, so news again. */
+/** The key of the answer up to its `turns` of a finished worker gone home: its next answer is another, so news again. */
 export const finishedKey = (id: string, turns: number) => `${id}@${turns}`
 
 /**
@@ -709,17 +709,17 @@ export const finishedOf = (cards: Card[], waiting: Wait[], marks: Marks, from: n
   const held = new Set(waiting.filter((w) => w.reason !== 'done').map((w) => w.id))
   const unseenOf = (c: Card) => c.turns - seenTurns(marks, workerKeyOf(c))
   const latest = cards.filter((c) => !c.continuedBy && !held.has(c.id) && unseenOf(c) > 0)
-  const entry = (c: Card, since: number): FinishedWait => ({ id: c.id, key: finishedKey(c.id, c.turns), reason: 'done', since, unseen: unseenOf(c) })
+  const entry = (c: Card, key: string, since: number): FinishedWait => ({ id: c.id, key, reason: 'done', since, unseen: unseenOf(c) })
   const standing = latest.flatMap((c) => {
     const w = done.get(c.id)
-    return w ? [entry(c, w.since)] : []
+    return w ? [entry(c, w.key, w.since)] : []
   })
   const since = marks.since
   const gone = since === undefined ? [] : latest.filter((c) => !c.live && !c.onDuty && !c.hiredBy && (c.letGoAt ?? c.enteredAt) >= from && (c.heardAt ?? -Infinity) >= since)
   const order = new Map(waiting.map((w, i) => [w.id, i]))
   return [
     ...standing.sort((a, b) => order.get(a.id)! - order.get(b.id)!),
-    ...gone.map((c) => entry(c, c.heardAt!)).sort((a, b) => b.since - a.since),
+    ...gone.map((c) => entry(c, finishedKey(c.id, c.turns), c.heardAt!)).sort((a, b) => b.since - a.since),
   ].filter((w) => !Object.hasOwn(marks.dismissed, w.key))
 }
 

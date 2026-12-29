@@ -26,12 +26,12 @@ test('marks: seeing is a fact beside dismissing, a seen mark never moves back, a
 test('finished: a standing answer until seen up to its turns, keyed by its turns so the next answer is news again', () => {
   const waiting = [wait('A', 'done'), wait('B', 'asks')]
   const cards = [card('A'), card('B')]
-  assert.deepEqual(finishedOf(cards, waiting, NO_MARKS, from), [{ id: 'A', key: 'A@2', reason: 'done', since: 5, unseen: 2 }], 'live, whatever the marks hold; a worker that asks is no answer')
+  assert.deepEqual(finishedOf(cards, waiting, NO_MARKS, from), [{ id: 'A', key: 'A@5', reason: 'done', since: 5, unseen: 2 }], 'live, whatever the marks hold, keyed as its done wait; a worker that asks is no answer')
   assert.deepEqual(finishedOf(cards, waiting, fold([1, 's', { workers: { A0: 1 } }]), from).map((w) => w.unseen), [1])
   assert.deepEqual(finishedOf(cards, waiting, fold([1, 's', { workers: { A0: 2 } }]), from), [], 'seen up to its turns')
-  assert.deepEqual(finishedOf([card('A', { turns: 3 })], waiting, fold([1, 's', { workers: { A0: 2 } }]), from).map((w) => w.key), ['A@3'], 'its next answer')
+  assert.deepEqual(finishedOf([card('A', { turns: 3 })], [wait('A', 'done', 9)], fold([1, 's', { workers: { A0: 2 } }]), from).map((w) => w.key), ['A@9'], 'its next answer')
   assert.deepEqual(finishedOf([card('A')], [], NO_MARKS, from), [], 'typed into since: its wait ended')
-  assert.deepEqual(finishedOf(cards, waiting, fold([1, 'd', { keys: ['A@2'] }]), from), [], 'dismissed: it leaves the board')
+  assert.deepEqual(finishedOf(cards, waiting, fold([1, 'd', { keys: ['A@5'] }]), from), [], 'dismissed: it leaves the board')
 })
 
 test('finished: a worker gone home with an unseen answer stays, within the days and after the first mark, newest first', () => {
@@ -47,7 +47,7 @@ test('finished: a worker gone home with an unseen answer stays, within the days 
     card('I', { onDuty: true, live: false }),
     gone('J', { hiredBy: { session: 'K', callsign: 'K-01', project: 'p' } }),
   ]
-  assert.deepEqual(finishedOf(cards, [], marks, from).map((w) => [w.id, w.since]), [['B', now - 1000], ['A', now - DAY]], 'C seen, D said it before the first mark, E went home past the days, F carried on, H ran no turn, I on duty, J reports to its hirer')
+  assert.deepEqual(finishedOf(cards, [], marks, from).map((w) => [w.key, w.since]), [['B@2', now - 1000], ['A@2', now - DAY]], 'C seen, D said it before the first mark, E went home past the days, F carried on, H ran no turn, I on duty, J reports to its hirer')
   assert.deepEqual(finishedOf(cards, [], NO_MARKS, from), [], 'before any mark, no gone worker is news')
 })
 
@@ -56,11 +56,11 @@ test('waits on you: finished is the board’s, what was dismissed left out; a se
   const b = card('B')
   const finished = finishedOf([a], [wait('A', 'done')], NO_MARKS, from)
   const board = { floors: [{ cards: [a, b] }], waiting: [wait('A', 'done'), wait('B', 'done')], finished, asks: [], mail: [], dismissed: [] } as unknown as Board
-  assert.deepEqual(waitsOnYouOf(board).finished.map((w) => w.key), ['A@2'])
-  assert.ok(attentionKeys(board).includes('A@2'), 'a finished worker is dismissed by its key')
-  assert.deepEqual(waitsOnYouOf({ ...board, dismissed: ['A@2'] }).finished, [])
+  assert.deepEqual(waitsOnYouOf(board).finished.map((w) => w.key), ['A@5'], 'one key for the answer, its done wait\'s, on every surface')
+  assert.ok(attentionKeys(board).includes('A@5'))
+  assert.deepEqual(waitsOnYouOf({ ...board, dismissed: ['A@5'] }).finished, [])
   assert.deepEqual(heededWaits(board, { dismissed: new Set() }).map((w) => w.id), ['A'], 'B was seen: its done wait calls nobody')
-  assert.deepEqual(heededWaits(board, { dismissed: new Set(['A@2']) }), [])
+  assert.deepEqual(heededWaits(board, { dismissed: new Set(['A@5']) }), [])
   assert.deepEqual(seenCall(board, a), ['marks/seen', { session: 'A', turns: 2 }])
   assert.equal(seenCall(board, b), undefined, 'nothing of it is unseen')
 })

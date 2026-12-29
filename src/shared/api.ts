@@ -492,7 +492,7 @@ export const VERBS = {
     input: z
       .object({ keys: z.array(z.string().min(1)).min(1).describe("Keys of what waits on the user, as the board gives them: a wait's, a finished worker's, an ask's, a stranded worker's (`stranded:<id>`).") })
       .describe(
-        "Put what waits on the user out of their way on every device: a fact in the tower's stream `tower.marks`, which the board's `dismissed` reads. A wait's key names that one wait, so the worker's next wait is heeded again; an ask stays out while it stands. Refused `not_found` for a key nothing on the board has now. @since 2.%NEXT:tower%",
+        "Put what waits on the user out of their way on every device: a fact in the tower's stream `tower.marks`, which the board's `dismissed` reads. A wait's key names that one wait, so the worker's next wait is heeded again; an ask stays out while it stands. A finished worker's key (`board.finished`) also marks the worker seen up to its turns (`marks/seen`), so its answer stays out once it goes home. Refused `not_found` for a key nothing on the board has now. @since 2.%NEXT:tower%",
       ),
     reply: ok,
   },

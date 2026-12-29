@@ -120,3 +120,12 @@ test('attend: the watched worker is seen once per answer while the board holds i
   assert.equal(seen([{ type: 'focus', focused: false }, { type: 'watch', at: 'A' }, finished(), { type: 'focus', focused: true }]).length, 1, 'until it has it again')
   assert.deepEqual(seen([{ type: 'watch', at: 'B' }, finished()]), [], 'another worker open sees nothing')
 })
+
+test('attend: a finished answer seen on another device closes its notification here', () => {
+  const answer: FinishedWait = { id: 'A', key: 'A:1', reason: 'done', since: 0, unseen: 1 }
+  const [opened] = attendNext(attending(), { type: 'board', board: boardOf([]) })
+  const [notified, began] = attendNext(opened, { type: 'board', board: boardOf([wait('A', 'done')], [], [], [answer]) })
+  assert.ok(began.some((e) => e.type === 'notify'))
+  const [, seen] = attendNext(notified, { type: 'board', board: boardOf([wait('A', 'done')]) })
+  assert.deepEqual(seen.filter((e) => e.type === 'unnotify'), [{ type: 'unnotify', key: 'A:1' }], 'its done wait stands, its answer seen')
+})

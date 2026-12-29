@@ -90,13 +90,10 @@ export type Heed = { dismissed: ReadonlySet<string>; visited: ReadonlySet<string
 /** Where `tower.store` kept the waits a viewer dismissed, unread since 2.%NEXT:tower%: the board's `dismissed` holds them. */
 export const DISMISSED_KEY = VIEWER_KEYS.dismissed
 
-/**
- * The waits a viewer hasn't dismissed, in the board's order: a `done` wait only while its worker is finished
- * (`board.finished`) and that isn't dismissed either.
- */
+/** The waits a viewer hasn't dismissed, in the board's order: a `done` wait only while the board holds it finished (`board.finished`), unseen. */
 export const heededWaits = (board: Board, heed: Pick<Heed, 'dismissed'>) => {
-  const finished = new Set(board.finished.filter((w) => !heed.dismissed.has(w.key)).map((w) => w.id))
-  return board.waiting.filter((w) => !heed.dismissed.has(w.key) && (holds(w) || finished.has(w.id)))
+  const finished = new Set(board.finished.map((w) => w.key))
+  return board.waiting.filter((w) => !heed.dismissed.has(w.key) && (holds(w) || finished.has(w.key)))
 }
 
 /** The asks of extensions a viewer hasn't dismissed, oldest first. */

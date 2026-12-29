@@ -18,7 +18,7 @@ import { hostRequest, jobsRequest, reap, termsRequest } from '../machine.ts'
 import { apiError, isApiError, refusal, ROUTES, VERBS, type ApiError, type Replies, type Route, type RouteInput } from '../shared/api.ts'
 import { attentionKeys } from '../shared/waits.ts'
 import { callOf, can } from '../shared/offered.ts'
-import { crewOf, workerKeyOf, workerNamed } from '../shared/crews.ts'
+import { crewOf, findCard, workerKeyOf, workerNamed } from '../shared/crews.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Caller } from '../shared/extensions.ts'
 import { worktreesConfig, type Config, type Project } from '../shared/model.ts'
 import { HOST_PROTOCOL, type FromHost, type ToHost } from '../shared/protocol.ts'
@@ -334,10 +334,15 @@ export const dispatch = defineResource({
       'crew/move': ({ id, to, stays, by }) => moveToCrew(id, to, stays, by),
       'let-go': ({ id }) => letGo(id),
       'marks/dismiss': ({ keys }) => {
-        const standing = new Set(attentionKeys(boardOf()))
+        const board = boardOf()
+        const standing = new Set(attentionKeys(board))
         const gone = keys.filter((k) => !standing.has(k))
         if (gone.length) return apiError('not_found', `Nothing waits on the user as ${gone.join(', ')} now: the board's waits, asks and stranded workers give the keys (\`tower x inbox list\`)`)
         dismiss(keys)
+        for (const w of board.finished.filter((w) => keys.includes(w.key))) {
+          const card = findCard(board, w.id)!
+          see(workerKeyOf(card), card.turns)
+        }
         return { t: 'ok' as const }
       },
       'marks/seen': ({ session, turns }) => {

@@ -1,7 +1,7 @@
 import type { Board } from '../bridge/board.ts'
 import { findCard } from './crews.ts'
 import { REMIND_MS, ringingSound, type Ring, type Sound } from './rings.ts'
-import { askTransitions, asksBeganLine, attentionKeys, attentionOrder, isAbout, transitions, waitsBeganLine, type Attended } from './waits.ts'
+import { askTransitions, asksBeganLine, attentionKeys, attentionOrder, finishedTransitions, isAbout, transitions, waitsBeganLine, type Attended } from './waits.ts'
 import type { Handlers, StateEffect, TimerEffect } from './loop.ts'
 import type { Viewer } from './viewer.ts'
 
@@ -114,8 +114,8 @@ const seeing = (a: Attending): AttendEffect[] => {
 /** The attention machine: one handler per event. */
 export const attendHandlers: Handlers<Attending, AttendEvent, AttendEffect> = {
   /**
-   * The waits and asks that began are said, notified and rung but for the watched worker's; those that ended close. A
-   * policy's offer is among the asks.
+   * The waits and asks that began are said, notified and rung but for the watched worker's; those that ended close, and
+   * so does a finished answer once seen on any device. A policy's offer is among the asks.
    */
   board: (a, { board }) => {
     const waits = transitions(a.board, board)
@@ -127,7 +127,7 @@ export const attendHandlers: Handlers<Attending, AttendEvent, AttendEffect> = {
     const began = [...waits.began.filter((w) => heeded(w) && w.id !== watched), ...asks.began.filter((x) => heeded(x) && !isAbout(x, watched))]
     return [
       ...seeing(next),
-      ...[...waits.ended, ...asks.ended].map((x): AttendEffect => ({ type: 'unnotify', key: x.key })),
+      ...[...waits.ended, ...asks.ended, ...finishedTransitions(a.board, board).ended].map((x): AttendEffect => ({ type: 'unnotify', key: x.key })),
       ...board.dismissed.filter((k) => !a.board?.dismissed.includes(k)).map((key): AttendEffect => ({ type: 'unnotify', key })),
       ...(text ? [{ type: 'announce' as const, text }] : []),
       ...began.map((attended): AttendEffect => ({ type: 'notify', attended })),
