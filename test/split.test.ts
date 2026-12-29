@@ -1,0 +1,105 @@
+/**
+ * The split of an archived log into its facts part and its screen part (`src/split.ts`), over every fixture.
+ * `split-rule.json` holds, under `SPLIT_RULE`, a hash of each fixture and of its facts part: a change to what the rule
+ * keeps of a fixture fails it until the rule's name moves. Move `SPLIT_RULE`, then write the file again with
+ * `SPLIT_GOLDEN=write npm run test:one -- test/split.test.ts`.
+ */
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { test } from 'node:test'
+import { gzipSync } from 'node:zlib'
+import { BOOTING } from '../src/bridge/status.ts'
+import type { LogEvent, SessionHeader } from '../src/shared/model.ts'
+import { mergeLog, readScreen, screenHeadOf, splitLog, SPLIT_RULE } from '../src/split.ts'
+import { eventsIn, factEvents, readLog, screenEvents, screenPartOf, turnEvents } from '../src/tail.ts'
+import { fixture } from './replay.ts'
+
+const FIXTURES = path.join(import.meta.dirname, 'fixtures')
+const GOLDEN = path.join(FIXTURES, 'split-rule.json')
+const names = readdirSync(FIXTURES).filter((file) => file.endsWith('.jsonl') && file !== 'probe-quota.jsonl').map((file) => file.slice(0, -'.jsonl'.length))
+const bytesOf = (name: string) => readFileSync(path.join(FIXTURES, `${name}.jsonl`))
+
+/** What the fold, the timeline and the brief read of a log's plain bytes. */
+const reads = (header: SessionHeader, plain: Buffer) => {
+  const events = plain.subarray(plain.indexOf(0x0a) + 1)
+  return { facts: eventsIn(events, factEvents(header, BOOTING, { escape: '' })).events, turns: eventsIn(events, turnEvents(header)).events }
+}
+
+const outputLines = (plain: Buffer) => plain.toString('utf8').split('\n').filter((line) => line.startsWith('[') && line.includes(',"o",')).length
+
+const hashOf = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex').slice(0, 16)
+const hashes: Record<string, { log: string; facts: string }> = {}
+
+for (const name of names) {
+  const plain = bytesOf(name)
+  const { header } = fixture(name)
+  const { facts, screen } = splitLog(header, plain)
+  hashes[name] = { log: hashOf(plain), facts: hashOf(facts) }
+
+  test(`${name}: the facts part and the screen part merge back to the log byte for byte`, () => {
+    assert.ok(mergeLog(facts, screen).equals(plain))
+    assert.deepEqual(screenHeadOf(screen), { of: facts.length, rule: SPLIT_RULE })
+    assert.equal(outputLines(facts) + screen.toString('utf8').split('\n').length - 2, outputLines(plain))
+  })
+
+  test(`${name}: the fold, the timeline and the brief read of the facts part what they read of the whole log`, () => {
+    assert.deepEqual(reads(header, facts), reads(header, plain))
+  })
+}
+
+test('the split moves most of the fixtures\' output to the screen part', () => {
+  const moved = names.filter((name) => outputLines(splitLog(fixture(name).header, bytesOf(name)).facts) < outputLines(bytesOf(name)))
+  assert.ok(moved.length > names.length / 2, `${moved.length} of ${names.length}`)
+})
+
+test(`what ${SPLIT_RULE} keeps of each fixture is what it kept when it was named`, () => {
+  if (process.env.SPLIT_GOLDEN === 'write') writeFileSync(GOLDEN, `${JSON.stringify({ rule: SPLIT_RULE, facts: hashes }, null, 1)}\n`)
+  const golden = JSON.parse(readFileSync(GOLDEN, 'utf8'))
+  assert.equal(golden.rule, SPLIT_RULE, 'split-rule.json was written for another rule: write it again (this file\'s header)')
+  const changed = names.filter((name) => golden.facts[name]?.log === hashes[name].log && golden.facts[name].facts !== hashes[name].facts)
+  assert.deepEqual(changed, [], 'what the split keeps changed: move SPLIT_RULE and write split-rule.json again (this file\'s header)')
+})
+
+test('an unfinished last line stays with the facts part', () => {
+  const unfinished = Buffer.from('[9.5,"o","cut sh')
+  const plain = Buffer.concat([bytesOf('codex-basic'), unfinished])
+  const { facts, screen } = splitLog(fixture('codex-basic').header, plain)
+  assert.ok(facts.subarray(-unfinished.length).equals(unfinished))
+  assert.ok(mergeLog(facts, screen).equals(plain))
+})
+
+test('codex: a state escape cut across two output lines after the first prompt stays with the facts part, wherever the cut falls', () => {
+  const log = fixture('codex-failed')
+  const escape = '\x1b]7501;state=error'
+  const at = log.events.findIndex((e) => e[1] === 'o' && String(e[2]).includes(escape))
+  const data = String(log.events[at][2])
+  const start = data.indexOf(escape)
+  const end = data.indexOf('\x1b\\', start) + 2
+  for (let cut = start + 1; cut < end; cut++) {
+    const [t] = log.events[at]
+    const events: LogEvent[] = [...log.events.slice(0, at), [t, 'o', data.slice(0, cut)], [t, 'o', data.slice(cut)], ...log.events.slice(at + 1)]
+    const plain = Buffer.from([log.header, ...events].map((e) => `${JSON.stringify(e)}\n`).join(''))
+    const { facts, screen } = splitLog(log.header, plain)
+    assert.ok(mergeLog(facts, screen).equals(plain), `cut at ${cut - start}`)
+    assert.deepEqual(reads(log.header, facts), reads(log.header, plain), `cut at ${cut - start}`)
+  }
+})
+
+test('the screen of an archive read with its screen part is the screen of the whole log; a screen part of another size is not read', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'tower-split-'))
+  const name = 'codex-basic'
+  const plain = bytesOf(name)
+  const { facts, screen } = splitLog(fixture(name).header, plain)
+  const whole = path.join(dir, `${name}.jsonl.gz`)
+  writeFileSync(whole, gzipSync(plain))
+  const expected = readLog(whole, screenEvents)
+  const archive = path.join(dir, `${fixture(name).header.id}.jsonl.gz`)
+  writeFileSync(archive, gzipSync(facts))
+  writeFileSync(screenPartOf(archive), gzipSync(screen))
+  assert.deepEqual(readScreen(archive), { ...expected, offset: plain.length })
+  writeFileSync(archive, gzipSync(plain))
+  assert.deepEqual(readScreen(archive), readLog(archive, screenEvents))
+})

@@ -1,0 +1,389 @@
+{
+ "rule": "first-prompt/1",
+ "facts": {
+  "api-error": {
+   "log": "c21ce651f1490b36",
+   "facts": "6031c0285ee965e6"
+  },
+  "ask-parallel": {
+   "log": "1a8db5a6d5011109",
+   "facts": "a256cab91e00b122"
+  },
+  "ask-permission": {
+   "log": "082578e4045320a8",
+   "facts": "438e48c9806f3714"
+  },
+  "ask-plan": {
+   "log": "88e340f8706b04de",
+   "facts": "a9e41f5372ebddae"
+  },
+  "ask-questions-breaks": {
+   "log": "c36d2ba4dc4d62c3",
+   "facts": "d2a3c39d896462b9"
+  },
+  "ask-questions-unfocused": {
+   "log": "7327ce961844040d",
+   "facts": "5865a9ee99d187c9"
+  },
+  "ask-questions": {
+   "log": "95d9ae7105a44556",
+   "facts": "66d630a5ab701d79"
+  },
+  "background-shell": {
+   "log": "8f190eb6ca3bdcc0",
+   "facts": "662a764ef96beb0d"
+  },
+  "claude-wake-stopped": {
+   "log": "3e1f7a1c86a4d9e8",
+   "facts": "83481b1c2644cd5f"
+  },
+  "claude-wake": {
+   "log": "2ec1788598ecadc3",
+   "facts": "2ec1788598ecadc3"
+  },
+  "clear": {
+   "log": "81ceb93ba576813b",
+   "facts": "ad7a5b9408089e65"
+  },
+  "codex-ask-edits-relative": {
+   "log": "acabdc35ca54f514",
+   "facts": "f319b2f49ee98681"
+  },
+  "codex-ask-edits": {
+   "log": "715beb54293f301e",
+   "facts": "8eb9ecc48a0c0ae7"
+  },
+  "codex-ask-permission": {
+   "log": "37ef2a8fdad631fe",
+   "facts": "6f55b84390c0eee6"
+  },
+  "codex-ask-questions": {
+   "log": "f2d9c74253ef2161",
+   "facts": "e2194e63d7ca033f"
+  },
+  "codex-auto-review": {
+   "log": "82ece32fd1691d24",
+   "facts": "3d4490e4c8e985c4"
+  },
+  "codex-basic": {
+   "log": "3dfc3c1e28f70eee",
+   "facts": "ce6d58299da4a449"
+  },
+  "codex-boot": {
+   "log": "6ba89b511901902d",
+   "facts": "c266b3c74becabe0"
+  },
+  "codex-compact-auto": {
+   "log": "acb4d444252343ec",
+   "facts": "90a908e31d1a8bb7"
+  },
+  "codex-compact": {
+   "log": "1ccb929630ff7cda",
+   "facts": "f7b3e3ee351054e2"
+  },
+  "codex-deny": {
+   "log": "c8cec3fcd94b4e72",
+   "facts": "632476d9c3098cb0"
+  },
+  "codex-failed": {
+   "log": "5037c95823d7a662",
+   "facts": "92ca5a35e92c6f6f"
+  },
+  "codex-interrupt": {
+   "log": "f67ffbd0e88a2c95",
+   "facts": "4752255097c22a38"
+  },
+  "codex-no-reply": {
+   "log": "02a652ff39cd4d44",
+   "facts": "9be929e058f7d143"
+  },
+  "codex-permission": {
+   "log": "f047919327140552",
+   "facts": "7ff557b91ded4c9e"
+  },
+  "codex-question": {
+   "log": "9f7e3d50f2ee32ae",
+   "facts": "463a9c84becb1c82"
+  },
+  "codex-queued": {
+   "log": "0223f6ef087baadc",
+   "facts": "8e5bed0b7ee61cd5"
+  },
+  "codex-retried": {
+   "log": "977a946f182ccb4a",
+   "facts": "747624522d3a7335"
+  },
+  "codex-sent-home": {
+   "log": "58ce925e6dfc8aab",
+   "facts": "4744d54c15140519"
+  },
+  "codex-wake": {
+   "log": "6814b5910237ea82",
+   "facts": "b8bed1847c5bd594"
+  },
+  "compact-auto-outside-org": {
+   "log": "93becb82868d29c7",
+   "facts": "f3d79a8d6dc2f80e"
+  },
+  "compact-auto": {
+   "log": "11fc8281eadb5be5",
+   "facts": "47f119ed5dbb01ba"
+  },
+  "compact-manual-outside-org": {
+   "log": "19eaa91bba4a7ab5",
+   "facts": "2fd864df5e854141"
+  },
+  "compact-manual": {
+   "log": "ad126304477927bf",
+   "facts": "f54945e4f6c647bb"
+  },
+  "compact-subagent-overlap": {
+   "log": "d7b9df0e60ec829d",
+   "facts": "b097f2b95fbc69f1"
+  },
+  "compact-subagent": {
+   "log": "8fe11b93d846560a",
+   "facts": "593d57a0687a8e60"
+  },
+  "compact-thrashing": {
+   "log": "8d3c8d97eb0d8415",
+   "facts": "a57d2d4d1345e196"
+  },
+  "composer-typed": {
+   "log": "633ef6fe8d2944ce",
+   "facts": "976e8a165575f657"
+  },
+  "escaped-prompt": {
+   "log": "a05f5863af6cccc1",
+   "facts": "45f05408f85401c7"
+  },
+  "follow-up-queued": {
+   "log": "c83591bf80fcfddc",
+   "facts": "c23ed6003dae6502"
+  },
+  "follow-up-tool": {
+   "log": "bf5ffd76d1a7292f",
+   "facts": "1e2eb91acfd4bd46"
+  },
+  "host-stopped-done": {
+   "log": "7c6bdd41a14d2590",
+   "facts": "7c6bdd41a14d2590"
+  },
+  "host-stopped-mid-turn": {
+   "log": "ee1b0b2ab2aad847",
+   "facts": "ee1b0b2ab2aad847"
+  },
+  "interrupt-says": {
+   "log": "2a761039cdaa41cc",
+   "facts": "97801c16cbb08a7c"
+  },
+  "interrupts": {
+   "log": "160a1a29fe053e51",
+   "facts": "c6b22a2523eb8920"
+  },
+  "limits-command-home": {
+   "log": "b029eae57f968134",
+   "facts": "6adf0f641daed6e3"
+  },
+  "limits-command-work": {
+   "log": "43a00eb45640cd8c",
+   "facts": "c18c23224d494b7d"
+  },
+  "lineage-fork": {
+   "log": "74828aba63bf11de",
+   "facts": "74828aba63bf11de"
+  },
+  "lineage-heir": {
+   "log": "13e5db725fb78ee5",
+   "facts": "13e5db725fb78ee5"
+  },
+  "lineage-root": {
+   "log": "9a26589ed5006843",
+   "facts": "9a26589ed5006843"
+  },
+  "login-screen": {
+   "log": "0eeb597a45f4f7d4",
+   "facts": "0eeb597a45f4f7d4"
+  },
+  "loop-cron": {
+   "log": "094d91cc74786f08",
+   "facts": "4c30baa5e9a291b6"
+  },
+  "loop-wakeup": {
+   "log": "17050068ecf61ec8",
+   "facts": "1e16d2c47bafc0ec"
+  },
+  "monitor": {
+   "log": "e7ca264e266b372d",
+   "facts": "cfeeb62c9fbbadd7"
+  },
+  "opencode-ask-permission": {
+   "log": "c40fd91bf515c2e4",
+   "facts": "227a7069672ecee1"
+  },
+  "opencode-ask-questions": {
+   "log": "5ce79457f262b4a3",
+   "facts": "13a193050959b209"
+  },
+  "opencode-ask-undo": {
+   "log": "03dd434fdf07ac25",
+   "facts": "83545433cce1a04a"
+  },
+  "opencode-basic": {
+   "log": "bf15b8bfc7c5a8f9",
+   "facts": "bf15b8bfc7c5a8f9"
+  },
+  "opencode-compaction-failed": {
+   "log": "711710a984e9e16f",
+   "facts": "711710a984e9e16f"
+  },
+  "opencode-compaction": {
+   "log": "c102c59f484dbed0",
+   "facts": "c102c59f484dbed0"
+  },
+  "opencode-failed": {
+   "log": "c4a34d0438981d27",
+   "facts": "c4a34d0438981d27"
+  },
+  "opencode-killed-outside": {
+   "log": "30bf047e1882adde",
+   "facts": "30bf047e1882adde"
+  },
+  "opencode-mcp-auth": {
+   "log": "270efe694e728274",
+   "facts": "270efe694e728274"
+  },
+  "opencode-permission-parallel": {
+   "log": "2ff5c94d6b73fc4f",
+   "facts": "106c58a15796ba85"
+  },
+  "opencode-permission": {
+   "log": "4b9ded9b668ba630",
+   "facts": "4b9ded9b668ba630"
+  },
+  "opencode-question": {
+   "log": "335b5abefc4f1315",
+   "facts": "335b5abefc4f1315"
+  },
+  "opencode-queued": {
+   "log": "e1fa899be8d9affc",
+   "facts": "e1fa899be8d9affc"
+  },
+  "opencode-resume": {
+   "log": "df53623915d9d6d3",
+   "facts": "df53623915d9d6d3"
+  },
+  "opencode-retry": {
+   "log": "34b37be5e2ce2035",
+   "facts": "34b37be5e2ce2035"
+  },
+  "opencode-sent-home": {
+   "log": "d7e5e6040e2ff47f",
+   "facts": "d7e5e6040e2ff47f"
+  },
+  "opencode-standalone": {
+   "log": "c6a6c44f181da511",
+   "facts": "c6a6c44f181da511"
+  },
+  "opencode-subagent": {
+   "log": "1d8d19d7002277a0",
+   "facts": "1d8d19d7002277a0"
+  },
+  "opencode-variant": {
+   "log": "ee536a31f80438be",
+   "facts": "ee536a31f80438be"
+  },
+  "opencode-wake": {
+   "log": "11f6601181169867",
+   "facts": "11f6601181169867"
+  },
+  "peer-receiver": {
+   "log": "cf8ac195580d5985",
+   "facts": "c95bd604278f2658"
+  },
+  "peer-sender": {
+   "log": "a3a9a759944b1daf",
+   "facts": "8685ff2379df8a78"
+  },
+  "permission-answered": {
+   "log": "8375241c4ef0ff5a",
+   "facts": "c958e1d28f69c80e"
+  },
+  "permission-denied": {
+   "log": "685d440d6c0ea14e",
+   "facts": "5e45eabee84edbd6"
+  },
+  "prompt-images": {
+   "log": "504a83bef22adfa8",
+   "facts": "97e90a08d3474aa3"
+  },
+  "question-dialogs": {
+   "log": "a3e90b17ee28662f",
+   "facts": "a79c556e6902342e"
+  },
+  "resume-source": {
+   "log": "75cc48c9e3512bf8",
+   "facts": "51a498afc6bf6dae"
+  },
+  "resumed": {
+   "log": "1a4381782b1828cb",
+   "facts": "d1cb80b0738a05cf"
+  },
+  "sent-after-step": {
+   "log": "2dbd7ba86a1b1c95",
+   "facts": "5f909ecaf89f9e19"
+  },
+  "shown": {
+   "log": "fe78486ded4bb483",
+   "facts": "fe78486ded4bb483"
+  },
+  "step-answers": {
+   "log": "6f27c052ab344fc0",
+   "facts": "05e99c09648388c6"
+  },
+  "stop-without-tasks": {
+   "log": "c971dddb1659f8f8",
+   "facts": "c971dddb1659f8f8"
+  },
+  "subagent-background": {
+   "log": "b206934fc8d7b063",
+   "facts": "7eccb1104dd4df70"
+  },
+  "subagent-fork": {
+   "log": "d5bdbb274906dff4",
+   "facts": "3a0d28b47c9a0553"
+  },
+  "subagent-permission": {
+   "log": "e4c6c4ea9b252372",
+   "facts": "42a6dbe5e7cb77e9"
+  },
+  "subagent-resume": {
+   "log": "a9c00c47d5b1cd6c",
+   "facts": "ee47f0dd5d61d1d0"
+  },
+  "subagent-stopped": {
+   "log": "5283ca9d1c9b7f5b",
+   "facts": "40d1ed36afd191e6"
+  },
+  "task-stopped": {
+   "log": "a4c5ab2d62ac6ce7",
+   "facts": "c740e7a0cf177f95"
+  },
+  "tool-error": {
+   "log": "eb1e9848d1376f5a",
+   "facts": "8ec761a85cec6a77"
+  },
+  "tool-turn": {
+   "log": "e0e0017d43b381fa",
+   "facts": "4323683ccd0099e1"
+  },
+  "trust-dialog": {
+   "log": "500750bfb5427223",
+   "facts": "500750bfb5427223"
+  },
+  "trust-worktree": {
+   "log": "0475240b241d2272",
+   "facts": "0475240b241d2272"
+  }
+ }
+}
