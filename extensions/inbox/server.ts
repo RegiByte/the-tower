@@ -32,7 +32,7 @@ const seeInCore = async (c: CallCtx, workers: Record<string, number>): Promise<A
   for (const [key, turns] of Object.entries(workers)) {
     const card = latestOf(c.card, workerCard(c.card, key))
     if (!card) continue
-    const seen = await c.call('marks/seen', { session: card.id, turns })
+    const seen = await c.call('tower/marks/seen', { session: card.id, turns })
     if (isError(seen)) return seen
   }
   return undefined
@@ -163,7 +163,7 @@ const start: Start = (ctx) => {
         if (unseen) return unseen
         const needing = rest.filter((key) => inbox.has(key) && needsYou(inbox.get(key)!))
         if (needing.length) {
-          const marked = await c.call('marks/dismiss', { keys: needing })
+          const marked = await c.call('tower/marks/dismiss', { keys: needing })
           if (isError(marked)) return marked
         }
         const news = rest.filter((key) => !needing.includes(key))
