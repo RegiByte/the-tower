@@ -944,7 +944,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Wait` | `/lib/board.js` | One wait of one worker. |
 | `WAIT_SAID` | `/lib/cards.js` | Why a worker waits on you, as a screen reader says it. |
 | `WAITING_MEANS` | `/lib/cards.js` | What counts as waiting on you, in words, for a tip. |
-| `WAITING_NAME` | `/lib/cards.js` | The count of waits on the board that are yours, by `heededWaits`. |
+| `WAITING_NAME` | `/lib/cards.js` | The count of what needs you on the board but the extensions' asks, by `waitsOnYouOf`. |
 | `waitingCards` | `/lib/cards.js` | Who waits on you, in the order to go to them. |
 | `WaitsOnYou` | `/lib/cards.js` | What waits on the user, as every renderer counts and draws it. |
 | `waitsOnYouOf` | `/lib/cards.js` | What waits on the user on `board`, what they dismissed left out. |
