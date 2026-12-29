@@ -2930,6 +2930,8 @@
           }
         ],
         "waiting": [],
+        "finished": [],
+        "finishedDays": 3,
         "dismissed": [],
         "mail": [],
         "archiveAt": 0,

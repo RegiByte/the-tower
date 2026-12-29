@@ -316,6 +316,7 @@ const page = loop({
     sound: ({ sound }) => playSound(SOUNDS[sound]),
     keep: ({ field, value }) => tower.store.set(VIEWER_KEYS[field], value),
     mark: ({ keys }) => void tower.call('marks/dismiss', { keys }).catch((/** @type {Error & { code?: string }} */ err) => err.code === 'not_found' || toast(err.message)),
+    see: ({ session, turns }) => void tower.call('marks/seen', { session, turns }).catch((/** @type {Error} */ err) => toast(err.message)),
     'attend-to': ({ to }) => (isAsk(to) ? openAsk(to) : attendTo(/** @type {Wait} */ (to).id)),
     toast: ({ message }) => toast(message),
     leave: ({ view: v }) => {

@@ -96,6 +96,7 @@ export function startAppLoop(started: AppLoopDeps) {
       meter: ({ shown }) => showMeter(shown),
       keep: ({ field, value }) => tower.store.set(VIEWER_KEYS[field], value),
       mark: ({ keys }) => void tower.call('marks/dismiss', { keys }).catch((err: Error & { code?: string }) => err.code === 'not_found' || toast(err.message)),
+      see: ({ session, turns }) => void tower.call('marks/seen', { session, turns }).catch((err: Error) => toast(err.message)),
       'brief/redraw': () => askDraw(),
       'waits/redraw': () => drawWaits(),
       leave: ({ panel }) => (LEAVE[panel.kind] as (p: Panel) => void)(panel),
