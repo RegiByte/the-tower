@@ -737,6 +737,9 @@
     "/lib/board.js": {
       "runtime": "generic",
       "values": {
+        "REF_SCHEME": {
+          "since": "2.%NEXT:tower%"
+        },
         "SETTINGS_TABS": {
           "since": "2.47",
           "stability": "provisional"
@@ -825,6 +828,12 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "inlineRef": {
+          "since": "2.%NEXT:tower%"
+        },
+        "isBadKey": {
+          "since": "2.%NEXT:tower%"
+        },
         "itemKey": {
           "since": "2.0"
         },
@@ -834,6 +843,12 @@
         "jobsLeftBy": {
           "since": "2.189",
           "stability": "provisional"
+        },
+        "keyOf": {
+          "since": "2.%NEXT:tower%"
+        },
+        "keyOfHref": {
+          "since": "2.%NEXT:tower%"
         },
         "landedByRecord": {
           "since": "2.0"
@@ -876,6 +891,9 @@
         "passageSubject": {
           "since": "2.0"
         },
+        "placeWords": {
+          "since": "2.%NEXT:tower%"
+        },
         "projectOfKey": {
           "since": "2.0"
         },
@@ -916,6 +934,9 @@
         },
         "subjectAt": {
           "since": "2.0"
+        },
+        "subjectKey": {
+          "since": "2.%NEXT:tower%"
         },
         "subsectionSubject": {
           "since": "2.73",
@@ -958,6 +979,9 @@
         },
         "Attention": {
           "since": "2.0"
+        },
+        "BadKey": {
+          "since": "2.%NEXT:tower%"
         },
         "Board": {
           "since": "2.0"
@@ -1059,6 +1083,9 @@
         },
         "Subject": {
           "since": "2.0"
+        },
+        "SubjectKey": {
+          "since": "2.%NEXT:tower%"
         },
         "TidyPlan": {
           "since": "2.0"
@@ -3655,6 +3682,10 @@
           "since": "2.167",
           "stability": "provisional"
         },
+        "linkSubjects": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "messageReferences": {
           "since": "2.167",
           "stability": "provisional"
@@ -3734,6 +3765,10 @@
         },
         "sourceLinesIn": {
           "since": "2.190"
+        },
+        "sourcesHtml": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "tabRegions": {
           "since": "2.184",

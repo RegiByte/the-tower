@@ -24,7 +24,15 @@ export type MessageView = {
   addressed?: Party[]
   reactions?: { emoji: string; by: Party[] }[]
   labels?: Label[]
+  refs?: Ref[]
+  subjects?: SubjectView[]
 }
+
+/** A message's source (`Ref` in `/schema`): a message, a subject by its key, a link. */
+export type Ref = { t: 'message'; m: number; quote?: string } | { t: 'subject'; id: string; quote?: string; where?: string } | { t: 'link'; href: string }
+
+/** A subject a message names, as a read found it (`SubjectView` in `/schema`). */
+export type SubjectView = { key: string; kind: string; name: string; where?: string; gone?: string; open?: string }
 
 /** What a label points at (`Ref` in `/schema`): a link, a message, or a subject by its key. */
 export type LabelRef = { t: 'link'; href: string } | { t: 'message'; m: number } | { t: 'subject'; id: string }

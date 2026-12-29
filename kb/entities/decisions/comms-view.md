@@ -9,6 +9,8 @@
   "date": "2026-12-20",
   "refs": [
     "hub/src/shared/references.ts#messageReferences",
+    "hub/src/shared/references.ts#linkSubjects",
+    "hub/src/shared/references.ts#sourcesHtml",
     "hub/extensions/comms/extension.json"
   ]
 }
@@ -110,6 +112,14 @@
   `passage.acts` toolbar as a document's ([[passage-picks]]); a pick across two messages opens none. Quote's Note on
   one replies in the message's thread, quoting the passage, so what can be done on a document's words can be done on
   a message's.
+- A message's inline references, `[label](tower:<key>)` in its words, are drawn as links with their kind's icon
+  ([`linkSubjects`](ref:hub/src/shared/references.ts#linkSubjects)), and its sources as a quiet row under its words, a
+  list named "Sources" with no heading drawn, each source's quote folded under its cut first line and opened in place
+  ([`sourcesHtml`](ref:hub/src/shared/references.ts#sourcesHtml)), both from the `subjects` the read gives
+  ([[typed-references]]). Pressing one opens what it names: a message in its thread, scrolled to it (placed by
+  `messaging/locations` like an id in the words), a worker, the direct messages with one, a worker's lines in its
+  Changes, a file of its checkout by its document copy, anything else the board holds where the renderer displays it.
+  One that went away is struck, followed by "gone", and pressing it says why; a kind nothing knows is its words alone.
 - Pressing a message id in Messages copies the bare id (such as `m789`) for use with `tower m read`
   and briefly shows the result beside it. The worker card’s callsign button uses the same
   [`copyWithStatus`](ref:hub/src/shared/clipboard.ts#copyWithStatus) helper.

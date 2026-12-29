@@ -1,6 +1,8 @@
 /**
  * Markdown as html, two ways. `markdownHtml` is for words nobody vetted (Claude's answers, prompts, what workers
- * write): raw HTML shows as text, links go only where `safeHref` lets them, images come only from the tower. Its html
+ * write): raw HTML shows as text, links go only where `safeHref` lets them, images come only from the tower, and an
+ * inline reference, a `tower:` link (`subject-keys.ts`), is its words in a span carrying its key, `data-subject-ref`,
+ * which a reader that knows the key draws as a link (`linkSubjects`) and any other shows as words. Its html
  * is safe in any element, drawn inside an element of class `md` (`markdownCss`). Each fence in it is a
  * `<figure class="code">`, its syntax marked, with a button a renderer wires to copy the code:
  *
@@ -19,6 +21,7 @@ import { fenceLang, highlightCss, highlightLines } from './highlight.ts'
 import { mentionExtension, type MentionToken } from './mentions.ts'
 import { keepNewest } from './newest.ts'
 import { sourceMark, type SourceLines } from './source-lines.ts'
+import { keyOfHref } from './subject-keys.ts'
 
 /** Where a relative URL is resolved for checking: a path of the tower's, whatever origin the tower answers at. */
 const TOWER = 'http://tower.invalid/'
@@ -72,7 +75,9 @@ const wordsOptions: MarkedExtension = {
     },
     code: fenceHtml,
     link(token) {
-      return linkHtml(token, this.parser.parseInline(token.tokens), AWAY)
+      const inner = this.parser.parseInline(token.tokens)
+      const key = keyOfHref(token.href)
+      return key === undefined ? linkHtml(token, inner, AWAY) : `<span data-subject-ref="${esc(key)}">${inner}</span>`
     },
     image(token) {
       return towerImage(token.href) ? imageHtml(token) : linkHtml(token, esc(token.text || token.href), AWAY)
