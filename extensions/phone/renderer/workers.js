@@ -4,7 +4,7 @@
  * answer or id. Pure: html from the board, the floor picked and the archive read.
  */
 import { can } from '/lib/board.js'
-import { gistLineHtml, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
+import { gistLineHtml, gistRepeatsHead, headName, headOf, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
 import { domId } from '/lib/morph.js'
 import { floorPickHtml, ICON } from '/lib/view.js'
 import { esc, plain, when } from '/lib/words.js'
@@ -32,11 +32,21 @@ const groupOf = (c) => (needsLook(c) ? 'look' : c.attention === 'needs' ? 'asks'
 /** Workers on duty: running, or stopped and resumable. @param {Board} board */
 export const onDuty = (board) => board.floors.flatMap((f) => f.cards.filter((c) => c.onDuty))
 
-/** A worker's row. @param {Card} c @param {(project: string) => string} floorHtml @param {number} unread */
-export const workerRowHtml = (c, floorHtml, unread) =>
-  `<a class="row ${esc(lampOf(c))}" id="${domId('worker', c.id)}" href="#w/${encodeURIComponent(c.id)}"><span class="lamp"></span><span class="main">
+/**
+ * A worker's row: its title (`headOf`) over its callsign, its floor and how long ago it was heard, then its extensions'
+ * first line, the tab line, and its gist, left out while it only repeats the title.
+ * @param {Board} board @param {Card} c @param {(project: string) => string} floorHtml @param {number} unread
+ */
+export const workerRowHtml = (board, c, floorHtml, unread) => {
+  const head = headOf(board, c)
+  const line = board.adds[`card:${c.id}`]?.lines?.[0]?.text
+  const gist = c.tool == null ? (gistRepeatsHead(c, head) ? '' : gistLineHtml(c)) : esc(c.tool)
+  return `<a class="row ${esc(lampOf(c))}" id="${domId('worker', c.id)}" href="#w/${encodeURIComponent(c.id)}"${head ? ` aria-label="${esc(headName(head, c.callsign))}"` : ''}><span class="lamp"></span><span class="main">
+    ${head ? `<span class="title">${esc(head.title)}</span>` : ''}
     <span class="top"><span class="call">${esc(c.callsign)}</span>${floorHtml(c.project)}${unread ? `<span class="unread" aria-label="${unread} unread">${unread}</span>` : ''}<span class="age">${esc(ago(c.heardAt ?? c.enteredAt))}</span></span>
-    <span class="gist">${c.tool == null ? gistLineHtml(c) : esc(c.tool)}</span></span></a>`
+    ${line ? `<span class="line">${esc(line)}</span>` : ''}
+    ${gist ? `<span class="gist">${gist}</span>` : ''}</span></a>`
+}
 
 /**
  * The head of the Workers screen: the floor shown, all of them unless one is picked, and New worker, opening the sheet
@@ -60,7 +70,7 @@ export const workersHtml = (board, picked, floorHtml, unread) => {
   const cards = floors.flatMap((f) => f.cards.filter((c) => c.onDuty))
   const groups = GROUPS.map(([g, title]) => {
     const rows = cards.filter((c) => groupOf(c) === g).sort((a, b) => (b.heardAt ?? b.enteredAt) - (a.heardAt ?? a.enteredAt))
-    return rows.length ? `<h2 class="group-h">${title} <span class="count">${rows.length}</span></h2><div>${rows.map((c) => workerRowHtml(c, floorHtml, unread(c))).join('')}</div>` : ''
+    return rows.length ? `<h2 class="group-h">${title} <span class="count">${rows.length}</span></h2><div>${rows.map((c) => workerRowHtml(board, c, floorHtml, unread(c))).join('')}</div>` : ''
   }).join('')
   const gone = floors
     .filter((f) => pastCount(f))
