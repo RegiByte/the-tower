@@ -14,6 +14,13 @@ export const hueOf = (board: Pick<Board, 'adds'>, card: Pick<Card, 'id'>): Added
 export const washes = (card: Pick<Card, 'waiting' | 'attention'>, hue: AddedHue | undefined): boolean =>
   hue?.look === 'wash' && !(card.waiting && card.attention === 'needs')
 
+/**
+ * Whether the board draws washes: a card carries a hue whose look is `wash`. While it does, every card that needs the
+ * user is drawn louder than without washes, hued or not, so it stays the one loud card beside a coral or rose wash.
+ * @since 2.%NEXT:tower%
+ */
+export const washing = (board: Pick<Board, 'adds'>): boolean => Object.values(board.adds).some((added) => added?.hue?.look === 'wash')
+
 const contexts = new WeakMap<Document, CanvasRenderingContext2D>()
 
 /** A CSS colour as `#rrggbb`, as the document's canvas parses it, so a token written in any colour syntax reads alike. */

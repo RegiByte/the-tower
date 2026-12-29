@@ -940,6 +940,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `WAITING_NAME` | `/lib/cards.js` | The count of waits on the board that are yours, by `heededWaits`. |
 | `waitingCards` | `/lib/cards.js` | Who waits on you, in the order to go to them. |
 | `washes` | `/lib/cards.js` | Whether a card draws its hue's wash: its extension asks for one, and the card isn't waiting on the user's answer. |
+| `washing` | `/lib/cards.js` | Whether the board draws washes: a card carries a hue whose look is `wash`. |
 | `washOf` | `/lib/design.js` | A hue's wash as OKLCH channels, for a card to take over its own background: `h`, the hue's angle in degrees, and `c`, a little of its chroma. |
 | `watchedIn` | `/lib/attend.js` | The worker `a`'s viewer watches. |
 | `watchFollow` | `/lib/brief.js` | Feeds a brief's machine the facts of `scroller`, the element that scrolls it: each scroll, and each change of size of the scroller or of what it holds, however it was drawn (morphed, or replaced whole). |

@@ -1800,6 +1800,9 @@
         "washes": {
           "since": "2.%NEXT:tower%"
         },
+        "washing": {
+          "since": "2.%NEXT:tower%"
+        },
         "weekElapsed": {
           "since": "2.0"
         },
