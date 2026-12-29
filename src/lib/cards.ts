@@ -175,7 +175,6 @@ export {
   SNOOZE_CHOICES,
   snoozeCall,
   snoozeItems,
-  snoozeMenuCall,
   snoozeSaid,
   snoozeUntil,
   WAKE,

@@ -1,5 +1,6 @@
 import { type Board, findCard, projectOfKey, workerKeyOf } from '/lib/board.js'
-import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, gistLine, headOf, isAsk, lampOf, needsCount, type Stranded, WAIT_SAID, waitsOnYouOf } from '/lib/cards.js'
+import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissedOn, gistLine, headOf, isAsk, lampOf, needsCount, snoozeCall, type SnoozeChoice, snoozeItems, snoozeSaid, type Stranded, WAKE, WAIT_SAID, wakeCall, waitsOnYouOf } from '/lib/cards.js'
+import { menuHtml } from '/lib/elements.js'
 import type { BoardMail } from '/lib/board.js'
 import { domId } from '/lib/morph.js'
 import { ICON, morphPanel, type Mount, type Tab, type TabWords, viewCss } from '/lib/view.js'
@@ -12,7 +13,8 @@ import { esc, span } from '/lib/words.js'
  * look. What the user dismissed on any device is left out. A row opens its worker, goes where its ask opens, or opens
  * the message's author. Its act, shown while the pointer is over the row or focus is in it and always on a touch screen,
  * dismisses it on every device, marks a finished answer seen, or acknowledges the message; focus then moves to the row
- * that took its place.
+ * that took its place. A worker's row also snoozes it, from a menu of how long (`snoozeItems`); the workers snoozed are
+ * listed last, folded, each with when it wakes and a Wake.
  */
 
 const ID = 'tower/waiting'
@@ -40,7 +42,16 @@ const STYLE = viewCss(
   & .wait:is(:hover, :focus-within) .icon-btn { opacity: 1; }
   @media (hover: none) { & .wait .icon-btn { opacity: 1; } }
   & .finished-head { margin: var(--sp-s) 0 var(--sp-2xs); padding: 0 var(--sp-s); color: var(--muted); font-size: var(--fs-xs); }
-  & .finished .call { color: var(--muted); }`,
+  & .finished .call { color: var(--muted); }
+  & .snoozed-part summary { display: flex; align-items: center; gap: var(--sp-xs); margin-top: var(--sp-s); padding: var(--sp-2xs) var(--sp-s); color: var(--muted); font-size: var(--fs-xs); cursor: pointer; border-radius: var(--radius-control); }
+  & .snoozed-part summary:hover { color: var(--ink); }
+  & .snoozed-part summary::-webkit-details-marker { display: none; }
+  & .snoozed-part summary .icon { width: 12px; height: 12px; transform: rotate(-90deg); }
+  & .snoozed-part details[open] summary .icon { transform: none; }
+  & .snoozed-part .count { color: var(--faint); font-variant-numeric: tabular-nums; }
+  & .snoozed .call { color: var(--muted); }
+  & .snoozed .lamp { background: var(--faint); }
+  & .until { margin-left: auto; flex: none; color: var(--faint); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }`,
 )
 
 /** The section's tally: how many need you, or `undefined` when nothing does, which leaves the tally undrawn. */
@@ -59,6 +70,13 @@ const ageHtml = (since: number, now: number) => `<span class="age" data-age-sinc
 
 /** A row's act: `label` names it with the row's subject, `tip` says what it does. */
 const actHtml = (key: string, label: string, tip: string, icon: string) => `<button class="icon-btn" data-dismiss="${esc(key)}" aria-label="${esc(label)}" data-tip="${esc(tip)}">${icon}</button>`
+
+/** A worker row's snooze, which opens the menu of how long. */
+const snoozeHtml = (id: string, callsign: string) =>
+  `<button class="icon-btn" data-snooze="${esc(id)}" aria-haspopup="menu" aria-label="Snooze ${esc(callsign)}" data-tip="snooze: its answers wait until later, its questions still reach you">${ICON.snooze}</button>`
+
+/** A `<tower-menu>` (`/lib-ui/menu.js`), as the section opens it. */
+type SnoozeMenu = HTMLElement & { items: ReturnType<typeof snoozeItems>; openAt(payload: string, anchor: Element): Promise<unknown> }
 
 /** The tip of a finished answer's act, which marks it seen. */
 const DONE_TITLE = 'done: mark this answer seen on every device'
@@ -83,6 +101,8 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
   /** The messages acknowledged and the keys dismissed here that the board doesn't leave out yet. */
   let acked = new Set<number>()
   let hidden = new Set<string>()
+  /** Whether the viewer opened the fold of snoozed workers. */
+  let snoozedOpen = false
   const onYou = () => {
     const w = waitsOnYouOf(board)
     const shown = <T extends { key: string }>(xs: T[]) => xs.filter((x) => !hidden.has(x.key))
@@ -98,9 +118,11 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
   }
   const finished = (): Row[] => onYou().finished.map((a): Row => ({ t: 'attended', a }))
 
-  host.innerHTML = `<style>${STYLE}</style><ul class="waiting" role="list"></ul><div class="finished-part"></div>`
+  host.innerHTML = `<style>${STYLE}</style><ul class="waiting" role="list"></ul><div class="finished-part"></div><div class="snoozed-part"></div>${menuHtml('waiting-snooze', 'snooze-menu')}`
   const list = host.querySelector<HTMLElement>('.waiting')!
   const finishedPart = host.querySelector<HTMLElement>('.finished-part')!
+  const snoozedPart = host.querySelector<HTMLElement>('.snoozed-part')!
+  const snoozeMenu = host.querySelector<SnoozeMenu>('.snooze-menu')!
 
   const cardRowHtml = (id: string, key: string, why: string, since: number, act: 'dismiss' | 'done', dismissTip: string, at: number, here: string | undefined) => {
     const card = findCard(board, id)
@@ -111,7 +133,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     const tip = [head && `${card.callsign}: ${head.title}`, gist].filter(Boolean).join('\n')
     return `<li class="wait ${lampOf(card)}" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go" data-card="${esc(id)}"${tip ? ` data-tip="${esc(tip)}"` : ''}>
       <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? `${esc(head.title)}<span class="sr-only">, ${esc(card.callsign)}</span>` : esc(card.callsign)}</span>${floorHtml(board, card.project)}<span class="why">${esc(why)}</span>${ageHtml(since, at)}</span>
-      ${gist ? `<span class="gist">${esc(gist)}</span>` : ''}</button>${act === 'done' ? actHtml(key, `Done: ${card.callsign}'s answer`, DONE_TITLE, ICON.check) : actHtml(key, `Dismiss ${card.callsign}: ${dismissTip}`, dismissTip, ICON.close)}</li>`
+      ${gist ? `<span class="gist">${esc(gist)}</span>` : ''}</button>${snoozeHtml(id, card.callsign)}${act === 'done' ? actHtml(key, `Done: ${card.callsign}'s answer`, DONE_TITLE, ICON.check) : actHtml(key, `Dismiss ${card.callsign}: ${dismissTip}`, dismissTip, ICON.close)}</li>`
   }
 
   /** The author's latest card, when the message's author is a worker the board holds. */
@@ -139,6 +161,24 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     return cardRowHtml(a.id, a.key, WAIT_SAID[a.reason], a.since, a.reason === 'done' ? 'done' : 'dismiss', DISMISS_TITLE, at, here)
   }
 
+  /** A snoozed worker's row: what it is, when it wakes, and its Wake. */
+  const snoozedRowHtml = (id: string, until: string, here: string | undefined) => {
+    const card = findCard(board, id)
+    if (!card) return ''
+    const head = headOf(board, card)
+    const current = here === `card:${id}` ? ' aria-current="true"' : ''
+    const key = `snoozed:${id}`
+    return `<li class="wait snoozed" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go" data-card="${esc(id)}">
+      <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? `${esc(head.title)}<span class="sr-only">, ${esc(card.callsign)}</span>` : esc(card.callsign)}</span>${floorHtml(board, card.project)}<span class="until">${esc(until)}</span></span></button><button class="icon-btn" data-wake="${esc(id)}" aria-label="Wake ${esc(card.callsign)}" data-tip="wake: its answers wait on you again">${ICON.light}</button></li>`
+  }
+
+  /** The fold of snoozed workers, open as the viewer left it; none while nobody is snoozed. */
+  const snoozedHtml = (at: number, here: string | undefined) => {
+    const rows = board.snoozed.filter((s) => !hidden.has(`snoozed:${s.id}`))
+    if (!rows.length) return ''
+    return `<details${snoozedOpen ? ' open' : ''}><summary>${ICON.caret}Snoozed <span class="count">${rows.length}</span></summary><ul class="waiting snoozed" role="list">${rows.map((s) => snoozedRowHtml(s.id, snoozeSaid(s, at), here)).join('')}</ul></details>`
+  }
+
   /** The subject open in the main pane, when it is one a row goes to. */
   const openSubject = () => kit.location?.()?.subject
 
@@ -149,6 +189,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     const at = now()
     morphPanel(list, rows.map((r) => rowHtml(r, at, here)).join(''))
     morphPanel(finishedPart, done.length ? `<div class="finished-head" id="waiting-finished">Finished</div><ul class="waiting finished" role="list" aria-labelledby="waiting-finished">${done.map((r) => rowHtml(r, at, here)).join('')}</ul>` : '')
+    morphPanel(snoozedPart, snoozedHtml(at, here))
     if (here !== open) {
       open = here
       host.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
@@ -206,10 +247,53 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     void tower.call('marks/dismiss', { keys: [key] }).catch((err: Error & { code?: string }) => err.code === 'not_found' || kit.toast(err.message))
   }
 
+  /**
+   * Opens the menu of how long to snooze the worker `id` under its row's `button`; a choice snoozes it on every device
+   * (or wakes it), its row out of the way at once and focus on the row that took its place.
+   */
+  const openSnooze = async (id: string, button: HTMLElement) => {
+    const row = button.closest<HTMLElement>('.wait[data-key]')
+    let chosen: string | undefined
+    const take = (e: Event) => (chosen = (e as CustomEvent<{ value: string }>).detail.value)
+    snoozeMenu.addEventListener('action', take, { once: true })
+    snoozeMenu.items = snoozeItems(board, id, now())
+    await snoozeMenu.openAt(id, button)
+    snoozeMenu.removeEventListener('action', take)
+    const card = findCard(board, id)
+    if (chosen === undefined || !card || !row) return button.isConnected && document.activeElement === document.body && button.focus()
+    const next = keyAfter(row.dataset.key!)
+    if (chosen === WAKE) return void wake(id).then(() => focusRow(next))
+    hidden = new Set([...hidden, row.dataset.key!])
+    draw()
+    focusRow(next)
+    const [route, body] = snoozeCall(card, chosen as SnoozeChoice, now())
+    tower.call(route, body).then(
+      () => kit.toast(`${card.callsign} snoozed ${snoozeSaid(body, now())}`, { label: 'Wake', run: () => void wake(id) }),
+      (err: Error) => kit.toast(err.message),
+    )
+  }
+
+  /** Wakes the worker `id` on every device: what its snooze held back waits on the user again. */
+  const wake = (id: string) => {
+    hidden = new Set([...hidden, `snoozed:${id}`])
+    draw()
+    return tower.call(...wakeCall({ id })).catch((err: Error & { code?: string }) => err.code === 'not_found' || kit.toast(err.message))
+  }
+
+  host.addEventListener('toggle', (e) => {
+    if ((e.target as Element).closest('.snoozed-part')) snoozedOpen = (e.target as HTMLDetailsElement).open
+  }, true)
+
   host.addEventListener('click', (e) => {
     const target = e.target as Element
     const key = target.closest<HTMLElement>('[data-dismiss]')?.dataset.dismiss
     if (key) return dismiss(key)
+    const snoozing = target.closest<HTMLElement>('[data-snooze]')
+    if (snoozing) return void openSnooze(snoozing.dataset.snooze!, snoozing)
+    const waking = target.closest<HTMLElement>('[data-wake]')?.dataset.wake
+    if (waking) return void wake(waking)
+    const snoozedCard = target.closest<HTMLElement>('.snoozed [data-card]')?.dataset.card
+    if (snoozedCard) return kit.display(`card:${snoozedCard}`)
     const row = target.closest<HTMLElement>('[data-key]')?.dataset.key
     const r = row === undefined ? undefined : [...needs(), ...finished()].find((x) => keyOf(x) === row)
     if (r) goTo(r)
@@ -228,7 +312,9 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     update(next: Board) {
       board = next
       acked = new Set([...acked].filter((m) => board.mail.some((x) => x.m === m)))
-      hidden = new Set([...hidden].filter((k) => !board.dismissed.includes(k) && attentionKeys(board).includes(k)))
+      const out = dismissedOn(board)
+      const snoozed = new Set(board.snoozed.map((s) => `snoozed:${s.id}`))
+      hidden = new Set([...hidden].filter((k) => (k.startsWith('snoozed:') ? snoozed.has(k) : !out.has(k) && attentionKeys(board).includes(k))))
       draw()
     },
     visible,
