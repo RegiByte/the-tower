@@ -148,8 +148,9 @@ is **waiting on you**. The tower page lists them in order, notifies you and ring
 goes to the next one, and `?` shows every key. Click a floor’s name in the sidebar to collapse it. You can still see whether a worker needs you. A floor where a worker needs you starts open. `tower app` puts the same tower in a Mac window of its own, with who
 waits on you on its Dock icon and in the menu bar.
 
-A worker that asks you something (a permission, a question, a plan) is answered in its **Brief**, beside what led to it,
-or in its terminal. On its other tabs a red bar says what it asks and opens either one.
+A worker that asks you something (a permission, a question, a plan, or Claude's trust screen on a new folder) is
+answered in its **Brief**, beside what led to it, or in its terminal, where the same answer card lies over the top of
+the screen; its × leaves that ask to the terminal. On its other tabs a red bar says what it asks and opens either one.
 
 A worker left waiting a long time can have its conversation compacted while it waits: Claude Code's idle compaction
 (2.1.299) summarizes a conversation of 200K tokens or more after about 54 minutes idle. The worker keeps its place and
