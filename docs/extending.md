@@ -138,7 +138,10 @@ is a client of the same API: what it does, a script does with curl, and it claim
 `~/.tower/sessions/<id>.jsonl` is everything that happened in a session: a header line (the session, and its `runtime`,
 `claude`, absent from the logs of older hosts), then `[t, code, data]` events, `t` in seconds since it started: `o`
 output, `i` input, `r` resize, `h` a hook or mod event, `x` its exit (`exitCode`, and `signal` when a signal it
-didn't catch ended it). An archived log is `<id>.jsonl.gz`, the same lines gzipped. Read them with anything:
+didn't catch ended it). An archived log is `<id>.jsonl.gz`, the same lines gzipped. Tidy archives a log in two: `<id>.jsonl.gz`
+holds every line but the screen output after the session's first prompt, and `<id>.screen.gz` that output, each line
+as `[k,<line>]` after a first line `{"of":<plain bytes of the facts part>,"rule":…}`, where `k` is the number of the
+facts part's lines it follows. Facts read from the first file alone, and the two merge back to the log. Read them with anything:
 
 ```sh
 tail -n +2 ~/.tower/sessions/<id>.jsonl | jq -c 'select(.[1] == "h") | .[2].hook_event_name'
