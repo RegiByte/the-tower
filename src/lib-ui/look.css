@@ -665,6 +665,50 @@
     padding: var(--sp-l);
   }
 
+  tower-popover :is([data-tower-popover="grip"], [data-tower-popover="title"]) {
+    display: none;
+  }
+
+  /*
+   * Presented as a sheet on a small touch screen, it looks as a bottom `<tower-drawer>` does: its grip and its title
+   * over its body. The SDK places and moves it; it is sized here.
+   */
+  tower-popover [data-slot="popover-content"][data-presentation="sheet"] {
+    width: min(40rem, 100vw);
+    max-width: none;
+    max-height: 85dvh;
+    margin-inline: auto;
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 40px 0 var(--ui-background), 0 80px 0 var(--ui-background), 0 120px 0 var(--ui-background), var(--ui-shadow);
+  }
+
+  tower-popover [data-presentation="sheet"] [data-tower-popover="grip"] {
+    flex: none;
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: var(--sp-s) auto 0;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+
+  tower-popover [data-presentation="sheet"] [data-tower-popover="title"]:not(:empty) {
+    flex: none;
+    display: block;
+    padding: var(--sp-m) var(--sp-l) var(--sp-s);
+    color: var(--heading);
+    font: var(--display-weight) var(--fs-l) / 1.25 var(--display);
+    text-transform: var(--heading-case);
+    letter-spacing: var(--heading-tracking);
+    overflow-wrap: anywhere;
+  }
+
+  tower-popover [data-presentation="sheet"] [data-tower-popover="body"] {
+    padding: var(--sp-s) var(--sp-l) var(--sp-l);
+  }
+
   /* Like a popover, the card opens in the top layer; its triggers lay out as if they weren't there. */
   :where(tower-worker-card) {
     position: fixed;

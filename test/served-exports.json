@@ -4472,6 +4472,9 @@
           "offset": {
             "since": "2.48"
           },
+          "presentation": {
+            "since": "2.%NEXT:tower%"
+          },
           "side": {
             "since": "2.44"
           }
@@ -4491,8 +4494,14 @@
           }
         },
         "events": {
+          "closed": {
+            "since": "2.%NEXT:tower%"
+          },
           "openchange": {
             "since": "2.44"
+          },
+          "opened": {
+            "since": "2.%NEXT:tower%"
           }
         },
         "states": {}

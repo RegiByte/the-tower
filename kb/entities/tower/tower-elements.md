@@ -27,6 +27,7 @@
     "hub/renderers/playground/scenes/menu-in-dialog.js",
     "hub/src/lib-ui/split.ts#elements",
     "hub/src/lib-ui/popover.ts#elements",
+    "hub/renderers/playground/scenes/popover-sheet.js",
     "hub/src/lib-ui/worker-card.ts#elements",
     "hub/src/shared/past.ts#pastReadsOf",
     "hub/src/shared/past.ts#archivedWorker",
@@ -199,7 +200,12 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   back to the button are all the SDK's. With no button, `openAt(anchor)` opens it beside an element or anything with a `getBoundingClientRect()`
   (a text selection's place: [[passage-picks]]), which the SDK reads every frame while open, so it follows what
   moves; it shares its core with `openFrom`. `initial-focus="none"` opens it without taking the focus, and `offset`
-  sets its gap.
+  sets its gap. `presentation`, passed to the SDK's root, makes it a bottom sheet: `sheet` always, `auto` on a small
+  touch screen, decided each time it opens. The sheet is modal and swiped down to close, and it looks as a bottom
+  `<tower-drawer>` does, its grip and its title (its `label`) drawn only then. One opened inside a drawer stacks on it,
+  its fields still the form's, and Escape or a swipe closes it alone. Like the drawer it fires a bubbling `opened` or
+  `closed` once it has opened or closed however, from the SDK's `openchangecomplete`, so a renderer with history gives
+  its sheet an entry too ([playground scene](ref:hub/renderers/playground/scenes/popover-sheet.js)).
 - **A card about a worker beside its name.** `<tower-worker-card>` holds the SDK's hover card, one for every name on
   a page: each `<tower-worker-card-trigger>`, the SDK's hover-card trigger defined through `createParts` with the
   card among its owners as the popover's button is, names its worker by key in the SDK's own `payload` attribute
