@@ -2931,6 +2931,7 @@
         ],
         "waiting": [],
         "finished": [],
+        "snoozed": [],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],

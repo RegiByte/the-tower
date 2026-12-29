@@ -164,11 +164,23 @@ export {
   neighboursIn,
   nextAttended,
   seenCall,
+  snoozedKeys,
+  snoozeOf,
   strandedKey,
   transitions,
   WAIT_SAID,
   /** @provisional */ waitingCards,
 } from '../shared/waits.ts'
+export {
+  SNOOZE_CHOICES,
+  snoozeCall,
+  snoozeItems,
+  snoozeMenuCall,
+  snoozeSaid,
+  snoozeUntil,
+  WAKE,
+  wakeCall,
+} from '../shared/snooze.ts'
 export {
   branchLine,
   detailsOf,
@@ -218,6 +230,9 @@ export type {
   Ring,
   Sound,
 } from '../shared/rings.ts'
+export type {
+  SnoozeChoice,
+} from '../shared/snooze.ts'
 export type {
   TidyRow,
 } from '../shared/tidy.ts'

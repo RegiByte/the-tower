@@ -1620,6 +1620,7 @@
             "unseen": 1
           }
         ],
+        "snoozed": [],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],

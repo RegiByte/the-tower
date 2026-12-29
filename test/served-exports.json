@@ -1102,6 +1102,9 @@
         "ShelfEntry": {
           "since": "2.0"
         },
+        "SnoozedWorker": {
+          "since": "2.%NEXT:tower%"
+        },
         "Status": {
           "since": "2.0"
         },
@@ -1390,6 +1393,9 @@
         "SERVERS_UNREACHED": {
           "since": "2.192"
         },
+        "SNOOZE_CHOICES": {
+          "since": "2.%NEXT:tower%"
+        },
         "SOUNDS": {
           "since": "2.0"
         },
@@ -1413,6 +1419,9 @@
         },
         "WAIT_SAID": {
           "since": "2.32"
+        },
+        "WAKE": {
+          "since": "2.%NEXT:tower%"
         },
         "WORKTREE_ASK": {
           "since": "2.0"
@@ -1747,6 +1756,27 @@
         "shownTitle": {
           "since": "2.0"
         },
+        "snoozeCall": {
+          "since": "2.%NEXT:tower%"
+        },
+        "snoozeItems": {
+          "since": "2.%NEXT:tower%"
+        },
+        "snoozeMenuCall": {
+          "since": "2.%NEXT:tower%"
+        },
+        "snoozeOf": {
+          "since": "2.%NEXT:tower%"
+        },
+        "snoozeSaid": {
+          "since": "2.%NEXT:tower%"
+        },
+        "snoozeUntil": {
+          "since": "2.%NEXT:tower%"
+        },
+        "snoozedKeys": {
+          "since": "2.%NEXT:tower%"
+        },
         "statusLegendHtml": {
           "since": "2.0",
           "stability": "provisional"
@@ -1818,6 +1848,9 @@
         "waitsOnYouOf": {
           "since": "2.194"
         },
+        "wakeCall": {
+          "since": "2.%NEXT:tower%"
+        },
         "washes": {
           "since": "2.193"
         },
@@ -1885,6 +1918,9 @@
         },
         "Ring": {
           "since": "2.0"
+        },
+        "SnoozeChoice": {
+          "since": "2.%NEXT:tower%"
         },
         "Sound": {
           "since": "2.0"

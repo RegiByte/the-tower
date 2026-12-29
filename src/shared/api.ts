@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.194'
+export const API_STAMP = '2.%NEXT:tower%'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -505,6 +505,23 @@ export const VERBS = {
       .describe(
         "Mark that the user saw a worker up to its turns, on every device: a fact in the tower's stream `tower.marks`, by the worker's first session, so it survives a resume. Its answers up to them are no longer finished (`board.finished`); its next answer is. A renderer calls it as the user opens the worker (`seenCall` of `/lib/cards.js`). A mark never moves back: one at or below the worker's writes nothing. Refused `not_found` for a session no worker ran as, `invalid` for more turns than it ran. @since 2.194",
       ),
+    reply: ok,
+  },
+  'marks/snooze': {
+    input: z
+      .object({
+        session: id.describe('Any session the worker ran as.'),
+        until: z.int().min(0).optional().describe('When it wakes (epoch ms), a time to come; none snoozes it until it needs the user. A renderer turns a choice into a time in the viewer\'s own time zone (`snoozeUntil` of `/lib/cards.js`).'),
+      })
+      .describe(
+        "Snooze a worker on every device: a fact in the tower's stream `tower.marks`, by the worker's first session, so it survives a resume, which the board's `snoozed` reads. Until `until`, or for good without one, its answers stay out of what waits on the user (lists, counts, rings, notifications), and so does what held it when it was snoozed; a question, a screen, a failure or a stranding that begins after is heeded as ever. Nothing is written as it ends: the board is built after its time. A later snooze replaces it; `marks/wake` ends it. Refused `not_found` for a session no worker ran as, `invalid` for a time already past. @since 2.%NEXT:tower%",
+      ),
+    reply: ok,
+  },
+  'marks/wake': {
+    input: z.object({ session: id.describe('Any session the worker ran as.') }).describe(
+      "Wake a snoozed worker on every device: a fact in the tower's stream `tower.marks`, and the board's `snoozed` no longer holds it, so what it held back waits on the user again. Refused `not_found` for a session no worker ran as, or a worker not snoozed. @since 2.%NEXT:tower%",
+    ),
     reply: ok,
   },
   'let-go': {

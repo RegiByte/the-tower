@@ -1,0 +1,70 @@
+import type { Board, Card, SnoozedWorker } from '../bridge/board.ts'
+import { clockAt } from './format.ts'
+
+/**
+ * Snoozing a worker, as every renderer offers it: the choices of how long, the time each wakes it in the viewer's own
+ * time zone, the calls that mark it, and how a snooze is said. The tower stores only the time (`marks/snooze`).
+ */
+
+/** The hour of the morning a "tomorrow morning" snooze wakes at, in the viewer's time zone. */
+const MORNING_HOUR = 9
+
+/** Before this hour a "tomorrow morning" snooze wakes the same day's morning: the night still belongs to the day before. */
+const NIGHT_ENDS_HOUR = 5
+
+const HOUR_MS = 3_600_000
+
+/** How long a snooze lasts: an hour, three, till the next morning, or until the worker needs the user. @since 2.%NEXT:tower% */
+export type SnoozeChoice = 'hour' | 'hours' | 'morning' | 'needs'
+
+/** The choices in the order every renderer offers them, each with its label. @since 2.%NEXT:tower% */
+export const SNOOZE_CHOICES: readonly { choice: SnoozeChoice; label: string }[] = [
+  { choice: 'hour', label: 'For an hour' },
+  { choice: 'hours', label: 'For 3 hours' },
+  { choice: 'morning', label: 'Tomorrow morning' },
+  { choice: 'needs', label: 'Until it needs you' },
+]
+
+/** The next morning after `now` (epoch ms), at `MORNING_HOUR` in the viewer's time zone. */
+const morningAfter = (now: number) => {
+  const at = new Date(now)
+  if (at.getHours() >= NIGHT_ENDS_HOUR) at.setDate(at.getDate() + 1)
+  at.setHours(MORNING_HOUR, 0, 0, 0)
+  return at.getTime()
+}
+
+/** When a snooze chosen at `now` wakes the worker (epoch ms): none for `needs`, which waits until it needs the user. @since 2.%NEXT:tower% */
+export const snoozeUntil = (choice: SnoozeChoice, now: number): number | undefined =>
+  choice === 'hour' ? now + HOUR_MS : choice === 'hours' ? now + 3 * HOUR_MS : choice === 'morning' ? morningAfter(now) : undefined
+
+/** How a snooze is said: `until 17:40`, `until Wed 9:00`, or `until it needs you`. @since 2.%NEXT:tower% */
+export const snoozeSaid = (snooze: Pick<SnoozedWorker, 'until'>, now: number) => (snooze.until === undefined ? 'until it needs you' : `until ${clockAt(snooze.until, now)}`)
+
+/** The call that snoozes the worker on `card` with `choice`, made at `now`. @since 2.%NEXT:tower% */
+export const snoozeCall = (card: Pick<Card, 'id'>, choice: SnoozeChoice, now: number) => {
+  const until = snoozeUntil(choice, now)
+  return ['marks/snooze', { session: card.id, ...(until !== undefined && { until }) }] as const
+}
+
+/** The call that wakes the worker on `card`. @since 2.%NEXT:tower% */
+export const wakeCall = (card: Pick<Card, 'id'>) => ['marks/wake', { session: card.id }] as const
+
+/** The value of a snooze menu's item that wakes the worker. */
+export const WAKE = 'wake'
+
+/**
+ * What a snooze menu offers on the worker `id` of `board` at `now`: each choice, the time it wakes as its hint; or, on
+ * a worker snoozed, waking it. An item's value is its `SnoozeChoice`, or `WAKE`. @since 2.%NEXT:tower%
+ */
+export const snoozeItems = (board: Board, id: string, now: number) => {
+  const snoozed = board.snoozed.find((s) => s.id === id)
+  if (snoozed) return [{ value: WAKE, label: 'Wake now', hint: `Snoozed ${snoozeSaid(snoozed, now)}` }]
+  return SNOOZE_CHOICES.map(({ choice, label }) => {
+    const until = snoozeUntil(choice, now)
+    return { value: choice, label, hint: until === undefined ? 'only its questions, screens and failures show' : `until ${clockAt(until, now)}` }
+  })
+}
+
+/** The call a snooze menu's item `value` makes on `card` at `now`: a snooze, or a wake. @since 2.%NEXT:tower% */
+export const snoozeMenuCall = (card: Pick<Card, 'id'>, value: string, now: number) =>
+  value === WAKE ? wakeCall(card) : snoozeCall(card, value as SnoozeChoice, now)

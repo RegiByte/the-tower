@@ -13,7 +13,7 @@ const card = (id: string, over: Partial<Card> = {}) =>
   ({ id, callsign: `${id}-01`, lineage: [{ id: `${id}0`, startedAt: 0 }], turns: 0, shown: [], stranded: false, onDuty: true, enteredAt: 0, ...over }) as Card
 type Thread = { key: string; landed: boolean; last?: { author: string; at: string; n: number } }
 const boardOf = (cards: Card[], { waiting = [], finished = [], asks = [], threads = [], inbox }: { waiting?: Wait[]; finished?: FinishedWait[]; asks?: BoardAsk[]; threads?: Thread[]; inbox?: unknown } = {}) =>
-  ({ user: { name: 'Ada' }, floors: [{ id: 'p', cards, x: { reviews: { threads } } }], waiting, finished, dismissed: [], mail: [], asks, ...(inbox !== undefined && { x: { inbox } }) }) as unknown as Board
+  ({ user: { name: 'Ada' }, floors: [{ id: 'p', cards, x: { reviews: { threads } } }], waiting, finished, dismissed: [], snoozed: [], mail: [], asks, ...(inbox !== undefined && { x: { inbox } }) }) as unknown as Board
 /** A worker the core holds finished at `turns`, its answer heard at `since`. */
 const answered = (id: string, turns: number, since = 0, unseen = 1): FinishedWait => ({ id, key: `${id}@${turns}`, reason: 'done', since, unseen })
 const wait = (id: string, reason: Wait['reason'], since = 0): Wait => ({ id, key: `${id}@${since}`, reason, since })

@@ -13,8 +13,8 @@ import { VIEWER_KEYS } from './viewer.ts'
  * go to them: the workers' screens, questions and failures (`waits`), the extensions' asks and the policies' offers
  * (`asks`), the workers on duty stranded while nobody meant it to (`stranded`), the messages pending for them (`mail`).
  * `finished`: the workers with an answer the user hasn't seen (`board.finished`), worth a look, nothing stuck: opening
- * the worker on any device or typing into it ends it. What the user dismissed (`board.dismissed`) is left out.
- * @since 2.194
+ * the worker on any device or typing into it ends it. What the user dismissed (`board.dismissed`) is left out, and what
+ * a snooze holds back (`snoozedKeys`). @since 2.194
  */
 export type WaitsOnYou = { waits: Wait[]; asks: BoardAsk[]; stranded: Stranded[]; mail: BoardMail[]; finished: FinishedWait[] }
 
@@ -39,9 +39,29 @@ const strandedOn = (board: Board): Stranded[] => {
 export const attentionKeys = (board: Pick<Board, 'floors' | 'waiting' | 'finished' | 'asks'>): string[] =>
   [...board.waiting.map((w) => w.key), ...board.finished.map((w) => w.key), ...board.asks.map((a) => a.key), ...strandedOn(board as Board).map((s) => s.key)]
 
-/** What waits on the user on `board`, what they dismissed left out. @since 2.194 */
+/**
+ * The keys a snooze holds back on `board` (`board.snoozed`): of each snoozed worker, its answer (its `done` wait and its
+ * `finished` entry), and a wait that holds it or its stranding when that began by the time it was snoozed, so a snoozed
+ * question waits till later; what holds it after that is heeded as ever. @since 2.%NEXT:tower%
+ */
+export const snoozedKeys = (board: Board): string[] => {
+  const at = new Map(board.snoozed.map((s) => [s.id, s.at]))
+  const before = (id: string, since: number) => at.has(id) && since <= at.get(id)!
+  return [
+    ...new Set([
+      ...board.waiting.filter((w) => w.reason === 'done' ? at.has(w.id) : before(w.id, w.since)).map((w) => w.key),
+      ...board.finished.filter((w) => at.has(w.id)).map((w) => w.key),
+      ...strandedOn(board).filter((s) => before(s.id, s.since)).map((s) => s.key),
+    ]),
+  ]
+}
+
+/** The snooze of the worker `id` standing on `board`, if it has one. @since 2.%NEXT:tower% */
+export const snoozeOf = (board: Board, id: string) => board.snoozed.find((s) => s.id === id)
+
+/** What waits on the user on `board`, what they dismissed and what a snooze holds back left out. @since 2.194 */
 export const waitsOnYouOf = (board: Board): WaitsOnYou => {
-  const dismissed = new Set(board.dismissed)
+  const dismissed = dismissedOn(board)
   const heeded = <T extends { key: string }>(xs: T[]) => xs.filter((x) => !dismissed.has(x.key))
   return { waits: heeded(board.waiting.filter(holds)), asks: heeded(board.asks), stranded: heeded(strandedOn(board)), mail: board.mail, finished: heeded(board.finished) }
 }
@@ -59,8 +79,8 @@ export const finishedTransitions = (prev: Board | undefined, next: Board): { beg
 /** How many things need the user: the one count every renderer shows for "needs you". @since 2.194 */
 export const needsCount = (a: WaitsOnYou) => a.waits.length + a.asks.length + a.stranded.length + a.mail.length
 
-/** The viewer's dismissals as `Heed` takes them: the board's. @since 2.194 */
-export const dismissedOn = (board: Board): ReadonlySet<string> => new Set(board.dismissed)
+/** What is out of the user's way as `Heed` takes it: what they dismissed (`board.dismissed`) and what a snooze holds back (`snoozedKeys`, @since 2.%NEXT:tower%). @since 2.194 */
+export const dismissedOn = (board: Board): ReadonlySet<string> => new Set([...board.dismissed, ...snoozedKeys(board)])
 
 /** Who waits on you, in the order to go to them. */
 export const waitingCards = (board: Board) => board.waiting.map((w) => findCard(board, w.id)!)

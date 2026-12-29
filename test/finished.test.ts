@@ -55,7 +55,7 @@ test('waits on you: finished is the board’s, what was dismissed left out; a se
   const a = card('A')
   const b = card('B')
   const finished = finishedOf([a], [wait('A', 'done')], NO_MARKS, from)
-  const board = { floors: [{ cards: [a, b] }], waiting: [wait('A', 'done'), wait('B', 'done')], finished, asks: [], mail: [], dismissed: [] } as unknown as Board
+  const board = { floors: [{ cards: [a, b] }], waiting: [wait('A', 'done'), wait('B', 'done')], finished, asks: [], mail: [], dismissed: [], snoozed: [] } as unknown as Board
   assert.deepEqual(waitsOnYouOf(board).finished.map((w) => w.key), ['A@5'], 'one key for the answer, its done wait\'s, on every surface')
   assert.ok(attentionKeys(board).includes('A@5'))
   assert.deepEqual(waitsOnYouOf({ ...board, dismissed: ['A@5'] }).finished, [])

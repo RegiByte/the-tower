@@ -1,7 +1,7 @@
 import type { Board } from '../bridge/board.ts'
 import { findCard } from './crews.ts'
 import { REMIND_MS, ringingSound, type Ring, type Sound } from './rings.ts'
-import { askTransitions, asksBeganLine, attentionKeys, attentionOrder, finishedTransitions, isAbout, transitions, waitsBeganLine, type Attended } from './waits.ts'
+import { askTransitions, asksBeganLine, attentionKeys, attentionOrder, dismissedOn, finishedTransitions, isAbout, transitions, waitsBeganLine, type Attended } from './waits.ts'
 import type { Handlers, StateEffect, TimerEffect } from './loop.ts'
 import type { Viewer } from './viewer.ts'
 
@@ -84,12 +84,18 @@ const rung = (a: Attending, sound: Sound | undefined): AttendOut[] =>
   !sound || a.ring === 'off' ? [] : [{ type: 'sound', sound }, ...(a.ring === 'remind' ? [REMIND] : [])]
 
 /**
- * What `board` says the user dismissed, and of `held`, what was dismissed here that still stands on it: a board built
- * before the mark was written doesn't carry it yet.
+ * What `board` says is out of the user's way (`dismissedOn`: dismissed or held back by a snooze), and of `held`, what
+ * was dismissed here that still stands on it: a board built before the mark was written doesn't carry it yet.
  */
 const dismissedWith = (board: Board, held: ReadonlySet<string>): ReadonlySet<string> => {
   const standing = new Set(attentionKeys(board))
-  return new Set([...board.dismissed, ...[...held].filter((k) => standing.has(k))])
+  return new Set([...dismissedOn(board), ...[...held].filter((k) => standing.has(k))])
+}
+
+/** The keys out of the user's way on `next` that weren't on `prev`: their notifications close. */
+const outOfWayFrom = (prev: Board | undefined, next: Board): string[] => {
+  const before = prev ? dismissedOn(prev) : new Set<string>()
+  return [...dismissedOn(next)].filter((k) => !before.has(k))
 }
 
 const heeds = (a: Attending) => (x: Attended) => !a.dismissed.has(x.key)
@@ -128,7 +134,7 @@ export const attendHandlers: Handlers<Attending, AttendEvent, AttendEffect> = {
     return [
       ...seeing(next),
       ...[...waits.ended, ...asks.ended, ...finishedTransitions(a.board, board).ended].map((x): AttendEffect => ({ type: 'unnotify', key: x.key })),
-      ...board.dismissed.filter((k) => !a.board?.dismissed.includes(k)).map((key): AttendEffect => ({ type: 'unnotify', key })),
+      ...outOfWayFrom(a.board, board).map((key): AttendEffect => ({ type: 'unnotify', key })),
       ...(text ? [{ type: 'announce' as const, text }] : []),
       ...began.map((attended): AttendEffect => ({ type: 'notify', attended })),
       ...rung(next, ringingSound(began, watched)),
