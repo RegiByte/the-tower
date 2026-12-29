@@ -74,6 +74,13 @@ A worker's callsign is drawn at random unless you type one as it starts (the New
 `tower hire … callsign ZECA`), and it is kept for good, across resumes. More in the guide
 [Hire workers, and crews](../extensions/guides/guides/hire.md).
 
+A worker's **title** says what it is for ("PR lander"), drawn above its callsign on the page, the phone, Tower 3D,
+the worker card and `tower agents`. Give one as it starts (the New worker dialog's Title, `tower hire x.titles.title
+'PR lander' …`), or set it later with Set title… in its menu or `tower x titles facts/title --session <CALLSIGN>
+--value '<title>'`, which any worker may run. Until one is set, the first line of its first prompt stands in. The
+palette and the pickers find a worker by its title. The bundled Titles extension adds them
+([extensions/titles](../extensions/titles/README.md)).
+
 ## Checking on a worker
 
 > "Check on HOLMES-42: why has it been working for an hour?"
