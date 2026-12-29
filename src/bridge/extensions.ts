@@ -114,22 +114,34 @@ const FILE_SERVED = z.strictObject({ file: z.string().refine((file) => path.isAb
 /** What a read that serves bytes answers: `ReadBytes`, a media type and the bytes it made. */
 const BYTES_SERVED = z.strictObject({ t: z.literal('bytes'), type: z.string().regex(/^[\w.+-]+\/[\w.+-]+$/, 'a media type, such as application/zip'), bytes: z.instanceof(Uint8Array) })
 
-/** A fold a manifest declares: the zod of the `x` it makes, what it adds, and the fold itself when the manifest projects it. */
+/**
+ * A fold a manifest declares: the zod of the `x` it makes (a projection's, the facts it projects), what it adds, and the
+ * fold itself when the manifest projects it.
+ */
 export type CompiledFold = { x?: z.ZodType; adds: Add[]; projected?: Fold }
 
 /**
  * A card's fold that the manifest projects: each kind the newest value of its fact over the card's lineage, none when
- * that is blank (empty or only whitespace), null or never written.
+ * that is blank (empty or only whitespace), null or never written; its x those values by their facts' names, none when
+ * every one is.
  */
 const projectedFold =
   (project: Projected): Fold =>
-  (_card, { own }) =>
-    Object.fromEntries(
-      Object.entries(project).flatMap(([kind, { from }]) => {
-        const value = own.facts?.findLast((f) => f.name === from.slice('fact:'.length))?.value
-        return value === undefined || value === null || (typeof value === 'string' && !value.trim()) ? [] : [[kind, [value]]]
-      }),
-    )
+  (_card, { own }) => {
+    const shown = Object.entries(project).flatMap(([kind, { from }]) => {
+      const name = from.slice('fact:'.length)
+      const value = own.facts?.findLast((f) => f.name === name)?.value
+      return value === undefined || value === null || (typeof value === 'string' && !value.trim()) ? [] : [{ kind, name, value }]
+    })
+    if (!shown.length) return {}
+    return { ...Object.fromEntries(shown.map(({ kind, value }) => [kind, [value]])), x: Object.fromEntries(shown.map(({ name, value }) => [name, value])) }
+  }
+
+/** The x a projection publishes: each fact it projects, optional, by its fact's schema. */
+const projectedX = (manifest: Manifest, project: Projected): z.ZodType | string => {
+  const facts = [...new Set(Object.values(project).map(({ from }) => from.slice('fact:'.length)))]
+  return zodOf({ type: 'object', additionalProperties: false, properties: Object.fromEntries(facts.map((name) => [name, manifest.facts![name]!.schema])) })
+}
 
 type Projected = NonNullable<NonNullable<Manifest['folds']>[string]['project']>
 /** A hook of a manifest, its payload and answer schemas as zod. */
@@ -569,8 +581,11 @@ export const compileFolds = (manifest: Manifest, provides: string): { folds: Map
       )
     }
     if (spec.project) {
-      problems.push(...projectionProblems(manifest, kind, spec))
-      folds.set(kind, { adds: Object.keys(spec.project) as Add[], projected: projectedFold(spec.project) })
+      const wrong = projectionProblems(manifest, kind, spec)
+      problems.push(...wrong)
+      const x = wrong.length ? undefined : projectedX(manifest, spec.project)
+      if (typeof x === 'string') problems.push(error('invalid', `no JSON Schema the tower reads: ${x}`, `${at}.project`))
+      folds.set(kind, { ...(x && typeof x !== 'string' && { x }), adds: Object.keys(spec.project) as Add[], projected: projectedFold(spec.project) })
       continue
     }
     const x = spec.x && zodOf(spec.x)
@@ -624,7 +639,7 @@ const iconProblems = (manifest: Manifest, client: ClientRead | undefined): LoadP
 const projectionProblems = (manifest: Manifest, kind: string, spec: NonNullable<Manifest['folds']>[string]): LoadProblem[] => {
   const at = `folds.${kind}.project`
   if (kind !== 'card') return [error('invalid', "a projection reads facts over a card's lineage: only folds.card projects", at)]
-  if (spec.x || spec.adds) return [error('invalid', 'a projected kind holds no x or adds: its fold is the projection, and start returns none for it', at)]
+  if (spec.x || spec.adds) return [error('invalid', 'a projected kind declares no x or adds: its fold is the projection, its x the facts it projects, and start returns none for it', at)]
   return Object.entries(spec.project!).flatMap(([add, { from }]) => {
     const name = from.slice('fact:'.length)
     const fact = manifest.facts?.[name]
