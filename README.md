@@ -16,7 +16,7 @@ or build a whole new interface.
 - **Platforms** · macOS, Windows through WSL 2, or Linux (best effort). On WSL, clone under `~` in the Linux
   filesystem, outside `/mnt/c`.
 - **Tools** · Node.js 24.12+, Git 2.38+, `curl` and `lsof`.
-- **Claude Code 2.1.292+**, signed in. It’s required and runs by default. [Codex and opencode](#runtimes-and-models)
+- **Claude Code 2.1.326+**, signed in. It’s required and runs by default. [Codex and opencode](#runtimes-and-models)
   are optional.
 
 ```sh
@@ -60,7 +60,7 @@ in the config. The **New worker** form then lets you pick the runtime and model 
 
 | Runtime | Tested versions | Entry under `runtimes` |
 | --- | --- | --- |
-| Claude Code (required) | 2.1.292–2.1.349 | `"claude": { "argv": ["claude"] }` |
+| Claude Code (required) | 2.1.326–2.1.349 | `"claude": { "argv": ["claude"] }` |
 | Codex CLI | 0.174.0–0.180.0 | `"codex": { "argv": ["codex"] }` |
 | opencode v2 | 2.2.5–2.6.7 | `"opencode": { "argv": ["opencode"] }` |
 
