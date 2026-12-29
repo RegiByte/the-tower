@@ -8,7 +8,7 @@
  */
 import type { Board, Card, CardShown, Floor } from '/lib/board.js'
 import { cardsOf, workerKeyOf } from '/lib/board.js'
-import { shownKey } from '/lib/cards.js'
+import { holds, shownKey, waitsOnYouOf } from '/lib/cards.js'
 import { isNews, readSince, unreadOf, type Marks, type Read } from './marks.ts'
 import { latestOf, workerCard, type Forgotten } from './retention.ts'
 
@@ -96,14 +96,14 @@ const noteAt = (at: string) => Date.parse(at.replace(' ', 'T'))
 const cardKey = (c: Card) => `card:${c.id}`
 const shownItemKey = (s: CardShown) => `shown:${shownKey(s)}`
 
-const waitItems = (board: Board, byId: Map<string, Card>): InboxItem[] =>
-  board.waiting.flatMap((w): InboxItem[] => {
-    const card = byId.get(w.id)
-    return !card || w.reason === 'done' ? [] : [{ t: w.reason === 'failed' ? 'failed' : 'ask', ...keyed(w.key), at: w.since, subject: cardKey(card) }]
-  })
-
-const strandedItems = (cards: Card[], waiting: Set<string>): InboxItem[] =>
-  cards.filter((c) => c.stranded && c.onDuty && !waiting.has(c.id)).map((c) => ({ t: 'stranded', ...keyed(`stranded:${c.id}`), at: c.enteredAt, subject: cardKey(c) }))
+/** What needs the viewer of the workers, as every renderer counts it (`waitsOnYouOf`): their asks and failures, then those stranded on duty. */
+const needItems = (board: Board): InboxItem[] => {
+  const { waits, stranded } = waitsOnYouOf(board)
+  return [
+    ...waits.map((w): InboxItem => ({ t: w.reason === 'failed' ? 'failed' : 'ask', ...keyed(w.key), at: w.since, subject: `card:${w.id}` })),
+    ...stranded.map((s): InboxItem => ({ t: 'stranded', ...keyed(s.key), at: s.since, subject: `card:${s.id}` })),
+  ]
+}
 
 /**
  * The news of `c` past the viewer's mark: its unread answers, left out while it waits on them, and what it showed since;
@@ -134,11 +134,11 @@ const noteItems = (board: Board, user: string, held: (t: Thread) => boolean): In
  */
 export const itemsOf = (board: Board, marks: Marks, forgotten: Forgotten): InboxItem[] => {
   const cards = cardsOf(board)
-  const waits = waitItems(board, new Map(cards.map((c) => [c.id, c])))
-  const waiting = new Set(waits.map((i) => i.subject.slice('card:'.length)))
+  const needs = needItems(board)
+  const waiting = new Set(board.waiting.filter(holds).map((w) => w.id))
   const notes = noteItems(board, board.user.name, (t) => !forgotten.checkouts.has(t.key))
   const news = [...cards.flatMap((c) => newsOf(c, marks, waiting.has(c.id), forgotten)), ...notes].sort((a, b) => b.at - a.at)
-  return [...waits, ...strandedItems(cards, waiting), ...news].filter((i) => !(i.key in marks.done))
+  return [...needs, ...news].filter((i) => !(i.key in marks.done))
 }
 
 /** What clearing takes: the workers to see, each by its key up to the turns the viewer saw, and the review notes to mark done. */

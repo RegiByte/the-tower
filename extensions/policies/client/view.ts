@@ -1,7 +1,6 @@
 import { itemSubject, type Floor } from '/lib/board.js'
-import { dismissing } from '/lib/cards.js'
+import { dismissedOn } from '/lib/cards.js'
 import { closeHtml, copyTelling, fileCall, morphPanel, panelsCss, pressing, viewCss, componentsLayer, viewLayer, type Mount } from '/lib/view.js'
-import { readViewer, VIEWER_KEYS } from '/lib/viewer.js'
 import { esc } from '/lib/words.js'
 import type { PolicyReplies } from '../policies.ts'
 import { policiesHtml, policyDoneLine, type PolicyCall } from './panel.ts'
@@ -22,12 +21,11 @@ ${viewCss(
     scrollbar-width: thin; scrollbar-color: var(--line) transparent; scrollbar-gutter: stable; }`,
 )}`
 
-export const mount: Mount = async (host, { tower, board: first, subject, kit }) => {
+export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   let board = first
   const project = (subject.value as Floor).id
   const floor = () => board.floors.find((f) => f.id === project) as Floor
   const now = kit.now ?? Date.now
-  let dismissed = new Set((await readViewer(tower.store.get)).dismissed)
 
   host.innerHTML = `<style>${STYLE}</style><div class="shelf-head"></div><div class="policies-body"></div>`
   const [head, body] = [host.querySelector<HTMLElement>('.shelf-head')!, host.querySelector<HTMLElement>('.policies-body')!]
@@ -35,7 +33,7 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
   const draw = () => {
     const html = `<span class="label">Policies</span><span class="dim">${esc(floor().name)}</span><span class="actions">${closeHtml(board.keys)}</span>`
     morphPanel(head, html)
-    morphPanel(body, policiesHtml({ board, floor: floor(), now: now(), dismissed }))
+    morphPanel(body, policiesHtml({ board, floor: floor(), now: now(), dismissed: dismissedOn(board) }))
   }
 
   /** A policy's Run now or Approve, or an offer's Accept: a run started opens its worker once the board carries it. */
@@ -63,14 +61,9 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
     const copy = target.closest<HTMLElement>('[data-copy]')?.dataset.copy
     if (copy) return void copyTelling(copy, copy, kit.toast)
     const dismiss = target.closest<HTMLElement>('[data-offer-dismiss]')?.dataset.offerDismiss
-    if (dismiss) tower.store.set(VIEWER_KEYS.dismissed, dismissing(board, dismissed, dismiss))
+    if (dismiss) void tower.call('marks/dismiss', { keys: [dismiss] }).catch((err: Error) => kit.toast(err.message))
   })
 
-  const offStore = tower.store.on(async (key) => {
-    if (key !== VIEWER_KEYS.dismissed) return
-    dismissed = new Set((await readViewer(tower.store.get)).dismissed)
-    draw()
-  })
   draw()
 
   return {
@@ -78,6 +71,6 @@ export const mount: Mount = async (host, { tower, board: first, subject, kit }) 
       board = next
       draw()
     },
-    close: offStore,
+    close: () => {},
   }
 }

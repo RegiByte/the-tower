@@ -1,10 +1,10 @@
 {
   "id": "inbox",
-  "version": "1.8",
+  "version": "1.%NEXT:inbox%",
   "title": "Inbox",
   "description": "See worker questions, messages and recent work.",
   "requires": {
-    "tower": "2.107"
+    "tower": "2.%NEXT:tower%"
   },
   "items": { "guides": "guides" },
   "wants": {

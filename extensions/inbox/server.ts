@@ -148,7 +148,13 @@ const start: Start = (ctx) => {
         const answers = keys.flatMap((key) => answerRead(key) ?? []).filter((a) => (marks().read[a.worker]?.turns ?? 0) < a.turns)
         const rest = keys.filter((key) => !answerRead(key))
         if (answers.length) await c.streams.append(MARKS, {}, 'a', { workers: Object.fromEntries(answers.map((a) => [a.worker, a.turns])) })
-        if (rest.length) await c.streams.append(MARKS, {}, 'd', { keys: rest })
+        const needing = rest.filter((key) => inbox.has(key) && needsYou(inbox.get(key)!))
+        if (needing.length) {
+          const marked = await c.call('marks/dismiss', { keys: needing })
+          if (isError(marked)) return marked
+        }
+        const news = rest.filter((key) => !needing.includes(key))
+        if (news.length) await c.streams.append(MARKS, {}, 'd', { keys: news })
         return { said: [keys.length ? `${plural(keys.length, 'item')} done` : '', messages.length ? `${plural(messages.length, 'message')} acknowledged` : ''].filter(Boolean).join(', ') }
       },
       clear: async ({ workers: seeing = {}, notes: closing = [] }: Partial<Clearing>, c: CallCtx) => {
