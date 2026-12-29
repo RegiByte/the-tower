@@ -88,7 +88,15 @@ const excerpt = (text: string | undefined) => (text && text.length > EXCERPT_CHA
 export type CardConversation = Pick<Thread, 'id' | 'prompt' | 'answer' | 'resumes' | 'resumedBy'> & { promptBy?: string; startedAt: number; actions: ConversationAction[] }
 
 /** A process a session left running: `orphan` when re-parented out of the host's tree. */
-export type CardResource = { pid: number; command: string; ports: number[]; orphan: boolean; actions: ResourceAction[] }
+export type CardResource = {
+  pid: number
+  /** Its `pid` as a string, by which a card's resources are diffed one by one in the board's changes. @since 2.%NEXT:tower% */
+  id: string
+  command: string
+  ports: number[]
+  orphan: boolean
+  actions: ResourceAction[]
+}
 
 /** A thing a worker showed, with when (`at`, epoch ms) and the session that showed it. */
 export type CardShown = Omit<Shown, 'at'> & { at: number; session: string }
@@ -753,7 +761,7 @@ const card = (
   }))
   const shown = shownBy(worker)
   const continuedBy = successorOf(session)?.header.id
-  const resources = resourcesOf(header.id).map(({ pid, command, ports, orphan }) => ({ pid, command, ports, orphan, ...resourceOffers(header.id, pid) }))
+  const resources = resourcesOf(header.id).map(({ pid, command, ports, orphan }) => ({ pid, id: String(pid), command, ports, orphan, ...resourceOffers(header.id, pid) }))
   return {
     id: header.id,
     callsign,

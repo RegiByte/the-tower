@@ -226,6 +226,7 @@
                       8080
                     ],
                     "orphan": true,
+                    "id": "5101",
                     "actions": [
                       {
                         "verb": "reap",
@@ -244,6 +245,7 @@
                     "command": "tail -f build.log",
                     "ports": [],
                     "orphan": true,
+                    "id": "5102",
                     "actions": [
                       {
                         "verb": "reap",
@@ -344,6 +346,7 @@
                     "command": "esbuild --watch --outdir=out",
                     "ports": [],
                     "orphan": false,
+                    "id": "5201",
                     "actions": [
                       {
                         "verb": "reap",
@@ -707,6 +710,7 @@
                       5173
                     ],
                     "orphan": false,
+                    "id": "5301",
                     "actions": [
                       {
                         "verb": "reap",

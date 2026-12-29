@@ -76,7 +76,7 @@ test("a worker's menu: its verbs less the prompt's and kill, its tabs ticked whe
 })
 
 test("a worker's processes are one line that asks first, none while it works; its earlier conversations a group of one-line labels", () => {
-  const resources = [101, 102].map((pid): CardResource => ({ pid, command: `bash -c 'eval run ${pid}'`, ports: [], orphan: false, actions: [{ verb: 'reap', call: ['reap/process', { id: 'w1', pid }] }] }))
+  const resources = [101, 102].map((pid): CardResource => ({ pid, id: String(pid), command: `bash -c 'eval run ${pid}'`, ports: [], orphan: false, actions: [{ verb: 'reap', call: ['reap/process', { id: 'w1', pid }] }] }))
   const earlier = { id: 'c0', prompt: 'Fix the login form\n\nIt drops the session cookie when the user signs in from a phone on the slow network', actions: [{ verb: 'resume', call: ['resume', { id: 'w1', conversation: 'c0' }] }] }
   const left = { ...card, status: 'idle', resources, conversations: [earlier, ...card.conversations], actions: card.actions.toSpliced(3, 0, { verb: 'reap', call: ['reap', { id: 'w1' }] }) } as unknown as Card
   const menuOf = (c: Card) => subjectMenu({ ...board, floors: [{ ...floor, cards: [c] }] } as unknown as Board, 'card:w1', nothingOpen)!

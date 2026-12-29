@@ -1257,6 +1257,10 @@
         "pid": {
           "type": "number"
         },
+        "id": {
+          "type": "string",
+          "description": "Its `pid` as a string, by which a card's resources are diffed one by one in the board's changes."
+        },
         "command": {
           "type": "string"
         },
@@ -1278,6 +1282,7 @@
       },
       "required": [
         "pid",
+        "id",
         "command",
         "ports",
         "orphan",
