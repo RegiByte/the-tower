@@ -77,6 +77,10 @@ change that has to break one says so in its pull request and changes the rule an
   lands in this order: derived in the bridge; a generic verb or read on the API; a host change only as a new general
   fact in the log. A renderer may be as sophisticated as it likes; the view state it keeps goes through
   `tower.store`. (`renderer-is-disposable`)
+- **Content offers the same wherever it appears.** A change to content shown in more than one place (the page, the
+  phone, Tower 3D, shown documents, messages, the shelf, workers through verbs) reaches each in the same pull request,
+  best through one render path hosted in each rather than copies kept in step. Only the decision's closed list stays
+  in one place; "later" and "a separate PR" are not on it. (`surface-parity`)
 - **Extension before core.** A capability that can be an extension is one, bundled or the user's own, declared by
   its manifest. The core holds what extensions and renderers stand on, so it doesn't grow with every want; what
   can't be an extension lands in the core in the order above. (`extensions`)
