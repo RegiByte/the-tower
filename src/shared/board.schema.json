@@ -4210,7 +4210,7 @@
         "words"
       ],
       "additionalProperties": false,
-      "description": "A spawn field the form draws, by name: its value goes in a spawn's `x.<cap>.<name>`. `options`: where its choices are, a path into the extension's own floor part (`floor.x.roles.options`), each `{value, label, hint?}`; without one, it is typed. `words.icon`: its glyph, as a command's (@since 2.%NEXT:tower%), drawn on its chip alone while it is empty, its label the tip."
+      "description": "A spawn field the form draws, by name: its value goes in a spawn's `x.<cap>.<name>`. `options`: where its choices are, a path into the extension's own floor part (`floor.x.roles.options`), each `{value, label, hint?}`; without one, it is typed. `words.icon`: its glyph, as a command's (@since 2.193), drawn on its chip alone while it is empty, its label the tip."
     },
     "SpawnFieldWords": {
       "type": "object",
@@ -4359,7 +4359,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "What extensions added to one subject, in fold order. `lines`: what `tower whoami` prints for a card's worker. `slots`: a floor's or the board's, which the tower's slot loop fires through each one's `slots['*']`. `marks`: a card's, on the lines its worker changed (@since 1.116). `title`: a card's, the first extension's in fold order to add one (@since 2.%NEXT:tower%). `hue`: a card's, the first extension's in fold order to add one (@since 2.%NEXT:tower%)."
+      "description": "What extensions added to one subject, in fold order. `lines`: what `tower whoami` prints for a card's worker. `slots`: a floor's or the board's, which the tower's slot loop fires through each one's `slots['*']`. `marks`: a card's, on the lines its worker changed (@since 1.116). `title`: a card's, the first extension's in fold order to add one (@since 2.193). `hue`: a card's, the first extension's in fold order to add one (@since 2.193)."
     },
     "AddedAction": {
       "anyOf": [

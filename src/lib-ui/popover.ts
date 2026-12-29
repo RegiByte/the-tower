@@ -24,7 +24,7 @@ export const elements = {
       align: 'How it lines up with its button along that side: `start`, `center`, the default, or `end`.',
       offset: 'The gap between it and what it opens beside, in pixels: 4 when absent.',
       'initial-focus': 'Where the focus goes as it opens: `none` leaves it where it is, as a popover over a selection must; absent, its first focusable element, or itself.',
-      presentation: '`auto`: a sheet from the bottom of a small touch screen, decided each time it opens, a popover beside its button elsewhere; `sheet`: always a sheet. A sheet is modal and can be swiped down to close. @since 2.%NEXT:tower%',
+      presentation: '`auto`: a sheet from the bottom of a small touch screen, decided each time it opens, a popover beside its button elsewhere; `sheet`: always a sheet. A sheet is modal and can be swiped down to close. @since 2.193',
     },
     properties: {
       open: 'Whether it is open. Set it to open it beside its first button drawn, or to close it; setting it fires no `openchange`.',
@@ -34,8 +34,8 @@ export const elements = {
     },
     events: {
       openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`, `swipe`). `preventDefault()` keeps it as it is. One fired by an element inside it (a menu, a combobox) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
-      opened: 'It opened as a sheet, however: its button, `open`, `openFrom` or `openAt`. Bubbles, as `<tower-drawer>`\'s does, so a renderer with history gives the sheet an entry of its own; beside its button it says none. @since 2.%NEXT:tower%',
-      closed: 'The sheet it opened as closed, however: its `open` set, or the viewer (Escape, a press outside, a swipe). Bubbles. @since 2.%NEXT:tower%',
+      opened: 'It opened as a sheet, however: its button, `open`, `openFrom` or `openAt`. Bubbles, as `<tower-drawer>`\'s does, so a renderer with history gives the sheet an entry of its own; beside its button it says none. @since 2.193',
+      closed: 'The sheet it opened as closed, however: its `open` set, or the viewer (Escape, a press outside, a swipe). Bubbles. @since 2.193',
     },
     states: {},
   },

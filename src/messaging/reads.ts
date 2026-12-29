@@ -23,7 +23,7 @@ export type DocumentInfo = { home: string; count: number; location: { t: 'hub' }
  * A subject a message names, inline in its words or as a source, as it can be reached now (decision
  * `typed-references`): the subject's key without a place, its kind, the name a person knows it by, where it is (`shown
  * by RICK-15`, `in FRIDAY-84’s worktree`), why it is gone where it went away, and what a worker runs or reads to open it
- * (a `tower` command or a path). Derived when read, never stored. @since 2.%NEXT:tower%
+ * (a `tower` command or a path). Derived when read, never stored. @since 2.193
  */
 export type SubjectView = { key: string; kind: string; name: string; where?: string; gone?: string; open?: string }
 
@@ -39,7 +39,7 @@ export type MessageView = Message & {
   documents?: (DocumentInfo & { word: string })[]
   /**
    * The subjects its words' `tower:` links and its sources name, each once, as they are now; a kind no running part of
-   * the tower knows is left out. On every read of messages. @since 2.%NEXT:tower%
+   * the tower knows is left out. On every read of messages. @since 2.193
    */
   subjects?: SubjectView[]
 }

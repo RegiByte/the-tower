@@ -54,7 +54,7 @@ export const startedFrom = ({ subject, modifiedAt }: SpawnSource) => ({ subject,
 /**
  * The dialog: closed, filled in on a floor (`error`, why the last Start failed), or starting a worker while the tower
  * answers (`shown`: still open; a second Esc closes it whatever the page asks; `stay`: it opens again on the same choices
- * once the worker starts, @since 2.%NEXT:tower%). `from`: what it was opened on (@since
+ * once the worker starts, @since 2.193). `from`: what it was opened on (@since
  * 2.85); `on`: a value of the renderer's own, handed back as a worker starts. `again`: open a second time on words that
  * could not be kept, so it is not opened a third (@since 2.85). An editing form's `project` is `undefined` until a floor
  * is picked, Start waiting on it.
@@ -72,7 +72,7 @@ type Opened<D> = { on: D | undefined; from?: SpawnSource; again?: true }
  * `open`: on a floor, or none yet (`project` undefined), `from` what it is opened on (@since 2.85); `floor`: another
  * floor picked while it is filled in; `cancel`: Cancel or Esc asked to close; `closed`: the dialog closed, with the
  * prompt it held; `unkept`: the words a closed form held could not be kept, and why (@since 2.85). `start` with `stay`
- * starts the worker without leaving the form, which stays on the same choices, its prompt emptied (@since 2.%NEXT:tower%).
+ * starts the worker without leaving the form, which stays on the same choices, its prompt emptied (@since 2.193).
  */
 export type SpawnEvent<D> =
   | { type: 'open'; project: string | undefined; on: D | undefined; text: string; from?: SpawnSource }
@@ -88,7 +88,7 @@ export type SpawnEvent<D> =
  * `show` draws the form on `project` with `text` as its prompt, titled with what it was opened on, and opens it; `refloor` draws it on `project` again, what was typed kept and each choice the new floor still offers
  * (runtime, model, effort, an extension's field), where it starts back at the new floor's default; `draw` redraws Start's busy and the error line from the state; `run` starts a worker on `form`; `keep`
  * hands `text` to what keeps unsent words; `started` hands the new worker to the renderer, `startedBehind` one started
- * while the form stays, its prompt emptied by `clear` (@since 2.%NEXT:tower%); `dismissed`, the dialog closed
+ * while the form stays, its prompt emptied by `clear` (@since 2.193); `dismissed`, the dialog closed
  * without starting one (after `keep`), never while Start waits, whose worker may still come.
  */
 export type SpawnEffect<D> =
@@ -186,7 +186,7 @@ export type SpawnIo<D, I, K extends KeptDraft> = {
   kept?(d: K): void
   shown(): void
   started(id: string, on: D | undefined, from?: SpawnSource): void
-  /** A worker started with the form staying open on its choices (⌥⌘↩), less those the worker now holds (a numbered callsign, a worktree name and branch): the renderer stays where it is. Without it, nothing more is told. @since 2.%NEXT:tower% */
+  /** A worker started with the form staying open on its choices (⌥⌘↩), less those the worker now holds (a numbered callsign, a worktree name and branch): the renderer stays where it is. Without it, nothing more is told. @since 2.193 */
   startedBehind?(id: string, on: D | undefined, from?: SpawnSource): void
   dismissed?(): void
   toast(text: string): void

@@ -759,7 +759,7 @@
       "runtime": "generic",
       "values": {
         "REF_SCHEME": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "SETTINGS_TABS": {
           "since": "2.47",
@@ -850,10 +850,10 @@
           "stability": "provisional"
         },
         "inlineRef": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "isBadKey": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "itemKey": {
           "since": "2.0"
@@ -866,10 +866,10 @@
           "stability": "provisional"
         },
         "keyOf": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "keyOfHref": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "landedByRecord": {
           "since": "2.0"
@@ -913,7 +913,7 @@
           "since": "2.0"
         },
         "placeWords": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "projectOfKey": {
           "since": "2.0"
@@ -957,7 +957,7 @@
           "since": "2.0"
         },
         "subjectKey": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "subsectionSubject": {
           "since": "2.73",
@@ -1002,7 +1002,7 @@
           "since": "2.0"
         },
         "BadKey": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "Board": {
           "since": "2.0"
@@ -1106,7 +1106,7 @@
           "since": "2.0"
         },
         "SubjectKey": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "TidyPlan": {
           "since": "2.0"
@@ -1363,7 +1363,7 @@
           "since": "2.0"
         },
         "HUE_CSS": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "KILL_COST": {
           "since": "2.0",
@@ -1516,22 +1516,22 @@
           "since": "2.0"
         },
         "gistRepeatsHead": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "goneBases": {
           "since": "2.0"
         },
         "headName": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "headOf": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "headSource": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "headTip": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "heededAsks": {
           "since": "2.0"
@@ -1552,7 +1552,7 @@
           "since": "2.0"
         },
         "hueOf": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "isAsk": {
           "since": "2.0"
@@ -1614,7 +1614,7 @@
           "since": "2.0"
         },
         "openingLine": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "pace": {
           "since": "2.11"
@@ -1786,10 +1786,10 @@
           "stability": "provisional"
         },
         "washes": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "washing": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "weekElapsed": {
           "since": "2.0"
@@ -1832,7 +1832,7 @@
           "since": "2.0"
         },
         "Head": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "Heed": {
           "since": "2.0"
@@ -2036,13 +2036,13 @@
       "runtime": "generic",
       "values": {
         "HUES": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "MARK_CONTRAST": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "contrastOf": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "designCss": {
           "since": "2.97"
@@ -2051,16 +2051,16 @@
           "since": "2.0"
         },
         "fitColour": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "frameLook": {
           "since": "2.39"
         },
         "hueOn": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "isHue": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "mixOklab": {
           "since": "2.0",
@@ -2088,7 +2088,7 @@
           "since": "2.0"
         },
         "washOf": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         }
       },
       "types": {
@@ -2096,7 +2096,7 @@
           "since": "2.39"
         },
         "HueName": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "Scheme": {
           "since": "2.0",
@@ -2257,7 +2257,7 @@
           "since": "2.0"
         },
         "AddedHue": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "AddedLine": {
           "since": "2.0",
@@ -2296,7 +2296,7 @@
           "since": "2.0"
         },
         "Hue": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "LaunchParts": {
           "since": "2.0"
@@ -3664,7 +3664,7 @@
           "since": "2.0"
         },
         "drawnHue": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "failedHtml": {
           "since": "2.0"
@@ -3705,10 +3705,10 @@
           "since": "2.0"
         },
         "hueProperties": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "hueStyle": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "iconButtonsHtml": {
           "since": "2.184",
@@ -3776,7 +3776,7 @@
           "stability": "provisional"
         },
         "linkSubjects": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.193",
           "stability": "provisional"
         },
         "messageReferences": {
@@ -3860,11 +3860,11 @@
           "since": "2.190"
         },
         "sourcesHtml": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.193",
           "stability": "provisional"
         },
         "swatchHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.193"
         },
         "tabRegions": {
           "since": "2.184",
@@ -4258,7 +4258,7 @@
       "tower-composer": {
         "attributes": {
           "allow-empty": {
-            "since": "2.%NEXT:tower%"
+            "since": "2.193"
           },
           "chars": {
             "since": "2.168"
@@ -4572,7 +4572,7 @@
             "since": "2.48"
           },
           "presentation": {
-            "since": "2.%NEXT:tower%"
+            "since": "2.193"
           },
           "side": {
             "since": "2.44"
@@ -4594,13 +4594,13 @@
         },
         "events": {
           "closed": {
-            "since": "2.%NEXT:tower%"
+            "since": "2.193"
           },
           "openchange": {
             "since": "2.44"
           },
           "opened": {
-            "since": "2.%NEXT:tower%"
+            "since": "2.193"
           }
         },
         "states": {}

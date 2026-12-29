@@ -1,9 +1,9 @@
 {
   "id": "exports",
-  "version": "1.%NEXT:exports%",
+  "version": "1.17",
   "title": "Session and message exports",
   "description": "Choose a thread, direct conversation or turns from a worker's Brief and export them as Markdown, as one self-contained HTML file, or as a ZIP of the Markdown and the images and files it carries.",
-  "requires": { "tower": "2.%NEXT:tower%" },
+  "requires": { "tower": "2.193" },
   "server": "server.ts",
   "client": "client",
   "commands": {

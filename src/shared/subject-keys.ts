@@ -55,19 +55,19 @@ const PLACE = /^(?:L[1-9]\d*(?:-[1-9]\d*)?|[\p{Ll}\p{Lo}\p{N}][\p{Ll}\p{Lo}\p{N}
 
 /**
  * A subject key read: the key as written, its `kind`, the `subject` it names as the board and the subject
- * constructors spell it (decoded), and its `place` where it has one. @since 2.%NEXT:tower%
+ * constructors spell it (decoded), and its `place` where it has one. @since 2.193
  */
 export type SubjectKey = { key: string; kind: string; subject: string; place?: string }
 
-/** Why a key doesn't read, and what to write instead. @since 2.%NEXT:tower% */
+/** Why a key doesn't read, and what to write instead. @since 2.193 */
 export type BadKey = { t: 'bad'; message: string; fix: string }
 
-/** The scheme an inline reference's link carries. @since 2.%NEXT:tower% */
+/** The scheme an inline reference's link carries. @since 2.193 */
 export const REF_SCHEME = 'tower:'
 
 const bad = (key: string, why: string, fix: string): BadKey => ({ t: 'bad', message: `${JSON.stringify(key)} ${why}`, fix })
 
-/** Whether a read key is refused. @since 2.%NEXT:tower% */
+/** Whether a read key is refused. @since 2.193 */
 export const isBadKey = (read: SubjectKey | BadKey): read is BadKey => (read as BadKey).t === 'bad'
 
 /** `rest` decoded, or undefined when a `%` in it starts no escape. */
@@ -81,7 +81,7 @@ const decoded = (rest: string) => {
 
 /**
  * A subject key read, or why it doesn't: a kind the grammar has, what follows its colon in that kind's shape, and a
- * place in a place's shape. Never whether what it names still exists. @since 2.%NEXT:tower%
+ * place in a place's shape. Never whether what it names still exists. @since 2.193
  */
 export const subjectKey = (key: string): SubjectKey | BadKey => {
   if (BARE.has(key)) return { key, kind: key, subject: key }
@@ -114,7 +114,7 @@ const percent = (c: string) => (encodeURIComponent(c) === c ? `%${c.charCodeAt(0
 
 /**
  * The key that names `subject` (a key as its constructor spells it) at `place`: its rest percent-encoded where a URL
- * needs it, a `lines:` key's own range kept. @since 2.%NEXT:tower%
+ * needs it, a `lines:` key's own range kept. @since 2.193
  */
 export const keyOf = (subject: string, place?: string): string => {
   const colon = subject.indexOf(':')
@@ -124,15 +124,15 @@ export const keyOf = (subject: string, place?: string): string => {
   return `${kind}:${rest}${own}${place ? `#${place}` : ''}`
 }
 
-/** An inline reference to `key`, in a message's words: its label as markdown link words, its key as the link. @since 2.%NEXT:tower% */
+/** An inline reference to `key`, in a message's words: its label as markdown link words, its key as the link. @since 2.193 */
 export const inlineRef = (label: string, key: string) => `[${label.replace(/[[\]\\]/g, (c) => `\\${c}`)}](${REF_SCHEME}${key})`
 
-/** The key an inline reference's link names, or undefined for a link of another scheme. @since 2.%NEXT:tower% */
+/** The key an inline reference's link names, or undefined for a link of another scheme. @since 2.193 */
 export const keyOfHref = (href: string): string | undefined => (href.startsWith(REF_SCHEME) ? href.slice(REF_SCHEME.length) : undefined)
 
 /**
  * Where a place is, in words: `line 11`, `lines 3–5`, a heading by its slug's words; a `lines:` key's own range as
- * lines. Undefined for a key with no place. @since 2.%NEXT:tower%
+ * lines. Undefined for a key with no place. @since 2.193
  */
 export const placeWords = (read: SubjectKey): string | undefined => {
   const range = read.kind === 'lines' ? /#(\d+)-(\d+)$/.exec(read.subject) : undefined

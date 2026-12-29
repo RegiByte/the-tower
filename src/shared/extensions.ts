@@ -247,12 +247,12 @@ export const floorSettingsOf = (board: { extensions: readonly ExtensionView[] },
 /**
  * A spawn field the form draws, by name: its value goes in a spawn's `x.<cap>.<name>`. `options`: where its choices
  * are, a path into the extension's own floor part (`floor.x.roles.options`), each `{value, label, hint?}`; without one,
- * it is typed. `words.icon`: its glyph, as a command's (@since 2.%NEXT:tower%), drawn on its chip alone while it is
+ * it is typed. `words.icon`: its glyph, as a command's (@since 2.193), drawn on its chip alone while it is
  * empty, its label the tip.
  */
 export type SpawnFieldView = { name: string; words: SpawnFieldWords; options?: string }
 
-/** A spawn field's words: `icon` as a command's. @since 2.%NEXT:tower% */
+/** A spawn field's words: `icon` as a command's. @since 2.193 */
 export type SpawnFieldWords = Words & { icon?: string }
 
 /** A spawn field's choice, as an extension's floor part lists it. */
@@ -291,7 +291,7 @@ export type ExtensionViewEntry = {
   optsOut?: string[]
   /** The core view it stands in for: a renderer offering that view as a place to go opens this one in its place (`replacingView`). @since 2.144 */
   replaces?: string
-  /** How the region over the page draws it: `fit`, as tall as what it holds, for a short form. Absent, the tall dialog. @since 2.%NEXT:tower% */
+  /** How the region over the page draws it: `fit`, as tall as what it holds, for a short form. Absent, the tall dialog. @since 2.193 */
   size?: 'fit'
 }
 
@@ -355,14 +355,14 @@ export type FoldedSlot = { key: string; when: When }
 
 /**
  * What a worker is for, drawn as its card's first line above its callsign: `text`, and `by` who set it (`user` or a
- * worker's session) when that is known. A card's only, one per card. @since 2.%NEXT:tower%
+ * worker's session) when that is known. A card's only, one per card. @since 2.193
  */
 export type Title = { text: string; by?: string }
 
 /**
  * A worker's identity colour on its card: `hue`, one of the design's named hues or `#rrggbb`, which each renderer fits to
  * its theme (`hueOn`); `look`, a small square before its title (`swatch`) or that square and a pastel wash over the card
- * (`wash`), which a card that needs the user never draws. A card's only, one per card. @since 2.%NEXT:tower%
+ * (`wash`), which a card that needs the user never draws. A card's only, one per card. @since 2.193
  */
 export type Hue = { hue: string; look: 'swatch' | 'wash' }
 
@@ -380,16 +380,16 @@ export type AddedTidy = TidyEntry & { cap: string }
 export type AddedLine = { text: string; cap: string }
 export type AddedSlot = FoldedSlot & { cap: string }
 export type AddedMark = Mark & { cap: string }
-/** A card's title, with the capability that adds it. @since 2.%NEXT:tower% */
+/** A card's title, with the capability that adds it. @since 2.193 */
 export type AddedTitle = Title & { cap: string }
-/** A card's hue, with the capability that adds it. @since 2.%NEXT:tower% */
+/** A card's hue, with the capability that adds it. @since 2.193 */
 export type AddedHue = Hue & { cap: string }
 
 /**
  * What extensions added to one subject, in fold order. `lines`: what `tower whoami` prints for a card's worker.
  * `slots`: a floor's or the board's, which the tower's slot loop fires through each one's `slots['*']`. `marks`: a
  * card's, on the lines its worker changed (@since 1.116). `title`: a card's, the first extension's in fold order to add one
- * (@since 2.%NEXT:tower%). `hue`: a card's, the first extension's in fold order to add one (@since 2.%NEXT:tower%).
+ * (@since 2.193). `hue`: a card's, the first extension's in fold order to add one (@since 2.193).
  */
 export type Adds = { actions?: AddedAction[]; badges?: AddedBadge[]; tidy?: AddedTidy[]; lines?: AddedLine[]; slots?: AddedSlot[]; marks?: AddedMark[]; title?: AddedTitle; hue?: AddedHue }
 
@@ -579,7 +579,7 @@ export type Client = { read: Record<string, (params?: Record<string, string>, qu
 /**
  * A session fact `tower.x.<cap>.<name>` as an extension reads it: `name`, the part after `tower.x.<cap>.`; `at`, epoch
  * ms; `session`, the session that logged it. `by`: who wrote it, `user` or a worker's session, on a fact written through
- * its door or given on a spawn's field (@since 2.%NEXT:tower%); none on one the extension logged itself.
+ * its door or given on a spawn's field (@since 2.193); none on one the extension logged itself.
  */
 export type SessionFact = { name: string; value: unknown; at: number; session: string; by?: string }
 
@@ -879,7 +879,7 @@ const since282 = sinceAt('2.82')
 const since285 = sinceAt('2.85')
 const since287 = sinceAt('2.87')
 const since295 = sinceAt('2.95')
-const sinceNext = sinceAt('2.%NEXT:tower%')
+const sinceNext = sinceAt('2.193')
 
 const Name = z
   .string()
@@ -1030,7 +1030,7 @@ export const FACT_DOOR = 'facts/'
 
 /**
  * Who may write a fact through its door: `user`, a caller with no session; `self`, a worker writing its own; `workers`,
- * any worker on any worker's session, its own included (@since 2.%NEXT:tower%).
+ * any worker on any worker's session, its own included (@since 2.193).
  */
 export const WRITERS = ['user', 'self', 'workers'] as const
 export type Writer = (typeof WRITERS)[number]

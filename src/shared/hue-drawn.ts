@@ -43,7 +43,7 @@ const fitted = new Map<string, string>()
 
 /**
  * A hue as the document's theme draws it now, `#rrggbb`: fitted to every surface a worker's square sits on at the
- * contrast a mark that isn't text needs. A renderer draws it again when the scheme, the themes or the viewer's prefs change. @since 2.%NEXT:tower%
+ * contrast a mark that isn't text needs. A renderer draws it again when the scheme, the themes or the viewer's prefs change. @since 2.193
  */
 export const drawnHue = (hue: string, doc: Document = document): string => {
   const surfaces = surfacesIn(doc)
@@ -54,14 +54,14 @@ export const drawnHue = (hue: string, doc: Document = document): string => {
 
 /**
  * The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, and `--hue-h` and
- * `--hue-c`, its wash's angle and chroma (`washOf`). @since 2.%NEXT:tower%
+ * `--hue-c`, its wash's angle and chroma (`washOf`). @since 2.193
  */
 export const hueProperties = (hue: string, doc?: Document): Record<'--hue' | '--hue-h' | '--hue-c', string> => {
   const { h, c } = washOf(hue)
   return { '--hue': drawnHue(hue, doc), '--hue-h': String(h), '--hue-c': String(c) }
 }
 
-/** The style attribute a hued element carries (`hueProperties`); nothing without a hue. @since 2.%NEXT:tower% */
+/** The style attribute a hued element carries (`hueProperties`); nothing without a hue. @since 2.193 */
 export const hueStyle = (hue: AddedHue | undefined, doc?: Document): string =>
   hue
     ? ` style="${Object.entries(hueProperties(hue.hue, doc))
@@ -69,5 +69,5 @@ export const hueStyle = (hue: AddedHue | undefined, doc?: Document): string =>
         .join('; ')}"`
     : ''
 
-/** A hue's square, before a title or a callsign: hidden from assistive technology, since the name beside it says who it is. @since 2.%NEXT:tower% */
+/** A hue's square, before a title or a callsign: hidden from assistive technology, since the name beside it says who it is. @since 2.193 */
 export const swatchHtml = (hue: AddedHue | undefined, doc?: Document): string => (hue ? `<span class="hue-swatch" aria-hidden="true"${hueStyle(hue, doc)}></span>` : '')
