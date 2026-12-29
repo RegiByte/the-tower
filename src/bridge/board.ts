@@ -7,7 +7,7 @@ import { current } from '../shared/status-words.ts'
 import { crewsOf, workerKeyOf } from '../shared/crews.ts'
 import { USER } from '../messaging/keys.ts'
 import { attentionKeys } from '../shared/waits.ts'
-import { dismissedOf, seenTurns, type Marks } from './marks.ts'
+import { dismissedOf, seenTurns, snoozeStands, type Marks } from './marks.ts'
 import { HOST_PROTOCOL, type HostLive } from '../shared/protocol.ts'
 import { CLAUDE_EFFORTS, CLAUDE_LABEL, CLAUDE_MODELS, CLAUDE_TESTED, releaseRange, type TestedRange } from '../shared/claude.ts'
 import { CODEX_LABEL, CODEX_TESTED, programOf } from '../shared/codex.ts'
@@ -501,6 +501,12 @@ export type Wait = { id: string; key: string; reason: WaitReason; since: number;
 /** A finished worker's entry of `Board.finished`: a `done` wait, and the turns of it the user hasn't seen. @since 2.194 */
 export type FinishedWait = Pick<Wait, 'id' | 'key' | 'reason' | 'since' | 'unseen'>
 
+/**
+ * A worker the user snoozed, as `Board.snoozed` holds it: `id`, its latest card; `at`, when it was snoozed (epoch ms);
+ * `until`, when it wakes, none while it waits to need the user. @since 2.%NEXT:tower%
+ */
+export type SnoozedWorker = { id: string; at: number; until?: number }
+
 /** A worker's first ask, with the call it asks about as the board carries it. */
 type FirstAsk = Ask & { asked?: BoardAskCall }
 
@@ -565,6 +571,13 @@ export type Board = {
    * the user dismissed is left out. `waitsOnYouOf` of `/lib/cards.js` reads it. @since 2.194
    */
   finished: FinishedWait[]
+  /**
+   * The workers the user snoozed (`marks/snooze`) whose snooze stands as the board is built, in the board's order: their
+   * answers stay out of what waits on the user until `until`, or for good without one, and so do a question, a screen,
+   * a failure or a stranding of theirs that began by `at`; what holds them after `at` is heeded as ever
+   * (`snoozedKeys` of `/lib/cards.js`). `marks/wake` ends one early. @since 2.%NEXT:tower%
+   */
+  snoozed: SnoozedWorker[]
   /** How many days after a worker went home its unseen answer stays finished: the config's `retention.finishedDays`, `FINISHED_DAYS` when left out. @since 2.194 */
   finishedDays: number
   /**
@@ -692,6 +705,19 @@ const DAY_MS = 86_400_000
 
 /** The day a worker gone home must have gone home after to still be finished at `now` (epoch ms). */
 export const finishedFrom = (config: Config, now: number) => now - (config.retention?.finishedDays ?? FINISHED_DAYS) * DAY_MS
+
+/** The workers of `cards` whose snooze in `marks` stands at `now`, each by its latest card. */
+export const snoozedOf = (cards: Card[], marks: Marks, now: number): SnoozedWorker[] =>
+  cards.flatMap((c) => {
+    const snooze = c.continuedBy ? undefined : marks.snoozed[workerKeyOf(c)]
+    return snooze && snoozeStands(snooze, now) ? [{ id: c.id, ...snooze }] : []
+  })
+
+/** When `board`'s first snooze with a time ends, when one does: the board moves then on time alone. */
+export const snoozeEndsAt = (board: Pick<Board, 'snoozed'>): number | undefined => {
+  const untils = board.snoozed.flatMap((s) => (s.until === undefined ? [] : [s.until]))
+  return untils.length ? Math.min(...untils) : undefined
+}
 
 /** The key of the answer up to its `turns` of a finished worker gone home: its next answer is another, so news again. */
 export const finishedKey = (id: string, turns: number) => `${id}@${turns}`
@@ -1542,6 +1568,7 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
     }),
     waiting,
     finished,
+    snoozed: snoozedOf(cards.filter((c) => kept(c) && Object.hasOwn(config.projects, c.project)), view.marks, now),
     finishedDays: config.retention?.finishedDays ?? FINISHED_DAYS,
     dismissed: [],
     mail: boardMail(view.mail, cards, userName(config)),

@@ -879,6 +879,7 @@
             "unseen": 3
           }
         ],
+        "snoozed": [],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],
@@ -2003,6 +2004,7 @@
             "unseen": 3
           }
         ],
+        "snoozed": [],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],
@@ -3145,6 +3147,7 @@
             "unseen": 3
           }
         ],
+        "snoozed": [],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],

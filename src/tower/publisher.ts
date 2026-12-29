@@ -1,7 +1,7 @@
 /**
  * The board's publisher: the board derived from the config and the live system, and the clients of `GET /board`, each
- * sent the newest board whenever the system changes, once a minute and at the end of a grain a card was heard in
- * (`heardMovesAt`), since time alone moves the board. The clients of
+ * sent the newest board whenever the system changes, once a minute, at the end of a grain a card was heard in
+ * (`heardMovesAt`) and as a snooze ends (`snoozeEndsAt`), since time alone moves the board. The clients of
  * `GET /board/changes` are sent a whole board first, then each new board as a change from the one before it
  * (`board-patch.ts`), taken once for all of them. While anyone listens (`onBoard`: the extensions' board triggers), each
  * board that differs from the last is also handed to them, frozen.
@@ -12,8 +12,8 @@ import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
 import type { PerfResource, Cause } from './perf.ts'
 import { logged } from '../logged.ts'
-import { allCards, archiveOf, boardOf as boardFrom, withDismissed, callsignLookup, cardReads, cardReadsOf, heardMovesAt, placedOn, presentBuild, presentCards, type Board, type Card, type CardReads, type PresentBuild, type PendingMail, type SystemView, type Viewers } from '../bridge/board.ts'
-import { MARKS_STREAM, marksStep, NO_MARKS, seenTurns, type Marks } from '../bridge/marks.ts'
+import { allCards, archiveOf, boardOf as boardFrom, withDismissed, callsignLookup, cardReads, cardReadsOf, heardMovesAt, placedOn, snoozeEndsAt, presentBuild, presentCards, type Board, type Card, type CardReads, type PresentBuild, type PendingMail, type SystemView, type Viewers } from '../bridge/board.ts'
+import { MARKS_STREAM, marksStep, NO_MARKS, seenTurns, type Marks, type Snooze, type Snoozing, type Waking } from '../bridge/marks.ts'
 import { appendFact } from '../streams.ts'
 import { systemStreamPath } from '../shared/paths.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
@@ -164,6 +164,13 @@ export const publisher = defineResource({
     const seenOf = (workerKey: string) => seenTurns(marks.state() as Marks, workerKey)
     /** Writes that the user saw the worker keyed `workerKey` up to `turns`. */
     const see = (workerKey: string, turns: number) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 's', { workers: { [workerKey]: turns } })
+    /** Writes that the user snoozed the worker keyed `workerKey` until `until`, or until it needs them with none. */
+    const snooze = (workerKey: string, until: number | undefined) =>
+      appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 'z', { worker: workerKey, ...(until !== undefined && { until }) } satisfies Snoozing)
+    /** The snooze of the worker keyed `workerKey` that no wake followed, standing or past, as the marks stand. */
+    const snoozeOf = (workerKey: string): Snooze | undefined => (marks.state() as Marks).snoozed[workerKey]
+    /** Writes that the user woke the worker keyed `workerKey`. */
+    const wake = (workerKey: string) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 'w', { worker: workerKey } satisfies Waking)
     /**
      * What the messages pending for the user are read from, and the change their reads follow: messaging's desk, which
      * starts after the publisher, names them (`mailFrom`).
@@ -338,14 +345,20 @@ export const publisher = defineResource({
     }
 
     /**
-     * The one publish waiting for the end of the grain a card was last heard in (`heardMovesAt`), when its `heardAt`
-     * moves on time alone. Each publish replaces it, or clears it when no card moves; `stop` clears it. A board built
-     * across a grain's end arms it at a time already past, so it publishes again at once.
+     * The one publish waiting for the board to move on time alone: the end of the grain a card was last heard in
+     * (`heardMovesAt`), when its `heardAt` moves so, or the end of the first snooze with a time (`snoozeEndsAt`),
+     * whichever comes first. Each publish replaces it, or clears it when nothing moves; `stop` clears it. A board built
+     * across either arms it at a time already past, so it publishes again at once. It writes nothing: the snooze ends
+     * because the board is built after its time.
      */
     let heardTimer: NodeJS.Timeout | undefined
+    const earliest = (...times: (number | undefined)[]) => {
+      const set = times.filter((t) => t !== undefined)
+      return set.length ? Math.min(...set) : undefined
+    }
     const armHeard = (board: Board | undefined, startedAt: number) => {
       clearTimeout(heardTimer)
-      const moves = board && heardMovesAt(board, startedAt)
+      const moves = board && earliest(heardMovesAt(board, startedAt), snoozeEndsAt(board))
       heardTimer = moves === undefined ? undefined : setTimeout(() => schedulePublish('clock'), moves - Date.now()).unref()
     }
 
@@ -514,7 +527,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, dismiss, seenOf, see, mailFrom, stop }
+    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, dismiss, seenOf, see, snooze, snoozeOf, wake, mailFrom, stop }
   },
   halt: ({ stop }) => stop(),
 })

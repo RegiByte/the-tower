@@ -1833,6 +1833,7 @@
             "unseen": 4
           }
         ],
+        "snoozed": [],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],

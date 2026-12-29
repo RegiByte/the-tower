@@ -91,6 +91,7 @@ export type {
   Card,
   CardShown,
   FinishedWait,
+  SnoozedWorker,
   Floor,
   FloorCollection,
   FloorItem,

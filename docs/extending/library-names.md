@@ -214,7 +214,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DISMISS_OFFER_TITLE` | `/lib/cards.js` | The tip of an offer's dismiss. |
 | `DISMISS_TITLE` | `/lib/cards.js` | The tip of a wait's dismiss. |
 | `DISMISSED_KEY` | `/lib/viewer.js` | Where `tower.store` kept the waits a viewer dismissed, unread since 2.194: the board's `dismissed` holds them. |
-| `dismissedOn` | `/lib/cards.js` | The viewer's dismissals as `Heed` takes them: the board's. |
+| `dismissedOn` | `/lib/cards.js` | What is out of the user's way as `Heed` takes it: what they dismissed (`board.dismissed`) and what a snooze holds back (`snoozedKeys`, @since 2.%NEXT:tower%). |
 | `dismissing` | `/lib/cards.js` | The dismissed keys to store once `key` (a wait's or an ask's) is dismissed too: those that are over drop out. |
 | `displayed` | `/lib/layout.js` | Where display puts `subject` (§9 of the UI model): up its chain, itself first, to the nearest level whose main view hosts the level below as a tab, else the first level with a main view of its own; that view mounted on that level, the tab opened, on the subject it shows when it hosts it (`shows`). |
 | `DisplayOpts` | `/lib/view.js` | How `display` shows a subject: by `view` when given; `options`, handed to that view where a region over the page opens it (`board.dialog`), as it mounts or, when it is open already, to its `options` (`tower/settings` opens at `{ tab }`). |
@@ -790,6 +790,16 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Slot` | `/lib/extension.js` | A slot as its handler gets it: the slot's `name`, `at` (epoch ms), the floor of a `project`-scoped slot, and `key`, the subject a fold's slot is for. |
 | `slotsBetween` | `/lib/time.js` | A rule's slots after `from` and up to `to` (epoch ms), oldest first: the union of its crons', or its period's multiples. |
 | `slotWords` | `/lib/time.js` | A slot in words, on the wall clock of its rule's zone: `today 15:00`, `tomorrow 09:30`, `Fri 17:00`, `Oct 14 09:30`, and the zone's city when it isn't the reader's: `Fri 17:00 São Paulo`. |
+| `SNOOZE_CHOICES` | `/lib/cards.js` | The choices in the order every renderer offers them, each with its label. |
+| `snoozeCall` | `/lib/cards.js` | The call that snoozes the worker on `card` with `choice`, made at `now`. |
+| `SnoozeChoice` | `/lib/cards.js` | How long a snooze lasts: an hour, three, till the next morning, or until the worker needs the user. |
+| `snoozedKeys` | `/lib/cards.js` | The keys a snooze holds back on `board` (`board.snoozed`): of each snoozed worker, its answer (its `done` wait and its `finished` entry), and a wait that holds it or its stranding when that began by the time it was snoozed, so a snoozed question waits till later; what holds it after that is heeded as ever. |
+| `SnoozedWorker` | `/lib/board.js` | A worker the user snoozed, as `Board.snoozed` holds it: `id`, its latest card; `at`, when it was snoozed (epoch ms); `until`, when it wakes, none while it waits to need the user. |
+| `snoozeItems` | `/lib/cards.js` | What a snooze menu offers on the worker `id` of `board` at `now`: each choice, the time it wakes as its hint; or, on a worker snoozed, waking it. |
+| `snoozeMenuCall` | `/lib/cards.js` | The call a snooze menu's item `value` makes on `card` at `now`: a snooze, or a wake. |
+| `snoozeOf` | `/lib/cards.js` | The snooze of the worker `id` standing on `board`, if it has one. |
+| `snoozeSaid` | `/lib/cards.js` | How a snooze is said: `until 17:40`, `until Wed 9:00`, or `until it needs you`. |
+| `snoozeUntil` | `/lib/cards.js` | When a snooze chosen at `now` wakes the worker (epoch ms): none for `needs`, which waits until it needs the user. |
 | `Sound` | `/lib/cards.js` | A question to answer (a screen, a tool, a failure to look at) rings apart from an answer to read, and both apart from a policy's slot offered: no worker waits on that one yet. |
 | `soundBody` | `/lib/settings.js` | How often a wait rings, and each sound to hear. |
 | `SOUNDS` | `/lib/cards.js` | Each sound as a score every renderer plays its own way: notes in Hz, one after another `step` seconds apart. |
@@ -951,7 +961,9 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `WAITING_NAME` | `/lib/cards.js` | The count of what needs you on the board but the extensions' asks, by `waitsOnYouOf`. |
 | `waitingCards` | `/lib/cards.js` | Who waits on you, in the order to go to them. |
 | `WaitsOnYou` | `/lib/cards.js` | What waits on the user, as every renderer counts and draws it. |
-| `waitsOnYouOf` | `/lib/cards.js` | What waits on the user on `board`, what they dismissed left out. |
+| `waitsOnYouOf` | `/lib/cards.js` | What waits on the user on `board`, what they dismissed and what a snooze holds back left out. |
+| `WAKE` | `/lib/cards.js` | The value of a snooze menu's item that wakes the worker. |
+| `wakeCall` | `/lib/cards.js` | The call that wakes the worker on `card`. |
 | `washes` | `/lib/cards.js` | Whether a card draws its hue's wash: its extension asks for one, and the card isn't waiting on the user's answer. |
 | `washing` | `/lib/cards.js` | Whether the board draws washes: a card carries a hue whose look is `wash`. |
 | `washOf` | `/lib/design.js` | A hue's wash as OKLCH channels, for a card to take over its own background: `h`, the hue's angle in degrees, and `c`, a little of its chroma. |

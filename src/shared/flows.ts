@@ -106,6 +106,8 @@ const VERB_FLOWS: Record<Verb, FlowOf> = {
   ]),
   'marks/dismiss': single('Dismiss', 'Put what waits on the user out of their way on every device: a fact in the tower\'s marks.', 'appended'),
   'marks/seen': single('Seen', 'Mark that the user saw a worker up to its turns, on every device: a fact in the tower\'s marks.', 'appended'),
+  'marks/snooze': single('Snooze', 'Snooze a worker on every device until a time or until it needs the user: a fact in the tower\'s marks.', 'appended'),
+  'marks/wake': single('Wake', 'Wake a snoozed worker on every device: a fact in the tower\'s marks.', 'appended'),
   'viewer/active': single('Viewer active', 'Say the user acted on this page: only the tower holds it, in memory.', 'noted'),
   'viewer/selected': single('Viewer selected', 'Say which worker this page has selected: only the tower holds it, in memory.', 'noted'),
   kill: flow('End a worker', 'Kill its PTY: it can be resumed.', [sealed('named, then killed', 'the log says who ended it')]),

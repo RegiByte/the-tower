@@ -19,6 +19,7 @@ import { apiError, isApiError, refusal, ROUTES, VERBS, type ApiError, type Repli
 import { attentionKeys } from '../shared/waits.ts'
 import { callOf, can } from '../shared/offered.ts'
 import { crewOf, findCard, workerKeyOf, workerNamed } from '../shared/crews.ts'
+import { snoozeStands } from '../bridge/marks.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Caller } from '../shared/extensions.ts'
 import { worktreesConfig, type Config, type Project } from '../shared/model.ts'
 import { HOST_PROTOCOL, type FromHost, type ToHost } from '../shared/protocol.ts'
@@ -78,7 +79,7 @@ const isVerb = (name: string): name is Verb => Object.hasOwn(VERBS, name)
 
 export const dispatch = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher', 'core:extensions', 'core:screens', 'core:messaging'],
-  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, cardsAt, viewerActive, viewerSelected, dismiss, seenOf, see }, 'core:extensions': holder, 'core:screens': screens, 'core:messaging': messaging }: Deps) => {
+  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, cardsAt, viewerActive, viewerSelected, dismiss, seenOf, see, snooze, snoozeOf, wake }, 'core:extensions': holder, 'core:screens': screens, 'core:messaging': messaging }: Deps) => {
 
     /** The branches a verb kept, each with why, when it kept any. */
     const keptOf = (kept: string[]) => (kept.length ? { kept } : {})
@@ -318,6 +319,13 @@ export const dispatch = defineResource({
         return { t: 'discarded', tips: tips.map(({ dir, branch, tip }) => ({ dir, branch, tip })), ...keptOf(kept), x, ...(doneAnswers.length && { done }) }
       })
 
+    /** The latest card of the worker that ran as `session`, the one no session carries on. */
+    const latestCard = (session: string): Card | undefined => {
+      const reads = cardsAt(Date.now())
+      const latest = (c: Card | undefined): Card | undefined => (c?.continuedBy ? latest(reads.card(c.continuedBy.id)) : c)
+      return latest(reads.card(session))
+    }
+
     const HANDLERS: Handlers = {
       ...messaging.verbs,
       ...spawning.verbs,
@@ -346,13 +354,26 @@ export const dispatch = defineResource({
         return { t: 'ok' as const }
       },
       'marks/seen': ({ session, turns }) => {
-        const reads = cardsAt(Date.now())
-        const latest = (c: Card | undefined): Card | undefined => (c?.continuedBy ? latest(reads.card(c.continuedBy.id)) : c)
-        const card = latest(reads.card(session))
+        const card = latestCard(session)
         if (!card) return apiError('not_found', `No worker ran as the session ${session}: \`tower agents --all\` lists them`)
         if (turns > card.turns) return apiError('invalid', `${card.callsign} has run ${card.turns} turns, fewer than ${turns}: mark it seen up to the turns the board gave`)
         const key = workerKeyOf(card)
         if (turns > seenOf(key)) see(key, turns)
+        return { t: 'ok' as const }
+      },
+      'marks/snooze': ({ session, until }) => {
+        const card = latestCard(session)
+        if (!card) return apiError('not_found', `No worker ran as the session ${session}: \`tower agents --all\` lists them`)
+        if (until !== undefined && until <= Date.now()) return apiError('invalid', `${card.callsign} would wake at ${new Date(until).toISOString()}, which has passed: snooze it until a time to come`)
+        snooze(workerKeyOf(card), until)
+        return { t: 'ok' as const }
+      },
+      'marks/wake': ({ session }) => {
+        const card = latestCard(session)
+        if (!card) return apiError('not_found', `No worker ran as the session ${session}: \`tower agents --all\` lists them`)
+        const standing = snoozeOf(workerKeyOf(card))
+        if (!standing || !snoozeStands(standing, Date.now())) return apiError('not_found', `${card.callsign} isn't snoozed: the board's \`snoozed\` lists who is`)
+        wake(workerKeyOf(card))
         return { t: 'ok' as const }
       },
       'viewer/active': ({ viewer }) => viewerActive(viewer),
