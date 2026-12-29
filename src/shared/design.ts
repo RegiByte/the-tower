@@ -571,6 +571,7 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
 .spawn-chip:hover { background: var(--hover); }
 .spawn-chip:hover :is(.ic, .d, .unset) { color: var(--ink); }
 .spawn-chip[aria-expanded="true"] { background: var(--selected-fill); }
+.spawn-chip[aria-expanded="true"]:has(.why) { background: var(--hover); }
 .spawn-chip:focus-visible { outline: 2px solid var(--pe); outline-offset: 1px; }
 @media (pointer: coarse) { .spawn-chip { min-height: 44px; padding: 0 var(--sp-m); } .spawn-chip.icon-only { min-width: 44px; } }
 .spawn-form .topic { display: grid; gap: var(--sp-l); width: min(24rem, calc(100vw - 48px)); padding: var(--sp-xs); font-size: var(--fs-m); }
