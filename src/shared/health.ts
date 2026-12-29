@@ -70,7 +70,7 @@ export const untestedFlagHtml = (c: Pick<Card, 'runtime' | 'runtimeRelease' | 'r
   return `<span class="untested" data-tip="${esc(untestedTitle(r))}">${esc(r.label)} ${esc(c.runtimeRelease!)} untested</span>`
 }
 
-/** A worker whose tower mod didn't load, in a few words: the likeliest cause is a runtime older than the tested range. */
+/** A worker whose tower mod didn't load, in a few words: the likeliest cause is a runtime older than the tested range. @since 2.%NEXT:tower% */
 export const pluginUnloadedLine = ({ label, tested }: Pick<BoardRuntime, 'label' | 'tested'>) => `tower mod didn't load (${label} older than ${tested.lowest}?)`
 
 /** Why a worker is flagged for its tower mod, and where to look. @since 2.%NEXT:tower% */
