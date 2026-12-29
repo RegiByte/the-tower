@@ -84,7 +84,8 @@ renderer off or replaces it as any other, and a whole renderer used every day st
 - *A view over the screen.* Its `board.dialog` region is a tall sheet from the screen's foot, titled as the page's
   dialog is (`dialogLabel`): display with a view the region offers on the subject, or on one it is of, opens it there,
   as an extension's command opens its own place on screen (the exports picker). Its height follows the visual viewport,
-  so a field in it stays above the keyboard; a reload closes it, as on the page, and display of a screen closes it
+  so a field in it stays above the keyboard; a view of `"size": "fit"` gets a sheet as tall as what it holds, and the
+  view it holds is lent the kit's `close`, which steps the sheet off as Back does; a reload closes it, as on the page, and display of a screen closes it
   first. `tower/settings` is hidden there: its tabs are regions the phone doesn't draw.
 - *An ask answered on the phone.* The library's form ([[ask-by-keys]]) answers it: at the foot of the worker's Brief,
   which the Brief brings, and in a sheet over the Inbox, which the phone runs with `answerIn`. The phone shows no

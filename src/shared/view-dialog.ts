@@ -55,6 +55,8 @@ export function viewDialog(id: string, beside: HTMLElement, { hosting, layout, s
       const root = Object.assign(document.createElement('div'), { className: 'view-root' })
       el.body.append(root)
       el.setAttribute('label', dialogLabel(view, subject))
+      if (view.size) el.setAttribute('size', view.size)
+      else el.removeAttribute('size')
       el.dataset.subject = subject.key
       const hosted = hosting().mountView(view, root, subject, { scale: 'dialog', options: { ...laid, ...options }, close: () => held?.root === root && shut() })
       held = { key: subject.key, view: view.id, root, hosted }

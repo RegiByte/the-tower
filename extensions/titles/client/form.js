@@ -18,7 +18,7 @@ const STYLE = viewCss(
   `& form { display: flex; flex-direction: column; gap: var(--sp-l); min-width: min(420px, 100%); }
   & label { display: flex; flex-direction: column; gap: var(--sp-xs); font-weight: 600; font-size: var(--fs-s); }
   & input { padding: var(--sp-m) var(--sp-l); font: 400 max(16px, var(--fs-m))/1.3 var(--ui); color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
-  & input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+  & input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   & .hint { margin: 0; color: var(--muted); font-size: var(--fs-s); }
   & .error { margin: 0; color: var(--broken-text, var(--broken)); font-size: var(--fs-s); }
   & .error:empty { display: none; }

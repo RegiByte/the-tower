@@ -384,7 +384,9 @@ and a framed document's section are the same thing.
   (the view's label, and on a worker its callsign after it), the main pane and the location
   left as they are, so a reload closes it; display of anything else closes it. The region mounts the one view as it
   opens, hands it each board and closes it with the dialog, however that closes
-  ([`viewDialog`](ref:hub/src/shared/view-dialog.ts#viewDialog), also used by [[tower3d]]); while it is open the page behind is inert and the page's
+  ([`viewDialog`](ref:hub/src/shared/view-dialog.ts#viewDialog), also used by [[tower3d]]), and lends that view the
+  kit's `close`, so a form closes it as it saves. A view whose manifest says `"size": "fit"` is drawn as tall as what
+  it holds, the `<tower-dialog size="fit">` a confirm uses, for a short form (the titles extension's Set title); while it is open the page behind is inert and the page's
   shortcuts don't run. A renderer without the region offers the view at `pane` in its main region, so a dialog view
   lists `pane` too: the learning center (`guides/center`) is `["dialog", "pane"]`; one that has no place in a main
   pane, the exports picker, is `["dialog"]` alone. The phone draws the region as a tall sheet from the screen's foot
