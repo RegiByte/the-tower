@@ -46,7 +46,7 @@ export type AttendEvent =
 
 /**
  * `announce` a sentence to a polite live region; `notify` the viewer of what began, and `unnotify` once it is over or
- * dismissed; `sound` a ring; `dismiss` the user's mark of keys dismissed (`marks/dismiss`); `keep` a field of the
+ * dismissed; `sound` a ring; `mark` the user's mark of keys dismissed (`marks/dismiss`); `keep` a field of the
  * viewer's record; the reminder is the timer `remind`.
  */
 export type AttendEffect =

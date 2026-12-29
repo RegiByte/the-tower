@@ -64,6 +64,14 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   taken, and `not_taken` when nothing took it (something in the terminal holds the keyboard). Each says when it
   refuses in its schema. `interrupt` stops a working worker's turn by its runtime's interrupt keys, which the tower
   knows per runtime, and answers once the log shows the turn ended (since 2.192).
+- **What waits on the user** (since 2.%NEXT:tower%): `waitsOnYouOf(board)` of `/lib/cards.js` is the one derivation
+  every renderer draws. `needs` is what holds until the user acts: the workers' screens, questions and failures, the
+  extensions' asks and offers, the workers stranded on duty, and `board.mail`, the messages pending for the user (each
+  one's first line). `finished` is the workers whose answer nobody has typed into since. `needsCount` is the count to
+  show, and `GET /board/summary` gives it as `needs`. A dismissal is the user's, not one device's: `POST /marks/dismiss
+  {keys}` writes it to the tower's stream `tower.marks`, and the board's `dismissed` lists the keys still standing, which
+  `waitsOnYouOf` leaves out. A wait's key names that one wait, so the worker's next wait comes back. A key nothing on the
+  board has is refused `not_found`. A message leaves `mail` when it is acknowledged (`messaging/ack`).
 - **Answering a waiting worker**: a worker blocked on a dialog is a `board.waiting` entry whose `ask` says what it
   asks (`permission`, `question`, `plan`) and whose `call` names the tool call. `/conversations/<id>/tool/<call>` reads
   what it asks as `ask`, one shape for every runtime (`AskCall` in `/lib/board.js`): draw from it, never from a

@@ -40,8 +40,15 @@ same events:
   boards, nothing on the first board a renderer sees. Notifications, rings and pulses key on it.
 - [`nextWait`](ref:hub/src/shared/waits.ts#nextWait)`(waits, visited, here)`: N and ⌥J go round the waits (and the
   policies' offers after them, [[attention-list]]), each once a round, skipping the worker you are at.
-- Dismissing (✕) a wait takes it out of the viewer's way until the worker waits again
+- [`waitsOnYouOf`](ref:hub/src/shared/waits.ts#waitsOnYouOf)`(board)`: what waits on you, the one derivation every
+  renderer counts and draws (the page's Waiting on you and desk, the phone's Inbox, the board summary). **Needs** are
+  what holds until you act: waits other than `done`, the extensions' asks and offers, workers stranded on duty, and
+  `board.mail`, the messages pending for you in messaging. **Finished** are the `done` waits, an answer nobody typed
+  into since: worth a look, nothing stuck, drawn apart and not counted. `needsCount` is the count every surface shows.
+- Dismissing (✕) a wait, an ask or a stranded worker takes it out of your way until the worker waits again
   ([`heededWaits`](ref:hub/src/shared/waits.ts#heededWaits)): counts, N, rings, notifications, Tower 3D's lamps and
-  edge arrows. It is the viewer's, never a fact: its keys live in `tower.store` (`waits.dismissed`), shared by their
-  renderers in one browser. So does the ring setting (`waits.ring`: once, remind every `REMIND_MS`, off), with a sound for a
+  edge arrows. It is the user's on every device, a fact the tower writes to its stream `tower.marks` (`marks/dismiss`,
+  [[logs-are-facts]]), and the board's `dismissed` lists the keys still standing
+  ([`withDismissed`](ref:hub/src/bridge/board.ts#withDismissed)). A notification another device dismissed closes. The
+  ring setting stays the viewer's own: in `tower.store` (`waits.ring`: once, remind every `REMIND_MS`, off), with a sound for a
   question (a screen, a tool, a failure) apart from one for an answer ([`SOUNDS`](ref:hub/src/shared/rings.ts#SOUNDS), a score each renderer plays).
