@@ -33,8 +33,8 @@
   appended only through its ctx ([[extensions]]). A built-in that moved into an extension keeps its old folder
   ([`streamFolder`](ref:hub/src/shared/extensions.ts#streamFolder)): the quota extension's reads are in `probe.quota`
   ([[probes]]), a project's policies' runs and approvals in `runs` and `approvals` ([[policies]]). The tower's own
-  stream `tower.marks` holds what the user dismissed of what waits on them and the workers they saw, up to which turns
-  ([`MARKS_STREAM`](ref:hub/src/bridge/marks.ts#MARKS_STREAM), [[waiting-on-you]]). Every stream is appended the same way
+  stream `tower.marks` holds what the user dismissed of what waits on them, the workers they saw, up to which turns, and
+  the workers they snoozed and woke ([`MARKS_STREAM`](ref:hub/src/bridge/marks.ts#MARKS_STREAM), [[waiting-on-you]]). Every stream is appended the same way
   ([`src/streams.ts`](ref:hub/src/streams.ts)) and read the same way ([`src/bridge/streams.ts`](ref:hub/src/bridge/streams.ts)).
   Logs like the session logs, not another kind of state ([[logs-are-facts]]).
 - `jobs/YYYY-MM.jsonl`: the jobs log, in the streams' format (stream `jobs`), written only by the [[jobs-daemon]]:
