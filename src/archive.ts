@@ -8,7 +8,8 @@ import { BOOTING } from './bridge/status.ts'
 import { dropCheckpoint, FOLD, foldLog, foldLogAsync, writeCheckpoint, type Checkpoint } from './checkpoints.ts'
 import { sessionLogPath } from './shared/paths.ts'
 import type { SystemPaths } from './shared/model.ts'
-import { mergeLog, splitLog, splitRuleOf } from './split.ts'
+import { KEPT_WHOLE } from './bridge/split-rule.ts'
+import { mergeLog, splitLog, splitRuleOf, type ScreenHead } from './split.ts'
 import { ARCHIVED, eventsIn, factEvents, readHeader, screenPartOf } from './tail.ts'
 
 /**
@@ -43,6 +44,13 @@ const writeGzipped = async (file: string, bytes: Buffer) => {
   renameSync(staging, file)
 }
 
+/**
+ * Marks an archive whose split failed its check as kept whole: a screen part of no lines that pairs with it
+ * (`KEPT_WHOLE`), so Tidy stops offering the split until the rule moves. `plainBytes`: the archive's plain size.
+ */
+const keptWhole = (archive: string, plainBytes: number) =>
+  writeGzipped(screenPartOf(archive), Buffer.from(`${JSON.stringify({ of: plainBytes, rule: KEPT_WHOLE } satisfies ScreenHead)}\n`))
+
 /** A log split in two (`splitLog`) and the checkpoint its facts part leaves at its end. */
 type Split = { facts: Buffer; screen: Buffer; checkpoint: Checkpoint }
 
@@ -68,15 +76,17 @@ const checkedSplit = (logPath: string, plain: Buffer, whole: Facts): Split | { w
  * part as `<id>.screen.gz`, which names the facts part's plain size. The screen part is renamed into place first, then
  * the facts part, then the plain log is removed and the facts part's checkpoint written: at every moment one whole log
  * exists, plain until it is removed, and a screen part beside an archive of another size is not read. A split that
- * fails its check is archived whole, gzipped in place, and why is said. The log is folded first, so its checkpoint
+ * fails its check is archived whole, gzipped in place and marked so (`keptWhole`), and why is said. The log is folded first, so its checkpoint
  * reaches its end.
  */
 export const archiveLog = async (paths: SystemPaths, id: string): Promise<{ whole?: string }> => {
   const plain = sessionLogPath(paths, id)
   const folded = foldLog(paths.cache, plain)!
-  const split = checkedSplit(plain, readFileSync(plain), folded.session.facts)
+  const bytes = readFileSync(plain)
+  const split = checkedSplit(plain, bytes, folded.session.facts)
   if ('whole' in split) {
     await gzipInPlace(plain)
+    await keptWhole(`${plain}${ARCHIVED}`, bytes.length)
     return split
   }
   const archive = `${plain}${ARCHIVED}`
@@ -89,7 +99,7 @@ export const archiveLog = async (paths: SystemPaths, id: string): Promise<{ whol
 
 /**
  * An archive gzipped whole, or split by another rule than this tower's, split in two as `archiveLog` splits a log
- * (decision `log-retention`): `false` when its split fails the check, the archive left whole. One split by another rule
+ * (decision `log-retention`): why not when its split fails the check, the archive left whole and marked so (`keptWhole`). One split by another rule
  * is first put back whole, its checkpoint dropped (a facts part's offset would fall mid-line in the whole log) and its
  * screen part removed; a screen part that pairs with no archive, left by a split cut short, is removed. At every
  * moment one whole log exists.
@@ -106,7 +116,10 @@ export const splitArchive = async (paths: SystemPaths, id: string): Promise<{ wh
   rmSync(part, { force: true })
   const folded = (await foldLogAsync(paths.cache, archive))!
   const split = checkedSplit(archive, plain, folded.session.facts)
-  if ('whole' in split) return split
+  if ('whole' in split) {
+    await keptWhole(archive, plain.length)
+    return split
+  }
   await writeGzipped(part, split.screen)
   await writeGzipped(archive, split.facts)
   writeCheckpoint(paths.cache, split.checkpoint)

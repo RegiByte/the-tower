@@ -16,7 +16,8 @@ import { BOOTING } from '../src/bridge/status.ts'
 import { checkpointFor, foldLog } from '../src/checkpoints.ts'
 import { sessionLogPath, systemPaths } from '../src/shared/paths.ts'
 import type { LogEvent, SessionHeader } from '../src/shared/model.ts'
-import { SPLIT_RULE } from '../src/bridge/split-rule.ts'
+import { KEPT_WHOLE, SPLIT_RULE } from '../src/bridge/split-rule.ts'
+import { unsplitLogs } from '../src/bridge/retention.ts'
 import { mergeLog, readScreen, screenHeadOf, splitLog, splitRuleOf } from '../src/split.ts'
 import { eventsIn, factEvents, logBytes, logSize, readLog, screenEvents, screenPartOf, turnEvents } from '../src/tail.ts'
 import { fixture } from './replay.ts'
@@ -145,7 +146,11 @@ test('a log whose first line holds no header is archived whole, and Tidy is told
   writeFileSync(plain, Buffer.concat([Buffer.from('not a header\n'), bytes.subarray(bytes.indexOf(0x0a) + 1)]))
   const { whole } = await archiveLog(paths, id)
   assert.match(whole!, /first line/)
-  assert.deepEqual(readdirSync(paths.sessions), [`${id}.jsonl.gz`])
+  const archive = `${plain}.gz`
+  assert.deepEqual(readdirSync(paths.sessions).toSorted(), [`${id}.jsonl.gz`, `${id}.screen.gz`])
+  assert.equal(splitRuleOf(archive), KEPT_WHOLE, 'marked kept whole, so Tidy stops offering its split')
+  assert.deepEqual(unsplitLogs([{ id, startedAt: 0, enteredAt: 0, live: false, onDuty: false }], new Map([[id, { archived: true, bytes: 1, split: KEPT_WHOLE }]])), [])
+  assert.deepEqual(readScreen(archive).log, readLog(archive, screenEvents).log)
 })
 
 /** The fixture's log in a root of its own as an older Tidy archived it: gzipped whole. */

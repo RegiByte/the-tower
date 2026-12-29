@@ -3,7 +3,7 @@
  * everywhere, never deleted (decision `log-retention`).
  */
 import { carriedOn, type Card } from './board.ts'
-import { SPLIT_RULE } from './split-rule.ts'
+import { KEPT_WHOLE, SPLIT_RULE } from './split-rule.ts'
 
 /** What `oldLogs` reads of a session: a card, or the board's entry for a session it leaves out. */
 type Ended = Pick<Card, 'id' | 'startedAt' | 'enteredAt' | 'live' | 'onDuty'> & { continuedBy?: { id: string } }
@@ -36,11 +36,11 @@ export const oldLogs = (sessions: Ended[], logs: Map<string, LogFile>, days: num
 
 /**
  * The archives of the floor's sessions Tidy would split in two: gzipped whole, or split by another rule than this
- * tower's (`SPLIT_RULE`). Oldest first.
+ * tower's (`SPLIT_RULE`); one whose split this rule already refused (`KEPT_WHOLE`) is not offered again. Oldest first.
  */
 export const unsplitLogs = (sessions: Ended[], logs: Map<string, LogFile>): OldLog[] =>
   sessions
-    .filter((c) => logs.get(c.id)?.archived && logs.get(c.id)!.split !== SPLIT_RULE)
+    .filter((c) => logs.get(c.id)?.archived && logs.get(c.id)!.split !== SPLIT_RULE && logs.get(c.id)!.split !== KEPT_WHOLE)
     .sort((a, b) => a.startedAt - b.startedAt)
     .map((c) => ({ id: c.id, bytes: logs.get(c.id)!.bytes }))
 

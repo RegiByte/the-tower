@@ -25,6 +25,7 @@
     "hub/src/archive.ts#archiveLog",
     "hub/src/split.ts#splitLog",
     "hub/src/bridge/split-rule.ts#SPLIT_RULE",
+    "hub/src/bridge/split-rule.ts#KEPT_WHOLE",
     "hub/src/bridge/retention.ts#unsplitLogs",
     "hub/src/archive.ts#splitArchive",
     "hub/src/split.ts#splitRuleOf",
@@ -91,10 +92,12 @@ times over: compressing keeps every fact readable and gives back most of the spa
   press, once per floor. [`splitArchive`](ref:hub/src/archive.ts#splitArchive) splits each as archiving does, checked
   the same; one split by another rule is first put back whole (its checkpoint dropped, since a facts part's offset
   would fall mid-line in the whole log) and its screen part removed, and a screen part that pairs with no archive (a
-  split cut short) is removed. A split that fails its check leaves the archive whole, named in `skipped`; the reply's
-  `split` names the rest. The live view keeps each archive's `split`, the rule its paired screen part names
-  ([`splitRuleOf`](ref:hub/src/split.ts#splitRuleOf)), read when the archive is tracked and again when a screen part
-  appears or goes; one that pairs with nothing yet is read again at each change of the directory until it does. Until
+  split cut short) is removed. A split that fails its check leaves the archive whole, named in `skipped`, and marks it
+  so on disk: a screen part of no lines naming `KEPT_WHOLE` (`whole/<SPLIT_RULE>`), which pairs with the whole
+  archive, so the row clears and offers it again only once the rule moves. Archiving does the same when its check
+  fails. The reply's `split` names the archives split. The live view keeps each archive's `split`, the rule its paired screen part names
+  ([`splitRuleOf`](ref:hub/src/split.ts#splitRuleOf)), read when the archive is tracked and again whenever the
+  archive or its screen part is among the changed files (or a part appears or goes); one that pairs with nothing yet is read again at each change of the directory until it does. Until
   then an archive with no screen part reads exactly as before: facts readers read it whole, screens find no part.
   The work runs off the main thread where it can (inflating, gzipping, the fold a chunk at a time), one archive after
   another.
