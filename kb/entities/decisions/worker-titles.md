@@ -1,0 +1,69 @@
+---
+{
+  "reviewed": "2026-12-29",
+  "type": "decision",
+  "name": "A worker's title: what it is for, above its callsign, read through one head",
+  "summary": "A worker carries a title, what it is for, drawn above its callsign on every surface: a bundled extension's fact that the hirer, the user or any worker sets, or else the opening line of its first prompt, which the core derives; every renderer draws it through one shared head.",
+  "in": "tower",
+  "status": "accepted",
+  "date": "2026-12-29",
+  "refs": [
+    "hub/src/shared/head.ts#headOf",
+    "hub/src/shared/head.ts#openingLine",
+    "hub/src/shared/head.ts#gistRepeatsHead",
+    "hub/src/bridge/board.ts#Card",
+    "hub/src/bridge/conversation.ts#Conversation",
+    "hub/src/bridge/folds.ts#foldBoard",
+    "hub/src/bridge/extensions.ts#projectedFold",
+    "hub/src/bridge/workers.ts#workerDirectory",
+    "hub/extensions/titles/extension.json",
+    "hub/src/views/card.ts",
+    "hub/renderers/page/sidebar.js#workerRowHtml",
+    "hub/extensions/phone/renderer/workers.js#workerRowHtml"
+  ],
+  "links": [
+    { "to": "extensions", "verb": "uses", "carries": "a writable fact with the workers writer, projected as the card's title and as the extension's part" },
+    { "to": "surface-parity", "verb": "follows", "carries": "one head drawn by the page, the phone, Tower 3D and tower agents" },
+    { "to": "renderer-is-disposable", "verb": "follows", "carries": "the head is derived in the shared library, never in one renderer" }
+  ]
+}
+---
+**Problem.** A card said who a worker is (its callsign) and never what it is for. Users wanted a fixed name per
+worker ("PR lander", "auth refactor"). Without one, they repurposed the tab line, which is a status the worker
+changes as it works, moved it above the callsign with CSS, and asked every worker never to change it. A coordinator
+also couldn't name its crew, since a worker could only write its own fact.
+
+**Why.** The tab line says what a worker is on now. A title says what it is for: set by whoever hired it, and stable.
+These are two different facts, so the title gets its own.
+
+**How.**
+
+- **Where it lives.** The bundled `titles` extension declares one writable fact, `title`, with the writers `user` and
+  `workers`. It is set by a Title spawn field on hire, Set title… in the card's menu, or the door by callsign. Its
+  manifest projects the fact as the card's `title` contribution, with who set it (`by`), and as its part
+  `card.x.titles`, so it runs no server code and another extension can read it through `requires`/`wants`.
+- **The fallback lives in the core.** With no title set, a card carries `opening`: the first non-empty line of its
+  first prompt (the launch prompt, else the first the user gave its first session), with heading marks and markdown
+  removed and cut at 200 characters ([`openingLine`](ref:hub/src/shared/head.ts#openingLine)). A heading further
+  down is never used. The rule is one sentence, so whoever writes the prompt picks the title by what they write
+  first. The fallback is drawn exactly like a set title; only its tip and the menu say where it came from.
+- **One head.** [`headOf`](ref:hub/src/shared/head.ts#headOf) gives every surface the title, set or derived, and
+  `headTip`, `headName` and [`gistRepeatsHead`](ref:hub/src/shared/head.ts#gistRepeatsHead) say it alike. The
+  title leads the sidebar row, the worker's head (the card view), the phone's row and screen title, and `tower agents`
+  and `tower whoami`, where it is printed whole. Where it doesn't fit, it ends in "…", whole in the tip and the
+  accessible name ("PR lander, ROTOR-45"). A gist that only repeats a derived title is left out.
+
+**Alternatives considered.**
+
+- *A core `card.title` field.* The core would own titles, and nothing would be learned about one extension composing
+  on another.
+- *A line with a "draw me on top" flag.* One thing doing two jobs.
+- *The first heading within the first few lines.* This breaks the common case: "Fix the flaky login test." followed
+  by "## Context" would title that worker "Context".
+- *A fallback drawn muted.* It reads as a label over content and makes a fresh tower look unfinished.
+- *A lock on a title the user set.* The newest write wins and the tip says who set it. Showing who is simpler than a
+  lock.
+
+**Impact.** One more contribution kind, `title`, which renderers learn and regions hold. A bundled extension with no
+server code. Every surface leads a worker with what it is for, and the callsign stays the name a worker is messaged
+by.
