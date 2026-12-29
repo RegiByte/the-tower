@@ -108,6 +108,14 @@ const contextProblems = (at: string, value: unknown): ConfigProblem[] => {
   return problems
 }
 
+/** Only an archive has a screen part to trim, so `screenDays` needs `days`. */
+const retentionProblems = (at: string, value: unknown): ConfigProblem[] => {
+  const problems = counts(at, value, RETENTION_KEYS)
+  if (isObject(value) && value.screenDays !== undefined && value.days === undefined)
+    problems.push(fail(`${at}.screenDays`, 'trims the screen recordings of archived logs only: set retention.days too, or remove it'))
+  return problems
+}
+
 /** A set of collections by id, each with the `label` it is shown by and an optional `description`, `palette` and `order`. */
 const collections = (at: string, value: unknown): ConfigProblem[] => {
   if (value === undefined) return []
@@ -448,7 +456,7 @@ export const configProblems = (config: Config): ConfigProblem[] => {
     ...counts('brief', config.brief, BRIEF_KEYS),
     ...contextProblems('context', config.context),
     ...counts('messaging', config.messaging, ['cooldownSeconds']),
-    ...counts('retention', config.retention, RETENTION_KEYS),
+    ...retentionProblems('retention', config.retention),
     ...(config.keys === undefined ? [] : keysProblems(config.keys, addedIds(extensions.resolved)).map(({ level, at, problem }) => ({ level, key: `keys${at}`, problem }))),
     ...extensionEntries(config, extensions),
     ...towerClashes(config, extensions),
