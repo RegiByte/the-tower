@@ -1,6 +1,9 @@
-import type { DocumentInfo } from '../messaging/reads.ts'
+import type { Ref } from '../messaging/facts.ts'
+import type { DocumentInfo, SubjectView } from '../messaging/reads.ts'
 import { esc } from './format.ts'
 import { ICON } from './icons.ts'
+import { safeHref } from './markdown.ts'
+import { isBadKey, placeWords, subjectKey, type SubjectKey } from './subject-keys.ts'
 
 /** A document named in prose, its copy and the size of its discussion. */
 export type DocumentLink = DocumentInfo & { word: string }
@@ -40,7 +43,138 @@ export const referenceCss = `
   & .mention { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; }
   & button.mention { cursor: pointer; }
   & button.mention:hover { text-decoration: underline; }
+  & .iref { display: inline; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: none; cursor: pointer; border-radius: var(--radius-control); }
+  & .iref .icon { width: 13px; height: 13px; vertical-align: -1px; margin-inline-end: 2px; }
+  & .iref:hover { text-decoration: underline; }
+  & .iref.gone { color: var(--muted); text-decoration: line-through; cursor: default; }
+  & .gone-word { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); }
+  & .sources { list-style: none; margin: var(--sp-2xs) 0 0; padding: 0; display: grid; gap: 2px; font: var(--fs-s)/1.5 var(--ui); }
+  & .src { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-xs); min-width: 0; color: var(--muted); }
+  & .src-open { display: inline-flex; flex: none; align-items: center; gap: var(--sp-2xs); padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: none; cursor: pointer; border-radius: var(--radius-control); }
+  & .src-open .icon { width: 13px; height: 13px; flex: none; }
+  & .src-open:hover span { text-decoration: underline; }
+  & .src-open.gone { color: var(--muted); cursor: default; }
+  & .src-open.gone span { text-decoration: line-through; }
+  & .src-open.unknown { color: var(--muted); cursor: default; }
+  & .src-where { flex: none; white-space: nowrap; }
+  & .src details { flex: 1 1 0; min-width: 0; }
+  & .src details[open] { flex-basis: 100%; }
+  & .src summary { list-style: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: italic; cursor: pointer; border-radius: var(--radius-control); }
+  & .src summary::-webkit-details-marker { display: none; }
+  & .src summary:hover { color: var(--ink); text-decoration: underline; }
+  & .src details[open] summary { font-style: normal; }
+  & .src details[open] .cut, & .src details:not([open]) .whole { display: none; }
+  & .src blockquote { margin: 2px 0 4px; padding-inline-start: var(--sp-s); border-inline-start: 2px solid var(--line); color: var(--muted); font: var(--fs-s)/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (hover: none) {
+    & .src, & .src-open, & .src summary { min-height: 44px; }
+    & .src summary { display: flex; align-items: center; }
+  }
 `
+
+/** The icon a subject's kind is drawn with: a worker, a message or thread, a document or file, a showing, a kept item. */
+const kindIcon = (kind: string) =>
+  kind === 'card' || kind === 'direct' ? ICON.person
+  : kind === 'message' || kind === 'thread' ? ICON.thread
+  : kind === 'shown' ? ICON.page
+  : kind === 'doc' || kind === 'doc-copy' || kind === 'file' || kind === 'lines' ? ICON.doc
+  : kind === 'floor' ? ICON.tower
+  : kind.startsWith('item.') ? ICON.draft
+  : kind === 'collection' ? ICON.collection
+  : ICON.page
+
+/** A key read, and the subject it names as a read found it: none for a key that doesn't read or a kind nothing knows. */
+const viewOf = (key: string, subjects: readonly SubjectView[] | undefined): { read: SubjectKey; view: SubjectView } | undefined => {
+  const read = subjectKey(key)
+  const view = isBadKey(read) ? undefined : subjects?.find((s) => s.key === read.subject)
+  return view && { read: read as SubjectKey, view }
+}
+
+/** What a subject is, in words for its tip and its accessible name: its name, its place, where it is, and why it is gone. */
+const subjectWords = (read: SubjectKey, view: SubjectView) =>
+  [view.name, placeWords(read), view.where].filter(Boolean).join(', ') + (view.gone ? `: gone, ${view.gone}` : '')
+
+/**
+ * The attributes that open a subject a message names: a message or thread by `links.message` where Messages placed
+ * it, else the key the renderer opens it by (`data-subject-ref`).
+ */
+const openAttrs = (read: SubjectKey, links: RefLinks) => {
+  const n = read.kind === 'message' || read.kind === 'thread' ? Number(read.subject.slice(read.kind.length + 1)) : undefined
+  const at = n === undefined ? undefined : links.message(n)
+  return at ? { tag: 'a', attrs: at } : { tag: 'button', attrs: `type="button" data-subject-ref="${esc(read.key)}"` }
+}
+
+/**
+ * The inline references in a message's rendered words (the spans `markdownHtml` draws for its `tower:` links), each
+ * drawn as what it names: a link with its kind's icon that opens it at its place; struck and followed by "gone" when
+ * what it names went away; its words alone when its key doesn't read or nothing here knows its kind. Run it before
+ * `linkReferences`, which leaves the words inside a link as they are. @since 2.%NEXT:tower%
+ */
+export const linkSubjects = (html: string, subjects: readonly SubjectView[] | undefined, links: RefLinks) => {
+  if (!html.includes('data-subject-ref')) return html
+  const template = document.createElement('template')
+  template.innerHTML = html
+  for (const span of template.content.querySelectorAll<HTMLElement>('span[data-subject-ref]')) {
+    const found = viewOf(span.dataset.subjectRef!, subjects)
+    if (!found) {
+      span.replaceWith(...span.childNodes)
+      continue
+    }
+    const { read, view } = found
+    const words = subjectWords(read, view)
+    const label = span.innerHTML
+    const el = document.createElement('template')
+    if (view.gone) {
+      el.innerHTML = `<button type="button" class="iref gone" aria-disabled="true" data-subject-ref="${esc(read.key)}" aria-label="${esc(`${span.textContent}, gone: ${view.gone}`)}" data-tip="${esc(words)}">${kindIcon(read.kind)}${label}</button> <span class="gone-word">gone</span>`
+    } else {
+      const { tag, attrs } = openAttrs(read, links)
+      el.innerHTML = `<${tag} class="iref" ${attrs} data-tip="${esc(words)}">${kindIcon(read.kind)}${label}</${tag}>`
+    }
+    span.replaceWith(el.content)
+  }
+  return template.innerHTML
+}
+
+/** A quote as one line, cut to what fits a summary: its whole is one press away. */
+const cutQuote = (quote: string) => {
+  const line = quote.replace(/\s+/g, ' ').trim()
+  return `“${line.length > 120 ? `${line.slice(0, 120).replace(/\s+\S*$/, '')}…` : line}”`
+}
+
+/** A source's opener: what it names with its kind's icon, struck when gone, pressing it saying why, its key alone when nothing here knows its kind. */
+const sourceName = (key: string, found: ReturnType<typeof viewOf>, links: RefLinks) => {
+  if (!found) return `<span class="src-open unknown">${ICON.page}<span>${esc(key)}</span></span>`
+  const { read, view } = found
+  const words = subjectWords(read, view)
+  if (view.gone) return `<button type="button" class="src-open gone" aria-disabled="true" data-subject-ref="${esc(read.key)}" aria-label="${esc(words)}" data-tip="${esc(words)}">${kindIcon(read.kind)}<span>${esc(view.name)}</span></button>`
+  const { tag, attrs } = openAttrs(read, links)
+  return `<${tag} class="src-open" ${attrs} aria-label="${esc(words)}" data-tip="${esc(words)}">${kindIcon(read.kind)}<span>${esc(view.name)}</span></${tag}>`
+}
+
+/** A source's quote, folded under its cut words and opened in place to the whole of it. */
+const quoteFold = (name: string, quote: string) =>
+  `<details data-owned="attributes"><summary aria-label="${esc(`Quoted from ${name}`)}"><span class="cut">${esc(cutQuote(quote))}</span><span class="whole">Hide the quote</span></summary><blockquote>${esc(quote)}</blockquote></details>`
+
+const sourceHtml = (ref: Ref, subjects: readonly SubjectView[] | undefined, links: RefLinks) => {
+  if (ref.t === 'link') {
+    const name = esc(ref.href.replace(/^https?:\/\//, ''))
+    return safeHref(ref.href) ? `<li class="src"><a class="src-open" href="${esc(ref.href)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(ref.href)}">${ICON.globe}<span>${name}</span></a></li>` : `<li class="src">${name}</li>`
+  }
+  const key = ref.t === 'message' ? `message:${ref.m}` : ref.id
+  const found = viewOf(key, subjects)
+  const read = subjectKey(key)
+  const place = (!isBadKey(read) && placeWords(read)) || (ref.t === 'subject' ? ref.where : undefined)
+  const where = [place, found?.view.where].filter(Boolean).join(' · ')
+  const gone = found?.view.gone ? '<span class="gone-word">gone</span>' : ''
+  return `<li class="src">${sourceName(key, found, links)}${where ? `<span class="src-where">${esc(where)}</span>` : ''}${gone}${ref.quote ? quoteFold(found?.view.name ?? key, ref.quote) : ''}</li>`
+}
+
+/**
+ * A message's sources, what it was written from, as a quiet row under its words: each by its kind's icon and name,
+ * where it is, and the words it quotes folded under their cut first line. Named "Sources" for assistive technology,
+ * with no heading drawn. None for a message with no sources. @since 2.%NEXT:tower%
+ */
+export const sourcesHtml = (refs: readonly Ref[] | undefined, subjects: readonly SubjectView[] | undefined, links: RefLinks) =>
+  refs?.length ? `<ul class="sources" aria-label="Sources">${refs.map((ref) => sourceHtml(ref, subjects, links)).join('')}</ul>` : ''
 
 /** The references in a text node's words that `links` can open, in order: each one's offset, words and link attributes. */
 const referencesIn = (data: string, links: RefLinks) =>

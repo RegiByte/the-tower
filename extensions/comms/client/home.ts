@@ -7,7 +7,7 @@ import '/lib-ui/popover.js'
 import '/lib-ui/menu.js'
 import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
-import { type Board, type Card, type Subject, cardSubject, directSubject, messageSubject, threadSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
+import { type Board, type Card, type Subject, cardSubject, directSubject, isBadKey, linesSubject, messageSubject, subjectKey, threadSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { actionId, actionWords, addedActions, glyphHtml, glyphOf } from '/lib/layout.js'
 import { type MenuLine, subjectMenu } from '/lib/palette.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
@@ -16,7 +16,7 @@ import { failureOf } from '/lib/machine.js'
 import { clientOf } from '/lib/client.js'
 import { reducedMotion } from '/lib/viewer.js'
 import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
-import { copyLabel, type DocumentLink, linkReferences, messageReferences, referenceCss, type RefLinks, threadHome } from '/lib/view.js'
+import { copyLabel, type DocumentLink, linkReferences, linkSubjects, messageReferences, referenceCss, type RefLinks, sourcesHtml, threadHome } from '/lib/view.js'
 import { markdownCss, markdownLined, markdownMentionsLined } from '/lib/markdown.js'
 import '/lib-ui/composer.js'
 import type { ComposerSend } from '/lib-ui/composer.js'
@@ -477,7 +477,7 @@ const passagesHtml = (html: string) => {
 
 /** A message's words as drawn, with attachments, and links to the channels and messages they name. */
 const textHtml = (board: Board, who: string, m: MessageView, links: RefLinks) => {
-  const html = passagesHtml(attachedHtml(wordsHtml(who, m), board))
+  const html = linkSubjects(passagesHtml(attachedHtml(wordsHtml(who, m), board)), m.subjects, links)
   return m.documents || /#|m[1-9]/.test(m.text) ? linkReferences(html, links, m.documents) : html
 }
 
@@ -517,7 +517,7 @@ const messageHtml = (board: Board, picker: string, who: string, m: MessageView, 
   <div>
     ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}${badgesBesideHtml(board, m.author.w)}${labelsHtml(board, m)}</div>` : m.labels?.length ? `<div class="meta">${labelsHtml(board, m)}</div>` : ''}
     <div class="text md">${textHtml(board, who, m, refLinks)}</div>
-    ${reactsHtml(picker, m)}${under}
+    ${sourcesHtml(m.refs, m.subjects, refLinks)}${reactsHtml(picker, m)}${under}
   </div>${acts}</div>`
 }
 
@@ -1407,7 +1407,10 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   /** A null place keeps a pending or missing reference as plain text. */
   const placesOfMessages = new Map<number, Place | null>()
   const placeMessages = async (read: Read) => {
-    const named = new Set(shownMessages(read).flatMap((m) => [...messageReferences(m.text)].map((r) => Number(r[1]))))
+    const named = new Set(shownMessages(read).flatMap((m) => [
+      ...[...messageReferences(m.text)].map((r) => Number(r[1])),
+      ...(m.subjects ?? []).filter((s) => !s.gone && (s.kind === 'message' || s.kind === 'thread')).map((s) => Number(s.key.slice(s.kind.length + 1))),
+    ]))
     const unread = [...named].filter((n) => Number.isSafeInteger(n) && !placesOfMessages.has(n))
     if (!unread.length) return
     for (const n of unread) placesOfMessages.set(n, null)
@@ -1683,7 +1686,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       const img = opener.querySelector('img')!
       return show({ t: 'image', message: n, src: img.src, name: img.alt || 'Attached image' }, { home: homeOf(m), open: m.root })
     }
-    const at = (e.target as Element).closest<HTMLElement>('[data-message-command],[data-go],[data-clear],[data-react],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id],[data-label-m],[data-label-subject],[data-reply-to]')
+    const at = (e.target as Element).closest<HTMLElement>('[data-message-command],[data-go],[data-clear],[data-react],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id],[data-label-m],[data-label-subject],[data-subject-ref],[data-reply-to]')
     if (!at) return
     const d = at.dataset
     if (d.replyTo) return replyTo(Number(d.replyTo))
@@ -1694,6 +1697,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       if (d.labelSubject.startsWith('card:')) return void openWorker(d.labelSubject.slice('card:'.length))
       return kit.toast(`${d.labelSubject} is not on the board now.`)
     }
+    if (d.subjectRef) return void openSubject(d.subjectRef, at.getAttribute('aria-disabled') === 'true' ? at.dataset.tip : undefined).catch(failed)
     if (d.labelM)
       return void tower
         .get(`messaging/thread/${d.labelM}?after=0&limit=1` as 'messaging/thread/<m>')
@@ -1739,6 +1743,41 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     if (card) return kit.display(cardSubject(card))
     const failed = board.floors.map((f) => failureOf(past.state().held[f.id])).find(Boolean)
     kit.toast(failed ?? 'This worker’s conversation is no longer kept.')
+  }
+
+  /**
+   * Opens what a message's subject key names (decision `typed-references`): a message where it lives, scrolled to it, or
+   * a thread, a worker or the direct messages with it, a worker's lines in its Changes, a file of its checkout or a
+   * document by its copy, anything else the board holds where the renderer displays it. One that went away says why.
+   */
+  const openSubject = async (key: string, gone: string | undefined) => {
+    if (gone) return kit.toast(gone)
+    const read = subjectKey(key)
+    if (isBadKey(read)) return kit.toast(`${read.message}: ${read.fix}`)
+    const rest = read.subject.slice(read.kind.length + 1)
+    if (read.kind === 'message' || read.kind === 'thread') {
+      const { locations: [at] } = await tower.get(`messaging/locations?ids=${rest}` as 'messaging/locations')
+      if (!at) return kit.toast(`m${rest} is no message.`)
+      return goTo({ home: threadHome(at.home, at.author, at.peers[0]), open: at.root, at: at.n })
+    }
+    if (read.kind === 'direct') return goTo({ home: `@${rest}` })
+    const cards = board.floors.flatMap((f) => f.cards)
+    if (read.kind === 'card') {
+      const card = cards.find((c) => c.id === rest)
+      return card ? kit.display(cardSubject(card)) : openWorker(rest)
+    }
+    if (read.kind === 'file' || read.kind === 'lines') {
+      const [session, repo, ...parts] = rest.replace(/#\d+-\d+$/, '').split('/')
+      const card = cards.find((c) => c.id === session)
+      if (!card) return kit.toast('The worker whose checkout holds it is no longer on the board.')
+      const range = read.kind === 'lines' ? /#(\d+)-(\d+)$/.exec(rest) : undefined
+      if (range) return kit.display(linesSubject({ card: card.id, project: card.project, repo: repo!, path: parts.join('/'), from: Number(range[1]), to: Number(range[2]) }))
+      const copy = subjectAt(board, `doc-copy:${card.checkout}/${card.project}/${repo}/${parts.join('/')}`)
+      return copy ? kit.display(copy) : kit.toast(`${parts.join('/')} can't be opened here.`)
+    }
+    const subject = subjectAt(board, read.subject)
+    if (subject) return kit.display(subject)
+    kit.toast(`${read.subject} is not on the board now.`)
   }
 
   /** What a worker's card asks for: the worker itself, or the direct messages with it. */

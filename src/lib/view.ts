@@ -158,8 +158,10 @@ export type {
 export {
   /** @provisional */ copyLabel,
   /** @provisional */ linkReferences,
+  /** @provisional */ linkSubjects,
   /** @provisional */ messageReferences,
   /** @provisional */ referenceCss,
+  /** @provisional */ sourcesHtml,
   /** @provisional */ threadHome,
 } from '../shared/references.ts'
 export type { DocumentLink, RefLinks } from '../shared/references.ts'

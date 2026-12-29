@@ -73,6 +73,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `badgeHtmlWith` | `/lib/layout.js` | A badge as html, with `attrs` among its attributes: a link when it has `href`, its glyph before its label when it names one, toned by its tone's class; `.badge` of `panelsCss` draws it. |
 | `badgesHtml` | `/lib/view.js` | A subject's badges: a link when one has `href`. |
 | `badgesOf` | `/lib/layout.js` | The badges extensions show beside `subject`: on a card, each exemption a launch contributor gave its worker, so no limit is lifted unseen; then what folds add, most severe first (`rankedBadges`). |
+| `BadKey` | `/lib/board.js` | Why a key doesn't read, and what to write instead. |
 | `bare` | `/lib/modules.js` | Whether a module specifier is bare: no relative or absolute path and no address, so only an import map resolves it. |
 | `base` | `/lib/words.js` | A path's last part. |
 | `base64Of` | `/lib/view.js` | A file's bytes, base64, as `upload` and `collection/create` take them. |
@@ -335,9 +336,11 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `IconName` | `/lib/view.js` | The name of one of `ICON`'s icons. |
 | `imagePath` | `/lib/markdown.js` | Where a markdown page served at `url` reads a relative image from, a path of the tower's; none for an absolute or remote one. |
 | `importsOf` | `/lib/modules.js` | An import map's `imports` as written, or none when it isn't one: a map that doesn't parse resolves nothing. |
+| `inlineRef` | `/lib/board.js` | An inline reference to `key`, in a message's words: its label as markdown link words, its key as the link. |
 | `isAddedId` | `/lib/keys.js` | Whether `id` names an extension's command or view, `<cap>/<name>`, beside the keymap's own ids. |
 | `isApiError` | `/lib/extension.js` | Whether a reply is an `ApiError`: what an extension's handler answers to refuse. |
 | `isAsk` | `/lib/cards.js` | Whether what waits is an extension's ask, not a worker. |
+| `isBadKey` | `/lib/board.js` | Whether a read key is refused. |
 | `isCommand` | `/lib/layout.js` | A command's action, tagged with the capability whose client module runs it. |
 | `isDrawn` | `/lib/view.js` | Whether `el` can be seen now, or the nearest element holding it that has a box can: a `display: contents` slot has none. |
 | `isFolded` | `/lib/changes.js` | A file shows folded once viewed; a fold or unfold of the viewer's own turns that around. |
@@ -376,6 +379,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `keptTrayTitles` | `/lib/view.js` | An item's title as every collection's are titled (`keptTitles`): its text's first line or `<title>`, else its tag. |
 | `keyedTip` | `/lib/view.js` | A control's tip saying what it does with the chords of the keymap's command `id`, and those chords as its `aria-keyshortcuts`. |
 | `keymapSheetHtml` | `/lib/keys.js` | The keymap's keys as a sheet, grouped, each row a command's chords and what it does with where it works; unbound commands are left out. |
+| `keyOf` | `/lib/board.js` | The key that names `subject` (a key as its constructor spells it) at `place`: its rest percent-encoded where a URL needs it, a `lines:` key's own range kept. |
+| `keyOfHref` | `/lib/board.js` | The key an inline reference's link names, or undefined for a link of another scheme. |
 | `KeyPress` | `/lib/keys.js` | The parts of a keydown a chord depends on. |
 | `Keys` | `/lib/keys.js` | Each command id with its chords, as written in a canonical form (`chordOf`). |
 | `KeysChange` | `/lib/board.js` | An object's change: each key in `keys` changed as its node says, each in `gone` removed. |
@@ -423,6 +428,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `lineWidth` | `/lib/view.js` | The width `el` takes laid out on one line: a flex row the sum of its boxes, the gaps between them and its own edges, any other box its width as drawn. |
 | `linkedFile` | `/lib/board.js` | The file of the same checkout that `href`, a link relative to `from` (`relativeHref` of `/lib/markdown.js`), names: its path resolved against `from`'s folder, read beside it, its type by its name, and its `#fragment`. |
 | `linkReferences` | `/lib/view.js` | Link resolved references in rendered Markdown. |
+| `linkSubjects` | `/lib/view.js` | The inline references in a message's rendered words (the spans `markdownHtml` draws for its `tower:` links), each drawn as what it names: a link with its kind's icon that opens it at its place; struck and followed by "gone" when what it names went away; its words alone when its key doesn't read or nothing here knows its kind. |
 | `Listbox` | `/lib/elements.js` | What a `<tower-listbox>` draws: its entries, the values chosen, its accessible name, whether several can be chosen, and `attrs`, more attributes of the page's own written as given, already escaped. |
 | `ListboxEntry` | `/lib/elements.js` | An entry of a `<tower-listbox>`: an option, its words (what typing finds, and what it shows without `html`) and the markup it shows instead, written as given; or a heading naming the options after it, up to the next. |
 | `listboxHtml` | `/lib/elements.js` | A `<tower-listbox>`: options that stay in view, the values kept by its `valuechange` written back as `value`. |
@@ -578,6 +584,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `placements` | `/lib/layout.js` | The contributions a renderer can show, grouped by region before a subject is selected. |
 | `placeOnOpen` | `/lib/chrome.js` | A popover that stands by `anchor()` each time it opens, hidden until it does. |
 | `placeParts` | `/lib/cards.js` | Where a worker works: its floor, then its branch in a worktree (`branch`, which holds `branchLine`) or its folder off the hub (`text`). |
+| `placeWords` | `/lib/board.js` | Where a place is, in words: `line 11`, `lines 3–5`, a heading by its slug's words; a `lines:` key's own range as lines. |
 | `Placing` | `/lib/view.js` | Everything display reads to place a subject: the board, every view, the regions declared, the layout and the kit. |
 | `plain` | `/lib/words.js` | Markdown on one line: emphasis and code marks only get in the way. |
 | `playScore` | `/lib/settings.js` | A sound's score played on `audio`, each note fading out under a second after it starts. |
@@ -630,6 +637,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `reapAsk` | `/lib/cards.js` | What a renderer asks before ending everything a worker left running. |
 | `Reduce` | `/lib/extension.js` | A stream's fold: `step` takes each fact in order, from `init`. |
 | `reducedMotion` | `/lib/viewer.js` | Whether the page moves less: as the viewer set it on the root (`data-motion`), or else as the system does. |
+| `REF_SCHEME` | `/lib/board.js` | The scheme an inline reference's link carries. |
 | `referenceCss` | `/lib/view.js` | Nested rules for reference links and document buttons. |
 | `RefLinks` | `/lib/view.js` | A link's attributes to what a reference in a message's words names: a channel by its name, a message by its number; none for one that names nothing the user can open. |
 | `refreshRead` | `/lib/machine.js` | Reads `slot` at `key` now, holding what it holds until the read lands. |
@@ -758,6 +766,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `soundSection` | `/lib/settings.js` | How often a wait rings and its sounds, as a section of the popover (`soundBody`). |
 | `SourceLines` | `/lib/view.js` | The lines of the source a top-level block was written on, first and last, from 1, as a mark before its html says them. |
 | `sourceLinesIn` | `/lib/view.js` | The source lines `range` spans, read from the marks before each block inside `root` (`linesPicked`): those `sectionsHtml` writes in a document, and `markdownLined` and `markdownMentionsLined` in a message. |
+| `sourcesHtml` | `/lib/view.js` | A message's sources, what it was written from, as a quiet row under its words: each by its kind's icon and name, where it is, and the words it quotes folded under their cut first line. |
 | `span` | `/lib/words.js` | A span to the minute: `<1m`, `40m`, `1h 12m`, `3d`. |
 | `spanned` | `/lib/changes.js` | The pick of a drag from one line number (`data-pick`) to another of the same file, within the first line's hunk. |
 | `spawnCall` | `/lib/spawn.js` | The request a form sends: a cut, or a start in the directory picked. |
@@ -801,6 +810,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `subjectAt` | `/lib/board.js` | The subject `key` names on the board now, as its constructor names it: a card, a conversation, a showing, an item, a collection, a shelf entry, a document by home (@since 2.161) or checkout-qualified key (@since 2.164), a floor, a command's limits (@since 2.84), the board, or an entry of a running extension's own kind. |
 | `subjectButtonHtml` | `/lib/elements.js` | The ⋯ button that opens the subject menu for `key` from a press or the keyboard, named `label`; its id is `domId(<place>/menu, key)`. |
 | `subjectHtml` | `/lib/elements.js` | A subject's markup, `row`, as an area at `place` with its ⋯ button, named `label`, drawn at its end. |
+| `subjectKey` | `/lib/board.js` | A subject key read, or why it doesn't: a kind the grammar has, what follows its colon in that kind's shape, and a place in a place's shape. |
+| `SubjectKey` | `/lib/board.js` | A subject key read: the key as written, its `kind`, the `subject` it names as the board and the subject constructors spell it (decoded), and its `place` where it has one. |
 | `subjectMenu` | `/lib/palette.js` | The menu of the subject `key` names (`floor:<project>`, `card:<id>`, `shown:<card>/<at>`, a kept item's `item.<collection>:<project>/<id>`, a floor's collection's `collection:<project>/<id>`, @since 2.188, a document's `doc:<project>/<repo>/<path>` or its copy's `doc-copy:<checkout>/<project>/<repo>/<path>`, @since 2.190) as the board holds it now: its verbs, each run with the call the board offers; then what it holds: a floor its archive, collections, shelf, repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its showings, earlier conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions' actions; a kept item its file, a browser tab, deleting it and extensions' actions; a collection every item, its folder and extensions' actions; a document a browser tab, its file and extensions' actions; a message the renderer holds (`message:<n>`, `ctx.held`, @since 2.190) its markdown copied and extensions' actions. |
 | `SubjectMenu` | `/lib/palette.js` | A subject's menu: what it is called, and its groups, each with something in it. |
 | `subjectMenuHtml` | `/lib/elements.js` | The page's subject menu, drawn once: its owner fills it for the subject it opens for, on `payloadchange`. |
