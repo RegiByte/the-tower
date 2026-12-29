@@ -19,7 +19,7 @@ import { bucketStart, keptToday, nextBucket, type Today } from './stats.ts'
 import { isOutcome, withLiveness, type Ask, type Status } from './status.ts'
 import type { AskKind, MidTurn } from './events.ts'
 import { boardAskOf, withFilesIn, type BoardAskCall } from './asks.ts'
-import { askCallOf, composerOf, midTurnOf, toolFormatOf } from './normalize.ts'
+import { askCallOf, composerOf, midTurnOf, runtimeMidTurn, toolFormatOf } from './normalize.ts'
 import { awaitsResume, lifeOf, type Attention } from './life.ts'
 import type { BlockedKind } from './blocked.ts'
 import { prunable, type Prune } from './prunable.ts'
@@ -343,6 +343,12 @@ export type BoardRuntime = {
   models: ModelChoice[]
   /** What the tower can't offer for its workers, so a renderer draws nothing rather than a blank. @since 2.3 */
   absent: RuntimeFeature[]
+  /**
+   * What its workers can do, each named only once a verb or a renderer branches on it. `midTurn`: what it does with a
+   * prompt typed while a turn runs, `queue` (it waits for the turn's next step, `card.queued` listing it), `steer` (it
+   * enters the running turn at once) or `none` (the composer takes none until the turn ends). @since 2.%NEXT:tower%
+   */
+  capabilities: { midTurn: MidTurn }
   /**
    * The config no longer runs it, and it is listed for the cards that ran it: drawn for them, never offered to start a
    * worker. @since 2.188
@@ -685,6 +691,7 @@ const untested = (runtime: string, release: string | undefined): boolean =>
 
 /** What the board says of `runtime` from what the tower declares and its sessions showed, whether the config runs it or not. */
 const runtimeOfSessions = (runtime: Runtime, sessions: Session[], cards: Card[]): BoardRuntime => ({
+  capabilities: { midTurn: runtimeMidTurn(runtime) },
   ...DECLARED[runtime],
   models: DECLARED[runtime].models ?? reportedModels(sessions, runtime),
   defaults: runtimeDefaults(sessions, runtime),
