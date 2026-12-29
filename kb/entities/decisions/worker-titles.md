@@ -18,6 +18,8 @@
     "hub/src/bridge/workers.ts#workerDirectory",
     "hub/extensions/titles/extension.json",
     "hub/src/views/card.ts",
+    "hub/src/lib-ui/worker-card.ts",
+    "hub/src/shared/pickable.ts",
     "hub/renderers/page/sidebar.js#workerRowHtml",
     "hub/extensions/phone/renderer/workers.js#workerRowHtml"
   ],
@@ -49,8 +51,9 @@ These are two different facts, so the title gets its own.
   first. The fallback is drawn exactly like a set title; only its tip and the menu say where it came from.
 - **One head.** [`headOf`](ref:hub/src/shared/head.ts#headOf) gives every surface the title, set or derived, and
   `headTip`, `headName` and [`gistRepeatsHead`](ref:hub/src/shared/head.ts#gistRepeatsHead) say it alike. The
-  title leads the sidebar row, the worker's head (the card view), the phone's row and screen title, and `tower agents`
-  and `tower whoami`, where it is printed whole. Where it doesn't fit, it ends in "…", whole in the tip and the
+  title leads the sidebar row, the worker's head (the card view), the worker card a name opens (also the author's
+  card in Messages), Waiting on you, the phone's row and screen title, Tower 3D's desk plate and aimed panel, and
+  `tower agents` and `tower whoami`, where it is printed whole. The palette and the pickers find a worker by it. Where it doesn't fit, it ends in "…", whole in the tip and the
   accessible name ("PR lander, ROTOR-45"). A gist that only repeats a derived title is left out.
 
 **Alternatives considered.**
