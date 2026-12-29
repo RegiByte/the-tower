@@ -44,6 +44,7 @@
       "export": "mount",
       "on": ["card"],
       "scales": ["dialog"],
+      "size": "fit",
       "words": { "label": "Set title", "hint": "What this worker is for, above its callsign" }
     }
   },

@@ -4005,6 +4005,11 @@
         "replaces": {
           "type": "string",
           "description": "The core view it stands in for: a renderer offering that view as a place to go opens this one in its place (`replacingView`)."
+        },
+        "size": {
+          "type": "string",
+          "const": "fit",
+          "description": "How the region over the page draws it: `fit`, as tall as what it holds, for a short form. Absent, the tall dialog."
         }
       },
       "required": [

@@ -217,7 +217,10 @@ on behind it. Declare `"scales": ["dialog", "pane"]`: a renderer that draws no d
 main region, and one with `dialog` alone is offered nowhere there. It opens by display with the view named,
 `kit.display('board', { view: 'guides/center' })`, from a command, the view's chord or "Open <label>"; the main pane and
 the location stay as they are, so a reload closes it, and so do Escape, a press outside and display of anything else.
-A view there reads `ctx.scale === 'dialog'` to leave out a title and close of its own.
+A view there reads `ctx.scale === 'dialog'` to leave out a title and close of its own. A short form declares
+`"size": "fit"` on its view: the region draws it as tall as what it holds, a column wide on the page and Tower 3D and a
+sheet fitted to it on the phone, where it is otherwise the tall dialog (since 2.%NEXT:tower%). The kit's `close` ends it
+when its work is done. [`extensions/titles`](../../extensions/titles/) is a short one.
 [`extensions/guides`](../../extensions/guides/) is one to copy.
 
 **The sidebar's sections.** `board.sections` is a region of arity `all` at `list` scale: every view on the board it

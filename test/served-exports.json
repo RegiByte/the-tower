@@ -469,6 +469,7 @@
       "views.*.replaces",
       "views.*.scales",
       "views.*.shows",
+      "views.*.size",
       "views.*.tab",
       "views.*.words",
       "views.*.words.destructive",
