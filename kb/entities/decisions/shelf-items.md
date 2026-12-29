@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "A shelf entry can name a kept item",
   "summary": "A shelf entry { label, item: \"<collection>/<id>\" } names an item of one of the project's collections by its id, its file name. The tower serves it through the shelf's own routes from the collection's directory: a markdown item is read like an md entry's file, any other is framed like an html entry's page, alone. The item stays in its collection; nothing new is stored.",
