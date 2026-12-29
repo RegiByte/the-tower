@@ -1010,6 +1010,9 @@
         "BoardAskCall": {
           "since": "2.69"
         },
+        "BoardMail": {
+          "since": "2.%NEXT:tower%"
+        },
         "Card": {
           "since": "2.0"
         },
@@ -1451,6 +1454,9 @@
         "asksYou": {
           "since": "2.90"
         },
+        "attentionKeys": {
+          "since": "2.%NEXT:tower%"
+        },
         "attentionOrder": {
           "since": "2.0"
         },
@@ -1478,6 +1484,9 @@
         },
         "discardedLine": {
           "since": "2.0"
+        },
+        "dismissedOn": {
+          "since": "2.%NEXT:tower%"
         },
         "dismissing": {
           "since": "2.0"
@@ -1548,6 +1557,9 @@
         "heldWhy": {
           "since": "2.183"
         },
+        "holds": {
+          "since": "2.%NEXT:tower%"
+        },
         "hostState": {
           "since": "2.0"
         },
@@ -1600,6 +1612,9 @@
         "nameIn": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "needsCount": {
+          "since": "2.%NEXT:tower%"
         },
         "neighboursIn": {
           "since": "2.0"
@@ -1737,6 +1752,9 @@
         "stoppedTurnLine": {
           "since": "2.192"
         },
+        "strandedKey": {
+          "since": "2.%NEXT:tower%"
+        },
         "strandedOf": {
           "since": "2.0"
         },
@@ -1784,6 +1802,9 @@
         "waitingCards": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "waitsOnYouOf": {
+          "since": "2.%NEXT:tower%"
         },
         "washes": {
           "since": "2.193"
@@ -1856,8 +1877,14 @@
         "Sound": {
           "since": "2.0"
         },
+        "Stranded": {
+          "since": "2.%NEXT:tower%"
+        },
         "TidyRow": {
           "since": "2.0"
+        },
+        "WaitsOnYou": {
+          "since": "2.%NEXT:tower%"
         }
       }
     },

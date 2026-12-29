@@ -55,15 +55,16 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `askTransitions` | `/lib/cards.js` | The asks that began and the asks that ended between two boards, as `transitions` reads waits. |
 | `attachHtml` | `/lib/view.js` | A field's attach button: it picks files (on a phone, its photos, its camera or its files) whose paths go in the field (`wireAttach`). |
 | `Attended` | `/lib/cards.js` | What asks for you: a worker's wait, or an extension's ask (`board.asks`), a policy's slot offered among them. |
-| `AttendEffect` | `/lib/attend.js` | `announce` a sentence to a polite live region; `notify` the viewer of what began, and `unnotify` once it is over or dismissed; `sound` a ring; `keep` a field of the viewer's record; the reminder is the timer `remind`. |
+| `AttendEffect` | `/lib/attend.js` | `announce` a sentence to a polite live region; `notify` the viewer of what began, and `unnotify` once it is over or dismissed; `sound` a ring; `dismiss` the user's mark of keys dismissed (`marks/dismiss`); `keep` a field of the viewer's record; the reminder is the timer `remind`. |
 | `AttendEvent` | `/lib/attend.js` | What moves attention: a board arriving or lost, the viewer's record or window changing, a wait dismissed, a worker looked at. |
 | `attending` | `/lib/attend.js` | Attention before any board, the viewer looking at no worker, their window as `eye` says. |
-| `Attending` | `/lib/attend.js` | The board the last transitions were read against (none until the first, which is silent: what waited when the renderer opened is not news), the keys the viewer dismissed and their ring setting (as their `Viewer` record keeps them), whether the tower stopped answering, which only `lost` says: a board seen again while it is lost is the one it held, and what the viewer looks at: whether their window has their eye, and the worker their view is on (`at`, if any). |
+| `Attending` | `/lib/attend.js` | The board the last transitions were read against (none until the first, which is silent: what waited when the renderer opened is not news), the keys the user dismissed (the board's `dismissed`, with those dismissed here that the board doesn't carry yet), their ring setting (as their `Viewer` record keeps it), whether the tower stopped answering, which only `lost` says: a board seen again while it is lost is the one it held, and what the viewer looks at: whether their window has their eye, and the worker their view is on (`at`, if any). |
 | `attendNext` | `/lib/attend.js` | The state after `e`, and what it calls for beside it. |
 | `AttendOut` | `/lib/attend.js` | What a step calls for beside the next state, which the step returns apart. |
 | `Attention` | `/lib/board.js` | How loudly a worker asks for you, the one thing every renderer colours: the status word keeps the fact. |
 | `ATTENTION_MEANS` | `/lib/cards.js` | What puts a worker in each attention, for a count's tooltip and a legend. |
 | `ATTENTION_NAME` | `/lib/cards.js` | A worker's attention in a word, as a count of workers or a legend names it. |
+| `attentionKeys` | `/lib/cards.js` | The keys a dismissal of what is on `board` takes: its waits', its asks', its stranded workers'. |
 | `attentionOrder` | `/lib/cards.js` | Everything asking for you that a viewer heeds, in the order to go to them: the workers' waits, then the extensions' asks, the policies' offers among them. |
 | `Author` | `/lib/brief.js` | Who a run is by: the user, the worker the brief is of, or another worker by its callsign. |
 | `backFrom` | `/lib/history.js` | What Back does from `entry`: steps back to the entry before it while the renderer added this one (a sheet's entry among them, so the sheet closes), and leaves for the renderer's home on the entry it opened on. |
@@ -86,6 +87,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `boardErrorHtml` | `/lib/cards.js` | A board error as every renderer shows it over the last board it drew: its title, what it says and, while the tower is lost, since when that board stands. |
 | `boardErrorTitle` | `/lib/cards.js` | What a renderer heads a board error with: the tower lost, or the board it can't build. |
 | `boardFaces` | `/lib/brief.js` | Each author's avatar as the board says it: the user's figure; a worker's runtime mark and its lamp, the worker the brief is of by its card `c`, another by its callsign's current card (a shell without a lamp once the board holds none). |
+| `BoardMail` | `/lib/board.js` | A message pending for the user: `id`, `m<n>`, and `m` its number; `at`, when it was written (epoch ms); `author`, its author's worker key (`w`, the user's or an extension's when none is a worker) and name; `text`, its first line, cut at `MAIL_PREVIEW` characters: `messaging/thread` reads the whole. |
 | `BoardPane` | `/lib/keys.js` | A worker's tab with a place among the panes: `command`, what opens it; `name`, for the panes a hash's short form calls by one. |
 | `boardSubject` | `/lib/board.js` | The board as a subject. |
 | `Body` | `/lib/modules.js` | The text of a `<script>` or `<style>`: its tag, where the text starts, and where its end tag starts (the text's end when it has none). |
@@ -211,7 +213,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DISMISS_ASK_TITLE` | `/lib/cards.js` | The tip of an ask's dismiss. |
 | `DISMISS_OFFER_TITLE` | `/lib/cards.js` | The tip of an offer's dismiss. |
 | `DISMISS_TITLE` | `/lib/cards.js` | The tip of a wait's dismiss. |
-| `DISMISSED_KEY` | `/lib/viewer.js` | Where `tower.store` keeps the waits a viewer dismissed. |
+| `DISMISSED_KEY` | `/lib/viewer.js` | Where `tower.store` kept the waits a viewer dismissed, unread since 2.%NEXT:tower%: the board's `dismissed` holds them. |
+| `dismissedOn` | `/lib/cards.js` | The viewer's dismissals as `Heed` takes them: the board's. |
 | `dismissing` | `/lib/cards.js` | The dismissed keys to store once `key` (a wait's or an ask's) is dismissed too: those that are over drop out. |
 | `displayed` | `/lib/layout.js` | Where display puts `subject` (§9 of the UI model): up its chain, itself first, to the nearest level whose main view hosts the level below as a tab, else the first level with a main view of its own; that view mounted on that level, the tab opened, on the subject it shows when it hosts it (`shows`). |
 | `DisplayOpts` | `/lib/view.js` | How `display` shows a subject: by `view` when given; `options`, handed to that view where a region over the page opens it (`board.dialog`), as it mounts or, when it is open already, to its `options` (`tower/settings` opens at `{ tab }`). |
@@ -319,7 +322,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `headRanked` | `/lib/layout.js` | A head's fill order: the severe badges, the pinned actions, the other badges, the other actions. |
 | `headSource` | `/lib/cards.js` | Where a head's title came from, in words, for its tip after the title: who set it (`nameOf` a worker's session, its callsign), or that it is its first prompt's. |
 | `headTip` | `/lib/cards.js` | A head's tip: the whole title, then where it came from. |
-| `Heed` | `/lib/cards.js` | What one viewer did about the waits on the board, keyed by `Wait.key`: `dismissed`, out of their way until the worker's next wait (kept in `tower.store` under `DISMISSED_KEY`, so every renderer of theirs agrees), and `visited`, gone to in this round of `nextWait` (kept by each renderer). |
+| `Heed` | `/lib/cards.js` | What one viewer did about the waits on the board, keyed by `Wait.key`: `dismissed`, out of their way until the worker's next wait (the board's `dismissed`, the user's marks, so every renderer on every device agrees: `dismissedOn`), and `visited`, gone to in this round of `nextWait` (kept by each renderer). |
 | `heededAsks` | `/lib/cards.js` | The asks of extensions a viewer hasn't dismissed, oldest first. |
 | `heededWaits` | `/lib/cards.js` | The waits a viewer hasn't dismissed, in the board's order. |
 | `heldActions` | `/lib/cards.js` | The actions a region holding `holds` draws, as `landing` places them: a command where it holds commands, a verb where it holds verbs. |
@@ -334,6 +337,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `HistoryEntry` | `/lib/history.js` | One entry as the tower keeps it. |
 | `HistoryWindow` | `/lib/history.js` | The window parts a place stands on: `globalThis` in a page, a fake in a test. |
 | `Hold` | `/lib/layout.js` | What a region can hold. |
+| `holds` | `/lib/cards.js` | Whether a wait holds its worker until the user acts: a screen, a question or a failure, never an answer. |
 | `HOST_ATTENTION` | `/lib/cards.js` | How loudly the host's state asks for you, in the attention colours: an outdated host wants a restart some time, a host down now. |
 | `HOST_MEANS` | `/lib/cards.js` | What each state of the host means for the sessions, and what to do about it. |
 | `HOST_NAME` | `/lib/cards.js` | Each state of the host in two words. |
@@ -517,6 +521,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Move` | `/lib/cards.js` | A way of moving between workers: to the one before, the one after, or the next that waits. |
 | `MOVE_COMMAND` | `/lib/keys.js` | The command each move between workers runs (`neighbours`' `prev`, `next` and `waiting`). |
 | `nameIn` | `/lib/cards.js` | A callsign's name, its number left out. |
+| `needsCount` | `/lib/cards.js` | How many things need the user: the one count every renderer shows for "needs you". |
 | `neighboursIn` | `/lib/cards.js` | `neighbours`, stepping through the floors' crews in the viewer's `order` of worker keys (`dutyOrderIn`). |
 | `nextAttended` | `/lib/cards.js` | `nextWait` over `attentionOrder` from where the viewer is: the worker `here.id`, whose waits and the asks about it count as visited, and the view `here.at` open in the main pane, where each ask that opens there counts the same way. |
 | `nextSlot` | `/lib/time.js` | A rule's first slot after `at`. |
@@ -820,6 +825,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `statusWord` | `/lib/cards.js` | A worker's status in a word or two, for a row that has no room for more: a stranded worker is `stranded`, its `statusName` on hover. |
 | `stepped` | `/lib/machine.js` | A step's effects with the state it left, for a handler to return; a step that calls for nothing changed nothing. |
 | `stoppedTurnLine` | `/lib/cards.js` | What is said once a worker's running turn was stopped (its card's `interrupt`). |
+| `Stranded` | `/lib/cards.js` | A worker on duty stranded while nobody meant it to, that holds no wait of `needs`: `key`, `stranded:<id>`, names it. |
+| `strandedKey` | `/lib/cards.js` | The key a stranded worker is dismissed by. |
 | `strandedOf` | `/lib/cards.js` | A floor's stranded workers, waiting to be resumed or let go, the first started first. |
 | `StreamFact` | `/lib/extension.js` | A fact at its moment, epoch ms, with its code. |
 | `StreamMsg` | `/lib/client.js` | What a watch hands its callback: a stream's messages, or the error that ended it. |
@@ -939,6 +946,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `WAITING_MEANS` | `/lib/cards.js` | What counts as waiting on you, in words, for a tip. |
 | `WAITING_NAME` | `/lib/cards.js` | The count of waits on the board that are yours, by `heededWaits`. |
 | `waitingCards` | `/lib/cards.js` | Who waits on you, in the order to go to them. |
+| `WaitsOnYou` | `/lib/cards.js` | What waits on the user, as every renderer counts and draws it. |
+| `waitsOnYouOf` | `/lib/cards.js` | What waits on the user on `board`, what they dismissed left out. |
 | `washes` | `/lib/cards.js` | Whether a card draws its hue's wash: its extension asks for one, and the card isn't waiting on the user's answer. |
 | `washing` | `/lib/cards.js` | Whether the board draws washes: a card carries a hue whose look is `wash`. |
 | `washOf` | `/lib/design.js` | A hue's wash as OKLCH channels, for a card to take over its own background: `h`, the hue's angle in degrees, and `c`, a little of its chroma. |

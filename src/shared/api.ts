@@ -488,6 +488,14 @@ export const VERBS = {
       ),
     reply: ok,
   },
+  'marks/dismiss': {
+    input: z
+      .object({ keys: z.array(z.string().min(1)).min(1).describe("Keys of what waits on the user, as the board gives them: a wait's, an ask's, a stranded worker's (`stranded:<id>`).") })
+      .describe(
+        "Put what waits on the user out of their way on every device: a fact in the tower's stream `tower.marks`, which the board's `dismissed` reads. A wait's key names that one wait, so the worker's next wait is heeded again; an ask stays out while it stands. Refused `not_found` for a key nothing on the board has now. @since 2.%NEXT:tower%",
+      ),
+    reply: ok,
+  },
   'let-go': {
     input: z.object({ id }).describe("Take a stranded worker (stopped, killed or lost, waiting to be resumed) off duty: a fact in its log, appended by the host. Its conversation stays resumable from the floor's archive."),
     reply: ok,
@@ -803,6 +811,8 @@ export const BOARD_SUMMARY = z.object({
   jobsUp: z.boolean(),
   asks: z.int().describe("What extensions' folds ask of the user (`board.asks`)."),
   waiting: z.int().describe('The waits on the user (`board.waiting`).'),
+  needs: z.int().describe("What needs the user, the count every renderer shows (`needsCount` of `/lib/cards.js`): the workers' screens, questions and failures, the extensions' asks, the workers stranded on duty, the messages pending for them, less what they dismissed. @since 2.%NEXT:tower%"),
+  finished: z.int().describe('The workers whose answer nobody typed into since, less what the user dismissed (`waitsOnYouOf(board).finished`). @since 2.%NEXT:tower%'),
   floors: z.array(floorSummary),
 })
 

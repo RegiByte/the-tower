@@ -235,6 +235,8 @@
           }
         ],
         "waiting": [],
+        "dismissed": [],
+        "mail": [],
         "archiveAt": 0,
         "limits": [
           {

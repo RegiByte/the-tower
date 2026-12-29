@@ -146,16 +146,22 @@ export {
 } from '../shared/verb-words.ts'
 export {
   /** @provisional */ askTransitions,
+  attentionKeys,
+  waitsOnYouOf,
   attentionOrder,
   /** @provisional */ DISMISS_ASK_TITLE,
   DISMISS_OFFER_TITLE,
   DISMISS_TITLE,
+  dismissedOn,
   dismissing,
   heededAsks,
   heededWaits,
+  holds,
   isAsk,
+  needsCount,
   neighboursIn,
   nextAttended,
+  strandedKey,
   transitions,
   WAIT_SAID,
   /** @provisional */ waitingCards,
@@ -214,8 +220,10 @@ export type {
 } from '../shared/tidy.ts'
 export type {
   /** @provisional */ Attended,
+  WaitsOnYou,
   Heed,
   Move,
+  Stranded,
 } from '../shared/waits.ts'
 export type {
   EditedRow,

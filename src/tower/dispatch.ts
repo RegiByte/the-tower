@@ -16,6 +16,7 @@ import { editConfig, keyName, type ConfigEdit } from '../config-edit.ts'
 import { logged } from '../logged.ts'
 import { hostRequest, jobsRequest, reap, termsRequest } from '../machine.ts'
 import { apiError, isApiError, refusal, ROUTES, VERBS, type ApiError, type Replies, type Route, type RouteInput } from '../shared/api.ts'
+import { attentionKeys } from '../shared/waits.ts'
 import { callOf, can } from '../shared/offered.ts'
 import { crewOf, workerNamed } from '../shared/crews.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Caller } from '../shared/extensions.ts'
@@ -77,7 +78,7 @@ const isVerb = (name: string): name is Verb => Object.hasOwn(VERBS, name)
 
 export const dispatch = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher', 'core:extensions', 'core:screens', 'core:messaging'],
-  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, viewerActive, viewerSelected }, 'core:extensions': holder, 'core:screens': screens, 'core:messaging': messaging }: Deps) => {
+  start: ({ 'core:config': { paths, read: readConfig }, 'core:system': system, 'core:publisher': { board: boardOf, everyCard, viewerActive, viewerSelected, dismiss }, 'core:extensions': holder, 'core:screens': screens, 'core:messaging': messaging }: Deps) => {
 
     /** The branches a verb kept, each with why, when it kept any. */
     const keptOf = (kept: string[]) => (kept.length ? { kept } : {})
@@ -332,6 +333,13 @@ export const dispatch = defineResource({
       kill: ({ id, by }) => kill(id, by),
       'crew/move': ({ id, to, stays, by }) => moveToCrew(id, to, stays, by),
       'let-go': ({ id }) => letGo(id),
+      'marks/dismiss': ({ keys }) => {
+        const standing = new Set(attentionKeys(boardOf()))
+        const gone = keys.filter((k) => !standing.has(k))
+        if (gone.length) return apiError('not_found', `Nothing waits on the user as ${gone.join(', ')} now: the board's waits, asks and stranded workers give the keys (\`tower x inbox list\`)`)
+        dismiss(keys)
+        return { t: 'ok' as const }
+      },
       'viewer/active': ({ viewer }) => viewerActive(viewer),
       'viewer/selected': ({ viewer, id }) => viewerSelected(viewer, id),
       fact: logFact,

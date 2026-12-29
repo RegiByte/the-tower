@@ -6,7 +6,7 @@ import { pathsIn } from '../shared/document-paths.ts'
 import os from 'node:os'
 import path from 'node:path'
 import { chainsOf, continuations } from '../bridge/chains.ts'
-import { carriedOn, type Board, type Card } from '../bridge/board.ts'
+import { carriedOn, MAIL_PREVIEW, type Board, type Card, type PendingMail } from '../bridge/board.ts'
 import type { Session } from '../bridge/facts.ts'
 import { apiError, type ApiError, type RouteInput } from '../shared/api.ts'
 import { nearest } from '../shared/cli-words.ts'
@@ -814,6 +814,25 @@ export const messagingDesk = (deps: DeskDeps) => {
   /** The folded state while the log is open. */
   const state = (): State | undefined => (opened.t === 'open' ? opened.writer.state() : undefined)
 
+  /** The messages pending for the user, oldest first, each read from the log once per state it holds. */
+  let userMailHeld: { state: State; mail: PendingMail[] } | undefined
+  const userMail = (): PendingMail[] => {
+    const now = state()
+    if (!now) return []
+    if (userMailHeld?.state !== now) {
+      const read = messageReader(dir, now)
+      const mail = pending(now, USER)
+        .map(({ m }) => m)
+        .sort((a, b) => a - b)
+        .map((m): PendingMail => {
+          const fact = read(m)
+          return { m, at: Date.parse(fact.at), w: now.msgs.get(m)!.w, text: fact.text.split('\n', 1)[0].slice(0, MAIL_PREVIEW) }
+        })
+      userMailHeld = { state: now, mail }
+    }
+    return userMailHeld.mail
+  }
+
   /** Calls `listener` once the log opens and after each fact its writer writes, by any path, until the returned function is called. */
   const onChange = (listener: () => void) => {
     listeners.add(listener)
@@ -821,5 +840,5 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const documentFile = (home: string, checkout: string | undefined) => documentCopy({ home, checkout }, checkouts(), documentHolders(workers().cards))?.file
-  return { open, close, verbs, reads, live, state, onChange, documentFile }
+  return { open, close, verbs, reads, live, state, userMail, onChange, documentFile }
 }

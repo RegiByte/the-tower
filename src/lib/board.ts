@@ -86,6 +86,7 @@ export {
 } from '../shared/subjects.ts'
 export type {
   Board,
+  BoardMail,
   CommandLimits,
   Card,
   CardShown,

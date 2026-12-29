@@ -12,7 +12,10 @@ import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
 import type { PerfResource, Cause } from './perf.ts'
 import { logged } from '../logged.ts'
-import { allCards, archiveOf, boardOf as boardFrom, callsignLookup, cardReads, cardReadsOf, heardMovesAt, placedOn, presentBuild, presentCards, type Board, type Card, type CardReads, type PresentBuild, type SystemView, type Viewers } from '../bridge/board.ts'
+import { allCards, archiveOf, boardOf as boardFrom, withDismissed, callsignLookup, cardReads, cardReadsOf, heardMovesAt, placedOn, presentBuild, presentCards, type Board, type Card, type CardReads, type PresentBuild, type PendingMail, type SystemView, type Viewers } from '../bridge/board.ts'
+import { MARKS_STREAM, marksStep, NO_MARKS, type Marks } from '../bridge/marks.ts'
+import { appendFact } from '../streams.ts'
+import { systemStreamPath } from '../shared/paths.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
 import { bucketStart } from '../bridge/stats.ts'
 import { API_VERSION, apiError, type ApiError } from '../shared/api.ts'
@@ -153,6 +156,22 @@ export const publisher = defineResource({
       changingViewers(() => (actedAt.delete(viewer), selectedBy.delete(viewer)))
     }
 
+    /** The user's marks, folded from the tower's own stream as its facts arrive. */
+    const marks = system.foldStream({ stream: MARKS_STREAM, scope: 'system', init: NO_MARKS, step: (state, fact) => marksStep(state as Marks, fact), label: 'tower/marks' })
+    /** Writes that the user dismissed `keys`: the stream's fold moves, and the board with it. */
+    const dismiss = (keys: string[]) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 'd', { keys })
+    /**
+     * What the messages pending for the user are read from, and the change their reads follow: messaging's desk, which
+     * starts after the publisher, names them (`mailFrom`).
+     */
+    let mailOf: () => PendingMail[] = () => []
+    let unmailed = () => {}
+    const mailFrom = (read: () => PendingMail[], onChange: (listener: () => void) => () => void) => {
+      mailOf = read
+      unmailed = onChange(changed)
+      changed()
+    }
+
     const viewOf = (): SystemView => viewAt(readConfig())
     const viewAt = (config: Config): SystemView => {
       const offered = offeredThemes(extensions.accepted())
@@ -179,6 +198,8 @@ export const publisher = defineResource({
         offeredThemes: Object.fromEntries(Object.entries(offered).map(([name, themes]) => [name, themes.map(({ id, title, extension }) => ({ id, title, extension, ...(config.renderers?.[name]?.theme === id && { picked: true as const }) }))])),
         renderersAt: renderersAtOf(config),
         viewers: viewersNow(),
+        marks: marks.state() as Marks,
+        mail: mailOf(),
         now: Date.now(),
       }
     }
@@ -204,7 +225,7 @@ export const publisher = defineResource({
       try {
         const folded = foldBoard({ board: core, cards, ...reads, callsignOf, folders: extensions.folders(), subjects: extensions.subjects(), now: view.now, clock: () => performance.now() })
         perf.active?.folded('board', folded.spent)
-        return { ...folded.board, extensions: extensions.folded(folded.problems, view.now) }
+        return { ...withDismissed(folded.board, view.marks), extensions: extensions.folded(folded.problems, view.now) }
       } finally {
         folding = false
       }
@@ -458,6 +479,8 @@ export const publisher = defineResource({
     const stop = () => {
       unsubscribe()
       unheard()
+      marks.stop()
+      unmailed()
       clearInterval(clock)
       clearTimeout(publishTimer)
       clearTimeout(heardTimer)
@@ -487,7 +510,7 @@ export const publisher = defineResource({
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
 
-    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, stop }
+    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, dismiss, mailFrom, stop }
   },
   halt: ({ stop }) => stop(),
 })

@@ -104,6 +104,7 @@ const VERB_FLOWS: Record<Verb, FlowOf> = {
     sealed('fork facts copied', 'a fork is a new worker'),
     HOST_SPAWN,
   ]),
+  'marks/dismiss': single('Dismiss', 'Put what waits on the user out of their way on every device: a fact in the tower\'s marks.', 'appended'),
   'viewer/active': single('Viewer active', 'Say the user acted on this page: only the tower holds it, in memory.', 'noted'),
   'viewer/selected': single('Viewer selected', 'Say which worker this page has selected: only the tower holds it, in memory.', 'noted'),
   kill: flow('End a worker', 'Kill its PTY: it can be resumed.', [sealed('named, then killed', 'the log says who ended it')]),

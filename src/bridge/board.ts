@@ -4,7 +4,10 @@ import { launchOf } from '../shared/launch.ts'
 import { openingLine } from '../shared/head.ts'
 import { tagOf } from '../shared/tags.ts'
 import { current } from '../shared/status-words.ts'
-import { crewsOf } from '../shared/crews.ts'
+import { crewsOf, workerKeyOf } from '../shared/crews.ts'
+import { USER } from '../messaging/keys.ts'
+import { attentionKeys } from '../shared/waits.ts'
+import { dismissedOf, type Marks } from './marks.ts'
 import { HOST_PROTOCOL, type HostLive } from '../shared/protocol.ts'
 import { CLAUDE_EFFORTS, CLAUDE_LABEL, CLAUDE_MODELS, CLAUDE_TESTED, releaseRange, type TestedRange } from '../shared/claude.ts'
 import { CODEX_LABEL, CODEX_TESTED, programOf } from '../shared/codex.ts'
@@ -452,6 +455,28 @@ export type TidyPlan = {
 export type WaitReason = 'blocked' | 'asks' | 'failed' | 'done'
 
 /**
+ * A message pending for the user: `id`, `m<n>`, and `m` its number; `at`, when it was written (epoch ms); `author`, its
+ * author's worker key (`w`, the user's or an extension's when none is a worker) and name; `text`, its first line, cut
+ * at `MAIL_PREVIEW` characters: `messaging/thread` reads the whole. @since 2.%NEXT:tower%
+ */
+export type BoardMail = { id: string; m: number; at: number; author: { w: string; name: string }; text: string }
+
+/** How many characters of a pending message's first line the board carries. */
+export const MAIL_PREVIEW = 160
+
+/** A message pending for the user as messaging gives it: its number, when (epoch ms), its author's worker key, its first line. */
+export type PendingMail = { m: number; at: number; w: string; text: string }
+
+/**
+ * `mail` as the board carries it, each author named: the user by the config, a worker by its latest card's callsign, an
+ * extension (`x:<id>`) and a worker no card holds by their key.
+ */
+const boardMail = (mail: PendingMail[], cards: Card[], user: string): BoardMail[] => {
+  const latest = new Map(cards.filter((c) => !c.continuedBy).map((c) => [workerKeyOf(c), c.callsign]))
+  return mail.map(({ m, at, w, text }) => ({ id: `m${m}`, m, at, author: { w, name: w === USER ? user : (latest.get(w) ?? w) }, text }))
+}
+
+/**
  * One wait of one worker. `key` (`id@since`) names this wait alone: the worker's next wait has another, so a renderer
  * keys what it does about a wait (a notification, a dismissal, a visit) on it. `since`: epoch ms, the card's `enteredAt`.
  * `detail`: the screen that blocks it, or the tool it asks to run, when known. On an `asks` wait (@since 2.63), `ask`:
@@ -511,6 +536,14 @@ export type Board = {
   collections: FloorCollection[]
   /** Who waits on you, in the order to go to them: workers of the floors the board has, a floor taken out of the config taking its workers with it. */
   waiting: Wait[]
+  /**
+   * The keys of what the user dismissed that still stands on the board: waits, asks, stranded workers
+   * (`attentionKeys`), from the user's marks (`marks/dismiss`), so every renderer on every device leaves out the same.
+   * `attentionOf` of `/lib/cards.js` reads it. @since 2.%NEXT:tower%
+   */
+  dismissed: string[]
+  /** The messages pending for the user in the tower's messaging, oldest first: they need the user. @since 2.%NEXT:tower% */
+  mail: BoardMail[]
   /**
    * The latest change to any archived card (epoch ms; 0 with none archived): a renderer holding a floor's archive reads
    * it again when this or the floor's `archived` moves.
@@ -1319,6 +1352,10 @@ export type SystemView = {
   renderersAt: string
   /** The renderer pages reading the board, as the tower last heard from them. */
   viewers: Viewers
+  /** The user's marks (`marks.ts`), folded. */
+  marks: Marks
+  /** The messages pending for the user, as messaging holds them now; none while its log is closed. */
+  mail: PendingMail[]
   now: number
 }
 
@@ -1368,7 +1405,8 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
   const accounts = accountsOf(config, sessions, readings)
   const limits = accounts.map(commandLimits)
   const systemStreams = oldStreams(streams.filter((m) => m.file.startsWith('system/') || m.file.startsWith('jobs/') || m.file.startsWith('messaging/')), config.retention?.days, now)
-  return {
+  const waiting = waitingOrder(cards.filter((c) => Object.hasOwn(config.projects, c.project)), asksOf(sessions))
+  return withDismissed({
     user: { name: userName(config) },
     context: config.context,
     keys,
@@ -1422,7 +1460,9 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
         ...floorOffers(id, host !== undefined, shells !== undefined, refs.length > 0 && !cutBlockedBy, tidy),
       }
     }),
-    waiting: waitingOrder(cards.filter((c) => Object.hasOwn(config.projects, c.project)), asksOf(sessions)),
+    waiting,
+    dismissed: [],
+    mail: boardMail(view.mail, cards, userName(config)),
     archiveAt: archiveAtOf(entries.filter((e) => !presentIds.has(e.id))),
     limits,
     extensions,
@@ -1436,5 +1476,8 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
     termsUp: shells !== undefined,
     jobs: recentJobs(jobsNow(view.jobs, view.heldJobs && new Set(view.heldJobs.map((j) => j.id))), now),
     jobsUp: view.heldJobs !== undefined,
-  }
+  }, view.marks)
 }
+
+/** `board` with what the user dismissed of what stands on it (`marks`): the extensions' asks too, once they are on it. */
+export const withDismissed = (board: Board, marks: Marks): Board => ({ ...board, dismissed: dismissedOf(marks, attentionKeys(board)) })
