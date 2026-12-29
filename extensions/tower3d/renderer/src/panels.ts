@@ -1073,6 +1073,8 @@ export function startPanels(started: PanelsDeps) {
     if (was !== undefined && was !== width) measureFolds(s.target)
     briefWidthsSeen.set(s.target, width)
   }))
+  // Lines counted before the web fonts arrived were counted in the fallback's metrics.
+  void document.fonts.ready.then(() => { for (const el of document.querySelectorAll('#logbook-text')) measureFolds(el) })
   /** The words whose actions a touch opened in a logbook (`data-said-more`). */
   let saidMore: string | undefined
   const briefLook = (el: HTMLElement) => ({ open: openFolds(el), expanded: expandedSaid(el), openTools: openTools(el), tools: toolRead, markdown: port.state().viewer.briefMarkdown, more: saidMore })

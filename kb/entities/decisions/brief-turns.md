@@ -235,7 +235,8 @@ renderer can draw the brief alike, inline.
   after each draw a renderer counts only the words the draw brought or changed
   ([`measureNewFolds`](ref:hub/src/shared/brief.ts#measureNewFolds)), and all of them again when the width changes or
   a picture in them loads ([`measureFolds`](ref:hub/src/shared/brief.ts#measureFolds)), a brief growing taller counting
-  none. Counting lays out the words counted, and a long brief lays out only what is in view: once an entry of the
+  none, and all of them again once the web fonts load, since lines counted before were counted in the fallback's
+  metrics. Counting lays out the words counted, and a long brief lays out only what is in view: once an entry of the
   stream has been laid out at its real size, the renderer settles it
   ([`settleEntries`](ref:hub/src/shared/brief.ts#settleEntries)), and a settled entry but the latest is
   `content-visibility: auto` at the size the browser remembered for it, so the browser styles and lays out the entries
