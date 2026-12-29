@@ -77,7 +77,8 @@ re-renders (`kb.mjs render`). `/kb verify` for a full check; `/kb build` to docu
 - Tests replay recorded session logs (`test/fixtures/*.jsonl`) through the bridge, check Tower 3D's models against
   their contract, and drive the tower's API over HTTP once (`test/server.test.ts`): `npm test`. Fixtures are real
   sessions recorded in a throwaway system, expectations written by hand from what was observed live. Add a fixture
-  when Claude shows a behavior the bridge must handle. No other tests unless asked. One file:
+  when Claude shows a behavior the bridge must handle. `test/budgets.test.ts` holds what the tower sends for them to
+  byte budgets, and the page boot its requests: a deliberate growth raises the budget in its PR. No other tests unless asked. One file:
   `npm run test:one -- test/<name>.test.ts` (plain `node --test` fails on the served `/lib/…` imports). The runner
   prints `ℹ pass`/`ℹ fail` and `✖`, not `# pass`.
 - Agent tools are npm scripts named `tool:<name>`, documented in their script's header. `tool:tells` (in CI) fails on a side stripe in any CSS, the
