@@ -496,7 +496,7 @@ export function syncDesk(desk: Desk, card: Card, reads: DeskReads) {
   const titleText = head ? plateTitle(head.title) : ''
   if (titleText !== desk.titleText) {
     desk.titleText = titleText
-    const title = titleText ? sprite(titleText, desk.marks.tagHeight, { color: WORLD.ink, bg: WORLD.panel, px: 44 }) : undefined
+    const title = titleText ? sprite(titleText, desk.marks.tagHeight, { color: WORLD.ink, bg: WORLD.panel, px: 44, face: 'ui', weight: 700 }) : undefined
     title?.position.copy(desk.marks.tag).add(TITLE_RISE.clone().multiplyScalar(desk.marks.tagHeight / 0.15))
     relabel(desk, 'title', title)
   }

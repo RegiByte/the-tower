@@ -59,7 +59,7 @@ const CSS = `:where([data-view="${ID}"]) {
   & .bar-info .who { flex: 0 1 auto; flex-wrap: wrap; }
   & .bar-info .lead { flex: none; }
   & .bar-info .call { flex: none; font: var(--name-weight) var(--fs-2xl)/1 var(--display); letter-spacing: var(--name-tracking); color: var(--ink); }
-  & .head-title { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--name-weight) var(--fs-2xl)/1.15 var(--display); color: var(--ink); }
+  & .head-title { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-2xl)/1.15 var(--ui); color: var(--ink); }
   &.titled .bar-info .call { font: 600 var(--fs-s)/1 var(--display); color: var(--muted); }
   & :is(.call, .where) .copy { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: copy; }
   & :is(.call, .where) .copy:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
