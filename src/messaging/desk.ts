@@ -336,6 +336,15 @@ export const messagingDesk = (deps: DeskDeps) => {
     return word
   }
 
+  /** A post's home given as a worker's bare name, which names no home: the refusal names its inbox and `--to`. */
+  const bareWorkerHome = (home: string): ApiError | undefined => {
+    if (!/^[\w-]+$/.test(home) || SESSION_ID.test(home)) return undefined
+    const w = workerNamed(home)
+    if (isError(w)) return undefined
+    const named = w === USER ? `@${USER}` : `@${home.toUpperCase()}`
+    return apiError('refused', `${home} is no home: send to \`${named}\`, or post at another home with \`--to ${named}\``)
+  }
+
   const refusalOf = (refusal: { code: string; message: string }): ApiError => apiError(refusal.code === 'unknown' ? 'not_found' : refusal.code === 'malformed' ? 'invalid' : 'refused', refusal.message)
 
   /**
@@ -443,6 +452,8 @@ export const messagingDesk = (deps: DeskDeps) => {
         await written(
           caller,
           (state, a) => {
+            const bare = bareWorkerHome(home)
+            if (bare) return bare
             const at = homeNamed(state, home)
             if (isError(at)) return at
             const ws = sendAddresses(a.w, to, carried.text)
@@ -584,6 +595,8 @@ export const messagingDesk = (deps: DeskDeps) => {
       const open = writer()
       if (isError(open)) return open
       const state = open.state()
+      const bare = bareWorkerHome(home)
+      if (bare) return bare
       const at = targetNamed(state, home)
       if (isError(at)) return at
       const resolved = resolveAddresses(actor.w, to?.split(','), [...new Set(words?.split(','))])
