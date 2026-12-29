@@ -312,21 +312,23 @@ const headOf = (logPath: string, line: Buffer): Head => {
 
 /** The log's first line as read; `undefined` while the host hasn't written a whole line. */
 export const readHeader = (logPath: string): Head | undefined => {
-  if (isArchived(logPath)) return archivedHeader(logPath)
-  const line = firstLine(logPath)
+  const line = isArchived(logPath) ? gzippedFirstLine(logPath) : firstLine(logPath)
   return line && headOf(logPath, line)
 }
 
-/** Inflates the archive's first bytes, twice as many each time, until they hold the header's whole line. */
-const archivedHeader = (logPath: string): Head | undefined => {
-  const fd = openSync(logPath, 'r')
+/**
+ * A gzipped file's first line, its newline left out, inflating its first bytes, twice as many each time, until they
+ * hold it; `undefined` when the file holds no whole line.
+ */
+export const gzippedFirstLine = (file: string): Buffer | undefined => {
+  const fd = openSync(file, 'r')
   try {
     for (let want = READ_CHUNK; ; want *= 2) {
       const buf = Buffer.alloc(want)
       const n = readSync(fd, buf, 0, want, 0)
       const plain = gunzipSync(buf.subarray(0, n), { finishFlush: constants.Z_SYNC_FLUSH })
       const end = plain.indexOf(0x0a)
-      if (end !== -1) return headOf(logPath, plain.subarray(0, end))
+      if (end !== -1) return plain.subarray(0, end)
       if (n < want) return undefined
     }
   } finally {

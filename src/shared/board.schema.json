@@ -2616,6 +2616,13 @@
           "items": {
             "$ref": "#/definitions/OldStream"
           }
+        },
+        "splits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OldLog"
+          },
+          "description": "The floor's archives to split in two (`unsplitLogs`), each with its size on disk."
         }
       },
       "required": [
@@ -2623,10 +2630,11 @@
         "branches",
         "prune",
         "logs",
-        "streams"
+        "streams",
+        "splits"
       ],
       "additionalProperties": false,
-      "description": "A floor's Tidy, as listed: the removable worktrees and absorbed kept branches by name, the processes and workers to end (`prunable`), and the logs to archive (`oldLogs`): the floor's sessions', and the closed months (`oldStreams`) of the floor's own streams and of the system's, which every floor's Tidy lists. What extensions would tidy is in `board.adds['floor:<project>'].tidy`."
+      "description": "A floor's Tidy, as listed: the removable worktrees and absorbed kept branches by name, the processes and workers to end (`prunable`), and the logs to archive (`oldLogs`): the floor's sessions', and the closed months (`oldStreams`) of the floor's own streams and of the system's, which every floor's Tidy lists, and the archives to split in two (`unsplitLogs`). What extensions would tidy is in `board.adds['floor:<project>'].tidy`."
     },
     "Prune": {
       "anyOf": [

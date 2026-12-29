@@ -1,14 +1,14 @@
 import { createReadStream, createWriteStream, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
-import { isDeepStrictEqual } from 'node:util'
-import { createGzip, gzipSync } from 'node:zlib'
+import { isDeepStrictEqual, promisify } from 'node:util'
+import { createGzip, gunzip, gzip } from 'node:zlib'
 import { factsOf, type Facts } from './bridge/facts.ts'
 import { BOOTING } from './bridge/status.ts'
-import { FOLD, foldLog, writeCheckpoint, type Checkpoint } from './checkpoints.ts'
+import { dropCheckpoint, FOLD, foldLog, foldLogAsync, writeCheckpoint, type Checkpoint } from './checkpoints.ts'
 import { sessionLogPath } from './shared/paths.ts'
 import type { SystemPaths } from './shared/model.ts'
-import { mergeLog, splitLog } from './split.ts'
+import { mergeLog, splitLog, splitRuleOf } from './split.ts'
 import { ARCHIVED, eventsIn, factEvents, readHeader, screenPartOf } from './tail.ts'
 
 /**
@@ -28,11 +28,14 @@ const gzipInPlace = async (plain: string) => {
   rmSync(plain)
 }
 
-/** Writes `bytes` gzipped whole to a staging name beside `file`, then renames it into place. */
-const writeGzipped = (file: string, bytes: Buffer) => {
+const gzipped = promisify(gzip)
+const gunzipped = promisify(gunzip)
+
+/** Writes `bytes` gzipped whole, off the main thread, to a staging name beside `file`, then renames it into place. */
+const writeGzipped = async (file: string, bytes: Buffer) => {
   const staging = `${file}.${process.pid}`
   try {
-    writeFileSync(staging, gzipSync(bytes), { flag: 'wx' })
+    writeFileSync(staging, await gzipped(bytes), { flag: 'wx' })
   } catch (err) {
     rmSync(staging, { force: true })
     throw err
@@ -77,9 +80,35 @@ export const archiveLog = async (paths: SystemPaths, id: string): Promise<{ whol
     return split
   }
   const archive = `${plain}${ARCHIVED}`
-  writeGzipped(screenPartOf(archive), split.screen)
-  writeGzipped(archive, split.facts)
+  await writeGzipped(screenPartOf(archive), split.screen)
+  await writeGzipped(archive, split.facts)
   rmSync(plain)
+  writeCheckpoint(paths.cache, split.checkpoint)
+  return {}
+}
+
+/**
+ * An archive gzipped whole, or split by another rule than this tower's, split in two as `archiveLog` splits a log
+ * (decision `log-retention`): `false` when its split fails the check, the archive left whole. One split by another rule
+ * is first put back whole, its checkpoint dropped (a facts part's offset would fall mid-line in the whole log) and its
+ * screen part removed; a screen part that pairs with no archive, left by a split cut short, is removed. At every
+ * moment one whole log exists.
+ */
+export const splitArchive = async (paths: SystemPaths, id: string): Promise<{ whole?: string }> => {
+  const archive = `${sessionLogPath(paths, id)}${ARCHIVED}`
+  const part = screenPartOf(archive)
+  let plain: Buffer = await gunzipped(readFileSync(archive))
+  if (splitRuleOf(archive) !== undefined) {
+    plain = mergeLog(plain, await gunzipped(readFileSync(part)))
+    dropCheckpoint(paths.cache, id)
+    await writeGzipped(archive, plain)
+  }
+  rmSync(part, { force: true })
+  const folded = (await foldLogAsync(paths.cache, archive))!
+  const split = checkedSplit(archive, plain, folded.session.facts)
+  if ('whole' in split) return split
+  await writeGzipped(part, split.screen)
+  await writeGzipped(archive, split.facts)
   writeCheckpoint(paths.cache, split.checkpoint)
   return {}
 }

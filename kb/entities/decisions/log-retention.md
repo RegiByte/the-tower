@@ -24,7 +24,10 @@
     "hub/src/tail.ts#readEventsAsync",
     "hub/src/archive.ts#archiveLog",
     "hub/src/split.ts#splitLog",
-    "hub/src/split.ts#SPLIT_RULE",
+    "hub/src/bridge/split-rule.ts#SPLIT_RULE",
+    "hub/src/bridge/retention.ts#unsplitLogs",
+    "hub/src/archive.ts#splitArchive",
+    "hub/src/split.ts#splitRuleOf",
     "hub/src/split.ts#mergeLog",
     "hub/src/split.ts#readScreen",
     "hub/src/tail.ts#SCREEN_PART",
@@ -38,6 +41,7 @@
     { "to": "system-root", "verb": "writes", "carries": "sessions/<id>.jsonl.gz: an ended worker's log, gzipped in place by Tidy; its facts part when Tidy split it" },
     { "to": "system-root", "verb": "writes", "carries": "sessions/<id>.screen.gz: the screen part of a log Tidy split, the output its facts part left out" },
     { "to": "tidy", "verb": "extends", "carries": "the plan's logs: the old logs to archive, each with its size" },
+    { "to": "tidy", "verb": "extends", "carries": "the plan's splits: the floor's archives gzipped whole or split by another rule, to split in two, each with its size" },
     { "to": "tidy", "verb": "extends", "carries": "the plan's streams: the system's and the floor's own streams' closed months to archive, each with its size" },
     { "to": "probes", "verb": "reads", "carries": "streams/system/probe.<name>/YYYY-MM.jsonl.gz: a closed month, gzipped in place by Tidy" }
   ]
@@ -77,10 +81,23 @@ times over: compressing keeps every fact readable and gives back most of the spa
   written. At every moment one whole log exists; while both do, the plain one is the log, and a screen part beside an
   archive of another size than its `of` is not read. A split that fails its check (or a log whose first line holds
   no header) is gzipped whole in place, and Tidy's reply names it in `skipped`.
-- *The rule's name* ([`SPLIT_RULE`](ref:hub/src/split.ts#SPLIT_RULE)) is a constant, held to what the rule does by
+- *The rule's name* ([`SPLIT_RULE`](ref:hub/src/bridge/split-rule.ts#SPLIT_RULE)) is a constant, held to what the rule does by
   a golden of every fixture's facts part kept under it ([`test/split.test.ts`](ref:hub/test/split.test.ts)): a change
   to what the rule keeps fails it until the name moves. The same test fails a fold, timeline or brief that reads an
   output line the facts part left out.
+- *Splitting archives made before* ([`unsplitLogs`](ref:hub/src/bridge/retention.ts#unsplitLogs)): the floor's
+  `TidyPlan` gains `splits`, each `{id, bytes}`, its archives gzipped whole or split by another rule than
+  `SPLIT_RULE`, drawn as one row (`Split N archives`). Never on their own: a change to the system root is the user's
+  press, once per floor. [`splitArchive`](ref:hub/src/archive.ts#splitArchive) splits each as archiving does, checked
+  the same; one split by another rule is first put back whole (its checkpoint dropped, since a facts part's offset
+  would fall mid-line in the whole log) and its screen part removed, and a screen part that pairs with no archive (a
+  split cut short) is removed. A split that fails its check leaves the archive whole, named in `skipped`; the reply's
+  `split` names the rest. The live view keeps each archive's `split`, the rule its paired screen part names
+  ([`splitRuleOf`](ref:hub/src/split.ts#splitRuleOf)), read when the archive is tracked and again when a screen part
+  appears or goes; one that pairs with nothing yet is read again at each change of the directory until it does. Until
+  then an archive with no screen part reads exactly as before: facts readers read it whole, screens find no part.
+  The work runs off the main thread where it can (inflating, gzipping, the fold a chunk at a time), one archive after
+  another.
 - *Reading* (`src/tail.ts`): an archived log is read as the plain log it was, offsets counted in plain bytes.
   [`logFileOf`](ref:hub/src/tail.ts#logFileOf) finds a session's log, plain while it is.
   [`logSize`](ref:hub/src/tail.ts#logSize) of an archive is the gzip trailer's plain size, so a checkpoint at the archive's end holds and [`readEvents`](ref:hub/src/tail.ts#readEvents) returns

@@ -24,7 +24,7 @@ import { askCallOf, composerOf, midTurnOf, runtimeMidTurn, toolFormatOf } from '
 import { awaitsResume, lifeOf, type Attention } from './life.ts'
 import type { BlockedKind } from './blocked.ts'
 import { prunable, type Prune } from './prunable.ts'
-import { oldLogs, oldStreams, type LogFile, type OldLog, type OldStream, type StreamMonth } from './retention.ts'
+import { oldLogs, oldStreams, unsplitLogs, type LogFile, type OldLog, type OldStream, type StreamMonth } from './retention.ts'
 import {
   cardOffers,
   conversationOffers,
@@ -431,7 +431,8 @@ export type Floor = Omit<Project, 'shelf' | 'collections' | 'worktrees' | 'hirin
 /**
  * A floor's Tidy, as listed: the removable worktrees and absorbed kept branches by name, the processes and workers to
  * end (`prunable`), and the logs to archive (`oldLogs`): the floor's sessions', and the closed months (`oldStreams`) of
- * the floor's own streams and of the system's, which every floor's Tidy lists. What extensions would tidy is in
+ * the floor's own streams and of the system's, which every floor's Tidy lists, and the archives to split in two
+ * (`unsplitLogs`). What extensions would tidy is in
  * `board.adds['floor:<project>'].tidy`.
  */
 export type TidyPlan = {
@@ -440,6 +441,8 @@ export type TidyPlan = {
   prune: Prune[]
   logs: OldLog[]
   streams: OldStream[]
+  /** The floor's archives to split in two (`unsplitLogs`), each with its size on disk. @since 2.%NEXT:tower% */
+  splits: OldLog[]
 }
 
 /**
@@ -1393,6 +1396,7 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
         prune: prunable(floorCards, worktrees, cards),
         logs: oldLogs(entries.filter((e) => e.project === id), logFiles, config.retention?.days, now),
         streams: [...systemStreams, ...oldStreams(streams.filter((m) => m.file.startsWith(`projects/${id}/`)), config.retention?.days, now)],
+        splits: unsplitLogs(entries.filter((e) => e.project === id), logFiles),
       }
       return {
         id,

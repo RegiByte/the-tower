@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { archiveLog, archiveStream, monthPath } from '../archive.ts'
+import { archiveLog, archiveStream, monthPath, splitArchive } from '../archive.ts'
 import type { TidyPlan } from '../bridge/board.ts'
 import type { Prune } from '../bridge/prunable.ts'
 import type { Occupant } from '../bridge/worktrees.ts'
@@ -35,6 +35,7 @@ export const tidyHandler = ({ paths, readConfig, system, boardOf, occupants, onW
       ...plan.prune.filter((p) => !prunes.has(pruneKey(p))).map((p) => (p.t === 'reap' ? `process ${p.pid}` : `worker ${callsign(p.id)}`)),
       ...plan.logs.filter((l) => !now.logs.some((n) => n.id === l.id)).map((l) => `log ${l.id}`),
       ...plan.streams.filter((m) => !now.streams.some((n) => n.file === m.file)).map((m) => `stream ${m.file}`),
+      ...plan.splits.filter((l) => !now.splits.some((n) => n.id === l.id)).map((l) => `archive ${l.id}`),
     ]
   }
 
@@ -58,7 +59,7 @@ export const tidyHandler = ({ paths, readConfig, system, boardOf, occupants, onW
 
   /**
    * Tidy as listed, or nothing when the list moved on: git's part checked after its fetch, then each entry applied, in
-   * order: worktrees removed and kept branches deleted, the leftover processes ended, the idle workers killed and the old logs and stream months archived; then each extension's entries in `plan.x`, applied
+   * order: worktrees removed and kept branches deleted, the leftover processes ended, the idle workers killed, the old logs archived, the archives split and the stream months archived; then each extension's entries in `plan.x`, applied
    * by its answer to `tower/tidy.apply`, a failed one reported in the reply's `x`. What another verb does is done
    * through it, for the caller, so what wraps that verb sees it. A worker is checked again just before its kill, since
    * the fetch takes seconds; an entry no longer listed, or whose verb refuses, is skipped and named, and the rest goes on.
@@ -93,7 +94,7 @@ export const tidyHandler = ({ paths, readConfig, system, boardOf, occupants, onW
         const killed: string[] = []
         for (const p of plan.prune) {
           if (p.t !== 'kill') continue
-          if (movedOn({ ...plan, prune: [p], logs: [], streams: [] }, boardOf().floors.find((f) => f.id === projectId)!.tidy, callsign).length) {
+          if (movedOn({ ...plan, prune: [p], logs: [], streams: [], splits: [] }, boardOf().floors.find((f) => f.id === projectId)!.tidy, callsign).length) {
             skipped.push(`worker ${callsign(p.id)}: no longer done with its purpose`)
             continue
           }
@@ -102,6 +103,12 @@ export const tidyHandler = ({ paths, readConfig, system, boardOf, occupants, onW
         for (const { id } of plan.logs) {
           const { whole } = await archiveLog(paths, id)
           if (whole) skipped.push(`log ${id}: archived whole, not split: ${whole}`)
+        }
+        const split: string[] = []
+        for (const { id } of plan.splits) {
+          const { whole } = await splitArchive(paths, id)
+          if (whole) skipped.push(`archive ${id}: left whole, not split: ${whole}`)
+          else split.push(id)
         }
         const streams: string[] = []
         for (const { file } of plan.streams) {
@@ -117,7 +124,7 @@ export const tidyHandler = ({ paths, readConfig, system, boardOf, occupants, onW
               ? (answer.answer as { done: string[]; skipped: string[] })
               : { code: answer.code, message: answer.cap === cap ? answer.message : `${answer.cap}'s link around tower/tidy.apply refused: ${answer.message}` }
         }
-        return { t: 'tidied', removed, deleted, reaped: reaped.map((r) => r.pid), killed, skipped, archived: plan.logs.map((l) => l.id), streams, ...(plan.x && { x }) }
+        return { t: 'tidied', removed, deleted, reaped: reaped.map((r) => r.pid), killed, skipped, archived: plan.logs.map((l) => l.id), streams, split, ...(plan.x && { x }) }
       } finally {
         release()
       }

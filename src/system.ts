@@ -6,6 +6,7 @@
 import { movedKeys, movedLine } from './moved-keys.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { Worker } from 'node:worker_threads'
 import { factsAfter, type Session } from './bridge/facts.ts'
 import { readArchive, replayArchives } from './replay.ts'
@@ -25,7 +26,8 @@ import type { Shell } from './shared/terms.ts'
 import type { HeldJob } from './shared/jobs.ts'
 import { jobsOf, type JobRecord } from './bridge/jobs.ts'
 import type { LogFile, StreamMonth } from './bridge/retention.ts'
-import { factEvents, isArchived, logBytes, logFilesIn, logIdOf, tailLog } from './tail.ts'
+import { splitRuleOf } from './split.ts'
+import { factEvents, isArchived, logBytes, logFilesIn, logIdOf, SCREEN_PART, tailLog } from './tail.ts'
 import { exitUnwatched, logged, loggedRead, serially } from './logged.ts'
 import { thrownWords } from './shared/thrown.ts'
 import { subscribe, type Subscription } from './subscribe.ts'
@@ -147,6 +149,13 @@ const streamIn = (dir: string, held: Map<string, HeldFacts>, files: Map<string, 
  * (`projects/<project>/<stream>/`), whoever writes them: the core's and the extensions' alike; the jobs log's, as
  * `jobs/<month>`, and the messaging log's, as `messaging/<month>`. Read by size only.
  */
+/** A session's log as the live view keeps it: archived or plain, its size on disk, and the rule an archive was split by. */
+const logFileAt = (logPath: string): LogFile => {
+  const archived = isArchived(logPath)
+  const split = archived ? splitRuleOf(logPath) : undefined
+  return { archived, bytes: statSync(logPath).size, ...(split !== undefined && { split }) }
+}
+
 const streamMonthsIn = (paths: SystemPaths): StreamMonth[] => {
   const streamDirs = (root: string) => readdirSync(root, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? [path.join(root, d.name)] : []))
   const dirs = [...streamDirs(systemStreamsPath(paths)), ...streamDirs(projectsStreamsPath(paths)).flatMap(streamDirs)]
@@ -317,7 +326,7 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
     const session = archived ? archives.get(logPath) ?? readArchive(paths.cache, logPath) : folded?.session
     if (!session) return
     const id = session.header.id
-    const measure = () => logs.set(id, { archived, bytes: statSync(logPath).size })
+    const measure = () => logs.set(id, logFileAt(logPath))
     sessions.set(id, session)
     measure()
     awaited.get(id)?.()
@@ -359,19 +368,27 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
     onChange()
   }
 
-  /** The directory changes on every append; only a newly tracked log or a log archived changes the system. */
+  /**
+   * The directory changes on every append; only a newly tracked log, a log archived, or an archive's screen part made
+   * or removed changes the system. A screen part that pairs with no archive yet (a split under way, or one cut short)
+   * is read again at each change until it does or is removed.
+   */
   const trackNew = () => {
     let changed = false
-    for (const file of logFilesIn(readdirSync(paths.sessions))) {
+    const files = readdirSync(paths.sessions)
+    const parts = new Set(files.filter((file) => file.endsWith(SCREEN_PART)).map((file) => file.slice(0, -SCREEN_PART.length)))
+    for (const file of logFilesIn(files)) {
       const id = logIdOf(file)
+      const known = logs.get(id)
       if (!sessions.has(id)) {
         track(file)
         changed ||= sessions.has(id)
-      } else if (logs.get(id)!.archived !== isArchived(file)) {
+      } else if (known!.archived !== isArchived(file) || parts.has(id) !== (known!.split !== undefined)) {
         tails.get(id)?.()
         tails.delete(id)
-        logs.set(id, { archived: isArchived(file), bytes: statSync(path.join(paths.sessions, file)).size })
-        changed = true
+        const now = logFileAt(path.join(paths.sessions, file))
+        changed ||= !isDeepStrictEqual(now, known)
+        logs.set(id, now)
       }
     }
     if (changed) onChange()
