@@ -391,13 +391,19 @@ const stepsHtml = (r) => {
   return `<span class="steps">${step(previous, 'Previous', '‹')}${step(next, 'Next', '›')}</span>`
 }
 
+/** ` · snoozed until …` beside the status of a worker the user snoozed, else nothing. @param {Card} c */
+const snoozedLine = (c) => {
+  const snoozed = board().snoozed.find((s) => s.id === c.id)
+  return snoozed ? ` · snoozed ${esc(snoozeSaid(snoozed, Date.now()))}` : ''
+}
+
 /**
  * A worker's screen title: its hue's square, then its title (`headOf`) when it has one, else its callsign, over its
  * callsign, status and floor.
  * @param {Card} c @param {import('/lib/cards.js').Head | undefined} head
  */
 const workerTitleHtml = (c, head) =>
-  `<span class="title"><b>${swatchHtml(hueOf(board(), c))}${esc(head ? head.title : c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')} · ${floorHtml(c.project)}</small></span>`
+  `<span class="title"><b>${swatchHtml(hueOf(board(), c))}${esc(head ? head.title : c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')}${snoozedLine(c)} · ${floorHtml(c.project)}</small></span>`
 
 /** The ⋯ of a tab's screen, which opens the phone's own menu. */
 const MORE = `<button class="more" type="button" data-menu="" aria-label="More">${ICON.more}</button>`
@@ -813,7 +819,7 @@ const waitAct = async (c, act) => {
     if (act === 'dismiss') return void (key && (await tower.call('marks/dismiss', { keys: [key] })))
     const [route, body] = snoozeCall(c, /** @type {import('/lib/cards.js').SnoozeChoice} */ (act.slice('snooze:'.length)), Date.now())
     await tower.call(route, body)
-    toast(`${c.callsign} snoozed ${snoozeSaid(body, Date.now())}`)
+    toast(`${c.callsign} snoozed ${snoozeSaid(body, Date.now())}`, { label: 'Wake', run: () => void tower.call(...wakeCall(c)).catch((/** @type {Error} */ err) => toast(err.message)) })
   } catch (err) {
     toast(/** @type {Error} */ (err).message)
   }
