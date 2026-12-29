@@ -267,7 +267,8 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
 
   /** Wakes the worker `id` on every device: what its snooze held back waits on the user again. */
   const wake = (id: string) => {
-    hidden = new Set([...hidden, `snoozed:${id}`])
+    const its = new Set([...board.waiting, ...board.finished].filter((w) => w.id === id).map((w) => w.key).concat(`stranded:${id}`))
+    hidden = new Set([...[...hidden].filter((k) => !its.has(k)), `snoozed:${id}`])
     draw()
     return tower.call(...wakeCall({ id })).catch((err: Error & { code?: string }) => err.code === 'not_found' || kit.toast(err.message))
   }
