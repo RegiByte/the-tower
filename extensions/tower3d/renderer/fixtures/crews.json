@@ -2041,7 +2041,7 @@
                 "says": [],
                 "subagents": 0,
                 "subagentRuns": [],
-                "turns": 0,
+                "turns": 1,
                 "lineage": [
                   {
                     "id": "20261004-090014-pair",
@@ -2930,7 +2930,15 @@
             "since": 1791123360000
           }
         ],
-        "finished": [],
+        "finished": [
+          {
+            "id": "20261004-090014-pair",
+            "key": "20261004-090014-pair@1",
+            "reason": "done",
+            "since": 1791123360000,
+            "unseen": 1
+          }
+        ],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],
