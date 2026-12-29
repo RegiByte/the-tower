@@ -105,7 +105,11 @@ answer right matters more than always answering: a refusal leaves the dialog for
   ([`answerHandlers`](ref:hub/src/shared/answer-form.ts#answerHandlers)) that
   [`answerIn`](ref:hub/src/shared/answer.ts#answerIn) runs in an element. The Brief
   ([`tower/brief`](ref:hub/src/views/brief.ts#mount)) holds it in its composer's place, so every renderer hosting that
-  view answers, and the phone draws it in a sheet over its Inbox too. The shared form draws its title in sentence case. A permission that writes a file is allowed only
+  view answers, and the phone draws it in a sheet over its Inbox too. The terminal
+  ([`tower/terminal`](ref:hub/src/views/terminal.ts#mount)) lays the same form over its top while its worker waits on
+  what the form answers, so the answer is where the viewer looks (on the trust screen Claude preselects the option that
+  exits): over the screen, never shortening it, taking no focus as it comes, and before the terminal in the document,
+  since the terminal takes Tab as a key. Its close leaves that ask to the terminal. The shared form draws its title in sentence case. A permission that writes a file is allowed only
   once its texts are read and drawn. Each ask has a form of its own, by its wait and call: what was typed to one never
   stays for the next, an answer goes once, and no press on the form counts within 700 ms of an ask coming to it, whatever stood there before
   ([tests](ref:hub/test/answer-form.test.ts)). Several questions are a tab each; a pick may turn to the next one and never sends. A wait
