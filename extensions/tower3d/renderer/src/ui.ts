@@ -10,7 +10,7 @@ import { CAT_CARDS, catName, HELD, KEY, type Act, type CatNames, type Offer } fr
 import type { Board, Brief, Card, Floor, GalleryShowing, KeptBy, SessionRef, Shell, Wait } from './api.ts'
 import { verbLabel } from '/lib/cards.js'
 import { chordLabel, keysLabel, MOVE_COMMAND } from '/lib/keys.js'
-import { badgeHtml, badgesOf, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, shownHref, base, callOf, can, cardsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, pictureOf, rendererUrl, risky, shelfKind, shelfPaths, shelfSource, onDisk, keptBranchHtml, landingButtonHtml, editedRowAction, heldButtonHtml, toolHtml, fillOf, mainUnreadHtml, commandName, esc, findCard, gistLine, gistLineHtml, gistOf, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, tidyLine, tidyRows, tidyRowHtml, landedRow, KILL_COST, type DaemonVerb, weekElapsed, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, resumeAllAsk, strandedOf, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf } from './cards.ts'
+import { badgeHtml, badgesOf, reachesServers, SERVERS_UNREACHED, serverUrl, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, shownHref, base, callOf, can, cardsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, pictureOf, rendererUrl, risky, shelfKind, shelfPaths, shelfSource, onDisk, keptBranchHtml, landingButtonHtml, editedRowAction, heldButtonHtml, toolHtml, fillOf, mainUnreadHtml, commandName, esc, findCard, gistLine, gistLineHtml, gistOf, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, tidyLine, tidyRows, tidyRowHtml, landedRow, KILL_COST, type DaemonVerb, weekElapsed, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, resumeAllAsk, strandedOf, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf } from './cards.ts'
 import { waitingAt, type Level, type Plan } from './layout.ts'
 import type { Titles } from './titles.ts'
 import type { Clients } from './clients.ts'
@@ -103,13 +103,19 @@ export function hudHtml(board: Board, here: Level, { music, sharing, fresh, wait
 
 const LEFT_SHOWN = 4
 
-/** What a worker left running on the machine: each process, the ports it listens on, and whether it was orphaned. */
+/** An orphan is said only once its worker stopped: a running worker's backgrounded server is re-parented by design. */
+const orphanMark = (c: Card, r: Card['resources'][number]) => (r.orphan && !c.live ? ' orphan' : '')
+
+/**
+ * What a worker runs beside its session, its servers while it runs, else what it left running: each process, the
+ * ports it listens on, and once it stopped whether it was orphaned.
+ */
 const leftHtml = (c: Card) => {
   if (!c.resources.length) return ''
   const rows = c.resources.slice(0, LEFT_SHOWN).map((r) =>
-    `<code data-tip="${esc(r.command)}">${r.pid}${r.ports.length ? ` :${r.ports.join(' :')}` : ''}${r.orphan ? ' orphan' : ''} · ${esc(r.command)}</code>`).join('')
+    `<code data-tip="${esc(r.command)}">${r.pid}${r.ports.length ? ` :${r.ports.join(' :')}` : ''}${orphanMark(c, r)} · ${esc(r.command)}</code>`).join('')
   const more = c.resources.length > LEFT_SHOWN ? `<span>and ${c.resources.length - LEFT_SHOWN} more</span>` : ''
-  return `<div class="left"><span>left running</span>${rows}${more}</div>`
+  return `<div class="left"><span>${!c.live ? 'left running' : c.resources.some((r) => r.ports.length) ? 'serving' : 'running'}</span>${rows}${more}</div>`
 }
 
 /** What you're looking at: its name and state. */
@@ -170,7 +176,7 @@ function aimedHead(act: Act, board: Board, cats: CatNames, galleries: GallerySho
     const c = findCard(board, act.id)
     const r = c?.resources.find((r) => r.pid === act.pid)
     if (!c || !r) return ''
-    return `<div class="head"><span class="call">${r.pid}${r.ports.length ? ` :${r.ports.join(' :')}` : ''}</span><span class="meta">${r.orphan ? 'orphaned · ' : ''}left by ${esc(c.callsign)}</span></div>
+    return `<div class="head"><span class="call">${r.pid}${r.ports.length ? ` :${r.ports.join(' :')}` : ''}</span><span class="meta">${c.live ? `${r.ports.length ? 'served' : 'run'} by ${esc(c.callsign)}` : `${r.orphan ? 'orphaned · ' : ''}left by ${esc(c.callsign)}`}</span></div>
       <div class="left"><code data-tip="${esc(r.command)}">${esc(r.command)}</code></div>`
   }
   if (act.kind === 'tidy') {
@@ -399,10 +405,11 @@ const workerCards = (cards: Card[], now: number) =>
   cards.map((c) => `<div class="sess ${lampOf(c)}" data-desk="${esc(c.id)}"><div class="top"><span class="lamp"></span><span class="call">${esc(c.callsign)}</span>
     <span class="st">${esc(statusName(c))} · ${ago(now - c.enteredAt)}</span></div>${gistLine(c) ? `<div class="line">${gistLineHtml(c)}</div>` : ''}</div>`).join('')
 
-/** Every process the floor's workers left running, each with its own reap. */
+/** Every process the floor's workers run or left running, each with its own reap, a running worker's servers with Open beside. */
 const runningHtml = (f: Floor) =>
   leftoversOf(f).map(({ card, resource: r }) => `<div class="proc"><span class="call">${esc(card.callsign)}</span><code data-tip="${esc(r.command)}">${r.pid}${
-    r.ports.length ? ` :${r.ports.join(' :')}` : ''}${r.orphan ? ' orphan' : ''} · ${esc(commandName(r.command))}</code>${
+    r.ports.length ? ` :${r.ports.join(' :')}` : ''}${orphanMark(card, r)} · ${esc(commandName(r.command))}</code>${
+    card.live ? r.ports.map((p) => (reachesServers(location.hostname) ? `<button data-open-server="${esc(card.id)} ${r.pid} ${p}" data-tip="open ${esc(serverUrl(p))} beside ${esc(card.callsign)}">open${r.ports.length > 1 ? ` :${p}` : ''}</button>` : `<span data-tip="${esc(SERVERS_UNREACHED)}">open on the tower’s machine</span>`)).join('') : ''}${
     can(r, 'reap') ? `<button data-reap-pid="${esc(card.id)} ${r.pid}" data-tip="end ${r.pid}">end</button>` : ''}</div>`).join('')
 
 /** Everything the floor's Tidy would do, a row each. */

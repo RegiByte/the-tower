@@ -55,8 +55,8 @@ export function wrapped(g: CanvasRenderingContext2D, text: string, width: number
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 /**
- * A floor's "Running" board: every process its workers left running, a row each (the worker, pid, ports, orphaned or
- * not, the command), each row its own `leftover` act, then the hires whose work has landed, Tidy's to kill, each its own
+ * A floor's "Running" board: every process its workers run or left running, a row each (the worker, pid, ports, orphaned
+ * or not once its worker stopped, the command), each row its own `leftover` act, then the hires whose work has landed, Tidy's to kill, each its own
  * `landed` act. What Tidy
  * would end is edged in amber, and its head, Tidy's line, is the floor's `tidy` act. More than fit end in a row
  * counting the rest, which the floor panel lists.
@@ -87,7 +87,7 @@ export function buildRunning(p: Plan, level: FloorLevel, added: AddedTidy[]): Ru
   g.fillText('RUNNING', m(0.18), m(0.17))
   g.font = `700 ${m(0.085)}px ${type.ui}`
   g.letterSpacing = '0px'
-  const head = tidy ? `${tidyLine(level.floor.tidy, added)} · held Z` : all.length ? `${all.length} left running · held Z ends one` : 'nothing left running'
+  const head = tidy ? `${tidyLine(level.floor.tidy, added)} · held Z` : all.length ? `${all.length} running · held Z ends one` : 'nothing left running'
   wrapped(g, head, W - m(0.32), 2).forEach((line, i) => g.fillText(line, m(0.18), m(0.36 + i * BOARD.line)))
 
   const group = new THREE.Group()
@@ -130,7 +130,7 @@ export function buildRunning(p: Plan, level: FloorLevel, added: AddedTidy[]): Ru
     g.fillStyle = WORLD.accent
     g.fillText(fitted(g, ports, W - left - m(0.55)), left + m(0.45), y)
     let command = m(0.3)
-    if (r.orphan) {
+    if (r.orphan && !card.live) {
       g.fillStyle = WORLD.broken
       g.font = `800 ${m(0.075)}px ${type.display}`
       g.fillText('ORPHAN', command, below)

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { offersOf, type Act, type CatNames, type Offer } from './acts.ts'
 import { projectOfKey } from '/lib/board.js'
 import type { Board, Wait, Tower } from './api.ts'
-import { attentionOrder, isAsk, nextAttended, type Move, findCard, neighboursIn, shownKey } from './cards.ts'
+import { attentionOrder, isAsk, reachesServers, nextAttended, type Move, findCard, neighboursIn, shownKey } from './cards.ts'
 import { actKey, markedIn, type AppEvent, type Standing } from './app.ts'
 import { sharing } from './tv.ts'
 import { carBox, coreFront, deskOf, deskSpot, inside, kioskOf, levelOfCard, levelOfShell, levelY } from './layout.ts'
@@ -199,7 +199,7 @@ export function startNavigation(started: NavigationDeps) {
   /** What the prompt's act offers now: derived from the board and what you hold, never kept. */
   function offersNow() {
     const a = aimNow().offered
-    return a && boardNow() ? offersOf(a, boardNow()!, { sharing: sharing(), framed: tower.framed, music: !port.state().muted, carrying: carried(), beer: port.state().hand.t === 'beer', cats: catNames(), lost: port.state().attending.lost, galleries: planNow().galleries, now: wallNow() }, reads) : []
+    return a && boardNow() ? offersOf(a, boardNow()!, { servers: reachesServers(location.hostname), sharing: sharing(), framed: tower.framed, music: !port.state().muted, carrying: carried(), beer: port.state().hand.t === 'beer', cats: catNames(), lost: port.state().attending.lost, galleries: planNow().galleries, now: wallNow() }, reads) : []
   }
 
   /** The crosshair or the pointer is on `a`, and the prompt offers its verbs, drawn by `at` when the pointer gives one. */
