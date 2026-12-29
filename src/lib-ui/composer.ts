@@ -131,7 +131,7 @@ class TowerComposer extends HTMLElement {
     const foot = document.createElement('div')
     foot.className = 'composer-foot'
     foot.innerHTML = `<button type="button" class="icon-btn" aria-label="Attach files" data-tip="Attach files, or paste or drop them here">${ICON.attach}</button><input type="file" multiple hidden>`
-    const picker = foot.querySelector<HTMLInputElement>('input')!
+    const picker = foot.querySelector('input')!
     foot.querySelector('button')!.onclick = () => picker.click()
     this.#send.type = this.#key.type = 'button'
     this.#send.className = 'primary'
