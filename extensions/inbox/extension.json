@@ -1,6 +1,6 @@
 {
   "id": "inbox",
-  "version": "1.%NEXT:inbox%",
+  "version": "1.8",
   "title": "Inbox",
   "description": "See worker questions, messages and recent work.",
   "requires": {

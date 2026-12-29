@@ -1150,7 +1150,7 @@
           "stability": "provisional"
         },
         "measureNewFolds": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.192",
           "stability": "provisional"
         },
         "openFolds": {
@@ -1181,7 +1181,7 @@
           "stability": "provisional"
         },
         "settleEntries": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.192",
           "stability": "provisional"
         },
         "shownFrom": {
@@ -1331,7 +1331,7 @@
           "since": "2.0"
         },
         "SERVERS_UNREACHED": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.192"
         },
         "SOUNDS": {
           "since": "2.0"
@@ -1404,7 +1404,7 @@
           "since": "2.0"
         },
         "boardErrorHtml": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.192",
           "stability": "provisional"
         },
         "boardErrorTitle": {
@@ -1578,7 +1578,7 @@
           "stability": "provisional"
         },
         "reachesServers": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.192"
         },
         "reapAsk": {
           "since": "2.0"
@@ -1619,7 +1619,7 @@
           "since": "2.0"
         },
         "serverUrl": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.192"
         },
         "shelfKind": {
           "since": "2.0"
@@ -1637,7 +1637,7 @@
           "since": "2.0"
         },
         "showServerCall": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.192"
         },
         "shownHref": {
           "since": "2.0"
@@ -1663,7 +1663,7 @@
           "stability": "provisional"
         },
         "stoppedTurnLine": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.192"
         },
         "strandedOf": {
           "since": "2.0"
