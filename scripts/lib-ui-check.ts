@@ -396,6 +396,38 @@ const POPOVER = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+const POPOVER_SHEET = (shots: (name: string) => Step[]): Step[] => {
+  const p = (step: string, ...args: unknown[]) => act('popover-sheet', step, ...args)
+  return [
+    READY,
+    p('openOuter'),
+    { wait: 500 },
+    p('focusChip', 'callsign'),
+    { key: 'Enter' },
+    { wait: 500 },
+    p('presents', 'callsign', 'popover'),
+    { key: 'n' },
+    { key: 'o' },
+    { key: 'Escape' },
+    { wait: 500 },
+    p('closedTo', 'callsign'),
+    p('focusChip', 'where'),
+    { key: 'Enter' },
+    { wait: 700 },
+    p('presents', 'where', 'sheet'),
+    ...shots('popover-sheet'),
+    { key: 'x' },
+    { key: 'Escape' },
+    { wait: 700 },
+    p('closedTo', 'where'),
+    p('values', { callsign: 'no', name: 'x' }),
+    p('said', ['callsign opened', 'callsign closed', 'where opened', 'where closed']),
+    { key: 'Escape' },
+    { wait: 700 },
+    p('outerClosed'),
+  ]
+}
+
 const COLLAPSIBLE = (shots: (name: string) => Step[]): Step[] => {
   const f = (step: string, ...args: unknown[]) => act('collapsible', step, ...args)
   return [
@@ -1222,7 +1254,7 @@ const VIEWPORT = (shots: (name: string) => Step[]): Step[] => {
   return [READY, v('follows'), v('fills'), ...shots('viewport'), v('stop'), v('follows'), v('fills'), v('errors')]
 }
 
-const RUNS = { viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
+const RUNS = { viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'popover-sheet': POPOVER_SHEET, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

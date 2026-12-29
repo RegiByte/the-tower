@@ -24,6 +24,7 @@ export const elements = {
       align: 'How it lines up with its button along that side: `start`, `center`, the default, or `end`.',
       offset: 'The gap between it and what it opens beside, in pixels: 4 when absent.',
       'initial-focus': 'Where the focus goes as it opens: `none` leaves it where it is, as a popover over a selection must; absent, its first focusable element, or itself.',
+      presentation: '`auto`: a sheet from the bottom of a small touch screen, decided each time it opens, a popover beside its button elsewhere; `sheet`: always a sheet. A sheet is modal and can be swiped down to close. @since 2.%NEXT:tower%',
     },
     properties: {
       open: 'Whether it is open. Set it to open it beside its first button drawn, or to close it; setting it fires no `openchange`.',
@@ -32,7 +33,9 @@ export const elements = {
       openAt: "`openAt(anchor)`: opens it beside `anchor`, an element or anything with a `getBoundingClientRect()` (a text selection's place), read again on every animation frame while it is open, so it follows what moves; resolves once it closes. A popover opened only this way needs no button.",
     },
     events: {
-      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`). `preventDefault()` keeps it as it is. One fired by an element inside it (a menu, a combobox) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
+      openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`, `swipe`). `preventDefault()` keeps it as it is. One fired by an element inside it (a menu, a combobox) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
+      opened: 'It opened, however: its button, `open`, `openFrom` or `openAt`. Bubbles, so a renderer hears every popover a view opens inside its own element, as one with history gives a sheet an entry of its own. @since 2.%NEXT:tower%',
+      closed: 'It closed, however: its `open` set, or the viewer (Escape, a press outside, a swipe). Bubbles. @since 2.%NEXT:tower%',
     },
     states: {},
   },
@@ -46,9 +49,14 @@ export const elements = {
   },
 } satisfies Record<string, ElementContract>
 
-/** Its parts: the content, kept in the page while closed, holding the body the page fills. */
+/**
+ * Its parts: the content, kept in the page while closed, holding the body the page fills. The grip and the title show
+ * only while it presents as a sheet, as a `<tower-drawer>`'s do; the title repeats its `label`, which already names it
+ * to a screen reader.
+ */
 const parts = (id: string) =>
-  `<ui-popover id="${id}--ui"><ui-popover-content id="${id}--content" side-offset="${OFFSET}" collision-padding="8" keep-mounted hidden><div data-tower-popover="body"></div></ui-popover-content></ui-popover>`
+  `<ui-popover id="${id}--ui"><ui-popover-content id="${id}--content" side-offset="${OFFSET}" collision-padding="8" keep-mounted hidden>` +
+  `<div data-tower-popover="grip" aria-hidden="true"></div><div data-tower-popover="title" aria-hidden="true"></div><div data-tower-popover="body"></div></ui-popover-content></ui-popover>`
 
 /** A part of the SDK's popover, as its trigger registers with the popover that owns it: the element it binds. */
 type Part = { el: Element }
@@ -67,6 +75,9 @@ type Anchor = Element | { getBoundingClientRect(): DOMRect }
 
 /** Its attributes that its content takes under another name. */
 const COPIED_AS: Record<string, string> = { label: 'aria-label', offset: 'side-offset' }
+
+/** Its attributes that the SDK's root takes, not its content. */
+const ON_ROOT = new Set(['presentation'])
 
 /** The gap beside what it opens from, when its `offset` says none. */
 const OFFSET = '4'
@@ -87,11 +98,13 @@ declare global {
 }
 
 class TowerPopover extends HTMLElement implements TowerPopoverElement {
-  static observedAttributes = ['label', 'side', 'align', 'offset', 'initial-focus']
+  static observedAttributes = ['label', 'side', 'align', 'offset', 'initial-focus', 'presentation']
   #inner?: UiPopoverElement & Registry
   #content?: HTMLElement
   #body?: HTMLElement
   #open = false
+  /** Whether it last said it was open. */
+  #was = false
   /** Its buttons' parts that registered before it built its SDK root. */
   #early = new Set<Part>()
 
@@ -105,6 +118,9 @@ class TowerPopover extends HTMLElement implements TowerPopoverElement {
     this.#body = this.querySelector<HTMLElement>('[data-tower-popover="body"]')!
     for (const name of TowerPopover.observedAttributes) this.#copy(name)
     relay(inner, this, ['openchange'])
+    inner.addEventListener('openchangecomplete', (e) => {
+      if (e.target === inner) this.#told(inner.open)
+    })
     for (const part of this.#early) inner.register(part)
     this.#early.clear()
     if (this.#open) void this.#openBeside(this.#firstButton())
@@ -114,10 +130,18 @@ class TowerPopover extends HTMLElement implements TowerPopoverElement {
     if (this.#inner && was !== value) this.#copy(name)
   }
 
+  /** Says it opened or closed, once per change, however it came. */
+  #told(open: boolean) {
+    if (open === this.#was) return
+    this.#was = open
+    this.dispatchEvent(new Event(open ? 'opened' : 'closed', { bubbles: true }))
+  }
+
   #copy(name: string) {
     const value = this.getAttribute(name)
-    const target = this.#content!
+    const target = ON_ROOT.has(name) ? this.#inner! : this.#content!
     const as = COPIED_AS[name] ?? name
+    if (name === 'label') this.querySelector('[data-tower-popover="title"]')!.textContent = value ?? ''
     if (value === null && name === 'offset') target.setAttribute(as, OFFSET)
     else if (value === null) target.removeAttribute(as)
     else target.setAttribute(as, value)
