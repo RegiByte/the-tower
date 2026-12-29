@@ -50,6 +50,9 @@ body.lost :is(#screen, #tabs) { filter: grayscale(1); opacity: .55; }
 .row .age { margin-left: auto; color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row .why { color: var(--muted); font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row.waits .why { color: var(--c-text, var(--muted)); font-weight: 600; }
+.row .title { font: var(--name-weight, 700) var(--fs-l)/1.25 var(--display); color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.row:has(.title) .call { font: 600 var(--fs-s)/1.2 var(--display); color: var(--muted); }
+.row .line { color: var(--ink); font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .gist { color: var(--muted); font-size: var(--fs-m); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .row .chev { flex: none; color: var(--faint); }
 .row .count { flex: none; color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
