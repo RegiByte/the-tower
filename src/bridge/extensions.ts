@@ -122,11 +122,11 @@ export type CompiledFold = { x?: z.ZodType; adds: Add[]; projected?: Fold }
 
 /**
  * A card's fold that the manifest projects: each kind the newest value of its fact over the card's lineage, none when
- * that is blank (empty or only whitespace), null or never written; its x those values by their facts' names, none when
- * every one is.
+ * that is blank (empty or only whitespace), null or never written; its x those values by their facts' names that `x`
+ * (`projectedX`) takes, none when none is. A value logged under an older, wider schema still shows, and stays out of x.
  */
 const projectedFold =
-  (project: Projected): Fold =>
+  (project: Projected, x: z.ZodType | undefined): Fold =>
   (_card, { own }) => {
     const shown = Object.entries(project).flatMap(([kind, { from }]) => {
       const name = from.slice('fact:'.length)
@@ -134,7 +134,8 @@ const projectedFold =
       return value === undefined || value === null || (typeof value === 'string' && !value.trim()) ? [] : [{ kind, name, value }]
     })
     if (!shown.length) return {}
-    return { ...Object.fromEntries(shown.map(({ kind, value }) => [kind, [value]])), x: Object.fromEntries(shown.map(({ name, value }) => [name, value])) }
+    const published = shown.filter(({ name, value }) => x?.safeParse({ [name]: value }).success)
+    return { ...Object.fromEntries(shown.map(({ kind, value }) => [kind, [value]])), ...(published.length && { x: Object.fromEntries(published.map(({ name, value }) => [name, value])) }) }
   }
 
 /** The x a projection publishes: each fact it projects, optional, by its fact's schema. */
@@ -585,7 +586,8 @@ export const compileFolds = (manifest: Manifest, provides: string): { folds: Map
       problems.push(...wrong)
       const x = wrong.length ? undefined : projectedX(manifest, spec.project)
       if (typeof x === 'string') problems.push(error('invalid', `no JSON Schema the tower reads: ${x}`, `${at}.project`))
-      folds.set(kind, { ...(x && typeof x !== 'string' && { x }), adds: Object.keys(spec.project) as Add[], projected: projectedFold(spec.project) })
+      const zod = x && typeof x !== 'string' ? x : undefined
+      folds.set(kind, { ...(zod && { x: zod }), adds: Object.keys(spec.project) as Add[], projected: projectedFold(spec.project, zod) })
       continue
     }
     const x = spec.x && zodOf(spec.x)

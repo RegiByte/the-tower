@@ -326,6 +326,15 @@ test("a projected card fold is the newest value of its fact over the lineage, no
   assert.match(mismatchOf({ folds: { card: () => ({}) } }, tabline.manifest)!, /which its manifest projects/)
 })
 
+test('a projected fact logged under an older, wider schema still puts its line on the card: its x holds no value its schema refuses', () => {
+  const tabline = atWritable([lined('tabline', { facts: { line: LINE }, folds: PROJECTED })]).accepted.get('tabline')!
+  const { projected, x } = tabline.folds.get('card')!
+  const logged = 'x'.repeat(81)
+  const part = projected!({}, { own: { streams: {}, collections: {}, facts: [{ name: 'line', value: logged, at: 0, session: 's' }] } } as never) as { lines: string[]; x?: unknown }
+  assert.deepEqual(part.lines, [logged])
+  assert.ok(part.x === undefined || x!.safeParse(part.x).success, 'checkPart refuses the whole part, line included, when its x is off the schema')
+})
+
 test("a projection is refused off a card, beside x or adds, from a fact not declared or not a string; a read a door shadows is a conflict", () => {
   const r = atWritable([
     lined('floored', { facts: { line: LINE }, folds: { floor: { project: { lines: { from: 'fact:line', pick: 'last' } } } } }),
