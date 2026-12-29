@@ -263,15 +263,19 @@ tower loads it as it is, and its source may be gone. `tower extensions check` gi
 scratch root of its own.
 
 **Writable facts** put a value on a card with no server code. A fact that declares `writable` has a door,
-`POST /<cap>/facts/<name> { session?, value }`, which logs the value as the fact on the session through the host.
-`value` holds to the fact's schema, or is `null`; `writable` names who may write it: `user`, a caller with no
-`tower-session`, which names the `session`; `self`, a worker writing its own, which leaves `session` out or names its
-own. Both are claims, as every caller is. Its errors are `invalid` (the body or the value off its schema, a user
-naming no session), `refused` (a caller `writable` doesn't name, a worker naming another session, any other caller,
-since an extension logs its own facts with `ctx.facts.append`, or a floor where the capability is off), `not_found` (no
-capability, no such writable fact, no session) and `unavailable` (the capability starting or down). It answers
-`{ session, value }`. No `around` link wraps a door. A read whose path matches `facts/<name>` of a writable fact is a
-`conflict` warning, reached by `GET` and never by `tower x`.
+`POST /<cap>/facts/<name> { session?, value }`, which logs the value as the fact on the session through the host, with
+who wrote it as `by`: `user`, or the writing worker's session (since 2.%NEXT:tower%). `session` names the worker by its
+session's id or by its callsign, a worker on duty winning over past holders (since 2.%NEXT:tower%). `value` holds to
+the fact's schema, or is `null`; `writable` names who may write it: `user`, a caller with no `tower-session`, which
+names the `session`; `self`, a worker writing its own, which leaves `session` out or names its own; `workers`, any
+worker on any worker's session, its own included (since 2.%NEXT:tower%). All are claims, as every caller is. Its errors
+are `invalid` (the body or the value off its schema, a user naming no session), `refused` (a caller `writable` doesn't
+name, a worker naming another's session where `workers` isn't named, any other caller, since an extension logs its own
+facts with `ctx.facts.append`, or a floor where the capability is off), `not_found` (no capability, no such writable
+fact, no session or worker of that name) and `unavailable` (the capability starting or down). It answers
+`{ session, value, by }`. No `around` link wraps a door. A read whose path matches `facts/<name>` of a writable fact is
+a `conflict` warning, reached by `GET` and never by `tower x`. A spawn's field is logged the same way, `by` the hirer's
+session or `user`. A fold's `ctx.own.facts` and a server's `ctx.own.facts(session)` give each fact's `by` where it has one.
 
 **Guidance** tells the workers when to use an extension and how: `brief`, one line of at most 200 characters, and
 optionally `full`, markdown of at most 4000, with the exact commands. `tower whoami` lists the brief of each running

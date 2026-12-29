@@ -78,8 +78,8 @@ export type Instance = {
   /** Its folds by subject kind, and what each gets as `own` at a subject. */
   folds: Record<string, Fold>
   foldOwn(at: OwnAt): FoldCtx['own']
-  /** Logs one of its facts on a session through the host, its value already checked: what a writable fact's door does. */
-  writeFact(session: string, name: string, value: unknown): Promise<void>
+  /** Logs one of its facts on a session through the host, its value already checked, `by` who wrote it: what a writable fact's door does. */
+  writeFact(session: string, name: string, value: unknown, by: string): Promise<void>
   /** Each of its stream folds stopped before a fact its step threw on, and why. */
   threw(): { stream: string; project?: string; message: string }[]
   /** Its link around `target`, a qualified verb or hook. */

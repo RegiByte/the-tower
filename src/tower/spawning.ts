@@ -448,16 +448,17 @@ export const spawnHandlers = ({
       kept: keptPaths(paths, projectId),
       plugins: [...runtimePlugins(config, projectId, runtime), ...holder.plugins(projectId, runtime)],
       contributed: merged.contributed,
-      facts: [...spawn.facts, ...fieldFacts(Object.fromEntries(merged.fields)), ...coreFacts(merged, lead?.id), ...restrictedFacts(merged), ...promptedFacts(spawn.prompt, spawn.by), askedFact(launched)],
+      facts: [...spawn.facts, ...fieldFacts(Object.fromEntries(merged.fields), undefined), ...coreFacts(merged, lead?.id), ...restrictedFacts(merged), ...promptedFacts(spawn.prompt, spawn.by), askedFact(launched)],
       launch: launched,
     }
   }
 
   /**
-   * A spawn's extension fields, each value parsed by its field's schema, and the facts they are logged as: refused as
-   * `invalid` for a capability no extension provides, one off on the floor, or a field it doesn't declare.
+   * A spawn's extension fields, each value parsed by its field's schema, and the facts they are logged as, `by` who gave
+   * them (`user`, or the session spawning): refused as `invalid` for a capability no extension provides, one off on the
+   * floor, or a field it doesn't declare.
    */
-  const spawnFields = (project: string, x: Record<string, Record<string, unknown>>): Pick<Spawn, 'fields' | 'facts'> | ApiError => {
+  const spawnFields = (project: string, x: Record<string, Record<string, unknown>>, by: string | undefined): Pick<Spawn, 'fields' | 'facts'> | ApiError => {
     const fields = new Map<string, Record<string, unknown>>()
     for (const [cap, values] of Object.entries(x)) {
       const live = holder.live(cap)
@@ -468,7 +469,7 @@ export const spawnHandlers = ({
       if (!parsed.ok) return apiError('invalid', parsed.why)
       fields.set(cap, parsed.values)
     }
-    return { fields, facts: fieldFacts(Object.fromEntries(fields)) }
+    return { fields, facts: fieldFacts(Object.fromEntries(fields), by) }
   }
 
   /** A session in `cwd`, or in the hub's main checkout when none is given. */
@@ -538,7 +539,7 @@ export const spawnHandlers = ({
 
   const verbs: Pick<Handlers, 'spawn' | 'spawn/unsent' | 'resume'> = {
     spawn: ({ project, cwd, cut, callsign, runtime = 'claude', model, effort, prompt: typed, skill, command, x, startedFrom, by, hire }, caller) => {
-      const fields = spawnFields(project, x ?? {})
+      const fields = spawnFields(project, x ?? {}, by ?? (caller.t === 'user' ? 'user' : undefined))
       if ('t' in fields) return fields
       const starting = skill ? startingOn(project, runtime, skill) : { prompt: typed }
       if ('t' in starting) return starting

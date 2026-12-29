@@ -3751,7 +3751,8 @@
       "type": "string",
       "enum": [
         "user",
-        "self"
+        "self",
+        "workers"
       ]
     },
     "ExtensionCommand": {

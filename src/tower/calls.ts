@@ -33,20 +33,27 @@ const floorRefusal = (config: Config, a: Accepted, project: string): ApiError | 
   return apiError('refused', off === a.provides ? `${a.provides} is off on ${project}` : `${a.provides} is off on ${project}: it requires ${off}, off there`)
 }
 
-/** Who a caller writes a fact as, and on which session, or why it writes none: a worker its own, a user the one it names. */
-const writerOf = (caller: Caller, session: string | undefined): { writer: Writer; session: string } | ApiError => {
-  if (caller.t === 'worker') {
-    if (session !== undefined && session !== caller.id) return apiError('refused', 'a worker writes its own fact: leave session out')
-    return { writer: 'self', session: caller.id! }
-  }
-  if (caller.t === 'user') return session === undefined ? apiError('invalid', 'name the worker by its session') : { writer: 'user', session }
+/**
+ * Who a caller writes a fact as, on which session, and who the fact says wrote it, or why it writes none: a worker its
+ * own (`self`) or another worker's (`workers`), a user the one it names. `session` as the caller typed it is resolved
+ * first (`sessionAt`), so a callsign names its worker's session.
+ */
+const writerOf = (caller: Caller, session: string | undefined): { writer: Writer; session: string; by: string } | ApiError => {
+  if (caller.t === 'worker') return { writer: session === undefined || session === caller.id ? 'self' : 'workers', session: session ?? caller.id!, by: caller.id! }
+  if (caller.t === 'user') return session === undefined ? apiError('invalid', 'name the worker by its session or its callsign') : { writer: 'user', session, by: 'user' }
   return apiError('refused', `a caller of kind ${caller.t} writes no fact through a door: an extension logs its own with ctx.facts.append`)
 }
 
-/** What each writer of a door is, in words. */
-const WRITER_WORDS: Record<Writer, string> = { user: 'the user (a caller with no session)', self: 'a worker writing its own' }
+/** Whether a door's `writers` take `writer`: a worker writing its own is one of any workers. */
+const writes = (writers: readonly Writer[], writer: Writer): boolean => writers.includes(writer) || (writer === 'self' && writers.includes('workers'))
 
-export const extensionCalls = (holder: ExtensionsResource, readConfig: () => Config, projectOf: (session: string) => string | undefined) => {
+/** What each writer of a door is, in words. */
+const WRITER_WORDS: Record<Writer, string> = { user: 'the user (a caller with no session)', self: 'a worker writing its own', workers: "any worker, on any worker's session" }
+
+/** Where a door's session lands: the session `key` names, by its id or its worker's callsign, and the floor it runs on. */
+export type SessionAt = (key: string) => { session: string; project: string } | undefined
+
+export const extensionCalls = (holder: ExtensionsResource, readConfig: () => Config, sessionAt: SessionAt) => {
   /** What a handler answered, as the caller gets it: an `ApiError` it chose, or its reply once its schema takes it. */
   const answered = async (a: Accepted, lane: ProblemLane, name: string, reply: z.ZodType, handle: () => unknown): Promise<Reply> => {
     const qualified = `${a.provides}/${name}`
@@ -117,8 +124,9 @@ export const extensionCalls = (holder: ExtensionsResource, readConfig: () => Con
   }
 
   /**
-   * The door of `cap`'s writable fact `name`: `{ session?, value }`, the value by the fact's schema or null for none,
-   * logged on the session for a caller its manifest's `writable` names, on a floor where `cap` is on.
+   * The door of `cap`'s writable fact `name`: `{ session?, value }`, `session` a session's id or a worker's callsign, the
+   * value by the fact's schema or null for none, logged on the session with who wrote it (`by`) for a caller its
+   * manifest's `writable` names, on a floor where `cap` is on.
    */
   const door = async (cap: string, name: string, input: unknown, caller: Caller): Promise<Reply> => {
     const found = reach(holder, cap)
@@ -128,15 +136,18 @@ export const extensionCalls = (holder: ExtensionsResource, readConfig: () => Con
     if (!writers) return apiError('not_found', `${cap} declares no writable fact "${name}": facts/<name> is the door of a fact its manifest says is writable`)
     const parsed = z.strictObject({ session: z.string().min(1).optional(), value: a.schemas.facts.get(name)!.nullable() }).safeParse(input)
     if (!parsed.success) return apiError('invalid', z.prettifyError(parsed.error))
-    const by = writerOf(caller, parsed.data.session)
+    const typed = parsed.data.session
+    const at = typed === undefined ? undefined : sessionAt(typed)
+    if (typed !== undefined && !at) return apiError('not_found', `No session "${typed}", nor a worker called that: \`tower agents --all\` lists who is on duty`)
+    const by = writerOf(caller, at?.session)
     if ('t' in by) return by
-    if (!writers.includes(by.writer)) return apiError('refused', `${cap}'s ${name} is written by ${writers.map((w) => WRITER_WORDS[w]).join(' and ')}, not ${WRITER_WORDS[by.writer]}`)
-    const project = projectOf(by.session)
+    if (!writes(writers, by.writer)) return apiError('refused', `${cap}'s ${name} is written by ${writers.map((w) => WRITER_WORDS[w]).join(' and ')}, not ${WRITER_WORDS[by.writer]}`)
+    const project = (at ?? sessionAt(by.session))?.project
     if (project === undefined) return apiError('not_found', `No session "${by.session}"`)
     const refused = floorRefusal(readConfig(), a, project)
     if (refused) return refused
-    await instance.writeFact(by.session, name, parsed.data.value)
-    return { session: by.session, value: parsed.data.value }
+    await instance.writeFact(by.session, name, parsed.data.value, by.by)
+    return { session: by.session, value: parsed.data.value, by: by.by }
   }
 
   /** A verb or read of an extension that is on its way out, as its manifest says. */

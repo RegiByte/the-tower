@@ -216,8 +216,11 @@ export type Facts = {
   sent: [at: number, to: string, digest: number][]
   /** The messages it received from other Claude sessions: when (epoch ms), and the digest of the text as sent. */
   received: [at: number, digest: number][]
-  /** The extensions' session facts (`tower.x.<cap>.<name>`), oldest first: when (epoch ms), the capability, the name and the value. */
-  extensionFacts: [at: number, cap: string, name: string, value: unknown][]
+  /**
+   * The extensions' session facts (`tower.x.<cap>.<name>`), oldest first: when (epoch ms), the capability, the name, the
+   * value and, when the fact names one, who wrote it (`user` or a worker's session).
+   */
+  extensionFacts: [at: number, cap: string, name: string, value: unknown, by?: string][]
   /** What its spawn was exempted from, and by which capability's launch contributor (`tower.exempt`). */
   exempt: Exemption[]
   /** The capabilities whose launch contributors restricted a launch of it (`tower.restricted`), each once. */
@@ -545,7 +548,9 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label, midTurn }: 
       }
     default: {
       const fact = extensionFactOf(happening.t)
-      return fact ? { ...facts, extensionFacts: [...facts.extensionFacts, [at, fact.cap, fact.name, (happening as { value?: unknown }).value]] } : facts
+      if (!fact) return facts
+      const { value, by } = happening as { value?: unknown; by?: unknown }
+      return { ...facts, extensionFacts: [...facts.extensionFacts, by === undefined ? [at, fact.cap, fact.name, value] : [at, fact.cap, fact.name, value, String(by)]] }
     }
   }
 }

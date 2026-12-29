@@ -554,9 +554,10 @@ export type Client = { read: Record<string, (params?: Record<string, string>, qu
 
 /**
  * A session fact `tower.x.<cap>.<name>` as an extension reads it: `name`, the part after `tower.x.<cap>.`; `at`, epoch
- * ms; `session`, the session that logged it.
+ * ms; `session`, the session that logged it. `by`: who wrote it, `user` or a worker's session, on a fact written through
+ * its door or given on a spawn's field (@since 2.%NEXT:tower%); none on one the extension logged itself.
  */
-export type SessionFact = { name: string; value: unknown; at: number; session: string }
+export type SessionFact = { name: string; value: unknown; at: number; session: string; by?: string }
 
 /**
  * One answer to a hook, by the capability that gave it: its answer, checked against the hook's `answer` schema, or why
@@ -854,6 +855,7 @@ const since282 = sinceAt('2.82')
 const since285 = sinceAt('2.85')
 const since287 = sinceAt('2.87')
 const since295 = sinceAt('2.95')
+const sinceNext = sinceAt('2.%NEXT:tower%')
 
 const Name = z
   .string()
@@ -1002,19 +1004,24 @@ const Stream = z.strictObject({
 /** What a writable fact's door is named by below its capability, before the fact's name: `tabline/facts/line`. A verb's name holds no `/`, so none takes it. */
 export const FACT_DOOR = 'facts/'
 
-/** Who may write a fact through its door: `user`, a caller with no session; `self`, a worker writing its own. */
-export const WRITERS = ['user', 'self'] as const
+/**
+ * Who may write a fact through its door: `user`, a caller with no session; `self`, a worker writing its own; `workers`,
+ * any worker on any worker's session, its own included (@since 2.%NEXT:tower%).
+ */
+export const WRITERS = ['user', 'self', 'workers'] as const
 export type Writer = (typeof WRITERS)[number]
 const Fact = z.strictObject({
   schema: since(Schema),
   description: since(z.string().optional()),
   writable: since(
     z
-      .array(z.enum(WRITERS))
+      .array(z.union([since(z.enum(['user', 'self'])), sinceNext(z.literal('workers'))]))
       .min(1)
       .refine((by) => new Set(by).size === by.length, { message: 'each writer once' })
       .optional()
-      .describe('Who writes it through its door, POST /<capability>/facts/<name>: user, a caller with no session; self, a worker writing its own.'),
+      .describe(
+        'Who writes it through its door, POST /<capability>/facts/<name>: user, a caller with no session; self, a worker writing its own; workers, any worker on any worker\'s session, its own included.',
+      ),
   ),
 })
 const Hook = z.strictObject({

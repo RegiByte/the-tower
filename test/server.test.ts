@@ -867,7 +867,7 @@ test('server: an error in a word says what to do next and exits non-zero, and a 
 })
 
 test("server: a door word reaches its door for the caller's session, a blank as an empty string", async () => {
-  assert.deepEqual(JSON.parse(cli(SESSION, 'x', 'tabline', 'facts/line', '--value', '')), { session: SESSION, value: '' })
+  assert.deepEqual(JSON.parse(cli(SESSION, 'x', 'tabline', 'facts/line', '--value', '')), { session: SESSION, value: '', by: SESSION })
 })
 
 test('server: tower x lists capabilities, and tower x <cap> its words before its raw calls', async () => {
@@ -1186,25 +1186,31 @@ test("server: an extension's folds put its part on the board's subjects, its bad
   assert.equal(errorCode(await get('/x/chime/pulse.js')), 'not_found')
 })
 
-test("server: a writable fact's door logs the value for the writers its manifest names, and the projected fold puts the newest on the card", async () => {
+test("server: a writable fact's door logs the value and its writer for the writers its manifest names, and the projected fold puts the newest on the card", async () => {
+  const boardNow = async () => {
+    const msg = (await firstEvent('/board')) as BoardMsg
+    assert.ok('board' in msg)
+    return msg.board
+  }
   const linesOn = async (holds: (lines: string[]) => boolean) =>
-    settled(
-      async () => {
-        const msg = (await firstEvent('/board')) as BoardMsg
-        assert.ok('board' in msg)
-        return (msg.board.adds[`card:${SESSION}`]?.lines ?? []).filter((l) => l.cap === 'tabline').map((l) => l.text)
-      },
-      holds,
-    )
+    settled(async () => ((await boardNow()).adds[`card:${SESSION}`]?.lines ?? []).filter((l) => l.cap === 'tabline').map((l) => l.text), holds)
   const byUser = await post('tabline/facts/line', { session: SESSION, value: 'the user named it' })
   assert.equal(byUser.status, 200, byUser.body)
-  assert.deepEqual(JSON.parse(byUser.body), { session: SESSION, value: 'the user named it' })
+  assert.deepEqual(JSON.parse(byUser.body), { session: SESSION, value: 'the user named it', by: 'user' })
   assert.deepEqual(await linesOn((l) => l.length > 0), ['the user named it'])
+  const card = (await boardNow()).floors.flatMap((f) => f.cards).find((c) => c.id === SESSION)!
+  const byCallsign = await post('tabline/facts/line', { session: card.callsign.toLowerCase(), value: 'named by callsign' })
+  assert.deepEqual(JSON.parse(byCallsign.body), { session: SESSION, value: 'named by callsign', by: 'user' })
   const asWorker = { 'tower-session': SESSION, 'tower-client': 'cli' }
   const bySelf = await post('tabline/facts/line', { value: 'writing the migration' }, asWorker)
-  assert.deepEqual(JSON.parse(bySelf.body), { session: SESSION, value: 'writing the migration' })
+  assert.deepEqual(JSON.parse(bySelf.body), { session: SESSION, value: 'writing the migration', by: SESSION })
   assert.deepEqual(await linesOn((l) => l[0] === 'writing the migration'), ['writing the migration'])
-  assert.equal(errorCode(await post('tabline/facts/line', { session: LAB_AUTHOR, value: 'not mine' }, asWorker)), 'refused')
+  const ownByName = await post('tabline/facts/line', { session: card.callsign, value: 'writing the migration' }, asWorker)
+  assert.equal(ownByName.status, 200, 'a worker naming itself writes its own')
+  const another = await post('tabline/facts/line', { session: LAB_AUTHOR, value: 'not mine' }, asWorker)
+  assert.equal(errorCode(another), 'refused', "self writes only a worker's own: workers writes another's")
+  assert.match(JSON.parse(another.body).message, /not any worker, on any worker's session/)
+  assert.equal(errorCode(await post('tabline/facts/line', { session: 'NOBODY-00', value: 'a' })), 'not_found')
   assert.equal(errorCode(await post('tabline/facts/line', { value: 'whose?' })), 'invalid')
   assert.equal(errorCode(await post('tabline/facts/line', { session: SESSION, value: 'x'.repeat(81) })), 'invalid')
   assert.equal(errorCode(await post('tabline/facts/line', { session: SESSION, value: 'a', extra: true })), 'invalid')
@@ -1212,7 +1218,7 @@ test("server: a writable fact's door logs the value for the writers its manifest
   assert.equal(errorCode(await post('tabline/facts/nothing', { session: SESSION, value: 'a' })), 'not_found')
   assert.equal(errorCode(await post('pulse/facts/beat', { session: SESSION, value: 2 })), 'not_found', 'a fact its manifest makes no door for')
   const cleared = await post('tabline/facts/line', { session: SESSION, value: null })
-  assert.deepEqual(JSON.parse(cleared.body), { session: SESSION, value: null })
+  assert.deepEqual(JSON.parse(cleared.body), { session: SESSION, value: null, by: 'user' })
   assert.deepEqual(await linesOn((l) => l.length === 0), [])
 })
 
@@ -1521,7 +1527,7 @@ test("server: a spawn's extension field is logged as a fact before the worker's 
   const { id } = await command('spawn', { project: 'lab', x: { roles: { role: 'builder.md' } } })
   const [header, named, first, ...rest] = (await settled(async () => readFileSync(path.join(ROOT, 'sessions', `${id}.jsonl`), 'utf8'), (log) => log.includes('"x"'))).trim().split('\n').map((line) => JSON.parse(line))
   assert.equal(named[2].hook_event_name, 'tower.named')
-  assert.deepEqual(first.slice(1), ['h', { hook_event_name: 'tower.x.roles.role', value: 'builder.md' }])
+  assert.deepEqual(first.slice(1), ['h', { hook_event_name: 'tower.x.roles.role', value: 'builder.md', by: 'user' }], 'logged with who gave it')
   assert.ok(rest.some(([, code]) => code === 'o'))
   const brief = header.argv[header.argv.indexOf('--append-system-prompt') + 1] as string
   assert.ok(brief.endsWith(`\n\n${BUILDER}`), brief.slice(-200))
@@ -1572,7 +1578,7 @@ test("server: a launch contributor sees a worker's hire as one, its hirer as by,
     const id = /, session (\S+), on /.exec(hired.stdout)![1]
     assert.ok(brief(id).endsWith(`\n\nhire true by ${SESSION}\n\n${BUILDER}`), brief(id).slice(-200))
     const [, , first] = readFileSync(path.join(ROOT, 'sessions', `${id}.jsonl`), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
-    assert.deepEqual(first.slice(1), ['h', { hook_event_name: 'tower.x.roles.role', value: 'builder.md' }])
+    assert.deepEqual(first.slice(1), ['h', { hook_event_name: 'tower.x.roles.role', value: 'builder.md', by: SESSION }], 'logged with its hirer')
   } finally {
     writeFileSync(path.join(ROLES, 'server.ts'), server)
     rmSync(deskRoles, { recursive: true })
@@ -2089,7 +2095,7 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
   assert.deepEqual(header.argv.slice(-2), ['--', `/reviews:review ${author.callsign} tell`])
   assert.deepEqual(events.slice(0, 4).map(([, code, fact]) => [code, fact]), [
     ['h', { hook_event_name: 'tower.named', callsign: cardIn(await boardWhen((b) => cardIn(b, hired.id) !== undefined), hired.id)!.callsign }],
-    ['h', { hook_event_name: 'tower.x.reviews.of', value: author.callsign }],
+    ['h', { hook_event_name: 'tower.x.reviews.of', value: author.callsign, by: SESSION }],
     ['h', { hook_event_name: 'tower.exempt', from: 'hiring', by: 'reviews' }],
     ['h', { hook_event_name: 'tower.reports-to', callsign: author.callsign, session: LAB_AUTHOR, by: 'reviews', stays: true }],
   ])
