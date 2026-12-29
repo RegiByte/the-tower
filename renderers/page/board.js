@@ -1,4 +1,4 @@
-import { heededWaits, heldWhy as reasonHeld, UNRESUMABLE_NAME, UNRESUMABLE_TITLE } from '/lib/cards.js'
+import { heldWhy as reasonHeld, UNRESUMABLE_NAME, UNRESUMABLE_TITLE } from '/lib/cards.js'
 import { esc } from '/lib/words.js'
 import { keyedText } from './kit.js'
 
@@ -22,7 +22,7 @@ import { keyedText } from './kit.js'
  * @param {BoardKitDeps} deps
  */
 export function boardKit(deps) {
-  const { findCard, board, heed, lostAt } = deps
+  const { findCard, board, lostAt } = deps
   /** @param {string} id */
   const callsign = (id) => /** @type {Card} */ (findCard(id)).callsign
 
@@ -35,7 +35,6 @@ export function boardKit(deps) {
   }
 
   /** The workers waiting on you that you heed, in the order to go to them. */
-  const waitsOnYou = () => heededWaits(board(), heed()).map((w) => /** @type {Card} */ (findCard(w.id)))
 
   /** Top floor first, like an elevator panel. */
   const floorsTopDown = () => [...board().floors].reverse()
@@ -52,5 +51,5 @@ export function boardKit(deps) {
   /** @param {string} project */
   const floorOf = (project) => board().floors.find((f) => f.id === project)
 
-  return { callsign, cards, paint, waitsOnYou, floorsTopDown, unresumableHtml, heldWhy, withKeys, floorOf }
+  return { callsign, cards, paint, floorsTopDown, unresumableHtml, heldWhy, withKeys, floorOf }
 }
