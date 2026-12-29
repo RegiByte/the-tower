@@ -64,12 +64,14 @@ const headHtml = (floors, chosen) => {
 }
 
 /**
- * The Workers screen: the floor shown and New worker, the workers on duty by group, and the way to each floor's past workers.
+ * The Workers screen: the floor shown and New worker, the workers on duty by group, a worker gone home with an answer
+ * the user hasn't seen (`board.finished`) among those done, and the way to each floor's past workers.
  * @param {Board} board @param {string} picked the floor shown, empty for all @param {(project: string) => string} floorHtml @param {(c: Card) => number} unread
  */
 export const workersHtml = (board, picked, floorHtml, unread) => {
   const floors = board.floors.filter((f) => !picked || f.id === picked)
-  const cards = floors.flatMap((f) => f.cards.filter((c) => c.onDuty))
+  const finished = new Set(board.finished.map((w) => w.id))
+  const cards = floors.flatMap((f) => f.cards.filter((c) => c.onDuty || finished.has(c.id)))
   const groups = GROUPS.map(([g, title]) => {
     const rows = cards.filter((c) => groupOf(c) === g).sort((a, b) => (b.heardAt ?? b.enteredAt) - (a.heardAt ?? a.enteredAt))
     return rows.length ? `<h2 class="group-h">${title} <span class="count">${rows.length}</span></h2><div>${rows.map((c) => workerRowHtml(board, c, floorHtml, unread(c))).join('')}</div>` : ''
