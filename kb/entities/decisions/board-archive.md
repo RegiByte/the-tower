@@ -68,7 +68,8 @@ board and the archive.
 - [`GET /archive/<project>`](ref:hub/src/tower/http-reads.ts#archive) serves
   [`archiveOf`](ref:hub/src/bridge/board.ts#archiveOf) over `allCards` (`Card[]`, newest first, the same card
   shape), typed in `Reads` and as `tower.archive`. Its cards are folded as the board's are
-  ([`archivedCards`](ref:hub/src/tower/publisher.ts#archivedCards): each running extension's card folds), so an archived card carries `x` too ([[extensions]]). Reads arriving
+  ([`archivedCards`](ref:hub/src/tower/publisher.ts#archivedCards): each running extension's card folds), so an archived card carries `x` too ([[extensions]]); a fold's `ctx.card` is looked up among
+  the cards the read already built. Reads arriving
   together share one build of the core's board and of every card, the cards made at the first read that needs them,
   the last build a board or a read made, while its key
   holds (`changes` reported, the config's text, the viewers, the day) for at most `ARCHIVE_SHARE_MS` (1 s): each read
