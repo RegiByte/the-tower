@@ -124,6 +124,19 @@ const screensRow = (screens: TidyPlan['screens']): Omit<TidyRow, 'call'> => {
   }
 }
 
+/**
+ * The floor's archives kept whole, in a line beside Tidy's rows and not one to press: `text` counts them, `tip` names
+ * each and why its split failed its check. `undefined` when there are none. @since 2.%NEXT:tower%
+ */
+export const keptWholeLine = (f: Pick<Floor, 'keptWhole'>): { text: string; tip: string } | undefined => {
+  if (!f.keptWhole?.length) return undefined
+  const n = f.keptWhole.length
+  return {
+    text: `${n} ${n === 1 ? 'archive' : 'archives'} kept whole: the split rule doesn't read ${n === 1 ? 'it' : 'them'}`,
+    tip: `Their facts and screens read as before; only a cold start reads them whole.\n${f.keptWhole.map((k) => `${k.id}: ${k.why}`).join('\n')}`,
+  }
+}
+
 /** What Tidy did, in a line. */
 export const tidiedLine = (r: Replies['tidy']) => {
   const done = [

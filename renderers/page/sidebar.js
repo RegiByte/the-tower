@@ -1,5 +1,5 @@
 import { boardSubject, callOf, can, cardSubject, crewFoldsOf, crewTreeIn, floorSubject, goneHome, goneHomeLine, hiresBy, orderMoving, projectOfKey, workerKeyOf, workersIn } from '/lib/board.js'
-import { addedTidyOf, ATTENTION_NAME, gistRepeatsHead, headName, headOf, headTip, HUE_CSS, hueOf, washes, branchLine, carriedLine, editedRows, extraUsageLine, goneBases, heededAsks, heededWaits, heldActions, heldButtonHtml, keptBranchHtml, landingButtonHtml, editedRowAction, fillOf, LIMIT_HOT, tidyRowHtml, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
+import { addedTidyOf, ATTENTION_NAME, gistRepeatsHead, headName, headOf, headTip, HUE_CSS, hueOf, washes, branchLine, carriedLine, editedRows, extraUsageLine, goneBases, heededAsks, heededWaits, heldActions, heldButtonHtml, keptBranchHtml, landingButtonHtml, editedRowAction, fillOf, LIMIT_HOT, tidyRowHtml, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, keptWholeLine, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
 import { subjectAreaHtml, subjectButtonHtml, subjectHtml } from '/lib/elements.js'
 import { keyshortcuts } from '/lib/keys.js'
 import { addedActions, badgesOf, drawnActions, exemptionsOf, isOnScreen, lineId, overflowOf, rankedBadges, rankedLines } from '/lib/layout.js'
@@ -455,7 +455,14 @@ export async function sidebar(deps) {
   const tidyHtml = (f) => `<div class="worktrees">
     ${can(f, 'tidy') ? `<div class="part-head eyebrow">${esc(tidyLine(f.tidy, addedTidyOf(board(), f)))}<button class="tidy-all" data-tidy="${f.id}" data-tip="Run all the cleanup actions listed here.">${verbLabel('floor', 'tidy')}</button></div>
     ${tidyRows(f, Date.now(), addedTidyOf(board(), f)).map(tidyActionHtml).join('')}` : ''}
+    ${keptWholeHtml(f)}
     ${editedRows(f).length ? `<div class="part-head eyebrow" data-tip="landed as copies, some edited on the way: not in Tidy all, look first and remove each on its own">landed edited</div>${editedRows(f).map(editedRowHtml).join('')}` : ''}</div>`
+
+  /** The floor's archives kept whole, a line beside Tidy's rows with nothing to press. @param {Floor} f */
+  const keptWholeHtml = (f) => {
+    const line = keptWholeLine(f)
+    return line ? `<div class="part-head eyebrow" data-tip="${esc(line.tip)}">${esc(line.text)}</div>` : ''
+  }
 
   /** A worktree or kept branch that landed edited: what landing changed, and a press that removes only it. @param {EditedRow} r */
   const editedRowHtml = (r) => {
@@ -489,7 +496,7 @@ export async function sidebar(deps) {
     const atRisk = risky(f)
     const past = pastCount(f)
     const edited = editedRows(f).length
-    const tidy = can(f, 'tidy') || edited > 0
+    const tidy = can(f, 'tidy') || edited > 0 || keptWholeLine(f) !== undefined
     const stranded = strandedOf(f).length
     const resumeHeld = stranded && heldWhy('resume')
     /** @param {string} key @param {string} label @param {string} title */
