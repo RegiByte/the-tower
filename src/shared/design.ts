@@ -171,6 +171,83 @@ export function projectTones(color: string, scheme: Scheme) {
   }
 }
 
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => linear(parseInt(hex.slice(i, i + 2), 16) / 255))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** The WCAG contrast ratio of two `#rrggbb` colours, 1 to 21. @since 2.%NEXT:tower% */
+export const contrastOf = (a: string, b: string): number => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((p, q) => q - p)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/** The contrast a mark that isn't text needs on its surface (WCAG 1.4.11), as a field's edge or a focus ring has. */
+export const MARK_CONTRAST = 3
+
+/**
+ * `hex` as drawn on `surface` so it reaches `min` contrast: its hue kept, its OKLCH lightness moved away from the
+ * surface (darker on light paper, lighter on dark) one step at a time, its chroma eased as it moves so it stays in gamut.
+ * A colour that already reaches `min` comes back exactly as given; a colour with no hue stays grey. @since 2.%NEXT:tower%
+ */
+export const fitColour = (hex: string, surface: string, min = MARK_CONTRAST): string => {
+  if (contrastOf(hex, surface) >= min) return hex
+  const [L, A, B] = toOklab(hex)
+  const darker = luminance(surface) > 0.18
+  for (let step = 1; step <= 100; step++) {
+    const next = Math.min(1, Math.max(0, L + (darker ? -step : step) / 100))
+    const ease = 1 - Math.abs(next - L) * 0.6
+    const out = fromOklab([next, A * ease, B * ease])
+    if (contrastOf(out, surface) >= min) return out
+  }
+  return darker ? '#000000' : '#ffffff'
+}
+
+/**
+ * The named hues an identity colour may be, each the `#rrggbb` it starts from: like any other colour, fitted to the
+ * surface it is drawn on. @since 2.%NEXT:tower%
+ */
+export const HUES = {
+  teal: '#2fb5a6',
+  violet: '#9b7bf0',
+  rose: '#e86f9a',
+  gold: '#d4a017',
+  olive: '#9aa83a',
+  steel: '#6f9ccf',
+  plum: '#b56bc2',
+  moss: '#5fa760',
+  sand: '#c9a77a',
+  coral: '#ee7b5c',
+} as const
+
+/** One of `HUES`' names, or any colour as `#rrggbb`. @since 2.%NEXT:tower% */
+export type HueName = keyof typeof HUES
+
+/** Whether `value` is a hue a card can carry: one of `HUES`' names or `#rrggbb`. @since 2.%NEXT:tower% */
+export const isHue = (value: string): boolean => Object.hasOwn(HUES, value) || /^#[0-9a-f]{6}$/i.test(value)
+
+/**
+ * A hue as drawn over every surface in `surfaces` (a card's panel and its selected panel-2), at `MARK_CONTRAST` on each:
+ * a name resolves to its colour, then the colour is fitted to each surface in turn. @since 2.%NEXT:tower%
+ */
+export const hueOn = (hue: string, surfaces: readonly string[]): string => surfaces.reduce((colour, surface) => fitColour(colour, surface), hexOfHue(hue))
+
+const hexOfHue = (hue: string): string => (Object.hasOwn(HUES, hue) ? HUES[hue as HueName] : hue.toLowerCase())
+
+/** The most chroma a wash takes, in OKLCH: enough to tell a hue, too little to read as a status colour. */
+const WASH_CHROMA = 0.02
+
+/**
+ * A hue's wash as OKLCH channels, for a card to take over its own background: `h`, the hue's angle in degrees, and `c`, a
+ * little of its chroma. The card keeps its background's lightness (`oklch(from <background> l c h)`), so its text keeps
+ * the contrast it has without a wash whatever colour was picked. A colour with no hue gives no chroma. @since 2.%NEXT:tower%
+ */
+export const washOf = (hue: string): { h: number; c: number } => {
+  const [, A, B] = toOklab(hexOfHue(hue))
+  const h = (Math.atan2(B, A) * 180) / Math.PI
+  return { h: Math.round((h + 360) % 360), c: Math.round(Math.min(Math.hypot(A, B) * 0.15, WASH_CHROMA) * 1000) / 1000 }
+}
+
 /** The three faces, each a font stack: `display` for headings and names, `ui` for text, `mono` for code. */
 export const type = {
   display: "'Overpass', system-ui, sans-serif",
