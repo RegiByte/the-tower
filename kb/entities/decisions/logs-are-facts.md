@@ -37,8 +37,11 @@ derived from Claude's `session_id` in the hooks, never written down. The rule:
   ([[messaging-log]]). A stream is a log. Among the tower's own streams is `streams/system/tower.marks/`, what the
   user did about what waits on them: [`marksStep`](ref:hub/src/bridge/marks.ts#marksStep) folds its `d {keys}` facts,
   each the keys the user dismissed (`marks/dismiss`), into the board's `dismissed`, and its `s {workers}` facts, each
-  worker the user saw up to its turns (`marks/seen`), into the board's `finished`, so a dismissal and a seeing hold on
-  every device and no browser keeps one of its own ([[waiting-on-you]]). Which answers are no news on the first start
+  worker the user saw up to its turns (`marks/seen`), into the board's `finished`, and its `z {worker, until}` and
+  `w {worker}` facts, a worker snoozed until a time (or until it needs the user) and one woken (`marks/snooze`,
+  `marks/wake`), into the board's `snoozed`, so a dismissal, a seeing and a snooze hold on every device and no browser
+  keeps one of its own ([[waiting-on-you]]). A snooze's end is never written: whether it stands is read against the
+  clock as the board is built ([`snoozeStands`](ref:hub/src/bridge/marks.ts#snoozeStands)). Which answers are no news on the first start
   is derived from the stream's first fact, never written as a baseline.
 - **A fact is what happened, not a copy.** The host appends a hook as [`hookFact`](ref:hub/src/host/session.ts#hookFact)
   of its body: `PostToolUse` without its `tool_response`, everything else as posted. The event stays, with its

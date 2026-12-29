@@ -71,7 +71,10 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   show, and `GET /board/summary` gives it as `needs`. A dismissal is the user's, not one device's: `POST /marks/dismiss
   {keys}` writes it to the tower's stream `tower.marks`, and the board's `dismissed` lists the keys still standing, which
   `waitsOnYouOf` leaves out. A wait's key names that one wait, so the worker's next wait comes back. A key nothing on the
-  board has is refused `not_found`. A message leaves `mail` when it is acknowledged (`messaging/ack`).
+  board has is refused `not_found`. A message leaves `mail` when it is acknowledged (`messaging/ack`). A snooze is the
+  user's too (since 2.%NEXT:tower%): `POST /marks/snooze {session, until?}` holds a worker's answers back until `until`,
+  or until it needs the user without one, and what held it by then; `POST /marks/wake {session}` ends it. The board's
+  `snoozed` lists the snoozes standing, and `waitsOnYouOf` leaves out what they hold back (`snoozedKeys`).
 - **Answering a waiting worker**: a worker blocked on a dialog is a `board.waiting` entry whose `ask` says what it
   asks (`permission`, `question`, `plan`) and whose `call` names the tool call. `/conversations/<id>/tool/<call>` reads
   what it asks as `ask`, one shape for every runtime (`AskCall` in `/lib/board.js`): draw from it, never from a

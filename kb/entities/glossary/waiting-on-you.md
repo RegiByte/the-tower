@@ -50,6 +50,17 @@ same events:
   phone): whichever comes first ends it. A worker you started that went home within `retention.finishedDays` (3) keeps
   its unseen answer there, its card on the board, so its last report isn't missed; a hire's goes to its hirer, and
   what any gone worker said before the marks' first fact is no news. `needsCount` is the count every surface shows.
+- Snoozing a worker holds its answers back until a time the user picks, or until it needs them: its `done` wait and its
+  finished entry, and what held it (a question, a screen, a failure, a stranding) by the time it was snoozed, so a
+  snoozed question waits till later; what holds it after that is heeded as ever
+  ([`snoozedKeys`](ref:hub/src/shared/waits.ts#snoozedKeys)). It is the user's on every device, a fact in `tower.marks`
+  (`marks/snooze`, `marks/wake`), and the board's `snoozed` lists the snoozes standing as it is built
+  ([`snoozedOf`](ref:hub/src/bridge/board.ts#snoozedOf)), so a snooze ends by the clock with nothing written: the tower
+  publishes once more at the first one's end ([`snoozeEndsAt`](ref:hub/src/bridge/board.ts#snoozeEndsAt)).
+  `dismissedOn` leaves out what a snooze holds back with the dismissals, so counts, N, rings, notifications and the
+  Inbox agree. Every renderer offers the same choices (an hour, three, tomorrow morning, until it needs you), turned into
+  a time in the viewer's own time zone ([`snoozeUntil`](ref:hub/src/shared/snooze.ts#snoozeUntil)): a worker's row and
+  head on the page and in Tower 3D, its ⋯ sheet on the phone, `tower x inbox snooze` for workers.
 - Dismissing (✕) a wait, an ask or a stranded worker takes it out of your way until the worker waits again
   ([`heededWaits`](ref:hub/src/shared/waits.ts#heededWaits)): counts, N, rings, notifications, Tower 3D's lamps and
   edge arrows. It is the user's on every device, a fact the tower writes to its stream `tower.marks` (`marks/dismiss`,
