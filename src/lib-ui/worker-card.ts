@@ -22,7 +22,7 @@
  */
 import { type Board, type Card, cardSubject, workerCardOf } from '/lib/board.js'
 import { answerCss, answerIn, answerKind, type AnswerForm } from '/lib/answer.js'
-import { archivedWorker, archivesSettled, gistLineHtml, gistOf, gistRepeatsHead, type Head, headOf, lampOf, pairLineOf, type PastReads, pastReadsOf, placeParts, statusName } from '/lib/cards.js'
+import { archivedWorker, archivesSettled, gistLineHtml, gistOf, gistRepeatsHead, type Head, headOf, HUE_CSS, hueOf, lampOf, pairLineOf, type PastReads, pastReadsOf, placeParts, statusName, swatchHtml } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import type { Tower } from '/lib/client.js'
@@ -102,10 +102,12 @@ const floorOf = (board: Board, card: Card) => board.floors.find((f) => f.id === 
 
 /**
  * The worker's title, whole, over its callsign, a button that copies it, and what state it is in. A worker with no title
- * leads with its callsign.
+ * leads with its callsign. Its hue (`hueOf`) is a square before whichever leads.
  */
-const headHtml = (card: Card, head: Head | undefined, lamp: string, state: string) =>
-  `${head ? `<p class="wc-title" role="heading" aria-level="2">${esc(head.title)}</p>` : ''}<div class="wc-head${head ? ' titled' : ''}"><span class="wc-name"><button type="button" class="wc-call" aria-label="Copy callsign ${esc(card.callsign)}">${esc(card.callsign)}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span><span class="wc-state ${lamp}"><span class="lamp"></span>${esc(state)}</span></div>`
+const headHtml = (board: Board, card: Card, head: Head | undefined, lamp: string, state: string) => {
+  const swatch = swatchHtml(hueOf(board, card))
+  return `${head ? `<p class="wc-title" role="heading" aria-level="2">${swatch}${esc(head.title)}</p>` : ''}<div class="wc-head${head ? ' titled' : ''}"><span class="wc-name">${head ? '' : swatch}<button type="button" class="wc-call" aria-label="Copy callsign ${esc(card.callsign)}">${esc(card.callsign)}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span><span class="wc-state ${lamp}"><span class="lamp"></span>${esc(state)}</span></div>`
+}
 
 const badgesHtml = (board: Board, card: Card) => {
   const badges = rankedBadges(board, cardSubject(card))
@@ -124,7 +126,7 @@ const runtimeHtml = (board: Board, card: Card) =>
 /** A worker off duty: who it was, where it worked, what it ran, and when it went home, as it last entered its status. */
 const wentHomeHtml = (board: Board, card: Card) => {
   const pair = pairLineOf(card, undefined)
-  return `${headHtml(card, headOf(board, card), 'quiet', 'went home')}
+  return `${headHtml(board, card, headOf(board, card), 'quiet', 'went home')}
 ${badgesHtml(board, card)}
 ${whereHtml(board, card)}
 ${runtimeHtml(board, card)}
@@ -150,7 +152,7 @@ const aboutHtml = (board: Board, card: Card, asking: boolean) => {
   const fill = ctx === undefined ? 0 : Math.min(ctx, 100)
   const limit = over ? `;--limit:${100 * budget / fill}%` : ''
   const pair = pairLineOf(card, undefined)
-  return `${headHtml(card, head, lampOf(card), statusName(card))}
+  return `${headHtml(board, card, head, lampOf(card), statusName(card))}
 ${badgesHtml(board, card)}
 ${whereHtml(board, card)}
 ${runtimeHtml(board, card)}
@@ -199,7 +201,7 @@ class TowerWorkerCard extends HTMLElement implements TowerWorkerCardElement {
     if (!this.id) throw new Error('<tower-worker-card> needs an id: its triggers name it with for="<id>"')
     if (!styled) {
       const sheet = new CSSStyleSheet()
-      sheet.replaceSync(componentsLayer(answerCss + badgeCss))
+      sheet.replaceSync(componentsLayer(answerCss + badgeCss + HUE_CSS))
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
       styled = true
     }
