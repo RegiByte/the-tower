@@ -5,8 +5,10 @@
 import type { Fact, Message, Ref } from './facts.ts'
 import { isWorkerInbox, placeIn, type State } from './fold.ts'
 import { messageLabel, placeOf, USER } from './keys.ts'
+import { isBadKey, subjectKey } from '../shared/subject-keys.ts'
+import { inlineKeysIn } from './subjects.ts'
 
-type RefusalCode = 'unknown' | 'not-root' | 'not-worker' | 'never-reached' | 'name-taken' | 'inactive' | 'not-yours' | 'not-home'
+type RefusalCode = 'unknown' | 'malformed' | 'not-root' | 'not-worker' | 'never-reached' | 'name-taken' | 'inactive' | 'not-yours' | 'not-home'
 
 export type Refusal = { code: RefusalCode; message: string }
 
@@ -38,7 +40,32 @@ const notHome = (state: State, world: World, home: string): Refusal | undefined 
   return refusal('not-home', `${home} is no home: post at a channel, an inbox, a document or a path`)
 }
 
-const refRefusal = (state: State, ref: Ref): Refusal | undefined => (ref.t === 'message' ? noMessage(state, ref.m) : undefined)
+/**
+ * Why a subject key can't be referred to: it doesn't read (decision `typed-references`), or it names a message or a
+ * thread the log doesn't hold. Whether anything else it names still exists is never asked: things may go away.
+ */
+const keyRefusal = (state: State, key: string): Refusal | undefined => {
+  const read = subjectKey(key)
+  if (isBadKey(read)) return refusal('malformed', `${read.message}: ${read.fix}`)
+  const n = Number(read.subject.slice(read.kind.length + 1))
+  if (read.kind === 'message') return noMessage(state, n)
+  if (read.kind !== 'thread') return undefined
+  const msg = state.msgs.get(n)
+  if (!msg) return noMessage(state, n)
+  return msg.root === n ? undefined : refusal('not-root', `${messageLabel(n)} is a reply: name its thread, thread:${msg.root}`)
+}
+
+const refRefusal = (state: State, ref: Ref): Refusal | undefined =>
+  ref.t === 'message' ? noMessage(state, ref.m) : ref.t === 'subject' ? keyRefusal(state, ref.id) : undefined
+
+/** Why a `tower:` link in a message's words can't be written, said as one in the words. */
+const inlineRefusal = (state: State, text: string): Refusal | undefined => {
+  for (const key of inlineKeysIn(text)) {
+    const r = keyRefusal(state, key)
+    if (r) return { ...r, message: `A link in the words: ${r.message}` }
+  }
+  return undefined
+}
 
 const ackRefusal = (state: State, w: string, ids: number[]): Refusal | undefined => {
   for (const id of ids) {
@@ -66,6 +93,8 @@ const messageRefusal = (state: State, world: World, m: Message): Refusal | undef
     const r = refRefusal(state, ref)
     if (r) return r
   }
+  const inline = inlineRefusal(state, m.text)
+  if (inline) return inline
   return ackRefusal(state, m.w, m.ack ?? [])
 }
 

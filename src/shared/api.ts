@@ -220,7 +220,7 @@ const subjectRef = z.strictObject({ t: z.literal('subject'), id, quote: z.string
 const refs = z
   .array(z.discriminatedUnion('t', [messageRef, subjectRef, z.strictObject({ t: z.literal('link'), href: z.string().url() })]))
   .optional()
-  .describe('What the message points at, quoted or not: another message, a subject by its key, a link. A reference adds nobody to its audience.')
+  .describe('The sources the message was written from, quoted or not: another message, a subject by its key, a link. A reference adds nobody to its audience. A subject key is `<kind>:<rest>[#<place>]` (`card:<session>`, `file:<session>/<repo>/<path>#L3-5`, `item.drafts:<floor>/<id>`, an extension\'s `<cap>.<kind>`); one that doesn\'t read, or a `message:` or `thread:` key naming no message or no thread, is refused (`invalid`, `not_found`) @since 2.%NEXT:tower%.')
 
 const labelWord = z
   .string()
@@ -233,7 +233,7 @@ const labelWord = z
 const words = (blank: string) => z.string().regex(/\S/, blank)
 
 const carried = {
-  text: words('blank: write the words').describe('The words, as written: they never change. A mention in them, `@CALLSIGN`, `@user` or `@<worker key>` at the start of a word outside code and links, addresses that worker as `to` does, and one that names no worker, or several, refuses the write (since 2.117). Blank text, only whitespace, is refused (`invalid`) @since 2.189.'),
+  text: words('blank: write the words').describe('The words, as written: they never change. A mention in them, `@CALLSIGN`, `@user` or `@<worker key>` at the start of a word outside code and links, addresses that worker as `to` does, and one that names no worker, or several, refuses the write (since 2.117). Blank text, only whitespace, is refused (`invalid`) @since 2.189. An inline reference, a link `[label](tower:<subject key>)`, points the reader at a subject; its key is checked as a source\'s is @since 2.%NEXT:tower%.'),
   refs,
   to: z.array(id).optional().describe('Who it is addressed to: `@CALLSIGN` (the one worker on duty holding it, else the one worker that ever held it), `@user`, or a worker key. Each gets it in their pending.'),
   ack: z.array(messageNumber).optional().describe("Messages of the caller's own pending this one clears, published with it or not at all. One already cleared is no error; one that never reached the caller is."),
@@ -862,10 +862,10 @@ const MESSAGING_QUERIES = {
     home: id.optional().describe('Exact home by key, #channel, @inbox owner or absolute document path.'),
     limit: z.coerce.number().int().positive().default(50),
   }).describe('Threads matching all filters, latest message first, with total before limit. A reply number finds its thread. @since 2.170'),
-  'messaging/thread/<m>': z.object(page).describe('The thread of a message, its root first, including document paths and counts (since 2.161), and who the message reached and who still has it. @since 2.105'),
+  'messaging/thread/<m>': z.object(page).describe('The thread of a message, its root first, including document paths and counts (since 2.161) and the subjects each names (since 2.%NEXT:tower%), and who the message reached and who still has it. @since 2.105'),
   'messaging/history': z
     .object({ home: id.describe('`#<channel>`, `@CALLSIGN` or `@user` (the direct messages between the caller and them; the caller naming themself, their whole inbox), an absolute path, or a home key.'), ...page })
-    .describe('Every message at a home, or between the caller and a worker, in order, including document paths and counts (since 2.161). @since 2.105'),
+    .describe('Every message at a home, or between the caller and a worker, in order, including document paths and counts (since 2.161) and the subjects each names (since 2.%NEXT:tower%). @since 2.105'),
   'messaging/facts': z
     .object({
       after: z.coerce.number().int().nonnegative().default(0).describe('The cursor: facts after this number.'),

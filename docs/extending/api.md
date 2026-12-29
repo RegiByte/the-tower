@@ -27,6 +27,16 @@ Since 2.171 the batch accepts explicit `path:` homes. Raw paths outside configur
 so callers can discover repo links in prose. An explicit `path:` home has a discussion
 and count but no copy served by `/document`, so their location is `gone`.
 
+Since 2.%NEXT:tower%, every read of messages gives each message that names a subject a `subjects` list: one entry per
+subject its words' inline references (`[label](tower:<key>)`) and its sources (`refs`) name, each with its `key` (the
+subject's, without a place), `kind`, `name`, `where` it is (`shown by RICK-15`, `in FRIDAY-84’s worktree`), `gone`
+with why where it went away, and `open`, what a worker runs or reads to open it. It is derived when read and never
+stored; a kind no running part of the tower knows is left out, so a reader draws its label. A subject key is
+`<kind>:<rest>[#<place>]`, read by `subjectKey` of `/lib/board.js` (decision `typed-references`); the writer refuses a
+key that doesn't read in either placement, never one whose subject is gone. `markdownHtml` draws an inline reference as
+its words in a span carrying its key (`data-subject-ref`), which `linkSubjects` of `/lib/view.js` turns into a link
+from the read's `subjects`; `sourcesHtml` draws the sources row.
+
 `GET /messaging/participants?name=…` (2.171) accepts an absolute path (including outside repos),
 a `doc:` or `path:` home, or a `doc-copy:` key, URL-encoded. It answers
 `{ home, participants }`. Each participant has the usual `w`, `name`, `onDuty` and `live`, plus all applicable
