@@ -51,8 +51,9 @@ same events:
   its unseen answer there, its card on the board, so its last report isn't missed; a hire's goes to its hirer, and
   what any gone worker said before the marks' first fact is no news. `needsCount` is the count every surface shows.
 - Snoozing a worker holds its answers back until a time the user picks, or until it needs them: its `done` wait and its
-  finished entry, and what held it (a question, a screen, a failure, a stranding) by the time it was snoozed, so a
-  snoozed question waits till later; what holds it after that is heeded as ever
+  finished entry, and, under a snooze with a time, what held it (a question, a screen, a failure, a stranding) by the
+  time it was snoozed, so a snoozed question waits till later and is asked again, notified and rung, as the snooze ends;
+  a snooze until it needs the user holds back only answers. What holds it after the snooze is heeded as ever
   ([`snoozedKeys`](ref:hub/src/shared/waits.ts#snoozedKeys)). It is the user's on every device, a fact in `tower.marks`
   (`marks/snooze`, `marks/wake`), and the board's `snoozed` lists the snoozes standing as it is built
   ([`snoozedOf`](ref:hub/src/bridge/board.ts#snoozedOf)), so a snooze ends by the clock with nothing written: the tower

@@ -1,7 +1,7 @@
-import type { Board } from '../bridge/board.ts'
+import type { Board, Wait } from '../bridge/board.ts'
 import { findCard } from './crews.ts'
 import { REMIND_MS, ringingSound, type Ring, type Sound } from './rings.ts'
-import { askTransitions, asksBeganLine, attentionKeys, attentionOrder, dismissedOn, finishedTransitions, isAbout, transitions, waitsBeganLine, type Attended } from './waits.ts'
+import { askTransitions, asksBeganLine, attentionKeys, attentionOrder, dismissedOn, finishedTransitions, holds, snoozedKeys, isAbout, transitions, waitsBeganLine, type Attended } from './waits.ts'
 import type { Handlers, StateEffect, TimerEffect } from './loop.ts'
 import type { Viewer } from './viewer.ts'
 
@@ -85,17 +85,31 @@ const rung = (a: Attending, sound: Sound | undefined): AttendOut[] =>
 
 /**
  * What `board` says is out of the user's way (`dismissedOn`: dismissed or held back by a snooze), and of `held`, what
- * was dismissed here that still stands on it: a board built before the mark was written doesn't carry it yet.
+ * was dismissed here that still stands on it and that `prev`, the board before, didn't already hold out of the way: a
+ * board built before the mark was written doesn't carry it yet, and one the board let go (a snooze ended) comes back.
  */
-const dismissedWith = (board: Board, held: ReadonlySet<string>): ReadonlySet<string> => {
+const dismissedWith = (board: Board, held: ReadonlySet<string>, prev: Board | undefined): ReadonlySet<string> => {
   const standing = new Set(attentionKeys(board))
-  return new Set([...dismissedOn(board), ...[...held].filter((k) => standing.has(k))])
+  const boardHeld = prev ? dismissedOn(prev) : new Set<string>()
+  return new Set([...dismissedOn(board), ...[...held].filter((k) => standing.has(k) && !boardHeld.has(k))])
 }
 
 /** The keys out of the user's way on `next` that weren't on `prev`: their notifications close. */
 const outOfWayFrom = (prev: Board | undefined, next: Board): string[] => {
   const before = prev ? dismissedOn(prev) : new Set<string>()
   return [...dismissedOn(next)].filter((k) => !before.has(k))
+}
+
+/**
+ * The waits that hold their worker on `next`, stood on `prev` too and were out of the way there by a snooze, and are no
+ * longer: a question snoozed until later is asked again as its snooze ends, as a wait that begins is.
+ */
+const wokenFrom = (prev: Board | undefined, next: Board): Wait[] => {
+  if (!prev) return []
+  const held = new Set(snoozedKeys(prev))
+  const stood = new Set(prev.waiting.map((w) => w.key))
+  const out = dismissedOn(next)
+  return next.waiting.filter((w) => holds(w) && stood.has(w.key) && held.has(w.key) && !out.has(w.key))
 }
 
 const heeds = (a: Attending) => (x: Attended) => !a.dismissed.has(x.key)
@@ -126,18 +140,20 @@ export const attendHandlers: Handlers<Attending, AttendEvent, AttendEffect> = {
   board: (a, { board }) => {
     const waits = transitions(a.board, board)
     const asks = askTransitions(a.board, board)
-    const next = { ...a, board, dismissed: dismissedWith(board, a.dismissed) }
+    const next = { ...a, board, dismissed: dismissedWith(board, a.dismissed, a.board) }
     const heeded = heeds(next)
     const watched = watchedIn(a)
-    const text = [waitsBeganLine(waits.began.filter(heeded), (id) => findCard(board, id)!.callsign), asksBeganLine(asks.began.filter(heeded))].filter(Boolean).join(' ')
-    const began = [...waits.began.filter((w) => heeded(w) && w.id !== watched), ...asks.began.filter((x) => heeded(x) && !isAbout(x, watched))]
+    const waking = wokenFrom(a.board, board)
+    const began = [...waits.began, ...waking].filter((w) => heeded(w) && w.id !== watched)
+    const text = [waitsBeganLine([...waits.began, ...waking].filter(heeded), (id) => findCard(board, id)!.callsign), asksBeganLine(asks.began.filter(heeded))].filter(Boolean).join(' ')
+    const begun = [...began, ...asks.began.filter((x) => heeded(x) && !isAbout(x, watched))]
     return [
       ...seeing(next),
       ...[...waits.ended, ...asks.ended, ...finishedTransitions(a.board, board).ended].map((x): AttendEffect => ({ type: 'unnotify', key: x.key })),
       ...outOfWayFrom(a.board, board).map((key): AttendEffect => ({ type: 'unnotify', key })),
       ...(text ? [{ type: 'announce' as const, text }] : []),
-      ...began.map((attended): AttendEffect => ({ type: 'notify', attended })),
-      ...rung(next, ringingSound(began, watched)),
+      ...begun.map((attended): AttendEffect => ({ type: 'notify', attended })),
+      ...rung(next, ringingSound(begun, watched)),
     ]
   },
   lost: (a, { lost }) => [into({ ...a, lost })],

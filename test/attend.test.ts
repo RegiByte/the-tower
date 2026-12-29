@@ -129,3 +129,11 @@ test('attend: a finished answer seen on another device closes its notification h
   const [, seen] = attendNext(notified, { type: 'board', board: boardOf([wait('A', 'done')]) })
   assert.deepEqual(seen.filter((e) => e.type === 'unnotify'), [{ type: 'unnotify', key: 'A:1' }], 'its done wait stands, its answer seen')
 })
+
+test('attend: a question held by a snooze with a time is asked again as the snooze ends, and snoozing it closes its notification', () => {
+  const snoozed = (board: Board, until?: number) => ({ ...board, snoozed: [{ id: 'A', at: 5, ...(until !== undefined && { until }) }] }) as Board
+  const [opened] = seeBoard(attending(), boardOf([wait('A')]), undefined)
+  const [held, closing] = seeBoard(opened, snoozed(boardOf([wait('A')]), 100), undefined)
+  assert.deepEqual(kinds(closing), ['unnotify'])
+  assert.deepEqual(kinds(seeBoard(held, boardOf([wait('A')]), undefined)[1]), ['announce', 'notify', 'sound:question'], 'the snooze ended: it asks again')
+})

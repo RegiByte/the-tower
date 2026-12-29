@@ -177,7 +177,8 @@ touch screen. A worker you started that went home keeps its last answer there fo
 To look at a worker later, **snooze** it: from its row in Waiting on you or beside its status (the clock), from its ⋯ on
 the phone, or `tower x inbox snooze <worker> --for 3h`. Its answers stay out of the lists, counts, rings and
 notifications on every device for an hour, three hours, until tomorrow morning or until it needs you; a question, a
-screen or a failure that comes after still reaches you. The snoozed workers are listed last, folded, each with when it
+screen or a failure that comes after still reaches you, and a question you snoozed for a while asks again when the
+time is up. The snoozed workers are listed last, folded, each with when it
 wakes; Wake brings one back early.
 
 A worker that asks you something (a permission, a question, a plan, or Claude's trust screen on a new folder) is
