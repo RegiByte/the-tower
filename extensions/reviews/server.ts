@@ -53,6 +53,19 @@ const ofCard = (card: Card, facts?: FoldCtx['own']['facts']): string | undefined
   return typeof fact === 'string' ? fact : (reviewerOf(card) ?? card.crew.callsign)
 }
 
+/**
+ * The current card of the worker a reviewer reviews, `of`: the session its crew edge named at its spawn, carried on
+ * through every resume, while the edge still names `of`; else, once a move gave it another lead, `of`'s current card
+ * on the reviewer's floor (`workerNamed`). The edge's session is read alone, so a reviewer whose worktree is gone costs
+ * a board build one card, not every card the system holds.
+ */
+const authorOf = (card: Card, of: string, { card: cardOf, cards }: FoldCtx): Card | undefined => {
+  if (card.crew?.callsign !== of) return workerNamed(cards().filter((c) => c.project === card.project && !c.continuedBy), of)
+  let author = cardOf(card.crew.session)
+  while (author?.continuedBy) author = cardOf(author.continuedBy.id)
+  return author
+}
+
 /** A note that closes a review: its first line a verdict alone, as a landing reads one. */
 const closesReview = (body: string) => rulingOf({ anchors: [], body: body.trim() }) !== undefined
 
@@ -266,13 +279,14 @@ const start: Start = (ctx) => {
   return {
     parse: { [REVIEWS]: (text: string): ReviewThread => parseThread(text) },
     folds: {
-      card: (card: Card, { board, own, cards }: FoldCtx): Part => {
+      card: (card: Card, ctx: FoldCtx): Part => {
+        const { board, own } = ctx
         const of = ofCard(card, own.facts)
         const floor = floorOf(board, card.project)!
         const files = filesOf(own.collections[REVIEWS] ?? [])
         let review
         if (of) {
-          const thread = card.worktree?.from ?? workerNamed(cards().filter((c) => c.project === card.project && !c.continuedBy), of)?.checkout
+          const thread = card.worktree?.from ?? authorOf(card, of, ctx)?.checkout
           if (thread === undefined) return { lines: [missingAuthor(of)] }
           review = { of, thread }
         }

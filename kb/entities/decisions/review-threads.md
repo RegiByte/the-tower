@@ -144,7 +144,10 @@ checkout's unlanded work, sometimes pointing at code. One primitive covers all o
   ([`filedThreadOf`](ref:hub/extensions/reviews/threads.ts#filedThreadOf), applied by
   [`landedByRecord`](ref:hub/src/bridge/checkouts.ts#landedByRecord)). Each card carries the core's `checkoutState`
   and, in `x.reviews` ([`cardPart`](ref:hub/extensions/reviews/threads.ts#cardPart)), the checkout its thread is about
-  (a reviewer's is its author's, [`threadCheckoutOf`](ref:hub/extensions/reviews/client/reviews.ts#threadCheckoutOf), by `x.reviews.of`), its
+  (a reviewer's is its author's, [`threadCheckoutOf`](ref:hub/extensions/reviews/client/reviews.ts#threadCheckoutOf), by `x.reviews.of`: the
+  checkout its worktree was forked from, and once that worktree is gone its author's current card, read from the session
+  its crew edge named at its spawn ([`authorOf`](ref:hub/extensions/reviews/server.ts#authorOf)), so a board build reads
+  one card for it, not every card), its
   `threadState`, the thread `filed` for its own work, `unseen` and the `note` call, the last two only while the
   work is live; the reviews extension's Review is offered only while its own work is ([[board-verbs]], [[reviewer]]). `reviews/append` still takes any
   checkout. The core's card holds none of them: no thread state, unseen count or note verb.
