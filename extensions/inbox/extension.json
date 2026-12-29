@@ -1,10 +1,10 @@
 {
   "id": "inbox",
-  "version": "1.9",
+  "version": "1.%NEXT:inbox%",
   "title": "Inbox",
   "description": "See worker questions, messages and recent work.",
   "requires": {
-    "tower": "2.194"
+    "tower": "2.%NEXT:tower%"
   },
   "items": { "guides": "guides" },
   "wants": {
@@ -309,6 +309,88 @@
         ],
         "print": "said",
         "usage": "unmute <home>"
+      }
+    },
+    "snooze": {
+      "scope": "system",
+      "description": "Snooze a worker on every device (the core's `marks/snooze`): its answers leave what waits on the user, the Inbox and its counts until the time given, or until it needs the user with none; what it showed stays out with them. A question, a screen, a failure or a stranding that begins after is heeded as ever. It is the user's: a worker snoozes another only when the user asks. Refuses a worker the board doesn't name, and a time already past.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "worker"
+        ],
+        "properties": {
+          "worker": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The worker: its callsign, or any session it ran as."
+          },
+          "for": {
+            "type": "string",
+            "pattern": "^[0-9]+(m|h|d)$",
+            "description": "How long from now: minutes, hours or days (`90m`, `3h`, `1d`). Not with `until`."
+          },
+          "until": {
+            "type": "string",
+            "minLength": 1,
+            "description": "When it wakes, a time to come as `Date` reads it (`2026-12-30T09:00`, local time). Not with `for`."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "properties": {
+          "said": {
+            "type": "string"
+          }
+        }
+      },
+      "cli": {
+        "positional": [
+          "worker"
+        ],
+        "print": "said",
+        "usage": "snooze <worker> [--for <90m|3h|1d>] [--until <time>]"
+      }
+    },
+    "wake": {
+      "scope": "system",
+      "description": "Wake a snoozed worker on every device (the core's `marks/wake`): what its snooze held back waits on the user again. Refuses a worker the board doesn't name, or one not snoozed.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "worker"
+        ],
+        "properties": {
+          "worker": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The worker: its callsign, or any session it ran as."
+          }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": [
+          "said"
+        ],
+        "properties": {
+          "said": {
+            "type": "string"
+          }
+        }
+      },
+      "cli": {
+        "positional": [
+          "worker"
+        ],
+        "print": "said",
+        "usage": "wake <worker>"
       }
     },
     "close": {
