@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "doc",
   "name": "docs/config.md",
   "summary": "The one place every config key is documented, with what it takes and its default; it restates the keys the tower reads, so a change to them re-checks it.",

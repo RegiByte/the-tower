@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "A project's other repos are file access only",
   "summary": "Claude sessions get the project's other dirs as permissions.additionalDirectories: only the directory a session starts in loads CLAUDE.md, skills, commands and agents.",

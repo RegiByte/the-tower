@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "One folder of skills, one name each, on every runtime",
   "summary": "An extension's manifest names a folder of SKILL.md skills; every session on its floors is given them as <capability>:<skill>, the tower's own the same way as tower:<skill>: Claude and opencode through a tree of links cached under the system root, Codex as a list in its instructions. tower/spawn starts a worker on one by name, each runtime wording it, and refuses a name the tower doesn't give that floor.",

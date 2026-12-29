@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Messaging from the command line",
   "summary": "Each tower m word maps to one call and distinguishes a refused connection from an unconfirmed send.",

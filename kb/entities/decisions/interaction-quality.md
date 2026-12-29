@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Interaction quality is a requirement",
   "summary": "A control that replaces a native one keeps what the browser gave: keyboard, focus, touch, text composition, and a role and name assistive technology reads; it has a playground scene and passes tool:lib-ui in Chrome and WebKit before it lands.",
