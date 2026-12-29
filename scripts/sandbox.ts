@@ -93,7 +93,7 @@ import { bringAllDown, bringAllUp, bringDown, bringUp, daemons, RESTART_ENDS, st
 import { towerPort } from '../src/shared/model.ts'
 import { systemPaths } from '../src/shared/paths.ts'
 import { readConfig } from '../src/system.ts'
-import { freePort } from './drive.ts'
+import { freePort } from '../src/headless.ts'
 import { SESSION } from './sandbox-session.ts'
 import { SANDBOX_CONFIG as CONFIG, SANDBOX_ROOT as ROOT, SHARED_SANDBOX, sandboxUrl } from './sandbox-root.ts'
 

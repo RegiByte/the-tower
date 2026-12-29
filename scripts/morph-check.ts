@@ -12,7 +12,8 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { build } from 'esbuild'
 import type { CaseResult } from '../test/morph-cases.ts'
-import { freePort, withPage } from './drive.ts'
+import { withPage } from './drive.ts'
+import { freePort } from '../src/headless.ts'
 
 const REPO = path.join(import.meta.dirname, '..')
 const BROWSERS = ['chrome', 'webkit'] as const

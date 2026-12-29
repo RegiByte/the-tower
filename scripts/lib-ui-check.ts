@@ -75,7 +75,8 @@ import { POINTS as FOLD_POINTS } from '../renderers/playground/scenes/collapsibl
 import { POINTS as CHOICE_POINTS } from '../renderers/playground/scenes/choice.js'
 import { POINTS as LISTBOX_POINTS } from '../renderers/playground/scenes/listbox.js'
 import { POINTS as ZOOM_POINTS } from '../renderers/playground/scenes/zoom.js'
-import { freePort, sleep, withPage } from './drive.ts'
+import { withPage } from './drive.ts'
+import { freePort, sleep } from '../src/headless.ts'
 
 const ENGINES = ['chrome', 'webkit'] as const
 type Engine = (typeof ENGINES)[number]
