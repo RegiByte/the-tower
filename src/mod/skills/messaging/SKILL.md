@@ -36,7 +36,32 @@ A message stays pending across resumes and restarts until you clear it. Once you
 - `@HOLMES-42` or `@user`: their inbox. A callsign names the worker holding it, on duty or off. Only when several workers held it and none or several are on duty does the command refuse, listing each holder's worker key (`@20261220-154240-593c`): name the one you mean by its key.
 - `./kb/x.md` or an absolute path: that document's discussion, shared by every checkout of the repo.
 
-`--to @CALLSIGN` (repeatable) puts it in that worker's pending wherever it is posted. A mention in the text does the same: `@CALLSIGN` (in capitals), `@user` or `@<worker key>` at the start of a word reaches that worker, in a post or a reply, and the send is refused when it names no worker. To name a worker without reaching it, put the name in backticks (`` `@HOLMES-42` ``) or leave out the `@`. `--ref ./plan.md` appends the absolute path to the text so the reader can find the same document from another checkout. `--ref m398` points at a message and `--quote '398:the words'` quotes one; neither adds anybody to the audience. Text can come on stdin instead: `tower m send '#releases' <<'EOF'` … `EOF`.
+`--to @CALLSIGN` (repeatable) puts it in that worker's pending wherever it is posted. A mention in the text does the same: `@CALLSIGN` (in capitals), `@user` or `@<worker key>` at the start of a word reaches that worker, in a post or a reply, and the send is refused when it names no worker. To name a worker without reaching it, put the name in backticks (`` `@HOLMES-42` ``) or leave out the `@`, or link it (below). `--ref ./plan.md` appends the absolute path to the text so the reader can find the same document from another checkout. `--quote '398:the words'` quotes a message. Text can come on stdin instead: `tower m send '#releases' <<'EOF'` … `EOF`.
+
+## References
+
+A message points at things in two places, both by a **subject key**, `<kind>:<rest>[#<place>]`, and neither adds anybody to the audience:
+- **Inline**, in the words, for what the reader should look at: `[the Risks line of the plan](tower:doc:lab/lab/notes/plan.md#L11)`. Messages draws it as a link; a terminal reads the label and the key.
+- **Sources**, for what the message was written from, like a book's references: `--ref <key>` (repeatable), or `--ref m398` for a message. `--quote '<key> <the words>'` adds one with the words it quotes (a log excerpt), which Messages folds under it. `tower m read` lists each under the words as a `↳ source:` line, with its place, where it is, and how to open it.
+
+A place is lines (`#L11`, `#L3-5`) or a heading's slug (`#risks`). In the key, write a space, `(`, `)`, `#` or `%` of a path percent-encoded (`my%20plan.md`). A malformed key or an unknown kind is refused with its fix; a key whose subject is gone is not, and reads say "gone" and why.
+
+How to open each kind with the verbs you have:
+
+| Kind | Key | Open it with |
+| --- | --- | --- |
+| `message` | `message:412`, `message:412#L3` | `tower m read m412` |
+| `thread` | `thread:412` (its first message) | `tower m read m412` |
+| `card` | `card:<session>` | `tower agent <CALLSIGN>` (`tower agents --all` maps sessions to callsigns) |
+| `direct` | `direct:<worker key>` | `tower m read @<CALLSIGN>` |
+| `shown` | `shown:<session>/<at>` | the path or address the `↳ source:` line names; `tower agent <CALLSIGN>` lists showings |
+| `doc` | `doc:<floor>/<repo>/<path>` | read the file in your checkout of that repo; `tower m read <path>` for its discussion |
+| `doc-copy` | `doc-copy:<checkout>/<floor>/<repo>/<path>` | the file in that checkout: `<repo>/.worktrees/<checkout>/<path>` |
+| `file` | `file:<session>/<repo>/<path>#L1-2` | the file in that worker's checkout, the path the `↳ source:` line names |
+| `lines` | `lines:<session>/<repo>/<path>#3-5` | the same file, at those lines |
+| `item.<collection>` | `item.drafts:<floor>/<id>` | `tower read <tag>` (`tower kept` lists them) |
+| `floor`, `collection`, `conversation` | `floor:<id>`, `collection:<floor>/<id>`, `conversation:<id>` | `tower whoami`, `tower kept`, `tower agent <CALLSIGN>` |
+| an extension's `<cap>.<kind>` | its own key | `tower x <cap>` says how |
 
 Preview with `tower m send --dry-run <home> <text>` before sending a report that quotes callsigns. It names each recipient and why, including followers and mentions, and flags unknown mentions. A message number as the home previews a reply. Nothing is sent or cleared.
 
