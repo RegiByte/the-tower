@@ -248,4 +248,7 @@ export const codexAskCall = (tool: string, input: Record<string, unknown>): AskC
 /** Esc stops a running turn ("esc to interrupt"), raising its `Interrupt` hook. */
 const codexInterrupt = { presses: ['\x1b'], gapMs: 0 }
 
-export const codex: RuntimeReader = { normalizer: normalizeCodex, tools: codexTools, askCall: codexAskCall, asks: codexAsks, interrupt: codexInterrupt }
+/** Enter while a turn runs puts the prompt into that turn at once, its next model request reading it (recorded on 0.180.0). */
+const codexMidTurn = 'steer'
+
+export const codex: RuntimeReader = { normalizer: normalizeCodex, tools: codexTools, askCall: codexAskCall, asks: codexAsks, interrupt: codexInterrupt, midTurn: codexMidTurn }

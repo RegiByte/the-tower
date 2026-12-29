@@ -231,4 +231,7 @@ export const opencodeAskCall = (tool: string, input: Record<string, unknown>): A
  */
 const opencodeInterrupt = { presses: ['\x1b', '\x1b'], gapMs: 200 }
 
-export const opencode: RuntimeReader = { normalizer: normalizeOpencode, tools: opencodeTools, askCall: opencodeAskCall, asks: opencodeAsks, interrupt: opencodeInterrupt }
+/** A prompt submitted while a turn runs waits in the session's inbox until the turn's next step delivers it, each named by its inbox id. */
+const opencodeMidTurn = 'queue'
+
+export const opencode: RuntimeReader = { normalizer: normalizeOpencode, tools: opencodeTools, askCall: opencodeAskCall, asks: opencodeAsks, interrupt: opencodeInterrupt, midTurn: opencodeMidTurn }

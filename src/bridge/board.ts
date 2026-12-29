@@ -203,6 +203,13 @@ export type Card = {
    * it runs is the host's word, so it can still be driven and killed, or resumed once it no longer runs.
    */
   broken?: { message: string; code: string; at: number }
+  /**
+   * The prompts its runtime holds in its own queue while it runs, typed while its turn ran and not yet taken into it,
+   * oldest first: when each was submitted (epoch ms), its text, cut to an excerpt, and `by` who sent it, the user or a
+   * worker typing through the tower. Derived from the log; Claude Code's are inferred taken at the turn's next tool
+   * result or turn start, as it logs no delivery. Absent when none waits. @since 2.%NEXT:tower%
+   */
+  queued?: { at: number; text: string; by: 'user' | 'worker' }[]
   startedAt: number
   context?: number
   costUsd?: number
@@ -786,6 +793,7 @@ const card = (
     startedAt: header.startedAt,
     context: facts.context,
     costUsd: facts.costUsd,
+    ...(life.live && facts.queued.length && { queued: facts.queued.map(({ at, text, origin }) => ({ at, text: excerpt(text)!, by: origin === 'composer' ? ('user' as const) : ('worker' as const) })) }),
     tool: askedLabel(session) ?? facts.tool,
     ...(life.status === 'needs_input' && asksOfCard(session)),
     says: facts.says,

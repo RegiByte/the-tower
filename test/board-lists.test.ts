@@ -25,6 +25,7 @@ const ATOMIC: Record<string, string> = {
   'board.floors[].shelf': "the floor's shelf as the config lists it, changing only when the user edits it",
   'board.floors[].cards[].exempt': "a worker's exemptions from Tidy, rare, changing when one is granted",
   'board.floors[].cards[].shown': 'growing by one when the worker shows something, a few times a session',
+  'board.floors[].cards[].queued': 'the prompts waiting in a working runtime\'s queue, usually none and rarely more than two, each gone at the next step',
   'board.floors[].cards[].resources[].actions': OFFERS,
   'board.floors[].cards[].conversations[].actions': OFFERS,
   'board.floors[].cards[].actions': OFFERS,
