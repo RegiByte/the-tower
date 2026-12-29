@@ -50,3 +50,10 @@ test('configProblems: "_tower", the tower-wide collections\' folder, is never a 
   const reserved = config({ projects: { _tower: { name: 't', hub: '/', repos: [] } } })
   assert.deepEqual(configProblems(reserved).filter((p) => p.key.startsWith('projects._tower')), [{ level: 'fail', key: 'projects._tower', problem: '"_tower" is the folder of the tower-wide collections, never a floor\'s id: pick another' }])
 })
+
+test('config check: retention.screenDays is a whole number of days, and needs retention.days', () => {
+  const at = (retention: unknown) => configProblems(config({ retention })).filter((p) => p.key.startsWith('retention'))
+  assert.deepEqual(at({ days: 7, screenDays: 30 }), [])
+  assert.deepEqual(at({ screenDays: 30 }).map((p) => p.key), ['retention.screenDays'])
+  assert.deepEqual(at({ days: 7, screenDays: 1.5 }).map((p) => p.key), ['retention.screenDays'])
+})
