@@ -611,6 +611,7 @@
       "reserved.floor",
       "reserved.hook",
       "reserved.hooks",
+      "reserved.interrupt",
       "reserved.item",
       "reserved.keys",
       "reserved.kill",

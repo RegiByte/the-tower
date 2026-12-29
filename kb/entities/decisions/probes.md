@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Probes: periodic readings of the account's rate limits, kept as facts in a stream, by the bundled quota extension",
   "summary": "The bundled extension quota reads each argv command's rate limits from Claude while no turn of that command does, decided each minute from its own stream, and appends each answer as a reading of the core's fact kind tower/rate-limits, which the core folds beside the sessions' readings, so the limits, the weekly budget and its pace have no holes while no session runs.",

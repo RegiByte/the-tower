@@ -3,7 +3,7 @@
   "reviewed": "2026-12-29",
   "type": "container",
   "name": "tower",
-  "summary": "tower init | doctor | config | up | down | update | spawn | resume | submit | kill | live | ls | ps | reap | screen | attach | app | types, beside the workers' verbs of the same command.",
+  "summary": "tower init | doctor | config | up | down | update | spawn | resume | submit | interrupt | kill | live | ls | ps | reap | screen | attach | app | types, beside the workers' verbs of the same command.",
   "in": "cli",
   "refs": [
     "hub/src/cli.ts",

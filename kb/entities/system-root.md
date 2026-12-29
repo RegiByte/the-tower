@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "store",
   "name": "System root",
   "summary": "The directory holding config.json (intent), the logs (facts: sessions/<id>.jsonl by the host, jobs/ by the jobs daemon, streams/ and messaging/ by the tower), collections/ (files kept for later) and installations/ (versions of extensions a registry put in place): the only stored state of the system, beside cache/, which is never authoritative.",

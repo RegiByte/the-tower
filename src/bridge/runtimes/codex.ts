@@ -245,4 +245,7 @@ export const codexAskCall = (tool: string, input: Record<string, unknown>): AskC
       }
 }
 
-export const codex: RuntimeReader = { normalizer: normalizeCodex, tools: codexTools, askCall: codexAskCall, asks: codexAsks }
+/** Esc stops a running turn ("esc to interrupt"), raising its `Interrupt` hook. */
+const codexInterrupt = { presses: ['\x1b'], gapMs: 0 }
+
+export const codex: RuntimeReader = { normalizer: normalizeCodex, tools: codexTools, askCall: codexAskCall, asks: codexAsks, interrupt: codexInterrupt }

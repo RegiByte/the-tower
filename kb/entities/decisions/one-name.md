@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "One name: the tower",
   "summary": "The repo, the package, the kb project, the command, the mod, its skills, the env, the log's derived events and the system root all say tower; one tower command holds the user's verbs and the workers', and no other name is read.",
