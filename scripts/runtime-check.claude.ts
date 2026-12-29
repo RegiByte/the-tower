@@ -14,13 +14,20 @@ import { runProcess } from '../src/run.ts'
 import { CLAUDE_TESTED, releaseRange } from '../src/shared/claude.ts'
 import { resolveCommand, type SessionHeader, type SessionLog } from '../src/shared/model.ts'
 import {
-  changelogOf, FULLSCREEN_MODES, heldBack, modesEnabled, SEC_DEFAULT_KEEPS, statusesOf, unseatedBecause, usageChanges, versionPosted, withoutKept,
+  changelogOf, FULLSCREEN_MODES, heldBack, keptUnforeseen, modesEnabled, SEC_DEFAULT_KEEPS, statusesOf, unseatedBecause, usageChanges, versionPosted, withoutKept,
 } from './runtime-check.read.ts'
 import { EDITED_PROMPTS, LAUNCHES, SCENARIOS, UNRECORDED, type ClaudeLaunch } from './runtime-check.claude.scenarios.ts'
 import { chainCheck, checkLines, headLines, replayLines, replaysOf, scenarioLines, shapeLines, shapesAgainst, unrecordedLines, type Check } from './runtime-check.report.ts'
 import type { Difference, Run, Runtime } from './runtime-check.scenario.ts'
 
 const REPO = path.join(import.meta.dirname, '..')
+
+/**
+ * Every session writes Claude's debug log to one file, appending: its `bypassed by` lines name each event a built-in mod
+ * kept from the tower's, in whichever scenario raised it.
+ */
+const DEBUG_FILE = 'debug.log'
+const DEBUG_ARGV = ['--debug-file', `{root}/${DEBUG_FILE}`]
 
 /** A Claude run keeps the quota probe's answer beside its scenarios. */
 type ClaudeRun = Run & { usage: { answer: unknown } | { error: string } }
@@ -83,7 +90,7 @@ const editedComposer = (log: SessionLog): Check => {
 const report: Runtime<ClaudeLaunch>['report'] = ({ run: plain, recordings, baseline, fixture, root }) => {
   const run = plain as ClaudeRun
   const changelogFile = path.join(os.homedir(), '.claude', 'cache', 'changelog.md')
-  const debugFile = path.join(root, 'debug.log')
+  const debugFile = path.join(root, DEBUG_FILE)
   const changelog = existsSync(changelogFile) ? readFileSync(changelogFile, 'utf8') : undefined
   const debugLog = existsSync(debugFile) ? readFileSync(debugFile, 'utf8') : undefined
   const usageFixture = readFileSync(path.join(REPO, 'test', 'fixtures', 'probe-usage.out'), 'utf8')
@@ -129,9 +136,10 @@ const report: Runtime<ClaudeLaunch>['report'] = ({ run: plain, recordings, basel
     .map(([name, log]) => ({ name, is: statusesOf(withoutKept(log)), was: statusesOf(log) }))
     .filter((r) => r.is.join() !== r.was.join())
 
-  const clean = failed.length === 0 && shapes.unbased.length === 0 && shapes.changes.length === 0 && replays.every((r) => r.same) && checks.every((c) => c.ok) && dependsOnKept.length === 0
+  const held = debugLog ? heldBack(debugLog) : []
+  const unforeseen = keptUnforeseen(held)
+  const clean = failed.length === 0 && shapes.unbased.length === 0 && shapes.changes.length === 0 && replays.every((r) => r.same) && checks.every((c) => c.ok) && dependsOnKept.length === 0 && unforeseen.length === 0
   const entries = changelog && changelogOf(changelog, run.release)
-  const held = debugLog ? heldBack(debugLog) : new Map()
   const unseated = debugLog && unseatedBecause(debugLog)
 
   const markdown = [
@@ -143,7 +151,8 @@ const report: Runtime<ClaudeLaunch>['report'] = ({ run: plain, recordings, basel
     '## Held back by Claude',
     unseated
       ? `\`sec-default\` was not seated (${unseated}): recorded outside a Team or Enterprise organization, where nothing is kept from the tower's mod.`
-      : held.size ? [...held].map(([what, n]) => `- \`${what}\`: ${n} times (\`--debug-file\`)`).join('\n') : 'The debug log names no event a built-in mod kept from the tower\'s.',
+      : held.length ? held.map((h) => `- \`${h.event}\` by \`${h.by}\`: ${h.times} times (\`--debug-file\`)${SEC_DEFAULT_KEEPS.includes(h.event) ? '' : ' **not in `SEC_DEFAULT_KEEPS`: the run is not clean**'}`).join('\n') : 'The debug log names no event a built-in mod kept from the tower\'s.',
+    ...(unforeseen.length ? ['', `A kept event \`SEC_DEFAULT_KEEPS\` doesn't name reaches no session inside an organization: read what it carries from another source, then add it there (\`scripts/runtime-check.read.ts\`), so every recording is replayed without it.`] : []),
     '',
     `Each recording replayed without what \`sec-default\` keeps inside an organization (${SEC_DEFAULT_KEEPS.map((e) => `\`${e}\``).join(', ')}): ${dependsOnKept.length ? 'differs.' : 'every one folds to the same statuses.'}`,
     ...dependsOnKept.map((r) => `- **${r.name}** depends on it:\n  - with:    ${r.was.join(' ')}\n  - without: ${r.is.join(' ')}`),
@@ -161,7 +170,7 @@ const report: Runtime<ClaudeLaunch>['report'] = ({ run: plain, recordings, basel
 /**
  * Claude, about 30 Haiku sessions, 5 at a time, ~6 minutes a run. The trust screen is answered when Claude shows it,
  * which it does only in a directory it has not trusted before, once its output goes quiet (down, then enter, as two
- * writes); the sign-in screen's launch reads an empty `<root>/signed-out` as its config dir; `--debug-file` names each event Claude's built-in `sec-default` mod keeps from the tower's.
+ * writes); the sign-in screen's launch reads an empty `<root>/signed-out` as its config dir; every launch's `--debug-file` names each event Claude's built-in `sec-default` mod keeps from the tower's.
  */
 export const CLAUDE: Runtime<ClaudeLaunch> = {
   id: 'claude',
@@ -175,7 +184,7 @@ export const CLAUDE: Runtime<ClaudeLaunch> = {
   plain: LAUNCHES.plain,
   launches: Object.values(LAUNCHES),
   scenarios: SCENARIOS,
-  configOf: (launch) => ({ runtimes: { claude: { argv: ['claude', '--permission-mode', 'default', '--allowedTools', ...launch.tools, ...(launch.argv ?? [])] } }, env: launch.env ?? {} }),
+  configOf: (launch) => ({ runtimes: { claude: { argv: ['claude', '--permission-mode', 'default', '--allowedTools', ...launch.tools, ...DEBUG_ARGV] } }, env: launch.env ?? {} }),
   started: async (live, blocked, io) => {
     const at = await io.waitForFirst(live.tail, blocked ? [{ status: 'blocked' }] : [{ status: 'blocked' }, { event: 'SessionStart' }], 0)
     const screen = live.tail.entered.find((e) => e.at === at)?.blocked

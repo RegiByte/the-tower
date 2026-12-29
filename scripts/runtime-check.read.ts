@@ -183,11 +183,17 @@ export const changelogOf = (changelog: string, version: string): { entry: string
     .map((line) => ({ entry: line.slice(2), watched: WATCHED.test(line) }))
 }
 
-/** Which events Claude's built-in `sec-default` mod kept from the tower's, from `--debug-file`'s lines. */
-export const heldBack = (debugLog: string): Map<string, number> => {
-  const held = new Map<string, number>()
-  for (const [, event, by] of debugLog.matchAll(/^.*?tower: (\S+) bypassed by (\S+)/gm)) held.set(`${event} by ${by}`, (held.get(`${event} by ${by}`) ?? 0) + 1)
-  return held
+/** An event of the tower's mod a built-in mod of Claude's kept from it, and how many times. */
+export type Held = { event: string; by: string; times: number }
+
+/** Which events Claude's built-in mods (`sec-default`) kept from the tower's, from `--debug-file`'s lines. */
+export const heldBack = (debugLog: string): Held[] => {
+  const held = new Map<string, Held>()
+  for (const [, event, by] of debugLog.matchAll(/^.*?tower: (\S+) bypassed by (\S+)/gm)) {
+    const key = `${event} by ${by}`
+    held.set(key, { event, by, times: (held.get(key)?.times ?? 0) + 1 })
+  }
+  return [...held.values()]
 }
 
 /** Why Claude's built-in `sec-default` mod was not seated, as `--debug-file` says: absent when it was, or the log says nothing. */
@@ -199,6 +205,13 @@ export const unseatedBecause = (debugLog: string): string | undefined =>
  * what a session there never logs. The tower's statuses must not depend on them.
  */
 export const SEC_DEFAULT_KEEPS = ['session.compact']
+
+/**
+ * What a built-in mod kept that `SEC_DEFAULT_KEEPS` doesn't name: an event the tower may read as if it always arrives,
+ * which a session inside an organization never logs. A run that holds one is not clean until the event is read from
+ * another source, or named there once no status depends on it.
+ */
+export const keptUnforeseen = (held: Held[]): Held[] => held.filter((h) => !SEC_DEFAULT_KEEPS.includes(h.event))
 
 /** A log as a session inside an organization would have logged it: without what `sec-default` keeps. */
 export const withoutKept = (log: SessionLog): SessionLog => ({

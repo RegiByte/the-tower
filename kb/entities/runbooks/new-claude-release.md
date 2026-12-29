@@ -78,10 +78,13 @@ without them reads exit 2 at every slot, a `check-failed` pass, and offers nothi
   the installed release, `?1049h` and `?1006h` in every session's output, the resume chain, and an edited composer
   (`composer-edited`): each prompt taken exactly as sent, the one after `submit/after-clear` cleared with no Ctrl+C
   written.
-- **Held back.** The compaction scenarios run with `--debug-file`, whose `<mod>: <event> bypassed by
+- **Held back.** Every scenario runs with `--debug-file`, all appending to one file, whose `<mod>: <event> bypassed by
   cc-plugin-sec-default` lines say what Claude's built-in `sec-default` mod kept from the tower's inside a Team or
   Enterprise organization ([[claude-code]]): such an event is read
-  from a classic hook, which still fires. A `sec-default@builtin not seated` line says the run was recorded outside
+  from a classic hook, which still fires. A kept event that
+  [`SEC_DEFAULT_KEEPS`](ref:hub/scripts/runtime-check.read.ts#SEC_DEFAULT_KEEPS) doesn't name
+  ([`keptUnforeseen`](ref:hub/scripts/runtime-check.read.ts#keptUnforeseen)) makes the run not clean: what it carries
+  is read from another source, then it is added there. A `sec-default@builtin not seated` line says the run was recorded outside
   one, where nothing is kept, and the report names that condition
   ([`unseatedBecause`](ref:hub/scripts/runtime-check.read.ts#unseatedBecause)). On every run, each recording is also
   replayed without what `sec-default` keeps ([`withoutKept`](ref:hub/scripts/runtime-check.read.ts#withoutKept)):
