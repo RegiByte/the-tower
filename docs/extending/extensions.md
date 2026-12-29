@@ -321,12 +321,13 @@ the first extension's in fold order. `hue` is one of the ten names in `HUES` (`/
 `#rrggbb`, or any `#rrggbb`; `look` is `swatch`, a small square before the title (before the callsign when the card has
 no title), or `wash`, the square and a pastel wash over the card. `hueOf(board, card)` in `/lib/cards.js` reads it apart
 from `headOf`, so a colour shows on a card with no title. Every renderer fits the colour to its theme with `drawnHue` in
-`/lib/view.js` (`fitColour` over the card's `--panel` and `--panel-2`, to 3:1, its hue kept), and draws it again when
-the scheme, the themes or the viewer's prefs change. A wash keeps the background's OKLCH lightness and takes only the
-hue's angle and a little of its chroma (`washOf`), so text keeps its contrast whatever colour was picked: `HUE_CSS` lays
-it over the background an element names in `--hue-under`. A card that needs the user never draws the wash (`washes`),
-and while any card washes (`washing`), a renderer draws its needs-you cards louder. A region holds `hue` where it draws
-one. The `colors` extension in tower-commons is one that sets it.
+`/lib/view.js` (`fitColour` over every surface the square sits on, `--panel`, `--panel-2`, `--card-surface`,
+`--card-hover` and `--selected-fill`, to 3:1, its hue kept; a translucent one is refused, naming it), and draws it again
+when the scheme, the themes or the viewer's prefs change. A wash keeps the background's OKLCH lightness and takes only
+the hue's angle and a little of its chroma (`washOf`), so text keeps its contrast whatever colour was picked: `HUE_CSS`
+lays it over the background an element names in `--hue-under`. A card that needs the user never draws the wash
+(`washes`), and while any card washes (`washing`), a renderer draws its needs-you cards louder. A region holds `hue`
+where it draws one. The `colors` extension in tower-commons is one that sets it.
 
 **Folds and contributions** put an extension on the board. A subject is anything the board shows that extensions add
 to and commands run on, keyed `card:<id>`, `floor:<project>`, `board`, `conversation:<id>`,

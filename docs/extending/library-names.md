@@ -228,7 +228,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DrawerSide` | `/lib/elements.js` | The edge a `<tower-drawer>` comes from. |
 | `drawnActions` | `/lib/layout.js` | What a region draws of `actions` under its layout `entry`, ranked (`rankedActions`): less those it hides, its pins first, and in the menu only (`LayoutEntry.onScreen`), its pins alone. |
 | `drawnEntry` | `/lib/layout.js` | The entry a region is drawn by: in the menu only, its `lines` and `actions` budgets are 0, so of those only what is pinned is drawn, in any form. |
-| `drawnHue` | `/lib/view.js` | A hue as the document's theme draws it now, `#rrggbb`: fitted to the card's panel and panel-2 at the contrast a mark that isn't text needs. |
+| `drawnHue` | `/lib/view.js` | A hue as the document's theme draws it now, `#rrggbb`: fitted to every surface a worker's square sits on at the contrast a mark that isn't text needs. |
 | `drawPanel` | `/lib/view.js` | Puts `html` in `el` when it differs from what `el` shows, then sets each text box to the renderer's text for it: the box that had focus keeps it, and its caret, and a control that had focus keeps it (`keepingFocus`). |
 | `duration` | `/lib/stats.js` | A duration in seconds, in the unit that reads best. |
 | `dutyOrderIn` | `/lib/board.js` | Workers on duty in the order every renderer steps through them: the top floor first, each floor's crews in the viewer's `order` (`crewTreeIn`). |

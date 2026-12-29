@@ -45,10 +45,11 @@ competing with it: readable in every theme, and never louder than a card that ne
   [`hueOf`](ref:hub/src/shared/hue.ts#hueOf) reads it apart from the title's head, so a colour set on a worker with
   no title shows before its callsign.
 - **Fitted per theme.** [`fitColour`](ref:hub/src/shared/design.ts#fitColour) keeps a colour's OKLCH hue and moves
-  its lightness until it reaches 3:1 on the card's `--panel` and `--panel-2`, the contrast a mark that isn't text
-  needs. A colour that already reaches it is drawn as picked. [`drawnHue`](ref:hub/src/shared/hue-drawn.ts#drawnHue) reads
-  the theme's tokens when it draws, so a user's theme fits like a bundled one. Renderers draw again when the scheme,
-  the themes or the viewer's prefs change.
+  its lightness until it reaches 3:1 on every surface the square sits on (`--panel`, `--panel-2`, `--card-surface`,
+  `--card-hover`, `--selected-fill`), the contrast a mark that isn't text needs. A colour that already reaches it is
+  drawn as picked. [`drawnHue`](ref:hub/src/shared/hue-drawn.ts#drawnHue) reads the theme's tokens as painted pixels
+  when it draws, so a token in any colour syntax, and a user's theme, fit like a bundled one; a translucent surface is
+  refused, naming the token. Renderers draw again when the scheme, the themes or the viewer's prefs change.
 - **The wash keeps the background's lightness.** [`washOf`](ref:hub/src/shared/design.ts#washOf) gives the hue's
   angle and a little of its chroma (at most 0.02), and [`HUE_CSS`](ref:hub/src/shared/hue.ts#HUE_CSS) lays
   `oklch(from <background> l c h)` as an image over the background an element names in `--hue-under`, hovered and

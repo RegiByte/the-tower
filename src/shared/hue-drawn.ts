@@ -7,29 +7,42 @@ import { hueOn, washOf } from './design.ts'
 
 const contexts = new WeakMap<Document, CanvasRenderingContext2D>()
 
-/** A CSS colour as `#rrggbb`, as the document's canvas parses it, so a token written in any colour syntax reads alike. */
-const hexIn = (doc: Document, colour: string): string => {
+/**
+ * A theme's colour token as `#rrggbb`, read from the pixel the document's canvas paints with it, so a token written in
+ * any syntax the engine parses (hex, `oklch()`, `color-mix()`) reads alike. A surface a card sits on is opaque: a
+ * translucent one has no single colour to fit against, so it is refused, naming the token.
+ */
+const hexOf = (doc: Document, token: string, colour: string): string => {
   let ctx = contexts.get(doc)
-  if (!ctx) contexts.set(doc, (ctx = doc.createElement('canvas').getContext('2d')!))
-  ctx.fillStyle = '#000000'
+  if (!ctx) {
+    const canvas = Object.assign(doc.createElement('canvas'), { width: 1, height: 1 })
+    contexts.set(doc, (ctx = canvas.getContext('2d', { willReadFrequently: true })!))
+  }
+  ctx.clearRect(0, 0, 1, 1)
   ctx.fillStyle = colour
-  return ctx.fillStyle
+  ctx.fillRect(0, 0, 1, 1)
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+  if (a !== 255) throw new Error(`The theme's ${token} is translucent (${colour}): a worker's colour is fitted to an opaque surface, so give ${token} an opaque colour`)
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`
 }
 
 /**
- * The surfaces a card sits on in the document's theme: its panel and the panel-2 it takes when selected, read from the
- * theme's own tokens as they are now, so a user's theme fits like a bundled one and a theme switched since fits anew.
+ * The surfaces a worker's square sits on in the document's theme: the panels a head is drawn on and a card's own, at
+ * rest, hovered and selected, read from the theme's tokens as they are now, so a user's theme fits like a bundled one
+ * and a theme switched since fits anew.
  */
+const SURFACES = ['--panel', '--panel-2', '--card-surface', '--card-hover', '--selected-fill']
+
 const surfacesIn = (doc: Document): string[] => {
   const style = getComputedStyle(doc.documentElement)
-  return ['--panel', '--panel-2'].map((token) => hexIn(doc, style.getPropertyValue(token).trim()))
+  return SURFACES.map((token) => hexOf(doc, token, style.getPropertyValue(token).trim()))
 }
 
 const fitted = new Map<string, string>()
 
 /**
- * A hue as the document's theme draws it now, `#rrggbb`: fitted to the card's panel and panel-2 at the contrast a mark
- * that isn't text needs. A renderer draws it again when the scheme, the themes or the viewer's prefs change. @since 2.%NEXT:tower%
+ * A hue as the document's theme draws it now, `#rrggbb`: fitted to every surface a worker's square sits on at the
+ * contrast a mark that isn't text needs. A renderer draws it again when the scheme, the themes or the viewer's prefs change. @since 2.%NEXT:tower%
  */
 export const drawnHue = (hue: string, doc: Document = document): string => {
   const surfaces = surfacesIn(doc)
