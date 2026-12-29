@@ -204,8 +204,9 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   touch screen, decided each time it opens. The sheet is modal and swiped down to close, and it looks as a bottom
   `<tower-drawer>` does, its grip and its title (its `label`) drawn only then. One opened inside a drawer stacks on it,
   its fields still the form's, and Escape or a swipe closes it alone. Like the drawer it fires a bubbling `opened` or
-  `closed` once it has opened or closed however, from the SDK's `openchangecomplete`, so a renderer with history gives
-  its sheet an entry too ([playground scene](ref:hub/renderers/playground/scenes/popover-sheet.js)).
+  `closed` once it has opened or closed as a sheet however, from the SDK's `openchangecomplete`, so a renderer with
+  history gives its sheet an entry too; beside its button it says neither, so a popover a phone view shows (a reaction
+  picker, a held passage) takes no Back entry ([playground scene](ref:hub/renderers/playground/scenes/popover-sheet.js)).
 - **A card about a worker beside its name.** `<tower-worker-card>` holds the SDK's hover card, one for every name on
   a page: each `<tower-worker-card-trigger>`, the SDK's hover-card trigger defined through `createParts` with the
   card among its owners as the popover's button is, names its worker by key in the SDK's own `payload` attribute

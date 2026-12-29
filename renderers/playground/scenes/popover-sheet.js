@@ -4,8 +4,8 @@ import { fail } from '../checks.js'
  * `<tower-popover presentation>` holding a form's field: `auto` beside its button on a fine pointer and a bottom sheet
  * on a small touch screen, `sheet` a sheet everywhere. The form sits in a `<tower-drawer>`, as the phone's new-worker
  * sheet holds it, so a popover's sheet stacks on the drawer's. Opened by Enter on its button, its field takes focus and
- * typing, and stays inside the form open or closed; Escape closes the top layer alone, focus back on its button; each
- * popover says `opened` and `closed` once per change.
+ * typing, and stays inside the form open or closed; Escape closes the top layer alone, focus back on its button; a
+ * popover says `opened` and `closed` once per change while it presents as a sheet, and nothing beside its chip.
  */
 
 /** Each chip: the popover it opens, how it presents, and its field. */
@@ -92,7 +92,7 @@ export const scene = {
         return values
       },
       /** What the popovers said, in order. @param {string[]} expected */
-      said: (expected) => (JSON.stringify(said) === JSON.stringify(expected) ? said : fail('each popover says opened and closed once per change', { said, expected })),
+      said: (expected) => (JSON.stringify(said) === JSON.stringify(expected) ? said : fail('a sheet says opened and closed once per change, a popover beside its chip nothing', { said, expected })),
     }
   },
 }

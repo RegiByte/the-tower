@@ -34,8 +34,8 @@ export const elements = {
     },
     events: {
       openchange: '`detail.value`: whether it opens or closes, `detail.reason` why (`trigger-press`, `escape-key`, `outside-press`, `focus-out`, `window-blur`, `anchor-hidden`, `swipe`). `preventDefault()` keeps it as it is. One fired by an element inside it (a menu, a combobox) bubbles through it too: a listener on it checks `e.target` to hear its own alone, and before any `preventDefault()`, which would refuse the change of the element inside too.',
-      opened: 'It opened, however: its button, `open`, `openFrom` or `openAt`. Bubbles, so a renderer hears every popover a view opens inside its own element, as one with history gives a sheet an entry of its own. @since 2.%NEXT:tower%',
-      closed: 'It closed, however: its `open` set, or the viewer (Escape, a press outside, a swipe). Bubbles. @since 2.%NEXT:tower%',
+      opened: 'It opened as a sheet, however: its button, `open`, `openFrom` or `openAt`. Bubbles, as `<tower-drawer>`\'s does, so a renderer with history gives the sheet an entry of its own; beside its button it says none. @since 2.%NEXT:tower%',
+      closed: 'The sheet it opened as closed, however: its `open` set, or the viewer (Escape, a press outside, a swipe). Bubbles. @since 2.%NEXT:tower%',
     },
     states: {},
   },
@@ -103,7 +103,7 @@ class TowerPopover extends HTMLElement implements TowerPopoverElement {
   #content?: HTMLElement
   #body?: HTMLElement
   #open = false
-  /** Whether it last said it was open. */
+  /** Whether it last said it was open as a sheet. */
   #was = false
   /** Its buttons' parts that registered before it built its SDK root. */
   #early = new Set<Part>()
@@ -119,7 +119,7 @@ class TowerPopover extends HTMLElement implements TowerPopoverElement {
     for (const name of TowerPopover.observedAttributes) this.#copy(name)
     relay(inner, this, ['openchange'])
     inner.addEventListener('openchangecomplete', (e) => {
-      if (e.target === inner) this.#told(inner.open)
+      if (e.target === inner) this.#told(inner.open && this.#content!.dataset.presentation === 'sheet')
     })
     for (const part of this.#early) inner.register(part)
     this.#early.clear()
@@ -130,7 +130,7 @@ class TowerPopover extends HTMLElement implements TowerPopoverElement {
     if (this.#inner && was !== value) this.#copy(name)
   }
 
-  /** Says it opened or closed, once per change, however it came. */
+  /** Says it opened or closed as a sheet, once per change, however it came: only a sheet is a place Back closes. */
   #told(open: boolean) {
     if (open === this.#was) return
     this.#was = open
