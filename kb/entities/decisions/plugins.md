@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "The config names the plugins every session loads",
   "summary": "Config runtimes.claude.plugins, at the top level and per project, are absolute plugin directories each passed to Claude as --plugin-dir on every spawn and resume the tower composes (hire and review included), beside the tower mod, and after them each running extension's runtimes.claude.plugins on the floors where it is on; runtimes.opencode.plugins reach opencode sessions through the config the tower composes for them. The public tower ships no workflow: plugins is a primitive any user fills.",
