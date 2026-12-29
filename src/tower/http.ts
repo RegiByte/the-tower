@@ -627,7 +627,7 @@ export const httpServer = defineResource({
       const answer = await dispatch.read(cap, found.name, found.params, Object.fromEntries(new URLSearchParams(search)), callerOf(req))
       if (found.serves === 'file' && !isApiError(answer)) return serveRead(req, res, (answer as { file: string }).file)
       if (found.serves === 'bytes' && !isApiError(answer)) return serveMade(res, answer as ReadBytes)
-      send(res, answer)
+      return sendJson(req, res, answer)
     }
 
     /**
