@@ -1611,6 +1611,8 @@
             "since": 1791123060000
           }
         ],
+        "finished": [],
+        "finishedDays": 3,
         "dismissed": [],
         "mail": [],
         "archiveAt": 0,

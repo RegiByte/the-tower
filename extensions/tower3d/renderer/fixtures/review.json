@@ -870,6 +870,8 @@
             "since": 1791124260000
           }
         ],
+        "finished": [],
+        "finishedDays": 3,
         "dismissed": [],
         "mail": [],
         "archiveAt": 0,
@@ -1984,6 +1986,8 @@
             "since": 1791124260000
           }
         ],
+        "finished": [],
+        "finishedDays": 3,
         "dismissed": [],
         "mail": [],
         "archiveAt": 0,
@@ -3116,6 +3120,8 @@
             "since": 1791124260000
           }
         ],
+        "finished": [],
+        "finishedDays": 3,
         "dismissed": [],
         "mail": [],
         "archiveAt": 0,

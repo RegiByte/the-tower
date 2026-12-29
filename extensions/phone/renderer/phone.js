@@ -19,7 +19,7 @@ import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, offeredCall, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, headOf, HUE_CSS, hueOf, lampOf, needsCount, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, headOf, HUE_CSS, hueOf, lampOf, needsCount, seenCall, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -1159,11 +1159,26 @@ const scroller = () => /** @type {HTMLElement | null} */ (screen.querySelector('
 /** Calls an extension's verb, as its client names the call: the core's client types only the core's verbs. @param {readonly [string, unknown]} call */
 const callExtension = ([verb, body]) => tower.call(/** @type {never} */ (verb), /** @type {never} */ (body))
 
-/** Marks the worker opened seen, where it has news for the user: the turns it showed them, and what it showed. @param {Route} r */
+/** The key of the finished answer last marked seen here, so a board that doesn't carry the mark yet asks no other. @type {string | undefined} */
+let saw
+
+/** Marks the answer of the worker open seen on every device while the board holds it finished, and the page is shown. @param {Route} r */
+const seeAnswer = (r) => {
+  if (r.t !== 'worker' || document.hidden) return
+  const c = cards().find((c) => c.id === r.id)
+  const answer = c && board().finished.find((w) => w.id === c.id)
+  const call = c && seenCall(board(), c)
+  if (!answer || !call || answer.key === saw) return
+  saw = answer.key
+  tower.call(...call).catch((/** @type {Error} */ err) => toast(err.message))
+}
+
+/** Marks the worker opened seen, where it has news for the user: its answer, and what it showed. @param {Route} r */
 const markSeen = (r) => {
+  seeAnswer(r)
   if (r.t !== 'worker' || !inbox.seenCall) return
   const c = cards().find((c) => c.id === r.id)
-  if (!c || !(inbox.unreadOn(c) || items().some((i) => i.t === 'shown' && i.subject.startsWith(`shown:${c.id}/`)))) return
+  if (!c || !items().some((i) => i.t === 'shown' && i.subject.startsWith(`shown:${c.id}/`))) return
   callExtension(inbox.seenCall(c)).catch((/** @type {Error} */ err) => toast(err.message))
 }
 
@@ -1259,7 +1274,11 @@ document.addEventListener('click', (e) => {
     return f && (archives.dispatch({ ...archiveWant(board(), f), type: 'refresh' }), draw())
   }
 })
-boards.next = draw
+boards.next = () => {
+  draw()
+  seeAnswer(route())
+}
+document.addEventListener('visibilitychange', () => seeAnswer(route()))
 tower.store.on((key) => {
   if (key !== LAYOUT_KEY) return
   void tower.store.get(LAYOUT_KEY).then((stored) => {

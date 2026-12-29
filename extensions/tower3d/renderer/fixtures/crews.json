@@ -2930,6 +2930,8 @@
             "since": 1791123360000
           }
         ],
+        "finished": [],
+        "finishedDays": 3,
         "dismissed": [],
         "mail": [],
         "archiveAt": 0,
