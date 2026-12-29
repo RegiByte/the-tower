@@ -122,6 +122,7 @@ body[data-tabs] .scroll { padding-bottom: 0; }
 .snoozed-row { display: flex; align-items: center; min-height: var(--tap); }
 .snoozed-row a { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-m); padding-left: var(--sp-xs); color: var(--muted); text-decoration: none; }
 .snoozed-row .call { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snoozed-row .who { flex: none; color: var(--faint); font: 600 var(--fs-xs)/1.2 var(--display); }
 .snoozed-row .until { margin-left: auto; flex: none; color: var(--faint); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
 .need .acts.pair { display: grid; grid-template-columns: 1fr 1fr; }
 .act { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--sp-l); border-radius: var(--radius-control); border: 1px solid var(--line-strong, var(--line)); background: var(--panel); color: var(--ink); font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
