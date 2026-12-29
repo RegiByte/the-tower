@@ -45,7 +45,9 @@
  *
  * and each fence's `data-copy-code` of `markdown.ts`. After each draw a renderer measures the words the draw brought
  * (`measureNewFolds`), which folds those past ten rendered lines, all of them again when the stream's width changes
- * (`measureFolds`), and while the worker works it ticks the live timers each second (`tickSince`). Each part a viewer can hold carries an id by the
+ * (`measureFolds`), and while the worker works it ticks the live timers each second (`tickSince`). The browser lays out
+ * and styles only the entries in view (`content-visibility`), sized as last drawn: a long brief costs a draw what its
+ * latest entries cost, and every entry stays in the document for find, selection, copy and assistive technology. Each part a viewer can hold carries an id by the
  * morph's rule (`domId`), its place under the view model's `scope`: a conversation, a run, words and their expand box,
  * an earlier session's fold, a tool call or a run of them. A renderer that morphs the brief so keeps what the viewer
  * holds there as turns and tool calls arrive. A brief shown is read again as its card moves (`briefKey`), each read
@@ -801,6 +803,8 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view .idle { color: var(--faint); font-weight: 400; font-style: italic; }
 .brief-view .earlier { align-self: center; margin: 0 0 var(--sp-s); padding: var(--sp-2xs) var(--sp-m); border: 0; border-radius: var(--radius-control); background: none; color: var(--accent); font: 700 var(--fs-s)/1.4 var(--ui); cursor: pointer; }
 .brief-view .earlier:hover { background: var(--hover); }
+.brief-view .brief-conv > :not(.live, .sep, :last-child, :hover, :focus-within) { content-visibility: auto; contain-intrinsic-size: auto 48px; }
+.brief-view .brief-conv > .run:not(:last-child, :hover, :focus-within) { contain-intrinsic-size: auto 160px; }
 .brief-view .run { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-s) 0; }
 .brief-view .run > .av { width: 32px; height: 32px; }
 .brief-view .run-body { min-width: 0; }
