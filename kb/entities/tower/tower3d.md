@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "container",
   "name": "Tower 3D",
   "summary": "A first-person renderer over the renderer API: walk a tower with a floor per project, and sit at a worker's desk to drive its session.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "A kept item is called by a tag of two words, derived from its id",
   "summary": "Every collection item carries a tag hashed from its id (ivory-otter), on the board and beside its title wherever a renderer shows it; workers and the user name items by tag and title, never by file name.",

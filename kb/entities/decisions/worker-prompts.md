@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "A worker's acts on another are named in the target's log before they land",
   "summary": "submit, spawn, kill and keys take `by`, the requesting worker's session id; the tower has the host append tower.prompt, tower.kill or tower.keys to the target's log before the act, keys once per burst; every kill of a running session logs tower.kill, the user's without `by`. The fold counts the next composer prompt after a tower.prompt as `peer`, answering no wait, and keeps killedAt, killedBy and keyedBy. The user's acts pass no `by`. Attribution, not permission.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Attention as one list: blocked screens, waits on the board, what a viewer does about them shared",
   "summary": "A session held by Claude's trust or sign-in screen is a blocked status folded from its boot-time output; the board lists waits in the order to go to them, extensions' asks and offers after them; transitions, round-robin N, dismissals and the ring setting are shared code and the viewer's tower.store, never facts.",

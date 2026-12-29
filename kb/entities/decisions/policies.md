@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Policies: standing work kept as items, run at its slots by the bundled policies extension, its facts in project streams",
   "summary": "A policy is a markdown item of a floor's policies collection (a title, a strict json header, the prose a run's worker starts on); the bundled extension policies, fired at each slot by the core's slot loop, decides each due slot from the board alone (held, checked, run, offered) and writes one fact per slot it saw through policies/run or policies/pass, approvals, pauses and resumes through policies/approve, policies/pause and policies/resume, in the folders runs/ and approvals/ of streams/projects/<project>/; offers (as asks), approval, live runs, needs and a worker's run are its folds' part of the board, under floor.x.policies and card.x.policies.",
