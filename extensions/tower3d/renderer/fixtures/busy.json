@@ -2063,7 +2063,10 @@
                 ]
               }
             ],
-            "absent": []
+            "absent": [],
+            "capabilities": {
+              "midTurn": "queue"
+            }
           }
         },
         "shells": [
@@ -4184,7 +4187,10 @@
                 ]
               }
             ],
-            "absent": []
+            "absent": [],
+            "capabilities": {
+              "midTurn": "queue"
+            }
           }
         },
         "shells": [
@@ -6291,7 +6297,10 @@
                 ]
               }
             ],
-            "absent": []
+            "absent": [],
+            "capabilities": {
+              "midTurn": "queue"
+            }
           }
         },
         "shells": [

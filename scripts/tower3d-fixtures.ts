@@ -306,7 +306,7 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
     today: extra.today ?? { since: now - 15 * 60 * MIN, spend: 0, agentHours: 0, waits: { n: 0, p50: 0 } },
     hostUp: true,
     hostOutdated: false,
-    runtimes: { claude: { label: CLAUDE_LABEL, defaults: {}, untested: [], tested: CLAUDE_TESTED, statuses: ['booting', 'blocked', 'idle', 'working', 'needs_input', 'watching', 'done', 'failed', 'exited', 'lost'], models: CLAUDE_MODELS.map((id) => ({ id, efforts: CLAUDE_EFFORTS })), absent: [] } },
+    runtimes: { claude: { label: CLAUDE_LABEL, defaults: {}, untested: [], tested: CLAUDE_TESTED, statuses: ['booting', 'blocked', 'idle', 'working', 'needs_input', 'watching', 'done', 'failed', 'exited', 'lost'], models: CLAUDE_MODELS.map((id) => ({ id, efforts: CLAUDE_EFFORTS })), absent: [], capabilities: { midTurn: 'queue' } } },
     shells: extra.shells ?? [],
     termsUp: true,
     jobs: [],

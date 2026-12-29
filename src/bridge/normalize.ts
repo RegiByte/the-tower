@@ -1,4 +1,4 @@
-import { runtimeOf, type SessionHeader, type SessionLog } from '../shared/model.ts'
+import { runtimeOf, type Runtime, type SessionHeader, type SessionLog } from '../shared/model.ts'
 import type { AskCall, AskTable } from './asks.ts'
 import type { ComposerRead, InterruptKeys, MidTurn, NormalEvent, Normalizer, RuntimeReader, ToolFormat } from './events.ts'
 import { claude } from './runtimes/claude.ts'
@@ -41,6 +41,9 @@ export const interruptOf = (header: SessionHeader): InterruptKeys => readerOf(he
 
 /** What the session's runtime does with a prompt typed while its turn runs, for a runtime the bridge reads. */
 export const midTurnOf = (header: SessionHeader): MidTurn | undefined => READERS[runtimeOf(header)]?.midTurn
+
+/** What a runtime the tower runs does with a prompt typed while its turn runs. */
+export const runtimeMidTurn = (runtime: Runtime): MidTurn => READERS[runtime]!.midTurn
 
 /** A tool call of the session as the ask about it, read by its runtime. */
 export const askCallOf = (header: SessionHeader, tool: string, input: Record<string, unknown>): AskCall | undefined => readerOf(header).askCall(tool, input)
