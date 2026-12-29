@@ -100,6 +100,11 @@ export const CLI_VERBS = {
     help: "every extension the tower found, bundled first: its state, the floors it is off on, its slots and each problem at its path; `restart` reads an extension's folder again and restarts it, with what depends on it; `check` reads a folder as the tower would, resolves it against the running tower and starts it in a throwaway process; `freeze` writes its contract.json",
   },
   show: { of: 'worker', usage: 'show <file|url> [title]', help: 'put a file this session wrote, or a web page, in front of the user beside this session' },
+  look: {
+    of: 'worker',
+    usage: 'look <file|url> [--size WxH] [--shot <file>]',
+    help: "render a page once in headless Chrome and print where its picture is, its size and every console message and page error: before `tower show` of an html page you wrote. Files and loopback URLs only; any other host is refused. Needs Chrome (CHROME, else the usual install: `tower doctor` says)",
+  },
   'show-beside': {
     of: 'worker',
     usage: 'show-beside <CALLSIGN|session> <file|url> [title]',

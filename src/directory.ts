@@ -55,6 +55,7 @@ import { usageLine, type Run, type VerbOf, type WordOwner } from './cli-verbs.ts
 import { SHELF_KINDS } from './shelf.ts'
 import { recentJobs, type Job } from './bridge/jobs.ts'
 import { messages } from './sse.ts'
+import { look } from './look.ts'
 
 /** The running tower's URL, from the config's `port`. */
 const towerAt = (): string => towerUrl(readConfig(configPath()))
@@ -1069,6 +1070,7 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const body = word.name === 'reply' && !input.keep ? await withReplyAck(request.body) : request.body
     console.log(printed(word, await sent(request.verb, body), Date.now(), input))
   },
+  look,
   show: showFact(shownOf, 'Shown to the user beside this session:'),
   'show-beside': async ([key, target, ...title]) => {
     if (!key || !target) throw new CliError(usageLine('show-beside'))
