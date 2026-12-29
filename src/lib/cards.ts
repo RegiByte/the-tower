@@ -6,6 +6,14 @@ export {
   /** @provisional */ nameIn,
 } from '../shared/callsign.ts'
 export {
+  gistRepeatsHead,
+  headName,
+  headOf,
+  headSource,
+  headTip,
+  openingLine,
+} from '../shared/head.ts'
+export {
   LET_GO_MEANS,
   letGoAsk,
   letGoneLine,

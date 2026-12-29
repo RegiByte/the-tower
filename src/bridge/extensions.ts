@@ -128,19 +128,21 @@ export type CompiledFold = { x?: z.ZodType; adds: Add[]; projected?: Fold }
 const projectedFold =
   (project: Projected, x: z.ZodType | undefined): Fold =>
   (_card, { own }) => {
-    const shown = Object.entries(project).flatMap(([kind, { from }]) => {
-      const name = from.slice('fact:'.length)
-      const value = own.facts?.findLast((f) => f.name === name)?.value
-      return value === undefined || value === null || (typeof value === 'string' && !value.trim()) ? [] : [{ kind, name, value }]
+    const shown = Object.entries(project).flatMap(([kind, spec]) => {
+      const name = spec!.from.slice('fact:'.length)
+      const fact = own.facts?.findLast((f) => f.name === name)
+      const value = fact?.value
+      return value === undefined || value === null || (typeof value === 'string' && !value.trim()) ? [] : [{ kind, name, value, by: fact!.by }]
     })
     if (!shown.length) return {}
     const published = shown.filter(({ name, value }) => x?.safeParse({ [name]: value }).success)
-    return { ...Object.fromEntries(shown.map(({ kind, value }) => [kind, [value]])), ...(published.length && { x: Object.fromEntries(published.map(({ name, value }) => [name, value])) }) }
+    const contributed = shown.map(({ kind, value, by }) => [kind, kind === 'title' ? { text: value, ...(by !== undefined && { by }) } : [value]])
+    return { ...Object.fromEntries(contributed), ...(published.length && { x: Object.fromEntries(published.map(({ name, value }) => [name, value])) }) }
   }
 
 /** The x a projection publishes: each fact it projects, optional, by its fact's schema. */
 const projectedX = (manifest: Manifest, project: Projected): z.ZodType | string => {
-  const facts = [...new Set(Object.values(project).map(({ from }) => from.slice('fact:'.length)))]
+  const facts = [...new Set(Object.values(project).map((spec) => spec!.from.slice('fact:'.length)))]
   return zodOf({ type: 'object', additionalProperties: false, properties: Object.fromEntries(facts.map((name) => [name, manifest.facts![name]!.schema])) })
 }
 
@@ -574,6 +576,7 @@ export const compileFolds = (manifest: Manifest, provides: string): { folds: Map
     const adds = spec.adds ?? []
     if (adds.includes('tidy') && kind !== 'floor') problems.push(error('invalid', 'tidy entries are a floor\'s', `${at}.adds`))
     if (adds.includes('lines') && kind !== 'card') problems.push(error('invalid', 'lines are a card\'s: tower whoami prints them', `${at}.adds`))
+    if (adds.includes('title') && kind !== 'card') problems.push(error('invalid', "a title is a card's: what its worker is for", `${at}.adds`))
     if (adds.includes('marks') && kind !== 'card') problems.push(error('invalid', "marks are a card's: they sit on the lines its worker changed", `${at}.adds`))
     if (adds.includes('slots') && kind !== 'floor' && kind !== 'board') problems.push(error('invalid', "slots are a floor's or the board's: the slot loop fires them through slots['*']", `${at}.adds`))
     if (spec.x && !holdsX(kind, manifest.collections)) {
@@ -636,13 +639,14 @@ const iconProblems = (manifest: Manifest, client: ClientRead | undefined): LoadP
 
 /**
  * Why a projected fold can't be read: it is a card's, alone on its kind (no x, no adds), and each kind it projects
- * names one of the manifest's facts, a string for `lines`.
+ * names one of the manifest's facts, a string for `lines` and `title`.
  */
 const projectionProblems = (manifest: Manifest, kind: string, spec: NonNullable<Manifest['folds']>[string]): LoadProblem[] => {
   const at = `folds.${kind}.project`
   if (kind !== 'card') return [error('invalid', "a projection reads facts over a card's lineage: only folds.card projects", at)]
   if (spec.x || spec.adds) return [error('invalid', 'a projected kind declares no x or adds: its fold is the projection, its x the facts it projects, and start returns none for it', at)]
-  return Object.entries(spec.project!).flatMap(([add, { from }]) => {
+  return Object.entries(spec.project!).flatMap(([add, projection]) => {
+    const { from } = projection!
     const name = from.slice('fact:'.length)
     const fact = manifest.facts?.[name]
     if (!fact) return [error('invalid', `${from} names no fact of its manifest: declare facts.${name}`, `${at}.${add}.from`)]
