@@ -460,7 +460,6 @@ function stored(db: Db, read: Extract<AppEvent, { type: 'stored' }>['viewer']): 
     ...told,
     ...fire(viewer.statsRange === was.statsRange ? undefined : { type: 'stats/range' }),
     ...(viewer.briefMarkdown === was.briefMarkdown ? [] : [{ type: 'brief/redraw' } as const]),
-    ...(String(viewer.dismissed) === String(was.dismissed) ? [] : [{ type: 'waits/redraw' } as const]),
   ]
 }
 
@@ -734,7 +733,8 @@ function replanAt(building: Building, plan: Plan, reads: AppReads): AppEffect[] 
 const limitsDue = (reads: AppReads): AppEffect[] => (reads.clockMoves ? [{ type: 'timer/start', id: 'limits', ms: 60_000, fire: { type: 'limits-due' } }] : [])
 
 export const appHandlers = (reads: AppReads): Handlers<Db, AppEvent, AppEffect> => ({
-  board: attend,
+  /** A board whose dismissals moved, by a dismissal on any device, draws what counts the waits again. */
+  board: (db, e) => [...attend(db, e), ...(db.building && String(db.attending.board?.dismissed) !== String(e.board.dismissed) ? [{ type: 'waits/redraw' } as const] : [])],
   lost: attend,
   stored: (db, { viewer }) => stored(db, viewer),
   'viewer/kept': (db, kept) => [into({ ...db, viewer: { ...db.viewer, [kept.field]: kept.value } }), { ...kept, type: 'keep' }],

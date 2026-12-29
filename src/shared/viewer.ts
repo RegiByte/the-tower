@@ -31,7 +31,7 @@ export type StatsRange = 'today' | 'week' | 'month'
 
 /** What a viewer keeps, alike in every renderer: what they dismissed, how they read, what they have seen. */
 export type Viewer = {
-  /** The keys of the waits and offers dismissed (`dismissing`). */
+  /** The keys of the waits and offers this browser once dismissed: unread since 2.%NEXT:tower%, when dismissals became the user's marks (`board.dismissed`). */
   dismissed: string[]
   ring: Ring
   briefMarkdown: BriefMarkdown
