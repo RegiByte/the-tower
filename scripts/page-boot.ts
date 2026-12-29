@@ -2,7 +2,8 @@
  * The tower page boots: `/` opened in headless Chrome over a tower alone, its first board arrives and it draws the
  * sidebar's floor under its sign and the skyline's building under the welcome a system with no workers yet shows; a
  * click on the folded floor's sign unfolds it to its drafts tray, counting the one item kept. No page error, unhandled
- * rejection, console error or failed load on the way. CI runs it beside Tower 3D's boot.
+ * rejection, console error or failed load on the way, and no more requests, nor modules among them, than its budgets
+ * (`BOOT_REQUESTS`). CI runs it beside Tower 3D's boot.
  *
  * Then, over a second system holding one worker the host stopped mid-turn, its card opened on its Reviews tab: every
  * module loads once on the page. A served module and the file it re-exports are one instance (`pressing`, `drawPanel`);
@@ -23,6 +24,24 @@ import { withPage } from './drive.ts'
 import { withTower } from './tower-alone.ts'
 
 const DRAWN_MS = 15_000
+
+/**
+ * What the page may request from its load to its floor unfolded, each about a quarter over what was measured: in all,
+ * and the modules (`.js`) among them, each counted once. Counts, never time: a timing gate flakes on a shared runner.
+ */
+const BOOT_REQUESTS = { all: 290, modules: 250 }
+
+type Requested = { all: number; modules: number }
+
+const requestedOf = (urls: string[]): Requested => ({ all: urls.length, modules: new Set(urls.map((url) => new URL(url).pathname).filter((p) => p.endsWith('.js'))).size })
+
+/** Each count over its budget, in words that say what grew. */
+const requestProblems = (requested: Requested) =>
+  (Object.keys(BOOT_REQUESTS) as (keyof Requested)[]).flatMap((kind) =>
+    requested[kind] > BOOT_REQUESTS[kind]
+      ? [`the boot requested ${requested[kind]} ${kind === 'all' ? 'URLs' : 'modules'}, over its budget of ${BOOT_REQUESTS[kind]}: if the growth is deliberate, raise BOOT_REQUESTS in scripts/page-boot.ts in this PR`]
+      : [],
+  )
 
 function seed(root: string) {
   const hub = path.join(root, 'lab')
@@ -66,12 +85,13 @@ const UNFOLDED = `({
 type Unfolded = { unfolded: boolean; drafts: string | null }
 
 /** What a booted page fails to show, in words. */
-const problems = (d: Drawn, { unfolded, drafts }: Unfolded, errors: string[]) => [
+const problems = (d: Drawn, { unfolded, drafts }: Unfolded, requested: Requested, errors: string[]) => [
   ...(d.floors === 1 && d.floor === 'lab' ? [] : [`the sidebar drew ${d.floors} floors${d.floor ? ` (first ${d.floor})` : ''}, not the floor lab`]),
   ...(unfolded ? [] : ["a click on the floor's sign left it folded"]),
   ...(!unfolded || drafts === '1' ? [] : [`the unfolded floor counts ${drafts ?? 'no'} drafts, not the one kept`]),
   ...(d.buildings === 1 ? [] : [`the skyline drew ${d.buildings} buildings, not one`]),
   ...(d.welcome ? [] : ['no welcome on the skyline']),
+  ...requestProblems(requested),
   ...errors,
 ]
 
@@ -157,7 +177,7 @@ async function once() {
 async function main() {
   await withTower('page-boot', seed, async (url) => {
     const started = Date.now()
-    const { drawn, tray, errors } = await withPage(`${url}/`, {}, async (page) => {
+    const { drawn, tray, requested, errors } = await withPage(`${url}/`, {}, async (page) => {
       await page.eval(until('#floors .floor .sign', '[data-view="tower/skyline"] .city .building'))
       const drawn = (await page.eval(DRAWN)) as Drawn
       if (drawn.floors) {
@@ -166,10 +186,10 @@ async function main() {
         await page.press('left', false)
         await page.eval(until('#floors .floor [data-view="drafts/tray"] .tray'))
       }
-      return { drawn, tray: (await page.eval(UNFOLDED)) as Unfolded, errors: page.errors }
+      return { drawn, tray: (await page.eval(UNFOLDED)) as Unfolded, requested: requestedOf(page.requests), errors: page.errors }
     })
-    console.log(`drawn in ${Date.now() - started} ms: ${JSON.stringify({ ...drawn, ...tray })}`)
-    const failed = problems(drawn, tray, errors)
+    console.log(`drawn in ${Date.now() - started} ms: ${JSON.stringify({ ...drawn, ...tray, requested })}`)
+    const failed = problems(drawn, tray, requested, errors)
     if (failed.length) throw new Error(`the tower page did not boot clean:\n  ${failed.join('\n  ')}`)
   })
 }
