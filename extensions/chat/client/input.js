@@ -159,7 +159,7 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     composer.toggleAttribute('disabled', sending || uploading > 0 || !!not || slash || !text.value.trim())
     say.className = `say${said.t === 'refused' ? ' refused' : ''}`
     const html =
-      said.t === 'refused' ? `${esc(said.message)}${clear}${terminal}`
+      said.t === 'refused' ? `${esc(said.message)}${clear}${terminal}${stop}`
       : uploading ? `Uploading ${uploading === 1 ? 'a file' : uploading + ' files'}…`
       : file ? `Type a few words before ${file.marker}. Its file path starts with /.`
       : slash ? `${SLASH}${terminal}`
