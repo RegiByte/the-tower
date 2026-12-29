@@ -99,7 +99,10 @@ export const tidyHandler = ({ paths, readConfig, system, boardOf, occupants, onW
           }
           killed.push(...(await applied([p.id], 'kill', (id) => ({ id }), (id) => `worker ${callsign(id)}`)))
         }
-        for (const { id } of plan.logs) await archiveLog(paths, id)
+        for (const { id } of plan.logs) {
+          const { whole } = await archiveLog(paths, id)
+          if (whole) skipped.push(`log ${id}: archived whole, not split: ${whole}`)
+        }
         const streams: string[] = []
         for (const { file } of plan.streams) {
           if (await archiveMonth(file)) streams.push(file)

@@ -6,15 +6,18 @@
  */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
+import { archiveLog } from '../src/archive.ts'
 import { BOOTING } from '../src/bridge/status.ts'
+import { checkpointFor, foldLog } from '../src/checkpoints.ts'
+import { sessionLogPath, systemPaths } from '../src/shared/paths.ts'
 import type { LogEvent, SessionHeader } from '../src/shared/model.ts'
 import { mergeLog, readScreen, screenHeadOf, splitLog, SPLIT_RULE } from '../src/split.ts'
-import { eventsIn, factEvents, readLog, screenEvents, screenPartOf, turnEvents } from '../src/tail.ts'
+import { eventsIn, factEvents, logSize, readLog, screenEvents, screenPartOf, turnEvents } from '../src/tail.ts'
 import { fixture } from './replay.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures')
@@ -107,4 +110,39 @@ test('the screen of an archive read with its screen part is the screen of the wh
   assert.deepEqual(readScreen(archive), { ...expected, offset: plain.length })
   writeFileSync(archive, gzipSync(plain))
   assert.deepEqual(readScreen(archive), readLog(archive, screenEvents))
+})
+
+/** A system root of its own holding the fixture's log, plain, as the host left it. */
+const rootWith = (name: string) => {
+  const paths = systemPaths(path.join(mkdtempSync(path.join(os.tmpdir(), 'tower-split-root-')), 'config.json'))
+  mkdirSync(paths.sessions, { recursive: true })
+  const { id } = fixture(name).header
+  copyFileSync(path.join(FIXTURES, `${name}.jsonl`), sessionLogPath(paths, id))
+  return { paths, id }
+}
+
+for (const name of names) {
+  test(`${name}: Tidy archives the log in two, and every reader reads the pair as it read the plain log`, async () => {
+    const { paths, id } = rootWith(name)
+    const plain = sessionLogPath(paths, id)
+    const folded = foldLog(mkdtempSync(path.join(os.tmpdir(), 'tower-split-cache-')), plain)
+    const screen = readLog(plain, screenEvents)
+    assert.deepEqual(await archiveLog(paths, id), {})
+    const archive = `${plain}.gz`
+    assert.deepEqual(readdirSync(paths.sessions).toSorted(), [path.basename(archive), path.basename(screenPartOf(archive))].toSorted())
+    assert.equal(checkpointFor(paths.cache, folded!.session.header, logSize(archive))?.offset, logSize(archive), "the facts part's checkpoint reaches its end")
+    assert.deepEqual(foldLog(paths.cache, archive)?.session, folded?.session)
+    assert.deepEqual(foldLog(mkdtempSync(path.join(os.tmpdir(), 'tower-split-cache-')), archive)?.session, folded?.session)
+    assert.deepEqual(readScreen(archive).log, screen.log)
+  })
+}
+
+test('a log whose first line holds no header is archived whole, and Tidy is told why', async () => {
+  const { paths, id } = rootWith('codex-basic')
+  const plain = sessionLogPath(paths, id)
+  const bytes = readFileSync(plain)
+  writeFileSync(plain, Buffer.concat([Buffer.from('not a header\n'), bytes.subarray(bytes.indexOf(0x0a) + 1)]))
+  const { whole } = await archiveLog(paths, id)
+  assert.match(whole!, /first line/)
+  assert.deepEqual(readdirSync(paths.sessions), [`${id}.jsonl.gz`])
 })
