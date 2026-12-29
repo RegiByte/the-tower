@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-24",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "A floor's plan: a wing loft with the control room, rooms under and before it",
   "summary": "Every floor is a double-height storey with a loft: a deck over the left wing's back holding the control room, glazed toward the desks with a two-sided video wall, reached by a stair along the wing's face; under and before it, rooms placed from anchors (archive, game room, lounge, meeting rooms along the front glass); desks face +x, away from the control room. The walker stands on a ground height and a collision layer chosen by height.",
@@ -62,7 +62,8 @@ their screens over their shoulders.
   top, else the floor; within a step of it the walker stands on it, else it falls. Its layer,
   [`layerAt`](ref:hub/extensions/tower3d/renderer/src/floorplan.ts#layerAt), is chosen by height, and what it bumps into is
   keyed by layer ([`collidersOn`](ref:hub/extensions/tower3d/renderer/src/layout.ts#collidersOn)). Workers, guests and cats
-  stay on the ground layer. A walker's `y` is its height over the floor, kept with your spot.
+  stay on the ground layer. A walker's `y` is its height over the floor, kept with your spot
+  ([`spotOf`](ref:hub/extensions/tower3d/renderer/src/keeper.ts#spotOf)).
 - *Sight is blocked by height* ([`solids`](ref:hub/extensions/tower3d/renderer/src/layout.ts#solids)), the deck and landing as
   slabs, so you aim down from the deck past the room below and not through the deck from under it.
 - *The control room stands on the deck* ([`roomBox`](ref:hub/extensions/tower3d/renderer/src/layout.ts#roomBox),
