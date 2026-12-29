@@ -56,11 +56,16 @@ test('the split moves most of the fixtures\' output to the screen part', () => {
 })
 
 test(`what ${SPLIT_RULE} keeps of each fixture is what it kept when it was named`, () => {
-  if (process.env.SPLIT_GOLDEN === 'write') writeFileSync(GOLDEN, `${JSON.stringify({ rule: SPLIT_RULE, facts: hashes }, null, 1)}\n`)
   const golden = JSON.parse(readFileSync(GOLDEN, 'utf8'))
-  assert.equal(golden.rule, SPLIT_RULE, 'split-rule.json was written for another rule: write it again (this file\'s header)')
-  const changed = names.filter((name) => golden.facts[name]?.log === hashes[name].log && golden.facts[name].facts !== hashes[name].facts)
-  assert.deepEqual(changed, [], 'what the split keeps changed: move SPLIT_RULE and write split-rule.json again (this file\'s header)')
+  const changed = golden.rule === SPLIT_RULE ? names.filter((name) => golden.facts[name]?.log === hashes[name].log && golden.facts[name].facts !== hashes[name].facts) : []
+  assert.deepEqual(changed, [], 'what the split keeps changed: move SPLIT_RULE, then write split-rule.json again (this file\'s header)')
+  if (process.env.SPLIT_GOLDEN === 'write') writeFileSync(GOLDEN, `${JSON.stringify({ rule: SPLIT_RULE, facts: hashes }, null, 1)}\n`)
+  else assert.equal(golden.rule, SPLIT_RULE, 'split-rule.json was written for another rule: write it again (this file\'s header)')
+})
+
+test('a screen part merged with the facts part of another log throws', () => {
+  const { screen } = splitLog(fixture('codex-basic').header, bytesOf('codex-basic'))
+  assert.throws(() => mergeLog(Buffer.from(`${JSON.stringify(fixture('codex-basic').header)}\n`), screen), /different logs/)
 })
 
 test('an unfinished last line stays with the facts part', () => {

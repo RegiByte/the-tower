@@ -80,7 +80,7 @@ export const splitLog = (header: SessionHeader, plain: Buffer): { facts: Buffer;
 /** The screen part's first line. */
 export const screenHeadOf = (screen: Buffer): ScreenHead => JSON.parse(screen.toString('utf8', 0, screen.indexOf(NEWLINE)))
 
-/** The log `splitLog` split into `facts` and `screen`, byte for byte. */
+/** The log `splitLog` split into `facts` and `screen`, byte for byte; a screen part of another log throws. */
 export const mergeLog = (facts: Buffer, screen: Buffer): Buffer => {
   const parts: Buffer[] = []
   let line = 0
@@ -89,6 +89,7 @@ export const mergeLog = (facts: Buffer, screen: Buffer): Buffer => {
   const factsTo = (k: number) => {
     for (; line < k; line++) {
       const end = facts.indexOf(NEWLINE, at)
+      if (end === -1) throw new Error(`a screen part's line goes after the facts part's line ${k}, which has ${line}: the two parts are of different logs`)
       parts.push(facts.subarray(at, end + 1))
       at = end + 1
     }
