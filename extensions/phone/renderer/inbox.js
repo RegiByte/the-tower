@@ -124,7 +124,7 @@ export const snoozedHtml = (board, deps, now, open) => {
     const c = deps.card(s.id)
     if (!c) return []
     const title = headOf(board, c)
-    return [`<li class="snoozed-row" id="${domId('snoozed', c.id)}"><a href="#w/${encodeURIComponent(c.id)}"><span class="call">${esc(title ? title.title : c.callsign)}</span><span class="until">${esc(snoozeSaid(s, now))}</span></a>${moreHtml(c)}</li>`]
+    return [`<li class="snoozed-row" id="${domId('snoozed', c.id)}"><a href="#w/${encodeURIComponent(c.id)}"><span class="call">${esc(title ? title.title : c.callsign)}</span>${title ? `<span class="who">${esc(c.callsign)}</span>` : ''}<span class="until">${esc(snoozeSaid(s, now))}</span></a>${moreHtml(c)}</li>`]
   })
   return rows.length ? `<details class="snoozed"${open ? ' open' : ''}><summary class="group-h">Snoozed <span class="count">${rows.length}</span></summary><ul>${rows.join('')}</ul></details>` : ''
 }

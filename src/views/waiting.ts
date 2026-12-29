@@ -51,6 +51,7 @@ const STYLE = viewCss(
   & .snoozed-part .count { color: var(--faint); font-variant-numeric: tabular-nums; }
   & .snoozed .call { color: var(--muted); }
   & .snoozed .lamp { background: var(--faint); }
+  & .snoozed .who { flex: none; color: var(--faint); font-size: var(--fs-xs); }
   & .until { margin-left: auto; flex: none; color: var(--faint); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }`,
 )
 
@@ -166,7 +167,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     const current = here === `card:${id}` ? ' aria-current="true"' : ''
     const key = `snoozed:${id}`
     return `<li class="wait snoozed" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go" data-card="${esc(id)}">
-      <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? `${esc(head.title)}<span class="sr-only">, ${esc(card.callsign)}</span>` : esc(card.callsign)}</span>${floorHtml(board, card.project)}<span class="until">${esc(until)}</span></span></button><button class="icon-btn" data-wake="${esc(id)}" aria-label="Wake ${esc(card.callsign)}" data-tip="wake: its answers wait on you again">${ICON.light}</button></li>`
+      <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? esc(head.title) : esc(card.callsign)}</span>${head ? `<span class="who">${esc(card.callsign)}</span>` : ''}${floorHtml(board, card.project)}<span class="until">${esc(until)}</span></span></button><button class="icon-btn" data-wake="${esc(id)}" aria-label="Wake ${esc(card.callsign)}" data-tip="wake: its answers wait on you again">${ICON.light}</button></li>`
   }
 
   /** The fold of snoozed workers, open as the viewer left it; none while nobody is snoozed. */
