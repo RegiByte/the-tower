@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "The port lives in the config",
   "summary": "The tower's loopback port is the config's top-level port (4317 unless set), the one source every reader takes it from: the server, tower up, down, doctor and update, the workers' directory, setup and the sandbox tools. The TOWER_PORT variable is gone.",

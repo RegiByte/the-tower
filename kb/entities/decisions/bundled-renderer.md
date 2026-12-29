@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "A renderer that outgrows a file is bundled",
   "summary": "A renderer too big for one html file is TypeScript modules bundled by esbuild into one ES module per page, with Three.js and xterm inside and the library (/lib/) and extension clients (/x/) left out, imported at run time; its models are built beside it as files it fetches as it starts: a renderer's files are served with CORS, so it reads them framed too.",
