@@ -572,7 +572,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -1238,7 +1238,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -1879,7 +1879,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -2545,7 +2545,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -3186,7 +3186,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -3852,7 +3852,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -4493,7 +4493,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -5159,7 +5159,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -5800,7 +5800,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -6466,7 +6466,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -7107,7 +7107,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -7773,7 +7773,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -8414,7 +8414,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -9080,7 +9080,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
@@ -9721,7 +9721,7 @@
             "defaults": {},
             "untested": [],
             "tested": {
-              "lowest": "2.1.292",
+              "lowest": "2.1.326",
               "highest": "2.1.349"
             },
             "statuses": [
