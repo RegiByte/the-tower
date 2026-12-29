@@ -68,7 +68,12 @@ worker that made it.
   worker `by`, `{}` for the user, so the user tells what was placed from the worker's own output (the tower page's
   tab tip says who put it there). A worker placing on its own session shows it as its own. Same-user processes are
   trusted, so anyone may place beside anyone; only a running session takes one, and a file must be there (its real
-  path is logged). `tower hire` takes no `--show`: hire, then show beside.
+  path is logged). `tower hire` takes no `--show`: hire, then show beside. The card's Open beside on a server a running
+  worker listens on calls it with the url `http://localhost:<port>` ([[leftover]]).
+- A framed `url` is also fetched once, without credentials (`no-cors`): when that fails or gets no answer in 15 s (a
+  server stopped or not up yet, a port that speaks no HTTP, an http page under an https one), the frame's place says
+  nothing there answers as a web page, with Try again ([`tower/link`](ref:hub/src/views/link.ts#mount)). The frame
+  itself keeps a browser's error from the page.
 - `kind` takes the shelf's words: `file` (drawn in place), `url` (framed in place), `link` (opened in a browser
   tab: one that refuses framing, such as a claude.ai artifact).
 - The tower brief (`launch.ts`) says that the user watches from the tower and that every file or page written for
