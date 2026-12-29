@@ -826,7 +826,7 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view .earlier { align-self: center; margin: 0 0 var(--sp-s); padding: var(--sp-2xs) var(--sp-m); border: 0; border-radius: var(--radius-control); background: none; color: var(--accent); font: 700 var(--fs-s)/1.4 var(--ui); cursor: pointer; }
 .brief-view .earlier:hover { background: var(--hover); }
 .brief-view .brief-conv > [data-owned] { contain-intrinsic-size: auto none; }
-.brief-view .brief-conv > [data-settled]:not(:last-child, :hover, :focus-within) { content-visibility: auto; }
+.brief-view .brief-conv > [data-settled]:not(:last-child, :has(:focus-visible, .acts.open)) { content-visibility: auto; }
 .brief-view .run { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-s) 0; }
 .brief-view .run > .av { width: 32px; height: 32px; }
 .brief-view .run-body { min-width: 0; }
@@ -886,7 +886,7 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-bar .brief-unanswered:hover { background: var(--hover); }
 .brief-bar .brief-unanswered .lamp { width: 8px; height: 8px; }
 .brief-bar :is(.with, .brief-unanswered):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.brief-view .acts { position: absolute; top: -26px; right: 0; z-index: 1; display: flex; align-items: center; gap: var(--sp-2xs); padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); opacity: 0; pointer-events: none; }
+.brief-view .acts { position: absolute; top: -24px; right: 0; z-index: 1; display: flex; align-items: center; gap: var(--sp-2xs); padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel); opacity: 0; pointer-events: none; }
 .brief-view .said:is(:hover, :focus-within) > .acts { opacity: 1; pointer-events: auto; }
 .brief-view .acts .act-list { display: flex; align-items: center; gap: var(--sp-2xs); }
 .brief-view .acts .icon-btn { min-width: 24px; min-height: 24px; }
