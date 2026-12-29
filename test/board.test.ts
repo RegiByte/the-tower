@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { foldLog } from '../src/checkpoints.ts'
 import { factsOf } from '../src/bridge/facts.ts'
-import { allCards, board, boardOf, cardReads, heardMovesAt, homeSince, onBoard, placedOn, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
+import { allCards, board, boardOf, cardReads, heardMovesAt, homeSince, onBoard, placedOn, presentBuild, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
 import { bucketStart } from '../src/bridge/stats.ts'
 import { heldBy, resumeName } from '../src/bridge/chains.ts'
 import { CALLSIGNS, callsigns } from '../src/shared/callsign.ts'
@@ -723,7 +723,7 @@ test('presentCards and cardReads: the board cut from the cards that can be on it
   for (const now of [starts[0], starts[starts.length >> 1], starts.at(-1)! + 86_400_000 * 9])
     for (const host of [undefined, hostWith(...sessions.filter((_, i) => i % 2).map((s) => s.header.id)), hostWith(...crewLive)]) {
       const view = viewOf({ ...CONFIG, retention: { days: 3 } }, { sessions, host, logFiles, repos, processes: [{ pid: 1, session: sessions[5].header.id, command: 'node', ports: [], orphan: true }], now })
-      assert.deepEqual(board(view), boardOf(view, allCards(view)))
+      assert.deepEqual(board(view), boardOf(view, presentBuild(view).indices, allCards(view)))
       const kept = onBoard(bucketStart(now, 'day'))
       const present = new Map(presentCards(view).map((c) => [c.id, c]))
       const every = allCards(view)
