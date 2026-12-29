@@ -70,6 +70,28 @@ export const untestedFlagHtml = (c: Pick<Card, 'runtime' | 'runtimeRelease' | 'r
   return `<span class="untested" data-tip="${esc(untestedTitle(r))}">${esc(r.label)} ${esc(c.runtimeRelease!)} untested</span>`
 }
 
+/** A worker whose tower mod didn't load, in a few words: the likeliest cause is a runtime older than the tested range. */
+export const pluginUnloadedLine = ({ label, tested }: Pick<BoardRuntime, 'label' | 'tested'>) => `tower mod didn't load (${label} older than ${tested.lowest}?)`
+
+/** Why a worker is flagged for its tower mod, and where to look. @since 2.%NEXT:tower% */
+export const pluginUnloadedTitle = ({ label, tested }: Pick<BoardRuntime, 'label' | 'tested'>) =>
+  `the tower mod didn't load in this session: ${label} raised its own events but none of the mod's, so the worker's tool calls, turns and asks go unread and its card says little. ${label} refuses a mod it can't read: one older than ${tested.lowest} can't load it (tower doctor names the release); otherwise ${label}'s debug log says why`
+
+/** A worker's own flag for a tower mod that didn't load: `undefined` while it loaded. @since 2.%NEXT:tower% */
+export const pluginUnloadedFlagHtml = (c: Pick<Card, 'runtime' | 'pluginUnloaded'>, board: Pick<Board, 'runtimes'>) => {
+  if (!c.pluginUnloaded) return undefined
+  const r = board.runtimes[c.runtime]
+  return `<span class="untested" data-tip="${esc(pluginUnloadedTitle(r))}">${esc(pluginUnloadedLine(r))}</span>`
+}
+
+/** The live workers whose tower mod didn't load, a line per runtime with the reason on hover. @since 2.%NEXT:tower% */
+export const pluginUnloadedHtml = (board: Pick<Board, 'runtimes' | 'floors'>) =>
+  Object.entries(board.runtimes)
+    .map(([id, r]) => [r, board.floors.flatMap((f) => f.cards).filter((c) => c.live && c.runtime === id && c.pluginUnloaded).map((c) => c.callsign)] as const)
+    .filter(([, callsigns]) => callsigns.length)
+    .map(([r, callsigns]) => `<span class="untested" data-tip="${esc(pluginUnloadedTitle(r))}">${esc(`${callsigns.join(', ')}: ${pluginUnloadedLine(r)}`)}</span>`)
+    .join('') || undefined
+
 /** Why a lost connection or an unavailable daemon holds a verb back, or `undefined` when it can run. */
 export const heldWhy = (board: Pick<Board, 'hostUp' | 'termsUp'>, lost: boolean, verb: DaemonVerb) => (lost ? HOST_MEANS.unknown : whyNot(board, verb))
 

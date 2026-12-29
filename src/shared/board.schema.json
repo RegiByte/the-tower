@@ -948,6 +948,10 @@
           "type": "boolean",
           "description": "Its runtime's release is outside the range the tower is tested on (`board.runtimes[runtime].tested`)."
         },
+        "pluginUnloaded": {
+          "type": "boolean",
+          "description": "The tower's plugin in its runtime (the Claude mod) didn't load: the runtime raised its own events but none of the plugin's, so the plugin's events (tool calls, turns, its release) are not logged and the card reads little of what the worker does. A runtime refuses a plugin it can't read, as Claude refuses the mod below the tested range."
+        },
         "resources": {
           "type": "array",
           "items": {
@@ -1033,6 +1037,7 @@
         "turns",
         "lineage",
         "runtimeUntested",
+        "pluginUnloaded",
         "resources",
         "shown",
         "stranded",

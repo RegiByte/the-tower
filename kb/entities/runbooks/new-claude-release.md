@@ -42,6 +42,14 @@ What says a release is new to the tower:
   that doesn't read as a release, which is flagged too: a renamed or missing field is drift as well.
 - A session started before the mod reported versions has no `runtimeRelease`, and is never flagged. So is a session whose
   Claude has no `$.session.version`: its start hook fails after the start ran, and no version is posted.
+- A Claude that refuses the mod whole (one older than `CLAUDE_TESTED.lowest` reading an event its release lacks, or any
+  other failed load) posts no `tower.claude` either, and none of the mod's events. Its classic hooks still arrive: a
+  `UserPromptSubmit` with none of the mod's `session.start`, `tower.claude` or `prompt.submit` before it ([`happeningsOf`](ref:hub/src/bridge/runtimes/claude.ts#happeningsOf))
+  sets `facts.plugin` to `missing`, so the card has `pluginUnloaded`. The card says `tower mod didn't load (Claude Code
+  older than <lowest>?)` beside its stats and in its details, and the tower page and Tower 3D list each live worker so
+  flagged ([`pluginUnloadedHtml`](ref:hub/src/shared/health.ts#pluginUnloadedHtml)), the reason on hover: what goes
+  unread, and that `doctor` names an old release while Claude's debug log names any other cause (fixture
+  `mod-unloaded`, recorded on 2.1.325).
 
 **Where to look first.** `npm run tool:claude-check -- run`
 ([`runtime-check.ts`](ref:hub/scripts/runtime-check.ts#run)) records on the installed release every scenario in

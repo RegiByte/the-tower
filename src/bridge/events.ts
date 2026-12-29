@@ -106,6 +106,14 @@ type Neutral =
   /** `call`, the tool call that spawned it; `id`, the subagent's loop; `resumes`, the loop a resume opens again. */
   | { t: 'agent.spawned'; call: string; type: string; description: string; background: boolean; parent?: string; id?: string; model?: string; deny?: string; resumes?: string }
   | { t: 'runtime.release'; version: string }
+  /** The tower's plugin in the runtime (the Claude mod) started in this session: it posted its first event. */
+  | { t: 'plugin.started' }
+  /**
+   * The runtime raised an event of its own that comes after its plugin starts (Claude's classic `UserPromptSubmit`,
+   * after the mod's `session.start`): a session that logs one with no `plugin.started` before it runs without the
+   * plugin, its events unlogged.
+   */
+  | { t: 'plugin.expected' }
   /** The models the runtime can run, each with its efforts and its context window in tokens, as it reported them. */
   | { t: 'runtime.models'; models: RuntimeModel[] }
   /** The runtime's events stopped reaching the tower: what posts them failed, with its error. */

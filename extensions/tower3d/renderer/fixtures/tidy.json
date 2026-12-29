@@ -224,6 +224,7 @@
                   }
                 ],
                 "runtimeUntested": false,
+                "pluginUnloaded": false,
                 "resources": [
                   {
                     "pid": 5101,
@@ -346,6 +347,7 @@
                   }
                 ],
                 "runtimeUntested": false,
+                "pluginUnloaded": false,
                 "resources": [
                   {
                     "pid": 5201,
@@ -455,6 +457,7 @@
                   }
                 ],
                 "runtimeUntested": false,
+                "pluginUnloaded": false,
                 "resources": [],
                 "shown": [],
                 "conversations": [
@@ -554,6 +557,7 @@
                   }
                 ],
                 "runtimeUntested": false,
+                "pluginUnloaded": false,
                 "resources": [],
                 "shown": [],
                 "conversations": [
@@ -654,6 +658,7 @@
                   }
                 ],
                 "runtimeUntested": false,
+                "pluginUnloaded": false,
                 "resources": [],
                 "shown": [],
                 "conversations": [
@@ -744,6 +749,7 @@
                   }
                 ],
                 "runtimeUntested": false,
+                "pluginUnloaded": false,
                 "resources": [
                   {
                     "pid": 5301,
@@ -874,6 +880,7 @@
                   }
                 ],
                 "runtimeUntested": false,
+                "pluginUnloaded": false,
                 "resources": [],
                 "shown": [],
                 "conversations": [
@@ -989,6 +996,7 @@
                   }
                 ],
                 "runtimeUntested": false,
+                "pluginUnloaded": false,
                 "resources": [],
                 "shown": [],
                 "conversations": [

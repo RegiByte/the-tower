@@ -1682,6 +1682,19 @@
           "since": "2.124",
           "stability": "provisional"
         },
+        "pluginUnloadedFlagHtml": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
+        "pluginUnloadedHtml": {
+          "since": "2.%NEXT:tower%"
+        },
+        "pluginUnloadedLine": {
+          "since": "2.%NEXT:tower%"
+        },
+        "pluginUnloadedTitle": {
+          "since": "2.%NEXT:tower%"
+        },
         "reachesServers": {
           "since": "2.192"
         },

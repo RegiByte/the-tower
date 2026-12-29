@@ -618,6 +618,10 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Placing` | `/lib/view.js` | Everything display reads to place a subject: the board, every view, the regions declared, the layout and the kit. |
 | `plain` | `/lib/words.js` | Markdown on one line: emphasis and code marks only get in the way. |
 | `playScore` | `/lib/settings.js` | A sound's score played on `audio`, each note fading out under a second after it starts. |
+| `pluginUnloadedFlagHtml` | `/lib/cards.js` | A worker's own flag for a tower mod that didn't load: `undefined` while it loaded. |
+| `pluginUnloadedHtml` | `/lib/cards.js` | The live workers whose tower mod didn't load, a line per runtime with the reason on hover. |
+| `pluginUnloadedLine` | `/lib/cards.js` | A worker whose tower mod didn't load, in a few words: the likeliest cause is a runtime older than the tested range. |
+| `pluginUnloadedTitle` | `/lib/cards.js` | Why a worker is flagged for its tower mod, and where to look. |
 | `plural` | `/lib/words.js` | A count with its word: `1 note`, `3 notes`. |
 | `popoverButtonHtml` | `/lib/elements.js` | The page's own `button` html made the button that opens the `<tower-popover>` with the id `id`. |
 | `popoverHtml` | `/lib/elements.js` | A `<tower-popover>` with the id `id`, named `label`, opening beside its button at `place`; fill its `body` once it is in the page. |

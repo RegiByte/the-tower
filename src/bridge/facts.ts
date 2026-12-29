@@ -78,6 +78,11 @@ export type Facts = {
   steppedAt?: number
   /** The release of the session's runtime: Claude Code's (`claude --version`), as the mod reports it on start. */
   runtimeRelease?: string
+  /**
+   * Whether the tower's plugin in the runtime started: `missing` once the runtime raised an event that comes after the
+   * plugin starts (`plugin.expected`) with none of the plugin's before it, `started` from its first event on.
+   */
+  plugin?: 'started' | 'missing'
   /** The models the runtime said it can run, for a runtime that reports them (opencode's plugin, on start). */
   models?: RuntimeModel[]
   /** Claude's conversations this session held, in order: `/clear` moves it to a new one. */
@@ -500,6 +505,10 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label, midTurn }: 
       return mainLoop ? { ...facts, error: clip(happening.error.trim()) } : facts
     case 'runtime.release':
       return { ...facts, runtimeRelease: happening.version }
+    case 'plugin.started':
+      return { ...facts, plugin: 'started' }
+    case 'plugin.expected':
+      return facts.plugin ? facts : { ...facts, plugin: 'missing' }
     case 'runtime.models':
       return { ...facts, models: happening.models }
     case 'events.lost':
