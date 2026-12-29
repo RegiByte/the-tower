@@ -124,7 +124,7 @@ import type { PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import { FRAME_KEYS, FRAME_PICKS, towerClient } from './served.ts'
 import type { ConfigResource, MessagingResource, SystemResource } from './spine.ts'
-import { problemPage, revalidated, htmlPage, serveSandboxed, serveRead, serveMade, send, fail, type ReadReply, json, failed } from './http-replies.ts'
+import { problemPage, revalidated, revalidatedRead, htmlPage, serveSandboxed, serveRead, serveMade, send, fail, type ReadReply, json, failed } from './http-replies.ts'
 import { shownFiles } from './http-shown.ts'
 import { httpStreams } from './http-streams.ts'
 import { httpThemes } from './http-themes.ts'
@@ -209,6 +209,7 @@ export const httpServer = defineResource({
     /** A read's reply over HTTP: a file sandboxed as the request loads it, a page or a script's read. */
     const write = (req: http.IncomingMessage, res: http.ServerResponse, reply: ReadReply) => {
       if (reply.t === 'file') return reply.shownBy === undefined ? serveSandboxed(req, res, reply.file) : serveShown(req, res, reply.file, reply.shownBy)
+      if (reply.t === 'revalidated') return revalidatedRead(req, res, reply.body)
       if (reply.headers) setHeaders(res, reply.headers)
       send(res, reply.body)
     }
@@ -223,7 +224,7 @@ export const httpServer = defineResource({
      * bytes with its media type, read without holding the tower and refused past `READ_BYTES_LIMIT`.
      */
     const taken = async (reply: ReadReply): Promise<unknown> => {
-      if (reply.t === 'json') return JSON.parse(JSON.stringify(reply.body))
+      if (reply.t !== 'file') return JSON.parse(JSON.stringify(reply.body))
       const stat = statSync(reply.file, { throwIfNoEntry: false })
       if (!stat?.isFile()) return apiError('not_found', `"${reply.file}" is not a file`)
       const type = mediaTypeOf(reply.file)

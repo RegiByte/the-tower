@@ -57,13 +57,21 @@ export const FRESH = { 'cache-control': 'no-store' }
 /** A validator naming `body` by its hash: the same bytes, the same tag, whichever tower serves them. */
 const etagOf = (body: string | Buffer) => `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"`
 
-/** A text the browser keeps but asks about each time: answered 304 while its hash is the one it holds. */
-export function revalidated(req: http.IncomingMessage, res: http.ServerResponse, type: string, body: string | Buffer) {
+/** A body the browser keeps but asks about each time: answered 304 while its hash is the one it holds. */
+function revalidatedWith(req: http.IncomingMessage, res: http.ServerResponse, type: string, body: string | Buffer, more: http.OutgoingHttpHeaders) {
   const etag = etagOf(body)
-  const headers = { 'cache-control': 'no-cache', etag, ...ANY_ORIGIN }
+  const headers = { 'cache-control': 'no-cache', etag, ...more }
   if (req.headers['if-none-match'] === etag) return res.writeHead(304, headers).end()
   return sendBody(req, res, 200, { 'content-type': type, ...headers }, body)
 }
+
+/** A served text, revalidated by its hash, that framed pages at an opaque origin load too. */
+export const revalidated = (req: http.IncomingMessage, res: http.ServerResponse, type: string, body: string | Buffer) =>
+  revalidatedWith(req, res, type, body, ANY_ORIGIN)
+
+/** A read's JSON body, revalidated by its hash, readable by the tower's own origin alone as every read is. */
+export const revalidatedRead = (req: http.IncomingMessage, res: http.ServerResponse, body: unknown) =>
+  revalidatedWith(req, res, 'application/json', JSON.stringify(body), {})
 
 /**
  * A shelved page runs its own scripts at an origin of its own, opened in a frame or a tab alike: it can't reach the
@@ -173,12 +181,19 @@ export const send = (res: http.ServerResponse, answer: unknown) =>
 export const fail = (res: http.ServerResponse, code: ErrorCode, message: string) => send(res, apiError(code, message))
 
 /**
- * What a read answers: a body sent as JSON, its status an error's when it is one; or a file, served sandboxed, with
- * `shownBy`, the session whose shown read serves it, when that read's pages are served with their modules bundled.
+ * What a read answers: a body sent as JSON, its status an error's when it is one; a body sent as JSON that the browser
+ * keeps and revalidates by its hash (`revalidated`), for a read a page asks again unchanged; or a file, served
+ * sandboxed, with `shownBy`, the session whose shown read serves it, when that read's pages are served with their
+ * modules bundled.
  */
-export type ReadReply = { t: 'json'; body: unknown; headers?: http.OutgoingHttpHeaders } | { t: 'file'; file: string; shownBy?: string }
+export type ReadReply =
+  | { t: 'json'; body: unknown; headers?: http.OutgoingHttpHeaders }
+  | { t: 'revalidated'; body: unknown }
+  | { t: 'file'; file: string; shownBy?: string }
 
 export const json = (body: unknown): ReadReply => ({ t: 'json', body })
+
+export const revalidatedJson = (body: unknown): ReadReply => ({ t: 'revalidated', body })
 
 export const failed = (code: ErrorCode, message: string): ReadReply => json(apiError(code, message))
 
