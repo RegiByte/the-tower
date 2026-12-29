@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-29",
   "type": "system",
   "name": "Bridge",
   "summary": "Everything a renderer needs and nothing it draws: the data model, pure reductions over session logs, and a live store kept current as the host appends.",

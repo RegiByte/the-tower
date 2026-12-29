@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-05",
+  "reviewed": "2026-12-29",
   "type": "system",
   "name": "Terms",
   "summary": "Plain shells in project directories that outlive renderers, kept apart from the host so the host stays small.",
