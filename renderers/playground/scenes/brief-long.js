@@ -137,6 +137,24 @@ export const scene = {
         if (jumps.some((j) => Math.abs(j) > 1)) fail('scrolling up should not move what is read by more than the scroll', { jumps })
         return { jumps }
       },
+      /** Draws the brief anew while it is hidden, shows it, and checks no entry was settled at a size it never had. */
+      hiddenDraw: async () => {
+        el.style.display = 'none'
+        el.replaceChildren()
+        n++
+        draw()
+        await frame()
+        await frame()
+        const settledHidden = el.querySelectorAll('[data-settled]').length
+        el.style.display = ''
+        await frame()
+        const result = { settledHidden, height: el.scrollHeight }
+        if (settledHidden || result.height < 100_000) fail('entries drawn while hidden should stay unsettled, the brief its full height once shown', result)
+        draw()
+        await frame()
+        await frame()
+        return result
+      },
       /** Presses the "N new" button. */
       jump: async () => {
         pill.click()
