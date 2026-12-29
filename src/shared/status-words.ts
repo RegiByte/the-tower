@@ -28,10 +28,10 @@ export const ATTENTION_MEANS: Record<Attention, string> = {
   broken: "its last turn failed (an API error or a refusal), it was lost: the host no longer runs it and it never logged an exit, or its log holds an event the tower can't read, and its facts stop there",
 }
 
-/** The count of waits on the board that are yours, by `heededWaits`. */
+/** The count of what needs you on the board but the extensions' asks, by `waitsOnYouOf`. */
 export const WAITING_NAME = 'waiting on you'
 /** What counts as waiting on you, in words, for a tip. */
-export const WAITING_MEANS = 'workers whose next step is yours: a screen or a question to answer, or an answer or a failure nobody has typed to since. An answer for the worker that hired it waits on that worker, and a wait you dismissed is out of the count. N goes to the next one. Its lamp takes the colour of the loudest wait'
+export const WAITING_MEANS = 'what holds until you act: a screen or a question to answer, a failure, a worker stranded on duty, a message to you. A worker that finished its answer is listed apart, under Finished, and not counted. What you dismissed, on any device, is out of the count. N goes to the next one. Its lamp takes the colour of the loudest wait'
 
 /** Counts of workers by attention are over the workers on duty (`Card.onDuty`). */
 export const ON_DUTY_MEANS = 'counted over the workers on duty: running, or stopped and resumable'

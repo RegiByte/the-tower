@@ -10,7 +10,7 @@ import { CAT_CARDS, catName, HELD, KEY, type Act, type CatNames, type Offer } fr
 import type { Board, Brief, Card, Floor, GalleryShowing, KeptBy, SessionRef, Shell, Wait } from './api.ts'
 import { verbLabel } from '/lib/cards.js'
 import { chordLabel, keysLabel, MOVE_COMMAND } from '/lib/keys.js'
-import { badgeHtml, badgesOf, reachesServers, SERVERS_UNREACHED, serverUrl, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, shownHref, base, callOf, can, cardsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, pictureOf, rendererUrl, risky, shelfKind, shelfPaths, shelfSource, onDisk, keptBranchHtml, landingButtonHtml, editedRowAction, heldButtonHtml, toolHtml, fillOf, mainUnreadHtml, commandName, esc, findCard, gistLine, gistLineHtml, gistOf, gistRepeatsHead, headOf, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, tidyLine, tidyRows, tidyRowHtml, landedRow, KILL_COST, type DaemonVerb, weekElapsed, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, resumeAllAsk, strandedOf, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf } from './cards.ts'
+import { badgeHtml, badgesOf, reachesServers, SERVERS_UNREACHED, serverUrl, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, shownHref, base, callOf, can, cardsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, pictureOf, rendererUrl, risky, shelfKind, shelfPaths, shelfSource, onDisk, keptBranchHtml, landingButtonHtml, needsCount, type WaitsOnYou, editedRowAction, heldButtonHtml, toolHtml, fillOf, mainUnreadHtml, commandName, esc, findCard, gistLine, gistLineHtml, gistOf, gistRepeatsHead, headOf, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, tidyLine, tidyRows, tidyRowHtml, landedRow, KILL_COST, type DaemonVerb, weekElapsed, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, resumeAllAsk, strandedOf, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf } from './cards.ts'
 import { waitingAt, type Level, type Plan } from './layout.ts'
 import type { Titles } from './titles.ts'
 import type { Clients } from './clients.ts'
@@ -61,9 +61,12 @@ const keycapOf = (chords: readonly string[]) => {
  * `foot`: where what extensions draw at the limits' end goes (`limits.foot`), empty when none offers a view there.
  * One offered may still draw nothing: the page's styles then leave out its place, and the whole piece when nothing else is in it.
  */
-export function hudHtml(board: Board, here: Level, { music, sharing, fresh, waits, asks, foot, now }: { music: boolean; sharing: boolean; fresh: number; waits: Wait[]; asks: number; foot: string; now: number }) {
+export function hudHtml(board: Board, here: Level, { music, sharing, fresh, onYou, foot, now }: { music: boolean; sharing: boolean; fresh: number; onYou: WaitsOnYou; foot: string; now: number }) {
   const waitingKeys = keysLabel(board.keys, MOVE_COMMAND.waiting)
   const waitingCap = keycapOf(board.keys[MOVE_COMMAND.waiting] ?? [])
+  const asks = onYou.asks.length
+  const waiting = needsCount(onYou) - asks
+  const lamp = loudest([...onYou.waits, ...onYou.stranded].map((w) => findCard(board, w.id)!)) ?? (onYou.mail.length ? 'needs' : 'quiet')
   const requestsTip = 'Requests to review. Visit workers waiting on you first, with questions at the front, then requests.'
   const duty = cardsOf(board).filter((c) => c.onDuty)
   const count = (a: Card['attention']) => duty.filter((c) => c.attention === a).length
@@ -93,7 +96,7 @@ export function hudHtml(board: Board, here: Level, { music, sharing, fresh, wait
   const e = account.extraUsage
   const extra = e?.enabled && (e.used > 0 || e.reached) ? [`<small data-tip="${esc(extraUsageLine(e))}">extra ${esc(extraUsageAmounts(e))}</small>`] : []
   return `<span class="chip hud-group">${host}${tune}${gear}</span>${sign(levelKey(here), here.name, tint(here))}
-    ${waits.length ? `<button class="chip waits ${loudest(waits.map((w) => findCard(board, w.id)!))} some" data-next data-tip="${esc(waitingKeys ? `next waiting (${waitingKeys})` : 'next waiting')}"><span class="lamp"></span><b>${waits.length}</b> waiting${waitingCap ? ` <kbd>${esc(waitingCap)}</kbd>` : ''}</button>` : ''}
+    ${waiting ? `<button class="chip waits ${lamp} some" data-next data-tip="${esc(waitingKeys ? `next waiting (${waitingKeys})` : 'next waiting')}"><span class="lamp"></span><b>${waiting}</b> waiting${waitingCap ? ` <kbd>${esc(waitingCap)}</kbd>` : ''}</button>` : ''}
     ${asks ? `<button class="chip offered some" data-next data-tip="${esc(waitingKeys ? `${requestsTip} (${waitingKeys})` : requestsTip)}"><span class="lamp"></span><b>${asks}</b> Requests</button>` : ''}
     ${crew.length ? `<span class="chip hud-group">${crew.join('')}</span>` : ''}
     ${limits.length || foot ? `<span class="chip hud-group hud-limits${stale ? ' stale' : ''}">${[...limits, ...asOf, ...extra, foot].join('')}</span>` : ''}

@@ -6,7 +6,7 @@ import { closePopoversOnFramePress, placeOnOpen, watchTips, toastsCss, ask } fro
 import { componentsLayer, contributionsCss, ICON, morphPanel, panelsCss, itemsCss, rendererLayer, tabRegionsCss } from '/lib/view.js'
 import { defaultLimits, limitsSubject } from '/lib/board.js'
 import type { Tower } from './api.ts'
-import { heldWhy, untestedHtml, heededWaits, heededAsks, type Ring, type Sound, type DaemonVerb } from './cards.ts'
+import { heldWhy, untestedHtml, heededWaits, needsCount, waitsOnYouOf, type Ring, type Sound, type DaemonVerb } from './cards.ts'
 import { ring } from './life.ts'
 import { sharing } from './tv.ts'
 import { carBox, inside } from './layout.ts'
@@ -75,11 +75,11 @@ export function startHud(started: HudDeps) {
   const turnMusic = (on: boolean) => void (on ? startMusic() : pause())
 
   function renderHud() {
-    const waits = heededWaits(boardNow()!, heed())
-    const asks = heededAsks(boardNow()!, heed())
-    document.title = waits.length + asks.length ? `(${waits.length + asks.length}) The Tower` : 'The Tower'
+    const onYou = waitsOnYouOf(boardNow()!)
+    const needs = needsCount(onYou)
+    document.title = needs ? `(${needs}) The Tower` : 'The Tower'
     const limits = limitsSubject(defaultLimits(boardNow()!))
-    morphPanel($('hud'), hudHtml(boardNow()!, here(), { music: !port.state().muted, sharing: sharing(), fresh: freshShown().length, waits, asks: asks.length, foot: foot.slotHtml(limits), now: wallNow() }))
+    morphPanel($('hud'), hudHtml(boardNow()!, here(), { music: !port.state().muted, sharing: sharing(), fresh: freshShown().length, onYou, foot: foot.slotHtml(limits), now: wallNow() }))
     foot.place($('hud'), limits)
     drawSettings()
     const notes = untestedHtml(boardNow()!) ?? ''
