@@ -52,6 +52,7 @@ import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFile
 import os from 'node:os'
 import path from 'node:path'
 import { expand, type Scene, takeScene, until } from './scenes.ts'
+import { firstMessage } from '../src/sse.ts'
 
 const REPO = path.join(import.meta.dirname, '..')
 
@@ -104,11 +105,7 @@ async function spawnWorkers(n: number): Promise<string[]> {
   }
   await until('the workers to report in', async () => {
     const res = await fetch(`${tower()}/board`)
-    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
-    let text = ''
-    while (!text.includes('\n\n')) text += (await reader.read()).value
-    await reader.cancel()
-    const board = JSON.parse(text.split('\n').find((l) => l.startsWith('data:'))!.slice(5)).board
+    const board = (await firstMessage<{ board: any }>(res))!.board
     const answered = new Set(board.floors.flatMap((f: any) => f.cards).filter((c: any) => c.conversations.some((v: any) => v.answer)).map((c: any) => c.id))
     return ids.every((id) => answered.has(id)) || undefined
   })

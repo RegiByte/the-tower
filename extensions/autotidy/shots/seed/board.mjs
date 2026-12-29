@@ -7,9 +7,20 @@ async function board() {
   const res = await fetch(`${process.env.TOWER_URL}/board`)
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
   let text = ''
-  while (!text.includes('\n\n')) text += (await reader.read()).value
-  await reader.cancel()
-  return JSON.parse(text.split('\n').find((l) => l.startsWith('data:')).slice(5)).board
+  for (;;) {
+    const end = text.indexOf('\n\n')
+    if (end === -1) {
+      text += (await reader.read()).value
+      continue
+    }
+    const lines = text.slice(0, end).split('\n')
+    text = text.slice(end + 2)
+    const data = lines.find((l) => l.startsWith('data:'))
+    // A stream also carries a `retry:` line and quiet `beat` events: only a plain message holds the board.
+    if (data === undefined || lines.some((l) => l.startsWith('event:'))) continue
+    await reader.cancel()
+    return JSON.parse(data.slice(5)).board
+  }
 }
 
 const lab = (b) => b.floors.find((f) => f.id === 'lab')

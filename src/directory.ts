@@ -54,6 +54,7 @@ import type { MessagingReads } from './messaging/reads.ts'
 import { usageLine, type Run, type VerbOf, type WordOwner } from './cli-verbs.ts'
 import { SHELF_KINDS } from './shelf.ts'
 import { recentJobs, type Job } from './bridge/jobs.ts'
+import { messages } from './sse.ts'
 
 /** The running tower's URL, from the config's `port`. */
 const towerAt = (): string => towerUrl(readConfig(configPath()))
@@ -105,25 +106,11 @@ export const wordOwners = async (): Promise<WordOwner[] | undefined> => {
  */
 const boardWhere = async (holds: (board: Board) => boolean, signal: AbortSignal | undefined): Promise<Board> => {
   const res = await towerFetch('/board', signal)
-  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
-  let text = ''
-  for (;;) {
-    const end = text.indexOf('\n\n')
-    if (end === -1) {
-      const { value, done } = await reader.read()
-      if (done) throw new CliError('The tower closed the board stream before sending a board')
-      text += value
-      continue
-    }
-    const data = text.slice(0, end).split('\n').find((line) => line.startsWith('data:'))!
-    text = text.slice(end + 2)
-    const msg: BoardMsg = JSON.parse(data.slice('data:'.length))
+  for await (const msg of messages<BoardMsg>(res)) {
     if ('error' in msg) throw new CliError(`The tower can't build the board: ${msg.error.message}`)
-    if (holds(msg.board)) {
-      await reader.cancel()
-      return msg.board
-    }
+    if (holds(msg.board)) return msg.board
   }
+  throw new CliError('The tower closed the board stream before sending a board')
 }
 
 /** The board the tower published last. */

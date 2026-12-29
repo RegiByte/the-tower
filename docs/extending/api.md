@@ -107,6 +107,13 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   followed. A file gone is `not_found`. Every read and every file the tower serves (a renderer's, `/lib/`,
   `/design.css`) answers `HEAD` as it answers `GET`, without the body, since 2.186; a stream refuses it as
   `invalid`, since a reply to `HEAD` ends at its headers.
+- **Every event stream** (`/board`, `/board/changes`, `/mux` and the streams under it) opens with a `retry: 500`
+  line, so a browser reconnects half a second after a drop, and while it sends nothing else carries a `beat` event
+  (`event: beat`, empty `data:`) every 25 s, since 2.%NEXT:tower%. A reader of plain messages reads past both:
+  `EventSource.onmessage` never sees a named event, and a reader of its own takes only blocks with `data:` and no
+  `event:`. The beat keeps a proxy from dropping a quiet connection and says the stream is alive: `tower.js` closes and
+  reopens a stream silent for a minute, which a socket that died without closing (a sleep, a lost network) would
+  otherwise leave open and quiet, and tells `onBoardError` it lost the tower meanwhile.
 - **Streams**: a session's screen, an interactive terminal, a shell (`screen/<id>`, `terminal/<id>`, `shell/<id>`),
   and the version of a file a read serves (`version/<read>`, such as `version/shown/<id>/<path>`), multiplexed on one
   connection, `GET /mux`. `tower.versions(read, fn)` hands `fn` `{t: 'version', modifiedAt}` as the watch begins and

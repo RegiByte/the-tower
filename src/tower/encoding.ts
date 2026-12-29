@@ -24,11 +24,31 @@ export async function sendBody(req: http.IncomingMessage, res: http.ServerRespon
 }
 
 /**
+ * How often an event stream says it is alive while nothing else is sent: a `beat` event, which a reader of plain
+ * messages (`EventSource.onmessage`) never sees. It keeps a proxy or a NAT from dropping a quiet connection, and lets a
+ * client tell a stream that died without closing (a sleep, a lost network) from a quiet one: `tower.js` reopens a
+ * stream that misses two.
+ */
+export const BEAT_MS = 25_000
+/** How long a browser waits to reconnect a dropped stream, sent at the head of each: a restarted tower is back in about a second. */
+const RETRY_MS = 500
+
+/**
  * Opens `res` as an event stream and returns what its events are written to: `res` itself, or for a client that takes
  * gzip a gzip stream into it, flushed after each write, so one write is one event the client reads at once. Its
- * `writableLength` and `drain` say how far the client is behind either way; destroying either closes both.
+ * `writableLength` and `drain` say how far the client is behind either way; destroying either closes both. The stream
+ * opens with its `retry:` line, which joins the first event, and beats every `BEAT_MS` until it closes, unless the
+ * client is still reading what was sent.
  */
 export function eventStream(req: http.IncomingMessage, res: http.ServerResponse): Writable {
+  const out = opened(req, res)
+  out.write(`retry: ${RETRY_MS}\n`)
+  const beat = setInterval(() => out.writableNeedDrain || out.writableEnded || out.destroyed || out.write('event: beat\ndata:\n\n'), BEAT_MS)
+  out.on('close', () => clearInterval(beat))
+  return out
+}
+
+const opened = (req: http.IncomingMessage, res: http.ServerResponse): Writable => {
   const headers = { 'content-type': 'text/event-stream', 'cache-control': 'no-store', vary: 'accept-encoding' }
   if (!takesGzip(req)) return res.writeHead(200, headers)
   res.writeHead(200, { ...headers, 'content-encoding': 'gzip' })
