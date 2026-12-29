@@ -222,11 +222,12 @@ const turnHtml = (i: number, x: Section & { user: string; prefix: string }, cloc
 
 /**
  * Words drawn as the Brief's are, each image in them, outside code, drawn by `image` in its place. A placeholder that
- * lands inside a tag (a link's title or address) is dropped: only text between tags becomes an image.
+ * lands inside a tag (a link's title or address) is dropped: only text between tags becomes an image. An inline
+ * reference (a `tower:` link) is its words, its key as their tip: the export carries nothing it could open.
  */
 const drawn = (text: string, image: (i: Image) => string) => {
   const { text: escaped, images } = scanned(text)
-  const parts = markdownHtml(escaped).split(/(<[^>]*>)/)
+  const parts = markdownHtml(escaped).replaceAll('<span data-subject-ref="', '<span title="').split(/(<[^>]*>)/)
   return `<div class="md">${parts.map((part, k) => part.replace(/\uE000(\d+)\uE001/g, (_, n) => (k % 2 ? '' : image(images[Number(n)])))).join('')}</div>`
 }
 

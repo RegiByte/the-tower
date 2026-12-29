@@ -1,6 +1,7 @@
 import type { Clock } from './clock.ts'
 import { apiError, isApiError, type ApiError, type CallCtx } from '/lib/extension.js'
 import type { history } from './history.ts'
+import { isBadKey, placeWords, subjectKey } from '/lib/board.js'
 
 type Party = { name: string; w: string }
 type Ref = { t: 'link'; href: string } | { t: 'message'; m: number; quote?: string } | { t: 'subject'; id: string; where?: string; quote?: string }
@@ -10,6 +11,7 @@ type View = {
   reactions?: { emoji: string; by: Party[] }[]
   labels?: { word: string; by: Party; at: string; ref?: Ref }[]
   documents?: { home: string; word: string }[]
+  subjects?: { key: string; name: string; where?: string; gone?: string }[]
 }
 type Page = { messages: View[]; names: Record<string, string> }
 type History = ReturnType<typeof history>
@@ -18,6 +20,17 @@ export type Mail = { title?: string; lines: Letter[]; threads: Map<number, Lette
 
 const reference = (r: Ref) => r.t === 'link' ? r.href :
   (r.t === 'message' ? 'm' + r.m : [r.id, r.where].filter(Boolean).join(' ')) + (r.quote ? ' “' + r.quote + '”' : '')
+
+/** A source as the CLI says it: what it names, its place and where it is, whether it is gone, the words it quotes, then its key. */
+const source = (r: Ref, subjects: View['subjects'] = []) => {
+  if (r.t === 'link') return r.href
+  const key = r.t === 'message' ? 'message:' + r.m : r.id
+  const read = subjectKey(key)
+  const view = isBadKey(read) ? undefined : subjects.find((s) => s.key === read.subject)
+  const place = (!isBadKey(read) && placeWords(read)) || (r.t === 'subject' ? r.where : undefined)
+  const name = view ? [view.name, place, view.where].filter(Boolean).join(', ') + (view.gone ? ' (gone: ' + view.gone + ')' : '') : key
+  return [name + (r.quote ? ' “' + r.quote.replace(/\s*\n\s*/g, ' / ') + '”' : ''), key].join(' · ')
+}
 const names = (people: Party[]) => people.map((p) => p.name).join(', ')
 
 const letter = (m: View, home: string, clock: Clock): Letter => ({
@@ -27,7 +40,7 @@ const letter = (m: View, home: string, clock: Clock): Letter => ({
   notes: [
     ...(m.addressed ? ['To ' + names(m.addressed)] : []),
     ...(m.reached.length ? ['Reached ' + names(m.reached)] : []),
-    ...(m.refs ?? []).map((r) => 'Reference ' + reference(r)),
+    ...(m.refs ?? []).map((r) => 'Source: ' + source(r, m.subjects)),
     ...(m.reactions ?? []).map((r) => r.emoji + ' ' + names(r.by)),
     ...(m.labels ?? []).map((l) => [l.word, l.by.name, clock.day(Date.parse(l.at)), l.ref && reference(l.ref)].filter(Boolean).join(' · ')),
   ],
