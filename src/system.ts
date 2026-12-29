@@ -369,11 +369,11 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
   }
 
   /**
-   * The directory changes on every append; only a newly tracked log, a log archived, or an archive's screen part made
-   * or removed changes the system. A screen part that pairs with no archive yet (a split under way, or one cut short)
-   * is read again at each change until it does or is removed.
+   * The directory changes on every append; only a newly tracked log, a log archived, or an archive or its screen part
+   * written or removed (`touched`, by session id) changes the system. A screen part that pairs with no archive yet (a
+   * split under way, or one cut short) is read again at each change until it does or is removed.
    */
-  const trackNew = () => {
+  const trackNew = (touched: (id: string) => boolean) => {
     let changed = false
     const files = readdirSync(paths.sessions)
     const parts = new Set(files.filter((file) => file.endsWith(SCREEN_PART)).map((file) => file.slice(0, -SCREEN_PART.length)))
@@ -383,7 +383,7 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
       if (!sessions.has(id)) {
         track(file)
         changed ||= sessions.has(id)
-      } else if (known!.archived !== isArchived(file) || parts.has(id) !== (known!.split !== undefined)) {
+      } else if (known!.archived !== isArchived(file) || parts.has(id) !== (known!.split !== undefined) || (isArchived(file) && touched(id))) {
         tails.get(id)?.()
         tails.delete(id)
         const now = logFileAt(path.join(paths.sessions, file))
@@ -564,15 +564,19 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
     mkdirSync(dir, { recursive: true })
     subscriptions.push(await subscribe(realpathSync(dir), [], changed, exitUnwatched(dir)))
   }
-  /** Each log among the changed files is refolded if it grew, every log when what changed is unknown. */
+  /**
+   * Each log among the changed files is refolded if it grew, every log when what changed is unknown; an archive written
+   * again, or its screen part, is read again.
+   */
   const sessionsChanged = (changed: string[] | null) => {
     for (const file of logFilesIn(changed ? changed.map((file) => path.basename(file)) : readdirSync(paths.sessions))) refoldGrown(file)
-    trackNew()
+    const ids = changed && new Set(changed.map((file) => path.basename(file)).flatMap((name) => (name.endsWith(SCREEN_PART) ? [name.slice(0, -SCREEN_PART.length)] : isArchived(name) ? [logIdOf(name)] : [])))
+    trackNew((id) => !ids || ids.has(id))
   }
   mkdirSync(paths.sessions, { recursive: true })
   const archives = await replayArchives(paths)
   await subscribed(paths.sessions, sessionsChanged)
-  trackNew()
+  trackNew(() => false)
   archives.clear()
   await subscribed(paths.collections, scheduleRescan)
   items = scanCollections(paths)
