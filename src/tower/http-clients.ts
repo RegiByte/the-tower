@@ -176,9 +176,7 @@ export const clientFiles = ({ paths, readConfig, extensions, withConfig, themes 
     if (!clientDirOf(cap)) return fail(res, 'not_found', `No running extension provides ${cap} with a client folder`)
     const source = clientFileOf(cap, file)
     if (!source) return fail(res, 'not_found', `${cap}'s client serves no "${file}"`)
-    if (path.extname(source) === '.ts') {
-      return sendBody(req, res, 200, { 'content-type': 'text/javascript', ...FRESH, ...ANY_ORIGIN }, await clientModule(source))
-    }
+    if (path.extname(source) === '.ts') return revalidated(req, res, 'text/javascript', await clientModule(source))
     return keptFile(req, res, source, ANY_ORIGIN)
   }
 
@@ -201,7 +199,7 @@ export const clientFiles = ({ paths, readConfig, extensions, withConfig, themes 
   async function coreViewFile(req: http.IncomingMessage, res: http.ServerResponse, file: string) {
     const source = clientSource(CORE_VIEWS_DIR, file)
     if (!source) return fail(res, 'not_found', `The core serves no view module "${file}"`)
-    return sendBody(req, res, 200, { 'content-type': 'text/javascript', ...FRESH, ...ANY_ORIGIN }, await clientModule(source))
+    return revalidated(req, res, 'text/javascript', await clientModule(source))
   }
 
   /** Every renderer, and the name of the one `/` opens, which says so itself when nothing serves that name. */

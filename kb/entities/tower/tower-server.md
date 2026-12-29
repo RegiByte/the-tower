@@ -216,9 +216,9 @@ rewritten entry offers a Reload button if the graph fails to load, even when the
 The tower keeps its own hashed modules for the life of the process. An unknown library hash after a restart
 answers the current text uncached. Every other response from a file or
 built text carries `cache-control: no-store` (`FRESH`): pages, redirects, problem pages. The few large unhashed texts
-(`/tower.js`, `/design.css`, the unhashed module URLs, the vendored scripts) are `no-cache` with an `ETag` of their
-text ([`revalidated`](ref:hub/src/tower/http-replies.ts#revalidated)), and unhashed files under `/r/<name>/` (except HTML pages) and `/x/<cap>/`
-(except TypeScript bundles and core views) with an `ETag` of the file's identity, its inode, mtime and size ([`keptFile`](ref:hub/src/tower/http-replies.ts#keptFile)),
+(`/tower.js`, `/design.css`, the unhashed module URLs, the vendored scripts, and the bundles of `/x/<cap>/`'s TypeScript
+clients and core views, built in memory) are `no-cache` with an `ETag` of their text ([`revalidated`](ref:hub/src/tower/http-replies.ts#revalidated)), and unhashed files under `/r/<name>/` (except HTML pages) and `/x/<cap>/`
+(but its bundles) with an `ETag` of the file's identity, its inode, mtime and size ([`keptFile`](ref:hub/src/tower/http-replies.ts#keptFile)),
 so a 304 costs no read: a reload over a slow link is a 304, and a file edited on disk
 reaches the next load. The modules, a renderer's pages and its files go gzipped to a client that takes it
 ([`sendBody`](ref:hub/src/tower/encoding.ts#sendBody)), but for media whose format is compressed already (images,
