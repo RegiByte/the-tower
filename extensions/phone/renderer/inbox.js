@@ -5,7 +5,8 @@
  * extension derives.
  */
 import { answerKind } from '/lib/answer.js'
-import { headName, headOf, lampOf } from '/lib/cards.js'
+import { headName, headOf, lampOf, snoozeSaid } from '/lib/cards.js'
+import { ICON } from '/lib/view.js'
 import { actionWords } from '/lib/layout.js'
 import { domId } from '/lib/morph.js'
 import { esc, plural, span } from '/lib/words.js'
@@ -77,6 +78,9 @@ const workerHead = (board, c, at, why) => {
   return `<a class="head${title ? ' titled' : ''}" href="#w/${encodeURIComponent(c.id)}"${title ? ` aria-label="${esc(headName(title, c.callsign))}"` : ''}>${title ? `<span class="title">${esc(title.title)}</span>` : ''}<span class="lamp"></span><span class="call">${esc(c.callsign)}</span><span class="floors"></span><span class="age">${esc(ago(at))}</span></a><p class="why">${esc(why)}</p>`
 }
 
+/** A worker card's ⋯: its sheet, which snoozes it, dismisses what it holds you on, and the rest the worker offers. @param {Card} c */
+const moreHtml = (c) => `<button class="more card-more" type="button" data-menu="${esc(c.id)}" aria-label="More on ${esc(c.callsign)}">${ICON.more}</button>`
+
 /** @param {InboxItem} item @param {Board} board @param {InboxDeps} deps */
 const needHtml = (item, board, deps) => {
   if (item.t === 'offer') {
@@ -88,7 +92,7 @@ const needHtml = (item, board, deps) => {
   const c = deps.card(item.subject.slice('card:'.length))
   if (!c) return ''
   const head = (/** @type {string} */ why) => workerHead(board, c, item.at, why).replace('<span class="floors"></span>', deps.floorHtml(c.project))
-  const open = `<article class="need ${esc(lampOf(c))}" id="${domId('need', item.key)}">`
+  const open = `<article class="need ${esc(lampOf(c))}" id="${domId('need', item.key)}">${moreHtml(c)}`
   if (item.t === 'failed') {
     const said = c.broken?.message ?? c.failure
     return `${open}${head('failed')}${said ? `<p class="what">${esc(said)}</p>` : ''}</article>`
@@ -108,6 +112,21 @@ const needHtml = (item, board, deps) => {
 export const needsHtml = (board, needs, deps) => {
   const cards = needs.map((i) => needHtml(i, board, deps)).filter(Boolean)
   return cards.length ? `<h2 class="group-h">Needs you <span class="count">${cards.length}</span></h2><div class="need-cards">${cards.join('')}</div>` : ''
+}
+
+/**
+ * The workers snoozed, folded under their heading, each with when it wakes and its ⋯, whose sheet wakes it; nothing
+ * while nobody is snoozed.
+ * @param {Board} board @param {InboxDeps} deps @param {number} now @param {boolean} open whether the viewer opened the fold
+ */
+export const snoozedHtml = (board, deps, now, open) => {
+  const rows = board.snoozed.flatMap((s) => {
+    const c = deps.card(s.id)
+    if (!c) return []
+    const title = headOf(board, c)
+    return [`<li class="snoozed-row" id="${domId('snoozed', c.id)}"><a href="#w/${encodeURIComponent(c.id)}"><span class="call">${esc(title ? title.title : c.callsign)}</span><span class="until">${esc(snoozeSaid(s, now))}</span></a>${moreHtml(c)}</li>`]
+  })
+  return rows.length ? `<details class="snoozed"${open ? ' open' : ''}><summary class="group-h">Snoozed <span class="count">${rows.length}</span></summary><ul>${rows.join('')}</ul></details>` : ''
 }
 
 /** What the bar says under the Inbox's title: how many things need the user, and how many messages wait on them. @param {number} needs @param {number} messages */

@@ -19,7 +19,7 @@ import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, offeredCall, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, headOf, HUE_CSS, hueOf, lampOf, needsCount, seenCall, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, headOf, HUE_CSS, hueOf, lampOf, needsCount, seenCall, snoozeCall, snoozeSaid, wakeCall, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -29,8 +29,8 @@ import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
 import { hueProperties, swatchHtml, sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { inboxLine, needsHtml, TERMINAL } from './inbox.js'
-import { addedMenu, confirmHtml, menuHtml, phoneMenu, workerMenu } from './menu.js'
+import { inboxLine, needsHtml, snoozedHtml, TERMINAL } from './inbox.js'
+import { addedMenu, confirmHtml, menuHtml, phoneMenu, waitMenu, workerMenu } from './menu.js'
 import { argsOf, argsPart, collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
@@ -519,6 +519,13 @@ const drawHtml = (at, html) => {
 
 const inboxDeps = () => ({ card: cardOf, floorHtml, sending })
 
+/** Whether the viewer opened the Inbox's fold of snoozed workers. */
+let snoozedOpen = false
+screen.addEventListener('toggle', (e) => {
+  const fold = /** @type {HTMLElement} */ (e.target)
+  if (fold instanceof HTMLDetailsElement && fold.classList.contains('snoozed')) snoozedOpen = fold.open
+}, true)
+
 /** The view the Inbox's messages are: Messages' own, on the board, at what waits on the user, which it opens on. */
 const MESSAGES = 'comms/home'
 
@@ -527,8 +534,9 @@ const MESSAGES = 'comms/home'
  * a Clear and Clear all act as they do on the page. Without Messages, only the cards, or a line saying there are none.
  */
 const drawInbox = () => {
-  if (enter('inbox')) screen.innerHTML = '<div class="scroll inbox" data-scroller><div class="needs"></div><div class="messages"></div></div>'
+  if (enter('inbox')) screen.innerHTML = '<div class="scroll inbox" data-scroller><div class="needs"></div><div class="snoozed-part"></div><div class="messages"></div></div>'
   morphPanel(/** @type {HTMLElement} */ (screen.querySelector('.needs')), needsHtml(board(), needs(), inboxDeps()))
+  morphPanel(/** @type {HTMLElement} */ (screen.querySelector('.snoozed-part')), snoozedHtml(board(), inboxDeps(), Date.now(), snoozedOpen))
   const host = /** @type {HTMLElement} */ (screen.querySelector('.messages'))
   const view = viewsOf(board()).find((v) => v.id === MESSAGES)
   const subject = subjectOf('board')
@@ -733,7 +741,7 @@ const drawMenu = () => {
   const s = menuShown()
   const own = place.entry().sheet === 'menu'
   if (!own && !c && !s) return void (menu.open && shut(menu))
-  morphPanel(menu.body, menuHtml(c ? [...addedMenu(board(), CARD_HEAD, layout(), cardSubject(c)), ...workerMenu(c)] : s ? addedMenu(board(), SHOWN_HEAD, layout(), s) : phoneMenu(tower.scheme())))
+  morphPanel(menu.body, menuHtml(c ? [...waitMenu(board(), c, Date.now()), ...addedMenu(board(), CARD_HEAD, layout(), cardSubject(c)), ...workerMenu(c)] : s ? addedMenu(board(), SHOWN_HEAD, layout(), s) : phoneMenu(tower.scheme())))
   if (menu.open) return
   menu.setAttribute('label', c ? c.callsign : s ? shownTitle(/** @type {CardShown} */ (s.value)) : 'The phone')
   delete menu.dataset.shutting
@@ -791,12 +799,33 @@ const stopTurnFrom = (c) => {
   tower.run(offeredCall(c, 'interrupt', c.callsign)).then(() => toast(stoppedTurnLine(c)), (/** @type {Error} */ err) => toast(err.message))
 }
 
+/**
+ * Snoozes `c`, wakes it or puts what it holds the user on out of their way, on every device, as the menu entry `act`
+ * asks, the menu closed first; a snooze said until when.
+ * @param {Card} c @param {string} act
+ */
+const waitAct = async (c, act) => {
+  place.closeSheet()
+  const onYou = waitsOnYouOf(board())
+  const key = [...onYou.waits, ...onYou.stranded, ...onYou.finished].find((w) => w.id === c.id)?.key
+  try {
+    if (act === 'wake') return void (await tower.call(...wakeCall(c)))
+    if (act === 'dismiss') return void (key && (await tower.call('marks/dismiss', { keys: [key] })))
+    const [route, body] = snoozeCall(c, /** @type {import('/lib/cards.js').SnoozeChoice} */ (act.slice('snooze:'.length)), Date.now())
+    await tower.call(route, body)
+    toast(`${c.callsign} snoozed ${snoozeSaid(body, Date.now())}`)
+  } catch (err) {
+    toast(/** @type {Error} */ (err).message)
+  }
+}
+
 /** Does what a press on a menu entry asks, the menu closed first: by the confirm's sheet taking its place, where it asks one. @param {string} act */
 const menuAct = (act) => {
   const c = menuCard()
   const s = menuShown()
   if (c && act === 'send-home') return void sendHomeFrom(c)
   if (c && act === 'interrupt') return void stopTurnFrom(c)
+  if (c && (act === 'wake' || act === 'dismiss' || act.startsWith('snooze:'))) return void waitAct(c, act)
   if (act === 'scheme') return void flipScheme()
   const on = c ? cardSubject(c) : s
   if (on && act.startsWith('added:')) return void moving(() => place.closeSheet()).then(() => runAdded(on, act.slice('added:'.length))).catch((/** @type {Error} */ err) => toast(err.message))
