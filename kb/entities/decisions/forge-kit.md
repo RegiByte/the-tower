@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "The forge's props in Tower 3D: a pack of the kit, bound by material name",
   "summary": "The forge, a kit of real-size low-poly props made for the tower (CC0), is vendored whole from its dist/ into extensions/tower3d/renderer/forge and measured into the office's kit as one more pack, forge, under one norm: its GLBs are read beside KayKit's glTFs, each primitive bound by its material's name to a surface (the palette atlas, glass tinted by it, the decal sheet), and drawn one batch per pack, theme and surface. The decal sheet goes in the kit only when a prop the office places shows a decal.",
@@ -52,8 +52,8 @@ placed prop shows a decal.
 - A pack: `forge` joins KayKit's packs in `PACKS`, with ids `forge/<forge id>` (`forge/kitchen/coffee_mug_01`), in
   the forge's metres (+Y up, facing +Z). One norm scales it ([`NORMS`](ref:hub/extensions/tower3d/kaykit/src/catalog.ts#NORMS)),
   drawing it larger than real while the workers and the room packs are chunkier than real; the forge's sources stay
-  real size. A prop's category is read from its vendored sidecar's `category`, so a new forge prop needs no
-  tower code: the forge files props by room and the catalog by what a thing is, so
+  real size. A prop's category is read from its entry's `category` in the vendored `catalog.json`
+  ([`readForge`](ref:hub/extensions/tower3d/kaykit/src/measure.ts#readForge)), so a new forge prop needs no tower code: the forge files props by room and the catalog by what a thing is, so
   [`FORGE_CATEGORIES`](ref:hub/extensions/tower3d/kaykit/src/rules.ts#FORGE_CATEGORIES) maps each room to the category most of
   its props are, and [`forgeCategory`](ref:hub/extensions/tower3d/kaykit/src/rules.ts#forgeCategory) fails naming a room the
   table lacks.
