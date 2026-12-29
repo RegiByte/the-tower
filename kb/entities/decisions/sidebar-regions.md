@@ -71,13 +71,14 @@ missing was a region that draws every view it offers, not one of them.
   leave the screen for a menu), and warns of a `folded` id no view has
   ([`layoutProblems`](ref:hub/src/renderers.ts#layoutProblems)).
 - *Waiting* ([`tower/waiting`](ref:hub/src/views/waiting.ts#mount)), a core view on the board at `list`, first in the
-  page's order: [`attentionOrder`](ref:hub/src/shared/waits.ts#attentionOrder), the workers' waits then the extensions'
-  asks, less the viewer's dismissals, which it reads from `tower.store` and hears change there. A wait's row opens its
-  worker; an ask's goes where it opens, else to its subject; × dismisses for every renderer of the viewer's. Its ages
+  page's order: what needs the user ([`waitsOnYouOf`](ref:hub/src/shared/waits.ts#waitsOnYouOf)), then the finished
+  answers, less what the user dismissed on any device (`board.dismissed`). A wait's row opens its worker; an ask's goes
+  where it opens, else to its subject. A row's act, shown on hover or focus and always on a touch screen, dismisses it
+  (×) or, on a finished answer, marks it seen (✓ Done); focus then moves to the row that took its place. Its ages
   are rewritten on a timer while it is seen; the row of the worker open in the main pane is marked, and scrolled into
   view only as it becomes the open one. Its tally is the count, `unseen`, and nothing when nobody waits.
 - *Another window.* `tower.store.on` hears the keys another window of the viewer's sets too, through the browser's
-  `storage` event ([`tower.js`](ref:hub/src/tower/tower.js)), so a dismissal in one window clears the row in the next.
+  `storage` event ([`tower.js`](ref:hub/src/tower/tower.js)), so what one window keeps there reaches the next.
 
 **Alternatives considered.**
 - *`board.strip` at arity `all`*: changes what an existing region means (a major), and the strip sits above the notes.
