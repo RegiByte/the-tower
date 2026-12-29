@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "term",
   "name": "Callsign",
   "summary": "A worker's name in every renderer and its Claude peer name (ODIN-07): typed when the worker starts, or else drawn, a name from the config's callsigns (CALLSIGNS when it names none) chosen by rendezvous hashing over the session id, and a number from that id's own hash; logged as a tower.named fact before the session starts (and passed to Claude as --name, which its TUI shows) and read back from the log ever after, so a changed list names new workers only. A resume that continues a worker keeps its callsign.",
