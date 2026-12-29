@@ -31,12 +31,15 @@ on one acknowledges the message in messaging; the Inbox keeps no mark of it.
 
 ### The marks
 
-Seeing a worker, reading its answers and clearing an item are facts in the extension's system stream `marks`, so every
-renderer on every device reads the same marks. A renderer calls `seenCall(card)` (`inbox/seen {session, turns}`) when
-the user opens a worker, the turns it showed them, and `doneCall(items)` (`inbox/done {keys}`) for Done: an answer is
-done by reading its worker's answers, what it showed staying news until it is seen. `clearCall(board, news)`
+A worker's answers are the core's: an `answer` item is a finished worker (`board.finished`), and seeing it is the
+core's mark (`marks/seen`, which a renderer calls through `seenCall(board, card)` of `/lib/cards.js` as the user opens
+the worker), so the Inbox and every renderer's Finished list the same workers. What a worker showed, and clearing an
+item, are facts in the extension's system stream `marks`, so every renderer on every device reads the same marks. A
+renderer calls `seenCall(card)` (`inbox/seen {session, turns}`) when the user opens a worker, which marks what it
+showed seen, and `doneCall(items)` (`inbox/done {keys}`) for Done: an answer is done by marking its worker seen in the
+core, what it showed staying news until it is seen. `clearCall(board, news)`
 (`inbox/clear {workers, notes}`) clears the news the viewer saw at once: every worker in it seen up to the turns they
-saw, in one fact, and every review note in it done, in another; a turn or a note that came after, and what needs the
+saw, its answer in the core and what it showed in one fact, and every review note in it done, in another; a turn or a note that came after, and what needs the
 user, stays. A renderer calls `muteCall(home)` and `unmuteCall(home)` to mute a place of messaging and unmute it, and
 `closeCall(home, through)` (`inbox/close {home, through}`) to close one up to the latest message it drew there:
 `isClosed(board, home, latest)` says the place stays out of the lists that name it, until a message past that number is
@@ -46,11 +49,11 @@ review note done, so the Inbox starts with only what waits on the user.
 
 ### Retention
 
-Workers are temporary, so what one left behind doesn't wait forever: once a worker went home `retentionDays` ago (3
-unless the setting says otherwise), its answers, what it showed and its checkout's review notes leave the Inbox, whether
-or not its work landed. A checkout's notes stay while a worker that worked there is on duty or hasn't been gone that
+Workers are temporary, so what one left behind doesn't wait forever: once a worker went home the core's
+`retention.finishedDays` ago (`board.finishedDays`, 3 unless the config says otherwise), its answer is no longer
+finished, and what it showed and its checkout's review notes leave the Inbox, whether or not its work landed. A checkout's notes stay while a worker that worked there is on duty or hasn't been gone that
 long; a main checkout's always stay, and a topic thread's (`<callsign>-<topic>`) stay while its callsign's checkout's
-do. A worker pinned with the pins extension keeps its items. Nothing is written: the rule is applied as the Inbox is derived, from
+do. A worker pinned with the pins extension keeps what it showed and its notes. Nothing is written: the rule is applied as the Inbox is derived, from
 when each worker went home as its card says, so it reaches workers that went home before it existed. What needs the
 user is never forgotten.
 
@@ -62,5 +65,5 @@ and `tower x inbox seen --session <id> --turns <n>` mark it, `tower x inbox clea
 ## Add it
 
 It ships with the tower and runs unless `"extensions": { "inbox": { "off": true } }`. Review notes come in while the
-bundled reviews extension runs, and pins keep a gone worker's items while the bundled pins extension runs. The
-retention is `"extensions": { "inbox": { "settings": { "retentionDays": 3 } } }`, also in the settings dialog.
+bundled reviews extension runs, and pins keep a gone worker's showings and notes while the bundled pins extension runs.
+The retention is the core's `retention.finishedDays` (`docs/config.md`).

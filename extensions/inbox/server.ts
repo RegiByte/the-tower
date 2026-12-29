@@ -2,8 +2,9 @@
  * The inbox extension: the viewer's Inbox, derived from the board, and the marks it needs, as facts in the extension's
  * system stream, so every renderer on every device reads the same marks. A renderer marks a worker seen up to the turns it
  * showed (`seen`) and marks items done (`done`); the board fold lists the Inbox, a card fold each worker's unread turns.
- * What a worker gone home `retentionDays` ago left is forgotten unless the pins extension holds a pin on it, or on the
- * document it showed.
+ * A worker's answers are the core's finished: seeing or reading one marks it seen in the core (`marks/seen`). What a
+ * worker gone home the core's `finishedDays` ago showed, and its checkout's review notes, are forgotten unless the pins
+ * extension holds a pin on it, or on the document it showed.
  */
 import type { Board, Card } from '/lib/board.js'
 import { cardsOf, workerKeyOf } from '/lib/board.js'
@@ -11,11 +12,8 @@ import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/li
 import { plural } from '/lib/words.js'
 import { inboxOf } from './client/inbox.ts'
 import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, mailItemOf, mailOf, needsYou, noteKeysOf, threadKeysOf, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
-import { baselineOf, isNews, MARKS, NO_MARKS, step, unreadOf, type Marks } from './marks.ts'
+import { baselineOf, isNews, MARKS, NO_MARKS, step, type Marks } from './marks.ts'
 import { forgottenOf, latestOf, workerCard, type CardReads, type Pinned } from './retention.ts'
-
-/** The extension's settings, as its manifest's schema parses them. */
-type Settings = { retentionDays: number }
 
 /** The workers and the documents pinned, from the pins extension's board part; none while it doesn't run. */
 const pinnedOn = (board: Board): Pinned => {
@@ -24,7 +22,21 @@ const pinnedOn = (board: Board): Pinned => {
 }
 
 /** What the Inbox on `board` forgets at `now`, reading the cards it needs with `reads`. */
-const forgottenOn = (board: Board, reads: CardReads, now: number, settings: unknown) => forgottenOf(cardsOf(board), threadKeysOf(board), reads, pinnedOn(board), now, (settings as Settings).retentionDays)
+const forgottenOn = (board: Board, reads: CardReads, now: number) => forgottenOf(cardsOf(board), threadKeysOf(board), reads, pinnedOn(board), now, board.finishedDays)
+
+/** The turns of the worker on `card` the user hasn't seen while it is finished on `board`; 0 when it isn't. */
+const unseenOn = (board: Board, card: Card) => board.finished.find((w) => w.id === card.id)?.unseen ?? 0
+
+/** Marks the user saw each worker of `workers` (by key) up to its turns, in the core, as `c`'s caller; why not, for the first that can't be. */
+const seeInCore = async (c: CallCtx, workers: Record<string, number>): Promise<ApiErrorValue | undefined> => {
+  for (const [key, turns] of Object.entries(workers)) {
+    const card = latestOf(c.card, workerCard(c.card, key))
+    if (!card) continue
+    const seen = await c.call('marks/seen', { session: card.id, turns })
+    if (isError(seen)) return seen
+  }
+  return undefined
+}
 
 /** One line of the Inbox as `tower x inbox list` prints it: what it is, whose, and the key Done takes. */
 const lineOf = (board: Board, item: InboxItem) => {
@@ -84,10 +96,10 @@ const start: Start = (ctx) => {
   return {
     reduce: { [MARKS]: { init: NO_MARKS, step } },
     folds: {
-      card: (card: Card, { own }: FoldCtx): Part => ({ x: { unread: unreadOf(own.streams[MARKS] as Marks, card) } }),
-      board: (board: Board, { own, card, cardsSince, now, settings }: FoldCtx): Part => {
+      card: (card: Card, { board }: FoldCtx): Part => ({ x: { unread: unseenOn(board, card) } }),
+      board: (board: Board, { own, card, cardsSince, now }: FoldCtx): Part => {
         const marks = own.streams[MARKS] as Marks
-        return { x: { items: itemsOf(board, marks, forgottenOn(board, { card, cardsSince }, now, settings)), ...(marks.homes && { homes: marks.homes }) } }
+        return { x: { items: itemsOf(board, marks, forgottenOn(board, { card, cardsSince }, now)), ...(marks.homes && { homes: marks.homes }) } }
       },
     },
     verbs: {
@@ -145,9 +157,10 @@ const start: Start = (ctx) => {
           const acked = await c.call('messaging/ack', { ids: messages })
           if (isError(acked)) return acked
         }
-        const answers = keys.flatMap((key) => answerRead(key) ?? []).filter((a) => (marks().read[a.worker]?.turns ?? 0) < a.turns)
+        const answers = keys.flatMap((key) => answerRead(key) ?? [])
         const rest = keys.filter((key) => !answerRead(key))
-        if (answers.length) await c.streams.append(MARKS, {}, 'a', { workers: Object.fromEntries(answers.map((a) => [a.worker, a.turns])) })
+        const unseen = await seeInCore(c, Object.fromEntries(answers.map((a) => [a.worker, a.turns])))
+        if (unseen) return unseen
         const needing = rest.filter((key) => inbox.has(key) && needsYou(inbox.get(key)!))
         if (needing.length) {
           const marked = await c.call('marks/dismiss', { keys: needing })
@@ -165,10 +178,14 @@ const start: Start = (ctx) => {
           return card && turns > card.turns ? [`${card.callsign} has run ${card.turns} turns, fewer than ${turns}`] : []
         })
         if (over.length) return apiError('invalid', `${over.join('; ')}: clear up to the turns the board gave`)
-        const { seen, notes } = clearingOf(board, marks(), forgottenOn(board, c, Date.now(), c.settings), asked)
-        const workers = Object.keys(seen.workers).length
+        const finishedKeys = new Set(cardsOf(board).filter((card) => unseenOn(board, card) > 0).map(workerKeyOf))
+        const finished = Object.fromEntries(Object.entries(asked.workers).filter(([key]) => finishedKeys.has(key)))
+        const { seen, notes } = clearingOf(board, marks(), forgottenOn(board, c, Date.now()), asked)
+        const workers = new Set([...Object.keys(seen.workers), ...Object.keys(finished)]).size
         if (!workers && !notes.length) return { said: 'Nothing to clear: what was asked is no news any more' }
-        if (workers) await c.streams.append(MARKS, {}, 's', seen)
+        const unseen = await seeInCore(c, finished)
+        if (unseen) return unseen
+        if (Object.keys(seen.workers).length) await c.streams.append(MARKS, {}, 's', seen)
         if (notes.length) await c.streams.append(MARKS, {}, 'd', { keys: notes })
         return { said: `${plural(workers, 'worker')} seen, ${plural(notes.length, 'review note')} done` }
       },

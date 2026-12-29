@@ -12,20 +12,6 @@
     "reviews": "2.0",
     "pins": "1.1"
   },
-  "settings": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-      "retentionDays": {
-        "x-settings": "extensions",
-        "title": "Days to show a worker’s updates in Inbox after it goes home",
-        "type": "integer",
-        "minimum": 0,
-        "default": 3,
-        "description": "Applies to answers, shown documents and review notes. Updates from pinned workers, pinned documents and items that need you stay in Inbox."
-      }
-    }
-  },
   "server": "server.ts",
   "client": "client",
   "streams": {
@@ -53,7 +39,7 @@
           }
         },
         "a": {
-          "description": "Workers' answers read up to some of their turns, done in the Inbox: what they showed stays news until they are seen.",
+          "description": "Workers' answers read up to some of their turns, done in the Inbox: what they showed stays news until they are seen. Written no more: Done on an answer marks it seen in the core (`marks/seen`).",
           "schema": {
             "type": "object",
             "additionalProperties": false,
@@ -169,7 +155,7 @@
   "verbs": {
     "seen": {
       "scope": "system",
-      "description": "Mark a worker seen up to the turns the viewer saw (`turns`, its card's when they opened it): its answers up to them, and what it showed until now, leave the Inbox. Writes nothing when that tells nothing new.",
+      "description": "Mark what a worker showed seen, up to the turns the viewer saw (`turns`, its card's when they opened it): what it showed until now leaves the Inbox. Its answers are the core's: `marks/seen` marks them seen. Writes nothing when that tells nothing new.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -370,7 +356,7 @@
     },
     "done": {
       "scope": "system",
-      "description": "Mark Inbox items done, by key: they leave the Inbox for good, an answer by reading its worker's answers up to its turns, what it showed left as news. Refuses a key no item of the Inbox has now, and an extension's ask, which leaves by its own actions. A message's key (`mail:<m>`) acknowledges that message in messaging, where it stays pending until then; only the user's call may, since the message is theirs.",
+      "description": "Mark Inbox items done, by key: they leave the Inbox for good, an answer by marking its worker seen up to its turns in the core (`marks/seen`), what it showed left as news. Refuses a key no item of the Inbox has now, and an extension's ask, which leaves by its own actions. A message's key (`mail:<m>`) acknowledges that message in messaging, where it stays pending until then; only the user's call may, since the message is theirs.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -414,7 +400,7 @@
     },
     "clear": {
       "scope": "system",
-      "description": "Clear the Inbox's news the viewer saw: each worker in `workers` seen up to the turns they saw, what it showed with it, and each review note in `notes` done. A turn or a note that came after they looked stays news; a worker gone from the board, or a note done or followed since, has nothing to clear. What needs the user stays. Writes one fact of each it needs, none when there is nothing to clear. `GET /inbox/list` answers `clears`, the input that clears the news it lists.",
+      "description": "Clear the Inbox's news the viewer saw: each worker in `workers` seen up to the turns they saw, its answer in the core (`marks/seen`) and what it showed with it, and each review note in `notes` done. A turn or a note that came after they looked stays news; a worker gone from the board, or a note done or followed since, has nothing to clear. What needs the user stays. Writes one fact of each it needs, none when there is nothing to clear. `GET /inbox/list` answers `clears`, the input that clears the news it lists.",
       "input": {
         "type": "object",
         "additionalProperties": false,
@@ -461,7 +447,7 @@
   "reads": {
     "list": {
       "scope": "system",
-      "description": "The Inbox: what needs the user first, in the board's order, their pending messages after it (`mail`, read from messaging), then what is new to them, newest first, but what a worker gone home `retentionDays` ago left, unless pinned (the worker, or the document it showed); each item's key is what `done` takes.",
+      "description": "The Inbox: what needs the user first, in the board's order, their pending messages after it (`mail`, read from messaging), then what is new to them, newest first, but what a worker gone home the board's `finishedDays` ago showed and its review notes, unless pinned (the worker, or the document it showed); each item's key is what `done` takes.",
       "reply": {
         "type": "object",
         "required": [
@@ -627,7 +613,7 @@
           },
           "items": {
             "type": "array",
-            "description": "The Inbox but the extensions' asks (board.asks), which `inboxOf` in /x/inbox/inbox.js adds: what needs the user first, then what is new, newest first, but what a worker gone home `retentionDays` ago left, unless pinned (the worker, or the document it showed). `t`: ask, failed, stranded, answer (`unread` of its `turns`), shown, note (the newest, `n`, by `author`). `subject`: the subject opening it shows. `key`: what `done` takes, and `id` the same.",
+            "description": "The Inbox but the extensions' asks (board.asks), which `inboxOf` in /x/inbox/inbox.js adds: what needs the user first, then what is new, newest first, but what a worker gone home the board's `finishedDays` ago showed and its review notes, unless pinned (the worker, or the document it showed). `t`: ask, failed, stranded, answer (a finished worker of the core's `board.finished`, `unread` of its `turns`), shown, note (the newest, `n`, by `author`). `subject`: the subject opening it shows. `key`: what `done` takes, and `id` the same.",
             "items": {
               "type": "object",
               "required": [
@@ -685,6 +671,6 @@
   },
   "guidance": {
     "brief": "The user's Inbox, what waits on them and what is new to them: `tower x inbox list`. It is the user's: don't mark it done unless they ask.",
-    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a worker's answers past their read mark, a document shown since they read its worker, the newest review note someone else left on a live thread). What a worker gone home `retentionDays` ago (a setting, 3 by default) left leaves the Inbox, unless the worker is pinned (`tower x pins pin`); a document it showed that is pinned (`tower x pins pin-shown`) stays. Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks a worker seen up to its turns, as opening its Brief does. `tower x inbox seen-home --home <key> --through <n>` marks a place of messaging seen up to a message, as having it open in Messages does: only when the user asks. `tower x inbox mute <home>` and `unmute <home>` mute a place and unmute it, as Messages' Mute does: only when the user asks. `tower x inbox close --home <key> --through <n>` closes a place up to a message, as Messages' Close does: only when the user asks."
+    "full": "The Inbox is the user's: what waits on them (a worker's ask or failure, an extension's ask, a worker stranded on duty) and what is new to them (a finished worker's answer, the core's `board.finished`, which opening the worker anywhere ends; a document shown since they read its worker; the newest review note someone else left on a live thread). What a worker gone home `retention.finishedDays` ago (the core's config, 3 by default) showed, and its review notes, leave the Inbox, unless the worker is pinned (`tower x pins pin`); a document it showed that is pinned (`tower x pins pin-shown`) stays. Renderers draw it; read marks and Done marks are kept as facts, shared by every renderer and device. `tower x inbox list` prints it, one line each, `!` when it waits on the user, the item's key last. Mark items done only when the user asks you to: `tower x inbox done <key>...`. `tower x inbox clear --workers '<json>' --notes <key>...` clears the news `GET /inbox/list` listed, from its `clears` (workers seen, review notes done), only when the user asks. `tower x inbox seen --session <id> --turns <n>` marks what a worker showed seen, as opening its Brief does; `marks/seen` marks its answer seen. `tower x inbox seen-home --home <key> --through <n>` marks a place of messaging seen up to a message, as having it open in Messages does: only when the user asks. `tower x inbox mute <home>` and `unmute <home>` mute a place and unmute it, as Messages' Mute does: only when the user asks. `tower x inbox close --home <key> --through <n>` closes a place up to a message, as Messages' Close does: only when the user asks."
   }
 }
