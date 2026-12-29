@@ -147,7 +147,7 @@ const happeningOf = (hook: Hook): Happening => {
       return { t: 'command', ...(origin !== undefined && { origin }) }
     }
     case 'turn.start':
-      return { t: 'turn.started', ...agent }
+      return { t: 'turn.started', ...agent, ...(typeof hook.text === 'string' && { text: hook.text }) }
     case 'turn.step': {
       const { answer, usage, stopReason } = hook.result as { answer?: string; usage?: Usage; stopReason?: string | null }
       return {
@@ -269,4 +269,11 @@ export const claudeAskCall = (tool: string, input: Record<string, unknown>): Ask
 /** Esc stops a running turn, the composer's text kept; Ctrl+C does too, but on an empty composer it arms the exit. */
 const claudeInterrupt = { presses: ['\x1b'], gapMs: 0 }
 
-export const claude: RuntimeReader = { normalizer: normalizeClaude, tools: claudeTools, askCall: claudeAskCall, asks: claudeAsks, composer: readClaudeComposer, interrupt: claudeInterrupt }
+/**
+ * A prompt submitted while a turn runs waits in Claude's queue ("Queued · ctrl+x ctrl+s to send now") until the turn's
+ * next step: Claude moves a running foreground command to the background to reach one, and an Esc that stops the turn
+ * starts the next on the queued prompt (recorded on 2.1.349).
+ */
+const claudeMidTurn = 'queue'
+
+export const claude: RuntimeReader = { normalizer: normalizeClaude, tools: claudeTools, askCall: claudeAskCall, asks: claudeAsks, composer: readClaudeComposer, interrupt: claudeInterrupt, midTurn: claudeMidTurn }

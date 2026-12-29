@@ -797,6 +797,34 @@
           "additionalProperties": false,
           "description": "Its log holds an event the tower can't fold (`Facts.broken`): the error, the event's code and its time (epoch ms). Its facts stand as they were before it and are never folded on, so it waits on no one and is never stuck; whether it runs is the host's word, so it can still be driven and killed, or resumed once it no longer runs."
         },
+        "queued": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number"
+              },
+              "text": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string",
+                "enum": [
+                  "user",
+                  "worker"
+                ]
+              }
+            },
+            "required": [
+              "at",
+              "text",
+              "by"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The prompts its runtime holds in its own queue while it runs, typed while its turn ran and not yet taken into it, oldest first: when each was submitted (epoch ms), its text, cut to an excerpt, and `by` who sent it, the user or a worker typing through the tower. Derived from the log; Claude Code's are inferred taken at the turn's next tool result or turn start, as it logs no delivery. Absent when none waits."
+        },
         "startedAt": {
           "type": "number"
         },

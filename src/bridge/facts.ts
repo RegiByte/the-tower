@@ -1,7 +1,8 @@
 import type { LogEvent, SessionHeader } from '../shared/model.ts'
 import { NAMED } from '../shared/launch.ts'
-import { isTowerFact, type Happening, type NormalEvent, type RuntimeModel, type ToolFormat, type TowerFact } from './events.ts'
-import { normalizerOf, toolFormatOf } from './normalize.ts'
+import { isTowerFact, type Happening, type MidTurn, type NormalEvent, type RuntimeModel, type ToolFormat, type TowerFact } from './events.ts'
+import { midTurnOf, normalizerOf, toolFormatOf } from './normalize.ts'
+import { queuedAfter, waits, type Queued } from './queued.ts'
 import { conversationsAfter, USER_ORIGINS, type Conversation } from './conversation.ts'
 import { heldAfter } from './composer.ts'
 import { isTyped } from './input.ts'
@@ -185,6 +186,11 @@ export type Facts = {
    * `hand-back` a subagent). A worker typing through the tower types in the composer: its prompt is `peer`.
    */
   prompts: [at: number, origin: string][]
+  /**
+   * The prompts typed into the composer that its runtime holds in its own queue, not yet taken into the main loop's
+   * turn, oldest first, each by its origin as in `prompts` (`queued.ts`).
+   */
+  queued: Queued[]
   /** The worker the next prompt typed in the composer comes from (`tower.prompt`), until it arrives. */
   promptedBy?: string
   /** The latest worker that typed keys into the session (`tower.keys`), with when, in seconds since the session's start. */
@@ -237,7 +243,7 @@ export type Session = { header: SessionHeader; facts: Facts }
 
 export const initialFacts = (header: SessionHeader): Facts => ({
   state: BOOTING, turns: 0, typed: 0, says: [], conversations: [], shown: [], kept: [], hired: [],
-  spend: [], tokens: [], turnSpans: [], waits: [], prompts: [], asks: [], failures: [], subagentRuns: [], limitReadings: {},
+  spend: [], tokens: [], turnSpans: [], waits: [], prompts: [], queued: [], asks: [], failures: [], subagentRuns: [], limitReadings: {},
   sent: [], received: [], extensionFacts: [], exempt: [], restricted: [],
 })
 
@@ -417,10 +423,13 @@ const runsSpawned = (runs: SubagentRun[], spawn: Spawn, at: number): SubagentRun
     ? runOf(runs, spawn.resumes, (run) => ({ ...run, endedAt: undefined, ended: undefined }))
     : [...runs, spawned(spawn, at)]
 
-/** What a fold step reads of its session besides the event: when it started, and how its runtime labels a tool call. */
-type Reading = { startedAt: number; label: ToolFormat['label'] }
+/**
+ * What a fold step reads of its session besides the event: when it started, how its runtime labels a tool call, and
+ * what it does with a prompt typed while its turn runs.
+ */
+type Reading = { startedAt: number; label: ToolFormat['label']; midTurn: MidTurn | undefined }
 
-const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, happening: Happening): Facts => {
+const happeningFacts = (facts: Facts, t: number, { startedAt, label, midTurn }: Reading, happening: Happening): Facts => {
   const mainLoop = !('agent' in happening) || happening.agent === undefined
   const at = startedAt + t * 1000
   switch (happening.t) {
@@ -441,7 +450,8 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label }: Reading, 
       const kind = happening.origin
       const byWorker = facts.promptedBy !== undefined && USER_ORIGINS.has(kind)
       const origin = byWorker ? 'peer' : promptOrigin(kind, happening.text)
-      const prompted = { ...facts, prompts: [...facts.prompts, [at, origin] as [number, string]], promptedBy: byWorker ? undefined : facts.promptedBy, leaveAt: USER_ORIGINS.has(origin) ? undefined : facts.leaveAt }
+      const queued = waits(happening, midTurn, facts.state.status === 'working') ? [...facts.queued, { at, origin, text: happening.text, ...(happening.id !== undefined && { id: happening.id }) }] : facts.queued
+      const prompted = { ...facts, prompts: [...facts.prompts, [at, origin] as [number, string]], queued, promptedBy: byWorker ? undefined : facts.promptedBy, leaveAt: USER_ORIGINS.has(origin) ? undefined : facts.leaveAt }
       if (USER_ORIGINS.has(origin)) delete prompted.userStopHolds
       return facts.stoppedAt === undefined || !USER_ORIGINS.has(origin)
         ? prompted
@@ -617,7 +627,8 @@ const stepAfter = (reading: Reading, facts: Facts, event: NormalEvent): Facts =>
   if (event[2].t === NOTICE_FAILED) return next
   const stoppedBy = stoppedByAfter(facts, event)
   const stopped = stoppedBy !== facts.stoppedBy && { stoppedBy, ...(stoppedBy === 'user' && { userStopHolds: true as const }) }
-  return happeningFacts(settledAfter({ ...next, heardAt: event[0], ...stopped }, event), event[0], reading, event[2])
+  const queued = queuedAfter(next.queued, event[2])
+  return happeningFacts(settledAfter({ ...next, heardAt: event[0], queued, ...stopped }, event), event[0], reading, event[2])
 }
 
 const isLetGo = (event: LogEvent) => isTowerFact(event, LET_GO)
@@ -632,7 +643,7 @@ const runs = (event: LogEvent): boolean => event[1] === 'o' || (event[1] === 'h'
  */
 export const factsAfter = (header: SessionHeader) => {
   const normalize = normalizerOf(header)
-  const reading: Reading = { startedAt: header.startedAt, label: toolFormatOf(header).label }
+  const reading: Reading = { startedAt: header.startedAt, label: toolFormatOf(header).label, midTurn: midTurnOf(header) }
   return (facts: Facts, event: FoldEvent): Facts => {
     if ('unreadable' in event) return facts.broken ? facts : { ...facts, broken: event.unreadable }
     if (facts.broken) return isLetGo(event) ? { ...facts, letGoAt: event[0] } : facts

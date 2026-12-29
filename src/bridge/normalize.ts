@@ -1,6 +1,6 @@
 import { runtimeOf, type SessionHeader, type SessionLog } from '../shared/model.ts'
 import type { AskCall, AskTable } from './asks.ts'
-import type { ComposerRead, InterruptKeys, NormalEvent, Normalizer, RuntimeReader, ToolFormat } from './events.ts'
+import type { ComposerRead, InterruptKeys, MidTurn, NormalEvent, Normalizer, RuntimeReader, ToolFormat } from './events.ts'
 import { claude } from './runtimes/claude.ts'
 import { codex } from './runtimes/codex.ts'
 import { opencode } from './runtimes/opencode.ts'
@@ -11,7 +11,7 @@ const READERS: Record<string, RuntimeReader> = { claude, opencode, codex }
  * A session's log read by the runtime its header names. One the bridge has no reader for breaks wherever it is
  * folded: its first event throws.
  */
-const readerOf = (header: SessionHeader): Omit<RuntimeReader, 'asks'> => {
+const readerOf = (header: SessionHeader): Omit<RuntimeReader, 'asks' | 'midTurn'> => {
   const runtime = runtimeOf(header)
   const reader = READERS[runtime]
   if (reader) return reader
@@ -38,6 +38,9 @@ export const composerOf = (header: SessionHeader): ComposerRead | undefined => R
 
 /** The keys that stop the session's running turn. */
 export const interruptOf = (header: SessionHeader): InterruptKeys => readerOf(header).interrupt
+
+/** What the session's runtime does with a prompt typed while its turn runs, for a runtime the bridge reads. */
+export const midTurnOf = (header: SessionHeader): MidTurn | undefined => READERS[runtimeOf(header)]?.midTurn
 
 /** A tool call of the session as the ask about it, read by its runtime. */
 export const askCallOf = (header: SessionHeader, tool: string, input: Record<string, unknown>): AskCall | undefined => readerOf(header).askCall(tool, input)

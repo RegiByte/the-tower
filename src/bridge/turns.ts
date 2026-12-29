@@ -1,6 +1,7 @@
 import type { SessionLog } from '../shared/model.ts'
 import type { Happening, ToolFormat } from './events.ts'
-import { askCallOf, readableEvents, toolFormatOf } from './normalize.ts'
+import { askCallOf, midTurnOf, readableEvents, toolFormatOf } from './normalize.ts'
+import { taken, waits } from './queued.ts'
 import { withFilesIn, type AskCall } from './asks.ts'
 import { chainsOf, continuations, lineage, namer, resumes, threads, type Chains, type SessionRef, type Thread } from './chains.ts'
 import { USER_ORIGINS, type Conversation } from './conversation.ts'
@@ -57,10 +58,30 @@ export type Brief = Thread & { turns: Turn[]; earlier: boolean; session: BriefSe
 type Opened = Omit<Turn, 'steps'> & { work: [number, Happening][] }
 
 /** `spawned`: the subagent each `Agent` call started, by the call's id; `agentSteps`: the steps each subagent took. */
-type Tally = { current?: string; byConversation: Record<string, Opened[]>; spawned: Map<string, string>; agentSteps: Map<string, number>; queued: Map<string, Queued> }
+/**
+ * `queued`: the prompts the runtime holds by its own id until it delivers them; `held`, those it holds unnamed
+ * (`queued.ts`), oldest first; `running`, whether the main loop's turn runs, between its start and its end.
+ */
+type Tally = {
+  current?: string
+  byConversation: Record<string, Opened[]>
+  spawned: Map<string, string>
+  agentSteps: Map<string, number>
+  queued: Map<string, Queued>
+  held: Queued[]
+  running: boolean
+}
 
 /** A prompt the runtime holds in its queue until it delivers it into a turn. */
 type Queued = { origin: string; text: string }
+
+
+/** The tally with a turn opened at `at`, when `happening` delivers them, for each unnamed prompt it delivers. */
+const withDelivered = (tally: Tally, happening: Happening, at: number, session: string): Tally => {
+  const out = taken(tally.held, happening)
+  if (!out.length) return tally
+  return out.reduce((next, q) => withOpened(next, opened(q.origin, q.text, at, session)), { ...tally, held: tally.held.filter((q) => !out.includes(q)) })
+}
 
 const withLatest = (tally: Tally, change: (turn: Opened) => Opened): Tally => {
   const turns = tally.current ? tally.byConversation[tally.current] : undefined
@@ -223,6 +244,7 @@ export const turnsByConversation = (log: SessionLog): Record<string, Turn[]> => 
         return { ...tally, current: data.conversation ?? tally.current }
       case 'prompt': {
         if (data.id !== undefined) return { ...tally, queued: new Map(tally.queued).set(data.id, { origin: data.origin, text: data.text }) }
+        if (waits(data, midTurnOf(header), tally.running)) return { ...tally, held: [...tally.held, { origin: data.origin, text: data.text }] }
         return withOpened(tally, opened(data.origin, data.text, at, header.id))
       }
       case 'prompt.accepted': {
@@ -233,6 +255,8 @@ export const turnsByConversation = (log: SessionLog): Record<string, Turn[]> => 
         rest.delete(data.id!)
         return withOpened({ ...tally, queued: rest }, opened(queued.origin, queued.text, at, header.id))
       }
+      case 'turn.started':
+        return data.agent === undefined ? withDelivered({ ...tally, running: true }, data, at, header.id) : tally
       case 'agent.spawned':
         return data.id ? { ...tally, spawned: new Map(tally.spawned).set(data.call, data.id) } : tally
       case 'turn.step':
@@ -240,15 +264,16 @@ export const turnsByConversation = (log: SessionLog): Record<string, Turn[]> => 
         break
       case 'turn.ended': {
         if (data.agent !== undefined) break
-        return withLatest(tally, (turn) => {
+        return withLatest({ ...tally, running: false }, (turn) => {
           const answer = data.answer ?? lastSaid(turn.work)
           const error = data.reason === 'error' ? failedWith(turn.work) : undefined
           return { ...turn, ...(answer && { answer, answeredAt: at }), ...(error !== undefined && { error }), work: [...turn.work, [at, data]] }
         })
       }
     }
-    return WORK.has(data.t) && ofMainLoop(data) ? withLatest(tally, (turn) => ({ ...turn, work: [...turn.work, [at, data]] })) : tally
-  }, { byConversation: {}, spawned: new Map(), agentSteps: new Map(), queued: new Map() })
+    if (!WORK.has(data.t) || !ofMainLoop(data)) return tally
+    return withDelivered(withLatest(tally, (turn) => ({ ...turn, work: [...turn.work, [at, data]] })), data, at, header.id)
+  }, { byConversation: {}, spawned: new Map(), agentSteps: new Map(), queued: new Map(), held: [], running: false })
   const spawnedAgents = new Set(tally.spawned.values())
   const words = toolFormatOf(header)
   const agents: Agents = {
