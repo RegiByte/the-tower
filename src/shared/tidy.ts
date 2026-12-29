@@ -108,7 +108,7 @@ const splitsRow = (splits: TidyPlan['splits']): Omit<TidyRow, 'call'> => {
   return {
     what: `▤ ${n}`,
     does: `split · ${sizeOf(splits.reduce((sum, l) => sum + l.bytes, 0))}`,
-    title: `Split ${n} into its facts and its screen recording, each checked byte for byte before it is replaced: cards, briefs, screens and stats read the same, and a cold start reads the facts alone`,
+    title: `Split ${n}, each into its facts and its screen recording, checked byte for byte before it is replaced: cards, briefs, screens and stats read the same, and a cold start reads the facts alone`,
   }
 }
 
