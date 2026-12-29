@@ -8,9 +8,9 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { deserialize, serialize } from 'node:v8'
-import { factsAfter, initialFacts, type Facts, type Session } from './bridge/facts.ts'
+import { factsAfter, initialFacts, type Facts, type FoldEvent, type Session } from './bridge/facts.ts'
 import type { SessionHeader } from './shared/model.ts'
-import { afterBreak, factEvents, logSize, readEvents, readHeader } from './tail.ts'
+import { afterBreak, factEvents, logSize, readEvents, readEventsAsync, readHeader } from './tail.ts'
 
 export type Checkpoint = { fold: string; header: SessionHeader; offset: number; facts: Facts; escape: string }
 
@@ -88,21 +88,49 @@ export const checkpointFor = (cache: string, header: SessionHeader, size: number
   return holds ? checkpoint : undefined
 }
 
+type Folded = { session: Session; offset: number; escape: string }
+
+type FoldStart = {
+  header: SessionHeader
+  from: Pick<Checkpoint, 'offset' | 'facts' | 'escape'>
+  carry: { escape: string }
+  filter: (line: Buffer) => FoldEvent | undefined
+}
+
 /**
- * The session's facts, folded from its log in `cache`'s checkpoint on, and the byte offset where the log's next line
- * starts; the checkpoint moves there. `undefined` while the host hasn't written the log's header. A first line that
- * holds no header breaks the session before its first event. A broken session (`Facts.broken`) folds nothing more but
- * being let go, its checkpoint included: one resumed before the break meets it again.
+ * Where a log's fold starts: its header, the checkpoint in `cache` that holds for it (else its first event, with the
+ * facts it starts from), and the filter of what it reads on; `undefined` while the host hasn't written the header.
  */
-export const foldLog = (cache: string, logPath: string): { session: Session; offset: number; escape: string } | undefined => {
+const foldStart = (cache: string, logPath: string): FoldStart | undefined => {
   const head = readHeader(logPath)
   if (!head) return undefined
   const { header, unreadable } = head
   const start = unreadable ? { ...initialFacts(header), broken: unreadable } : initialFacts(header)
   const from = checkpointFor(cache, header, logSize(logPath)) ?? { offset: head.offset, facts: start, escape: '' }
   const carry = { escape: from.escape }
-  const { events, offset } = readEvents(logPath, from.offset, from.facts.broken ? afterBreak : factEvents(header, from.facts.state, carry))
+  return { header, from, carry, filter: from.facts.broken ? afterBreak : factEvents(header, from.facts.state, carry) }
+}
+
+/** The fold's facts after the events read from its start, its checkpoint moved to where they end. */
+const foldEnd = (cache: string, { header, from, carry }: FoldStart, { events, offset }: { events: FoldEvent[]; offset: number }): Folded => {
   const facts = events.reduce(factsAfter(header), from.facts)
   if (offset > from.offset) writeCheckpoint(cache, { fold: FOLD, header, offset, facts, escape: carry.escape })
   return { session: { header, facts }, offset, escape: carry.escape }
+}
+
+/**
+ * The session's facts, folded from its log in `cache`'s checkpoint on, and the byte offset where the log's next line
+ * starts; the checkpoint moves there. `undefined` while the host hasn't written the log's header. A first line that
+ * holds no header breaks the session before its first event. A broken session (`Facts.broken`) folds nothing more but
+ * being let go, its checkpoint included: one resumed before the break meets it again.
+ */
+export const foldLog = (cache: string, logPath: string): Folded | undefined => {
+  const start = foldStart(cache, logPath)
+  return start && foldEnd(cache, start, readEvents(logPath, start.from.offset, start.filter))
+}
+
+/** `foldLog`, holding a chunk of the log at a time, an archived one included. */
+export const foldLogAsync = async (cache: string, logPath: string): Promise<Folded | undefined> => {
+  const start = foldStart(cache, logPath)
+  return start && foldEnd(cache, start, await readEventsAsync(logPath, start.from.offset, start.filter))
 }

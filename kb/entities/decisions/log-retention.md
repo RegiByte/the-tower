@@ -21,6 +21,7 @@
     "hub/src/tail.ts#logBytes",
     "hub/src/tail.ts#readHeader",
     "hub/src/tail.ts#readEvents",
+    "hub/src/tail.ts#readEventsAsync",
     "hub/src/archive.ts#archiveLog",
     "hub/src/system.ts#watchSystem",
     "hub/src/tower/tidy.ts#tidyProject",
@@ -61,9 +62,10 @@ times over: compressing keeps every fact readable and gives back most of the spa
   [`logFileOf`](ref:hub/src/tail.ts#logFileOf) finds a session's log, plain while it is.
   [`logSize`](ref:hub/src/tail.ts#logSize) of an archive is the gzip trailer's plain size, so a checkpoint at the archive's end holds and [`readEvents`](ref:hub/src/tail.ts#readEvents) returns
   nothing without inflating it: the tower's start reads the checkpoint and one header.
-  [`readHeader`](ref:hub/src/tail.ts#readHeader) inflates only the archive's first bytes; everything else that
-  reads a whole log ([`logBytes`](ref:hub/src/tail.ts#logBytes): screens, `tower screen`, the brief's turns, a
-  fold after the fold code changed) inflates it whole. `GET /stats` reads facts, never logs. An archived log is
+  [`readHeader`](ref:hub/src/tail.ts#readHeader) inflates only the archive's first bytes; the tower's start, folding
+  archives again after the fold code changed, inflates each a chunk at a time
+  ([`readEventsAsync`](ref:hub/src/tail.ts#readEventsAsync)); everything else that reads a whole archive
+  ([`logBytes`](ref:hub/src/tail.ts#logBytes): screens, `tower screen`, the brief's turns) inflates it whole. `GET /stats` reads facts, never logs. An archived log is
   never tailed: its session ended.
 - *The live view* ([`watchSystem`](ref:hub/src/system.ts#watchSystem)) tracks plain and archived logs and keeps
   each session's `LogFile` (`{archived, bytes}`), its size read when tracked, when it exits and when it is archived;

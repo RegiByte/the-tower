@@ -3,7 +3,7 @@ import { availableParallelism } from 'node:os'
 import path from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { initialFacts, type Session } from './bridge/facts.ts'
-import { checkpointFor, foldLog } from './checkpoints.ts'
+import { checkpointFor, foldLog, foldLogAsync } from './checkpoints.ts'
 import type { SystemPaths } from './shared/model.ts'
 import { isArchived, logFilesIn, logSize, missingHeader, readHeader } from './tail.ts'
 
@@ -19,6 +19,15 @@ const brokenArchive = (file: string, err: unknown): Session => {
 export const readArchive = (cache: string, file: string): Session | undefined => {
   try {
     return foldLog(cache, file)?.session
+  } catch (err) {
+    return brokenArchive(file, err)
+  }
+}
+
+/** `readArchive`, inflating a chunk of the archive at a time. */
+export const streamArchive = async (cache: string, file: string): Promise<Session | undefined> => {
+  try {
+    return (await foldLogAsync(cache, file))?.session
   } catch (err) {
     return brokenArchive(file, err)
   }
@@ -53,7 +62,7 @@ export const replayArchives = async (paths: SystemPaths) => {
       const size = logSize(file)
       const saved = checkpointFor(paths.cache, head.header, size)
       if (saved?.offset === size) ready.set(file, { header: head.header, facts: saved.facts })
-      else if (size <= 64 * 1024 * 1024) {
+      else {
         cold.push(file)
         bytes += size
       }
@@ -62,9 +71,9 @@ export const replayArchives = async (paths: SystemPaths) => {
     }
   }
 
-  /** Avoid thread startup for small batches and simultaneous whole-file inflates of the largest logs. */
+  /** Avoid thread startup for small batches. */
   const count = Math.min(3, availableParallelism() - 1, cold.length)
-  if (count >= 2 && bytes >= 128 * 1024 * 1024) {
+  if (count >= 1 && bytes >= 128 * 1024 * 1024) {
     await Promise.all(Array.from({ length: count }, (_, i) => replay(paths.cache, cold.filter((_, j) => j % count === i), ready)))
   }
   return ready
