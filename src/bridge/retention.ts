@@ -1,14 +1,18 @@
 /**
- * Which logs Tidy offers to archive, sessions' and streams': gzipped in place, read the same everywhere, never deleted
- * (decision `log-retention`).
+ * Which logs Tidy offers to archive, sessions' and streams': gzipped in place, a session's split in two, read the same
+ * everywhere, never deleted (decision `log-retention`).
  */
 import { carriedOn, type Card } from './board.ts'
+import { SPLIT_RULE } from './split-rule.ts'
 
 /** What `oldLogs` reads of a session: a card, or the board's entry for a session it leaves out. */
 type Ended = Pick<Card, 'id' | 'startedAt' | 'enteredAt' | 'live' | 'onDuty'> & { continuedBy?: { id: string } }
 
-/** A session's log on disk: archived (gzipped) or plain, and its size in bytes on disk. */
-export type LogFile = { archived: boolean; bytes: number }
+/**
+ * A session's log on disk: archived (gzipped) or plain, and its size in bytes on disk; `split`, of an archive split in
+ * two, the rule its screen part names.
+ */
+export type LogFile = { archived: boolean; bytes: number; split?: string }
 
 /** A plain log Tidy would archive, by session id, with its size on disk. */
 export type OldLog = { id: string; bytes: number }
@@ -29,6 +33,16 @@ export const oldLogs = (sessions: Ended[], logs: Map<string, LogFile>, days: num
     .sort((a, b) => a.startedAt - b.startedAt)
     .map((c) => ({ id: c.id, bytes: logs.get(c.id)!.bytes }))
 }
+
+/**
+ * The archives of the floor's sessions Tidy would split in two: gzipped whole, or split by another rule than this
+ * tower's (`SPLIT_RULE`). Oldest first.
+ */
+export const unsplitLogs = (sessions: Ended[], logs: Map<string, LogFile>): OldLog[] =>
+  sessions
+    .filter((c) => logs.get(c.id)?.archived && logs.get(c.id)!.split !== SPLIT_RULE)
+    .sort((a, b) => a.startedAt - b.startedAt)
+    .map((c) => ({ id: c.id, bytes: logs.get(c.id)!.bytes }))
 
 /**
  * A stream's month file on disk, by its path under `streams/` (`system/probe.quota/2026-09.jsonl`), or the jobs log's as

@@ -247,7 +247,7 @@ const worktreesOf = (f: FloorFacts): Floor['worktrees'] =>
   })
 
 /** A floor's Tidy: what the bridge would prune from its cards and worktrees; fixture floors keep no branches and no old logs. */
-const tidyOf = (cards: Card[], worktrees: Floor['worktrees']): Floor['tidy'] => ({ worktrees: [], branches: [], prune: prunable(cards, worktrees, cards), logs: [], streams: [] })
+const tidyOf = (cards: Card[], worktrees: Floor['worktrees']): Floor['tidy'] => ({ worktrees: [], branches: [], prune: prunable(cards, worktrees, cards), logs: [], streams: [], splits: [] })
 
 /** A fixture board and what the page reads beside it: its floors' archived cards, newest first, and their files' texts. */
 type Built = { board: Board; archive: Card[] } & Omit<FixtureFile, 'at' | 'boards'>

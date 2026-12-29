@@ -6,18 +6,19 @@
  */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { gzipSync } from 'node:zlib'
-import { archiveLog } from '../src/archive.ts'
+import { gunzipSync, gzipSync } from 'node:zlib'
+import { archiveLog, splitArchive } from '../src/archive.ts'
 import { BOOTING } from '../src/bridge/status.ts'
 import { checkpointFor, foldLog } from '../src/checkpoints.ts'
 import { sessionLogPath, systemPaths } from '../src/shared/paths.ts'
 import type { LogEvent, SessionHeader } from '../src/shared/model.ts'
-import { mergeLog, readScreen, screenHeadOf, splitLog, SPLIT_RULE } from '../src/split.ts'
-import { eventsIn, factEvents, logSize, readLog, screenEvents, screenPartOf, turnEvents } from '../src/tail.ts'
+import { SPLIT_RULE } from '../src/bridge/split-rule.ts'
+import { mergeLog, readScreen, screenHeadOf, splitLog, splitRuleOf } from '../src/split.ts'
+import { eventsIn, factEvents, logBytes, logSize, readLog, screenEvents, screenPartOf, turnEvents } from '../src/tail.ts'
 import { fixture } from './replay.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures')
@@ -145,4 +146,57 @@ test('a log whose first line holds no header is archived whole, and Tidy is told
   const { whole } = await archiveLog(paths, id)
   assert.match(whole!, /first line/)
   assert.deepEqual(readdirSync(paths.sessions), [`${id}.jsonl.gz`])
+})
+
+/** The fixture's log in a root of its own as an older Tidy archived it: gzipped whole. */
+const archivedWhole = (name: string) => {
+  const { paths, id } = rootWith(name)
+  const plain = sessionLogPath(paths, id)
+  writeFileSync(`${plain}.gz`, gzipSync(readFileSync(plain)))
+  rmSync(plain)
+  return { paths, id, archive: `${plain}.gz` }
+}
+
+/** Every reader's read of an archive: its session folded from the checkpoint it has and from none, its screen, and the merge of its parts. */
+const readsOfArchive = (paths: ReturnType<typeof systemPaths>, archive: string) => ({
+  session: foldLog(paths.cache, archive)?.session,
+  cold: foldLog(mkdtempSync(path.join(os.tmpdir(), 'tower-split-cache-')), archive)?.session,
+  screen: readScreen(archive).log,
+})
+
+for (const name of names) {
+  test(`${name}: Tidy splits an archive gzipped whole, and every reader reads the pair as it read the archive`, async () => {
+    const { paths, id, archive } = archivedWhole(name)
+    const before = readsOfArchive(paths, archive)
+    assert.deepEqual(await splitArchive(paths, id), {})
+    assert.equal(splitRuleOf(archive), SPLIT_RULE)
+    assert.equal(checkpointFor(paths.cache, before.session!.header, logSize(archive))?.offset, logSize(archive), "the facts part's checkpoint reaches its end")
+    assert.deepEqual(readsOfArchive(paths, archive), before)
+    assert.ok(mergeLog(logBytes(archive), gunzipSync(readFileSync(screenPartOf(archive)))).equals(bytesOf(name)))
+  })
+}
+
+test('an archive split by another rule is split again by this one, and reads the same before and after', async () => {
+  const { paths, id, archive } = archivedWhole('codex-failed')
+  await splitArchive(paths, id)
+  const part = gunzipSync(readFileSync(screenPartOf(archive)))
+  const older = Buffer.concat([Buffer.from(`${JSON.stringify({ ...screenHeadOf(part), rule: 'older/0' })}\n`), part.subarray(part.indexOf(0x0a) + 1)])
+  writeFileSync(screenPartOf(archive), gzipSync(older))
+  assert.equal(splitRuleOf(archive), 'older/0')
+  const before = readsOfArchive(paths, archive)
+  assert.deepEqual(await splitArchive(paths, id), {})
+  assert.equal(splitRuleOf(archive), SPLIT_RULE)
+  assert.deepEqual(readsOfArchive(paths, archive), before)
+})
+
+test('a screen part left by a split cut short pairs with no archive: the archive reads whole, and splitting it replaces the part', async () => {
+  const { paths, id, archive } = archivedWhole('codex-basic')
+  const { screen } = splitLog(fixture('codex-basic').header, bytesOf('codex-basic'))
+  writeFileSync(screenPartOf(archive), gzipSync(screen))
+  assert.equal(splitRuleOf(archive), undefined)
+  const before = readsOfArchive(paths, archive)
+  assert.deepEqual(before.screen, readLog(archive, screenEvents).log)
+  assert.deepEqual(await splitArchive(paths, id), {})
+  assert.equal(splitRuleOf(archive), SPLIT_RULE)
+  assert.deepEqual(readsOfArchive(paths, archive), before)
 })

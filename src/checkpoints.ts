@@ -4,7 +4,7 @@
  * log's end or for another header is not used, and the log is folded from its start.
  */
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { deserialize, serialize } from 'node:v8'
@@ -66,6 +66,9 @@ export const writeCheckpoint = (cache: string, checkpoint: Checkpoint) => {
     refusalSaid = true
   }
 }
+
+/** Drops the log's checkpoint, if any: the next fold reads the log from its start. */
+export const dropCheckpoint = (cache: string, id: string) => rmSync(checkpointPath(cache, id), { force: true })
 
 /** The checkpoint kept for a log of `header` and `size` bytes, if one holds for it now. */
 export const checkpointFor = (cache: string, header: SessionHeader, size: number): Checkpoint | undefined => {

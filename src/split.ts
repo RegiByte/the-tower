@@ -6,16 +6,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { normalizerOf } from './bridge/normalize.ts'
+import { SPLIT_RULE } from './bridge/split-rule.ts'
 import type { LogEvent, SessionHeader } from './shared/model.ts'
-import { codeOf, eventsIn, everyEvent, isArchived, logBytes, logSize, readHeader, readLog, saidInOutputOf, screenEvents, screenPartOf } from './tail.ts'
-
-/**
- * The rule a split keeps facts by, named in every screen part it writes: every line but an output line, and of the
- * output lines, those before the session's first prompt (where a blocking screen is read) and those its runtime says
- * something in once started (`SAID_IN_OUTPUT`), with the neighbours an escape cut across two of them spans. A change
- * to what the rule keeps moves this name, and Tidy offers to split again the archives whose screen part names another.
- */
-export const SPLIT_RULE = 'first-prompt/1'
+import { codeOf, eventsIn, everyEvent, gzippedFirstLine, isArchived, logBytes, logSize, readHeader, readLog, saidInOutputOf, screenEvents, screenPartOf } from './tail.ts'
 
 /** The screen part's first line: the plain size of the facts part it pairs with, and the rule that split them. */
 export type ScreenHead = { of: number; rule: string }
@@ -113,6 +106,17 @@ const pairedScreen = (archive: string): Buffer | undefined => {
   if (!existsSync(file)) return undefined
   const screen = gunzipSync(readFileSync(file))
   return screenHeadOf(screen).of === logSize(archive) ? screen : undefined
+}
+
+/**
+ * The rule that split an archive, read from its screen part's first line; `undefined` when it has no screen part it
+ * pairs with (`pairedScreen`).
+ */
+export const splitRuleOf = (archive: string): string | undefined => {
+  const file = screenPartOf(archive)
+  if (!existsSync(file)) return undefined
+  const head: ScreenHead = JSON.parse(gzippedFirstLine(file)!.toString('utf8'))
+  return head.of === logSize(archive) ? head.rule : undefined
 }
 
 /**
