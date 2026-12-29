@@ -30,6 +30,12 @@ body[data-tabs] #bar .title:first-child { padding-left: var(--sp-m); }
 #bar .title small .lamp { margin-right: 6px; vertical-align: 1px; }
 
 #screen { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+/* A board error stands between the header and the screen, over the last board drawn, dimmed, until a board comes again. */
+#board-error { flex: none; padding: var(--sp-s) var(--sp-xl); border-bottom: 1px solid var(--broken); background: color-mix(in oklab, var(--broken) 7%, var(--panel)); color: var(--ink); font-size: var(--fs-s); }
+#board-error:empty { display: none; }
+#board-error b { display: block; font-size: var(--fs-m); }
+#board-error small { display: block; margin-top: var(--sp-2xs); color: var(--muted); font-size: var(--fs-xs); }
+body.lost :is(#screen, #tabs) { filter: grayscale(1); opacity: .55; }
 .scroll { position: absolute; inset: 0; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
 
 .group-h { display: flex; align-items: baseline; gap: var(--sp-m); margin: 0; padding: var(--sp-xl) var(--sp-xl) var(--sp-s); color: var(--muted); font-size: var(--fs-s); font-weight: 700; }

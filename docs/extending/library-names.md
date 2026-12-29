@@ -81,6 +81,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `BoardAsk` | `/lib/extension.js` | An ask as the board carries it: its `key` qualified by its capability, `<cap>:<key>`, and its actions tagged. |
 | `BoardAskCall` | `/lib/board.js` | An ask as the board carries it on a wait (`Wait.asked`): a permission's `writes` said by its lines, every other part as the call's read gives it. |
 | `BoardError` | `/lib/client.js` | Why a renderer has no live board: the tower can't build it, `config` until the user fixes the config, `internal` for a failure of its own; or `disconnected`, told by `/tower.js` (never by the tower) while the tower doesn't answer. |
+| `boardErrorHtml` | `/lib/cards.js` | A board error as every renderer shows it over the last board it drew: its title, what it says and, while the tower is lost, since when that board stands. |
 | `boardErrorTitle` | `/lib/cards.js` | What a renderer heads a board error with: the tower lost, or the board it can't build. |
 | `boardFaces` | `/lib/brief.js` | Each author's avatar as the board says it: the user's figure; a worker's runtime mark and its lamp, the worker the brief is of by its card `c`, another by its callsign's current card (a shell without a lamp once the board holds none). |
 | `BoardPane` | `/lib/keys.js` | A worker's tab with a place among the panes: `command`, what opens it; `name`, for the panes a hash's short form calls by one. |

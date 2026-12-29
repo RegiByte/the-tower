@@ -263,6 +263,7 @@ button.doc-file { display: block; width: 100%; border: none; background: none; f
 #fps { padding: var(--sp-xs) var(--sp-l); font: 700 var(--fs-xs)/1.4 var(--mono); font-variant-numeric: tabular-nums; pointer-events: none; }
 #board-error { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); max-width: min(620px, 90vw); padding: var(--sp-l) var(--sp-xl); border-color: var(--broken); z-index: 9; }
 #board-error b { display: block; margin-bottom: var(--sp-xs); color: var(--broken-text); font: var(--display-weight) var(--fs-m)/1 var(--display); }
+#board-error small { display: block; margin-top: var(--sp-xs); color: var(--muted); }
 #toasts { bottom: 48px; max-width: min(468px, 90vw); }
 #loading { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: var(--sp-l); background: var(--wall); transition: opacity .3s ease-out; }
 #loading.leaving { opacity: 0; pointer-events: none; }
@@ -361,7 +362,7 @@ button.doc-file { display: block; width: 100%; border: none; background: none; f
   <button data-act="stop" class="danger">stop sharing</button><button class="icon-btn" id="watch-close" data-act="close" aria-label="step back" data-tip="step back (Esc)"></button></div>
 <div id="fade"></div>
 <div id="toasts"></div>
-<div id="board-error" class="glass hidden" role="alert"><b>The tower can't build the board</b><span></span></div>
+<div id="board-error" class="glass hidden" role="alert"></div>
 <div id="loading" role="status" aria-label="Tower 3D is loading">
   <div class="plate">
     <div class="ind"><span><span class="arrow">▲</span><span class="floor">L</span></span><small>The Tower<br>going up</small></div>

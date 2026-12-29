@@ -22,6 +22,7 @@ export {
   /** @provisional */ extensionTitle,
 } from '../shared/extension-words.ts'
 export {
+  /** @provisional */ boardErrorHtml,
   boardErrorTitle,
   heldButtonHtml,
   heldWhy,

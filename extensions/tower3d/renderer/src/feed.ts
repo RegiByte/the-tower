@@ -1,6 +1,6 @@
 import { readViewer } from '/lib/viewer.js'
 import type { Board, ShelfSelf, Tower } from './api.ts'
-import { boardErrorTitle } from './cards.ts'
+import { boardErrorHtml, boardErrorTitle } from './cards.ts'
 import { idle } from './tv.ts'
 import { checkWardrobe } from './closet.ts'
 import type { Fixture } from './fixture-file.ts'
@@ -73,13 +73,16 @@ export function startFeed(started: FeedDeps): Feed {
   const { beginDrawing, frameScene } = started.frames
   const { ready, boardArrived, failStart } = feedOf(started, onLoaded)
 
+  /** Since when the tower is lost: the board drawn stands as it stood then. */
+  let lostAt: number | undefined
+
   /** The board's failure stays over the last board drawn, until the tower sends a board again. */
   function onBoardError(err: Error & { code: string }) {
-    $('board-error').querySelector('b')!.textContent = boardErrorTitle(err.code)
-    $('board-error').querySelector('span')!.textContent = err.message
+    const lost = err.code === 'disconnected'
+    lostAt = lost ? (lostAt ?? Date.now()) : undefined
+    $('board-error').innerHTML = boardErrorHtml(err, lostAt)
     show('board-error', true)
     if (loading.shown()) loading.fail(`${boardErrorTitle(err.code)}: ${err.message}`)
-    const lost = err.code === 'disconnected'
     port.dispatch({ type: 'lost', lost })
     if (lost) hiring.dispatch({ type: 'lost' })
     renderPanel()
@@ -99,6 +102,7 @@ export function startFeed(started: FeedDeps): Feed {
   function onLiveBoard(next: Board, at: ShelfSelf | undefined) {
     started.assets.follow(next.renderersAt)
     show('board-error', false)
+    lostAt = undefined
     port.dispatch({ type: 'lost', lost: false })
     port.dispatch({ type: 'board', board: next })
     if (!loaded || starting) return void (latest = [next, at])

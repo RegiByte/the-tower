@@ -1394,6 +1394,10 @@
         "attentionOrder": {
           "since": "2.0"
         },
+        "boardErrorHtml": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "boardErrorTitle": {
           "since": "2.0"
         },
