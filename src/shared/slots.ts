@@ -295,12 +295,35 @@ export const slotsBetween = (when: When, from: number, to: number): number[] => 
 /** How far ahead the next slot is looked for: any cron of the subset runs within a year. */
 const YEAR_MS = 366 * DAY_MS
 
+/** How many spans `nextSlot` keeps of one rule: the board asks of each policy its next slot from now and from an offered or held slot. */
+const SPANS_KEPT = 8
+
+/**
+ * Each cron rule's spans found so far, by its crons and zone: a rule's first slot after `from` is `next`, and so it is
+ * after every moment up to `next`, since no slot lies between. The board asks every policy its next slot on each build
+ * while the answer changes once a slot, and finding it walks the crons on the wall clock of its zone. A cache in memory,
+ * of a function of the rule and the moment alone, so never stale; dropped spans are found again.
+ */
+const spans = new Map<string, { from: number; next: number }[]>()
+
 /** A rule's first slot after `at`. */
 export const nextSlot = (when: When, at: number): number | undefined => {
   if (!isCron(when)) {
     const period = periodMs(when.every)
     return Math.floor(at / period) * period + period
   }
+  const key = `${when.tz ?? viewerZone()}|${when.cron.join('|')}`
+  const known = spans.get(key) ?? spans.set(key, []).get(key)!
+  const span = known.find((s) => s.from <= at && at < s.next)
+  if (span) return span.next
+  const next = cronNext(when, at)
+  if (next === undefined) return undefined
+  known.push({ from: at, next })
+  if (known.length > SPANS_KEPT) known.shift()
+  return next
+}
+
+const cronNext = (when: CronWhen, at: number): number | undefined => {
   const next = when.cron.flatMap((cron) => {
     for (let from = at; from < at + YEAR_MS; ) {
       const run = cronOf(cron, when.tz).nextRun(new Date(from))?.getTime()
