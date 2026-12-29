@@ -223,6 +223,8 @@ export const wasRead = (repo: FloorWorktreeRepo): repo is ReadRepo => !isUnread(
 /** A worktree of a floor: its repos as git read them, who works in it, and what can be done to it. */
 export type FloorWorktree = {
   name: string
+  /** Its `name`, by which a floor's worktrees are diffed one by one in the board's changes. @since 2.%NEXT:tower% */
+  id: string
   repos: FloorWorktreeRepo[]
   /** The workers on duty and the shells whose cwd is inside any of its paths. */
   sessions: string[]
@@ -233,6 +235,8 @@ export type FloorWorktree = {
 /** A branch kept with no worktree, as its floor lists it. */
 export type FloorBranch = {
   name: string
+  /** Its `name`, by which a floor's kept branches are diffed one by one in the board's changes. @since 2.%NEXT:tower% */
+  id: string
   repos: (Omit<BranchRead, 'branch'> & { dir: string })[]
   /** Absorbed in every repo that has it: deleting it loses nothing. */
   absorbed: boolean
@@ -270,7 +274,7 @@ export const floorWorktrees = (project: string, reads: RepoRead[], occupants: Oc
     const own = repos.filter((r) => r.name === name).map((r) => r.repo)
     const sessions = occupants.filter((o) => own.some((r) => inside(o.cwd, r.path))).map((o) => o.id)
     const state = stateOf(own, sessions)
-    return { name, repos: own, sessions, state, ...worktreeOffers(project, name, state, sessions.length > 0, own, recordsDiscards) }
+    return { name, id: name, repos: own, sessions, state, ...worktreeOffers(project, name, state, sessions.length > 0, own, recordsDiscards) }
   })
 }
 
@@ -282,7 +286,7 @@ export const floorBranches = (project: string, reads: RepoRead[]): FloorBranch[]
     const repos = kept.filter((k) => k.branch === name).map((k) => k.repo)
     const absorbed = repos.every((r) => r.absorbed)
     const carried = !absorbed && repos.every((r) => r.absorbed || r.carried)
-    return { name, repos, absorbed, carried, ...branchOffers(project, name, absorbed || carried) }
+    return { name, id: name, repos, absorbed, carried, ...branchOffers(project, name, absorbed || carried) }
   })
 }
 

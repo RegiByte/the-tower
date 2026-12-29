@@ -108,6 +108,7 @@
             "worktrees": [
               {
                 "name": "stage-docs",
+                "id": "stage-docs",
                 "repos": [
                   {
                     "dir": "/work/ops",
@@ -129,6 +130,7 @@
               },
               {
                 "name": "stage-bench",
+                "id": "stage-bench",
                 "repos": [
                   {
                     "dir": "/work/ops",
