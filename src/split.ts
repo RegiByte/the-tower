@@ -7,14 +7,17 @@ import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { normalizerOf } from './bridge/normalize.ts'
 import { SPLIT_RULE } from './bridge/split-rule.ts'
+import type { Frame } from './bridge/screen.ts'
 import type { LogEvent, SessionHeader } from './shared/model.ts'
 import { codeOf, eventsIn, everyEvent, gzippedFirstLine, isArchived, logBytes, logSize, readHeader, readLog, saidInOutputOf, screenEvents, screenPartOf } from './tail.ts'
 
 /**
  * The screen part's first line: the plain size of the facts part it pairs with, and the rule that split them; `why`,
- * on a part marking an archive kept whole (`KEPT_WHOLE`), why the split failed its check.
+ * on a part marking an archive kept whole (`KEPT_WHOLE`), why the split failed its check. A screen part Tidy trimmed
+ * (`retention.screenDays`) is this line alone: `trimmed`, when (ISO), and `frame`, the last frame as a viewer is sent
+ * it, taken from the whole log before its other lines were dropped.
  */
-export type ScreenHead = { of: number; rule: string; why?: string }
+export type ScreenHead = { of: number; rule: string; why?: string; trimmed?: string; frame?: Frame }
 
 const NEWLINE = 0x0a
 const OPEN = Buffer.from('[')
@@ -100,35 +103,42 @@ export const mergeLog = (facts: Buffer, screen: Buffer): Buffer => {
   return Buffer.concat(parts)
 }
 
+/** A trimmed screen part, its head alone, of `head`'s pair. */
+export const trimmedScreen = (head: ScreenHead, frame: Frame, at: Date): Buffer => {
+  const trimmed: ScreenHead = { of: head.of, rule: head.rule, trimmed: at.toISOString(), frame }
+  return Buffer.from(`${JSON.stringify(trimmed)}\n`)
+}
+
 /**
  * The screen part paired with an archive, or `undefined` when it has none: never split, or a split cut short before
  * its facts part replaced the whole log, which the screen part's size of its pair tells.
  */
-const pairedScreen = (archive: string): Buffer | undefined => {
+export const pairedScreen = (archive: string): Buffer | undefined => {
   const file = screenPartOf(archive)
   if (!existsSync(file)) return undefined
   const screen = gunzipSync(readFileSync(file))
   return screenHeadOf(screen).of === logSize(archive) ? screen : undefined
 }
 
-/**
- * The rule that split an archive, read from its screen part's first line; `undefined` when it has no screen part it
- * pairs with (`pairedScreen`).
- */
-export const splitRuleOf = (archive: string): string | undefined => {
+/** The first line of the screen part an archive pairs with; `undefined` when it has none (`pairedScreen`). */
+export const pairedHeadOf = (archive: string): ScreenHead | undefined => {
   const file = screenPartOf(archive)
   if (!existsSync(file)) return undefined
   const head: ScreenHead = JSON.parse(gzippedFirstLine(file)!.toString('utf8'))
-  return head.of === logSize(archive) ? head.rule : undefined
+  return head.of === logSize(archive) ? head : undefined
 }
+
+/** The rule that split an archive, read from the screen part it pairs with (`pairedHeadOf`). */
+export const splitRuleOf = (archive: string): string | undefined => pairedHeadOf(archive)?.rule
 
 /**
  * What draws a session's screen and the exit that ends it (`screenEvents`), read from its log, an archive merged with
- * its screen part when it has one; the offset is the plain log's, where a tail of it starts.
+ * its screen part when it has one; the offset is the plain log's, where a tail of it starts. A trimmed screen part
+ * merges nothing: the facts part's own events are what is left, and its head holds the last frame.
  */
 export const readScreen = (logPath: string): { log: { header: SessionHeader; events: LogEvent[] }; offset: number } => {
   const screen = isArchived(logPath) ? pairedScreen(logPath) : undefined
-  if (!screen) return readLog(logPath, screenEvents)
+  if (!screen || screenHeadOf(screen).trimmed !== undefined) return readLog(logPath, screenEvents)
   const head = readHeader(logPath)!
   const whole = mergeLog(logBytes(logPath), screen)
   const { events, read } = eventsIn(whole.subarray(head.offset), screenEvents)

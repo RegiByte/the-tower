@@ -164,6 +164,16 @@ export async function snapshot(log: SessionLog): Promise<Frame> {
   return frame
 }
 
+/** A frame's screen as text: its bytes drawn on a terminal of its size. */
+export async function frameRows(frame: Frame): Promise<string[]> {
+  const term = headlessTerminal({ cols: frame.cols, rows: frame.rows })
+  term.write(frame.data)
+  await flushed(term)
+  const rows = visibleRows(term)
+  term.dispose()
+  return rows
+}
+
 /** Bytes that redraw a screen, and the size they draw it at. */
 export type Frame = { data: string; cols: number; rows: number }
 
