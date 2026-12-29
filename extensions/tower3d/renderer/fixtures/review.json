@@ -870,7 +870,15 @@
             "since": 1791124260000
           }
         ],
-        "finished": [],
+        "finished": [
+          {
+            "id": "20261004-090014-labx",
+            "key": "20261004-090014-labx@3",
+            "reason": "done",
+            "since": 1791124260000,
+            "unseen": 3
+          }
+        ],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],
@@ -1986,7 +1994,15 @@
             "since": 1791124260000
           }
         ],
-        "finished": [],
+        "finished": [
+          {
+            "id": "20261004-090014-labx",
+            "key": "20261004-090014-labx@3",
+            "reason": "done",
+            "since": 1791124260000,
+            "unseen": 3
+          }
+        ],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],
@@ -3120,7 +3136,15 @@
             "since": 1791124260000
           }
         ],
-        "finished": [],
+        "finished": [
+          {
+            "id": "20261004-090014-labx",
+            "key": "20261004-090014-labx@3",
+            "reason": "done",
+            "since": 1791124260000,
+            "unseen": 3
+          }
+        ],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],

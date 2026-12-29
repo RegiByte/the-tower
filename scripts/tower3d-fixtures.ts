@@ -14,7 +14,8 @@
 import { CLAUDE_EFFORTS, CLAUDE_LABEL, CLAUDE_MODELS, CLAUDE_TESTED } from '../src/shared/claude.ts'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { archiveAtOf, pastEntryOf, onBoard, waitingOrder, withReports } from '../src/bridge/board.ts'
+import { archiveAtOf, finishedOf, pastEntryOf, onBoard, waitingOrder, withReports } from '../src/bridge/board.ts'
+import { NO_MARKS } from '../src/bridge/marks.ts'
 import { awaitsResume, lifeOf } from '../src/bridge/life.ts'
 import { bucketStart } from '../src/bridge/stats.ts'
 import { prunable, STUCK_MS } from '../src/bridge/prunable.ts'
@@ -293,7 +294,7 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
       return { ...f, cards: present, archived: cards.length - present.length }
     }),
     waiting: waitingOrder(seated, () => undefined),
-    finished: [],
+    finished: finishedOf(seated, waitingOrder(seated, () => undefined), NO_MARKS, now),
     finishedDays: 3,
     dismissed: [],
     mail: [],

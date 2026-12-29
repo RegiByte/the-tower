@@ -1824,7 +1824,15 @@
             "since": 1791123660000
           }
         ],
-        "finished": [],
+        "finished": [
+          {
+            "id": "20261004-090014-alph",
+            "key": "20261004-090014-alph@4",
+            "reason": "done",
+            "since": 1791123660000,
+            "unseen": 4
+          }
+        ],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],
@@ -3989,7 +3997,15 @@
             "since": 1791123660000
           }
         ],
-        "finished": [],
+        "finished": [
+          {
+            "id": "20261004-090014-alph",
+            "key": "20261004-090014-alph@4",
+            "reason": "done",
+            "since": 1791123660000,
+            "unseen": 4
+          }
+        ],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],
