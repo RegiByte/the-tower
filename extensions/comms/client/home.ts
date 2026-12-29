@@ -58,7 +58,7 @@ import {
   type Seen,
   withAttachments,
 } from './model.ts'
-import { attachRefusal, DRAWN, keepAttachment } from './attachments.ts'
+import { attachRefusal, DRAWN, heldInPage, keepAttachment } from './attachments.ts'
 import { RECENT, recentOf } from './emoji.ts'
 import { FIXED, PICKER_CSS, pickerOf } from './picker.ts'
 
@@ -1514,13 +1514,15 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     }, { signal: composerListeners.signal })
     draft.changes.addEventListener('status', drawStatus, { signal: composerListeners.signal })
     drawStatus()
-    const attach = (files: File[]) => {
-      const refused = files.map(attachRefusal).filter(Boolean)
-      draft.error = refused.join(' · ')
+    const attach = async (files: File[]) => {
+      const taken = files.filter((file) => !attachRefusal(file))
+      const read = await Promise.allSettled(taken.map(heldInPage))
+      const unread = read.flatMap((r, i) => (r.status === 'rejected' ? [`${taken[i]!.name} could not be read (${(r.reason as Error).message}): attach it again`] : []))
+      draft.error = [...files.map(attachRefusal).filter(Boolean), ...unread].join(' · ')
       draft.changes.dispatchEvent(new Event('status'))
-      for (const file of files) if (!attachRefusal(file)) attached.push({ file, ...(DRAWN.test(file.type) && { url: URL.createObjectURL(file) }) })
+      for (const r of read) if (r.status === 'fulfilled') attached.push({ file: r.value, ...(DRAWN.test(r.value.type) && { url: URL.createObjectURL(r.value) }) })
       changed()
-      box.focus()
+      if (box.isConnected) box.focus()
     }
     const unattach = (i: number) => {
       if (draft.sending) return
@@ -1533,7 +1535,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       for (const a of going) lines.push(await keepAttachment(tower, board, a))
       return lines
     }
-    composer.addEventListener('attach', (e) => attach((e as CustomEvent<File[]>).detail))
+    composer.addEventListener('attach', (e) => void attach((e as CustomEvent<File[]>).detail))
     pending.addEventListener('click', (e) => {
       const at = (e.target as Element).closest<HTMLElement>('[data-unattach]')
       if (at) unattach(Number(at.dataset.unattach))

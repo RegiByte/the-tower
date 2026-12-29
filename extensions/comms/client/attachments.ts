@@ -15,6 +15,13 @@ const partsOf = (file: File) => {
 export const attachRefusal = (file: File) =>
   uploadRefusal(file.name, file.size) ?? (/^[a-z0-9]+$/.test(partsOf(file).ext) ? undefined : `${file.name} has no extension of letters and digits: attach it under a name that has one`)
 
+/**
+ * `file` with its bytes read into the page. A picked or dropped file is the browser's reference to a file on disk, read
+ * only when used: one an app writes for the moment, a screenshot tool's capture, can be gone by the time a draft is
+ * sent.
+ */
+export const heldInPage = async (file: File) => new File([await file.arrayBuffer()], file.name, { type: file.type, lastModified: file.lastModified })
+
 export { attachmentsDir }
 
 /** Keep the path for a retry when sending fails after the file was written. */
