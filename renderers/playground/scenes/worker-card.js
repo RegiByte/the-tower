@@ -3,8 +3,8 @@ import { fail } from '../checks.js'
 /**
  * `<tower-worker-card>` over a message as Messages draws one: its author's name and a mention in its text, each a
  * `<tower-worker-card-trigger>` naming a worker on a fixture board read from an in-memory tower. ODIN-07 waits on a
- * permission to run a command, so its card holds the form that answers it; HUGIN-02 works, hired by ODIN-07 to review
- * its work, its role and whose work it reviews badges extensions gave it; TYR-12 went home, and the board holds it no
+ * permission to run a command, so its card holds the form that answers it, its title its first prompt's; HUGIN-02 works, hired by ODIN-07 to review
+ * its work, its role and whose work it reviews badges extensions gave it, and the title ODIN-07 set it; TYR-12 went home, and the board holds it no
  * more, but its floor's archive does, which the card reads; LOKI-03 is in neither, its logs deleted. Focus resting on a
  * name opens the card after its delay, Escape closes it with focus left on the name; Allow sends `ask/answer` for the
  * call the board names; an action fires `act` and closes the card. The name buttons sit where `POINTS` says.
@@ -39,6 +39,7 @@ const ODIN = cardOf('s-odin', 'ODIN-07', {
   context: 34,
   hiredBy: { callsign: 'MARSHAL-89', project: 'the-tower' },
   conversations: [{ prompt: 'Run the checks before pushing.' }],
+  opening: 'Run the checks before pushing.',
 })
 const HUGIN = cardOf('s-hugin', 'HUGIN-02', {
   status: 'working',
@@ -79,6 +80,7 @@ const WAIT = {
 const ADDS = {
   [`card:${ODIN.id}`]: { badges: [{ label: 'worker', tone: 'quiet', hint: 'Its role', cap: 'roles' }] },
   [`card:${HUGIN.id}`]: {
+    title: { text: 'Worker card look', by: ODIN.id, cap: 'titles' },
     badges: [
       { label: 'reviewer', tone: 'quiet', hint: 'Its role', cap: 'roles' },
       { label: 'reviews ODIN-07', tone: 'quiet', hint: 'reviews the work of ODIN-07, on its review thread', cap: 'reviews' },
@@ -165,6 +167,13 @@ export const scene = {
         const said = card.querySelector('.wc-call')?.textContent
         const form = !!card.querySelector('.answer-form [data-answer="allow"]')
         if (!shown() || said !== callsign || changes.at(-1)?.reason !== reason || form !== asks) fail(`the card should be open on ${callsign}`, { shown: shown(), said, changes, form })
+        return said
+      },
+      /** The open card leads with its worker's title, `title`, over its callsign, or with its callsign when `title` is null. */
+      titled: (/** @type {string | null} */ title) => {
+        const said = card.querySelector('.wc-title')?.textContent ?? null
+        const stepped = card.querySelector('.wc-head')?.classList.contains('titled') ?? false
+        if (said !== title || stepped !== (title !== null)) fail(`the card should lead with ${title ?? 'its callsign'}`, { said, stepped })
         return said
       },
       /** The open card says the badges extensions gave its worker, `badges`, and who hired it, `pair`. */

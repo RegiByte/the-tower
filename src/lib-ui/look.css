@@ -741,6 +741,17 @@
     letter-spacing: var(--name-tracking);
   }
 
+  tower-worker-card .wc-title {
+    font: var(--name-weight) var(--fs-xl)/1.2 var(--display);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  tower-worker-card .wc-head.titled .wc-call {
+    font: 600 var(--fs-s)/1.2 var(--display);
+    color: var(--muted);
+  }
+
   tower-worker-card .wc-call:hover {
     text-decoration: underline;
   }
