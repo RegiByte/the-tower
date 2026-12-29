@@ -38,6 +38,15 @@
   "folds": {
     "card": { "project": { "title": { "from": "fact:title", "pick": "last" } } }
   },
+  "views": {
+    "form": {
+      "module": "form.js",
+      "export": "mount",
+      "on": ["card"],
+      "scales": ["dialog"],
+      "words": { "label": "Set title", "hint": "What this worker is for, above its callsign" }
+    }
+  },
   "commands": {
     "set": {
       "module": "titles.js",

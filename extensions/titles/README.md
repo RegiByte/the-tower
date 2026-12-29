@@ -6,7 +6,7 @@ the tab line says what it is on now, and the title says what it is for. It stays
 ## What it adds
 
 - **A Title field on hire** and on the New worker form (a spawn field): `tower hire x.titles.title 'PR lander' …`.
-- **Set title… in a worker's menu**, on the page, the phone and Tower 3D: a small dialog, up to the `length` setting.
+- **Set title… in a worker's menu**, on the page, the phone and Tower 3D: its form, the view `titles/form`, opens over the page (a sheet on the phone), takes up to the `length` setting, and closes as it saves.
 - **A door for workers**: any worker may set any worker's title, its own or its crew's, by callsign:
   `tower x titles facts/title --session RIGEL-68 --value 'Coordinator'`. `--value null` clears it.
 
