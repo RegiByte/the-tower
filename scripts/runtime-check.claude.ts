@@ -149,9 +149,10 @@ const report: Runtime<ClaudeLaunch>['report'] = ({ run: plain, recordings, basel
     ...replayLines(replays),
     ...checkLines(checks),
     '## Held back by Claude',
-    unseated
-      ? `\`sec-default\` was not seated (${unseated}): recorded outside a Team or Enterprise organization, where nothing is kept from the tower's mod.`
-      : held.length ? held.map((h) => `- \`${h.event}\` by \`${h.by}\`: ${h.times} times (\`--debug-file\`)${SEC_DEFAULT_KEEPS.includes(h.event) ? '' : ' **not in `SEC_DEFAULT_KEEPS`: the run is not clean**'}`).join('\n') : 'The debug log names no event a built-in mod kept from the tower\'s.',
+    ...(unseated ? [`\`sec-default\` was not seated (${unseated}): recorded outside a Team or Enterprise organization, where it keeps nothing from the tower's mod.`] : []),
+    ...(held.length
+      ? held.map((h) => `- \`${h.event}\` by \`${h.by}\`: ${h.times} times (\`--debug-file\`)${SEC_DEFAULT_KEEPS.includes(h.event) ? '' : ' **not in `SEC_DEFAULT_KEEPS`: the run is not clean**'}`)
+      : unseated ? [] : ['The debug log names no event a built-in mod kept from the tower\'s.']),
     ...(unforeseen.length ? ['', `A kept event \`SEC_DEFAULT_KEEPS\` doesn't name reaches no session inside an organization: read what it carries from another source, then add it there (\`scripts/runtime-check.read.ts\`), so every recording is replayed without it.`] : []),
     '',
     `Each recording replayed without what \`sec-default\` keeps inside an organization (${SEC_DEFAULT_KEEPS.map((e) => `\`${e}\``).join(', ')}): ${dependsOnKept.length ? 'differs.' : 'every one folds to the same statuses.'}`,
