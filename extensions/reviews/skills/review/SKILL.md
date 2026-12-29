@@ -29,6 +29,7 @@ You review the work of one tower worker, the author. Your prompt names it: the s
 5. **The review.**
    - Does it do what the goal asked? Is anything missing, or anything added that wasn't asked for?
    - Does it keep the project's stated rules? A repo names its rules in its CLAUDE.md or AGENTS.md, or a file they point to (the tower's own: `PRINCIPLES.md`). Hold the diff against each that applies; a breach is a finding that names the rule.
+   - Does it reach every surface? Where the project asks a PR to say where else the content it changes appears (the tower's: a **Surfaces** section), check each line against the code: a surface said to have the change shows it, and one left out names an exception the project allows. Either way, flag a change to shared content that reaches one surface, and a fix made in one copy of logic others duplicate: search for the copies.
    - Bugs: trace each changed path with concrete inputs. On Claude Code, `/code-review` can help with the bug hunt.
    - Prove what you can. A failing test or a command that shows the bug is worth more than prose: commit it on your branch and name the commit in the note.
    - Skip style unless those rules call for it.

@@ -130,6 +130,9 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
   `.%NEXT:<id>%`. Never a number: the release writes them, and `npm run tool:stamps -- check` refuses one above the
   last release. A removal or rename is a major, the next major then `.%NEXT:tower%`, and the PR says what renderers use instead. A
   branch opened before pending stamps, rebased: `npm run tool:stamps -- unstamp`, then `served:update`.
+- A PR body has a **Surfaces** section: where else the content it changes appears (the page, the phone, Tower 3D,
+  shown documents, messages, the shelf, workers through verbs), one line each, saying it got the change or which
+  exception of decision `surface-parity` keeps it out.
 - One concern per commit. A UI change carries screenshots and says what was and wasn't run. A host change says it
   kills running sessions when the host restarts.
 - A pull request's screenshots go on `main` of `RegiByte/the-tower-assets` under `pr-<n>/`, never in this repository,
