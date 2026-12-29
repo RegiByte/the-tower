@@ -1,13 +1,14 @@
 // Who waits on you, outside the window: the Dock badge, a bounce, a notification per wait that begins, and the menu
 // bar's list. Read by a page of the app's own that never shows, run at the tower's origin so it reads the board
-// through /tower.js and words it with the library's /lib/cards.js, as the tower page does: the same waits, less those
-// the viewer dismissed in any renderer (`tower.store`), in the same words. The native side only draws what it is told.
+// through /tower.js and words it with the library's /lib/cards.js, as the tower page does: what needs the user and the
+// workers that finished (`waitsOnYouOf`), less what the user dismissed on any device (the board's `dismissed`), counted
+// as every renderer counts them (`needsCount`), in the same words. The native side only draws what it is told.
 
 import AppKit
 import UserNotifications
 import WebKit
 
-/** One wait as the attention page words it. */
+/** One wait as the attention page words it: `id` the worker's session to open, empty for what opens no worker. */
 struct Wait {
   let key: String
   let id: String
@@ -18,40 +19,49 @@ struct Wait {
 }
 
 /**
- * Posts {waits, began, ended} on every board and every change to the dismissed waits: `waits` heeded in the board's
- * order, `began` and `ended` the keys that came and went since the last board (none on the first: what waited when the
- * app opened is not news). Posts {lost} when the tower stops answering.
+ * Posts {waits, needs, began, ended} on every board: `waits`, what needs the user then the workers that finished, in the
+ * order to go to them, the first `needs` of them counted; `began` and `ended` the keys that came and went since the last
+ * board (none on the first: what waited when the app opened is not news), a dismissal on any device ending its key.
+ * Posts {lost} when the tower stops answering.
  */
 private let ATTENTION_PAGE = """
   <!doctype html><meta charset="utf-8"><title>Tower attention</title>
   <script src="/tower.js"></script>
   <script type="module">
-    const { DISMISSED_KEY } = await import('/lib/viewer.js')
-    const { heededWaits, transitions, statusName, gistLine } = await import('/lib/cards.js')
-    const { findCard } = await import('/lib/board.js')
+    const { waitsOnYouOf, needsCount, transitions, askTransitions, statusName, gistLine } = await import('/lib/cards.js')
+    const { findCard, workerKeyOf } = await import('/lib/board.js')
     let board
     let prev
-    const post = async (began = [], ended = []) => {
-      const dismissed = new Set((await tower.store.get(DISMISSED_KEY)) ?? [])
-      const waits = heededWaits(board, { dismissed }).map((w) => {
-        const c = findCard(board, w.id)
-        const gist = gistLine(c)
-        const body = `${c.project}${gist ? ': ' + gist : ''}`
-        const flat = body.replace(/\\s+/g, ' ').trim()
-        return { key: w.key, id: w.id, title: `${c.callsign} · ${statusName(c)}`, body, line: flat.length > 64 ? flat.slice(0, 63) + '…' : flat }
-      })
-      webkit.messageHandlers.attention.postMessage({
-        waits,
-        began: began.filter((w) => !dismissed.has(w.key)).map((w) => w.key),
-        ended: ended.map((w) => w.key),
-      })
+    const line = (body) => {
+      const flat = body.replace(/\\s+/g, ' ').trim()
+      return flat.length > 64 ? flat.slice(0, 63) + '…' : flat
+    }
+    const worker = (key, id) => {
+      const c = findCard(board, id)
+      const gist = gistLine(c)
+      const body = `${c.project}${gist ? ': ' + gist : ''}`
+      return { key, id, title: `${c.callsign} · ${statusName(c)}`, body, line: line(body) }
+    }
+    const post = (began, ended) => {
+      const onYou = waitsOnYouOf(board)
+      const authorOf = (w) => board.floors.flatMap((f) => f.cards).find((c) => !c.continuedBy && workerKeyOf(c) === w)
+      const needs = [
+        ...onYou.waits.map((w) => worker(w.key, w.id)),
+        ...onYou.asks.map((a) => ({ key: a.key, id: a.subject.startsWith('card:') ? a.subject.slice(5) : '', title: a.title, body: `${a.cap} asks`, line: `${a.cap} asks` })),
+        ...onYou.stranded.map((s) => worker(s.key, s.id)),
+        ...onYou.mail.map((m) => ({ key: `mail:${m.m}`, id: authorOf(m.author.w)?.id ?? '', title: `${m.author.name} · wrote you`, body: m.text, line: line(m.text) })),
+      ]
+      const waits = [...needs, ...onYou.finished.map((w) => worker(w.key, w.id))]
+      const listed = new Set(waits.map((w) => w.key))
+      webkit.messageHandlers.attention.postMessage({ waits, needs: needsCount(onYou), began: began.filter((k) => listed.has(k)), ended })
     }
     tower.subscribe((next) => {
-      const { began, ended } = transitions(prev, next)
+      const waits = transitions(prev, next)
+      const asks = askTransitions(prev, next)
+      const dismissed = prev ? next.dismissed.filter((k) => !prev.dismissed.includes(k)) : []
       prev = board = next
-      post(began, ended)
+      post([...waits.began, ...asks.began].map((x) => x.key), [...waits.ended, ...asks.ended].map((x) => x.key).concat(dismissed))
     })
-    addEventListener('storage', (e) => board && e.key?.endsWith(DISMISSED_KEY) && post())
     tower.onBoardError((e) => e.code === 'disconnected' && webkit.messageHandlers.attention.postMessage({ lost: true }))
   </script>
   """
@@ -65,6 +75,8 @@ final class Attention: NSObject, WKScriptMessageHandler, UNUserNotificationCente
   private var home: URL?
   private var awaitingTower = false
   private var waits: [Wait] = []
+  /** How many of `waits` need the user: the rest finished. */
+  private var needs = 0
   private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
   private let menu = NSMenu()
 
@@ -111,7 +123,8 @@ final class Attention: NSObject, WKScriptMessageHandler, UNUserNotificationCente
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
     guard let body = message.body as? [String: Any] else { return }
     if body["lost"] != nil { return restartWhenBack() }
-    guard let list = body["waits"] as? [[String: String]] else { return }
+    guard let list = body["waits"] as? [[String: String]], let counted = body["needs"] as? Int else { return }
+    needs = counted
     waits = list.map { Wait(key: $0["key"]!, id: $0["id"]!, title: $0["title"]!, body: $0["body"]!, line: $0["line"]!) }
     let began = Set(body["began"] as? [String] ?? [])
     let ended = body["ended"] as? [String] ?? []
@@ -133,10 +146,10 @@ final class Attention: NSObject, WKScriptMessageHandler, UNUserNotificationCente
 
   /** The Dock badge and the menu bar: the count, then each wait in the order to go to them. */
   private func draw() {
-    NSApp.dockTile.badgeLabel = waits.isEmpty ? nil : "\(waits.count)"
-    status.button?.title = waits.isEmpty ? "" : "\(waits.count)"
+    NSApp.dockTile.badgeLabel = needs == 0 ? nil : "\(needs)"
+    status.button?.title = needs == 0 ? "" : "\(needs)"
     menu.removeAllItems()
-    menu.addItem(withTitle: waits.isEmpty ? "Nobody waits on you" : "\(waits.count) waiting on you", action: nil, keyEquivalent: "")
+    menu.addItem(withTitle: needs == 0 ? (waits.isEmpty ? "Nobody waits on you" : "Nothing needs you") : "\(needs) waiting on you", action: nil, keyEquivalent: "")
     for wait in waits {
       let item = menu.addItem(withTitle: wait.title, action: #selector(openWait(_:)), keyEquivalent: "")
       item.target = self
@@ -150,7 +163,7 @@ final class Attention: NSObject, WKScriptMessageHandler, UNUserNotificationCente
   }
 
   @objc private func openWait(_ item: NSMenuItem) {
-    if let id = item.representedObject as? String { open(id) }
+    if let id = item.representedObject as? String, !id.isEmpty { open(id) }
   }
 
   func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
