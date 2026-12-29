@@ -25,7 +25,7 @@ const STYLE = viewCss(
   & .go { flex: 1; min-width: 0; display: grid; gap: var(--sp-2xs); padding: var(--sp-xs) var(--sp-s); border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
   & .line { display: flex; align-items: center; gap: var(--sp-s); min-width: 0; font-size: var(--fs-s); white-space: nowrap; }
   & .call { font: var(--name-weight) var(--fs-s)/1 var(--display); letter-spacing: var(--name-tracking); overflow: hidden; text-overflow: ellipsis; }
-  & .call.titled { min-width: 0; white-space: nowrap; letter-spacing: 0; }
+  & .call.titled { min-width: 0; white-space: nowrap; letter-spacing: 0; font: 600 var(--fs-s)/1.2 var(--ui); }
   & .why { flex: none; }
   & .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   & .floor { flex: none; color: var(--muted); font-size: var(--fs-xs); }

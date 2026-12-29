@@ -786,7 +786,7 @@
   }
 
   tower-worker-card .wc-title {
-    font: var(--name-weight) var(--fs-xl)/1.2 var(--display);
+    font: 600 var(--fs-xl)/1.25 var(--ui);
     color: var(--ink);
     overflow-wrap: anywhere;
   }
