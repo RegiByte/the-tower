@@ -218,8 +218,7 @@ type Topic = HTMLElement & { open: boolean; readonly body: HTMLElement; openFrom
  * was typed opens its chip with the field focused, the chip saying why in a word. The shell closes from its buttons,
  * never by a form submit: a shelf page runs sandboxed without `allow-forms`. Files dropped or pasted on the prompt, or
  * picked with its Attach, land in it as their paths, as on a terminal, when the renderer gives `upload`: a screenshot
- * dragged in reaches Claude as its file. The renderer defines `<tower-composer>`, `<tower-popover>` and
- * `<tower-combobox>` before it opens the form.
+ * dragged in reaches Claude as its file.
  */
 export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> {
   const { root } = shell

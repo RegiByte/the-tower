@@ -89,6 +89,10 @@
             "Meta+Enter",
             "Ctrl+Enter"
           ],
+          "start-again": [
+            "Alt+Meta+Enter",
+            "Ctrl+Alt+Enter"
+          ],
           "cancel-pick": [
             "Escape"
           ],
@@ -1212,6 +1216,10 @@
           "submit": [
             "Meta+Enter",
             "Ctrl+Enter"
+          ],
+          "start-again": [
+            "Alt+Meta+Enter",
+            "Ctrl+Alt+Enter"
           ],
           "cancel-pick": [
             "Escape"
@@ -2318,6 +2326,10 @@
           "submit": [
             "Meta+Enter",
             "Ctrl+Enter"
+          ],
+          "start-again": [
+            "Alt+Meta+Enter",
+            "Ctrl+Alt+Enter"
           ],
           "cancel-pick": [
             "Escape"

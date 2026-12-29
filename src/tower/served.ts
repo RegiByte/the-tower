@@ -73,7 +73,7 @@ export const LIB_DEFINES: Record<string, string[]> = {
   '/lib/answer.js': ['/lib-ui/tabs.js'],
   '/lib/brief.js': ['/lib-ui/choice.js'],
   '/lib/settings.js': ['/lib-ui/choice.js', '/lib-ui/combobox.js'],
-  '/lib/spawn.js': ['/lib-ui/combobox.js'],
+  '/lib/spawn.js': ['/lib-ui/combobox.js', '/lib-ui/composer.js', '/lib-ui/popover.js'],
   '/lib/view.js': ['/lib-ui/choice.js', '/lib-ui/combobox.js', '/lib-ui/drawer.js', '/lib-ui/menu.js', '/lib-ui/popover.js', '/lib-ui/tabs.js', '/lib-ui/toolbar.js', '/lib-ui/zoom.js'],
 }
 

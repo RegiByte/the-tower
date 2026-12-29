@@ -347,7 +347,7 @@ const percent = (level: number) => `${Math.round(2 ** level * 100)}%`
 function wireBar(bar: HTMLElement, api: FrameApi) {
   const wired = new AbortController()
   const { signal } = wired
-  const slider = bar.querySelector<HTMLElementTagNameMap['ui-slider']>('ui-slider')!
+  const slider = bar.querySelector('ui-slider')!
   const out = bar.querySelector<HTMLButtonElement>('[data-zoom-act="out"]')!
   const into = bar.querySelector<HTMLButtonElement>('[data-zoom-act="in"]')!
   slider.format = percent
@@ -417,7 +417,7 @@ class TowerZoom extends HTMLElement {
     bar.setAttribute('data-zoom-bar', '')
     bar.innerHTML = barHtml()
     this.append(inner, bar)
-    bar.querySelector<HTMLElementTagNameMap['tower-toolbar']>('tower-toolbar')!.body.innerHTML = buttonsHtml()
+    bar.querySelector('tower-toolbar')!.body.innerHTML = buttonsHtml()
     this.#inner = inner
   }
 

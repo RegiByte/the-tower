@@ -14,7 +14,6 @@
  */
 import '/lib-ui/drawer.js'
 import '/lib-ui/popover.js'
-import '/lib-ui/composer.js'
 import '/lib-ui/toolbar.js'
 import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
