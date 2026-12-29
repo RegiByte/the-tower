@@ -123,6 +123,20 @@
           },
           "description": "Who waits on you, in the order to go to them: workers of the floors the board has, a floor taken out of the config taking its workers with it."
         },
+        "dismissed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The keys of what the user dismissed that still stands on the board: waits, asks, stranded workers (`attentionKeys`), from the user's marks (`marks/dismiss`), so every renderer on every device leaves out the same. `attentionOf` of `/lib/cards.js` reads it."
+        },
+        "mail": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BoardMail"
+          },
+          "description": "The messages pending for the user in the tower's messaging, oldest first: they need the user."
+        },
         "archiveAt": {
           "type": "number",
           "description": "The latest change to any archived card (epoch ms; 0 with none archived): a renderer holding a floor's archive reads it again when this or the floor's `archived` moves."
@@ -276,6 +290,8 @@
         "floors",
         "collections",
         "waiting",
+        "dismissed",
+        "mail",
         "archiveAt",
         "limits",
         "extensions",
@@ -3109,6 +3125,48 @@
       ],
       "additionalProperties": false,
       "description": "An option of a question: its label, and its description where it says more than the label."
+    },
+    "BoardMail": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "m": {
+          "type": "number"
+        },
+        "at": {
+          "type": "number"
+        },
+        "author": {
+          "type": "object",
+          "properties": {
+            "w": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "w",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "m",
+        "at",
+        "author",
+        "text"
+      ],
+      "additionalProperties": false,
+      "description": "A message pending for the user: `id`, `m<n>`, and `m` its number; `at`, when it was written (epoch ms); `author`, its author's worker key (`w`, the user's or an extension's when none is a worker) and name; `text`, its first line, cut at `MAIL_PREVIEW` characters: `messaging/thread` reads the whole."
     },
     "CommandLimits": {
       "type": "object",

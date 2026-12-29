@@ -1,12 +1,56 @@
-import type { Board, Wait, WaitReason } from '../bridge/board.ts'
+import type { Board, BoardMail, Card, Wait, WaitReason } from '../bridge/board.ts'
 import type { AskOpens, BoardAsk } from './extensions.ts'
-import { dutyOrderIn, findCard, stepFrom } from './crews.ts'
+import { cardsOf, dutyOrderIn, findCard, stepFrom } from './crews.ts'
 import { VIEWER_KEYS } from './viewer.ts'
 
 /**
  * Who waits on you and the offers open: what a viewer heeds, the order to go to them, what began and ended between
  * boards, and moving between workers.
  */
+
+/**
+ * What waits on the user, as every renderer counts and draws it. `needs`, what is held until they act, in the order to
+ * go to them: the workers' screens, questions and failures (`waits`), the extensions' asks and the policies' offers
+ * (`asks`), the workers on duty stranded while nobody meant it to (`stranded`), the messages pending for them (`mail`).
+ * `finished`: the workers whose answer nobody has typed into since, worth a look, nothing stuck. What the user dismissed
+ * (`board.dismissed`) is left out. @since 2.%NEXT:tower%
+ */
+export type WaitsOnYou = { waits: Wait[]; asks: BoardAsk[]; stranded: Stranded[]; mail: BoardMail[]; finished: Wait[] }
+
+/** A worker on duty stranded while nobody meant it to, that holds no wait of `needs`: `key`, `stranded:<id>`, names it. @since 2.%NEXT:tower% */
+export type Stranded = { id: string; key: string; since: number }
+
+/** The key a stranded worker is dismissed by. @since 2.%NEXT:tower% */
+export const strandedKey = (id: string) => `stranded:${id}`
+
+/** Whether a wait holds its worker until the user acts: a screen, a question or a failure, never an answer. @since 2.%NEXT:tower% */
+export const holds = (w: Wait) => w.reason !== 'done'
+
+/** The workers on `board` stranded on duty that hold no wait of `needs`, in the board's order. */
+const strandedOn = (board: Board): Stranded[] => {
+  const held = new Set(board.waiting.filter(holds).map((w) => w.id))
+  return cardsOf(board)
+    .filter((c: Card) => c.stranded && c.onDuty && !held.has(c.id))
+    .map((c) => ({ id: c.id, key: strandedKey(c.id), since: c.enteredAt }))
+}
+
+/** The keys a dismissal of what is on `board` takes: its waits', its asks', its stranded workers'. @since 2.%NEXT:tower% */
+export const attentionKeys = (board: Pick<Board, 'floors' | 'waiting' | 'asks'>): string[] =>
+  [...board.waiting.map((w) => w.key), ...board.asks.map((a) => a.key), ...strandedOn(board as Board).map((s) => s.key)]
+
+/** What waits on the user on `board`, what they dismissed left out. @since 2.%NEXT:tower% */
+export const waitsOnYouOf = (board: Board): WaitsOnYou => {
+  const dismissed = new Set(board.dismissed)
+  const heeded = <T extends { key: string }>(xs: T[]) => xs.filter((x) => !dismissed.has(x.key))
+  const waits = heeded(board.waiting)
+  return { waits: waits.filter(holds), asks: heeded(board.asks), stranded: heeded(strandedOn(board)), mail: board.mail, finished: waits.filter((w) => !holds(w)) }
+}
+
+/** How many things need the user: the one count every renderer shows for "needs you". @since 2.%NEXT:tower% */
+export const needsCount = (a: WaitsOnYou) => a.waits.length + a.asks.length + a.stranded.length + a.mail.length
+
+/** The viewer's dismissals as `Heed` takes them: the board's. @since 2.%NEXT:tower% */
+export const dismissedOn = (board: Board): ReadonlySet<string> => new Set(board.dismissed)
 
 /** Who waits on you, in the order to go to them. */
 export const waitingCards = (board: Board) => board.waiting.map((w) => findCard(board, w.id)!)
@@ -28,12 +72,12 @@ export type Move = keyof ReturnType<typeof neighbours>
 
 /**
  * What one viewer did about the waits on the board, keyed by `Wait.key`: `dismissed`, out of their way until the
- * worker's next wait (kept in `tower.store` under `DISMISSED_KEY`, so every renderer of theirs agrees), and `visited`,
- * gone to in this round of `nextWait` (kept by each renderer).
+ * worker's next wait (the board's `dismissed`, the user's marks, so every renderer on every device agrees: `dismissedOn`),
+ * and `visited`, gone to in this round of `nextWait` (kept by each renderer).
  */
 export type Heed = { dismissed: ReadonlySet<string>; visited: ReadonlySet<string> }
 
-/** Where `tower.store` keeps the waits a viewer dismissed. */
+/** Where `tower.store` kept the waits a viewer dismissed, unread since 2.%NEXT:tower%: the board's `dismissed` holds them. */
 export const DISMISSED_KEY = VIEWER_KEYS.dismissed
 
 /** The waits a viewer hasn't dismissed, in the board's order. */

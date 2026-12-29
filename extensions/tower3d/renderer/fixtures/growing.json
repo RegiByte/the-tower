@@ -541,6 +541,8 @@
           }
         ],
         "waiting": [],
+        "dismissed": [],
+        "mail": [],
         "archiveAt": 0,
         "limits": [
           {
@@ -1380,6 +1382,8 @@
           }
         ],
         "waiting": [],
+        "dismissed": [],
+        "mail": [],
         "archiveAt": 0,
         "limits": [
           {
@@ -2411,6 +2415,8 @@
           }
         ],
         "waiting": [],
+        "dismissed": [],
+        "mail": [],
         "archiveAt": 0,
         "limits": [
           {
@@ -3425,6 +3431,8 @@
           }
         ],
         "waiting": [],
+        "dismissed": [],
+        "mail": [],
         "archiveAt": 0,
         "limits": [
           {
@@ -4360,6 +4368,8 @@
           }
         ],
         "waiting": [],
+        "dismissed": [],
+        "mail": [],
         "archiveAt": 1790985600000,
         "limits": [
           {

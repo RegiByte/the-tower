@@ -1813,6 +1813,8 @@
             "detail": "Edit"
           }
         ],
+        "dismissed": [],
+        "mail": [],
         "archiveAt": 0,
         "limits": [
           {
