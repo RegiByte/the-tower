@@ -220,7 +220,9 @@ built text carries `cache-control: no-store` (`FRESH`): pages, redirects, proble
 clients and core views, built in memory) are `no-cache` with an `ETag` of their text ([`revalidated`](ref:hub/src/tower/http-replies.ts#revalidated)), and unhashed files under `/r/<name>/` (except HTML pages) and `/x/<cap>/`
 (but its bundles) with an `ETag` of the file's identity, its inode, mtime and size ([`keptFile`](ref:hub/src/tower/http-replies.ts#keptFile)),
 so a 304 costs no read: a reload over a slow link is a 304, and a file edited on disk
-reaches the next load. The modules, a renderer's pages and its files go gzipped to a client that takes it
+reaches the next load. The `GET /renderers` read, about 20 KB that a page and its rail each ask at load, is revalidated
+by an ETag of its JSON too ([`revalidatedRead`](ref:hub/src/tower/http-replies.ts#revalidatedRead)), without the
+open `access-control-allow-origin` of the served texts: like every read, only the tower's own origin reads it. The modules, a renderer's pages and its files go gzipped to a client that takes it
 ([`sendBody`](ref:hub/src/tower/encoding.ts#sendBody)), but for media whose format is compressed already (images,
 video, audio, fonts) and a byte range, and so do the event streams, the board's, the mux's and each screen's ([`eventStream`](ref:hub/src/tower/encoding.ts#eventStream)):
 each event is one write flushed through the gzip stream, and a stream's backlog is read on that stream, so a slow

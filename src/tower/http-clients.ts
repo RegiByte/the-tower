@@ -17,7 +17,7 @@ import { contributedRenderers, heldRenderers } from '../bridge/extensions.ts'
 import type { ExtensionsResource } from './extensions.ts'
 import { clientModule, CORE_VIEWS_DIR, hashedUrl, importMap, moduleEntries, moduleGraph, servedModule, unhashedUrl, withImportMap, withModuleUrls, withPreloads } from './served.ts'
 import type { ConfigResource } from './spine.ts'
-import { problemPage, ANY_ORIGIN, FRESH, revalidated, FILE_TYPES, htmlPage, keptFile, fail, type ReadReply, json, type WithConfig } from './http-replies.ts'
+import { problemPage, ANY_ORIGIN, FRESH, revalidated, FILE_TYPES, htmlPage, keptFile, fail, type ReadReply, revalidatedJson, type WithConfig } from './http-replies.ts'
 import type { httpThemes } from './http-themes.ts'
 
 type Deps = {
@@ -207,7 +207,7 @@ export const clientFiles = ({ paths, readConfig, extensions, withConfig, themes 
     const config = readConfig()
     const renderers = renderersOf(config, contributedRenderers(extensions.accepted()))
     const reach = layoutReachOf(extensions.accepted().map((a) => a.manifest))
-    return json({ default: defaultName(config), renderers: withLayoutProblems(renderers, reach) } satisfies Reads['renderers'])
+    return revalidatedJson({ default: defaultName(config), renderers: withLayoutProblems(renderers, reach) } satisfies Reads['renderers'])
   }
 
   return { design, served, home, rendered, clientFile, renderersRead, extensionDir }
