@@ -9,7 +9,8 @@ import { dropCheckpoint, FOLD, foldLog, foldLogAsync, writeCheckpoint, type Chec
 import { sessionLogPath } from './shared/paths.ts'
 import type { SystemPaths } from './shared/model.ts'
 import { KEPT_WHOLE } from './bridge/split-rule.ts'
-import { mergeLog, splitLog, splitRuleOf, type ScreenHead } from './split.ts'
+import { mergeLog, pairedHeadOf, readScreen, splitLog, splitRuleOf, trimmedScreen, type ScreenHead } from './split.ts'
+import { snapshot } from './bridge/screen.ts'
 import { ARCHIVED, eventsIn, factEvents, readHeader, screenPartOf } from './tail.ts'
 
 /**
@@ -124,6 +125,23 @@ export const splitArchive = async (paths: SystemPaths, id: string): Promise<{ wh
   await writeGzipped(part, split.screen)
   await writeGzipped(archive, split.facts)
   writeCheckpoint(paths.cache, split.checkpoint)
+  return {}
+}
+
+/**
+ * A split archive's screen part trimmed to its last frame (`retention.screenDays`, decision `log-retention`): the frame
+ * a viewer of the ended session is sent, taken from the whole log, the two parts merged, kept in the part's first line
+ * alone. Its facts part is not touched. The trimmed part is written under a staging name and renamed over the old one,
+ * so at every moment one of the two is there. An archive without an untrimmed screen part it pairs with is left as it
+ * is, and why is said: its last frame is never taken from its facts part alone.
+ */
+export const trimScreen = async (paths: SystemPaths, id: string, at: Date): Promise<{ kept?: string }> => {
+  const archive = `${sessionLogPath(paths, id)}${ARCHIVED}`
+  const head = pairedHeadOf(archive)
+  if (!head) return { kept: 'it has no screen part that pairs with it' }
+  if (head.trimmed !== undefined) return { kept: `its screen part was trimmed on ${head.trimmed}` }
+  const frame = await snapshot(readScreen(archive).log)
+  await writeGzipped(screenPartOf(archive), trimmedScreen(head, frame, at))
   return {}
 }
 

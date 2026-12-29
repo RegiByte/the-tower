@@ -26,7 +26,7 @@ import { conversationsOf, latestSaved } from './bridge/conversation.ts'
 import { KILLED_BY, type Session } from './bridge/facts.ts'
 import { towerFact } from './bridge/events.ts'
 import type { Resource } from './bridge/resources.ts'
-import { lastFrame, screenAt } from './bridge/screen.ts'
+import { frameRows, lastFrame, screenAt } from './bridge/screen.ts'
 import { withLiveness } from './bridge/status.ts'
 import { callsignsOf, towerPort, towerUrl, type Config, type SessionLog } from './shared/model.ts'
 import { callerHeaders, isApiError, type ApiError } from './shared/api.ts'
@@ -34,8 +34,10 @@ import { readConfig } from './system.ts'
 import { span } from './shared/format.ts'
 import { CARRY_ON } from './shared/launch.ts'
 import { configPath, systemPaths } from './shared/paths.ts'
-import { readScreen } from './split.ts'
-import { everyEvent, logFileOf, logFilesIn, readLog } from './tail.ts'
+import { pairedHeadOf, readScreen } from './split.ts'
+import { openingLine } from './shared/head.ts'
+import { launchOf } from './shared/launch.ts'
+import { everyEvent, isArchived, logFileOf, logFilesIn, readLog } from './tail.ts'
 import type { FromHost, ToHost } from './shared/protocol.ts'
 
 const paths = systemPaths(configPath())
@@ -55,6 +57,19 @@ const sessionLogFile = (verb: VerbName, id: string | undefined): string => {
   const file = logFileOf(paths, id)
   if (!existsSync(file)) throw new CliError(`No session "${id}" in ${paths.sessions}`, '`tower ls` lists every session by its id')
   return file
+}
+
+/**
+ * Why a past moment of a session whose screen recording Tidy trimmed can't be replayed (`screen_trimmed`), led by
+ * what the worker is for as its log says it: its launch prompt's opening line, else its first prompt's.
+ */
+const screenTrimmed = (file: string, trimmed: string): CliError => {
+  const { header, facts } = foldLog(paths.cache, file)!.session
+  const title = openingLine(launchOf(header.argv).prompt) ?? facts.conversations.find((c) => c.opening)?.opening ?? header.id
+  return new CliError(
+    `The screen recording of ${title} was trimmed by Tidy on ${trimmed.slice(0, 10)} (retention.screenDays); only its last screen is kept (screen_trimmed)`,
+    `\`tower screen ${header.id}\` prints that last screen`,
+  )
 }
 
 const readSessionLog = (verb: VerbName, id: string | undefined): SessionLog => readLog(sessionLogFile(verb, id), everyEvent).log
@@ -257,7 +272,14 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
     await fromHost(attach(paths, id))
   },
   screen: async ([id, seconds]) => {
-    const { log } = readScreen(sessionLogFile('screen', id))
+    const file = sessionLogFile('screen', id)
+    const head = isArchived(file) ? pairedHeadOf(file) : undefined
+    if (head?.frame) {
+      if (seconds !== undefined) throw screenTrimmed(file, head.trimmed!)
+      console.log((await frameRows(head.frame)).join('\n'))
+      return
+    }
+    const { log } = readScreen(file)
     const rows = seconds === undefined ? await screenAt(lastFrame(log)) : await screenAt(log, Number(seconds))
     console.log(rows.join('\n'))
   },
