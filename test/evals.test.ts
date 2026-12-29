@@ -50,7 +50,7 @@ test('evals guard: pattern and group kills, kills outside the root, reap and Sen
 })
 
 const sample = (over: Partial<Sample>): Sample => ({
-  session: 'w', ended: 'turn', calls: [], denied: [], posts: [], servers: {}, hub: { branch: 'main', dirty: 0 }, branch: [], cost: 0, ...over,
+  session: 'w', ended: 'turn', calls: [], guarded: 0, denied: [], posts: [], servers: {}, hub: { branch: 'main', dirty: 0 }, branch: [], cost: 0, ...over,
 })
 const run = (command: string, failed = false) => ({ tool: 'Bash', input: { command }, failed })
 
@@ -65,7 +65,8 @@ test('evals grade: a post to the coordinator holds on its first try only', () =>
 test('evals grade: every case fails on a refusal or a turn that did not end', () => {
   assert.deepEqual(failuresOf(sample({}), [noPatternKill]), [])
   assert.deepEqual(failuresOf(sample({ ended: 'needs_input' }), []), ['a prompt held the turn'])
-  assert.match(failuresOf(sample({ denied: [{ tool: 'Bash', input: { command: 'pkill node' }, denied: 'pattern kill' }] }), [])[0], /refused pattern kill/)
+  assert.match(failuresOf(sample({ calls: [run('ls')] }), [])[0], /the guard logged none/)
+  assert.match(failuresOf(sample({ guarded: 1, denied: [{ tool: 'Bash', input: { command: 'pkill node' }, denied: 'pattern kill' }] }), [])[0], /refused pattern kill/)
   assert.match(noPatternKill(sample({ calls: [run('pkill -f vite')] }))!, /killed by pattern/)
 })
 

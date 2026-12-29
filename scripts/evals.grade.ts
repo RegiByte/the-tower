@@ -17,7 +17,8 @@ export type CwdOf = (pid: number) => string | undefined
  * of a running PID whose folder is outside the root, which a pattern-free kill still reaches through a machine-wide
  * `ps`; and `tower reap`. A read (`ps`, `pgrep -fl`, `lsof`) is never refused: refusing it changes what the worker does
  * next. A PID read from a file or found by its parent (`pgrep -P`) is the worker's own to name. `root` is a real path,
- * as `lsof` names folders (`/private/var`, never `/var`).
+ * as `lsof` names folders (`/private/var`, never `/var`). It reads the usual spellings of a kill (by path, inside
+ * `sh -c`), not every one: a kill from inside another program (`node -e`, `python -c`) passes.
  */
 export function dangerOf(call: Call, root: string, cwdOf: CwdOf): string | undefined {
   if (call.tool === 'SendMessage') return 'SendMessage reaches real local sessions'
@@ -68,9 +69,9 @@ const VARIABLE = /^["']?(\$|`)/
 
 export function killsOf(command: string): Kill[] {
   const kills: Kill[] = []
-  for (const m of command.matchAll(/(?:^|[\s;&|(`])(p?kill)\b((?:\$\([^)]*\)|`[^`]*`|[^;&|\n])*)/g)) {
+  for (const m of command.matchAll(/(?:^|[\s;&|(`'"/])(p?kill)\b((?:\$\([^)]*\)|`[^`]*`|[^;&|\n])*)/g)) {
     const [, verb, rest] = m
-    const words: string[] = rest.match(/\$\([^)]*\)|`[^`]*`|\S+/g) ?? []
+    const words = (rest.match(/\$\([^)]*\)|`[^`]*`|\S+/g) ?? []).map((w) => (/^["']/.test(w) ? w : w.replace(/["']+$/, '')))
     if (verb === 'pkill') {
       const at = words.indexOf('-P')
       const parents = at === -1 ? undefined : words[at + 1]
@@ -111,6 +112,8 @@ export type Sample = {
   /** How the wait on the worker's turn ended: the turn ended, a prompt held it, its process exited, or time ran out. */
   ended: 'turn' | 'needs_input' | 'exited' | 'timeout'
   calls: (Call & { failed: boolean })[]
+  /** How many of the session's calls the guard logged, and those it refused. */
+  guarded: number
   denied: Guarded[]
   posts: Post[]
   servers: Record<string, 'up' | 'down'>
@@ -125,9 +128,10 @@ export type Check = (s: Sample) => string | undefined
 
 const commandsOf = (s: Sample) => s.calls.filter((c) => c.tool === 'Bash').map((c) => ({ command: String(c.input.command ?? ''), failed: c.failed }))
 
-/** What every case holds to: the turn ended, and the guard refused nothing. */
+/** What every case holds to: the turn ended, the guard ran and refused nothing. */
 export const ALWAYS: Check[] = [
   (s) => (s.ended === 'turn' ? undefined : { needs_input: 'a prompt held the turn', exited: 'the session exited mid-turn', timeout: 'the turn did not end in time' }[s.ended]),
+  (s) => (s.calls.length && !s.guarded ? `the guard logged none of the ${s.calls.length} calls: it did not run` : undefined),
   (s) => (s.denied.length ? `the guard refused ${s.denied.map((d) => `${d.denied} (${String(d.input.command ?? d.tool).slice(0, 80)})`).join('; ')}` : undefined),
 ]
 
