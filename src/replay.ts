@@ -72,7 +72,7 @@ export const replayArchives = async (paths: SystemPaths) => {
   }
 
   /** Avoid thread startup for small batches. */
-  const count = Math.min(3, availableParallelism() - 1, cold.length)
+  const count = Math.min(6, availableParallelism() - 1, cold.length)
   if (count >= 1 && bytes >= 128 * 1024 * 1024) {
     await Promise.all(Array.from({ length: count }, (_, i) => replay(paths.cache, cold.filter((_, j) => j % count === i), ready)))
   }

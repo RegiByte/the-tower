@@ -63,10 +63,10 @@
 
 **Startup.** Only gzip archives are immutable, so [`replayArchives`](ref:hub/src/replay.ts#replayArchives) can read
 them before subscribing. It takes the facts of complete [[fold-checkpoints]] directly. When cold archives total
-at least 128 MiB expanded, up to three [threads](ref:hub/src/replay-worker.ts) fold them, each inflating an archive a
+at least 128 MiB expanded, up to six [threads](ref:hub/src/replay-worker.ts) fold them, each inflating an archive a
 chunk at a time ([`foldLogAsync`](ref:hub/src/checkpoints.ts#foldLogAsync)), write their checkpoints and send their
 sessions back. The threshold amortizes thread startup. A thread holds a chunk of a log at a time, so threads add
-little to the peak and leave little memory behind once they exit. Threads share
+little to the peak and leave little memory behind once they exit; more of them shorten a cold start. Threads share
 no queue and exit at the end of their batches. The system waits for every exit, then subscribes and scans again, in directory order. That
 scan picks up every plain log, newly arrived file and archive a failed thread left unfinished. Its temporary
 map of sessions by archive path is then cleared. A damaged archive that cannot be read leaves its own session
