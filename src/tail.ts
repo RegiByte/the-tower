@@ -23,7 +23,7 @@ const READ_CHUNK = 64 * 1024
  * line's bytes without decoding or parsing it: output and tool responses are most of a log's bytes. The line's bytes
  * are the filter's only during the call, as the buffer they lie in is read into again.
  */
-type EventFilter<E = LogEvent> = (line: Buffer) => E | undefined
+export type EventFilter<E = LogEvent> = (line: Buffer) => E | undefined
 
 const PREFIX_BYTES = 32
 
@@ -64,7 +64,7 @@ const parseWhole = (line: Buffer): LogEvent | undefined => {
 }
 
 /** The host writes each event as `[t,"code",data]`, with no spaces. */
-const codeOf = (line: Buffer): string => String.fromCharCode(line[line.indexOf(0x2c) + 2])
+export const codeOf = (line: Buffer): string => String.fromCharCode(line[line.indexOf(0x2c) + 2])
 
 export const everyEvent: EventFilter = parseWhole
 
@@ -81,6 +81,9 @@ const skimOf = (header: SessionHeader): EventFilter => SKIMS[runtimeOf(header)] 
  * turn: a runtime with none reads no more output.
  */
 const SAID_IN_OUTPUT: Record<string, (carry: { escape: string }) => (line: Buffer) => StatedLine> = { codex: statedLines }
+
+/** How the session's runtime reads its output lines once it has started (`SAID_IN_OUTPUT`), when it reads any. */
+export const saidInOutputOf = (header: SessionHeader) => SAID_IN_OUTPUT[runtimeOf(header)]
 
 /** An output event as its runtime's facts read it (`StatedLine`). */
 const readAs = <E extends FoldEvent>(event: E, { output }: StatedLine): E =>
@@ -170,6 +173,13 @@ const lineSplitter = (onLine: (line: Buffer) => void) => {
   return { push, complete: () => complete }
 }
 
+/** The events `filter` keeps of a log's complete lines in `bytes`, and the bytes those lines span. */
+export const eventsIn = <E>(bytes: Buffer, filter: EventFilter<E>): { events: E[]; read: number } => {
+  const reader = eventReader(filter)
+  reader.push(bytes)
+  return { events: reader.events, read: reader.read() }
+}
+
 /** The events `filter` keeps of the complete lines of the bytes pushed in turn, and the bytes those lines span (`read`). */
 const eventReader = <E>(filter: EventFilter<E>) => {
   const events: E[] = []
@@ -187,6 +197,15 @@ const eventReader = <E>(filter: EventFilter<E>) => {
 export const ARCHIVED = '.gz'
 
 export const isArchived = (logPath: string) => logPath.endsWith(ARCHIVED)
+
+/**
+ * The screen part Tidy splits off an archived log, `<id>.screen.gz` beside `<id>.jsonl.gz` (decision `log-retention`):
+ * no reader of logs matches the name, a tower older than the split's included, so only the screen readers open it.
+ */
+export const SCREEN_PART = '.screen.gz'
+
+/** Where the screen part of an archived log is. */
+export const screenPartOf = (archive: string): string => `${archive.slice(0, -`.jsonl${ARCHIVED}`.length)}${SCREEN_PART}`
 
 /** The id of the session a log file is of. */
 export const logIdOf = (file: string) => file.slice(0, file.lastIndexOf('.jsonl'))
