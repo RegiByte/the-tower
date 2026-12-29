@@ -1,5 +1,5 @@
 import { type Board, findCard, projectOfKey } from '/lib/board.js'
-import { attentionOrder, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissing, gistLine, isAsk, lampOf, WAIT_SAID } from '/lib/cards.js'
+import { attentionOrder, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissing, gistLine, headOf, isAsk, lampOf, WAIT_SAID } from '/lib/cards.js'
 import { domId } from '/lib/morph.js'
 import { DISMISSED_KEY } from '/lib/viewer.js'
 import { ICON, morphPanel, type Mount, type Tab, type TabWords, viewCss } from '/lib/view.js'
@@ -25,6 +25,9 @@ const STYLE = viewCss(
   & .go { flex: 1; min-width: 0; display: grid; gap: var(--sp-2xs); padding: var(--sp-xs) var(--sp-s); border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
   & .line { display: flex; align-items: center; gap: var(--sp-s); min-width: 0; font-size: var(--fs-s); white-space: nowrap; }
   & .call { font: var(--name-weight) var(--fs-s)/1 var(--display); letter-spacing: var(--name-tracking); overflow: hidden; text-overflow: ellipsis; }
+  & .call.titled { min-width: 0; white-space: nowrap; letter-spacing: 0; }
+  & .why { flex: none; }
+  & .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   & .floor { flex: none; color: var(--muted); font-size: var(--fs-xs); }
   & .why { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
   & .age { margin-left: auto; flex: none; color: var(--faint); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
@@ -74,8 +77,10 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     const card = findCard(board, a.id)
     if (!card) return ''
     const gist = gistLine(card)
-    return `<li class="wait ${lampOf(card)}" id="${esc(domId('waiting', a.key))}" data-key="${esc(a.key)}"${current}><button class="go" data-card="${esc(a.id)}"${gist ? ` data-tip="${esc(gist)}"` : ''}>
-      <span class="line"><span class="lamp"></span><span class="call">${esc(card.callsign)}</span>${floorHtml(board, card.project)}<span class="why">${esc(WAIT_SAID[a.reason])}</span>${ageHtml(a.since, at)}</span>
+    const head = headOf(board, card)
+    const tip = [head && `${card.callsign}: ${head.title}`, gist].filter(Boolean).join('\n')
+    return `<li class="wait ${lampOf(card)}" id="${esc(domId('waiting', a.key))}" data-key="${esc(a.key)}"${current}><button class="go" data-card="${esc(a.id)}"${tip ? ` data-tip="${esc(tip)}"` : ''}>
+      <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? `${esc(head.title)}<span class="sr-only">, ${esc(card.callsign)}</span>` : esc(card.callsign)}</span>${floorHtml(board, card.project)}<span class="why">${esc(WAIT_SAID[a.reason])}</span>${ageHtml(a.since, at)}</span>
       ${gist ? `<span class="gist">${esc(gist)}</span>` : ''}</button>${dismissHtml(a.key, DISMISS_TITLE)}</li>`
   }
 
