@@ -514,7 +514,7 @@ export const VERBS = {
         until: z.int().min(0).optional().describe('When it wakes (epoch ms), a time to come; none snoozes it until it needs the user. A renderer turns a choice into a time in the viewer\'s own time zone (`snoozeUntil` of `/lib/cards.js`).'),
       })
       .describe(
-        "Snooze a worker on every device: a fact in the tower's stream `tower.marks`, by the worker's first session, so it survives a resume, which the board's `snoozed` reads. Until `until`, or for good without one, its answers stay out of what waits on the user (lists, counts, rings, notifications), and so does what held it when it was snoozed; a question, a screen, a failure or a stranding that begins after is heeded as ever. Nothing is written as it ends: the board is built after its time. A later snooze replaces it; `marks/wake` ends it. Refused `not_found` for a session no worker ran as, `invalid` for a time already past. @since 2.%NEXT:tower%",
+        "Snooze a worker on every device: a fact in the tower's stream `tower.marks`, by the worker's first session, so it survives a resume, which the board's `snoozed` reads. Until `until`, or for good without one, its answers stay out of what waits on the user (lists, counts, rings, notifications); with `until`, so does what held it when it was snoozed, asked again as the snooze ends. A question, a screen, a failure or a stranding that begins after is heeded as ever. Nothing is written as it ends: the board is built after its time. A later snooze replaces it; `marks/wake` ends it. Refused `not_found` for a session no worker ran as, `invalid` for a time already past. @since 2.%NEXT:tower%",
       ),
     reply: ok,
   },
