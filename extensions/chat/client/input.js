@@ -12,6 +12,10 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .say:not(:empty) { margin-top: var(--sp-xs); }
   & .say.refused { color: var(--ink); }
   & .say button { margin-left: var(--sp-s); padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+  & .queued { margin: 0 0 var(--sp-xs); padding: 0; list-style: none; font: var(--fs-s)/1.45 var(--ui); }
+  & .queued li { display: flex; gap: var(--sp-s); min-width: 0; }
+  & .queued .word { flex: none; color: var(--muted); }
+  & .queued .text { min-width: 0; color: var(--ink); overflow-wrap: anywhere; white-space: pre-line; }
   & .file { display: flex; align-items: center; gap: var(--sp-s); max-width: min(100%, 260px); padding-left: var(--sp-s);
     border: 1px solid var(--line); border-radius: var(--radius-control); }
   & .file span { min-width: 0; }
@@ -25,6 +29,15 @@ const STYLE = `:where([data-view="${ID}"]) {
 
 /** How long typing rests before the draft is kept. */
 const KEEP_MS = 400
+
+/**
+ * What a prompt sent while the worker works does, by its runtime's `midTurn`: waits in the runtime's queue until the
+ * turn's next step, or goes into the running turn at once. A runtime declaring `none` takes none (`NOT_NOW.working`).
+ */
+const FOLLOW_UP = {
+  queue: { placeholder: (who) => `A follow-up for ${who}: it reads it at its next step`, sent: '' },
+  steer: { placeholder: (who) => `A follow-up for ${who}: it goes into its running turn now`, sent: 'sent into its running turn' },
+}
 
 /** Why a worker that is not at its prompt takes none now, by its status, and whether its terminal is where to act. */
 const NOT_NOW = {
@@ -67,11 +80,15 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
   let drawn = ''
 
   host.innerHTML = `<style>${viewLayer(STYLE)}</style>
+    <ul class="queued" hidden></ul>
     <tower-composer data-owned="children" chars="@ #"><div slot="items"></div></tower-composer>
     <div class="say" aria-live="polite"></div>`
   const composer = host.querySelector('tower-composer')
   const text = composer.box
   const say = host.querySelector('.say')
+  const queuedList = host.querySelector('.queued')
+  /** The queued prompts as last drawn: drawn again only when they change. */
+  let queuedDrawn = ''
   const row = composer.querySelector('[slot="items"]')
   /** The workers and channels `@` and `#` suggest, ranked from the worker's floor: what a prompt names, the worker reads as written. */
   const mentions = offerMentions(composer.querySelector('tower-trigger-menu'), {
@@ -102,8 +119,24 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     }).join('')
   }
 
-  /** Why the worker takes no prompt now, or undefined while its card offers `prompt`. */
-  const notNow = () => (callOf(card, 'prompt') ? undefined : NOT_NOW[card.status])
+  /** The verb a prompt is sent by now: `prompt` at its prompt, `follow-up` while it works, none when it takes neither. */
+  const via = () => (callOf(card, 'prompt') ? 'prompt' : callOf(card, 'follow-up') ? 'follow-up' : undefined)
+
+  /** What a follow-up does on the worker's runtime, while the card offers one in place of `prompt`. */
+  const followUp = () => (via() === 'follow-up' ? FOLLOW_UP[board.runtimes[card.runtime]?.capabilities.midTurn] : undefined)
+
+  /** Why the worker takes no prompt now, or undefined while its card offers `prompt` or `follow-up`. */
+  const notNow = () => (via() ? undefined : NOT_NOW[card.status])
+
+  /** The prompts the worker's runtime holds in its queue, above the box, each in its own words. */
+  function drawQueued() {
+    const queued = card.queued ?? []
+    const html = queued.map((q) => `<li><span class="word">${q.by === 'worker' ? 'Queued by a worker' : 'Queued'}</span><span class="text">${esc(q.text)}</span></li>`).join('')
+    if (html === queuedDrawn) return
+    queuedList.innerHTML = queuedDrawn = html
+    queuedList.hidden = !queued.length
+    queuedList.setAttribute('aria-label', `Queued for ${card.callsign}`)
+  }
 
   function draw() {
     const not = notNow()
@@ -113,7 +146,9 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     const start = firstText(promptOf(text.value, composer.items))
     const slash = NOT_PLAIN.test(start)
     const file = slash && composer.items.find(item => start.startsWith(item.path))
-    composer.setAttribute('placeholder', `A prompt for ${card.callsign}`)
+    const follow = followUp()
+    composer.setAttribute('placeholder', follow ? follow.placeholder(card.callsign) : `A prompt for ${card.callsign}`)
+    drawQueued()
     composer.toggleAttribute('disabled', sending || uploading > 0 || !!not || slash || !text.value.trim())
     say.className = `say${said.t === 'refused' ? ' refused' : ''}`
     const html =
@@ -122,16 +157,17 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
       : file ? `Type a few words before ${file.marker}. Its file path starts with /.`
       : slash ? `${SLASH}${terminal}`
       : sending ? 'sending…'
-      : sent ? 'sent'
+      : sent ? (said.follow?.sent ?? 'sent')
       : not ? `${esc(card.callsign)} is ${esc(not.why)}.${not.there ? terminal : ''}`
       : ''
     if (html !== drawn) say.innerHTML = drawn = html
   }
 
-  /** Sends the prompt through the card's `via`: `prompt`, or `clear-and-prompt` once a refusal offered it. */
-  async function submit({ text: value, items }, via) {
+  /** Sends the prompt through the card's verb `by`: `prompt` or `follow-up`, or `clear-and-prompt` once a refusal offered it. */
+  async function submit({ text: value, items }, by) {
     const prompt = promptOf(value, items)
-    const call = callOf(card, via)
+    const call = by && callOf(card, by)
+    const follow = by === 'follow-up' ? followUp() : undefined
     if (sending || !value.trim() || NOT_PLAIN.test(firstText(prompt)) || !call) return
     sending = true
     said = { t: 'none' }
@@ -141,7 +177,7 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     sending = false
     if (reply?.t === 'error') said = { t: 'refused', message: reply.message, code: reply.code }
     else {
-      said = { t: 'sent', status: card.status, enteredAt: card.enteredAt }
+      said = { t: 'sent', status: card.status, enteredAt: card.enteredAt, follow }
       const sameFiles = composer.items.length === items.length && items.every((item, i) => item === composer.items[i])
       if (text.value === value && sameFiles) {
         text.value = ''
@@ -186,7 +222,7 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
 
   text.addEventListener('input', changed)
   composer.addEventListener('attach', e => void attach(e.detail))
-  composer.addEventListener('send', e => void submit(e.detail, 'prompt'))
+  composer.addEventListener('send', e => void submit(e.detail, via()))
   row.addEventListener('click', e => {
     const button = e.target.closest('[data-remove]')
     if (!button) return

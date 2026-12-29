@@ -24,18 +24,26 @@ Each temporary upload gets a marker like `[File 1]` at the caret. Remove the fil
 it out. On Send, the marker becomes the path the worker reads. The operating system clears temporary files.
 A file over the upload limit is refused and the line under the box says why.
 
-**Send only while the worker waits at its prompt.** At other times the box still takes typing, but Send is off, and
-the line under the box says why: it is working, it asks you something, or one of Claude's screens holds it.
+**Send while it works, too.** While the worker works, Send types your prompt into its harness's own composer, and the
+harness does what it does with a prompt typed mid-turn. The box's placeholder says which:
+- Claude Code and opencode **queue** it until the turn's next step. It is listed above the box as **Queued** until the
+  worker takes it in, and then it shows in the Brief where it entered.
+- Codex puts it **into the running turn** at once.
+
+The box sends nothing while the worker asks you something, while one of its harness's screens holds it, or while it
+starts. At those times Send is off and the line under the box says why. The same goes for any harness that takes no
+prompt mid-turn: there the box says the worker takes one when it is done.
 
 | Light | Dark |
 | --- | --- |
-| ![The box under a working worker](shots/working-light.png) | ![The box under a working worker](shots/working-dark.png) |
+| ![A follow-up queued above the box, under a working worker](shots/queued-light.png) | ![A follow-up queued above the box, under a working worker](shots/queued-dark.png) |
 
 When someone has typed into the worker's terminal and not sent it, the box won't add to that text. On Send, the line
 under the box quotes what the terminal holds and offers **Clear it and send**, which deletes that text from the
 terminal and sends yours, or a link to the terminal, where you can send that text instead. A key typed there and
 deleted again, or one a screen of Claude's took, holds nothing: the tower reads the terminal's screen before it
-refuses, and sends.
+refuses, and sends. While the worker works, only the link to the terminal is offered: clearing what it holds waits
+until it sits at its prompt.
 
 | Light | Dark |
 | --- | --- |

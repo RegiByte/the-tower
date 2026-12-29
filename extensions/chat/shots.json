@@ -30,7 +30,7 @@
       "pad": 0
     },
     {
-      "name": "working",
+      "name": "queued",
       "open": "#$WORKER_2",
       "size": "1180x620",
       "steps": [
@@ -39,8 +39,19 @@
           "text": "Brief"
         },
         {
-          "until": "[data-view=\"chat/input\"] .say",
-          "text": "working on it"
+          "until": "tower-composer textarea"
+        },
+        {
+          "click": "tower-composer textarea"
+        },
+        {
+          "type": "Then add the new export to the changelog too."
+        },
+        {
+          "key": "Meta+Enter"
+        },
+        {
+          "until": "[data-view=\"chat/input\"] .queued:not([hidden])"
         }
       ],
       "crop": ".brief-foot",

@@ -25,6 +25,9 @@
     "hub/src/bridge/turns.ts#turnsByConversation",
     "hub/src/bridge/board.ts#Card",
     "hub/src/bridge/verbs.ts#cardVerbs",
+    "hub/src/bridge/board.ts#BoardRuntime",
+    "hub/src/bridge/normalize.ts#runtimeMidTurn",
+    "hub/extensions/chat/client/input.js",
     "hub/src/bridge/runtimes/claude-composer.ts#readClaudeComposer",
     "hub/src/shared/api.ts#VERBS",
     "hub/src/cli-verbs.ts#CLI_VERBS",
@@ -74,6 +77,13 @@ store and to keep in step with the runtime's own, and would deliver later than t
   the prompt back with Up: it then reads queued until the next tool result or a turn naming it. The facts fold keeps
   them (`queued`), the card shows them while it runs (`card.queued`), and the Brief opens each prompt's turn where it
   is delivered ([`turnsByConversation`](ref:hub/src/bridge/turns.ts#turnsByConversation)).
+- **The chat** ([`input.js`](ref:hub/extensions/chat/client/input.js)) sends by `prompt` at its prompt and by `follow-up`
+  while it works, and says which from `board.runtimes[id].capabilities.midTurn`
+  ([`BoardRuntime`](ref:hub/src/bridge/board.ts#BoardRuntime), the one capability published, because the wording
+  branches on it): a follow-up "reads it at its next step" where the runtime queues, "goes into its running turn now"
+  where it steers, never called queued there. `card.queued` is listed above the box, each prompt until it is taken in.
+  A runtime declaring `none` gets the old line: it takes a prompt when it is done. One view in the Brief's
+  `card.composer` region, so the page, the phone and Tower 3D draw it alike.
 - **Ordering.** A typed prompt and a messaging notice both wait in the runtime's own queue, which orders them; the tower
   holds and reorders neither, and the log records the order they entered. Recorded on Claude 2.1.349: every typed
   prompt it holds runs before a notice, even one typed after the notice reached it.
@@ -83,6 +93,9 @@ store and to keep in step with the runtime's own, and would deliver later than t
   renderers would race to send it.
 - *A per-runtime branch in the chat.* The capability belongs to the runtime; the card's verbs carry it to every
   composer.
+- *A Send now beside each queued prompt, by Claude's own chord (Ctrl+X Ctrl+S).* Recorded on 2.1.349, the chord aborts
+  the running turn and opens one on the queued prompt, as Esc does with a prompt queued: the interrupt verb already
+  does that, and a tool call ends the wait on its own.
 
 **Impact.** A composer can send while a worker works on every runtime the tower runs. A runtime added later declares
 `midTurn`, and a fixture records what it does.
