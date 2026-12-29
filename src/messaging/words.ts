@@ -9,7 +9,8 @@ import type { Word, WordField } from '../shared/cli-words.ts'
 import { mentionsIn } from '../shared/mentions.ts'
 import { ago, when } from '../shared/format.ts'
 import type { Ref } from './facts.ts'
-import type { Held, MessagingReads, MessageView, Names, Party, Reach } from './reads.ts'
+import type { Held, MessagingReads, MessageView, Names, Party, Reach, SubjectView } from './reads.ts'
+import { isBadKey, placeWords, subjectKey } from '../shared/subject-keys.ts'
 import { channelHome, messageLabel, messageNumber } from './keys.ts'
 
 const field = (name: string, takes: WordField['takes'], description: string, more: Partial<WordField> = {}): WordField => ({ name, takes, many: false, required: false, description, ...more })
@@ -25,8 +26,8 @@ const TEXT = field('text', 'string', 'The words. Quote them, or give them on std
 const CARRIED = [
   TEXT,
   field('to', 'string', 'Address a worker, so it lands in their pending: `@CALLSIGN`, `@user`, or a worker key (`@<key>`). Off duty is fine: it waits in their pending.', { many: true }),
-  field('ref', 'string', 'Point at a message (`m398`) or append a document path (`./plan.md`) to the text.', { many: true }),
-  field('quote', 'string', 'Quote a message: `398:the words quoted`. Nobody is added to the audience.', { many: true }),
+  field('ref', 'string', 'A source the message was written from, by its subject key (`card:<session>`, `file:<session>/<repo>/<path>#L3-5`, a kept item\'s key) or a message (`m398`); or a document path (`./plan.md`), appended to the text. To point the reader at something in a sentence, write `[label](tower:<key>)` in the words.', { many: true }),
+  field('quote', 'string', 'Quote a source: a message, `398:the words quoted`, or a subject by its key, a space, then the words: `file:<session>/<repo>/<path>#L1-2 the lines quoted`. Nobody is added to the audience.', { many: true }),
   field('ack', 'string', 'Clear one of your own pending messages with this one, published together or not at all. One already cleared is fine.', { many: true }),
 ]
 
@@ -97,6 +98,12 @@ const numbersOf = (texts: string[]): number[] | Bad => {
 const refsOf = (refs: string[] = [], quotes: string[] = []): Ref[] | Bad => {
   const out: Ref[] = []
   for (const ref of refs) {
+    if (messageNumber(ref) === undefined && ref.includes(':')) {
+      const read = subjectKey(ref)
+      if (isBadKey(read)) return read
+      out.push({ t: 'subject', id: ref })
+      continue
+    }
     const m = numberOf(ref)
     if (isBad(m)) return m
     out.push({ t: 'message', m })
@@ -104,8 +111,15 @@ const refsOf = (refs: string[] = [], quotes: string[] = []): Ref[] | Bad => {
   for (const quote of quotes) {
     const colon = quote.indexOf(':')
     const m = colon === -1 ? undefined : messageNumber(quote.slice(0, colon))
-    if (m === undefined) return { t: 'bad', message: `--quote "${quote}" names no message`, fix: 'write it as `398:the words quoted`' }
-    out.push({ t: 'message', m, quote: quote.slice(colon + 1) })
+    if (m !== undefined) {
+      out.push({ t: 'message', m, quote: quote.slice(colon + 1) })
+      continue
+    }
+    const [, key, words] = /^(\S+)\s+([^]+)$/.exec(quote) ?? []
+    const read = key === undefined ? undefined : subjectKey(key)
+    if (!read) return { t: 'bad', message: `--quote "${quote}" names no message or subject`, fix: 'write it as `398:the words quoted`, or a subject key, a space and the words: `file:<session>/<repo>/<path>#L1-2 the lines`' }
+    if (isBadKey(read)) return read
+    out.push({ t: 'subject', id: key!, quote: words! })
   }
   return out
 }
@@ -260,17 +274,40 @@ const withKey = (names: Names, key: string) => (names[key] === key ? key : `${na
 /** Why a message reached someone, each reason once, a followed target by its name. */
 const whyLine = (reasons: string[], names: Names) => `why: ${[...new Set(reasons)].map((r) => (r.startsWith('follow ') ? `follow ${names[r.slice('follow '.length)]}` : r)).join(', ')}`
 
-const refText = (ref: Ref) => (ref.t === 'message' ? `${messageLabel(ref.m)}${ref.quote ? `: "${ref.quote}"` : ''}` : ref.t === 'link' ? ref.href : `${ref.id}${ref.quote ? `: "${ref.quote}"` : ''}`)
+/** A reference as its key reads, and the subject it names as the read found it, where it did. */
+const referred = (ref: Exclude<Ref, { t: 'link' }>, subjects: SubjectView[] = []) => {
+  const key = ref.t === 'message' ? `message:${ref.m}` : ref.id
+  const read = subjectKey(key)
+  if (isBadKey(read)) return { key }
+  return { key, read, view: subjects.find((s) => s.key === read.subject) }
+}
+
+/** Where a reference points, in a few words: the name of what it names, else its key. */
+const refName = (ref: Ref, subjects?: SubjectView[]) => (ref.t === 'link' ? ref.href : (referred(ref, subjects).view?.name ?? (ref.t === 'message' ? messageLabel(ref.m) : ref.id)))
+
+/**
+ * A source as a worker reads it: what it names (its name, its place, where it is), whether it is gone and why, the
+ * words it quotes, then its key and how to open it. A kind this tower doesn't read is named by its key and kind.
+ */
+const sourceLines = (ref: Ref, subjects?: SubjectView[]): string[] => {
+  if (ref.t === 'link') return [`↳ source: ${ref.href}`]
+  const { key, read, view } = referred(ref, subjects)
+  const place = (read && placeWords(read)) ?? (ref.t === 'subject' ? ref.where : undefined)
+  const name = view ? [view.name, place, view.where].filter(Boolean).join(', ') : read ? `${key} (${read.kind}, a kind this tower doesn't read)` : key
+  const gone = view?.gone ? ` (gone: ${view.gone})` : ''
+  const quote = ref.quote ? `: "${ref.quote.replace(/\s*\n\s*/g, ' / ')}"` : ''
+  return [`↳ source: ${name}${gone}${quote}`, `    ${[key, !view?.gone && view?.open].filter(Boolean).join(' · ')}`]
+}
 
 const messageLines = (v: MessageView, place: string, now: number, extra: string[] = []): string[] => {
   const head = [`${messageLabel(v.n)}`, v.t === 'reply' ? `re ${messageLabel(v.re)}` : place, `by ${named(v.author)}`, at(v.at, now)]
   const lines = [head.join(' · ')]
   if (v.addressed?.length) lines.push(`  to ${v.addressed.map(named).join(', ')}`)
   for (const line of v.text.split('\n')) lines.push(`  ${line}`)
-  for (const ref of v.refs ?? []) lines.push(`  ↳ ${refText(ref)}`)
+  for (const ref of v.refs ?? []) lines.push(...sourceLines(ref, v.subjects).map((line) => `  ${line}`))
   if (v.ack?.length) lines.push(`  acks ${v.ack.map(messageLabel).join(', ')}`)
   if (v.reactions?.length) lines.push(`  ${v.reactions.map((r) => `${r.emoji} ${r.by.map((p) => p.name).join(', ')}`).join('  ')}`)
-  if (v.labels?.length) lines.push(`  labels: ${v.labels.map((l) => `[${l.word}]${l.ref ? ` → ${refText(l.ref)}` : ''} by ${l.by.name}`).join(', ')}`)
+  if (v.labels?.length) lines.push(`  labels: ${v.labels.map((l) => `[${l.word}]${l.ref ? ` → ${refName(l.ref, v.subjects)}` : ''} by ${l.by.name}`).join(', ')}`)
   return [...lines, ...extra.map((e) => `  ${e}`)]
 }
 
