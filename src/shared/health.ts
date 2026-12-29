@@ -43,7 +43,7 @@ export const boardErrorTitle = (code: string) => (code === 'disconnected' ? 'Con
 /**
  * A board error as every renderer shows it over the last board it drew: its title, what it says and, while the tower is
  * lost, since when that board stands. Lost is reconnecting: `tower.js` reopens the stream until the tower answers.
- * @since 2.%NEXT:tower%
+ * @since 2.192
  */
 export const boardErrorHtml = (error: { code: string; message: string }, lostAt: number | undefined) =>
   `<b>${esc(boardErrorTitle(error.code))}</b>${esc(error.message)}${

@@ -50,10 +50,10 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   Enter once the worker moved: a composer for people calls this one. `submit/follow-up` is the same check while the
   worker works: the prompt goes into its runtime's own queue (Claude Code, opencode; `card.queued` lists it until the
   turn takes it in) or into its running turn at once (Codex), and at its prompt it sends as `submit/at-prompt` does,
-  so a turn ending as it is called refuses nothing (since 2.%NEXT:tower%). Each answers once the runtime logs the prompt
+  so a turn ending as it is called refuses nothing (since 2.192). Each answers once the runtime logs the prompt
   taken, and `not_taken` when nothing took it (something in the terminal holds the keyboard). Each says when it
   refuses in its schema. `interrupt` stops a working worker's turn by its runtime's interrupt keys, which the tower
-  knows per runtime, and answers once the log shows the turn ended (since 2.%NEXT:tower%).
+  knows per runtime, and answers once the log shows the turn ended (since 2.192).
 - **Answering a waiting worker**: a worker blocked on a dialog is a `board.waiting` entry whose `ask` says what it
   asks (`permission`, `question`, `plan`) and whose `call` names the tool call. `/conversations/<id>/tool/<call>` reads
   what it asks as `ask`, one shape for every runtime (`AskCall` in `/lib/board.js`): draw from it, never from a
@@ -113,7 +113,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   `invalid`, since a reply to `HEAD` ends at its headers.
 - **Every event stream** (`/board`, `/board/changes`, `/mux` and the streams under it) opens with a `retry: 500`
   line, so a browser reconnects half a second after a drop, and carries a `beat` event (`event: beat`, empty
-  `data:`) every 25 s, unless the client is still reading what was sent, since 2.%NEXT:tower%. A reader of plain messages reads past both:
+  `data:`) every 25 s, unless the client is still reading what was sent, since 2.192. A reader of plain messages reads past both:
   `EventSource.onmessage` never sees a named event, and a reader of its own takes only blocks with `data:` and no
   `event:`. The beat keeps a proxy from dropping a quiet connection and says the stream is alive: `tower.js` closes and
   reopens a stream silent for a minute, which a socket that died without closing (a sleep, a lost network) would

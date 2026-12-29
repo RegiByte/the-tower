@@ -396,7 +396,7 @@ export const httpServer = defineResource({
       plain('page', { path: /^\/$/, serve: ({ res, search }) => home(res, search) }),
       streamRead({
         description: 'The whole system as one view, again whenever it changes.',
-        read: "GET /board is SSE, one `data:` line per change, each a `message`: an envelope, the board is its `board` field. A page names itself with `?viewer=<id>`, which `viewer/active` and `viewer/selected` (1.172) then take, and its renderer with `&renderer=<name>` (1.129). The stream opens with a `retry: 500` line, which joins the first event, and every 25 s (unless the client is still reading what was sent) carries `event: beat` with an empty `data:` line (2.%NEXT:tower%): a raw reader takes only blocks with `data:` and no `event:`. One event: `curl -sN -m 2 <address>/board | grep -m1 '^data:' | cut -c7-`",
+        read: "GET /board is SSE, one `data:` line per change, each a `message`: an envelope, the board is its `board` field. A page names itself with `?viewer=<id>`, which `viewer/active` and `viewer/selected` (1.172) then take, and its renderer with `&renderer=<name>` (1.129). The stream opens with a `retry: 500` line, which joins the first event, and every 25 s (unless the client is still reading what was sent) carries `event: beat` with an empty `data:` line (2.192): a raw reader takes only blocks with `data:` and no `event:`. One event: `curl -sN -m 2 <address>/board | grep -m1 '^data:' | cut -c7-`",
         message: boardSchema,
       }, { path: /^\/board$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamBoard) }),
       streamRead({

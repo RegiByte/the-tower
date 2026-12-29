@@ -90,7 +90,7 @@ export type CardConversation = Pick<Thread, 'id' | 'prompt' | 'answer' | 'resume
 /** A process a session left running: `orphan` when re-parented out of the host's tree. */
 export type CardResource = {
   pid: number
-  /** Its `pid` as a string, by which a card's resources are diffed one by one in the board's changes. @since 2.%NEXT:tower% */
+  /** Its `pid` as a string, by which a card's resources are diffed one by one in the board's changes. @since 2.192 */
   id: string
   command: string
   ports: number[]
@@ -207,7 +207,7 @@ export type Card = {
    * The prompts its runtime holds in its own queue while it runs, typed while its turn ran and not yet taken into it,
    * oldest first: when each was submitted (epoch ms), its text, cut to an excerpt, and `by` who sent it, the user or a
    * worker typing through the tower. Derived from the log; Claude Code's are inferred taken at the turn's next tool
-   * result or turn start, as it logs no delivery. Absent when none waits. @since 2.%NEXT:tower%
+   * result or turn start, as it logs no delivery. Absent when none waits. @since 2.192
    */
   queued?: { at: number; text: string; by: 'user' | 'worker' }[]
   startedAt: number
@@ -346,7 +346,7 @@ export type BoardRuntime = {
   /**
    * What its workers can do, each named only once a verb or a renderer branches on it. `midTurn`: what it does with a
    * prompt typed while a turn runs, `queue` (it waits for the turn's next step, `card.queued` listing it), `steer` (it
-   * enters the running turn at once) or `none` (the composer takes none until the turn ends). @since 2.%NEXT:tower%
+   * enters the running turn at once) or `none` (the composer takes none until the turn ends). @since 2.192
    */
   capabilities: { midTurn: MidTurn }
   /**

@@ -755,7 +755,7 @@ export function measureFolds(root: ParentNode) {
  * Folds the words drawn in `root` that no measure has counted as they read now, past `FOLD_LINES` rendered lines: run
  * after each draw, so a draw counts only the words it brought or changed, and `measureFolds` when the stream's width
  * changes. Counting lays out the words counted, which a long brief skips while they are out of view. Words counted
- * before keep their count through a morph that drew their "Show all" again. @since 2.%NEXT:tower%
+ * before keep their count through a morph that drew their "Show all" again. @since 2.192
  */
 export function measureNewFolds(root: ParentNode) {
   const said = [...root.querySelectorAll<HTMLElement>('.said[data-fold]')]
@@ -794,7 +794,7 @@ function foldAll(said: HTMLElement[]) {
  * real size: run after each draw. An entry is marked `data-settled` two frames after it was first drawn, once the
  * browser remembered its size (`contain-intrinsic-size: auto`), so an entry coming back into view comes back at the size
  * it had, and scrolling up through a long brief never moves what is read. An entry with no box then, drawn while the
- * stream is hidden, is left for a later call, drawn whole meanwhile. @since 2.%NEXT:tower%
+ * stream is hidden, is left for a later call, drawn whole meanwhile. @since 2.192
  */
 export function settleEntries(root: ParentNode) {
   const fresh = [...root.querySelectorAll<HTMLElement>('.brief-conv > [data-owned="attributes"]:not([data-settled])')]

@@ -137,16 +137,16 @@ export const listedCardActions = (c: Card) => c.actions.filter((a) => !UNLISTED_
  * A server a running worker listens on is framed at the machine's `localhost`, which reaches it on IPv4 or IPv6, and
  * only from a page served on that machine's loopback too: elsewhere (the phone through the network) `localhost` is the
  * viewing device, and an https page frames no http one. Its page is never served under the tower's origin, whose
- * requests the API takes as the user's. @since 2.%NEXT:tower%
+ * requests the API takes as the user's. @since 2.192
  */
 export const serverUrl = (port: number) => `http://localhost:${port}`
 
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
-/** Whether a page served at `hostname` (`location.hostname`) reaches a worker's servers (`serverUrl`). @since 2.%NEXT:tower% */
+/** Whether a page served at `hostname` (`location.hostname`) reaches a worker's servers (`serverUrl`). @since 2.192 */
 export const reachesServers = (hostname: string) => LOOPBACK.has(hostname)
 
-/** Why a page that doesn't reach a worker's servers offers none to open. @since 2.%NEXT:tower% */
+/** Why a page that doesn't reach a worker's servers offers none to open. @since 2.192 */
 export const SERVERS_UNREACHED = 'this page reaches the tower over the network, where localhost is this device, not the tower’s machine: open it in a browser there'
 
 /** A server's tab name: its program and first argument, each path by its last part. */
@@ -157,7 +157,7 @@ const programOf = (command: string) =>
     .map((part) => part.slice(part.lastIndexOf('/') + 1))
     .join(' ')
 
-/** The call that puts a running worker's server, at `port`, beside it: the `show` verb, named by its program. @since 2.%NEXT:tower% */
+/** The call that puts a running worker's server, at `port`, beside it: the `show` verb, named by its program. @since 2.192 */
 export const showServerCall = (c: Pick<Card, 'id'>, r: Pick<CardResource, 'command'>, port: number): Call<'show'> => [
   'show',
   { id: c.id, kind: 'url', target: serverUrl(port), title: `${programOf(r.command)} :${port}` },

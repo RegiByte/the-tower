@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.192'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -413,7 +413,7 @@ export const VERBS = {
     input: z
       .object({ id, text: z.string().min(1), by })
       .describe(
-        "Type a prompt into the session's composer while the worker works, and submit it into its runtime's own queue (Claude Code, opencode: the turn's next step takes it in; `card.queued` lists it until then) or into its running turn at once (Codex). Only into a composer with nothing in it the tower didn't type, checked as `submit/at-prompt` checks it: `composer_holds` quotes text typed in its terminal, `composer_unseen` where the composer may hold text and isn't on its screen, `not_plain` for `/` or `!`. Enter is pressed only while the worker still takes a typed prompt and nobody else typed meanwhile, else `moved`, the text left unsent in the composer. Refused `not_at_prompt` while it asks something, waits on a screen or isn't running, and on a runtime that takes no prompt while it works. A worker at its prompt takes it as `submit/at-prompt` would: that closes the race where its turn ends between reading the card working and the call arriving. A typed prompt and a messaging notice both wait in the runtime's own queue, which orders them: Claude Code takes every typed prompt it holds before a notice, even one typed after the notice reached it, and the log records the order they entered. The tower holds and reorders neither. Answers once the runtime logs the prompt, and `not_taken` when it logs none within 10 s. @since 2.%NEXT:tower%",
+        "Type a prompt into the session's composer while the worker works, and submit it into its runtime's own queue (Claude Code, opencode: the turn's next step takes it in; `card.queued` lists it until then) or into its running turn at once (Codex). Only into a composer with nothing in it the tower didn't type, checked as `submit/at-prompt` checks it: `composer_holds` quotes text typed in its terminal, `composer_unseen` where the composer may hold text and isn't on its screen, `not_plain` for `/` or `!`. Enter is pressed only while the worker still takes a typed prompt and nobody else typed meanwhile, else `moved`, the text left unsent in the composer. Refused `not_at_prompt` while it asks something, waits on a screen or isn't running, and on a runtime that takes no prompt while it works. A worker at its prompt takes it as `submit/at-prompt` would: that closes the race where its turn ends between reading the card working and the call arriving. A typed prompt and a messaging notice both wait in the runtime's own queue, which orders them: Claude Code takes every typed prompt it holds before a notice, even one typed after the notice reached it, and the log records the order they entered. The tower holds and reorders neither. Answers once the runtime logs the prompt, and `not_taken` when it logs none within 10 s. @since 2.192",
       ),
     reply: ok,
   },
@@ -421,7 +421,7 @@ export const VERBS = {
     input: z
       .object({ id, by: actor("named in the session's log as `tower.keys` before the first key.") })
       .describe(
-        "Stop the worker's running turn, as its user would at its terminal: its runtime's interrupt keys pressed (Esc on Claude and Codex, Esc twice on opencode). Answers once the log shows the turn ended, the worker at its prompt. Refused `refused` when the tower can't read the worker's log to its end (its card reads broken), `not_working` while no turn runs, and while the worker asks something or waits on a screen, where the keys would answer it. `moved` when it left working for anything but its prompt (it asks something, or its process ended), `not_taken` when the turn didn't end within 10 s: something in its terminal holds the keyboard. @since 2.%NEXT:tower%",
+        "Stop the worker's running turn, as its user would at its terminal: its runtime's interrupt keys pressed (Esc on Claude and Codex, Esc twice on opencode). Answers once the log shows the turn ended, the worker at its prompt. Refused `refused` when the tower can't read the worker's log to its end (its card reads broken), `not_working` while no turn runs, and while the worker asks something or waits on a screen, where the keys would answer it. `moved` when it left working for anything but its prompt (it asks something, or its process ended), `not_taken` when the turn didn't end within 10 s: something in its terminal holds the keyboard. @since 2.192",
       ),
     reply: ok,
   },
@@ -960,14 +960,14 @@ export const TRANSPORT = {
  * floor's `hiring`), until something ends or the user raises them. `internal`: the tower failed where it didn't expect to (its log has
  * the stack). Renderers branch on the code; the message is for people.
  */
-/** `not_at_prompt`, `composer_holds`, `moved`: why a prompt was not submitted (`submit/at-prompt`, `submit/follow-up` @since 2.%NEXT:tower%). @since 1.134. `not_plain`: its text opens as a command. @since 1.136 */
+/** `not_at_prompt`, `composer_holds`, `moved`: why a prompt was not submitted (`submit/at-prompt`, `submit/follow-up` @since 2.192). @since 1.134. `not_plain`: its text opens as a command. @since 1.136 */
 /** `changed`: the config's value at the key is no longer the `was` the caller read (`config/set`, `config/remove`): read it again. @since 1.147 */
 /** `not_shown`, `no_option`, `not_offered`, `mismatch`: why an ask was not answered (`ask/answer`, `ask/trust`). @since 2.63 */
 /** `unsettled`: not yet, and the same call a moment later may succeed: the caller's session hasn't settled into a worker, or messaging is still opening. @since 2.105 */
 /** `not_attached`: the runtime did not take an image pasted in the prompt, and the prompt was not sent (`submit`, `submit/at-prompt`). @since 2.102. The tower clears what it typed of it from a composer that held nothing before, and the message says what waits there when it can't. @since 2.104 */
 /** `composer_unseen`: the log says the composer may hold text, and the screen doesn't draw it to check, as when a menu covers it (`submit/at-prompt`, `submit/after-clear`): look at the worker's terminal. @since 2.181 */
-/** `not_taken`: the keys were typed and Enter pressed, but the runtime logged no prompt within 10 s: something in its terminal holds the keyboard, such as Codex's file viewer (`submit`, `submit/at-prompt`). @since 2.130. Its interrupt keys were pressed, and its turn didn't end within 10 s (`interrupt`). @since 2.%NEXT:tower% */
-/** `not_working`: no turn of the worker's runs to interrupt, or it asks something, where the keys would answer it (`interrupt`). @since 2.%NEXT:tower% */
+/** `not_taken`: the keys were typed and Enter pressed, but the runtime logged no prompt within 10 s: something in its terminal holds the keyboard, such as Codex's file viewer (`submit`, `submit/at-prompt`). @since 2.130. Its interrupt keys were pressed, and its turn didn't end within 10 s (`interrupt`). @since 2.192 */
+/** `not_working`: no turn of the worker's runs to interrupt, or it asks something, where the keys would answer it (`interrupt`). @since 2.192 */
 export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed', 'not_shown', 'no_option', 'not_offered', 'mismatch', 'not_attached', 'unsettled', 'not_taken', 'composer_unseen', 'not_working'] as const
 /** An error's shape, checked: its type is what the API answers, branch on `code`, show `message`. */
 export const ApiError = z.object({ t: z.literal('error'), code: z.enum(ERROR_CODES), message: z.string() })

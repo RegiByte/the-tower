@@ -223,7 +223,7 @@ export const wasRead = (repo: FloorWorktreeRepo): repo is ReadRepo => !isUnread(
 /** A worktree of a floor: its repos as git read them, who works in it, and what can be done to it. */
 export type FloorWorktree = {
   name: string
-  /** Its `name`, by which a floor's worktrees are diffed one by one in the board's changes. @since 2.%NEXT:tower% */
+  /** Its `name`, by which a floor's worktrees are diffed one by one in the board's changes. @since 2.192 */
   id: string
   repos: FloorWorktreeRepo[]
   /** The workers on duty and the shells whose cwd is inside any of its paths. */
@@ -235,7 +235,7 @@ export type FloorWorktree = {
 /** A branch kept with no worktree, as its floor lists it. */
 export type FloorBranch = {
   name: string
-  /** Its `name`, by which a floor's kept branches are diffed one by one in the board's changes. @since 2.%NEXT:tower% */
+  /** Its `name`, by which a floor's kept branches are diffed one by one in the board's changes. @since 2.192 */
   id: string
   repos: (Omit<BranchRead, 'branch'> & { dir: string })[]
   /** Absorbed in every repo that has it: deleting it loses nothing. */
