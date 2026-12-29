@@ -1178,7 +1178,7 @@ const View = z.strictObject({
       .optional()
       .describe("A core view this view stands in for, by id (`tower/extensions`), on a view's entry alone: where a renderer offers that view as a place to go, it opens this one in its place, handed the same subject and args, and the core view stays reachable by its own id. Two started extensions replacing one view are both a problem on the board, and neither replaces it."),
   ),
-  size: sinceNext(z.enum(['fit']).optional().describe('How the region over the page (board.dialog) draws it: fit, as tall as what it holds and a column wide, for a short form; absent, the tall dialog. The word <tower-dialog size> takes.')),
+  size: sinceNext(z.enum(['fit']).optional().describe('How the region over the page (board.dialog) draws it: fit, as tall as what it holds and a column wide, for a short form; absent, the tall dialog. The same word the dialog element of the tower takes for its size.')),
 })
 const RegionDecl = z.strictObject({
   subject: since(z.union([SubjectKind, ViewerKind])),
