@@ -93,8 +93,8 @@ times over: compressing keeps every fact readable and gives back most of the spa
   the same; one split by another rule is first put back whole (its checkpoint dropped, since a facts part's offset
   would fall mid-line in the whole log) and its screen part removed, and a screen part that pairs with no archive (a
   split cut short) is removed. A split that fails its check leaves the archive whole, named in `skipped`, and marks it
-  so on disk: a screen part of no lines naming `KEPT_WHOLE` (`whole/<SPLIT_RULE>`), which pairs with the whole
-  archive, so the row clears and offers it again only once the rule moves. Archiving does the same when its check
+  so on disk: a screen part of no lines naming `KEPT_WHOLE` (`whole/<SPLIT_RULE>`) and why (`why`), which pairs with
+  the whole archive, so the row clears and offers it again only once the rule moves. Archiving does the same when its check
   fails. The reply's `split` names the archives split. The live view keeps each archive's `split`, the rule its paired screen part names
   ([`splitRuleOf`](ref:hub/src/split.ts#splitRuleOf)), read when the archive is tracked and again whenever the
   archive or its screen part is among the changed files (or a part appears or goes); one that pairs with nothing yet is read again at each change of the directory until it does. Until

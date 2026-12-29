@@ -149,6 +149,7 @@ test('a log whose first line holds no header is archived whole, and Tidy is told
   const archive = `${plain}.gz`
   assert.deepEqual(readdirSync(paths.sessions).toSorted(), [`${id}.jsonl.gz`, `${id}.screen.gz`])
   assert.equal(splitRuleOf(archive), KEPT_WHOLE, 'marked kept whole, so Tidy stops offering its split')
+  assert.equal(screenHeadOf(gunzipSync(readFileSync(screenPartOf(archive)))).why, whole, 'the mark says why')
   assert.deepEqual(unsplitLogs([{ id, startedAt: 0, enteredAt: 0, live: false, onDuty: false }], new Map([[id, { archived: true, bytes: 1, split: KEPT_WHOLE }]])), [])
   assert.deepEqual(readScreen(archive).log, readLog(archive, screenEvents).log)
 })

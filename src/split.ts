@@ -10,8 +10,11 @@ import { SPLIT_RULE } from './bridge/split-rule.ts'
 import type { LogEvent, SessionHeader } from './shared/model.ts'
 import { codeOf, eventsIn, everyEvent, gzippedFirstLine, isArchived, logBytes, logSize, readHeader, readLog, saidInOutputOf, screenEvents, screenPartOf } from './tail.ts'
 
-/** The screen part's first line: the plain size of the facts part it pairs with, and the rule that split them. */
-export type ScreenHead = { of: number; rule: string }
+/**
+ * The screen part's first line: the plain size of the facts part it pairs with, and the rule that split them; `why`,
+ * on a part marking an archive kept whole (`KEPT_WHOLE`), why the split failed its check.
+ */
+export type ScreenHead = { of: number; rule: string; why?: string }
 
 const NEWLINE = 0x0a
 const OPEN = Buffer.from('[')
