@@ -108,8 +108,8 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   `/design.css`) answers `HEAD` as it answers `GET`, without the body, since 2.186; a stream refuses it as
   `invalid`, since a reply to `HEAD` ends at its headers.
 - **Every event stream** (`/board`, `/board/changes`, `/mux` and the streams under it) opens with a `retry: 500`
-  line, so a browser reconnects half a second after a drop, and while it sends nothing else carries a `beat` event
-  (`event: beat`, empty `data:`) every 25 s, since 2.%NEXT:tower%. A reader of plain messages reads past both:
+  line, so a browser reconnects half a second after a drop, and carries a `beat` event (`event: beat`, empty
+  `data:`) every 25 s, unless the client is still reading what was sent, since 2.%NEXT:tower%. A reader of plain messages reads past both:
   `EventSource.onmessage` never sees a named event, and a reader of its own takes only blocks with `data:` and no
   `event:`. The beat keeps a proxy from dropping a quiet connection and says the stream is alive: `tower.js` closes and
   reopens a stream silent for a minute, which a socket that died without closing (a sleep, a lost network) would
