@@ -2274,16 +2274,17 @@ test("server: each viewer's selected worker is on the board while its board stre
   await boardWhere((b) => b.viewers.active === undefined && b.viewers.selected === undefined)
 })
 
-test('server: a prompt is refused where it would answer a question, and at-prompt refuses a busy worker or a composer that may hold text and is not on its screen, before typing anything; an interrupt is refused where no turn runs or it would answer a question', async () => {
+test('server: a prompt is refused where it would answer a question, and at-prompt refuses a busy worker or a composer that may hold text and is not on its screen, before typing anything; a follow-up refuses the same, while it works too; an interrupt is refused where no turn runs or it would answer a question', async () => {
   const log = (id: string, events: unknown[]) => {
     const header = { id, project: 'bare', cwd: BARE, argv: ['claude'], startedAt: Date.now() - 60_000, cols: 80, rows: 24 }
     writeFileSync(path.join(ROOT, 'sessions', `${id}.jsonl`), [header, ...events].map((line) => JSON.stringify(line)).join('\n') + '\n')
   }
   const started = [0.1, 'h', { hook_event_name: 'SessionStart', source: 'startup', session_id: 'c-prompt' }]
-  const sessions = { asking: '20261004-212000-a5c1', holding: '20261004-212100-b0d2', working: '20261004-212200-c3e4' }
+  const sessions = { asking: '20261004-212000-a5c1', holding: '20261004-212100-b0d2', working: '20261004-212200-c3e4', workingHolding: '20261004-212450-e7a8' }
   log(sessions.asking, [started, [0.2, 'h', { hook_event_name: 'UserPromptSubmit', session_id: 'c-prompt', prompt: 'Write it.' }], [0.3, 'h', { hook_event_name: 'PermissionRequest' }]])
   log(sessions.holding, [started, [0.2, 'i', 'half typed']])
   log(sessions.working, [started, [0.2, 'h', { hook_event_name: 'UserPromptSubmit', session_id: 'c-prompt', prompt: 'Write it.' }]])
+  log(sessions.workingHolding, [started, [0.2, 'h', { hook_event_name: 'UserPromptSubmit', session_id: 'c-prompt', prompt: 'Write it.' }], [0.3, 'i', 'half typed']])
   await boardWhere((b) => Object.values(sessions).every((id) => floorOf(b, 'bare').cards.some((c) => c.id === id)))
   const refusal = async (verb: string, id: string) => {
     const reply = await post(verb, { id, text: 'hello' })
@@ -2295,6 +2296,9 @@ test('server: a prompt is refused where it would answer a question, and at-promp
   assert.equal(await refusal('submit/at-prompt', sessions.working), 'not_at_prompt')
   assert.equal(await refusal('submit/at-prompt', sessions.holding), 'composer_unseen')
   assert.equal(errorCode(await post('submit/at-prompt', { id: sessions.holding, text: '' })), 'invalid')
+  assert.equal(await refusal('submit/follow-up', sessions.asking), 'not_at_prompt')
+  assert.equal(await refusal('submit/follow-up', sessions.holding), 'composer_unseen')
+  assert.equal(await refusal('submit/follow-up', sessions.workingHolding), 'composer_unseen')
   assert.equal(await refusal('interrupt', sessions.asking), 'not_working')
   assert.equal(await refusal('interrupt', sessions.holding), 'not_working')
 })

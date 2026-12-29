@@ -51,6 +51,11 @@ export const CLI_VERBS = {
     help: "start a session that continues <id>'s conversation, print its id; through the tower's resume queue. --carry-on tells Claude it was cut off mid-turn by the host and to carry on (a card's `carry-on`)",
   },
   submit: { of: 'user', usage: 'submit <id> <text...>', help: "type a prompt and submit it, through the tower; refused while it asks you something or waits on a screen. A worker's prompt (TOWER_SESSION_ID) is named in its log first" },
+  'follow-up': {
+    of: 'user',
+    usage: 'follow-up <id|CALLSIGN> <text...>',
+    help: "type a prompt while the worker works, into its runtime's own queue or running turn (at its prompt, as a prompt), through the tower; refused while its composer holds text typed in its terminal. A worker's prompt (TOWER_SESSION_ID) is named in its log first",
+  },
   interrupt: {
     of: 'user',
     usage: 'interrupt <id|CALLSIGN>',

@@ -262,6 +262,36 @@
       "turn.start": ["hook_event_name", "text", "turnId"],
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
+    "follow-up-queued": {
+      "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "turnId?", "wait"],
+      "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
+      "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
+      "session.start": ["cwd", "hook_event_name", "isInteractive", "surface"],
+      "SessionEnd": ["cwd", "hook_event_name", "prompt_id", "reason", "scratchpad_dir", "session_id", "transcript_path"],
+      "SessionStart": ["cwd", "hook_event_name", "model", "scratchpad_dir", "session_id", "session_title", "source", "transcript_path"],
+      "Stop": ["background_tasks", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "last_assistant_message", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_crons", "session_id", "stop_hook_active", "transcript_path"],
+      "turn.complete": ["answer", "durationMs", "hook_event_name", "isAborted", "reason", "turnId", "usage", "usage.cache_creation_input_tokens", "usage.cache_read_input_tokens", "usage.ephemeral_1h_input_tokens", "usage.ephemeral_5m_input_tokens", "usage.input_tokens", "usage.model", "usage.output_tokens"],
+      "turn.start": ["hook_event_name", "text", "turnId"],
+      "turn.step": ["effort", "hook_event_name", "index", "messageCount", "model", "result", "result.answer", "result.stopReason", "result.usage", "turnId"],
+      "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
+    },
+    "follow-up-tool": {
+      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
+      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
+      "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "turnId?", "wait"],
+      "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
+      "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
+      "session.start": ["cwd", "hook_event_name", "isInteractive", "surface"],
+      "SessionEnd": ["cwd", "hook_event_name", "prompt_id", "reason", "scratchpad_dir", "session_id", "transcript_path"],
+      "SessionStart": ["cwd", "hook_event_name", "model", "scratchpad_dir", "session_id", "session_title", "source", "transcript_path"],
+      "Stop": ["background_tasks", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "last_assistant_message", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_crons", "session_id", "stop_hook_active", "transcript_path"],
+      "tool.call": ["hook_event_name", "tool", "tool_use_id"],
+      "tool.check": ["hook_event_name", "result", "result.decision", "result.rule", "tool", "tool_use_id"],
+      "turn.complete": ["answer", "durationMs", "hook_event_name", "isAborted", "reason", "turnId", "usage", "usage.cache_creation_input_tokens", "usage.cache_read_input_tokens", "usage.ephemeral_1h_input_tokens", "usage.ephemeral_5m_input_tokens", "usage.input_tokens", "usage.model", "usage.output_tokens"],
+      "turn.start": ["hook_event_name", "text", "turnId"],
+      "turn.step": ["effort", "hook_event_name", "index", "messageCount", "model", "result", "result.answer", "result.stopReason", "result.usage", "turnId"],
+      "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
+    },
     "interrupt-says": {
       "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],

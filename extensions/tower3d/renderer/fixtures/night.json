@@ -273,6 +273,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090000-alph"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -449,6 +458,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090014-alph"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -533,6 +551,15 @@
                     "verb": "clear-and-prompt",
                     "call": [
                       "submit/after-clear",
+                      {
+                        "id": "20261004-090021-alph"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090021-alph"
                       }
@@ -650,6 +677,15 @@
                     "verb": "submit",
                     "call": [
                       "submit",
+                      {
+                        "id": "20261004-090028-alph"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090028-alph"
                       }
@@ -957,6 +993,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090000-beta"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -1179,6 +1224,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090014-beta"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -1264,6 +1318,15 @@
                     "verb": "submit",
                     "call": [
                       "submit",
+                      {
+                        "id": "20261004-090021-beta"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090021-beta"
                       }
@@ -1492,6 +1555,15 @@
                     "verb": "clear-and-prompt",
                     "call": [
                       "submit/after-clear",
+                      {
+                        "id": "20261004-090000-gamm"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090000-gamm"
                       }

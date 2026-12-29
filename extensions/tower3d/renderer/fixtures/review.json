@@ -216,6 +216,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090000-labx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -352,6 +361,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090007-labx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -442,6 +460,15 @@
                     "verb": "clear-and-prompt",
                     "call": [
                       "submit/after-clear",
+                      {
+                        "id": "20261004-090014-labx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090014-labx"
                       }
@@ -548,6 +575,15 @@
                     "verb": "clear-and-prompt",
                     "call": [
                       "submit/after-clear",
+                      {
+                        "id": "20261004-090021-labx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090021-labx"
                       }
@@ -1277,6 +1313,15 @@
                     "verb": "submit",
                     "call": [
                       "submit",
+                      {
+                        "id": "20261004-090000-labx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090000-labx"
                       }
@@ -1515,6 +1560,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090014-labx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -1615,6 +1669,15 @@
                     "verb": "clear-and-prompt",
                     "call": [
                       "submit/after-clear",
+                      {
+                        "id": "20261004-090021-labx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090021-labx"
                       }
@@ -2350,6 +2413,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090000-labx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -2486,6 +2558,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090007-labx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -2576,6 +2657,15 @@
                     "verb": "clear-and-prompt",
                     "call": [
                       "submit/after-clear",
+                      {
+                        "id": "20261004-090014-labx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090014-labx"
                       }
@@ -2682,6 +2772,15 @@
                     "verb": "clear-and-prompt",
                     "call": [
                       "submit/after-clear",
+                      {
+                        "id": "20261004-090021-labx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090021-labx"
                       }

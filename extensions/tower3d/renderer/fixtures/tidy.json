@@ -492,6 +492,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090014-opsx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -582,6 +591,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090021-opsx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -648,6 +666,15 @@
                     "verb": "submit",
                     "call": [
                       "submit",
+                      {
+                        "id": "20261004-090028-opsx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090028-opsx"
                       }
@@ -742,6 +769,15 @@
                     "verb": "submit",
                     "call": [
                       "submit",
+                      {
+                        "id": "20261004-090035-opsx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090035-opsx"
                       }
@@ -858,6 +894,15 @@
                     ]
                   },
                   {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
+                      {
+                        "id": "20261004-090042-opsx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -957,6 +1002,15 @@
                     "verb": "clear-and-prompt",
                     "call": [
                       "submit/after-clear",
+                      {
+                        "id": "20261004-090049-opsx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "follow-up",
+                    "call": [
+                      "submit/follow-up",
                       {
                         "id": "20261004-090049-opsx"
                       }

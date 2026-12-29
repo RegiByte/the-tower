@@ -174,7 +174,7 @@ export const dispatch = defineResource({
     const nameOf = (id: string) => everyCard(Date.now()).find((c) => c.id === id)?.callsign ?? `Session "${id}"`
 
     const input = { system, screens, host, hostRefused, actedBy, withSession, fromWorker, nameOf, TRACK_TIMEOUT_MS }
-    const { submit, submitAtPrompt, submitAfterClear, interrupt } = promptHandlers({ ...input, paths, daemon })
+    const { submit, submitAtPrompt, submitAfterClear, submitFollowUp, interrupt } = promptHandlers({ ...input, paths, daemon })
     const { keys, answerAsk, trust } = keyHandlers(input)
 
     /**
@@ -323,6 +323,7 @@ export const dispatch = defineResource({
       keys: ({ id, data, by }) => keys(id, data, by),
       submit: ({ id, text, by }) => submit(id, text, by),
       'submit/at-prompt': ({ id, text, by }) => submitAtPrompt(id, text, by),
+      'submit/follow-up': ({ id, text, by }) => submitFollowUp(id, text, by),
       'submit/after-clear': ({ id, text, by }) => submitAfterClear(id, text, by),
       interrupt: ({ id, by }) => interrupt(id, by),
       'ask/answer': ({ id, call, answer, by }) => answerAsk(id, call, answer, by),

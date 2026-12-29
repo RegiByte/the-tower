@@ -100,7 +100,7 @@ const towerFetch = async (route: string, init?: RequestInit): Promise<Response> 
 const runningTarget = (live: Set<string>, id: string) => (live.has(id) ? id : (runningNamed(readSessions(), live, id, callsignsOf(readConfig(paths.config)))?.header.id ?? id))
 
 /** A verb asked of the tower, which builds every session's launch and holds its callsigns and conversations. */
-const towerCommand = async (verb: 'spawn' | 'resume' | 'submit' | 'interrupt', body: unknown): Promise<FromHost> => (await towerFetch(`/${verb}`, { method: 'POST', body: JSON.stringify(body) })).json()
+const towerCommand = async (verb: 'spawn' | 'resume' | 'submit' | 'submit/follow-up' | 'interrupt', body: unknown): Promise<FromHost> => (await towerFetch(`/${verb}`, { method: 'POST', body: JSON.stringify(body) })).json()
 
 /** Parses a tower HTTP response as JSON, turning a non-JSON reply (such as another service on `port`) into a CliError. */
 const readTowerJson = async (res: Response, what: string): Promise<unknown> => {
@@ -207,6 +207,10 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
   submit: async ([id, ...rest]) => {
     if (!id || !rest.length) throw new CliError(usageLine('submit'))
     print(await towerCommand('submit', { id, text: rest.join(' '), by: process.env.TOWER_SESSION_ID }))
+  },
+  'follow-up': async ([id, ...rest]) => {
+    if (!id || !rest.length) throw new CliError(usageLine('follow-up'))
+    print(await towerCommand('submit/follow-up', { id: runningTarget(await liveIds(paths), id), text: rest.join(' '), by: process.env.TOWER_SESSION_ID }))
   },
   interrupt: async ([id]) => {
     if (!id) throw new CliError(usageLine('interrupt'))

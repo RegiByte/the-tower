@@ -17,9 +17,9 @@ import { killedByHost, killedOutside, type CrewEdge, type Exemption, type RateLi
 import type { Peer, Resource } from './resources.ts'
 import { bucketStart, keptToday, nextBucket, type Today } from './stats.ts'
 import { isOutcome, withLiveness, type Ask, type Status } from './status.ts'
-import type { AskKind } from './events.ts'
+import type { AskKind, MidTurn } from './events.ts'
 import { boardAskOf, withFilesIn, type BoardAskCall } from './asks.ts'
-import { askCallOf, composerOf, toolFormatOf } from './normalize.ts'
+import { askCallOf, composerOf, midTurnOf, toolFormatOf } from './normalize.ts'
 import { awaitsResume, lifeOf, type Attention } from './life.ts'
 import type { BlockedKind } from './blocked.ts'
 import { prunable, type Prune } from './prunable.ts'
@@ -644,6 +644,9 @@ const cardWorktree = (project: Project | undefined, cwd: string, reads: RepoRead
   return name === undefined ? undefined : { name, branch: tree?.branch, from: tree?.from, gone: checkoutGone(project!, cwd, projectRead) }
 }
 
+/** What a runtime does with a prompt typed while its turn runs, when its card offers `follow-up` then. */
+const TAKES_MID_TURN: ReadonlySet<MidTurn | undefined> = new Set(['queue', 'steer'])
+
 const EVERY_STATUS: Status[] = ['booting', 'blocked', 'idle', 'working', 'needs_input', 'watching', 'done', 'failed', 'exited', 'lost']
 
 /**
@@ -809,7 +812,7 @@ const card = (
     shown,
     conversations,
     continuedBy: continuedBy === undefined ? undefined : { id: continuedBy, callsign },
-    ...cardOffers(header.id, life.status, composerOf(header) !== undefined, !life.unresumable, conversations, resources.length, awaitsResume(life), life.cutOff),
+    ...cardOffers(header.id, life.status, composerOf(header) !== undefined, TAKES_MID_TURN.has(midTurnOf(header)), !life.unresumable, conversations, resources.length, awaitsResume(life), life.cutOff),
   }
 }
 

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Logs are the facts; everything else is derived",
   "summary": "Four kinds of stored state: the config (intent), the append-only logs (facts, one writer per log, each fact what happened and not a copy of a tool's output), the collections (files kept for later) and the installations (versions of extensions a registry put in place, never edited, removed when nothing names them); status, facts, screens, resume chains and the workers they make (callsign and showings across resumes) are computed from them.",
