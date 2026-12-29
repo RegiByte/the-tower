@@ -1,6 +1,6 @@
 import { answerCss, answerIn, answerKind } from '/lib/answer.js'
 import { can, type Card, conversationSubject, saidSubject, shownSubject, type Subject, workerKeyOf } from '/lib/board.js'
-import { type Brief, type BriefView, briefCss, type Follow, briefKey, type BriefMarkdown, briefMarkdownHtml, type BriefMessages, briefNewCss, briefNewHtml, type BriefShow, briefShowHtml, briefTalk, briefUnansweredHtml, briefWithHtml, boardFaces, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureFolds, openFolds, openTools, saidKeys, saidText, saidWhat, tickSince, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
+import { type Brief, type BriefView, briefCss, type Follow, briefKey, type BriefMarkdown, briefMarkdownHtml, type BriefMessages, briefNewCss, briefNewHtml, type BriefShow, briefShowHtml, briefTalk, briefUnansweredHtml, briefWithHtml, boardFaces, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureFolds, measureNewFolds, openFolds, openTools, saidKeys, saidText, saidWhat, tickSince, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
 import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
 import { fenceText, markdownCss } from '/lib/markdown.js'
@@ -253,8 +253,13 @@ export const mount: Mount = (host, ctx) => {
     if (on && tick === undefined) tick = setInterval(() => tickSince(body, Date.now()), 1000)
     if (!on && tick !== undefined) (clearInterval(tick), (tick = undefined))
   }
-  /** Lines are counted as drawn: a width change counts them again. */
-  const widths = new ResizeObserver(() => measureFolds(body))
+  /** Lines are counted as drawn: a width change counts them again, a brief growing taller none. */
+  let width: number | undefined
+  const widths = new ResizeObserver(([seen]) => {
+    const now = seen!.contentBoxSize[0]!.inlineSize
+    if (width !== undefined && now !== width) measureFolds(body)
+    width = now
+  })
   widths.observe(body)
 
   /** The ⋯ menu's body: how words are drawn. */
@@ -295,7 +300,7 @@ export const mount: Mount = (host, ctx) => {
       face: boardFaces(board, card), more: moreOpen, continues: can(card, 'submit'), empty, messages: mail, show, with: withParty, messagesHref: messagesHref() }
     morphPanel(body, foldedBriefHtml(view))
     posted.sizeImagePairs(body)
-    measureFolds(body)
+    measureNewFolds(body)
     drawBar(view)
     void refs.resolve().catch((err: Error) => kit.toast(err.message))
     ticking()

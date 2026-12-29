@@ -13,6 +13,7 @@ export {
   /** @provisional */ FOLD_LINES,
   foldedBriefHtml,
   /** @provisional */ measureFolds,
+  /** @provisional */ measureNewFolds,
   openFolds,
   openTools,
   /** @provisional */ RESUMED_IDLE,

@@ -43,9 +43,9 @@
  *   data-brief-continue              in a turn stopped on an error, drawn when `continues`: ask the worker to carry on
  *                                    @since 2.169
  *
- * and each fence's `data-copy-code` of `markdown.ts`. After each draw a renderer measures the words drawn
- * (`measureFolds`), which folds those past ten rendered lines, again when the stream's width changes, and while the
- * worker works it ticks the live timers each second (`tickSince`). Each part a viewer can hold carries an id by the
+ * and each fence's `data-copy-code` of `markdown.ts`. After each draw a renderer measures the words the draw brought
+ * (`measureNewFolds`), which folds those past ten rendered lines, all of them again when the stream's width changes
+ * (`measureFolds`), and while the worker works it ticks the live timers each second (`tickSince`). Each part a viewer can hold carries an id by the
  * morph's rule (`domId`), its place under the view model's `scope`: a conversation, a run, words and their expand box,
  * an earlier session's fold, a tool call or a run of them. A renderer that morphs the brief so keeps what the viewer
  * holds there as turns and tool calls arrive. A brief shown is read again as its card moves (`briefKey`), each read
@@ -734,20 +734,50 @@ function briefDrawn(view: BriefView, drawsFold: (open: boolean) => boolean) {
 }
 
 /**
- * Folds the words drawn in `root` past `FOLD_LINES` rendered lines, saying how many lines they hold: run after each
- * draw, and when the stream's width changes, since lines are counted as drawn. @since 2.169
+ * Folds the words drawn in `root` past `FOLD_LINES` rendered lines, saying how many lines they hold: run when the
+ * stream's width changes, since lines are counted as drawn, and when something in the words changes their height
+ * outside a draw (a picture loading); after each draw, `measureNewFolds`. @since 2.169
  */
 export function measureFolds(root: ParentNode) {
-  for (const said of root.querySelectorAll<HTMLElement>('.said[data-fold]')) {
-    const words = said.querySelector<HTMLElement>(':scope > .words')!
-    const line = parseFloat(getComputedStyle(words).lineHeight)
+  foldAll([...root.querySelectorAll<HTMLElement>('.said[data-fold]')])
+}
+
+/**
+ * Folds the words drawn in `root` that no measure has counted as they read now, past `FOLD_LINES` rendered lines: run
+ * after each draw, so a draw counts only the words it brought or changed, and `measureFolds` when the stream's width
+ * changes. Counting lays out the words counted, which a long brief skips while they are out of view. Words counted
+ * before keep their count through a morph that drew their "Show all" again. @since 2.%NEXT:tower%
+ */
+export function measureNewFolds(root: ParentNode) {
+  const said = [...root.querySelectorAll<HTMLElement>('.said[data-fold]')]
+  foldAll(said.filter((s) => s.dataset.measured !== measuredAs(s)))
+  for (const s of said) {
+    const count = s.querySelector<HTMLElement>('[data-lines]')!
+    if (s.hasAttribute('data-long') && !count.textContent) count.textContent = s.dataset.lineCount!
+  }
+}
+
+const wordsOf = (said: HTMLElement) => said.querySelector<HTMLElement>(':scope > .words')!
+
+/** What words were counted as: rendered or raw, and how many characters they hold. */
+const measuredAs = (said: HTMLElement) => `${wordsOf(said).className} ${wordsOf(said).textContent!.length}`
+
+/** Counts each of `said`'s rendered lines, every count read before any fold is written, so the page lays out once. */
+function foldAll(said: HTMLElement[]) {
+  const counted = said.map((s) => {
+    const words = wordsOf(s)
     let prose = words.scrollHeight
     for (const shots of words.querySelectorAll<HTMLElement>('[data-image-count]')) prose -= shots.offsetHeight
-    const lines = Math.round(prose / line)
+    return Math.round(prose / parseFloat(getComputedStyle(words).lineHeight))
+  })
+  said.forEach((s, i) => {
+    const lines = counted[i]!
     const long = lines > FOLD_LINES + FOLD_SLACK
-    said.toggleAttribute('data-long', long)
-    if (long) said.querySelector<HTMLElement>('[data-lines]')!.textContent = String(lines)
-  }
+    s.dataset.measured = measuredAs(s)
+    s.dataset.lineCount = String(lines)
+    s.toggleAttribute('data-long', long)
+    if (long) s.querySelector<HTMLElement>('[data-lines]')!.textContent = String(lines)
+  })
 }
 
 /** Ticks the live timers drawn in `root` to `now`. @since 2.169 */

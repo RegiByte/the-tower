@@ -79,7 +79,7 @@ export const scene = {
   .brief { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--sp-m) var(--sp-xl); }`,
   html: () => '<div class="pane"><div class="brief-bar"><div class="brief-talk"></div><span class="brief-waits"></span></div><div class="brief"></div></div>',
   async wire(doc) {
-    const { briefCss, briefShowHtml, briefTalk, briefUnansweredHtml, briefWithHtml, expandedSaid, foldedBriefHtml, measureFolds, openTools } = await import('/lib/brief.js')
+    const { briefCss, briefShowHtml, briefTalk, briefUnansweredHtml, briefWithHtml, expandedSaid, foldedBriefHtml, measureNewFolds, openTools } = await import('/lib/brief.js')
     const { markdownCss, markdownKept } = await import('/lib/markdown.js')
     const { morphPanel } = await import('/lib/view.js')
     await import('/lib-ui/choice.js')
@@ -100,7 +100,7 @@ export const scene = {
       /** @type {any} */
       const view = { briefs: briefs(), ...d, said: markdownKept, promptBy: () => undefined, open: new Set(), expanded: expandedSaid(el), openTools: openTools(el), scope: 'scene', now: min(60), messages, show, with: withParty, messagesHref: (/** @type {string[]} */ args) => `#${args.join('/')}` }
       morphPanel(el, foldedBriefHtml(view))
-      measureFolds(el)
+      measureNewFolds(el)
       const said = briefTalk(view)
       morphPanel(talk, `${briefShowHtml(show)}${show === 'messages' ? briefWithHtml(said.participants, withParty, withAll, () => '', d) : ''}`)
       morphPanel(waits, briefUnansweredHtml(said.unanswered))

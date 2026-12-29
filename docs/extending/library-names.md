@@ -452,7 +452,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `markdownSection` | `/lib/settings.js` | How the brief draws prompts and answers, as a section of the popover (`markdownBody`). |
 | `marksOf` | `/lib/layout.js` | The marks extensions put on the lines the worker of `card` changed, in fold order. |
 | `marksToggled` | `/lib/changes.js` | A repo's marks with `f`'s flipped, keeping only files still changed: what to store under its `viewedKey`. |
-| `measureFolds` | `/lib/brief.js` | Folds the words drawn in `root` past `FOLD_LINES` rendered lines, saying how many lines they hold: run after each draw, and when the stream's width changes, since lines are counted as drawn. |
+| `measureFolds` | `/lib/brief.js` | Folds the words drawn in `root` past `FOLD_LINES` rendered lines, saying how many lines they hold: run when the stream's width changes, since lines are counted as drawn, and when something in the words changes their height outside a draw (a picture loading); after each draw, `measureNewFolds`. |
+| `measureNewFolds` | `/lib/brief.js` | Folds the words drawn in `root` that no measure has counted as they read now, past `FOLD_LINES` rendered lines: run after each draw, so a draw counts only the words it brought or changed, and `measureFolds` when the stream's width changes. |
 | `mediaTypeOf` | `/lib/files.js` | The media type of the file at `path`, by its extension. |
 | `MentionOffer` | `/lib/mentions.js` | A menu `offerMentions` fills. |
 | `MentionPlace` | `/lib/mentions.js` | Where a composer writes, as mentions rank by it: its floor (a worker on duty there ranks high), who follows it, its recent messages, and the messages of the thread it answers, empty for a new thread or a prompt. |

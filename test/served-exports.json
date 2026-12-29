@@ -1149,6 +1149,10 @@
           "since": "2.169",
           "stability": "provisional"
         },
+        "measureNewFolds": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "openFolds": {
           "since": "2.0"
         },
