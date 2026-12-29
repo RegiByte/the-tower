@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { act } from './acts.ts'
 import { random } from './random.ts'
 import type { Card } from './api.ts'
-import { WORLD, shownKey, branchLine, bubbleOf, pairLineOf, glanceOf, onStatusColor, speechLines, speechOf, statusColor, statusName } from './cards.ts'
+import { WORLD, shownKey, branchLine, bubbleOf, gistRepeatsHead, pairLineOf, glanceOf, onStatusColor, speechLines, speechOf, statusColor, statusName, type Head } from './cards.ts'
 import type { FlatSlot } from '../../kaykit/src/scene.ts'
 import { DESK, SEAT_OFFSET } from './layout.ts'
 import { ASLEEP, HIRING, OPEN_DESK, awayScreen, type Screens } from './screens.ts'
@@ -27,6 +27,8 @@ const SCREEN = { width: 1.56, height: 0.98, y: 1.33, z: 0.32 }
 const BUBBLE_Y = 1.8
 const TAG_Y = SCREEN.y + SCREEN.height / 2 + 0.36
 const GIST_Y = TAG_Y + 0.19
+/** How far a title's plate stands over the tag, and the gist over it, at the desk's tag height. */
+const TITLE_RISE = new THREE.Vector3(0, 0.19, 0)
 const SPEECH_Y = GIST_Y + 0.13
 const SPEECH_LINE = 0.11
 const SPEECH_GAP = 0.04
@@ -129,6 +131,9 @@ export type Desk = {
   twin?: { run: string; group: THREE.Group; avatar: Avatar }
   tag?: THREE.Sprite
   tagText: string
+  /** The worker's title on a paper plate over its tag, cut to the plate. */
+  title?: THREE.Sprite
+  titleText: string
   gist?: THREE.Sprite
   gistText: string
   bubble?: THREE.Sprite
@@ -321,7 +326,7 @@ function seated(card: Card, models: Models, marks: Marks, furniture: Pick<Desk, 
   furniture.group.add(papers)
   const desk: Desk = {
     ...furniture, marks, card, models, look, avatar: w, minis, speech, papers, papersCount: 0, binderSessions: 0,
-    tagText: '', gistText: '', bubbleText: '', speechText: '', sideText: '', summoned: { count: 0 }, turn: 0, phase: random() * 10,
+    tagText: '', titleText: '', gistText: '', bubbleText: '', speechText: '', sideText: '', summoned: { count: 0 }, turn: 0, phase: random() * 10,
   }
   syncDesk(desk, card, reads)
   desk.summoned.count = desk.minis.avatars.length
@@ -446,7 +451,7 @@ export function situate(desk: Desk, slots: DeskSlots) {
   }
 }
 
-function relabel(desk: Desk, key: 'tag' | 'gist' | 'bubble', next: THREE.Sprite | undefined) {
+function relabel(desk: Desk, key: 'tag' | 'title' | 'gist' | 'bubble', next: THREE.Sprite | undefined) {
   const old = desk[key]
   if (old) (desk.group.remove(old), dispose(old))
   if (next) desk.group.add(next)
@@ -461,11 +466,18 @@ export function showOnMonitor(desk: Desk, map: THREE.Texture) {
  * What a desk is dressed by: the reviewer a pair's line names (`reviewerOf`) and what its monitor shows (`monitorOf`,
  * its live screen while it runs).
  */
-export type DeskReads = { reviewerOf: Clients['reviewerOf']; monitorOf: Screens['monitorOf'] }
+/** `headOf`: the worker's head on the board now (`headOf` of the library). */
+export type DeskReads = { reviewerOf: Clients['reviewerOf']; monitorOf: Screens['monitorOf']; headOf: (card: Card) => Head | undefined }
+
+/** The most of a title a desk's plate shows: the rest is in the worker's panel. */
+const PLATE_TITLE_CHARS = 40
+
+/** A title cut to a desk's plate, ending in … when cut. */
+const plateTitle = (title: string) => (title.length > PLATE_TITLE_CHARS ? `${title.slice(0, PLATE_TITLE_CHARS - 1).trimEnd()}…` : title)
 
 /** Dresses the desk for its card: what changed since the last board, by `reads`. */
 export function syncDesk(desk: Desk, card: Card, reads: DeskReads) {
-  const { reviewerOf, monitorOf } = reads
+  const { reviewerOf, monitorOf, headOf } = reads
   desk.card = card
   const color = statusColor(card)
   desk.avatar.bulb.color.set(color)
@@ -480,8 +492,16 @@ export function syncDesk(desk: Desk, card: Card, reads: DeskReads) {
     tag.position.copy(desk.marks.tag)
     relabel(desk, 'tag', tag)
   }
-  const gistAt = desk.marks.gist
-  const gistText = gistAt ? glanceOf(card) : ''
+  const head = headOf(card)
+  const titleText = head ? plateTitle(head.title) : ''
+  if (titleText !== desk.titleText) {
+    desk.titleText = titleText
+    const title = titleText ? sprite(titleText, desk.marks.tagHeight, { color: WORLD.ink, bg: WORLD.panel, px: 44 }) : undefined
+    title?.position.copy(desk.marks.tag).add(TITLE_RISE.clone().multiplyScalar(desk.marks.tagHeight / 0.15))
+    relabel(desk, 'title', title)
+  }
+  const gistAt = desk.marks.gist && (head ? desk.marks.gist.clone().add(TITLE_RISE) : desk.marks.gist)
+  const gistText = gistAt && !gistRepeatsHead(card, head) ? glanceOf(card) : ''
   if (gistText !== desk.gistText) {
     desk.gistText = gistText
     const gist = gistText ? sprite(gistText, 0.15, { color: WORLD.ink, bg: WORLD.panel, px: 40, weight: 400, face: 'ui', shape: 'card' }) : undefined
