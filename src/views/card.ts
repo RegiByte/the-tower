@@ -1,9 +1,9 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { asksYou, BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reapAsk, resumesRow, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { asksYou, BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
 import { actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
-import { esc, modelName, when } from '/lib/words.js'
+import { commandName, esc, modelName, when } from '/lib/words.js'
 import { menuHtml, popoverButtonHtml, popoverHtml } from '/lib/elements.js'
 
 /**
@@ -111,6 +111,9 @@ const CSS = `:where([data-view="${ID}"]) {
   & .bar-left .proc code { font-family: var(--mono); }
   & .bar-left .proc .on { color: var(--muted); font-family: var(--mono); }
   & .bar-left .proc .on.orphan { color: var(--broken-text); }
+  & .bar-left .proc-acts { display: flex; align-items: center; gap: var(--sp-s); }
+  & .bar-left .off-loopback { color: var(--faint); font-size: var(--fs-xs); }
+  & .bar-left .others > summary { padding: var(--sp-s) 0; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-s); cursor: pointer; }
   & .bar-left .proc .cmd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); color: var(--muted); }
   & .bar-left .all { display: flex; justify-content: flex-end; padding-top: var(--sp-l); border-top: 1px solid var(--line); }
   & .bar-details dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-xs) var(--sp-xl); margin: 0; font-size: var(--fs-s); }
@@ -147,7 +150,7 @@ const toolHtml = (tool: string) => {
 }
 
 /** A `<tower-popover>` (`/lib-ui/popover.js`), as the card fills it. */
-type Popover = HTMLElement & { body: HTMLElement }
+type Popover = HTMLElement & { open: boolean; body: HTMLElement }
 
 /** An item of a `<tower-menu>` (`/lib-ui/menu.js`), as the card fills it. */
 type PickItem = { value: string; label: string; hint?: string; disabled?: boolean }
@@ -257,13 +260,54 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
 
   const cards = () => board.floors.flatMap((f) => f.cards)
 
-  /** What the worker left running, each process ended on its own or all at once. */
+  type Resource = Card['resources'][number]
+
+  const endHtml = (r: Resource) => `<button data-reap-process="${esc(JSON.stringify(callOf(r, 'reap')))}" data-tip="end process ${r.pid}">${verbLabel('resource', 'reap')}</button>`
+
+  const procHtml = (r: Resource, on: string, acts: string) =>
+    `<div class="proc"><code>${r.pid}</code>${on}<span class="cmd" data-tip="${esc(r.command)}">${esc(commandName(r.command))}</span><span class="proc-acts">${acts}</span></div>`
+
+  /** Open beside for each port, or, where this page can't reach the worker's machine on loopback, why not. */
+  const openHtml = (r: Resource) =>
+    reachesServers(location.hostname)
+      ? r.ports.map((p) => `<button data-open-port="${p}" data-pid="${r.pid}" data-tip="open ${esc(serverUrl(p))} beside ${card.callsign}’s terminal">Open${r.ports.length > 1 ? ` :${p}` : ''} beside</button>`).join('')
+      : `<span class="off-loopback" data-tip="${esc(SERVERS_UNREACHED)}">open on the tower’s machine</span>`
+
+  /** Asked before ending what a running worker runs beside its session, its servers among them. */
+  const runsAsk = (c: Card) => `End what ${c.callsign} runs beside its session? It may still be using it.\n\n${c.resources.map((r) => `${r.pid}  ${r.command}`).join('\n')}`
+
+  const endAllHtml = (c: Card) => `<div class="all"><button class="danger" data-reap>${verbLabel('card', 'reap')} ${c.resources.length}</button></div>`
+
+  /** While the worker runs, its listening processes are servers to open or end, the rest folded under them. */
+  function servingHtml(c: Card) {
+    const servers = c.resources.filter((r) => r.ports.length)
+    const others = c.resources.filter((r) => !r.ports.length)
+    const otherRows = others.map((r) => procHtml(r, '<span class="on"></span>', endHtml(r))).join('')
+    return `<h3>${servers.length ? `Serving from ${c.callsign}` : `Running for ${c.callsign}`}</h3>${servers.map((r) => procHtml(r, `<span class="on">${r.ports.map((p) => `:${p}`).join(' ')}</span>`, openHtml(r) + endHtml(r))).join('')}
+    ${!others.length ? '' : servers.length ? `<details class="others" data-owned="attributes"><summary>${others.length} other process${others.length === 1 ? '' : 'es'}</summary>${otherRows}</details>` : otherRows}
+    ${endAllHtml(c)}`
+  }
+
+  /** What the worker left running once it stopped, each process ended on its own or all at once. */
+  function leftoversHtml(c: Card) {
+    const on = (r: Resource) => `<span class="on ${r.orphan ? 'orphan' : ''}">${[...r.ports.map((p) => `:${p}`), r.orphan ? 'orphan' : ''].filter(Boolean).join(' ')}</span>`
+    return `<h3>Left running by ${c.callsign}</h3>${c.resources.map((r) => procHtml(r, on(r), endHtml(r))).join('')}${endAllHtml(c)}`
+  }
+
   function leftHtml(c: Card) {
-    if (!c.resources.length) return `<h3>${c.callsign} left nothing running</h3>`
-    const row = (r: Card['resources'][number]) => `<div class="proc"><code>${r.pid}</code><span class="on ${r.orphan ? 'orphan' : ''}">${[...r.ports.map((p) => `:${p}`), r.orphan ? 'orphan' : ''].filter(Boolean).join(' ')}</span>
-    <span class="cmd" data-tip="${esc(r.command)}">${esc(r.command)}</span><button data-reap-process="${esc(JSON.stringify(callOf(r, 'reap')))}" data-tip="end process ${r.pid}">${verbLabel('resource', 'reap')}</button></div>`
-    return `<h3>Left running by ${c.callsign}</h3>${c.resources.map(row).join('')}
-    <div class="all"><button class="danger" data-reap>${verbLabel('card', 'reap')} ${c.resources.length}</button></div>`
+    if (!c.resources.length) return `<h3>${c.callsign} ${c.live ? 'runs nothing beside its session' : 'left nothing running'}</h3>`
+    return c.live ? servingHtml(c) : leftoversHtml(c)
+  }
+
+  /** The head's one control for the worker's processes: its servers while it runs, else what it left running. */
+  function processesHtml(c: Card) {
+    const ports = c.resources.flatMap((r) => r.ports.map((p) => `:${p}`)).join(' ')
+    const [tone, label, tip] = !c.live
+      ? [c.resources.some((r) => r.orphan) ? 'orphan' : '', `${c.resources.length}▪ ${ports}`, 'processes left running: click to see them and end them']
+      : ports
+        ? ['', `serving ${ports}`, `${c.callsign} serves ${ports}: click to open or end`]
+        : ['', `${c.resources.length}▪`, `processes ${c.callsign} runs: click to see them and end them`]
+    return popoverButtonHtml(`${pop}-left`, `<button class="ports ${tone}" data-owned="attributes" data-tip="${esc(tip)}">${label}</button>`)
   }
 
   /** The rest of what is known about the worker: what it does now in full, and every detail. */
@@ -306,8 +350,6 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
 
   function draw() {
     const c = card
-    const ports = c.resources.flatMap((r) => r.ports.map((p) => `:${p}`)).join(' ')
-    const orphan = c.resources.some((r) => r.orphan)
     const ctx = c.context
     if (cell) drawCell(c)
     morphPanel(
@@ -322,7 +364,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
       ${ctx === undefined ? '' : `<span class="meter" data-tip="context window: ${ctx}% · ${esc(modelName(c.model))}" style="--fill:${fillOf(ctx, 80)}"><i style="width:${ctx}%"></i><span class="sr-only">context window, ${esc(modelName(c.model))}:</span></span><b>${ctx}%</b>`}
       ${c.costUsd != null ? `<b>$${c.costUsd.toFixed(2)}</b>` : ''}
       ${untestedFlagHtml(c, board) ?? ''}
-      ${can(c, 'reap') ? popoverButtonHtml(`${pop}-left`, `<button class="ports ${orphan ? 'orphan' : ''}" data-owned="attributes" data-tip="processes left running: click to see them and end them">${c.resources.length}▪ ${ports}</button>`) : ''}
+      ${can(c, 'reap') ? processesHtml(c) : ''}
     </span>`,
     )
     morphPanel($('.details-part'), popoverButtonHtml(`${pop}-details`, `<button class="icon-btn" id="${esc(verbId('details'))}" data-owned="attributes" aria-label="details" data-tip="everything else about ${c.callsign}" data-tuck="1">${ICON.info}</button>`))
@@ -372,8 +414,15 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
       return
     }
     if (button.matches('[data-send-home]')) return void sendHome({ board: () => board, tower, confirm: kit.confirm, toast: kit.toast, arriving: (id) => kit.display(`card:${id}`) }, pressOf(button), c)
+    if (button.matches('[data-open-port]')) {
+      const r = c.resources.find((r) => r.pid === Number(button.dataset.pid))
+      if (!r) return kit.toast(noLongerOffered(`process ${button.dataset.pid}`, 'reap'))
+      const shown = told(pressing(button, () => tower.run(showServerCall(c, r, Number(button.dataset.openPort)))))
+      left.open = false
+      return void shown
+    }
     if (button.matches('[data-reap-process]')) return void told(pressing(button, () => tower.run(JSON.parse(button.dataset.reapProcess!))))
-    if (button.matches('[data-reap]') && (await kit.confirm(reapAsk(c), 'End them'))) void told(pressing(button, async () => tower.run(offeredCall(c, 'reap', c.callsign))))
+    if (button.matches('[data-reap]') && (await kit.confirm(c.live ? runsAsk(c) : reapAsk(c), 'End them'))) void told(pressing(button, async () => tower.run(offeredCall(c, 'reap', c.callsign))))
   })
 
   /** The options as they stand now: the head shown or hidden in place, its tabs, scroll and terminal kept. */

@@ -1,4 +1,4 @@
-import type { Board, Card, Floor, TidyPlan } from '../bridge/board.ts'
+import type { Board, Card, CardResource, Floor, TidyPlan } from '../bridge/board.ts'
 import type { Status } from '../bridge/status.ts'
 import type { Call, Replies } from './api.ts'
 import type { AddedTidy } from './extensions.ts'
@@ -132,6 +132,36 @@ export const offersReap = (c: Card) => can(c, 'reap') && STOPPED.has(c.status)
 
 /** A card's verbs as a list of them offers them: none of `UNLISTED_VERBS`, and `reap` only while it offers one. */
 export const listedCardActions = (c: Card) => c.actions.filter((a) => !UNLISTED_VERBS.has(verbId('card', a.verb)) && (a.verb !== 'reap' || offersReap(c)))
+
+/**
+ * A server a running worker listens on is framed at the machine's `localhost`, which reaches it on IPv4 or IPv6, and
+ * only from a page served on that machine's loopback too: elsewhere (the phone through the network) `localhost` is the
+ * viewing device, and an https page frames no http one. Its page is never served under the tower's origin, whose
+ * requests the API takes as the user's. @since 2.%NEXT:tower%
+ */
+export const serverUrl = (port: number) => `http://localhost:${port}`
+
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]'])
+
+/** Whether a page served at `hostname` (`location.hostname`) reaches a worker's servers (`serverUrl`). @since 2.%NEXT:tower% */
+export const reachesServers = (hostname: string) => LOOPBACK.has(hostname)
+
+/** Why a page that doesn't reach a worker's servers offers none to open. @since 2.%NEXT:tower% */
+export const SERVERS_UNREACHED = 'this page reaches the tower over the network, where localhost is this device, not the tower’s machine: open it in a browser there'
+
+/** A server's tab name: its program and first argument, each path by its last part. */
+const programOf = (command: string) =>
+  command
+    .split(' ')
+    .slice(0, 2)
+    .map((part) => part.slice(part.lastIndexOf('/') + 1))
+    .join(' ')
+
+/** The call that puts a running worker's server, at `port`, beside it: the `show` verb, named by its program. @since 2.%NEXT:tower% */
+export const showServerCall = (c: Pick<Card, 'id'>, r: Pick<CardResource, 'command'>, port: number): Call<'show'> => [
+  'show',
+  { id: c.id, kind: 'url', target: serverUrl(port), title: `${programOf(r.command)} :${port}` },
+]
 
 /** The one line that ends them all, through `reapAsk`'s confirm: `End 3 processes…`. */
 export const reapLine = (c: Card) => `End ${c.resources.length} ${c.resources.length === 1 ? 'process' : 'processes'}…`

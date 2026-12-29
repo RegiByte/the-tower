@@ -13,6 +13,7 @@
     "hub/src/machine.ts#reap",
     "hub/src/tower/dispatch.ts#reapSession",
     "hub/src/tower/dispatch.ts#reapProcess",
+    "hub/src/views/card.ts#mount",
     "hub/src/bridge/verbs.ts#cardVerbs",
     "hub/src/cli.ts",
     "hub/src/bridge/prunable.ts#prunable"
@@ -21,7 +22,11 @@
 ---
 **Symptom.** A session is exited or lost, yet a port it opened still answers. Its card lists what it left running
 (pid, ports, orphan, command) and offers `reap` ([`cardVerbs`](ref:hub/src/bridge/verbs.ts#cardVerbs)), and each
-renderer lists them where it draws the card. `tower ls` sums them per session.
+renderer lists them where it draws the card. `tower ls` sums them per session. While the session still runs, the tower
+page's card head reads the same list as its servers instead: "serving :4802", each listening process with Open beside
+(on a page served on `127.0.0.1`, `localhost` or `[::1]`: elsewhere `localhost` is the viewing device, and the row says
+to open it on the tower's machine) and End, the processes with no port folded under them
+([`mount`](ref:hub/src/views/card.ts#mount)); "left running", in the broken tone for an orphan, only once it stopped.
 
 **Where to look first.** `tower ps`: every [[leftover]] with its session, pid, `orphan` (re-parented out of
 the host's process tree) and listening ports. The list is read from `ps` and `lsof`

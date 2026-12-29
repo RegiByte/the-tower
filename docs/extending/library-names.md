@@ -612,6 +612,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `rankSpawnPick` | `/lib/palette.js` | `spawnPickEntries` for `query`: with nothing typed, one group, the selected worker's floor first, then those picked lately, the latest first, then the rest in the board's order; else ranked as the palette ranks. |
 | `RateLimit` | `/lib/board.js` | One of an account's limits: its window (`kind`), the percent used and when it starts again. |
 | `RateLimitsReading` | `/lib/extension.js` | A reading of kind `tower/rate-limits`: other members of its fact are its provider's. |
+| `reachesServers` | `/lib/cards.js` | Whether a page served at `hostname` (`location.hostname`) reaches a worker's servers (`serverUrl`). |
 | `READ_BYTES_LIMIT` | `/lib/extension.js` | The most `ctx.read` answers of a file that isn't text, in bytes: 20 MB, the most the user lets an export take from one file. |
 | `ReadBytes` | `/lib/extension.js` | A file a core read serves, of a type that isn't text, as `ctx.read` answers it: its media type and its bytes, for a file of at most `READ_BYTES_LIMIT`. |
 | `readChanges` | `/lib/changes.js` | Reads a worker's Changes under a scope, with the viewer's marks on each repo: what the executor of the Changes' `read` (`reading`) reads. |
@@ -700,7 +701,9 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `sendTarget` | `/lib/board.js` | Who Send reaches on a checkout's thread: the worker the viewer `picked`, else the most recently active in the checkout. |
 | `sendTargets` | `/lib/board.js` | Who a checkout's review notes can be sent to: the workers on duty in that checkout, the most recently active first, then the floor's other workers on duty by start. |
 | `sentHome` | `/lib/board.js` | Those `send-home` ends: the worker and everyone under it that it kills, each a card, the worker first; none once it no longer offers `send-home`. |
+| `SERVERS_UNREACHED` | `/lib/cards.js` | Why a page that doesn't reach a worker's servers offers none to open. |
 | `ServerTimings` | `/lib/extension.js` | Recent server timings from GET /perf. |
+| `serverUrl` | `/lib/cards.js` | A server a running worker listens on is framed at the machine's `localhost`, which reaches it on IPv4 or IPv6, and only from a page served on that machine's loopback too: elsewhere (the phone through the network) `localhost` is the viewing device, and an https page frames no http one. |
 | `sessionIo` | `/lib/terminal.js` | A worker's terminal through the tower, for `mountTermView`: the session `id`'s stream, its size and keys, the files dropped on it and the paths written in it, read from `cwd`. |
 | `sessionLabel` | `/lib/brief.js` | "session 2 of 3 · Oct 6, 21:40" |
 | `SessionRef` | `/lib/board.js` | A session by id, with the callsign of the worker it ran as. |
@@ -739,6 +742,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `shownSubject` | `/lib/board.js` | Something a worker showed, by the moment it showed it, handed with its card and floor: a file with its text's read path and its type by its name, an address (a url or a link) with itself as its body and `ADDRESS_TYPE` (@since 1.115). |
 | `shownTabHref` | `/lib/layout.js` | Where a showing opens in a browser tab of its own: a markdown file in the doc renderer, `/r/doc/`, drawn by `tower/document` on the showing's subject as the page draws it, the read that serves the file the location's one arg, for the tab to link it once the showing has left the board; anything else at its own address (`shownHref`). |
 | `shownTitle` | `/lib/cards.js` | What a worker showed, named: its own title, else the file's name or the page's host. |
+| `showServerCall` | `/lib/cards.js` | The call that puts a running worker's server, at `port`, beside it: the `show` verb, named by its program. |
 | `sidebarSection` | `/lib/settings.js` | Each section of the sidebar open, folded or off on this screen, a choice marked `data-section-state` inside its row's `data-section-view` (`LayoutEntry.folded` and `hidden`). |
 | `Sky` | `/lib/design.js` | The colours of the sky at one time of day. |
 | `skyAt` | `/lib/design.js` | The sky at `hours` (0 ≤ hours < 24), between the two keyframes around it. |
