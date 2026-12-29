@@ -3,7 +3,7 @@
   "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Inbox: what waits on the user and what is new to them, a bundled extension over a system stream of marks",
-  "summary": "The bundled inbox extension derives the user's Inbox from the board: a worker's ask or failure, an extension's ask and a stranded worker first, then a worker's answers past its read mark, documents shown since it was seen and the newest review note someone else left, newest first. The only state it keeps is the user's marks, as facts in its own system stream (a worker seen, its answers read, an item done), so every renderer on every device reads the same; renderers write them through its verbs and read the Inbox from its board part and its client module.",
+  "summary": "The bundled inbox extension derives the user's Inbox from the board: a worker's ask or failure, an extension's ask and a stranded worker first, then a finished worker's answer (the core's, ended by opening the worker anywhere), documents shown since it was seen and the newest review note someone else left, newest first. The only state it keeps is the user's marks, as facts in its own system stream (a worker seen, its answers read, an item done), so every renderer on every device reads the same; renderers write them through its verbs and read the Inbox from its board part and its client module.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-04",
@@ -105,11 +105,13 @@ kinds of state.
 - **The derivation** ([`itemsOf`](ref:hub/extensions/inbox/inbox.ts#itemsOf)) is the board fold's: what needs the user
   is the core's ([`waitsOnYouOf`](ref:hub/src/shared/waits.ts#waitsOnYouOf), [[waiting-on-you]]), so the phone counts what
   the page counts: waits (`ask`, `failed`, key the wait's), then `stranded` workers on duty (key `stranded:<id>`), what
-  the user dismissed on any device left out; then news newest first: `answer` (unread turns, left out
-  while the worker waits on the user, key `answer:<worker>@<turns>`), `shown` (shown after its worker was last seen),
+  the user dismissed on any device left out; then news newest first: `answer` (a finished worker, the core's
+  `board.finished`, which the user ends by opening the worker anywhere: its unseen turns, key `answer:<worker>@<turns>`), `shown` (shown after its worker was last seen),
   `note` (a live thread's newest note by anyone but `board.user.name`, key `note:<thread>#<n>`, so a newer note is a
   new item). Each item has `t`, `key`, `id` (equal to `key`, so the board's changes diff the list item by item), `at` and `subject`, the subject opening it shows. A card fold gives
-  `card.x.inbox.unread`.
+  `card.x.inbox.unread`, the unseen turns of a finished worker. The Inbox's own `s` and `a` marks no longer decide
+  answers: the core's `marks/seen` does, so every renderer's Finished and the Inbox list the same workers; `a` facts
+  already written are read as they are, and no new one is written.
 - **The extensions' asks** (`board.asks`) are built beside the folds, so no board fold sees them:
   [`inboxOf`](ref:hub/extensions/inbox/client/inbox.ts#inboxOf) in `/x/inbox/inbox.js` adds them after the waits, as
   `offer` items. They leave by their own actions or `until`, so `done` refuses them.
@@ -127,7 +129,7 @@ kinds of state.
   cluttered Inbox costs one press; notes go with it since agents write most of them. Like `seen`, it takes what the
   viewer saw, so an answer or a note that came while the confirm stood open stays; `list` answers `clears`, the input
   for what it lists, for the CLI; `done {keys}`
-  writes an answer's key as `a`, what needs the user as the user's mark (`marks/dismiss`, the tower's stream
+  marks an answer's worker seen in the core (`marks/seen`), what needs the user as the user's mark (`marks/dismiss`, the tower's stream
   `tower.marks`, read on every renderer as the board's `dismissed`), and the rest as `d`
   ([`doneCall`](ref:hub/extensions/inbox/client/inbox.ts#doneCall)); `d` facts written for needs before that are read as
   they are.
@@ -136,8 +138,8 @@ kinds of state.
   the worker answering again moves the key on and the Done still means "read up to here".
   The read `list` (CLI word) prints the Inbox, `!` on what needs the user.
 - **Retention.** Workers are temporary, so what one left doesn't wait forever: once a worker went home
-  `retentionDays` ago (an extension setting, 3 by default), its answers, what it showed and its checkout's review notes
-  leave the Inbox, landed or not, since reviewers never land and are right not to
+  the core's `retention.finishedDays` ago (`board.finishedDays`, 3 by default), its answer is no longer finished, and
+  what it showed and its checkout's review notes leave the Inbox, landed or not, since reviewers never land and are right not to
   ([`forgottenOf`](ref:hub/extensions/inbox/retention.ts#forgottenOf)). A worker went home when the user let it go,
   else when it ended, never while on duty ([`homeAt`](ref:hub/extensions/inbox/retention.ts#homeAt)); a checkout's
   notes stay while a worker on duty, gone home within the retention or pinned worked there, a main checkout's always,

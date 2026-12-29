@@ -36,8 +36,10 @@ derived from Claude's `session_id` in the hooks, never written down. The rule:
   (`messaging/`): what it did for each caller who posted, followed or acknowledged, which it alone checks and appends
   ([[messaging-log]]). A stream is a log. Among the tower's own streams is `streams/system/tower.marks/`, what the
   user did about what waits on them: [`marksStep`](ref:hub/src/bridge/marks.ts#marksStep) folds its `d {keys}` facts,
-  each the keys the user dismissed (`marks/dismiss`), into the board's `dismissed`, so a dismissal holds on every
-  device and no browser keeps one of its own ([[waiting-on-you]]).
+  each the keys the user dismissed (`marks/dismiss`), into the board's `dismissed`, and its `s {workers}` facts, each
+  worker the user saw up to its turns (`marks/seen`), into the board's `finished`, so a dismissal and a seeing hold on
+  every device and no browser keeps one of its own ([[waiting-on-you]]). Which answers are no news on the first start
+  is derived from the stream's first fact, never written as a baseline.
 - **A fact is what happened, not a copy.** The host appends a hook as [`hookFact`](ref:hub/src/host/session.ts#hookFact)
   of its body: `PostToolUse` without its `tool_response`, everything else as posted. The event stays, with its
   `tool_name`, `tool_input` and `tool_use_id` (the bridge reads it only as a `working` signal,
