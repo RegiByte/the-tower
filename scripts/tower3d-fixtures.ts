@@ -64,7 +64,7 @@ type Facts = {
   hostStopped?: boolean
   /** Stranded mid-turn. */
   cutOff?: boolean
-  leftovers?: Omit<Card['resources'][number], 'verbs' | 'calls' | 'actions'>[]
+  leftovers?: Omit<Card['resources'][number], 'id' | 'verbs' | 'calls' | 'actions'>[]
   /** What it showed you, `ago` minutes since. */
   shown?: (Omit<Card['shown'][number], 'at' | 'session'> & { ago: number })[]
   /** The worktree it works in, by name; the main checkout without one. */
@@ -127,7 +127,7 @@ function card(project: string, n: number, f: Facts, now: number, floor: Facts[])
     resumes: f.resumes === undefined ? undefined : linkOf(f.resumes), resumedBy,
     ...conversationOffers(id, `${id}-conversation`, life.live, !life.unresumable, resumedBy),
   }]
-  const resources = (f.leftovers ?? []).map((r) => ({ ...r, ...resourceOffers(id, r.pid) }))
+  const resources = (f.leftovers ?? []).map((r) => ({ ...r, id: String(r.pid), ...resourceOffers(id, r.pid) }))
   return {
     id, callsign: callsign(id), runtime: 'claude', project, cwd: f.worktree ? `/work/${project}/.worktrees/${f.worktree}` : `/work/${project}`, checkout: checkoutOf(f),
     checkoutState: { is: 'live' },

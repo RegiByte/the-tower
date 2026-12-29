@@ -1103,6 +1103,7 @@
                       5173
                     ],
                     "orphan": true,
+                    "id": "4242",
                     "actions": [
                       {
                         "verb": "reap",
@@ -1121,6 +1122,7 @@
                     "command": "esbuild --watch",
                     "ports": [],
                     "orphan": false,
+                    "id": "4243",
                     "actions": [
                       {
                         "verb": "reap",
