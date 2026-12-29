@@ -1,4 +1,4 @@
-import type { Passage } from '/lib/board.js'
+import { inlineRef, keyOf, type Passage } from '/lib/board.js'
 import type { Found } from '/lib/view.js'
 
 /**
@@ -93,12 +93,14 @@ export const whereOf = (n: Pick<Note, 'place' | 'from' | 'to'>) =>
   [n.place, n.from === undefined ? '' : n.from === n.to || n.to === undefined ? `line ${n.from}` : `lines ${n.from}–${n.to}`].filter(Boolean).join(', ')
 
 /**
- * A reply about a passage of message `n`: the message and the passage's lines, where they are known, the passage
- * quoted, then the user's words.
+ * A reply about a passage of message `n`: an inline reference to the passage, naming the message and its lines where
+ * they are known (`message:<n>#L3-5`), the passage quoted, then the user's words.
  */
 export const aboutMessage = (n: number, p: Pick<Note, 'quote' | 'from' | 'to'>, words: string) => {
-  const lines = p.from === undefined ? '' : p.from === p.to || p.to === undefined ? ` line ${p.from}` : ` lines ${p.from}-${p.to}`
-  return `About this passage of m${n}${lines}\n${quoted({ quote: p.quote })}\n\n${words.trim()}`
+  const one = p.to === undefined || p.from === p.to
+  const lines = p.from === undefined ? '' : one ? `, line ${p.from}` : `, lines ${p.from}–${p.to}`
+  const place = p.from === undefined ? undefined : one ? `L${p.from}` : `L${p.from}-${p.to}`
+  return `About ${inlineRef(`this passage of m${n}${lines}`, keyOf(`message:${n}`, place))}\n${quoted({ quote: p.quote })}\n\n${words.trim()}`
 }
 
 /** Files whose passages are prose, quoted as a blockquote: any other is code or data, quoted as written in a fence. */

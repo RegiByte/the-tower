@@ -17,13 +17,14 @@ kept for that document while the page is open.
 message's thread instead of keeping a note. Its button says **Reply**, and ⌘↩ sends it at once:
 
 ```
-About this passage of m412 lines 3-5
+About [this passage of m412, lines 3–5](tower:message:412#L3-5)
 > the passage quoted
 
 your words
 ```
 
-The lines are left out where Messages doesn't know them. The reply answers the message quoted, so its author hears back (a note on your own message answers the latest one
+The first line is an inline reference to the passage: Messages draws it as a link that opens the message in its
+thread, and a terminal reads its words and its key. The lines are left out where Messages doesn't know them. The reply answers the message quoted, so its author hears back (a note on your own message answers the latest one
 waiting on you in the thread, else the message quoted), and
 clears every message waiting on you in the thread, as a reply from Messages does.
 
