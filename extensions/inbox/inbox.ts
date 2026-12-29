@@ -138,7 +138,7 @@ export const itemsOf = (board: Board, marks: Marks, forgotten: Forgotten): Inbox
   const waiting = new Set(board.waiting.filter(holds).map((w) => w.id))
   const notes = noteItems(board, board.user.name, (t) => !forgotten.checkouts.has(t.key))
   const news = [...cards.flatMap((c) => newsOf(c, marks, waiting.has(c.id), forgotten)), ...notes].sort((a, b) => b.at - a.at)
-  return [...needs, ...news].filter((i) => !(i.key in marks.done))
+  return [...needs, ...news.filter((i) => !(i.key in marks.done))]
 }
 
 /** What clearing takes: the workers to see, each by its key up to the turns the viewer saw, and the review notes to mark done. */

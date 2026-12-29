@@ -61,7 +61,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     const copy = target.closest<HTMLElement>('[data-copy]')?.dataset.copy
     if (copy) return void copyTelling(copy, copy, kit.toast)
     const dismiss = target.closest<HTMLElement>('[data-offer-dismiss]')?.dataset.offerDismiss
-    if (dismiss) void tower.call('marks/dismiss', { keys: [dismiss] }).catch((err: Error) => kit.toast(err.message))
+    if (dismiss) void tower.call('marks/dismiss', { keys: [dismiss] }).catch((err: Error & { code?: string }) => err.code === 'not_found' || kit.toast(err.message))
   })
 
   draw()

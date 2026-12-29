@@ -179,7 +179,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     }
     hidden = new Set([...hidden, key])
     draw()
-    void tower.call('marks/dismiss', { keys: [key] }).catch((err: Error) => kit.toast(err.message))
+    void tower.call('marks/dismiss', { keys: [key] }).catch((err: Error & { code?: string }) => err.code === 'not_found' || kit.toast(err.message))
   }
 
   host.addEventListener('click', (e) => {
