@@ -819,7 +819,7 @@ const card = (
     shown,
     conversations,
     continuedBy: continuedBy === undefined ? undefined : { id: continuedBy, callsign },
-    ...cardOffers(header.id, life.status, composerOf(header) !== undefined, TAKES_MID_TURN.has(midTurnOf(header)), !life.unresumable, conversations, resources.length, awaitsResume(life), life.cutOff),
+    ...cardOffers(header.id, life.status, composerOf(header) !== undefined, TAKES_MID_TURN.has(midTurnOf(header)), !life.unresumable, conversations, resources.length, awaitsResume(life), life.cutOff, !facts.broken),
   }
 }
 

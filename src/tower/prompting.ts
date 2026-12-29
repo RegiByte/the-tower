@@ -466,7 +466,8 @@ export const promptHandlers = ({
   const interrupt = (id: string, by: string | undefined) =>
     withSession(id, () =>
       fromWorker(by, () => prompting(id, async () => {
-        const { header, facts: { state } } = system.session(id)!
+        const { header, facts: { state, broken } } = system.session(id)!
+        if (broken) return apiError('refused', `The tower can't read ${nameOf(id)}'s log to its end, so it wouldn't see its turn end: stop it in its terminal`)
         if (state.status !== 'working') return apiError('not_working', `${nameOf(id)} ${state.status === 'needs_input' || state.status === 'blocked' ? NOT_AT_PROMPT[state.status] : `is ${STATUS_NAME[state.status]}, with no turn running to stop`}`)
         const keys = interruptOf(header)
         return namedFirst(id, KEYED_BY, by, 'name the worker that interrupts a turn', async () => {

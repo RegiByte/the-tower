@@ -59,10 +59,11 @@ const conversationVerbs = (live: boolean, resumable: boolean, resumedBy: Session
  * its screen when the prompt is sent, the log alone counting keys that left nothing. `clear-and-prompt` too where the
  * tower reads the runtime's composer off the screen (`readsComposer`), which clearing it needs. `follow-up` at its prompt
  * too, and while it works where its runtime takes a prompt typed mid-turn (`takesMidTurn`). `awaitsResume`: stranded, on duty until its latest conversation
- * is resumed or it is let go. `cutOff`: stranded mid-turn. Every worker offers its `brief`, empty until its first
+ * is resumed or it is let go. `cutOff`: stranded mid-turn. `readable`: its log folds to its end, so a turn's end will
+ * show: `interrupt` waits for that, and a broken log's status never moves. Every worker offers its `brief`, empty until its first
  * turn, so every card has the same tabs whatever its state and a composer there can send a running worker's first prompt.
  */
-const cardVerbs = (status: Status, readsComposer: boolean, takesMidTurn: boolean, resumable: boolean, conversations: { resumedBy?: SessionRef }[], leftovers: number, awaitsResume: boolean, cutOff: boolean): CardVerb[] => {
+const cardVerbs = (status: Status, readsComposer: boolean, takesMidTurn: boolean, resumable: boolean, conversations: { resumedBy?: SessionRef }[], leftovers: number, awaitsResume: boolean, cutOff: boolean, readable: boolean): CardVerb[] => {
   const live = isLive(status)
   const latest = conversations.at(-1)
   return [
@@ -71,7 +72,7 @@ const cardVerbs = (status: Status, readsComposer: boolean, takesMidTurn: boolean
     ...(AT_PROMPT.has(status) ? ['prompt' as const] : []),
     ...(AT_PROMPT.has(status) && readsComposer ? ['clear-and-prompt' as const] : []),
     ...(AT_PROMPT.has(status) || (status === 'working' && takesMidTurn) ? ['follow-up' as const] : []),
-    ...(status === 'working' ? ['interrupt' as const] : []),
+    ...(status === 'working' && readable ? ['interrupt' as const] : []),
     ...(latest ? conversationVerbs(live, resumable, latest.resumedBy) : []),
     ...(awaitsResume && cutOff ? ['carry-on' as const] : []),
     'brief',
@@ -138,8 +139,9 @@ export const cardOffers = (
   leftovers: number,
   awaitsResume: boolean,
   cutOff: boolean,
+  readable: boolean,
 ): Offers<CardVerb, CardCalls> => {
-  const verbs = cardVerbs(status, readsComposer, takesMidTurn, resumable, conversations, leftovers, awaitsResume, cutOff)
+  const verbs = cardVerbs(status, readsComposer, takesMidTurn, resumable, conversations, leftovers, awaitsResume, cutOff, readable)
   return actionsOf(verbs, {
     submit: (): Call<'submit'> => ['submit', { id }],
     prompt: (): Call<'submit/at-prompt'> => ['submit/at-prompt', { id }],
