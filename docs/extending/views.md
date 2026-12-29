@@ -47,11 +47,13 @@ needs one keeps it in the script or command its settings name.
 (`update` on each board, `close`, and optionally `show`, `visible`, `tab`, `options`, `kept`). A view without `options`
 is mounted afresh when its options change. `ctx` is a `ViewCtx`, `kit` a `Kit`: their JSDoc says what each member is
 for, and [renderers.md](renderers.md#your-own-renderer) lists the kit members a renderer lends. A view uses the
-optional members (`href`, `showing`, `location`, `spawn`, `now`, `displays`, `menuArea`, `menuButton`) as `kit.x?.(…)`, so a
+optional members (`href`, `showing`, `location`, `spawn`, `now`, `displays`, `menuArea`, `menuButton`, `close`) as `kit.x?.(…)`, so a
 renderer without them still hosts it. `menuArea(place, key, html)` makes a row's markup the place its subject's menu
 opens (a right-click, the context-menu key, a long press): the core's tray and collection views draw each kept item's
 row through it (since 2.188). `menuButton(place, key, label)` is the ⋯ that opens the same menu on a press or the
-keyboard: Messages' document dialog draws one in its bar (since 2.190). A view that can be
+keyboard: Messages' document dialog draws one in its bar (since 2.190). `close()` closes the region over the page that
+holds the view, `board.dialog`, for a view that finishes what it was opened for: the titles extension's form closes as
+it saves (since 2.%NEXT:tower%). Only a view that region holds is lent it. A view that can be
 mounted twice at once (a worker in the main pane and in a grid cell) puts `ctx.scope` first in every id it spells,
 `domId(scope + '/row', key)`.
 

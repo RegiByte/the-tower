@@ -16,7 +16,7 @@
   "title": "Tower 3D",
   "themesOf": "page",
   "icon": "icon.svg",
-  "kit": ["region", "toast", "display", "now", "run", "confirm", "terminal", "bus"],
+  "kit": ["region", "toast", "display", "now", "run", "confirm", "terminal", "bus", "close"],
   "layout": {
     "card.panes": { "hidden": ["tower/shown"] },
     "card.head": { "lines": 1 },
