@@ -2639,6 +2639,13 @@
             "$ref": "#/definitions/OldLog"
           },
           "description": "The floor's archives to split in two (`unsplitLogs`), each with its size on disk."
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OldLog"
+          },
+          "description": "The floor's archives whose screen recording to trim to its last frame (`oldScreens`, `retention.screenDays`), each with its screen part's size on disk."
         }
       },
       "required": [
@@ -2647,10 +2654,11 @@
         "prune",
         "logs",
         "streams",
-        "splits"
+        "splits",
+        "screens"
       ],
       "additionalProperties": false,
-      "description": "A floor's Tidy, as listed: the removable worktrees and absorbed kept branches by name, the processes and workers to end (`prunable`), and the logs to archive (`oldLogs`): the floor's sessions', and the closed months (`oldStreams`) of the floor's own streams and of the system's, which every floor's Tidy lists, and the archives to split in two (`unsplitLogs`). What extensions would tidy is in `board.adds['floor:<project>'].tidy`."
+      "description": "A floor's Tidy, as listed: the removable worktrees and absorbed kept branches by name, the processes and workers to end (`prunable`), and the logs to archive (`oldLogs`): the floor's sessions', and the closed months (`oldStreams`) of the floor's own streams and of the system's, which every floor's Tidy lists, and the archives to split in two (`unsplitLogs`) and whose screen recording to trim to its last frame (`oldScreens`). What extensions would tidy is in `board.adds['floor:<project>'].tidy`."
     },
     "Prune": {
       "anyOf": [
