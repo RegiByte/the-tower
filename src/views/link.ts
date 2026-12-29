@@ -7,14 +7,25 @@ import { esc } from '/lib/words.js'
 
 /**
  * `tower/link`, the view of an address a worker showed (`text/uri-list`): a url framed as it is, a link as a page whose
- * one click opens it, as a browser opens no tab by itself.
+ * one click opens it, as a browser opens no tab by itself. A framed url that answers nothing a browser takes as a web
+ * page (a server stopped or not up yet, a port that speaks no HTTP, an http page under an https one) shows a browser's
+ * blank or its own error, which the frame keeps from the page, so the address is also asked once without credentials,
+ * and when that fails or gets no answer in time, the frame's place says so.
  */
 
 const ID = 'tower/link'
 
+/** How long a framed url has to begin answering before the frame's place says nothing answers. */
+const REACH_MS = 15_000
+
 const CSS = `:where([data-view="${ID}"]) {
   & > iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
   & > iframe.doc { background: var(--panel); }
+  & > iframe[hidden] { display: none; }
+  & > .unreached { flex: 1; padding: var(--sp-xl) var(--sp-3xl); color: var(--muted); }
+  & > .unreached[hidden] { display: none; }
+  & > .unreached h2 { margin: 0 0 var(--sp-m); color: var(--ink); font: var(--name-weight) var(--fs-xl)/1.2 var(--display); letter-spacing: var(--name-tracking); }
+  & > .unreached p { margin: 0 0 var(--sp-l); }
 }`
 
 const DOC_CSS = `article { max-width: 980px; margin: 0; padding: var(--sp-xl) var(--sp-3xl) 48px; }`
@@ -34,9 +45,22 @@ export const mount: Mount = (host, { tower, board: first, subject }) => {
   const s = subject.value as Address
   host.innerHTML =
     s.kind === 'url'
-      ? `<style>${viewLayer(CSS)}</style><iframe title="${esc(shownTitle(s))}" src="${esc(s.target)}" allow="clipboard-read; clipboard-write"></iframe>`
+      ? `<style>${viewLayer(CSS)}</style><iframe title="${esc(shownTitle(s))}" allow="clipboard-read; clipboard-write"></iframe>
+        <div class="unreached" role="status" hidden><h2>Nothing at <code>${esc(s.target)}</code> answers as a web page</h2>
+        <p>The server may have stopped or not be up yet, it may speak something other than HTTP, or this page can’t reach it from where it is open.</p><button type="button" data-again>Try again</button></div>`
       : `<style>${viewLayer(CSS)}</style><iframe class="doc" title="${esc(shownTitle(s))}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>`
   const frame = host.querySelector('iframe')!
+  const unreached = host.querySelector<HTMLElement>('.unreached')
+  const reach = async () => {
+    frame.hidden = false
+    unreached!.hidden = true
+    frame.src = s.target
+    const answered = await fetch(s.target, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(REACH_MS) }).then(() => true, () => false)
+    frame.hidden = !answered
+    unreached!.hidden = answered
+  }
+  unreached?.querySelector('[data-again]')!.addEventListener('click', () => void reach())
+  if (s.kind === 'url') void reach()
   const draw = () => s.kind === 'link' && (frame.srcdoc = linkPage(tower, callsignOf(board, s), s))
   draw()
   const offs = [tower.onScheme(draw), tower.prefs.on(draw), tower.onThemes(draw)]
