@@ -1,12 +1,15 @@
 import type { Board, Card, Floor, FloorCollection } from './board.ts'
 import { linesOf } from '../shared/adds.ts'
 import { crewTree, hiresBy } from '../shared/crews.ts'
+import { headOf } from '../shared/head.ts'
 
 const identity = ({ id, callsign, project, runtime, peer, context, hiredBy, crew, cwd }: Card) =>
   ({ id, callsign, project, runtime, peer, context, hiredBy, crew, cwd })
 
-const member = (card: Card) => ({
+/** A worker as the directory lists it, with its head (`headOf`). */
+const member = (board: Board) => (card: Card) => ({
   ...identity(card),
+  head: headOf(board, card),
   enteredAt: card.enteredAt,
   live: card.live,
   model: card.model,
@@ -30,10 +33,10 @@ const member = (card: Card) => ({
 })
 
 /** Each hire on another floor follows its hirer as a link to its own crew. */
-const crewRows = (floor: Floor, hires: (card: Card) => Card[]) =>
+const crewRows = (floor: Floor, hires: (card: Card) => Card[], listed: (card: Card) => ReturnType<ReturnType<typeof member>>) =>
   crewTree(floor.cards).flatMap(({ card, depth }) => [
-    { card: member(card), depth, away: false },
-    ...hires(card).filter((h) => h.project !== floor.id).map((h) => ({ card: member(h), depth: depth + 1, away: true })),
+    { card: listed(card), depth, away: false },
+    ...hires(card).filter((h) => h.project !== floor.id).map((h) => ({ card: listed(h), depth: depth + 1, away: true })),
   ])
 
 export const workerDirectory = (board: Board) => {
@@ -46,7 +49,7 @@ export const workerDirectory = (board: Board) => {
       // An off-duty session still belongs to its floor even when no crew shows it.
       sessions: floor.cards.map((card) => card.id),
       onDuty: floor.cards.filter((card) => card.onDuty).length,
-      rows: crewRows(floor, hires),
+      rows: crewRows(floor, hires, member(board)),
     })),
   }
 }
@@ -60,7 +63,7 @@ export function workerContext(board: Board, session: string) {
     const worktree = card.worktree
     const checkout = worktree && floor.worktrees.find((w) => w.name === worktree.name)
     return {
-      card: { ...identity(card), exempt: card.exempt, worktree },
+      card: { ...identity(card), head: headOf(board, card), exempt: card.exempt, worktree },
       runtime: board.runtimes[card.runtime],
       lines: linesOf(board, session),
       paths: checkout?.repos.map((r) => r.path) ?? [],

@@ -33,6 +33,7 @@ import { CLI_REGIONS, landing, landingLine } from './shared/regions.ts'
 import { shelfSource } from './shared/shelf-words.ts'
 import { hireBlocked, modelNote, runtimeRefusal, spawnCall, spawnForm, type SpawnForm } from './shared/spawn-form.ts'
 import { GIST_MARK, gistLine, statusName, UNRESUMABLE_TITLE } from './shared/status-words.ts'
+import { gistRepeatsHead, type Head } from './shared/head.ts'
 import { itemKey } from './shared/subjects.ts'
 import { hirerName } from './shared/worker-details.ts'
 import { stateName, extensionLine, onDiskLine, problemLine } from './shared/extension-words.ts'
@@ -147,13 +148,16 @@ const cardFacts = (card: Contact, status: string, runtimes: Board['runtimes'], n
 const cardLines = (card: Member, runtimes: Board['runtimes'], me: string | undefined, now: number, depth = 0): string[] => {
   const indent = '    '.repeat(depth)
   const facts = cardFacts(card, statusName(card), runtimes, now)
-  const gist = gistLine(card).replace(/\s+/g, ' ')
+  const gist = gistRepeatsHead(card, card.head) ? '' : gistLine(card).replace(/\s+/g, ' ')
   return [
-    `${indent}  ${depth ? '└ ' : ''}${card.callsign}${card.id === me ? ' (you)' : ''}  ·  ${facts.join('  ·  ')}${depth || hiredOff(card) ? `  ·  ${reportLine(card)}` : ''}`,
+    `${indent}  ${depth ? '└ ' : ''}${card.callsign}${titleAfter(card.head)}${card.id === me ? ' (you)' : ''}  ·  ${facts.join('  ·  ')}${depth || hiredOff(card) ? `  ·  ${reportLine(card)}` : ''}`,
     `${indent}    in ${card.cwd}`,
     ...(gist ? [`${indent}    ${gist}`] : []),
   ]
 }
+
+/** A worker's title after its callsign, whole and quoted; nothing without one. */
+const titleAfter = (head: Head | undefined) => (head ? ` "${head.title}"` : '')
 
 const reportLine = (card: Member) =>
   card.crew ? `in ${card.crew.callsign}'s crew, by ${card.crew.by}` : `hired by ${hirerName(card.hiredBy!, card.project)}`
@@ -198,7 +202,7 @@ const peerLine = (runtime: Board['runtimes'][string], card: WorkerContext['card'
 const whoami = (board: WorkerContext): string[] => {
   const { card, floor } = board
   return [
-    `You are ${card.callsign}, session ${card.id}, a worker on ${floorTitle(floor)}.`,
+    `You are ${card.callsign}${titleAfter(card.head)}, session ${card.id}, a worker on ${floorTitle(floor)}.`,
     peerLine(board.runtime, card),
     ...(card.context === undefined ? [] : [`You've used ${card.context}% of your context window, as last measured, which may trail your latest steps.`]),
     ...(card.hiredBy ? [`${hirerWords(card)} hired you: \`tower agent ${card.hiredBy.callsign}\` says how to reach it.`] : []),
