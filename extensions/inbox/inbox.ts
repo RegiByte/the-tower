@@ -13,7 +13,8 @@ import { isNews, readSince, unreadOf, type Marks, type Read } from './marks.ts'
 import { latestOf, workerCard, type Forgotten } from './retention.ts'
 
 /**
- * One item of the Inbox. Every item has `key`, which names it alone and is what Done keeps; `at`, when it happened (epoch
+ * One item of the Inbox. Every item has `key`, which names it alone and is what Done keeps, and `id`, the same, by
+ * which a list of them is diffed item by item (`/lib/board-patch.js`); `at`, when it happened (epoch
  * ms); and `subject`, the key of the subject opening it shows (`card:<id>`, `shown:<card>/<at>`,
  * `reviews.thread:floor:<project>/<thread>`, an extension ask's). `ask`: a worker waits on an answer or a screen, `key`
  * its wait's. `failed`: its turn failed. `offer`: an extension asks, `key` the ask's (`<cap>:<key>`). `stranded`: a
@@ -23,11 +24,18 @@ import { latestOf, workerCard, type Forgotten } from './retention.ts'
  * messaging, by `author` (a callsign, the user's name or an extension's), its `text`; `subject` its author's card, or
  * the message's own key where its author has none.
  */
-export type InboxItem =
-  | { t: 'ask' | 'failed' | 'offer' | 'stranded' | 'shown'; key: string; at: number; subject: string }
-  | { t: 'mail'; key: string; at: number; subject: string; m: number; author: string; text: string }
-  | { t: 'answer'; key: string; at: number; subject: string; unread: number; turns: number }
-  | { t: 'note'; key: string; at: number; subject: string; n: number; author: string }
+export type InboxItem = Keyed &
+  (
+    | { t: 'ask' | 'failed' | 'offer' | 'stranded' | 'shown'; at: number; subject: string }
+    | { t: 'mail'; at: number; subject: string; m: number; author: string; text: string }
+    | { t: 'answer'; at: number; subject: string; unread: number; turns: number }
+    | { t: 'note'; at: number; subject: string; n: number; author: string }
+  )
+
+type Keyed = { key: string; id: string }
+
+/** An item's `key` and its `id`, the same. */
+export const keyed = (key: string): Keyed => ({ key, id: key })
 
 /** Whether `item` waits on the viewer, as against news they read when they like. */
 export const needsYou = (item: InboxItem) => item.t === 'ask' || item.t === 'failed' || item.t === 'offer' || item.t === 'stranded' || item.t === 'mail'
@@ -48,7 +56,7 @@ export const mailOf = (key: string): number | undefined => {
 }
 
 /** The user's pending message `msg` as an Inbox item, opening `card`, its author's latest, when there is one. */
-export const mailItemOf = (msg: Mail, card: Card | undefined): InboxItem => ({ t: 'mail', key: mailKey(msg.n), at: Date.parse(msg.at), subject: card ? cardKey(card) : `m${msg.n}`, m: msg.n, author: msg.author.name, text: msg.text })
+export const mailItemOf = (msg: Mail, card: Card | undefined): InboxItem => ({ t: 'mail', ...keyed(mailKey(msg.n)), at: Date.parse(msg.at), subject: card ? cardKey(card) : `m${msg.n}`, m: msg.n, author: msg.author.name, text: msg.text })
 
 /** The user's pending messages as Inbox items, oldest first, each opening its author's card when it has one in `cards`. */
 export const mailItemsOf = (mail: Mail[], cards: Card[]): InboxItem[] => mail.map((msg) => mailItemOf(msg, cards.find((c) => workerKeyOf(c) === msg.author.w && !c.continuedBy)))
@@ -91,11 +99,11 @@ const shownItemKey = (s: CardShown) => `shown:${shownKey(s)}`
 const waitItems = (board: Board, byId: Map<string, Card>): InboxItem[] =>
   board.waiting.flatMap((w): InboxItem[] => {
     const card = byId.get(w.id)
-    return !card || w.reason === 'done' ? [] : [{ t: w.reason === 'failed' ? 'failed' : 'ask', key: w.key, at: w.since, subject: cardKey(card) }]
+    return !card || w.reason === 'done' ? [] : [{ t: w.reason === 'failed' ? 'failed' : 'ask', ...keyed(w.key), at: w.since, subject: cardKey(card) }]
   })
 
 const strandedItems = (cards: Card[], waiting: Set<string>): InboxItem[] =>
-  cards.filter((c) => c.stranded && c.onDuty && !waiting.has(c.id)).map((c) => ({ t: 'stranded', key: `stranded:${c.id}`, at: c.enteredAt, subject: cardKey(c) }))
+  cards.filter((c) => c.stranded && c.onDuty && !waiting.has(c.id)).map((c) => ({ t: 'stranded', ...keyed(`stranded:${c.id}`), at: c.enteredAt, subject: cardKey(c) }))
 
 /**
  * The news of `c` past the viewer's mark: its unread answers, left out while it waits on them, and what it showed since;
@@ -104,8 +112,8 @@ const strandedItems = (cards: Card[], waiting: Set<string>): InboxItem[] =>
 const newsOf = (c: Card, marks: Marks, waits: boolean, forgotten: Forgotten): InboxItem[] => {
   const gone = forgotten.workers.has(workerKeyOf(c))
   const unread = gone ? 0 : unreadOf(marks, c)
-  const answer: InboxItem[] = unread && !waits ? [{ t: 'answer', key: answerKey(workerKeyOf(c), c.turns), at: c.heardAt ?? c.enteredAt, subject: cardKey(c), unread, turns: c.turns }] : []
-  const shown = c.shown.filter((s) => (!gone || forgotten.kept.has(shownKey(s))) && !readSince(marks, c, s.at)).map((s): InboxItem => ({ t: 'shown', key: shownItemKey(s), at: s.at, subject: `shown:${c.id}/${s.at}` }))
+  const answer: InboxItem[] = unread && !waits ? [{ t: 'answer', ...keyed(answerKey(workerKeyOf(c), c.turns)), at: c.heardAt ?? c.enteredAt, subject: cardKey(c), unread, turns: c.turns }] : []
+  const shown = c.shown.filter((s) => (!gone || forgotten.kept.has(shownKey(s))) && !readSince(marks, c, s.at)).map((s): InboxItem => ({ t: 'shown', ...keyed(shownItemKey(s)), at: s.at, subject: `shown:${c.id}/${s.at}` }))
   return [...answer, ...shown]
 }
 
@@ -114,7 +122,7 @@ const noteItems = (board: Board, user: string, held: (t: Thread) => boolean): In
   board.floors.flatMap((f) =>
     threadsOf(f).flatMap((t): InboxItem[] =>
       !t.landed && t.last && t.last.author !== user && held(t)
-        ? [{ t: 'note', key: `note:${t.key}#${t.last.n}`, at: noteAt(t.last.at), subject: `reviews.thread:floor:${f.id}/${t.key}`, n: t.last.n, author: t.last.author }]
+        ? [{ t: 'note', ...keyed(`note:${t.key}#${t.last.n}`), at: noteAt(t.last.at), subject: `reviews.thread:floor:${f.id}/${t.key}`, n: t.last.n, author: t.last.author }]
         : [],
     ),
   )

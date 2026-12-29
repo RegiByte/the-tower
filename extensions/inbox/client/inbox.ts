@@ -6,7 +6,7 @@
  */
 import type { Board, Card } from '/lib/board.js'
 import type { BoardAsk } from '/lib/extension.js'
-import { clearingInputOf, mailItemsOf, needsYou, withMail, type InboxItem, type Mail } from '../inbox.ts'
+import { clearingInputOf, keyed, mailItemsOf, needsYou, withMail, type InboxItem, type Mail } from '../inbox.ts'
 import type { HomesSeen } from '../marks.ts'
 
 export { mailItemsOf, needsYou, withMail, type HomesSeen, type InboxItem, type Mail }
@@ -17,7 +17,7 @@ export type BoardPart = { items: InboxItem[]; homes?: HomesSeen }
 /** The extension's part of a card: the turns of its worker the viewer hasn't read. */
 export type CardPart = { unread: number }
 
-const offerOf = (ask: BoardAsk): InboxItem => ({ t: 'offer', key: ask.key, at: ask.since, subject: ask.subject })
+const offerOf = (ask: BoardAsk): InboxItem => ({ t: 'offer', ...keyed(ask.key), at: ask.since, subject: ask.subject })
 
 /**
  * The viewer's Inbox but their messages, which messaging keeps (`withMail` joins them): what needs them first (the workers' asks and failures, the extensions' asks, stranded workers),
