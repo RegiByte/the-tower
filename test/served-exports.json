@@ -1321,6 +1321,9 @@
         "ON_DUTY_MEANS": {
           "since": "2.0"
         },
+        "SERVERS_UNREACHED": {
+          "since": "2.%NEXT:tower%"
+        },
         "SOUNDS": {
           "since": "2.0"
         },
@@ -1561,6 +1564,9 @@
           "since": "2.124",
           "stability": "provisional"
         },
+        "reachesServers": {
+          "since": "2.%NEXT:tower%"
+        },
         "reapAsk": {
           "since": "2.0"
         },
@@ -1599,6 +1605,9 @@
         "sendHomeAsk": {
           "since": "2.0"
         },
+        "serverUrl": {
+          "since": "2.%NEXT:tower%"
+        },
         "shelfKind": {
           "since": "2.0"
         },
@@ -1613,6 +1622,9 @@
         },
         "shellWhere": {
           "since": "2.0"
+        },
+        "showServerCall": {
+          "since": "2.%NEXT:tower%"
         },
         "shownHref": {
           "since": "2.0"
