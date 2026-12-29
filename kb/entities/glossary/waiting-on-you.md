@@ -43,8 +43,13 @@ same events:
 - [`waitsOnYouOf`](ref:hub/src/shared/waits.ts#waitsOnYouOf)`(board)`: what waits on you, the one derivation every
   renderer counts and draws (the page's Waiting on you and desk, the phone's Inbox, the board summary). **Needs** are
   what holds until you act: waits other than `done`, the extensions' asks and offers, workers stranded on duty, and
-  `board.mail`, the messages pending for you in messaging. **Finished** are the `done` waits, an answer nobody typed
-  into since: worth a look, nothing stuck, drawn apart and not counted. `needsCount` is the count every surface shows.
+  `board.mail`, the messages pending for you in messaging. **Finished** is `board.finished`
+  ([`finishedOf`](ref:hub/src/bridge/board.ts#finishedOf)): a worker's answer you haven't seen, worth a look, nothing
+  stuck, drawn apart and not counted. Typing into the worker ends its `done` wait, and opening it on any device marks
+  it seen (`marks/seen`, fired by the shared attention machine on the page and in Tower 3D, by `seenCall` on the
+  phone): whichever comes first ends it. A worker you started that went home within `retention.finishedDays` (3) keeps
+  its unseen answer there, its card on the board, so its last report isn't missed; a hire's goes to its hirer, and
+  what any gone worker said before the marks' first fact is no news. `needsCount` is the count every surface shows.
 - Dismissing (✕) a wait, an ask or a stranded worker takes it out of your way until the worker waits again
   ([`heededWaits`](ref:hub/src/shared/waits.ts#heededWaits)): counts, N, rings, notifications, Tower 3D's lamps and
   edge arrows. It is the user's on every device, a fact the tower writes to its stream `tower.marks` (`marks/dismiss`,
