@@ -261,6 +261,8 @@ export const mount: Mount = (host, ctx) => {
     width = now
   })
   widths.observe(body)
+  // Lines counted before the web fonts arrived were counted in the fallback's metrics.
+  void document.fonts.ready.then(() => !closed && measureFolds(body))
 
   /** The ⋯ menu's body: how words are drawn. */
   const morePop = host.querySelector<HTMLElementTagNameMap['tower-popover']>('tower-popover')!
