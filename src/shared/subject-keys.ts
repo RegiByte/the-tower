@@ -5,7 +5,8 @@
  *
  *   key    <kind>:<rest>[#<place>]
  *   kind   card, shown, doc, doc-copy, file, lines, message, thread, direct, conversation, floor, collection,
- *          item.<collection>, or an extension's own <cap>.<kind>
+ *          settings, renderer, shelf, limits, item.<collection>, or an extension's own <cap>.<kind>; `board` and
+ *          `limits` are keys alone
  *   rest   the subject's own key after its kind, percent-encoded where a URL needs it (a space, `(`, `)`, `#`, `%`)
  *   place  where to open inside it: `L11` or `L3-5` for lines of text, a heading's slug for a document; a `lines:` key
  *          keeps its own `#3-5`
@@ -32,8 +33,15 @@ const KINDS: Record<string, { rest: RegExp; fix: string }> = {
   direct: { rest: new RegExp(`^${SESSION}$`), fix: "direct: takes the worker's key, its first session's id: `tower agent <CALLSIGN>` says it" },
   conversation: { rest: /^[0-9a-f-]{8,}$/, fix: "conversation: takes a conversation's id: `tower agent <CALLSIGN>` lists a worker's" },
   floor: { rest: /^[^/]+$/, fix: 'floor: takes a floor\'s id, as `tower whoami` names it' },
+  settings: { rest: /^[a-z]+$/, fix: 'settings: takes a settings tab, such as `settings:appearance`' },
+  renderer: { rest: /^[^/\s]+$/, fix: "renderer: takes a renderer's name, as the config names it" },
+  shelf: { rest: /^[^/]+\/\d+$/, fix: "shelf: takes a floor and an entry's place on its shelf, `shelf:<floor>/<n>` from 0" },
+  limits: { rest: /^.+$/, fix: "limits: takes a command's name, or write `limits` alone for the board's" },
   collection: { rest: /^[^/]+\/[^/]+$/, fix: 'collection: takes a floor and a collection, `collection:<floor>/<id>`: `tower kept` lists them' },
 }
+
+/** The keys that are a kind alone: the board, and the board's command limits. */
+const BARE = new Set(['board', 'limits'])
 
 /** A kept item's kind, `item.<collection>`, and what it takes: its floor and its id. */
 const ITEM_KIND = /^item\.[a-z][a-z0-9.-]*$/
@@ -76,6 +84,7 @@ const decoded = (rest: string) => {
  * place in a place's shape. Never whether what it names still exists. @since 2.%NEXT:tower%
  */
 export const subjectKey = (key: string): SubjectKey | BadKey => {
+  if (BARE.has(key)) return { key, kind: key, subject: key }
   const colon = key.indexOf(':')
   if (colon < 1) return bad(key, 'is no subject key', 'write it as `<kind>:<what it names>`, such as `card:<session>` or `message:412`')
   const kind = key.slice(0, colon)
@@ -92,7 +101,7 @@ export const subjectKey = (key: string): SubjectKey | BadKey => {
   } else if (ITEM_KIND.test(kind)) {
     if (!ITEM_REST.test(rest)) return bad(key, "doesn't fit its kind", "a kept item's key is `item.<collection>:<floor>/<id>`: `tower kept` lists them")
   } else if (!OWN_KIND.test(kind) || !rest) {
-    return bad(key, `has no kind ${JSON.stringify(kind)}`, `name a subject the tower has: ${[...Object.keys(KINDS), 'item.<collection>'].join(', ')}, or an extension's own <cap>.<kind>`)
+    return bad(key, `has no kind ${JSON.stringify(kind)}`, `name a subject the tower has: ${[...Object.keys(KINDS), 'item.<collection>'].join(', ')}, an extension's own <cap>.<kind>, or \`board\` alone`)
   }
   return { key, kind, subject: `${kind}:${rest}`, ...(place !== undefined && { place }) }
 }

@@ -38,7 +38,9 @@ opening: a new kind of subject is one more reader, never a second mechanism.
 **How.**
 - *The key.* `<kind>:<rest>[#<place>]`, read by [`subjectKey`](ref:hub/src/shared/subject-keys.ts#subjectKey): a kind
   the grammar has (`card`, `shown`, `doc`, `doc-copy`, `file`, `lines`, `message`, `thread`, `direct`,
-  `conversation`, `floor`, `collection`, `item.<collection>`, or an extension's own `<cap>.<kind>`), what follows its
+  `conversation`, `floor`, `collection`, `settings`, `renderer`, `shelf`, `limits`, `item.<collection>`, or an
+  extension's own `<cap>.<kind>`; `board` and `limits` are keys alone: every kind `subjectAt` reads, so a label's
+  `--subject` that opened something before still does), what follows its
   colon in that kind's shape, percent-encoded where a URL needs it ([`keyOf`](ref:hub/src/shared/subject-keys.ts#keyOf)
   writes one), and a place, lines (`L11`, `L3-5`) or a heading's slug; a `lines:` key keeps its own `#3-5`.
   [`placeWords`](ref:hub/src/shared/subject-keys.ts#placeWords) says a place as every reader says it.

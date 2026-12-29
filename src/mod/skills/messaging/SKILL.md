@@ -61,6 +61,7 @@ How to open each kind with the verbs you have:
 | `lines` | `lines:<session>/<repo>/<path>#3-5` | the same file, at those lines |
 | `item.<collection>` | `item.drafts:<floor>/<id>` | `tower read <tag>` (`tower kept` lists them) |
 | `floor`, `collection`, `conversation` | `floor:<id>`, `collection:<floor>/<id>`, `conversation:<id>` | `tower whoami`, `tower kept`, `tower agent <CALLSIGN>` |
+| `settings`, `renderer`, `shelf`, `limits`, `board` | `settings:<tab>`, `renderer:<name>`, `shelf:<floor>/<n>`, `limits:<command>` or `limits`, `board` | the page's own: `tower config get`, `tower whoami` (the shelf), `tower api` |
 | an extension's `<cap>.<kind>` | its own key | `tower x <cap>` says how |
 
 Preview with `tower m send --dry-run <home> <text>` before sending a report that quotes callsigns. It names each recipient and why, including followers and mentions, and flags unknown mentions. A message number as the home previews a reply. Nothing is sent or cleared.
