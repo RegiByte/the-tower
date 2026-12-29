@@ -1,5 +1,5 @@
 import { boardSubject, callOf, can, cardSubject, crewFoldsOf, crewTreeIn, floorSubject, goneHome, goneHomeLine, hiresBy, orderMoving, projectOfKey, workerKeyOf, workersIn } from '/lib/board.js'
-import { addedTidyOf, ATTENTION_NAME, branchLine, carriedLine, editedRows, extraUsageLine, goneBases, heededAsks, heededWaits, heldActions, heldButtonHtml, keptBranchHtml, landingButtonHtml, editedRowAction, fillOf, LIMIT_HOT, tidyRowHtml, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
+import { addedTidyOf, ATTENTION_NAME, gistRepeatsHead, headName, headOf, headTip, branchLine, carriedLine, editedRows, extraUsageLine, goneBases, heededAsks, heededWaits, heldActions, heldButtonHtml, keptBranchHtml, landingButtonHtml, editedRowAction, fillOf, LIMIT_HOT, tidyRowHtml, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
 import { subjectAreaHtml, subjectButtonHtml, subjectHtml } from '/lib/elements.js'
 import { keyshortcuts } from '/lib/keys.js'
 import { addedActions, badgesOf, drawnActions, exemptionsOf, isOnScreen, lineId, overflowOf, rankedBadges, rankedLines } from '/lib/layout.js'
@@ -11,7 +11,7 @@ import { actionsHtml, asksHtml, badgeHtml, badgesHtml, drawCount, iconButtonsHtm
 
 /**
  * @import { Attention, Board, Card, CommandLimits, Floor, FloorBranch, FloorWorktree, RateLimit, ShelfEntry, Subject, Unresumable } from '/lib/board.js'
- * @import { DaemonVerb, EditedRow, Heed, TidyRow } from '/lib/cards.js'
+ * @import { DaemonVerb, EditedRow, Heed, Head, TidyRow } from '/lib/cards.js'
  * @import { Action, Added, Badge } from '/lib/extension.js'
  * @import { Hold, LayoutEntry, Overflow, Region } from '/lib/layout.js'
  * @import { Viewer } from '/lib/viewer.js'
@@ -22,8 +22,9 @@ import { actionsHtml, asksHtml, badgeHtml, badgesHtml, drawCount, iconButtonsHtm
 /**
  * What a worker's row draws beside its card: its callsign, whether it is the one selected and whether it calls the
  * viewer, what extensions add to it (`by` on its callsign, `lines`, `badges`, `note`), its branch line (drawn on a
- * worktree), its subagents, its resume, drawn in its head beside its menu, and why it can't be resumed.
- * @typedef {{ callsign: string, selected: boolean, calls: boolean, adds: { by: string, lines: string, badges: string, note: string }, branch: string, satellites: string, resume: string, act: string }} RowParts
+ * worktree), its subagents, its resume, drawn in its head beside its menu, and why it can't be resumed. `head`: what
+ * it is for (`headOf`), drawn above its callsign, with its tip (`headTip`).
+ * @typedef {{ callsign: string, head?: { of: Head, tip: string }, selected: boolean, calls: boolean, adds: { by: string, lines: string, badges: string, note: string }, branch: string, satellites: string, resume: string, act: string }} RowParts
  */
 
 /** What the sidebar foot's fold button says: what unfolding it shows. */
@@ -36,11 +37,14 @@ const FOOT_FOLD_LABEL = 'config'
  */
 export const workerRowHtml = (c, p) => {
   const key = `card:${c.id}`
-  return `<div class="sess ${lampOf(c)} ${c.waiting ? 'waits' : ''} ${p.calls ? 'calls' : ''} ${p.selected ? 'sel' : ''} ${onDuty(c) ? '' : 'gone'}" data-id="${c.id}" data-hold="${c.id}">${subjectAreaHtml('row', key, `
-    <div class="top"><span class="lamp"></span><a class="call" href="#${c.id}"${p.selected ? ' aria-current="true"' : ''}${p.adds.by}>${p.callsign}</a><span class="state"><span class="st${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}">${statusWord(c)}${c.stuck || c.stranded ? `<span class="sr-only">: ${esc(statusTitle(c))}</span>` : ''}</span><span class="ago" translate="no" data-since="${c.enteredAt}"></span></span>${p.resume}${subjectButtonHtml('row', key, `${p.callsign}: menu`)}</div>
+  const head = p.head?.of
+  const tip = p.head?.tip ?? ''
+  return `<div class="sess ${lampOf(c)} ${c.waiting ? 'waits' : ''} ${p.calls ? 'calls' : ''} ${p.selected ? 'sel' : ''} ${onDuty(c) ? '' : 'gone'}${head ? ' titled' : ''}" data-id="${c.id}" data-hold="${c.id}">${subjectAreaHtml('row', key, `
+    ${head ? `<div class="head-title" aria-hidden="true" data-tip="${esc(tip)}">${esc(head.title)}</div>` : ''}
+    <div class="top"><span class="lamp"></span><a class="call" href="#${c.id}"${head ? ` aria-label="${esc(headName(head, c.callsign))}"` : ''}${p.selected ? ' aria-current="true"' : ''}${p.adds.by}>${p.callsign}</a><span class="state"><span class="st${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}">${statusWord(c)}${c.stuck || c.stranded ? `<span class="sr-only">: ${esc(statusTitle(c))}</span>` : ''}</span><span class="ago" translate="no" data-since="${c.enteredAt}"></span></span>${p.resume}${subjectButtonHtml('row', key, `${p.callsign}: menu`)}</div>
     ${c.worktree ? `<div class="branch" data-tip="worktree ${esc(c.worktree.name)}: ${esc(c.cwd)}">${withIcons(esc(p.branch))}</div>` : ''}
     ${p.adds.lines}
-    <div class="line">${lineOf(c)}</div>
+    ${gistRepeatsHead(c, head) ? '' : `<div class="line">${lineOf(c)}</div>`}
     ${p.adds.badges}
     ${p.satellites}
     ${p.act}
@@ -197,10 +201,17 @@ export async function sidebar(deps) {
       : `<button class="icon-btn resume" data-resume="${esc(JSON.stringify(callOf(c, 'resume')))}" aria-label="${esc(label)}" data-tip="${esc(verbHint('card', 'resume', c))}">${ICON.resume}</button>`
   }
 
+  /** A worker's head and its tip, as its row draws them. @param {Card} c */
+  const headParts = (c) => {
+    const of = headOf(board(), c)
+    return of && { of, tip: headTip(of, (id) => findCard(id)?.callsign) }
+  }
+
   /** @param {Card} c @param {Card} [over] */
   const sessionHtml = (c, over) =>
     workerRowHtml(c, {
       callsign: callsign(c.id),
+      head: headParts(c),
       selected: c.id === selected(),
       calls: callsYou(c),
       adds: rowAdds(c),
