@@ -11,12 +11,16 @@
     "hub/extensions/comms/client/model.ts#ATTACHMENTS",
     "hub/extensions/comms/client/model.ts#attachmentLine",
     "hub/extensions/comms/client/attachments.ts#keepAttachment",
+    "hub/extensions/comms/client/attachments.ts#heldInPage",
     "hub/extensions/comms/client/posted.ts#attachedHtml"
   ]
 }
 ---
 - *Attachments are paths in the text.* A file pasted, dropped or picked into a Messages composer waits there, drawn
-  and removable, across navigation for the page’s lifetime. An image opens in the same zoom frame before send,
+  and removable, across navigation for the page’s lifetime. Its bytes are read into the page as it is attached
+  ([`heldInPage`](ref:hub/extensions/comms/client/attachments.ts#heldInPage)): a picked or dropped file is a
+  reference to a file on disk, read when used, and one an app writes for the moment (a screenshot tool’s capture) can
+  be gone by send. A file that can't be read then is refused at once, so no chip waits that would fail at send. An image opens in the same zoom frame before send,
   from its local URL, without a discussion until it has a message. On send, Messages keeps it in the comms extension’s tower-wide collection
   `comms.attachments` ([[collections]]) through `collection/create`, and the message's text names it by its path,
   markdown's image for an image and a link for any other file
