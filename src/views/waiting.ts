@@ -60,8 +60,6 @@ const ageHtml = (since: number, now: number) => `<span class="age" data-age-sinc
 /** A row's act: `label` names it with the row's subject, `tip` says what it does. */
 const actHtml = (key: string, label: string, tip: string, icon: string) => `<button class="icon-btn" data-dismiss="${esc(key)}" aria-label="${esc(label)}" data-tip="${esc(tip)}">${icon}</button>`
 
-const dismissHtml = (key: string, tip: string) => actHtml(key, tip, tip, ICON.close)
-
 /** The tip of a finished answer's act, which marks it seen. */
 const DONE_TITLE = 'done: mark this answer seen on every device'
 
@@ -128,7 +126,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
       const key = keyOf(r)
       return `<li class="wait needs" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go"${card ? ` data-card="${esc(card.id)}"` : ''} data-tip="${esc(`m${mail.m}: ${mail.text}`)}">
         <span class="line"><span class="lamp"></span><span class="call">${esc(mail.author.name)}</span>${card ? floorHtml(board, card.project) : ''}<span class="why">wrote you</span>${ageHtml(mail.at, at)}</span>
-        <span class="gist">${esc(mail.text)}</span></button>${dismissHtml(key, ACK_TITLE)}</li>`
+        <span class="gist">${esc(mail.text)}</span></button>${actHtml(key, `Acknowledge ${mail.author.name}'s message m${mail.m}`, ACK_TITLE, ICON.close)}</li>`
     }
     const { a } = r
     if (isAsk(a)) {
@@ -136,7 +134,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
       const tone = a.sound === 'wait' ? 'needs' : 'offered'
       return `<li class="wait ${tone}" id="${esc(domId('waiting', a.key))}" data-key="${esc(a.key)}"${current}><button class="go" data-ask="${esc(a.key)}"${a.hint ? ` data-tip="${esc(a.hint)}"` : ''}>
         <span class="line"><span class="lamp"></span><span class="call">${esc(a.title)}</span>${floorHtml(board, projectOfKey(board, a.subject))}${ageHtml(a.since, at)}</span>
-        <span class="gist">${esc(a.cap)} asks</span></button>${dismissHtml(a.key, a.sound === 'offer' ? DISMISS_OFFER_TITLE : DISMISS_ASK_TITLE)}</li>`
+        <span class="gist">${esc(a.cap)} asks</span></button>${actHtml(a.key, `Dismiss ${a.title}`, a.sound === 'offer' ? DISMISS_OFFER_TITLE : DISMISS_ASK_TITLE, ICON.close)}</li>`
     }
     return cardRowHtml(a.id, a.key, WAIT_SAID[a.reason], a.since, a.reason === 'done' ? 'done' : 'dismiss', DISMISS_TITLE, at, here)
   }
