@@ -34,7 +34,7 @@ test("a head is the title an extension set, else the card's opening line; its ti
   assert.equal(headTip(set!, nameOf), 'PR lander\ntitle set by RIGEL-68')
   const derived = headOf({ adds: {} }, card)
   assert.deepEqual(derived, { title: 'Fix the flaky login test.', from: 'prompt' })
-  assert.equal(headTip(derived!, nameOf), 'Fix the flaky login test.\nfrom its first prompt · Set title… in its menu')
+  assert.equal(headTip(derived!, nameOf), 'Fix the flaky login test.\nfrom its first prompt')
   assert.equal(headOf({ adds: {} }, { id: 's1' }), undefined, 'a bare session has no head: its card is as before')
   assert.equal(headName(set, 'ROTOR-45'), 'PR lander, ROTOR-45')
   assert.equal(headName(undefined, 'ROTOR-45'), 'ROTOR-45')
