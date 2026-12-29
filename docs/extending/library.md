@@ -281,13 +281,13 @@ The tower serves a few things next to the library, each on its own terms:
 | `--p-edge-mix` | how much of a floor's colour, the rest ink, marks its focus ring and selected edge | `50%` | `100%` |
 | `--ink` | text | `#28322f` | `#ebe3cd` |
 | `--muted` | text that matters less | `#4c483c` | `#beb6a0` |
-| `--faint` | the faintest readable text | `#615b49` | `#a19b8a` |
+| `--faint` | the faintest readable text | `#605a48` | `#a6a090` |
 | `--deco` | what is never read: carets, an edge under the pointer | `#91886f` | `#746f61` |
 | `--accent` | links, focus rings and what is picked | `#2f647c` | `#86b9cc` |
 | `--enamel` | a terminal's background | `#28322f` | `#131917` |
 | `--enamel-2` | a surface on `--enamel` | `#36423e` | `#28322f` |
 | `--needs`, `--offered`, `--ready`, `--working`, `--quiet`, `--broken` | a worker's attention (`card.attention`), as a fill | `#d4413b`, `#2f647c`, `#5aa872`, `#e0921a`, `#99a197`, `#7a3530` | `#ee5a5a`, `#86b9cc`, `#6fbf8a`, `#e9a13a`, `#8e9891`, `#b65c54` |
-| `--needs-text`, `--ready-text`, `--working-text`, `--broken-text` | the same hues readable as text on `--panel` and `--wall` | `#a42e2c`, `#326442`, `#7d4f09`, `#7a3530` | `#f47672`, `#6fbf8a`, `#e9a13a`, `#d48880` |
+| `--needs-text`, `--ready-text`, `--working-text`, `--broken-text` | the same hues readable as text on `--panel` and `--wall` | `#a42e2c`, `#326442`, `#7d4f09`, `#7a3530` | `#f57c78`, `#6fbf8a`, `#e9a13a`, `#d68d85` |
 | `--on-needs`, `--on-offered`, `--on-ready`, `--on-working`, `--on-quiet`, `--on-broken` | text on each of those fills | `#ffffff`, `#ffffff`, `#28322f`, `#28322f`, `#28322f`, `#ffffff` | `#131917`, `#131917`, `#131917`, `#131917`, `#131917`, `#ffffff` |
 | `--added`, `--removed` | a diff's added and removed lines, as text and marks | `#386938`, `#a03e35` | `#80b77c`, `#e28076` |
 | `--added-wash`, `--removed-wash` | behind an added or removed line of code | `#d2e6bf`, `#f3d2c6` | `#233922`, `#492825` |
