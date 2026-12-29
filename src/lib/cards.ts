@@ -172,7 +172,6 @@ export {
   /** @provisional */ waitingCards,
 } from '../shared/waits.ts'
 export {
-  chooseSnooze,
   SNOOZE_CHOICES,
   snoozeCall,
   snoozeHeadHtml,
@@ -233,7 +232,6 @@ export type {
 } from '../shared/rings.ts'
 export type {
   SnoozeChoice,
-  SnoozeMenu,
 } from '../shared/snooze.ts'
 export type {
   TidyRow,
