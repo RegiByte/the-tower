@@ -10,7 +10,7 @@ import type { Add, ExtensionView, Manifest } from './extensions.ts'
 export const REGION_ID = /^[a-z][a-z0-9-]*(\.([a-z][a-z0-9-]*|\*))*\.[a-z][a-z0-9-]*$/
 
 /** What a region draws: actions split into those calling a verb and those running a client command, and the other contributions. */
-export const HOLDS = ['verbs', 'commands', 'badges', 'lines', 'marks', 'tidy', 'asks', 'views'] as const
+export const HOLDS = ['verbs', 'commands', 'badges', 'lines', 'marks', 'tidy', 'asks', 'views', 'title'] as const
 /** What a region can hold. */
 export type Hold = (typeof HOLDS)[number]
 
@@ -181,7 +181,10 @@ export const MADE_FOR = ['phone'] as const
 export type MadeFor = (typeof MADE_FOR)[number]
 
 /** Where the `tower` command draws contributions, served in `/schema` as `cli.regions`. */
-export const CLI_REGIONS: Region[] = [{ id: 'card.whoami', subject: 'card', holds: ['lines'], description: 'under the worker in `tower whoami`' }]
+export const CLI_REGIONS: Region[] = [
+  { id: 'card.whoami', subject: 'card', holds: ['lines'], description: 'under the worker in `tower whoami`' },
+  { id: 'card.agents', subject: 'card', holds: ['title'], description: 'after the callsign in `tower agents` and `tower whoami`, whole' },
+]
 
 /**
  * Something that draws contributions, by name: a renderer, or the `tower` command. `regions` is absent when it declares
@@ -316,10 +319,10 @@ export const landing = (drawers: Drawer[], extension: Pick<Manifest, 'folds' | '
   ),
 ]
 
-/** How a region's form treats what lands there, in words; nothing for `wrap`, which draws it all. */
+/** How a region's form treats what lands there, in words; nothing for `wrap`, which draws it all, or a title, drawn whole or cut with its tip. */
 const formWords = (l: Landing, drawer: string, region: string, form: RegionForm): string | undefined => {
   const key = budgetOf(l.hold)
-  if (form.overflow === 'wrap') return undefined
+  if (form.overflow === 'wrap' || l.hold === 'title') return undefined
   if (form.overflow === 'scroll') return 'scroll'
   if (form.overflow === 'count') return `count: ${form.budget ?? 0}`
   if (form.budget !== undefined && key) return `menu: ${form.budget} in place; more with ${region}.${key}`

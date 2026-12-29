@@ -1,6 +1,7 @@
 import type { SessionLog } from '../shared/model.ts'
 import type { NormalEvent } from './events.ts'
 import { readableEvents } from './normalize.ts'
+import { openingLine } from '../shared/head.ts'
 
 /**
  * One of Claude's conversations held by a session. A session starts in one and moves to another on `/clear`
@@ -16,6 +17,8 @@ export type Conversation = {
   saved: boolean
   /** The user's latest prompt in this session, and Claude's latest answer to the main loop. */
   prompt?: string
+  /** The opening line of the user's first prompt in this session (`openingLine`). */
+  opening?: string
   answer?: string
 }
 
@@ -39,7 +42,8 @@ export const conversationsAfter = (conversations: Conversation[], [t, code, data
     case 'prompt.accepted':
       return withLatest(conversations, { saved: true })
     case 'prompt':
-      return USER_ORIGINS.has(data.origin) ? withLatest(conversations, { prompt: data.text }) : conversations
+      if (!USER_ORIGINS.has(data.origin)) return conversations
+      return withLatest(conversations, { prompt: data.text, ...(conversations.at(-1)?.opening === undefined && { opening: openingLine(data.text) }) })
     case 'said':
       return data.agent === undefined ? withLatest(conversations, { answer: data.text }) : conversations
     case 'turn.ended':

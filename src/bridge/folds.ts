@@ -76,6 +76,7 @@ const PartShape = z.strictObject({
     .array(z.strictObject({ key: z.string().min(1), label: z.string().min(1), hint: z.string().optional(), does: z.string().min(1).optional(), kind: z.strictObject({ one: z.string().min(1), many: z.string().min(1) }).optional(), checkout: z.string().min(1).optional() }))
     .optional(),
   lines: z.array(z.string()).optional(),
+  title: z.strictObject({ text: z.string().min(1), by: z.string().min(1).optional() }).optional(),
   asks: z
     .array(
       z.strictObject({
@@ -202,6 +203,7 @@ export const foldBoard = ({ board: built, cards: everyCard, card: oneCard, cards
     if (part.lines?.length) into.lines = [...(into.lines ?? []), ...part.lines.map((text) => ({ text, cap }))]
     if (part.slots?.length) into.slots = [...(into.slots ?? []), ...tagged(cap, part.slots)]
     if (part.marks?.length) into.marks = [...(into.marks ?? []), ...tagged(cap, part.marks)]
+    if (part.title && !into.title) into.title = { ...part.title, cap }
     if (!Object.keys(into).length) delete adds[key]
   }
 
