@@ -35,7 +35,7 @@ const countedKinds = (added: AddedTidy[]) => {
  * A floor's Tidy in a line, before the press: `Tidy: 4 leftovers, 2 finished hires, 1 landed thread`. `added`: the
  * extensions' entries (`addedTidyOf`), each counted by its `kind`.
  */
-export const tidyLine = ({ worktrees, branches, prune, logs, streams, splits }: TidyPlan, added: AddedTidy[] = []) => {
+export const tidyLine = ({ worktrees, branches, prune, logs, streams, splits, screens }: TidyPlan, added: AddedTidy[] = []) => {
   const parts = [
     ...counted(prune.filter((p) => p.t === 'reap').length, 'leftover', 'leftovers'),
     ...counted(prune.filter((p) => p.t === 'kill').length, 'finished hire', 'finished hires'),
@@ -44,6 +44,7 @@ export const tidyLine = ({ worktrees, branches, prune, logs, streams, splits }: 
     ...counted(logs.length, 'old log', 'old logs'),
     ...counted(streams.length, 'older history file', 'older history files'),
     ...counted(splits.length, 'archive to split', 'archives to split'),
+    ...counted(screens.length, 'old screen recording', 'old screen recordings'),
     ...countedKinds(added),
   ]
   return parts.length ? `Tidy: ${parts.join(', ')}` : 'nothing to tidy'
@@ -58,7 +59,7 @@ export const KILL_COST = 'resumable, but its next turn reads the whole conversat
  */
 export type TidyRow = { what: string; does: string; title: string; call: Call<'tidy'> }
 
-const NOTHING: TidyPlan = { worktrees: [], branches: [], prune: [], logs: [], streams: [], splits: [] }
+const NOTHING: TidyPlan = { worktrees: [], branches: [], prune: [], logs: [], streams: [], splits: [], screens: [] }
 
 /** Each of the floor's Tidy rows: the core's, then each extension entry of `added` (`addedTidyOf`), applied by its extension. */
 export const tidyRows = (f: Floor, now: number, added: AddedTidy[] = []): TidyRow[] => {
@@ -78,6 +79,7 @@ export const tidyRows = (f: Floor, now: number, added: AddedTidy[] = []): TidyRo
     ...(f.tidy.logs.length ? [{ ...oldLogsRow(f.tidy.logs), call: only({ logs: f.tidy.logs }) }] : []),
     ...(f.tidy.streams.length ? [{ ...oldStreamsRow(f.tidy.streams), call: only({ streams: f.tidy.streams }) }] : []),
     ...(f.tidy.splits.length ? [{ ...splitsRow(f.tidy.splits), call: only({ splits: f.tidy.splits }) }] : []),
+    ...(f.tidy.screens.length ? [{ ...screensRow(f.tidy.screens), call: only({ screens: f.tidy.screens }) }] : []),
     ...added.map(({ cap, key, label, hint, does }) => ({ what: label, does: does ?? `apply · ${cap}`, title: does ? (hint ?? label) : `${hint ?? label}: applied by ${cap}`, call: only({ x: { [cap]: [key] } }) })),
   ]
 }
@@ -112,6 +114,16 @@ const splitsRow = (splits: TidyPlan['splits']): Omit<TidyRow, 'call'> => {
   }
 }
 
+/** The screen recordings Tidy would trim, in one row: a floor can hold hundreds. */
+const screensRow = (screens: TidyPlan['screens']): Omit<TidyRow, 'call'> => {
+  const n = `${screens.length} old screen ${screens.length === 1 ? 'recording' : 'recordings'}`
+  return {
+    what: `▤ ${n}`,
+    does: `trim · ${sizeOf(screens.reduce((sum, l) => sum + l.bytes, 0))}`,
+    title: `Trim ${n} of workers that ended more than retention.screenDays ago to the last screen of each. This can't be undone: an earlier moment can no longer be replayed. Cards, briefs, facts, stats and each last screen stay`,
+  }
+}
+
 /** What Tidy did, in a line. */
 export const tidiedLine = (r: Replies['tidy']) => {
   const done = [
@@ -122,6 +134,7 @@ export const tidiedLine = (r: Replies['tidy']) => {
     ...counted(r.archived.length, 'log archived', 'logs archived'),
     ...counted(r.streams.length, 'stream month archived', 'stream months archived'),
     ...counted(r.split.length, 'archive split', 'archives split'),
+    ...counted(r.trimmed.length, 'screen recording trimmed', 'screen recordings trimmed'),
     ...Object.entries(r.x ?? {}).flatMap(([cap, a]) => ('done' in a ? a.done.map((key) => `${cap}'s ${key}`) : [])),
   ]
   const skipped = [

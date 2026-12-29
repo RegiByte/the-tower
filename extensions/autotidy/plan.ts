@@ -53,7 +53,7 @@ export const partOf = (settings: Settings, f: Floor, now: number): Part => ({ ..
 
 const acts = (p: Settings) => p.reap || p.worktrees || p.branches || p.extensions
 
-export type Plan = Omit<TidyPlan, 'threads' | 'logs' | 'streams' | 'splits'> & { x: Record<string, string[]> }
+export type Plan = Omit<TidyPlan, 'threads' | 'logs' | 'streams' | 'splits' | 'screens'> & { x: Record<string, string[]> }
 
 const NOTHING: Plan = { worktrees: [], branches: [], prune: [], x: {} }
 

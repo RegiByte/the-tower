@@ -26,8 +26,8 @@ import type { Shell } from './shared/terms.ts'
 import type { HeldJob } from './shared/jobs.ts'
 import { jobsOf, type JobRecord } from './bridge/jobs.ts'
 import type { LogFile, StreamMonth } from './bridge/retention.ts'
-import { splitRuleOf } from './split.ts'
-import { factEvents, isArchived, logBytes, logFilesIn, logIdOf, SCREEN_PART, tailLog } from './tail.ts'
+import { pairedHeadOf } from './split.ts'
+import { factEvents, isArchived, logBytes, logFilesIn, logIdOf, SCREEN_PART, screenPartOf, tailLog } from './tail.ts'
 import { exitUnwatched, logged, loggedRead, serially } from './logged.ts'
 import { thrownWords } from './shared/thrown.ts'
 import { subscribe, type Subscription } from './subscribe.ts'
@@ -152,8 +152,11 @@ const streamIn = (dir: string, held: Map<string, HeldFacts>, files: Map<string, 
 /** A session's log as the live view keeps it: archived or plain, its size on disk, and the rule an archive was split by. */
 const logFileAt = (logPath: string): LogFile => {
   const archived = isArchived(logPath)
-  const split = archived ? splitRuleOf(logPath) : undefined
-  return { archived, bytes: statSync(logPath).size, ...(split !== undefined && { split }) }
+  const head = archived ? pairedHeadOf(logPath) : undefined
+  const bytes = statSync(logPath).size
+  if (!head) return { archived, bytes }
+  const screen = { bytes: statSync(screenPartOf(logPath)).size, ...(head.trimmed !== undefined && { trimmed: head.trimmed }) }
+  return { archived, bytes, split: head.rule, screen }
 }
 
 const streamMonthsIn = (paths: SystemPaths): StreamMonth[] => {

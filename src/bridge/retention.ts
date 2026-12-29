@@ -10,9 +10,10 @@ type Ended = Pick<Card, 'id' | 'startedAt' | 'enteredAt' | 'live' | 'onDuty'> & 
 
 /**
  * A session's log on disk: archived (gzipped) or plain, and its size in bytes on disk; `split`, of an archive split in
- * two, the rule its screen part names.
+ * two, the rule its screen part names, `screen` that part's size on disk and, once Tidy trimmed it to its last frame,
+ * when (`trimmed`, ISO).
  */
-export type LogFile = { archived: boolean; bytes: number; split?: string }
+export type LogFile = { archived: boolean; bytes: number; split?: string; screen?: { bytes: number; trimmed?: string } }
 
 /** A plain log Tidy would archive, by session id, with its size on disk. */
 export type OldLog = { id: string; bytes: number }
@@ -36,13 +37,30 @@ export const oldLogs = (sessions: Ended[], logs: Map<string, LogFile>, days: num
 
 /**
  * The archives of the floor's sessions Tidy would split in two: gzipped whole, or split by another rule than this
- * tower's (`SPLIT_RULE`); one whose split this rule already refused (`KEPT_WHOLE`) is not offered again. Oldest first.
+ * tower's (`SPLIT_RULE`); one whose split this rule already refused (`KEPT_WHOLE`) is not offered again, and one whose
+ * screen part was trimmed stays under the rule it was split by: its output is gone. Oldest first.
  */
 export const unsplitLogs = (sessions: Ended[], logs: Map<string, LogFile>): OldLog[] =>
   sessions
-    .filter((c) => logs.get(c.id)?.archived && logs.get(c.id)!.split !== SPLIT_RULE && logs.get(c.id)!.split !== KEPT_WHOLE)
+    .filter((c) => logs.get(c.id)?.archived && logs.get(c.id)!.split !== SPLIT_RULE && logs.get(c.id)!.split !== KEPT_WHOLE && logs.get(c.id)!.screen?.trimmed === undefined)
     .sort((a, b) => a.startedAt - b.startedAt)
     .map((c) => ({ id: c.id, bytes: logs.get(c.id)!.bytes }))
+
+/**
+ * The split archives whose screen part Tidy would trim to its last frame (`retention.screenDays`): split by this
+ * tower's rule, not trimmed yet, and of a worker, as it runs now, that ended more than `days` ago, as `oldLogs` reads
+ * it. Each with its screen part's size on disk. Oldest first. `days` unset: none.
+ */
+export const oldScreens = (sessions: Ended[], logs: Map<string, LogFile>, days: number | undefined, now: number): OldLog[] => {
+  if (days === undefined) return []
+  const byId = new Map(sessions.map((c) => [c.id, c]))
+  const ended = (c: Ended) => !c.live && !c.onDuty && c.enteredAt <= now - days * DAY_MS
+  const trimmable = (log: LogFile | undefined) => log?.split === SPLIT_RULE && log.screen !== undefined && log.screen.trimmed === undefined
+  return sessions
+    .filter((c) => trimmable(logs.get(c.id)) && ended(carriedOn(byId, c.id)!))
+    .sort((a, b) => a.startedAt - b.startedAt)
+    .map((c) => ({ id: c.id, bytes: logs.get(c.id)!.screen!.bytes }))
+}
 
 /**
  * A stream's month file on disk, by its path under `streams/` (`system/probe.quota/2026-09.jsonl`), or the jobs log's as

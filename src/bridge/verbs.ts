@@ -179,8 +179,8 @@ export const sendHomeActions = <C extends Homebound>(crew: C[], under: (c: C) =>
 export const resourceOffers = (session: string, pid: number): Offers<ResourceVerb, ResourceCalls> =>
   ({ actions: [{ verb: 'reap', call: ['reap/process', { id: session, pid }] }] })
 
-const isTidy = ({ worktrees, branches, prune, logs, streams, splits }: TidyPlan) =>
-  !worktrees.length && !branches.length && !prune.length && !logs.length && !streams.length && !splits.length
+const isTidy = ({ worktrees, branches, prune, logs, streams, splits, screens }: TidyPlan) =>
+  !worktrees.length && !branches.length && !prune.length && !logs.length && !streams.length && !splits.length && !screens.length
 
 /** Tidy's call carries the plan it applies: the tower refuses it once the floor's plan moved on. */
 export const floorOffers = (project: string, hostUp: boolean, termsUp: boolean, canCut: boolean, tidy: TidyPlan): Offers<FloorVerb, FloorCalls> => {
