@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.194'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -492,7 +492,7 @@ export const VERBS = {
     input: z
       .object({ keys: z.array(z.string().min(1)).min(1).describe("Keys of what waits on the user, as the board gives them: a wait's, a finished worker's, an ask's, a stranded worker's (`stranded:<id>`).") })
       .describe(
-        "Put what waits on the user out of their way on every device: a fact in the tower's stream `tower.marks`, which the board's `dismissed` reads. A wait's key names that one wait, so the worker's next wait is heeded again; an ask stays out while it stands. A finished worker's key (`board.finished`) also marks the worker seen up to its turns (`marks/seen`), so its answer stays out once it goes home. Refused `not_found` for a key nothing on the board has now. @since 2.%NEXT:tower%",
+        "Put what waits on the user out of their way on every device: a fact in the tower's stream `tower.marks`, which the board's `dismissed` reads. A wait's key names that one wait, so the worker's next wait is heeded again; an ask stays out while it stands. A finished worker's key (`board.finished`) also marks the worker seen up to its turns (`marks/seen`), so its answer stays out once it goes home. Refused `not_found` for a key nothing on the board has now. @since 2.194",
       ),
     reply: ok,
   },
@@ -503,7 +503,7 @@ export const VERBS = {
         turns: z.int().min(0).describe("The worker's turns the user saw, as the board's card gave them (`card.turns`): no more than it ran."),
       })
       .describe(
-        "Mark that the user saw a worker up to its turns, on every device: a fact in the tower's stream `tower.marks`, by the worker's first session, so it survives a resume. Its answers up to them are no longer finished (`board.finished`); its next answer is. A renderer calls it as the user opens the worker (`seenCall` of `/lib/cards.js`). A mark never moves back: one at or below the worker's writes nothing. Refused `not_found` for a session no worker ran as, `invalid` for more turns than it ran. @since 2.%NEXT:tower%",
+        "Mark that the user saw a worker up to its turns, on every device: a fact in the tower's stream `tower.marks`, by the worker's first session, so it survives a resume. Its answers up to them are no longer finished (`board.finished`); its next answer is. A renderer calls it as the user opens the worker (`seenCall` of `/lib/cards.js`). A mark never moves back: one at or below the worker's writes nothing. Refused `not_found` for a session no worker ran as, `invalid` for more turns than it ran. @since 2.194",
       ),
     reply: ok,
   },
@@ -741,11 +741,11 @@ export const VERBS = {
             splits: z
               .array(z.object({ id, bytes: z.int().nonnegative() }))
               .default([])
-              .describe('Archived logs to split in two, its facts part and its screen part, by session id (@since 2.%NEXT:tower%).'),
+              .describe('Archived logs to split in two, its facts part and its screen part, by session id (@since 2.194).'),
             screens: z
               .array(z.object({ id, bytes: z.int().nonnegative() }))
               .default([])
-              .describe("Split archives whose screen part to trim to its last frame, by session id, its size on disk as listed (@since 2.%NEXT:tower%)."),
+              .describe("Split archives whose screen part to trim to its last frame, by session id, its size on disk as listed (@since 2.194)."),
             x: z
               .record(z.string(), z.array(z.string()))
               .optional()
@@ -765,8 +765,8 @@ export const VERBS = {
       skipped: z.array(z.string()).describe('Branches kept instead of deleted, workers left alive (no longer idle when their turn came, or their kill failed) and stream months another floor\'s Tidy archived meanwhile, each with why.'),
       archived: z.array(z.string()).describe('The sessions whose logs were archived.'),
       streams: z.array(z.string()).describe('The stream month files archived, by path under `streams/`, or the jobs log\'s as `jobs/<month>`.'),
-      split: z.array(z.string()).describe('The sessions whose archives were split in two (@since 2.%NEXT:tower%).'),
-      trimmed: z.array(z.string()).describe('The sessions whose screen recordings were trimmed to their last frame (@since 2.%NEXT:tower%).'),
+      split: z.array(z.string()).describe('The sessions whose archives were split in two (@since 2.194).'),
+      trimmed: z.array(z.string()).describe('The sessions whose screen recordings were trimmed to their last frame (@since 2.194).'),
       x: z
         .record(z.string(), z.union([tidyApplied, z.object({ code: z.string(), message: z.string() }).describe('Why its answer failed: nothing of it was applied, as far as the tower knows.')]))
         .optional()
@@ -827,8 +827,8 @@ export const BOARD_SUMMARY = z.object({
   jobsUp: z.boolean(),
   asks: z.int().describe("What extensions' folds ask of the user (`board.asks`)."),
   waiting: z.int().describe('The waits on the user (`board.waiting`).'),
-  needs: z.int().describe("What needs the user, the count every renderer shows (`needsCount` of `/lib/cards.js`): the workers' screens, questions and failures, the extensions' asks, the workers stranded on duty, the messages pending for them, less what they dismissed. @since 2.%NEXT:tower%"),
-  finished: z.int().describe('The workers whose answer nobody typed into since, less what the user dismissed (`waitsOnYouOf(board).finished`). @since 2.%NEXT:tower%'),
+  needs: z.int().describe("What needs the user, the count every renderer shows (`needsCount` of `/lib/cards.js`): the workers' screens, questions and failures, the extensions' asks, the workers stranded on duty, the messages pending for them, less what they dismissed. @since 2.194"),
+  finished: z.int().describe('The workers whose answer nobody typed into since, less what the user dismissed (`waitsOnYouOf(board).finished`). @since 2.194'),
   floors: z.array(floorSummary),
 })
 

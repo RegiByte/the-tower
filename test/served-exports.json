@@ -1011,7 +1011,7 @@
           "since": "2.69"
         },
         "BoardMail": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "Card": {
           "since": "2.0"
@@ -1042,7 +1042,7 @@
           "since": "2.185"
         },
         "FinishedWait": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "Floor": {
           "since": "2.0"
@@ -1458,7 +1458,7 @@
           "since": "2.90"
         },
         "attentionKeys": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "attentionOrder": {
           "since": "2.0"
@@ -1489,7 +1489,7 @@
           "since": "2.0"
         },
         "dismissedOn": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "dismissing": {
           "since": "2.0"
@@ -1519,7 +1519,7 @@
           "since": "2.183"
         },
         "finishedTransitions": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "gistLine": {
           "since": "2.0"
@@ -1564,7 +1564,7 @@
           "since": "2.183"
         },
         "holds": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "hostState": {
           "since": "2.0"
@@ -1585,7 +1585,7 @@
           "since": "2.0"
         },
         "keptWholeLine": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "killShellAsk": {
           "since": "2.0"
@@ -1623,7 +1623,7 @@
           "stability": "provisional"
         },
         "needsCount": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "neighboursIn": {
           "since": "2.0"
@@ -1712,7 +1712,7 @@
           "stability": "provisional"
         },
         "seenCall": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "sendHomeAsk": {
           "since": "2.0"
@@ -1765,7 +1765,7 @@
           "since": "2.192"
         },
         "strandedKey": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "strandedOf": {
           "since": "2.0"
@@ -1816,7 +1816,7 @@
           "stability": "provisional"
         },
         "waitsOnYouOf": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "washes": {
           "since": "2.193"
@@ -1890,13 +1890,13 @@
           "since": "2.0"
         },
         "Stranded": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         },
         "TidyRow": {
           "since": "2.0"
         },
         "WaitsOnYou": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.194"
         }
       }
     },

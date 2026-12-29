@@ -64,7 +64,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   taken, and `not_taken` when nothing took it (something in the terminal holds the keyboard). Each says when it
   refuses in its schema. `interrupt` stops a working worker's turn by its runtime's interrupt keys, which the tower
   knows per runtime, and answers once the log shows the turn ended (since 2.192).
-- **What waits on the user** (since 2.%NEXT:tower%): `waitsOnYouOf(board)` of `/lib/cards.js` is the one derivation
+- **What waits on the user** (since 2.194): `waitsOnYouOf(board)` of `/lib/cards.js` is the one derivation
   every renderer draws. `needs` is what holds until the user acts: the workers' screens, questions and failures, the
   extensions' asks and offers, the workers stranded on duty, and `board.mail`, the messages pending for the user (each
   one's first line). `finished` is the workers whose answer nobody has typed into since. `needsCount` is the count to

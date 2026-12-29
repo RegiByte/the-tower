@@ -126,7 +126,7 @@ const screensRow = (screens: TidyPlan['screens']): Omit<TidyRow, 'call'> => {
 
 /**
  * The floor's archives kept whole, in a line beside Tidy's rows and not one to press: `text` counts them, `tip` names
- * each and why its split failed its check. `undefined` when there are none. @since 2.%NEXT:tower%
+ * each and why its split failed its check. `undefined` when there are none. @since 2.194
  */
 export const keptWholeLine = (f: Pick<Floor, 'keptWhole'>): { text: string; tip: string } | undefined => {
   if (!f.keptWhole?.length) return undefined

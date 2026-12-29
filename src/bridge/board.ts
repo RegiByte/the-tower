@@ -428,7 +428,7 @@ export type Floor = Omit<Project, 'shelf' | 'collections' | 'worktrees' | 'hirin
   tidy: TidyPlan
   /**
    * Its archives whose split failed its check and that were kept whole (`keptWholeLogs`), each with why: nothing to
-   * press, a sign that the split rule met a log it doesn't read. Absent when there are none. @since 2.%NEXT:tower%
+   * press, a sign that the split rule met a log it doesn't read. Absent when there are none. @since 2.194
    */
   keptWhole?: KeptWhole[]
   actions: FloorAction[]
@@ -449,11 +449,11 @@ export type TidyPlan = {
   prune: Prune[]
   logs: OldLog[]
   streams: OldStream[]
-  /** The floor's archives to split in two (`unsplitLogs`), each with its size on disk. @since 2.%NEXT:tower% */
+  /** The floor's archives to split in two (`unsplitLogs`), each with its size on disk. @since 2.194 */
   splits: OldLog[]
   /**
    * The floor's archives whose screen recording to trim to its last frame (`oldScreens`, `retention.screenDays`),
-   * each with its screen part's size on disk. @since 2.%NEXT:tower%
+   * each with its screen part's size on disk. @since 2.194
    */
   screens: OldLog[]
 }
@@ -467,7 +467,7 @@ export type WaitReason = 'blocked' | 'asks' | 'failed' | 'done'
 /**
  * A message pending for the user: `id`, `m<n>`, and `m` its number; `at`, when it was written (epoch ms); `author`, its
  * author's worker key (`w`, the user's or an extension's when none is a worker) and name; `text`, its first line, cut
- * at `MAIL_PREVIEW` characters: `messaging/thread` reads the whole. @since 2.%NEXT:tower%
+ * at `MAIL_PREVIEW` characters: `messaging/thread` reads the whole. @since 2.194
  */
 export type BoardMail = { id: string; m: number; at: number; author: { w: string; name: string }; text: string }
 
@@ -494,11 +494,11 @@ const boardMail = (mail: PendingMail[], cards: Card[], user: string): BoardMail[
  * the runtime named none; when it asks several at once, the first, which its screen shows. `asked` (@since 2.69): that
  * call as the ask about it, what the read's `ask` holds but what a permission writes, said by its lines; absent with
  * `call`, and for a question or plan tool whose input holds none. On a finished worker's (`Board.finished`), `unseen`:
- * the turns of it the user hasn't seen (@since 2.%NEXT:tower%).
+ * the turns of it the user hasn't seen (@since 2.194).
  */
 export type Wait = { id: string; key: string; reason: WaitReason; since: number; detail?: string; ask?: AskKind; call?: string; asked?: BoardAskCall; unseen?: number }
 
-/** A finished worker's entry of `Board.finished`: a `done` wait, and the turns of it the user hasn't seen. @since 2.%NEXT:tower% */
+/** A finished worker's entry of `Board.finished`: a `done` wait, and the turns of it the user hasn't seen. @since 2.194 */
 export type FinishedWait = Pick<Wait, 'id' | 'key' | 'reason' | 'since' | 'unseen'>
 
 /** A worker's first ask, with the call it asks about as the board carries it. */
@@ -553,19 +553,19 @@ export type Board = {
   /**
    * The keys of what the user dismissed that still stands on the board: waits, asks, stranded workers
    * (`attentionKeys`), from the user's marks (`marks/dismiss`), so every renderer on every device leaves out the same.
-   * `attentionOf` of `/lib/cards.js` reads it. @since 2.%NEXT:tower%
+   * `attentionOf` of `/lib/cards.js` reads it. @since 2.194
    */
   dismissed: string[]
-  /** The messages pending for the user in the tower's messaging, oldest first: they need the user. @since 2.%NEXT:tower% */
+  /** The messages pending for the user in the tower's messaging, oldest first: they need the user. @since 2.194 */
   mail: BoardMail[]
   /**
    * The workers with an answer the user hasn't seen (`marks/seen`), nothing stuck: each in a standing `done` wait, keyed
    * as that wait, or gone home within `finishedDays`, nobody's hire, with what it said after the user's first mark,
    * keyed `<id>@<turns>` (`finishedOf`). Each a `done` wait, its `unseen` the turns the user hasn't seen; its card is on the board while it stands. What
-   * the user dismissed is left out. `waitsOnYouOf` of `/lib/cards.js` reads it. @since 2.%NEXT:tower%
+   * the user dismissed is left out. `waitsOnYouOf` of `/lib/cards.js` reads it. @since 2.194
    */
   finished: FinishedWait[]
-  /** How many days after a worker went home its unseen answer stays finished: the config's `retention.finishedDays`, `FINISHED_DAYS` when left out. @since 2.%NEXT:tower% */
+  /** How many days after a worker went home its unseen answer stays finished: the config's `retention.finishedDays`, `FINISHED_DAYS` when left out. @since 2.194 */
   finishedDays: number
   /**
    * The latest change to any archived card (epoch ms; 0 with none archived): a renderer holding a floor's archive reads
