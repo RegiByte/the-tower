@@ -8,11 +8,11 @@ import { hueOn, washOf } from './design.ts'
 const contexts = new WeakMap<Document, CanvasRenderingContext2D>()
 
 /**
- * A theme's colour token as `#rrggbb`, read from the pixel the document's canvas paints with it, so a token written in
- * any syntax the engine parses (hex, `oklch()`, `color-mix()`) reads alike. A surface a card sits on is opaque: a
- * translucent one has no single colour to fit against, so it is refused, naming the token.
+ * A theme's colour as `#rrggbb`, read from the pixel the document's canvas paints with it, so a token written in any
+ * syntax the engine parses (hex, `oklch()`, `color-mix()`) reads alike; none for a translucent colour, which takes
+ * the colour of what lies under it.
  */
-const hexOf = (doc: Document, token: string, colour: string): string => {
+const opaqueHexOf = (doc: Document, colour: string): string | undefined => {
   let ctx = contexts.get(doc)
   if (!ctx) {
     const canvas = Object.assign(doc.createElement('canvas'), { width: 1, height: 1 })
@@ -22,20 +22,21 @@ const hexOf = (doc: Document, token: string, colour: string): string => {
   ctx.fillStyle = colour
   ctx.fillRect(0, 0, 1, 1)
   const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
-  if (a !== 255) throw new Error(`The theme's ${token} is translucent (${colour}): a worker's colour is fitted to an opaque surface, so give ${token} an opaque colour`)
+  if (a !== 255) return undefined
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`
 }
 
 /**
  * The surfaces a worker's square sits on in the document's theme: the panels a head is drawn on and a card's own, at
  * rest, hovered and selected, read from the theme's tokens as they are now, so a user's theme fits like a bundled one
- * and a theme switched since fits anew.
+ * and a theme switched since fits anew. A translucent one (a glassy hover) shows the surface under it, one of the
+ * others, so the opaque ones are what the square is fitted to.
  */
 const SURFACES = ['--panel', '--panel-2', '--card-surface', '--card-hover', '--selected-fill']
 
 const surfacesIn = (doc: Document): string[] => {
   const style = getComputedStyle(doc.documentElement)
-  return SURFACES.map((token) => hexOf(doc, token, style.getPropertyValue(token).trim()))
+  return SURFACES.flatMap((token) => opaqueHexOf(doc, style.getPropertyValue(token).trim()) ?? [])
 }
 
 const fitted = new Map<string, string>()
