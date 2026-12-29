@@ -142,7 +142,7 @@
           "items": {
             "$ref": "#/definitions/FinishedWait"
           },
-          "description": "The workers with an answer the user hasn't seen (`marks/seen`), nothing stuck: each in a standing `done` wait, or gone home within `finishedDays`, nobody's hire, with what it said after the user's first mark (`finishedOf`). Each a `done` wait keyed `<id>@<turns>`, its `unseen` the turns the user hasn't seen; its card is on the board while it stands. What the user dismissed is left out. `waitsOnYouOf` of `/lib/cards.js` reads it."
+          "description": "The workers with an answer the user hasn't seen (`marks/seen`), nothing stuck: each in a standing `done` wait, keyed as that wait, or gone home within `finishedDays`, nobody's hire, with what it said after the user's first mark, keyed `<id>@<turns>` (`finishedOf`). Each a `done` wait, its `unseen` the turns the user hasn't seen; its card is on the board while it stands. What the user dismissed is left out. `waitsOnYouOf` of `/lib/cards.js` reads it."
         },
         "finishedDays": {
           "type": "number",

@@ -326,7 +326,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `headTip` | `/lib/cards.js` | A head's tip: the whole title, then where it came from. |
 | `Heed` | `/lib/cards.js` | What one viewer did about the waits on the board, keyed by `Wait.key`: `dismissed`, out of their way until the worker's next wait (the board's `dismissed`, the user's marks, so every renderer on every device agrees: `dismissedOn`), and `visited`, gone to in this round of `nextWait` (kept by each renderer). |
 | `heededAsks` | `/lib/cards.js` | The asks of extensions a viewer hasn't dismissed, oldest first. |
-| `heededWaits` | `/lib/cards.js` | The waits a viewer hasn't dismissed, in the board's order: a `done` wait only while its worker is finished (`board.finished`) and that isn't dismissed either. |
+| `heededWaits` | `/lib/cards.js` | The waits a viewer hasn't dismissed, in the board's order: a `done` wait only while the board holds it finished (`board.finished`), unseen. |
 | `heldActions` | `/lib/cards.js` | The actions a region holding `holds` draws, as `landing` places them: a command where it holds commands, a verb where it holds verbs. |
 | `heldButtonHtml` | `/lib/cards.js` | An inert button whose tip explains why a daemon verb is unavailable. |
 | `heldHandlers` | `/lib/machine.js` | The machine of plain held reads: a renderer's loop runs it with an executor for each `ReadEffect`. |

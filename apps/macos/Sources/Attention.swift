@@ -21,8 +21,8 @@ struct Wait {
 /**
  * Posts {waits, needs, began, ended} on every board: `waits`, what needs the user then the workers that finished, in the
  * order to go to them, the first `needs` of them counted; `began` and `ended` the keys that came and went since the last
- * board (none on the first: what waited when the app opened is not news; a worker gone home that finished begins
- * nothing, as it answered no one live), a dismissal on any device ending its key.
+ * board (none on the first: what waited when the app opened is not news), a dismissal on any device or a worker seen
+ * on any device ending its key.
  * Posts {lost} when the tower stops answering.
  */
 private let ATTENTION_PAGE = """
@@ -62,7 +62,7 @@ private let ATTENTION_PAGE = """
       const finished = finishedTransitions(prev, next)
       const dismissed = prev ? next.dismissed.filter((k) => !prev.dismissed.includes(k)) : []
       prev = board = next
-      post([...waits.began, ...asks.began, ...finished.began.filter((w) => findCard(next, w.id)?.live)].map((x) => x.key), [...waits.ended, ...asks.ended, ...finished.ended].map((x) => x.key).concat(dismissed))
+      post([...waits.began, ...asks.began].map((x) => x.key), [...waits.ended, ...asks.ended, ...finished.ended].map((x) => x.key).concat(dismissed))
     })
     tower.onBoardError((e) => e.code === 'disconnected' && webkit.messageHandlers.attention.postMessage({ lost: true }))
   </script>
