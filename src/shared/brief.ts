@@ -793,12 +793,15 @@ function foldAll(said: HTMLElement[]) {
  * Lets the browser skip the entries drawn in `root` while they are out of view, each once it has been laid out at its
  * real size: run after each draw. An entry is marked `data-settled` two frames after it was first drawn, once the
  * browser remembered its size (`contain-intrinsic-size: auto`), so an entry coming back into view comes back at the size
- * it had, and scrolling up through a long brief never moves what is read. @since 2.%NEXT:tower%
+ * it had, and scrolling up through a long brief never moves what is read. An entry with no box then, drawn while the
+ * stream is hidden, is left for a later call, drawn whole meanwhile. @since 2.%NEXT:tower%
  */
 export function settleEntries(root: ParentNode) {
   const fresh = [...root.querySelectorAll<HTMLElement>('.brief-conv > [data-owned="attributes"]:not([data-settled])')]
   if (!fresh.length) return
-  requestAnimationFrame(() => requestAnimationFrame(() => { for (const entry of fresh) entry.toggleAttribute('data-settled', true) }))
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const entry of fresh) if (entry.checkVisibility()) entry.toggleAttribute('data-settled', true)
+  }))
 }
 
 /** Ticks the live timers drawn in `root` to `now`. @since 2.169 */
