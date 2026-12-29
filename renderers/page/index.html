@@ -237,7 +237,7 @@ body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
 .crew > .gone-home { --tree-edge: 1px; --tree-rim: 1px; --tree-y: calc(var(--control) / 2); }
 /* A worker gone home is dimmed, its face, border, glow and contents, but not the box itself: the lines of the crew's
    tree it carries run on past it at full strength. */
-.sess.gone:not(:hover, .sel) { background: color-mix(in oklab, var(--card-surface) 55%, transparent); box-shadow: none;
+.sess.gone:not(:hover, .sel) { --hue-under: color-mix(in oklab, var(--card-surface) 55%, transparent); box-shadow: none;
   border-color: color-mix(in oklab, var(--line) 55%, transparent); }
 .sess.gone:not(:hover, .sel) > tower-menu-area > *, .sess.gone:not(:hover, .sel)::after { opacity: .55; }
 .gone-home { justify-self: start; display: inline-flex; align-items: center; gap: var(--sp-xs); min-height: var(--control); padding: 0 var(--sp-m); font-size: var(--fs-xs); font-weight: 400; color: var(--muted); background: none; border-color: transparent; }
