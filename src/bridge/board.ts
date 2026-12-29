@@ -573,8 +573,8 @@ export type Board = {
   finished: FinishedWait[]
   /**
    * The workers the user snoozed (`marks/snooze`) whose snooze stands as the board is built, in the board's order: their
-   * answers stay out of what waits on the user until `until`, or for good without one, and so do a question, a screen,
-   * a failure or a stranding of theirs that began by `at`; what holds them after `at` is heeded as ever
+   * answers stay out of what waits on the user until `until`, or for good without one; with `until`, so do a question,
+   * a screen, a failure or a stranding of theirs that began by `at`. What holds them after `at` is heeded as ever
    * (`snoozedKeys` of `/lib/cards.js`). `marks/wake` ends one early. @since 2.%NEXT:tower%
    */
   snoozed: SnoozedWorker[]

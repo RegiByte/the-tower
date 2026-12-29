@@ -313,7 +313,7 @@
     },
     "snooze": {
       "scope": "system",
-      "description": "Snooze a worker on every device (the core's `marks/snooze`): its answers leave what waits on the user, the Inbox and its counts until the time given, or until it needs the user with none; what it showed stays out with them. A question, a screen, a failure or a stranding that begins after is heeded as ever. It is the user's: a worker snoozes another only when the user asks. Refuses a worker the board doesn't name, and a time already past.",
+      "description": "Snooze a worker on every device (the core's `marks/snooze`): its answers leave what waits on the user, the Inbox and its counts until the time given, or until it needs the user with none; what it showed stays out with them. With a time, what held it when it was snoozed stays out too, asked again as the snooze ends; a question, a screen, a failure or a stranding that begins after is heeded as ever. It is the user's: a worker snoozes another only when the user asks. Refuses a worker the board doesn't name, and a time already past.",
       "input": {
         "type": "object",
         "additionalProperties": false,
