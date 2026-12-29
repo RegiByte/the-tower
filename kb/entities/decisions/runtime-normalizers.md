@@ -90,7 +90,7 @@ keyed by the call's tool and input. Only `blocked` naming a permission (`kind=pe
 check an ask, the oldest still pending, since automatic review can settle it without a dialog. Any other state is `ask.closed`,
 which answers the oldest ask that shows a dialog as it closes, before the call ends. Codex raises no extras.
 
-The tail's skim of a `PostToolUse` line, read
+The tail's skim of a `PostToolUse` line (in logs the Claude mod wrote before it posted `tower.tool.ran`), read
 by its bytes without parsing its tool's input, is Claude's line format too, kept apart in
 [`skimClaude`](ref:hub/src/bridge/runtimes/claude-lines.ts#skimClaude) because the bridge also runs in the browser.
 

@@ -76,7 +76,7 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   one ask alike. opencode's asks name their call and their request (`permission.asked`,
   `form.created`), and its replies name the request. An ask ends with its request's reply, its dialog closing (the
   oldest of its loop's asks that shows one: Codex's terminal state, [[codex]]), its call's result (Claude's
-  `tower.tool.result`: the tail skims `PostToolUse` to its name), or the end of the turn of the loop that raised it.
+  `tower.tool.result`; the tail skims an older log's `PostToolUse` to its name), or the end of the turn of the loop that raised it.
   A `queued` ask (Codex's queued questions, [[codex]]) doesn't stop its loop, so those that do come before it, and neither a dialog closing nor its
   call's result ends it: its call stays in flight until its reply or the turn's end.
   A call in flight keeps the tool and input it was called with and the loop that called it. A subagent's turn end

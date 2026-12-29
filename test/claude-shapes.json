@@ -15,8 +15,6 @@
     },
     "ask-parallel": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "permission_suggestions", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -33,8 +31,6 @@
     },
     "ask-permission": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "permission_suggestions", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "mcp_server.name?", "mcp_server.source?", "mcp_server?", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -51,8 +47,6 @@
     },
     "ask-plan": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "permission_suggestions?", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.lastMissCauses?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -60,7 +54,7 @@
       "SessionEnd": ["cwd", "hook_event_name", "prompt_id", "reason", "scratchpad_dir", "session_id", "transcript_path"],
       "SessionStart": ["cwd", "hook_event_name", "model", "scratchpad_dir", "session_id", "session_title", "source", "transcript_path"],
       "tool.call": ["hook_event_name", "tool", "tool_use_id"],
-      "tool.check": ["hook_event_name", "result", "result.decision", "result.reason?", "tool", "tool_use_id"],
+      "tool.check": ["hook_event_name", "result", "result.decision", "result.reason?", "result.rule?", "tool", "tool_use_id"],
       "turn.complete": ["answer", "durationMs", "hook_event_name", "isAborted", "reason", "turnId", "usage", "usage.cache_creation_input_tokens", "usage.cache_read_input_tokens", "usage.ephemeral_1h_input_tokens", "usage.ephemeral_5m_input_tokens", "usage.input_tokens", "usage.model", "usage.output_tokens"],
       "turn.start": ["hook_event_name", "text", "turnId"],
       "turn.step": ["effort", "hook_event_name", "index", "messageCount", "model", "result", "result.answer", "result.stopReason", "result.usage", "turnId"],
@@ -68,8 +62,6 @@
     },
     "ask-questions": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -78,7 +70,7 @@
       "SessionStart": ["cwd", "hook_event_name", "model", "scratchpad_dir", "session_id", "session_title", "source", "transcript_path"],
       "Stop": ["background_tasks", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "last_assistant_message", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_crons", "session_id", "stop_hook_active", "transcript_path"],
       "tool.call": ["hook_event_name", "tool", "tool_use_id"],
-      "tool.check": ["hook_event_name", "result", "result.decision", "result.reason", "tool", "tool_use_id"],
+      "tool.check": ["hook_event_name", "result", "result.decision", "result.reason?", "result.rule?", "tool", "tool_use_id"],
       "turn.complete": ["answer", "durationMs", "hook_event_name", "isAborted", "reason", "turnId", "usage", "usage.cache_creation_input_tokens", "usage.cache_read_input_tokens", "usage.ephemeral_1h_input_tokens", "usage.ephemeral_5m_input_tokens", "usage.input_tokens", "usage.model", "usage.output_tokens"],
       "turn.start": ["hook_event_name", "text", "turnId"],
       "turn.step": ["effort", "hook_event_name", "index", "messageCount", "model", "result", "result.answer", "result.stopReason", "result.usage", "turnId"],
@@ -86,8 +78,6 @@
     },
     "ask-questions-breaks": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -104,8 +94,6 @@
     },
     "ask-questions-unfocused": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -121,8 +109,6 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "background-shell": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -152,9 +138,7 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "compact-auto": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "PreCompact": ["custom_instructions", "cwd", "hook_event_name", "prompt_id", "scratchpad_dir", "session_id", "transcript_path", "trigger"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.compact": ["hook_event_name", "messageCount", "trigger"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
@@ -189,9 +173,7 @@
     "compact-subagent": {
       "agent.spawn": ["background", "description", "fork", "hook_event_name", "parentModel", "permissionMode", "prompt", "provider", "provider.plugin", "provider.tier", "result", "result.agentId", "result.model", "subagentType", "tool_use_id"],
       "command.run": ["args", "command", "hook_event_name", "origin", "origin.kind", "presentation", "presentation.columns", "presentation.isFullscreen"],
-      "PostToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "PreCompact": ["agent_id?", "agent_type?", "custom_instructions", "cwd", "hook_event_name", "prompt_id", "scratchpad_dir", "session_id", "transcript_path", "trigger"],
-      "PreToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.compact": ["hook_event_name", "messageCount", "trigger"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
@@ -208,9 +190,7 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "compact-thrashing": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "PreCompact": ["custom_instructions", "cwd", "hook_event_name", "prompt_id", "scratchpad_dir", "session_id", "transcript_path", "trigger"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.compact": ["hook_event_name", "messageCount", "trigger"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
@@ -276,8 +256,6 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "follow-up-tool": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "turnId?", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -293,8 +271,6 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "interrupt-says": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -310,7 +286,6 @@
     },
     "interrupts": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "permission_suggestions", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -341,8 +316,7 @@
     },
     "loop-cron": {
       "command.run": ["args", "command", "hook_event_name", "origin", "origin.kind", "presentation", "presentation.columns", "presentation.isFullscreen"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "mcp_server.name?", "mcp_server.source?", "mcp_server?", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "mcp_server.name?", "mcp_server.source?", "mcp_server?", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
+      "Notification?": ["cwd?", "hook_event_name?", "message?", "notification_type?", "prompt_id?", "scratchpad_dir?", "session_id?", "transcript_path?"],
       "prompt.submit": ["command.args?", "command.name?", "command?", "hook_event_name", "isMeta?", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -359,8 +333,7 @@
     },
     "loop-wakeup": {
       "command.run": ["args", "command", "hook_event_name", "origin", "origin.kind", "presentation", "presentation.columns", "presentation.isFullscreen"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
+      "PostToolUseFailure?": ["context_window.context_window_size?", "context_window?", "cwd?", "duration_ms?", "effort.level?", "effort?", "error?", "hook_event_name?", "is_interrupt?", "model?", "permission_mode?", "prompt_id?", "scratchpad_dir?", "session_id?", "tool_input?", "tool_name?", "tool_use_id?", "transcript_path?"],
       "prompt.submit": ["command", "command.args", "command.name", "hook_event_name", "isMeta?", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -376,8 +349,6 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "monitor": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -393,8 +364,6 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "peer-receiver": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "isMeta?", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -412,8 +381,6 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "peer-sender": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "isMeta?", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -432,8 +399,6 @@
     },
     "permission-answered": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "permission_suggestions", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -450,7 +415,6 @@
     },
     "permission-denied": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "permission_suggestions", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -467,8 +431,6 @@
     },
     "question-dialogs": {
       "PermissionRequest": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -528,8 +490,6 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "step-answers": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -546,8 +506,6 @@
     },
     "subagent-background": {
       "agent.spawn": ["background", "description", "fork", "hook_event_name", "parentModel", "permissionMode", "prompt", "provider", "provider.plugin", "provider.tier", "result", "result.agentId", "result.model", "subagentType", "tool_use_id"],
-      "PostToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -564,8 +522,6 @@
     },
     "subagent-fork": {
       "agent.spawn": ["background", "description", "fork", "hook_event_name", "parentAgentId?", "parentModel", "permissionMode", "prompt", "provider", "provider.plugin", "provider.tier", "result", "result.agentId", "result.model", "resume.agentId?", "resume?", "subagentType", "tool_use_id"],
-      "PostToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -583,8 +539,6 @@
     "subagent-permission": {
       "agent.spawn": ["background", "description", "fork", "hook_event_name", "parentModel", "permissionMode", "prompt", "provider", "provider.plugin", "provider.tier", "result", "result.agentId", "result.model", "subagentType", "tool_use_id"],
       "PermissionRequest": ["agent_id", "agent_type", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "permission_suggestions", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
-      "PostToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -601,8 +555,6 @@
     },
     "subagent-resume": {
       "agent.spawn": ["background", "description", "fork", "hook_event_name", "model?", "parentModel", "permissionMode", "prompt", "provider", "provider.plugin", "provider.tier", "result", "result.agentId", "result.model", "resume.agentId?", "resume?", "subagentType", "tool_use_id"],
-      "PostToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -620,8 +572,6 @@
     },
     "subagent-stopped": {
       "agent.spawn": ["background", "description", "fork", "hook_event_name", "parentModel", "permissionMode", "prompt", "provider", "provider.plugin", "provider.tier", "result", "result.agentId", "result.model", "subagentType", "tool_use_id"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["agent_id?", "agent_type?", "context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "turnId?", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -638,8 +588,6 @@
     },
     "task-stopped": {
       "command.run": ["args", "command", "hook_event_name", "origin", "origin.kind", "presentation", "presentation.columns", "presentation.isFullscreen"],
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -656,7 +604,6 @@
     },
     "tool-error": {
       "PostToolUseFailure": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "error", "hook_event_name", "is_interrupt", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],
@@ -672,8 +619,6 @@
       "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "session_title", "transcript_path"]
     },
     "tool-turn": {
-      "PostToolUse": ["context_window", "context_window.context_window_size", "cwd", "duration_ms", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
-      "PreToolUse": ["context_window", "context_window.context_window_size", "cwd", "effort", "effort.level", "hook_event_name", "model", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
       "prompt.submit": ["hook_event_name", "origin", "origin.kind", "text", "wait"],
       "session.end": ["hook_event_name", "reason", "resume", "resume.id", "sessionId"],
       "session.measure": ["changed", "context", "context.percent?", "context.tokens?", "context.window", "cost", "cost.usd", "hook_event_name", "promptCache.expiresAt?", "promptCache.isWarm?", "promptCache.recacheTokens?", "promptCache.ttl?", "promptCache?", "rateLimits"],

@@ -44,12 +44,13 @@ derived from Claude's `session_id` in the hooks, never written down. The rule:
   clock as the board is built ([`snoozeStands`](ref:hub/src/bridge/marks.ts#snoozeStands)). Which answers are no news on the first start
   is derived from the stream's first fact, never written as a baseline.
 - **A fact is what happened, not a copy.** The host appends a hook as [`hookFact`](ref:hub/src/host/session.ts#hookFact)
-  of its body: `PostToolUse` without its `tool_response`, everything else as posted. The event stays, with its
-  `tool_name`, `tool_input` and `tool_use_id` (the bridge reads it only as a `working` signal,
-  [`statusOf`](ref:hub/src/bridge/status.ts#statusOf)), and so does the mod's digest `tower.tool.result`. A tool's
-  output is a copy of what Claude keeps in its own transcript (`transcript_path` is on every hook); kept in the log it
+  of its body: `PostToolUse` without its `tool_response`, everything else as posted. A tool's
+  output is a copy of what the runtime keeps in its own transcript (`transcript_path` is on every hook); kept in the log it
   was most of its bytes, read by nothing, and a second copy of every secret a tool read. The trim lives where the host
-  appends, so it holds for every transport that posts a hook.
+  appends, so it holds for every transport that posts a hook (Codex posts `PostToolUse` too). A tool's input is a
+  fact once: the Claude mod no longer subscribes to the classic `PreToolUse` and `PostToolUse`, which repeated the
+  input of its `tool.call` and the session's context on every call, read only as the call's start and end; its
+  `tower.tool.ran` carries the input a call ran with only when Claude changed it ([[tower-mod]]).
 - **A cache is not state.** A fold's result at a byte offset of a log is a cache: logs are append-only, so a checkpoint
   keyed by its log, offset and the code that made it stays valid; it is never authoritative, always safe to delete,
   and recomputed from the log when missing ([[fold-checkpoints]]).
