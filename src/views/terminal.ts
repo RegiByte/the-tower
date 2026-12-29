@@ -13,10 +13,11 @@ import { componentsLayer, ICON, type Mount, sayAnswering, viewLayer } from '/lib
  *
  * While the worker waits on a dialog the form that answers a waiting worker (`/lib/answer.js`) can answer, the Brief's
  * own form lies over the top of the terminal, so the answer is where the viewer looks: on Claude's trust screen the
- * terminal preselects the option that exits. It lies over the terminal and never shortens it, since a shorter PTY
- * would cut the dialog it answers; it takes no focus as it comes, so keys being typed still reach the terminal, and
- * it comes before the terminal in the document, since the terminal takes Tab as a key. Its close leaves that ask to
- * the terminal; the next ask brings the form back.
+ * terminal preselects the option that exits. It lies over the terminal and never shortens it, since a shorter PTY would
+ * cut the dialog it answers; it takes at most the top half, leaving in sight the dialogs Claude draws at the foot of
+ * its screen, and starts under the chip while the chip shows; it takes no focus as it comes, so keys being typed still
+ * reach the terminal, and it comes before the terminal in the document, since the terminal takes Tab as a key. Its
+ * close leaves that ask to the terminal; the next ask brings the form back.
  */
 
 const ID = 'tower/terminal'
@@ -28,8 +29,9 @@ const CSS = `:where([data-view="${ID}"]) {
     box-shadow: var(--shadow); pointer-events: none; }
   & .mode:empty { display: none; }
   & .over { position: absolute; top: var(--sp-l); left: 50%; z-index: 2; translate: -50% 0; box-sizing: border-box; width: min(560px, calc(100% - 2 * var(--sp-l)));
-    max-height: calc(100% - 2 * var(--sp-l)); overflow: auto; overscroll-behavior: contain; padding: var(--sp-l) var(--sp-xl) 0; background: var(--panel-2);
+    max-height: calc(50% - var(--sp-l)); overflow: auto; overscroll-behavior: contain; padding: var(--sp-l) var(--sp-xl) 0; background: var(--panel-2);
     border: 1px solid var(--needs); border-radius: var(--radius-card); scrollbar-width: thin; scrollbar-gutter: stable; }
+  &:has(.mode:not(:empty)) .over { top: calc(8px + 2.5em); }
   & .over[hidden] { display: none; }
   & .over .hide { position: absolute; top: var(--sp-s); right: var(--sp-s); z-index: 1; }
   & .over .answer-form > .kind { padding-right: var(--control); }
