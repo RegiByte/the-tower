@@ -33,8 +33,8 @@ raises its budget in the same pull request, which says why.
   top-level part (an extension's part at `x.<cap>`), per floor and per card ([`CARD`](ref:hub/test/budgets.test.ts#CARD)),
   and `GET /archive/<project>` per archived card ([`ARCHIVED`](ref:hub/test/budgets.test.ts#ARCHIVED)). A part with
   no budget of its own counts in its level's `rest`; a failure names each part over its budget, and the largest
-  parts of a `rest` over its own. Paths under the throwaway root count as `<root>`, so the machine's temporary
-  directory doesn't move them. It runs in about a second with the other tests.
+  parts of a `rest` over its own. Paths under the throwaway root count as `<root>` and under the checkout as
+  `<checkout>`, so where either sits doesn't move them. It runs in about a second with the other tests.
 - *Page boot requests* ([`BOOT_REQUESTS`](ref:hub/scripts/page-boot.ts#BOOT_REQUESTS)): the boot check in headless
   Chrome counts the URLs the page requests from its load to its floor unfolded, and the distinct modules among them.
 - Budgets sit about a quarter over what was measured, a `rest` about half, so timestamps and an extension's `slow`

@@ -5,7 +5,8 @@
  * floor's archive. Its first board, averaged per floor and per card, and its archives, per archived card, are held to
  * the budgets below by part, each about a quarter over what was measured, the `rest` about half.
  *
- * A part without a budget of its own counts in its level's `rest`. The board's timestamps and an extension's `slow`
+ * A part without a budget of its own counts in its level's `rest`. Paths count the same wherever the checkout and the
+ * temporary directory sit. The board's timestamps and an extension's `slow`
  * problem (a fold over `SLOW_MS` on a busy runner) move a few bytes between runs: the headroom takes them.
  */
 import assert from 'node:assert/strict'
@@ -20,7 +21,7 @@ const BOARD: Record<string, number> = {
   extensions: 89_000,
   runtimes: 36_000,
   adds: 18_000,
-  collections: 5_800,
+  collections: 5_300,
   'x.inbox': 3_700,
   keys: 1_700,
   rest: 1_300,
@@ -86,10 +87,12 @@ function seed(root: string) {
   }
 }
 
-/** The system root the tower runs over, written by `seed`: paths under it count as `<root>`, whatever the machine's temporary directory. */
+/** The system root the tower runs over, written by `seed`. */
 let seededAt = ''
+const CHECKOUT = path.resolve(import.meta.dirname, '..')
 
-const bytes = (value: unknown) => Buffer.byteLength((JSON.stringify(value) ?? '').replaceAll(seededAt, '<root>'))
+/** JSON bytes, paths under the system root counted as `<root>` and under the checkout as `<checkout>`, wherever either sits. */
+const bytes = (value: unknown) => Buffer.byteLength((JSON.stringify(value) ?? '').replaceAll(seededAt, '<root>').replaceAll(CHECKOUT, '<checkout>'))
 
 /** The bytes per item of `items` on each of their parts, `x.<cap>` for an extension's, leaving out `skip`. */
 const perItem = (items: Record<string, unknown>[], skip: string[] = []): Map<string, number> => {
