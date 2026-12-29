@@ -4198,7 +4198,7 @@
           "type": "string"
         },
         "words": {
-          "$ref": "#/definitions/Words"
+          "$ref": "#/definitions/SpawnFieldWords"
         },
         "options": {
           "type": "string"
@@ -4209,7 +4209,30 @@
         "words"
       ],
       "additionalProperties": false,
-      "description": "A spawn field the form draws, by name: its value goes in a spawn's `x.<cap>.<name>`. `options`: where its choices are, a path into the extension's own floor part (`floor.x.roles.options`), each `{value, label, hint?}`; without one, it is typed."
+      "description": "A spawn field the form draws, by name: its value goes in a spawn's `x.<cap>.<name>`. `options`: where its choices are, a path into the extension's own floor part (`floor.x.roles.options`), each `{value, label, hint?}`; without one, it is typed. `words.icon`: its glyph, as a command's (@since 2.%NEXT:tower%), drawn on its chip alone while it is empty, its label the tip."
+    },
+    "SpawnFieldWords": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "icon": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "destructive": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "description": "A spawn field's words: `icon` as a command's."
     },
     "Guided": {
       "type": "object",

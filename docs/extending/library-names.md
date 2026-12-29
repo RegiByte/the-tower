@@ -781,7 +781,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `SpawnEvent` | `/lib/spawn.js` | What moves the new-worker form. |
 | `SpawnForm` | `/lib/spawn.js` | The new-worker form's values, named as its fields are. |
 | `spawnIn` | `/lib/spawn.js` | Runs the new-worker form in `shell`, opened by dispatching `open`. |
-| `Spawning` | `/lib/spawn.js` | The dialog: closed, filled in on a floor (`error`, why the last Start failed), or starting a worker while the tower answers (`shown`: still open; a second Esc closes it whatever the page asks). |
+| `Spawning` | `/lib/spawn.js` | The dialog: closed, filled in on a floor (`error`, why the last Start failed), or starting a worker while the tower answers (`shown`: still open; a second Esc closes it whatever the page asks; `stay`: it opens again on the same choices once the worker starts, @since 2.%NEXT:tower%). |
 | `spawnPickEntries` | `/lib/palette.js` | The floors a worker can start on, each an entry that opens the new-worker form there: what the keymap's `spawn-pick` lists. |
 | `spawnProblems` | `/lib/extension.js` | What is wrong with the spawn fields given, each problem at its path (`cut.name`): any field a spawn takes passes, and none is required. |
 | `SpawnShell` | `/lib/spawn.js` | Where the form is drawn and shown: a modal dialog on a fine pointer, a sheet on a phone. |

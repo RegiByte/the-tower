@@ -68,6 +68,7 @@ export const COMMANDS = [
   { id: 'word-right', label: 'Word right', scope: 'terminal', group: 'Terminal', chords: ['Alt+ArrowRight'], does: 'go forward one word' },
   { id: 'save-draft', label: 'Save the draft', scope: 'field', group: 'Fields', chords: ['Meta+S', 'Ctrl+S'], does: 'save the open draft' },
   { id: 'submit', label: 'Start or add', scope: 'field', group: 'Fields', chords: ['Meta+Enter', 'Ctrl+Enter'], does: 'start a session from the open draft or the new session dialog; add a review note' },
+  { id: 'start-again', label: 'Start and stay', scope: 'field', group: 'Fields', chords: ['Meta+Alt+Enter', 'Ctrl+Alt+Enter'], does: 'start a worker from the new-worker form and keep the form open on the same choices, its prompt emptied' },
   { id: 'cancel-pick', label: 'Drop the picked lines', scope: 'field', group: 'Fields', chords: ['Escape'], does: 'drop the lines picked for a review note' },
 ] as const satisfies readonly Command[]
 
