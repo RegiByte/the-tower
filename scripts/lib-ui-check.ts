@@ -421,7 +421,7 @@ const POPOVER_SHEET = (shots: (name: string) => Step[]): Step[] => {
     { wait: 700 },
     p('closedTo', 'where'),
     p('values', { callsign: 'no', name: 'x' }),
-    p('said', ['callsign opened', 'callsign closed', 'where opened', 'where closed']),
+    p('said', ['where opened', 'where closed']),
     { key: 'Escape' },
     { wait: 700 },
     p('outerClosed'),
