@@ -1,7 +1,6 @@
 import { can, cardSubject, findCard, floorSettingsOf, floorSubject, settingsOf } from '/lib/board.js'
-import { heededWaits, lampOf, statusName } from '/lib/cards.js'
+import { dismissedOn, heededWaits, lampOf, statusName } from '/lib/cards.js'
 import { ICON, viewLayer } from '/lib/view.js'
-import { VIEWER_KEYS } from '/lib/viewer.js'
 import { esc } from '/lib/words.js'
 
 /**
@@ -18,7 +17,7 @@ import { esc } from '/lib/words.js'
  * starts keeps its cell but not that it is starting: the cell shows the worker, or that it isn't on the board, with
  * Pick a worker: the floor's workers on duty in no cell, the one picked taking that cell's place. Three
  * cells are two over one. A card displayed with this view joins its floor's grid. A cell whose worker waits on you
- * (`heededWaits`: the board's waits the viewer hasn't dismissed, the tower page's "waiting on you") flashes in its
+ * (`heededWaits`: the board's waits the user hasn't dismissed on any device, the tower page's "waiting on you") flashes in its
  * attention's colour (`FLASH`): red while it needs you, green while its answer is unread, the failed colour after a
  * failed turn. It stops when the wait is over, as typing to the worker ends it, or when the viewer dismisses it. The
  * setting `flash` says whether cells flash at all, read from the board, and the bar's Flash button changes it in the
@@ -99,10 +98,6 @@ export async function mount(host, { tower, board, subject, kit, state }) {
   const cells = new Map()
   /** The workers this grid started whose cards the board doesn't carry yet: drawn as starting, not as gone. @type {Set<string>} */
   const starting = new Set()
-  /** The waits the viewer dismissed, as every renderer of theirs keeps them, read again when the page sets them. */
-  const dismissedNow = async () => new Set(/** @type {string[] | undefined} */ (await tower.store.get(VIEWER_KEYS.dismissed)) ?? [])
-  let dismissed = await dismissedNow()
-  const unhear = tower.store.on((k) => k === VIEWER_KEYS.dismissed && void dismissedNow().then((d) => ((dismissed = d), draw())))
 
   const cardOf = (id) => findCard(now, id)
   /** A board carries no settings for an extension the tower refuses while its view is open: the cells stay, unflashing. */
@@ -197,7 +192,7 @@ export async function mount(host, { tower, board, subject, kit, state }) {
     const mode = flashNow()
     bar.querySelector('[data-grid-flash]').textContent = `Flash: ${mode}`
     grid.dataset.flashMode = mode
-    const waits = new Set(mode === 'off' ? [] : heededWaits(now, { dismissed }).map((w) => w.id))
+    const waits = new Set(mode === 'off' ? [] : heededWaits(now, { dismissed: dismissedOn(now) }).map((w) => w.id))
     if (!ids.length) grid.innerHTML = `<p class="grid-note">No worker here yet. Add one with Add worker, or Add to grid on its bar.</p>`
     else grid.querySelector('.grid-note')?.remove()
     ids.forEach((id, n) => {
@@ -325,7 +320,6 @@ export async function mount(host, { tower, board, subject, kit, state }) {
       return true
     },
     close() {
-      unhear()
       for (const cell of cells.values()) letGo(cell)
       cells.clear()
     },
