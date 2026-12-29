@@ -56,7 +56,7 @@ export const referenceCss = `
   & .src-open.gone { color: var(--muted); cursor: default; }
   & .src-open.gone span { text-decoration: line-through; }
   & .src-open.unknown { color: var(--muted); cursor: default; }
-  & .src-where { flex: none; white-space: nowrap; }
+  & .src-where { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .src details { flex: 1 1 0; min-width: 0; }
   & .src details[open] { flex-basis: 100%; }
   & .src summary { list-style: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: italic; cursor: pointer; border-radius: var(--radius-control); }
@@ -163,15 +163,15 @@ const sourceHtml = (ref: Ref, subjects: readonly SubjectView[] | undefined, link
   const found = viewOf(key, subjects)
   const read = subjectKey(key)
   const place = (!isBadKey(read) && placeWords(read)) || (ref.t === 'subject' ? ref.where : undefined)
-  const where = [place, found?.view.where].filter(Boolean).join(' · ')
+  const where = place || found?.view.where
   const gone = found?.view.gone ? '<span class="gone-word">gone</span>' : ''
   return `<li class="src">${sourceName(key, found, links)}${where ? `<span class="src-where">${esc(where)}</span>` : ''}${gone}${ref.quote ? quoteFold(found?.view.name ?? key, ref.quote) : ''}</li>`
 }
 
 /**
  * A message's sources, what it was written from, as a quiet row under its words: each by its kind's icon and name,
- * where it is, and the words it quotes folded under their cut first line. Named "Sources" for assistive technology,
- * with no heading drawn. None for a message with no sources. @since 2.%NEXT:tower%
+ * its place, else where it is (the whole of both in its tip and accessible name), and the words it quotes folded under
+ * their cut first line. Named "Sources" for assistive technology, with no heading drawn. None for a message with no sources. @since 2.%NEXT:tower%
  */
 export const sourcesHtml = (refs: readonly Ref[] | undefined, subjects: readonly SubjectView[] | undefined, links: RefLinks) =>
   refs?.length ? `<ul class="sources" aria-label="Sources">${refs.map((ref) => sourceHtml(ref, subjects, links)).join('')}</ul>` : ''
