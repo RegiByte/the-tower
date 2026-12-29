@@ -5,7 +5,7 @@
  * extension derives.
  */
 import { answerKind } from '/lib/answer.js'
-import { lampOf } from '/lib/cards.js'
+import { headName, headOf, lampOf } from '/lib/cards.js'
 import { actionWords } from '/lib/layout.js'
 import { domId } from '/lib/morph.js'
 import { esc, plural, span } from '/lib/words.js'
@@ -68,9 +68,14 @@ const askBody = (c, w, deps) => {
   return `${ask.description ? `<p class="what">${esc(ask.description)}</p>` : ''}<pre class="code">${esc(ask.touches.value)}</pre><div class="acts pair">${btn(`data-row-answer="deny" data-card="${id}"${off}`, 'Deny', 'deny')}${btn(`data-row-answer="allow" data-card="${id}"${off}`, 'Allow', 'primary')}</div>`
 }
 
-/** The head of a card about a worker: its lamp, callsign, floor and how long ago. @param {Card} c @param {number} at @param {string} why */
-const workerHead = (c, at, why) =>
-  `<a class="head" href="#w/${encodeURIComponent(c.id)}"><span class="lamp"></span><span class="call">${esc(c.callsign)}</span><span class="floors"></span><span class="age">${esc(ago(at))}</span></a><p class="why">${esc(why)}</p>`
+/**
+ * The head of a card about a worker: its title (`headOf`) over its lamp, callsign, floor and how long ago.
+ * @param {Board} board @param {Card} c @param {number} at @param {string} why
+ */
+const workerHead = (board, c, at, why) => {
+  const title = headOf(board, c)
+  return `<a class="head${title ? ' titled' : ''}" href="#w/${encodeURIComponent(c.id)}"${title ? ` aria-label="${esc(headName(title, c.callsign))}"` : ''}>${title ? `<span class="title">${esc(title.title)}</span>` : ''}<span class="lamp"></span><span class="call">${esc(c.callsign)}</span><span class="floors"></span><span class="age">${esc(ago(at))}</span></a><p class="why">${esc(why)}</p>`
+}
 
 /** @param {InboxItem} item @param {Board} board @param {InboxDeps} deps */
 const needHtml = (item, board, deps) => {
@@ -82,7 +87,7 @@ const needHtml = (item, board, deps) => {
   }
   const c = deps.card(item.subject.slice('card:'.length))
   if (!c) return ''
-  const head = (/** @type {string} */ why) => workerHead(c, item.at, why).replace('<span class="floors"></span>', deps.floorHtml(c.project))
+  const head = (/** @type {string} */ why) => workerHead(board, c, item.at, why).replace('<span class="floors"></span>', deps.floorHtml(c.project))
   const open = `<article class="need ${esc(lampOf(c))}" id="${domId('need', item.key)}">`
   if (item.t === 'failed') {
     const said = c.broken?.message ?? c.failure
