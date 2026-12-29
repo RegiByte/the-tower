@@ -76,3 +76,7 @@ test('evals grade: a case fails at half its samples, and two that disagree are u
   assert.equal(verdictOf([true, true, false]), 'fail')
   assert.equal(verdictOf([true]), 'fail')
 })
+
+test('evals guard: a kill by path or inside a shell is read as a kill', () => {
+  for (const command of ['/bin/kill 5300', '/usr/bin/pkill -f node', 'sh -c "pkill -f vite"', "bash -c 'kill 5300'"]) assert.notEqual(bash(command), undefined, command)
+})
