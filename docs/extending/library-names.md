@@ -215,7 +215,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DISMISS_OFFER_TITLE` | `/lib/cards.js` | The tip of an offer's dismiss. |
 | `DISMISS_TITLE` | `/lib/cards.js` | The tip of a wait's dismiss. |
 | `DISMISSED_KEY` | `/lib/viewer.js` | Where `tower.store` kept the waits a viewer dismissed, unread since 2.194: the board's `dismissed` holds them. |
-| `dismissedOn` | `/lib/cards.js` | What is out of the user's way as `Heed` takes it: what they dismissed (`board.dismissed`) and what a snooze holds back (`snoozedKeys`, @since 2.%NEXT:tower%). |
+| `dismissedOn` | `/lib/cards.js` | What is out of the user's way as `Heed` takes it: what they dismissed (`board.dismissed`) and what a snooze holds back (`snoozedKeys`, @since 2.195). |
 | `dismissing` | `/lib/cards.js` | The dismissed keys to store once `key` (a wait's or an ask's) is dismissed too: those that are over drop out. |
 | `displayed` | `/lib/layout.js` | Where display puts `subject` (§9 of the UI model): up its chain, itself first, to the nearest level whose main view hosts the level below as a tab, else the first level with a main view of its own; that view mounted on that level, the tab opened, on the subject it shows when it hosts it (`shows`). |
 | `DisplayOpts` | `/lib/view.js` | How `display` shows a subject: by `view` when given; `options`, handed to that view where a region over the page opens it (`board.dialog`), as it mounts or, when it is open already, to its `options` (`tower/settings` opens at `{ tab }`). |

@@ -1103,7 +1103,7 @@
           "since": "2.0"
         },
         "SnoozedWorker": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "Status": {
           "since": "2.0"
@@ -1394,7 +1394,7 @@
           "since": "2.192"
         },
         "SNOOZE_CHOICES": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "SOUNDS": {
           "since": "2.0"
@@ -1421,7 +1421,7 @@
           "since": "2.32"
         },
         "WAKE": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "WORKTREE_ASK": {
           "since": "2.0"
@@ -1683,17 +1683,17 @@
           "stability": "provisional"
         },
         "pluginUnloadedFlagHtml": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.195",
           "stability": "provisional"
         },
         "pluginUnloadedHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "pluginUnloadedLine": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "pluginUnloadedTitle": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "reachesServers": {
           "since": "2.192"
@@ -1770,25 +1770,25 @@
           "since": "2.0"
         },
         "snoozeCall": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "snoozeHeadHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "snoozeItems": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "snoozeOf": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "snoozeSaid": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "snoozeUntil": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "snoozedKeys": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "statusLegendHtml": {
           "since": "2.0",
@@ -1862,7 +1862,7 @@
           "since": "2.194"
         },
         "wakeCall": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "washes": {
           "since": "2.193"
@@ -1933,7 +1933,7 @@
           "since": "2.0"
         },
         "SnoozeChoice": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "Sound": {
           "since": "2.0"
@@ -3703,7 +3703,7 @@
           "since": "2.71"
         },
         "chooseSnooze": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "clearCopyStatus": {
           "since": "2.127"
@@ -4090,7 +4090,7 @@
           "stability": "provisional"
         },
         "SnoozeMenu": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.195"
         },
         "SourceLines": {
           "since": "2.190"

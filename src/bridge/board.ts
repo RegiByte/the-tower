@@ -250,7 +250,7 @@ export type Card = {
    * The tower's plugin in its runtime (the Claude mod) didn't load: the runtime raised its own events but none of the
    * plugin's, so the plugin's events (tool calls, turns, its release) are not logged and the card reads little of what
    * the worker does. A runtime refuses a plugin it can't read, as Claude refuses the mod below the tested range.
-   * @since 2.%NEXT:tower%
+   * @since 2.195
    */
   pluginUnloaded: boolean
   /** What the session left running, each with the verb that ends it alone. */
@@ -510,7 +510,7 @@ export type FinishedWait = Pick<Wait, 'id' | 'key' | 'reason' | 'since' | 'unsee
 
 /**
  * A worker the user snoozed, as `Board.snoozed` holds it: `id`, its latest card; `at`, when it was snoozed (epoch ms);
- * `until`, when it wakes, none while it waits to need the user. @since 2.%NEXT:tower%
+ * `until`, when it wakes, none while it waits to need the user. @since 2.195
  */
 export type SnoozedWorker = { id: string; at: number; until?: number }
 
@@ -582,7 +582,7 @@ export type Board = {
    * The workers the user snoozed (`marks/snooze`) whose snooze stands as the board is built, in the board's order: their
    * answers stay out of what waits on the user until `until`, or for good without one; with `until`, so do a question,
    * a screen, a failure or a stranding of theirs that began by `at`. What holds them after `at` is heeded as ever
-   * (`snoozedKeys` of `/lib/cards.js`). `marks/wake` ends one early. @since 2.%NEXT:tower%
+   * (`snoozedKeys` of `/lib/cards.js`). `marks/wake` ends one early. @since 2.195
    */
   snoozed: SnoozedWorker[]
   /** How many days after a worker went home its unseen answer stays finished: the config's `retention.finishedDays`, `FINISHED_DAYS` when left out. @since 2.194 */

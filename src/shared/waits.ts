@@ -44,7 +44,7 @@ export const attentionKeys = (board: Pick<Board, 'floors' | 'waiting' | 'finishe
  * `finished` entry), and, under a snooze with a time, a wait that holds it or its stranding when that began by the time
  * it was snoozed, so a snoozed question waits till later. A snooze until it needs the user holds back only answers: a
  * question it already waits on would otherwise never be seen. What holds it after the snooze is heeded as ever.
- * @since 2.%NEXT:tower%
+ * @since 2.195
  */
 export const snoozedKeys = (board: Board): string[] => {
   const at = new Map(board.snoozed.map((s) => [s.id, s.at]))
@@ -59,7 +59,7 @@ export const snoozedKeys = (board: Board): string[] => {
   ]
 }
 
-/** The snooze of the worker `id` standing on `board`, if it has one. @since 2.%NEXT:tower% */
+/** The snooze of the worker `id` standing on `board`, if it has one. @since 2.195 */
 export const snoozeOf = (board: Board, id: string) => board.snoozed.find((s) => s.id === id)
 
 /** What waits on the user on `board`, what they dismissed and what a snooze holds back left out. @since 2.194 */
@@ -82,7 +82,7 @@ export const finishedTransitions = (prev: Board | undefined, next: Board): { beg
 /** How many things need the user: the one count every renderer shows for "needs you". @since 2.194 */
 export const needsCount = (a: WaitsOnYou) => a.waits.length + a.asks.length + a.stranded.length + a.mail.length
 
-/** What is out of the user's way as `Heed` takes it: what they dismissed (`board.dismissed`) and what a snooze holds back (`snoozedKeys`, @since 2.%NEXT:tower%). @since 2.194 */
+/** What is out of the user's way as `Heed` takes it: what they dismissed (`board.dismissed`) and what a snooze holds back (`snoozedKeys`, @since 2.195). @since 2.194 */
 export const dismissedOn = (board: Board): ReadonlySet<string> => new Set([...board.dismissed, ...snoozedKeys(board)])
 
 /** Who waits on you, in the order to go to them. */
