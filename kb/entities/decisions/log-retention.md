@@ -35,6 +35,8 @@
     "hub/src/split.ts#pairedHeadOf",
     "hub/src/split.ts#trimmedScreen",
     "hub/src/bridge/retention.ts#oldScreens",
+    "hub/src/bridge/retention.ts#keptWholeLogs",
+    "hub/src/shared/tidy.ts#keptWholeLine",
     "hub/src/archive.ts#trimScreen",
     "hub/src/tower/screens.ts#lastFrames",
     "hub/src/bridge/screen.ts#frameRows",
@@ -104,7 +106,10 @@ times over: compressing keeps every fact readable and gives back most of the spa
   split cut short) is removed. A split that fails its check leaves the archive whole, named in `skipped`, and marks it
   so on disk: a screen part of no lines naming `KEPT_WHOLE` (`whole/<SPLIT_RULE>`) and why (`why`), which pairs with
   the whole archive, so the row clears and offers it again only once the rule moves. Archiving does the same when its check
-  fails. The reply's `split` names the archives split. The live view keeps each archive's `split`, the rule its paired screen part names
+  fails. The board keeps the mark in sight: each floor's `keptWhole` ([`keptWholeLogs`](ref:hub/src/bridge/retention.ts#keptWholeLogs))
+  lists those archives with why, drawn beside Tidy's rows as one line with nothing to press
+  ([`keptWholeLine`](ref:hub/src/shared/tidy.ts#keptWholeLine)), since a check that fails means the rule met a log
+  it doesn't read. The reply's `split` names the archives split. The live view keeps each archive's `split`, the rule its paired screen part names
   ([`splitRuleOf`](ref:hub/src/split.ts#splitRuleOf)), read when the archive is tracked and again whenever the
   archive or its screen part is among the changed files (or a part appears or goes); one that pairs with nothing yet is read again at each change of the directory until it does. Until
   then an archive with no screen part reads exactly as before: facts readers read it whole, screens find no part.
