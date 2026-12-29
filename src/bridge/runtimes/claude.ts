@@ -213,9 +213,28 @@ const happeningOf = (hook: Hook): Happening => {
   }
 }
 
-/** A conversation's start is also Claude at its prompt: a compaction's ends inside the turn it ran in, or idle as it was. */
-const happeningsOf = (hook: Hook): Happening[] =>
-  hook.hook_event_name === 'SessionStart' && hook.source !== 'compact' ? [{ t: 'ready', ...withAgent(hook) }, happeningOf(hook)] : [happeningOf(hook)]
+/**
+ * A conversation's start is also Claude at its prompt: a compaction's ends inside the turn it ran in, or idle as it was.
+ * The mod posts `session.start`, then `tower.claude`, as the session starts, and `prompt.submit` before each prompt;
+ * Claude's classic `UserPromptSubmit` comes after them, so one with none of the three before it says the mod didn't
+ * load (Claude refuses a hooks module it can't read whole, as one naming an event its release lacks). Any of the three
+ * says it started, so a built-in mod keeping one of them from the tower's flags no worker.
+ */
+const happeningsOf = (hook: Hook): Happening[] => {
+  switch (hook.hook_event_name) {
+    case 'SessionStart':
+      return hook.source !== 'compact' ? [{ t: 'ready', ...withAgent(hook) }, happeningOf(hook)] : [happeningOf(hook)]
+    case 'session.start':
+      return [{ t: 'plugin.started' }]
+    case 'tower.claude':
+    case 'prompt.submit':
+      return [happeningOf(hook), { t: 'plugin.started' }]
+    case 'UserPromptSubmit':
+      return [happeningOf(hook), { t: 'plugin.expected' }]
+    default:
+      return [happeningOf(hook)]
+  }
+}
 
 const normalizeClaude = (_header: SessionHeader): Normalizer => (event: LogEvent) =>
   event[1] === 'h' ? happeningsOf(event[2]).map((happening) => [event[0], 'e', happening]) : [event]

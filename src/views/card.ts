@@ -1,5 +1,5 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { asksYou, BLOCKED_TEXT, headName, headOf, headTip, HUE_CSS, hueOf, washes, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { asksYou, BLOCKED_TEXT, headName, headOf, headTip, HUE_CSS, hueOf, washes, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, pluginUnloadedFlagHtml, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
 import { hueProperties, actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
@@ -392,6 +392,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
       ${ctx === undefined ? '' : `<span class="meter" data-tip="context window: ${ctx}% · ${esc(modelName(c.model))}" style="--fill:${fillOf(ctx, 80)}"><i style="width:${ctx}%"></i><span class="sr-only">context window, ${esc(modelName(c.model))}:</span></span><b>${ctx}%</b>`}
       ${c.costUsd != null ? `<b>$${c.costUsd.toFixed(2)}</b>` : ''}
       ${untestedFlagHtml(c, board) ?? ''}
+      ${pluginUnloadedFlagHtml(c, board) ?? ''}
       ${can(c, 'reap') ? processesHtml(c) : ''}
     </span>`,
     )

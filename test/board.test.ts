@@ -74,6 +74,13 @@ test('a runtime the config no longer runs stays on the board for the cards that 
   assert.deepEqual(Object.keys(board(viewOf(CONFIG)).runtimes), ['claude'], 'nobody ran it: not listed')
 })
 
+test("a Claude worker whose tower mod didn't load is flagged: Claude raised its classic hooks, none of the mod's events", () => {
+  const onTower = (log: SessionLog): SessionLog => ({ ...log, header: { ...log.header, project: 'tower' } })
+  const [unloaded, loaded] = cardsOf([onTower(fixture('mod-unloaded')), onTower(fixture('tool-turn'))])
+  assert.deepEqual([unloaded.pluginUnloaded, unloaded.runtimeRelease, loaded.pluginUnloaded], [true, undefined, false])
+  assert.deepEqual([factsOf(fixture('mod-unloaded')).plugin, factsOf(fixture('tool-turn')).plugin], ['missing', 'started'])
+})
+
 test('a session card carries its prompt, context and cost', () => {
   const log = fixture('tool-turn')
   const [card] = board(viewOf(CONFIG, { sessions: [{ header: log.header, facts: factsOf(log) }], host: hostWith() })).floors[0].cards

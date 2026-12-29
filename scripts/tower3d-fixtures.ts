@@ -139,7 +139,7 @@ function card(project: string, n: number, f: Facts, now: number, floor: Facts[])
       x: { reviews: { of: callsign(idOf(project, f.reviews)) } },
     }),
     ...life, hiredBy, enteredAt, startedAt,
-    context: f.context, costUsd: f.costUsd, tool: f.tool, says: f.says ?? [], subagents: f.subagents ?? 0, subagentRuns: runsOf(id, startedAt, f), turns: f.turns ?? 0, lineage: lineageOf(id, startedAt, f.sessions ?? 1), model: f.model, effort: undefined, runtimeUntested: false,
+    context: f.context, costUsd: f.costUsd, tool: f.tool, says: f.says ?? [], subagents: f.subagents ?? 0, subagentRuns: runsOf(id, startedAt, f), turns: f.turns ?? 0, lineage: lineageOf(id, startedAt, f.sessions ?? 1), model: f.model, effort: undefined, runtimeUntested: false, pluginUnloaded: false,
     resources, shown: (f.shown ?? []).map(({ ago, ...s }) => ({ ...s, at: now - ago * MIN, session: id })), conversations,
     ...cardOffers(id, life.status, true, true, !life.unresumable, conversations, resources.length, awaitsResume(life), life.cutOff, true),
   }

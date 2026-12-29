@@ -6,7 +6,7 @@ import { closePopoversOnFramePress, placeOnOpen, watchTips, toastsCss, ask } fro
 import { componentsLayer, contributionsCss, ICON, morphPanel, panelsCss, itemsCss, rendererLayer, tabRegionsCss } from '/lib/view.js'
 import { defaultLimits, limitsSubject } from '/lib/board.js'
 import type { Tower } from './api.ts'
-import { heldWhy, untestedHtml, heededWaits, needsCount, waitsOnYouOf, type Ring, type Sound, type DaemonVerb } from './cards.ts'
+import { heldWhy, pluginUnloadedHtml, untestedHtml, heededWaits, needsCount, waitsOnYouOf, type Ring, type Sound, type DaemonVerb } from './cards.ts'
 import { ring } from './life.ts'
 import { sharing } from './tv.ts'
 import { carBox, inside } from './layout.ts'
@@ -82,7 +82,7 @@ export function startHud(started: HudDeps) {
     morphPanel($('hud'), hudHtml(boardNow()!, here(), { music: !port.state().muted, sharing: sharing(), fresh: freshShown().length, onYou, foot: foot.slotHtml(limits), now: wallNow() }))
     foot.place($('hud'), limits)
     drawSettings()
-    const notes = untestedHtml(boardNow()!) ?? ''
+    const notes = `${untestedHtml(boardNow()!) ?? ''}${pluginUnloadedHtml(boardNow()!) ?? ''}`
     if (notes !== $('hud-notes').innerHTML) $('hud-notes').innerHTML = notes
   }
 

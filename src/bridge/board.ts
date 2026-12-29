@@ -246,6 +246,13 @@ export type Card = {
   runtimeRelease?: string
   /** Its runtime's release is outside the range the tower is tested on (`board.runtimes[runtime].tested`). @since 2.0 */
   runtimeUntested: boolean
+  /**
+   * The tower's plugin in its runtime (the Claude mod) didn't load: the runtime raised its own events but none of the
+   * plugin's, so the plugin's events (tool calls, turns, its release) are not logged and the card reads little of what
+   * the worker does. A runtime refuses a plugin it can't read, as Claude refuses the mod below the tested range.
+   * @since 2.%NEXT:tower%
+   */
+  pluginUnloaded: boolean
   /** What the session left running, each with the verb that ends it alone. */
   resources: CardResource[]
   /** What the worker showed the user across the sessions it ran as, oldest first; `at` in epoch ms, `session` the one that showed it. */
@@ -946,6 +953,7 @@ const card = (
     effort: facts.effort,
     runtimeRelease: facts.runtimeRelease,
     runtimeUntested: untested(runtime, facts.runtimeRelease),
+    pluginUnloaded: facts.plugin === 'missing',
     resources,
     shown,
     conversations,
