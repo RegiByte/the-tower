@@ -70,7 +70,14 @@ on that floor with `tower hire … floor <id>`: the hire works there and still r
 `+` on a floor starts a worker, and a kept draft can start one too. Send home on a worker (⌥W for the selected one,
 asked first) ends it and everyone under it that runs; each can be resumed.
 
-A worker's callsign is drawn at random unless you type one as it starts (the New worker dialog's Callsign,
+The New worker form is a prompt box with a row of chips under it, one per choice of how the worker starts: Floor,
+Where (its own worktree, one the floor has, or a main checkout), Model, Callsign, and one for each extension's field,
+such as Role. Each chip says its value and opens its fields. **⌘↩** starts the worker and goes to it; a prompt left
+empty starts it idle. **⌥⌘↩** starts it and keeps the form open on the same choices with the prompt emptied, for
+starting several in a row. A field that refuses what you typed (a callsign on duty, say) opens its chip when you
+start, and the chip says why.
+
+A worker's callsign is drawn at random unless you type one as it starts (the New worker form's Callsign,
 `tower hire … callsign ZECA`), and it is kept for good, across resumes. More in the guide
 [Hire workers, and crews](../extensions/guides/guides/hire.md).
 

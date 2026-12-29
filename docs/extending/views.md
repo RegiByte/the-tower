@@ -538,7 +538,9 @@ extensions` (header of `scripts/sandbox.ts`).
 "role": { "schema": {"type": "string"}, "words": {"label": "Role"}, "options": { "from": "floor.x.roles.options" } }
 }`): each value is logged in the new session's log as `tower.x.<cap>.<field>` before its PTY starts, so a card fold
 reads it from `own.facts`. Every renderer's spawn form draws a field unless its `form` is `false`, its choices read from
-the path `options.from` names in the extension's own floor part, which its floor fold's `x` declares as an array. A
+the path `options.from` names in the extension's own floor part, which its floor fold's `x` declares as an array. The
+form draws each field as a chip beside the others: `words.icon` (since 2.%NEXT:tower%), a core icon's name or an SVG of
+the client folder as a command's, is drawn on the chip, alone while the field is empty, its label and hint the tip. A
 capability nobody provides, off on the floor, or a field it doesn't declare is `invalid`. A worker sets one with `tower
 hire … x.<cap>.<field> <value>`; a command line's value is a string, so a field set there takes a string schema.
 

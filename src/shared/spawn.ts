@@ -440,6 +440,8 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
   })
   root.addEventListener('attach', (e) => takeFiles((e as CustomEvent<File[]>).detail))
   root.addEventListener('send', () => start(false))
+  /** Enter in a lone text field (the Floor chip's search, before a floor is picked) would submit the form: it never does. */
+  root.addEventListener('submit', (e) => e.preventDefault())
   root.addEventListener('click', (e) => {
     if ((e.target as Element).closest<HTMLElement>('[data-close]')?.dataset.close === 'cancel') machine.dispatch({ type: 'cancel' })
   })
