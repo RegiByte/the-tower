@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Messaging: a platform beside the core, its own log, one writer",
   "summary": "Messages between workers, the user and extensions are facts in the tower's own messaging log, messaging/YYYY-MM.jsonl, one counter n over the whole log as its order and every message's id, written by the tower alone in one synchronous step (check, next state, append, fsync, commit) and folded from the log alone into an index of who each message reached and still has; it is a platform in src/messaging beside the core, not an extension, because extensions speak through it.",
@@ -44,7 +44,7 @@ test in three places:
 - *It has to be quiet.* A line in `streams/` refolds every stream and rebuilds the board; posts must not.
 
 It is still kept apart: its own folder (`src/messaging`), its own log, the worker-managing core changed only at named
-seams. Its routes, its `tower m` words and its extension access came in later passes.
+seams.
 
 **How.**
 - *The log.* `messaging/YYYY-MM.jsonl` in the system root, one plain JSON fact per line tagged by `t`
@@ -69,8 +69,8 @@ seams. Its routes, its `tower m` words and its extension access came in later pa
   cold fold of the same log are equal. The [`State`](ref:hub/src/messaging/fold.ts#State) is an index with no bodies:
   each message's thread, home, author and line (`month`, `offset`), who it reached and why, what each worker still has
   pending and why, follows, reactions, labels and the retired sessions.
-- *Identity is a fact.* `w` is resolved when written, from the worker's lineage (`workerKeyOf`, the lineage's first
-  session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,
+- *Identity is a fact.* `w` is resolved when written, from the worker's lineage (the desk's
+  [`workerOf`](ref:hub/src/messaging/desk.ts#workerOf), the lineage's first session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,
   and an extension can fold the log by itself.
 - *Checks* name the fix: a reply, react or ref names a message; a subject key, in a source or a `tower:` link in the
   words, reads as the grammar says, and a `message:` or `thread:` one names a message or a thread
@@ -93,7 +93,7 @@ and the writer's state equal to a cold fold of what it wrote.
 - *A daemon of its own, like the jobs daemon.* A job's end must be written by what outlives the tower; a message is
   written only while someone is asking the tower to write it, so the tower is enough, and its port is the lock.
 - *A header line.* A torn first line would then break the whole log; every line carries `n` and `at` instead.
-- *Storing the index.* It is folded; a checkpoint of a closed month in `cache/` may come later, as a cache.
+- *Storing the index.* Everything in it is computable from the log, so it is folded at open, never kept.
 
 **Impact.** A fourth log beside `sessions/`, `jobs/` and `streams/` ([[logs-are-facts]]), with the tower as its one
 writer. Tidy lists its closed months with the system's streams.
