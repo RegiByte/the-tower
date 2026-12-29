@@ -14,17 +14,17 @@ import { VIEWER_KEYS } from './viewer.ts'
  * (`asks`), the workers on duty stranded while nobody meant it to (`stranded`), the messages pending for them (`mail`).
  * `finished`: the workers with an answer the user hasn't seen (`board.finished`), worth a look, nothing stuck: opening
  * the worker on any device or typing into it ends it. What the user dismissed (`board.dismissed`) is left out.
- * @since 2.%NEXT:tower%
+ * @since 2.194
  */
 export type WaitsOnYou = { waits: Wait[]; asks: BoardAsk[]; stranded: Stranded[]; mail: BoardMail[]; finished: FinishedWait[] }
 
-/** A worker on duty stranded while nobody meant it to, that holds no wait of `needs`: `key`, `stranded:<id>`, names it. @since 2.%NEXT:tower% */
+/** A worker on duty stranded while nobody meant it to, that holds no wait of `needs`: `key`, `stranded:<id>`, names it. @since 2.194 */
 export type Stranded = { id: string; key: string; since: number }
 
-/** The key a stranded worker is dismissed by. @since 2.%NEXT:tower% */
+/** The key a stranded worker is dismissed by. @since 2.194 */
 export const strandedKey = (id: string) => `stranded:${id}`
 
-/** Whether a wait holds its worker until the user acts: a screen, a question or a failure, never an answer. @since 2.%NEXT:tower% */
+/** Whether a wait holds its worker until the user acts: a screen, a question or a failure, never an answer. @since 2.194 */
 export const holds = (w: Wait) => w.reason !== 'done'
 
 /** The workers on `board` stranded on duty that hold no wait of `needs`, in the board's order. */
@@ -35,11 +35,11 @@ const strandedOn = (board: Board): Stranded[] => {
     .map((c) => ({ id: c.id, key: strandedKey(c.id), since: c.enteredAt }))
 }
 
-/** The keys a dismissal of what is on `board` takes: its waits', its finished workers', its asks', its stranded workers'. @since 2.%NEXT:tower% */
+/** The keys a dismissal of what is on `board` takes: its waits', its finished workers', its asks', its stranded workers'. @since 2.194 */
 export const attentionKeys = (board: Pick<Board, 'floors' | 'waiting' | 'finished' | 'asks'>): string[] =>
   [...board.waiting.map((w) => w.key), ...board.finished.map((w) => w.key), ...board.asks.map((a) => a.key), ...strandedOn(board as Board).map((s) => s.key)]
 
-/** What waits on the user on `board`, what they dismissed left out. @since 2.%NEXT:tower% */
+/** What waits on the user on `board`, what they dismissed left out. @since 2.194 */
 export const waitsOnYouOf = (board: Board): WaitsOnYou => {
   const dismissed = new Set(board.dismissed)
   const heeded = <T extends { key: string }>(xs: T[]) => xs.filter((x) => !dismissed.has(x.key))
@@ -48,18 +48,18 @@ export const waitsOnYouOf = (board: Board): WaitsOnYou => {
 
 /**
  * The call that marks the worker on `card` seen up to its turns, when `board` holds it finished: a renderer makes it
- * as the user opens the worker, on any device. None when nothing of it is unseen. @since 2.%NEXT:tower%
+ * as the user opens the worker, on any device. None when nothing of it is unseen. @since 2.194
  */
 export const seenCall = (board: Board, card: Card) =>
   board.finished.some((w) => w.id === card.id) ? (['marks/seen', { session: card.id, turns: card.turns }] as const) : undefined
 
-/** The finished workers that began and those that ended between two boards, as `transitions` reads waits. @since 2.%NEXT:tower% */
+/** The finished workers that began and those that ended between two boards, as `transitions` reads waits. @since 2.194 */
 export const finishedTransitions = (prev: Board | undefined, next: Board): { began: FinishedWait[]; ended: FinishedWait[] } => (prev ? keyed(prev.finished, next.finished) : { began: [], ended: [] })
 
-/** How many things need the user: the one count every renderer shows for "needs you". @since 2.%NEXT:tower% */
+/** How many things need the user: the one count every renderer shows for "needs you". @since 2.194 */
 export const needsCount = (a: WaitsOnYou) => a.waits.length + a.asks.length + a.stranded.length + a.mail.length
 
-/** The viewer's dismissals as `Heed` takes them: the board's. @since 2.%NEXT:tower% */
+/** The viewer's dismissals as `Heed` takes them: the board's. @since 2.194 */
 export const dismissedOn = (board: Board): ReadonlySet<string> => new Set(board.dismissed)
 
 /** Who waits on you, in the order to go to them. */
@@ -87,7 +87,7 @@ export type Move = keyof ReturnType<typeof neighbours>
  */
 export type Heed = { dismissed: ReadonlySet<string>; visited: ReadonlySet<string> }
 
-/** Where `tower.store` kept the waits a viewer dismissed, unread since 2.%NEXT:tower%: the board's `dismissed` holds them. */
+/** Where `tower.store` kept the waits a viewer dismissed, unread since 2.194: the board's `dismissed` holds them. */
 export const DISMISSED_KEY = VIEWER_KEYS.dismissed
 
 /** The waits a viewer hasn't dismissed, in the board's order: a `done` wait only while the board holds it finished (`board.finished`), unseen. */

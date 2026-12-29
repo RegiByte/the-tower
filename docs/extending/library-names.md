@@ -213,7 +213,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DISMISS_ASK_TITLE` | `/lib/cards.js` | The tip of an ask's dismiss. |
 | `DISMISS_OFFER_TITLE` | `/lib/cards.js` | The tip of an offer's dismiss. |
 | `DISMISS_TITLE` | `/lib/cards.js` | The tip of a wait's dismiss. |
-| `DISMISSED_KEY` | `/lib/viewer.js` | Where `tower.store` kept the waits a viewer dismissed, unread since 2.%NEXT:tower%: the board's `dismissed` holds them. |
+| `DISMISSED_KEY` | `/lib/viewer.js` | Where `tower.store` kept the waits a viewer dismissed, unread since 2.194: the board's `dismissed` holds them. |
 | `dismissedOn` | `/lib/cards.js` | The viewer's dismissals as `Heed` takes them: the board's. |
 | `dismissing` | `/lib/cards.js` | The dismissed keys to store once `key` (a wait's or an ask's) is dismissed too: those that are over drop out. |
 | `displayed` | `/lib/layout.js` | Where display puts `subject` (§9 of the UI model): up its chain, itself first, to the nearest level whose main view hosts the level below as a tab, else the first level with a main view of its own; that view mounted on that level, the tab opened, on the subject it shows when it hosts it (`shows`). |

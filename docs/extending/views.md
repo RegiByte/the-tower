@@ -68,7 +68,7 @@ location leaves or its subject leaves the board. The rules a view keeps:
   pane's top takes `--fit-outer`: the view host gives every view the class `.tower-fit` that declares them (`PANE_FIT`).
   A renderer that mounts views without the view host gives their elements the class itself.
 - It never imports another view, keeps its state in `ctx.state`, wires its own presses and calls verbs only on a press
-  inside it. What it keeps in the viewer's record (a ring setting) goes through `tower.store.set`; a dismissal is the user's mark, `marks/dismiss`, which the board's `dismissed` reads back on every device (since 2.%NEXT:tower%).
+  inside it. What it keeps in the viewer's record (a ring setting) goes through `tower.store.set`; a dismissal is the user's mark, `marks/dismiss`, which the board's `dismissed` reads back on every device (since 2.194).
 
 A view whose module doesn't load, lacks its export, throws or hasn't mounted in 10 s is one line where it would draw,
 of class `view-failed`, whose look is the renderer's, and the page goes on. What it threw is reported to the page (`reportError`, since 2.88), so the console has its stack:
