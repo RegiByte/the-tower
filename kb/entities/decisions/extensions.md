@@ -604,18 +604,21 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   the core folds from each extension's system stream beside the sessions' turns' ([[probes]]), from every manifest
   resolved, started, off or failed, but one refused as `invalid`
   ([`readingStreams`](ref:hub/src/bridge/rate-limits.ts#readingStreams)).
-- **Writable facts: a value with no server code.** A fact declaring `writable` (`user`, `self`) has a door,
+- **Writable facts: a value with no server code.** A fact declaring `writable` (`user`, `self`, `workers`) has a door,
   `POST /<cap>/facts/<name> {session?, value}`, dispatched beside the verbs by
   [`call`](ref:hub/src/tower/dispatch.ts#call) and answered by the core
   ([`extensionCalls`](ref:hub/src/tower/calls.ts#extensionCalls)'s `door`): the value checked by the fact's schema or
-  `null`, logged through the host's `fact` as `ctx.facts.append` logs it, and nothing else stored. `user` is a caller
-  with no session, naming the session; `self` a worker writing its own; both claims under the same-user trust, any
-  other caller refused, and the capability off on the session's floor refuses it. A verb's name holds no `/`, so
-  `facts/<name>` takes no verb's. No `around` link wraps a door: `around` names verbs and hooks, and a door is
-  neither, a stated limit. `folds.card.project.lines: {from: 'fact:<name>', pick: 'last'}` is the fold the manifest
-  writes ([`projectedFold`](ref:hub/src/bridge/extensions.ts#projectedFold)): the newest value of that fact over the
-  card's lineage, none when blank or `null`, as one line. It is one rule and nothing more; anything that computes is a
-  server fold. `examples/extensions/tabline` is the proof: a manifest, and a client command that asks for the line.
+  `null`, logged through the host's `fact` as `ctx.facts.append` logs it, with `by`, who wrote it (`user` or the
+  writing worker's session), and nothing else stored. Who wrote a fact is part of what happened, so the log records it,
+  and a renderer can say it. `session` names a session by its id or a worker by its callsign, the way workers know each
+  other. `user` is a caller with no session, naming the session; `self` a worker writing its own; `workers` any worker on
+  any worker's session, so a coordinator can name its crew; all claims under the same-user trust, any other caller
+  refused, and the capability off on the session's floor refuses it. A spawn's field facts carry `by` the same way. A
+  verb's name holds no `/`, so `facts/<name>` takes no verb's. No `around` link wraps a door: `around` names verbs and
+  hooks, and a door is neither, a stated limit. `folds.card.project.lines: {from: 'fact:<name>', pick: 'last'}` is the
+  fold the manifest writes ([`projectedFold`](ref:hub/src/bridge/extensions.ts#projectedFold)): the newest value of
+  that fact over the card's lineage, none when blank or `null`, as one line. It is one rule and nothing more; anything that computes is a server fold.
+  `examples/extensions/tabline` is the proof: a manifest, and a client command that asks for the line.
 - **The built-ins move into bundled extensions, their old names kept until 2.0.** A bundled extension's code imports
   the core's library, never the reverse. Through 1.x an old module URL, verb, read or board field kept answering as
   what it moved to; 2.0 dropped them all. [`LEGACY`](ref:hub/src/shared/extensions.ts#LEGACY) keeps what outlives

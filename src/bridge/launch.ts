@@ -202,9 +202,9 @@ export const askedFact = ({ model, effort }: Launch): ModEvent => towerFact(ASKE
 /** The fact of a spawn whose prompt came from a subject. */
 export const startedFromFacts = (from: StartedFrom | undefined): ModEvent[] => (from ? [towerFact(STARTED_FROM, from)] : [])
 
-/** A spawn's field values, by capability, as the facts the host logs: `tower.x.<cap>.<field>`. */
-export const fieldFacts = (x: Record<string, Record<string, unknown>>): ModEvent[] =>
-  Object.entries(x).flatMap(([cap, fields]) => Object.entries(fields).map(([name, value]) => towerFact(extensionFactName(cap, name), { value })))
+/** A spawn's field values, by capability, as the facts the host logs: `tower.x.<cap>.<field>`, each with who gave it when known. */
+export const fieldFacts = (x: Record<string, Record<string, unknown>>, by: string | undefined): ModEvent[] =>
+  Object.entries(x).flatMap(([cap, fields]) => Object.entries(fields).map(([name, value]) => towerFact(extensionFactName(cap, name), { value, ...(by !== undefined && { by }) })))
 
 /**
  * What a fork carries of the lineage it forks (oldest first): a copy of every extension's session fact, each session's
@@ -212,5 +212,5 @@ export const fieldFacts = (x: Record<string, Record<string, unknown>>): ModEvent
  */
 export const forkFacts = (lineage: Session[]): ModEvent[] =>
   [...new Map(lineage.map((s) => [s.header.id, s])).values()].flatMap((s) =>
-    s.facts.extensionFacts.map(([, cap, name, value]) => towerFact(extensionFactName(cap, name), { value })),
+    s.facts.extensionFacts.map(([, cap, name, value, by]) => towerFact(extensionFactName(cap, name), { value, ...(by !== undefined && { by }) })),
   )

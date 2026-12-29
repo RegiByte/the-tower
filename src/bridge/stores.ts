@@ -119,7 +119,7 @@ export const extensionFactName = (cap: string, name: string): string => `${EXTEN
 /** A capability's session facts over a worker's `lineage` (oldest first), in order, each session's once. */
 export const sessionFacts = (cap: string, lineage: Session[]): SessionFact[] =>
   [...new Map(lineage.map((s) => [s.header.id, s])).values()].flatMap((s) =>
-    s.facts.extensionFacts.flatMap(([at, of, name, value]) => (of === cap ? [{ name, value, at, session: s.header.id }] : [])),
+    s.facts.extensionFacts.flatMap(([at, of, name, value, by]) => (of === cap ? [{ name, value, at, session: s.header.id, ...(by !== undefined && { by }) }] : [])),
   )
 
 /**

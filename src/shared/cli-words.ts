@@ -77,7 +77,7 @@ export const wordsOf = (manifest: Manifest): Word[] => [
       ...(fact.description !== undefined && { description: fact.description }),
       fields: [
         { name: 'value', ...takesOf(fact.schema), required: true },
-        { name: 'session', takes: 'string', many: false, required: false, description: "The session it is about: the caller's own when left out." },
+        { name: 'session', takes: 'string', many: false, required: false, description: "The worker it is about, by its session or its callsign: the caller's own when left out." },
       ],
       positional: [],
     })),

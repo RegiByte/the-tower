@@ -17,7 +17,7 @@ import { logged } from '../logged.ts'
 import { hostRequest, jobsRequest, reap, termsRequest } from '../machine.ts'
 import { apiError, isApiError, refusal, ROUTES, VERBS, type ApiError, type Replies, type Route, type RouteInput } from '../shared/api.ts'
 import { callOf, can } from '../shared/offered.ts'
-import { crewOf } from '../shared/crews.ts'
+import { crewOf, workerNamed } from '../shared/crews.ts'
 import { FACT_DOOR, nestedIn, qualifiedOf, tooDeep, type Caller } from '../shared/extensions.ts'
 import { worktreesConfig, type Config, type Project } from '../shared/model.ts'
 import { HOST_PROTOCOL, type FromHost, type ToHost } from '../shared/protocol.ts'
@@ -30,7 +30,7 @@ import { fileHandlers } from './files.ts'
 import { spawnHandlers } from './spawning.ts'
 import { keyHandlers } from './keys.ts'
 import { promptHandlers } from './prompting.ts'
-import { extensionCalls } from './calls.ts'
+import { extensionCalls, type SessionAt } from './calls.ts'
 import { chainCalls, hookDeadline } from './chains.ts'
 import type { ExtensionsResource } from './extensions.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
@@ -373,10 +373,13 @@ export const dispatch = defineResource({
       return answer.t === 'error' ? answer : ROUTES[verb].reply.parse(answer)
     }
 
-    const extension = extensionCalls(holder, readConfig, (id) => {
-      const session = system.session(id)
-      return session && placedOn(readConfig())(session).header.project
-    })
+    /** A door's session by its id, else by its worker's callsign: a worker on duty wins over past ones (`workerNamed`). */
+    const sessionAt: SessionAt = (key) => {
+      const id = system.session(key) ? key : workerNamed(everyCard(Date.now()).filter((c) => !c.continuedBy), key)?.id
+      const session = id === undefined ? undefined : system.session(id)
+      return session && { session: id!, project: placedOn(readConfig())(session).header.project }
+    }
+    const extension = extensionCalls(holder, readConfig, sessionAt)
 
     /** A verb by its qualified name, through the chain around it: the core's, or a running extension's; a writable fact's door, which no link wraps. */
     const wrapped = async (name: string, q: { cap: string; name: string }, input: unknown, caller: Caller): Promise<Answer> => {

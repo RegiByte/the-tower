@@ -145,10 +145,10 @@ export const storesOf = (
     return lists.get(at)!
   }
 
-  /** A session fact of its own logged through the host, its value as given: whoever calls checks it. */
-  const writeFact = async (session: string, name: string, value: unknown) => {
+  /** A session fact of its own logged through the host, its value as given (whoever calls checks it), `by` who wrote it when known. */
+  const writeFact = async (session: string, name: string, value: unknown, by: string | undefined) => {
     if (!live.session(session)) throw new Error(`no session ${session}`)
-    const reply = await hostRequest(paths, { t: 'fact', id: session, fact: towerFact(extensionFactName(provides, name), { value }) })
+    const reply = await hostRequest(paths, { t: 'fact', id: session, fact: towerFact(extensionFactName(provides, name), { value, ...(by !== undefined && { by }) }) })
     if (reply.t === 'error') throw new Error(reply.message)
   }
 
@@ -180,7 +180,7 @@ export const storesOf = (
       append: async (session, name, value) => {
         const schema = a.schemas.facts.get(name)
         if (!schema) throw new Error(`${provides} declares no fact ${name}`)
-        await writeFact(session, name, checked(schema, value, name))
+        await writeFact(session, name, checked(schema, value, name), undefined)
       },
     },
     collections: {
