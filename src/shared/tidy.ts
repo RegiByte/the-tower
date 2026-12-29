@@ -132,8 +132,8 @@ export const keptWholeLine = (f: Pick<Floor, 'keptWhole'>): { text: string; tip:
   if (!f.keptWhole?.length) return undefined
   const n = f.keptWhole.length
   return {
-    text: `${n} ${n === 1 ? 'archive' : 'archives'} kept whole: the split rule doesn't read ${n === 1 ? 'it' : 'them'}`,
-    tip: `Their facts and screens read as before; only a cold start reads them whole.\n${f.keptWhole.map((k) => `${k.id}: ${k.why}`).join('\n')}`,
+    text: `${n} ${n === 1 ? 'archive' : 'archives'} kept whole`,
+    tip: `The split rule doesn't read ${n === 1 ? 'it' : 'them'}, so nothing to do here: facts and screens read as before, and only a cold start reads ${n === 1 ? 'it' : 'them'} whole.\n${f.keptWhole.map((k) => `${k.id}: ${k.why}`).join('\n')}`,
   }
 }
 
