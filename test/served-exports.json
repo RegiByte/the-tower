@@ -1578,6 +1578,9 @@
         "keptLine": {
           "since": "2.0"
         },
+        "keptWholeLine": {
+          "since": "2.%NEXT:tower%"
+        },
         "killShellAsk": {
           "since": "2.0"
         },

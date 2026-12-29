@@ -456,6 +456,13 @@
           "$ref": "#/definitions/TidyPlan",
           "description": "What its Tidy would do now, as its call applies it."
         },
+        "keptWhole": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/KeptWhole"
+          },
+          "description": "Its archives whose split failed its check and that were kept whole (`keptWholeLogs`), each with why: nothing to press, a sign that the split rule met a log it doesn't read. Absent when there are none."
+        },
         "actions": {
           "type": "array",
           "items": {
@@ -2740,6 +2747,23 @@
       ],
       "additionalProperties": false,
       "description": "A plain month file Tidy would archive."
+    },
+    "KeptWhole": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "why"
+      ],
+      "additionalProperties": false,
+      "description": "An archive kept whole, its split having failed its check, and why."
     },
     "FloorAction": {
       "anyOf": [

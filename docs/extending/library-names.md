@@ -400,6 +400,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `keptOf` | `/lib/view.js` | The project, collection and item a `keptKey` names. |
 | `keptTitles` | `/lib/view.js` | Every collection's item titles, each as of its `modifiedAt` (`itemTitles`): a markdown or text item's first line, an html item's `<title>`, else its tag. |
 | `keptTrayTitles` | `/lib/view.js` | An item's title as every collection's are titled (`keptTitles`): its text's first line or `<title>`, else its tag. |
+| `keptWholeLine` | `/lib/cards.js` | The floor's archives kept whole, in a line beside Tidy's rows and not one to press: `text` counts them, `tip` names each and why its split failed its check. |
 | `keyedTip` | `/lib/view.js` | A control's tip saying what it does with the chords of the keymap's command `id`, and those chords as its `aria-keyshortcuts`. |
 | `keymapSheetHtml` | `/lib/keys.js` | The keymap's keys as a sheet, grouped, each row a command's chords and what it does with where it works; unbound commands are left out. |
 | `keyOf` | `/lib/board.js` | The key that names `subject` (a key as its constructor spells it) at `place`: its rest percent-encoded where a URL needs it, a `lines:` key's own range kept. |
