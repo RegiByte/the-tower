@@ -25,10 +25,10 @@ sequenceDiagram
   participant H as [[host-daemon]]
   participant R as [[system-root]]
   participant F as [[log-reductions]]
-  C->>H: classic hook (SessionStart, UserPromptSubmit, PreToolUse, Stop, ...) curl POST /hooks/<id>
-  C->>M: mod event (turn.start, tool.call, turn.step, session.measure, ...)
+  C->>H: classic hook (SessionStart, UserPromptSubmit, PermissionRequest, Stop, ...) curl POST /hooks/<id>
+  C->>M: mod event (turn.start, tool.call, tool.run, turn.step, session.measure, ...)
   M->>H: POST /hooks/<id> {...payload, hook_event_name}
-  M->>H: tower.tool.result / tower.tool.abandoned / tower.claude (derived)
+  M->>H: tower.tool.ran / tower.tool.result / tower.tool.abandoned / tower.claude (derived)
   C->>T: tower show / open / keep / home on itself, from the tower command in Bash: the fact verb
   T->>H: control.sock fact: tower.show / tower.keep / tower.leave
   H->>R: h event
