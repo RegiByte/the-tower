@@ -41,12 +41,15 @@ export const attentionKeys = (board: Pick<Board, 'floors' | 'waiting' | 'finishe
 
 /**
  * The keys a snooze holds back on `board` (`board.snoozed`): of each snoozed worker, its answer (its `done` wait and its
- * `finished` entry), and a wait that holds it or its stranding when that began by the time it was snoozed, so a snoozed
- * question waits till later; what holds it after that is heeded as ever. @since 2.%NEXT:tower%
+ * `finished` entry), and, under a snooze with a time, a wait that holds it or its stranding when that began by the time
+ * it was snoozed, so a snoozed question waits till later. A snooze until it needs the user holds back only answers: a
+ * question it already waits on would otherwise never be seen. What holds it after the snooze is heeded as ever.
+ * @since 2.%NEXT:tower%
  */
 export const snoozedKeys = (board: Board): string[] => {
   const at = new Map(board.snoozed.map((s) => [s.id, s.at]))
-  const before = (id: string, since: number) => at.has(id) && since <= at.get(id)!
+  const timed = new Map(board.snoozed.flatMap((s) => (s.until === undefined ? [] : [[s.id, s.at] as const])))
+  const before = (id: string, since: number) => timed.has(id) && since <= timed.get(id)!
   return [
     ...new Set([
       ...board.waiting.filter((w) => w.reason === 'done' ? at.has(w.id) : before(w.id, w.since)).map((w) => w.key),
