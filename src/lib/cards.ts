@@ -17,6 +17,15 @@ export type {
   Head,
 } from '../shared/head.ts'
 export {
+  drawnHue,
+  HUE_CSS,
+  hueOf,
+  hueProperties,
+  hueStyle,
+  swatchHtml,
+  washes,
+} from '../shared/hue.ts'
+export {
   LET_GO_MEANS,
   letGoAsk,
   letGoneLine,

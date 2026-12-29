@@ -577,6 +577,7 @@ export const compileFolds = (manifest: Manifest, provides: string): { folds: Map
     if (adds.includes('tidy') && kind !== 'floor') problems.push(error('invalid', 'tidy entries are a floor\'s', `${at}.adds`))
     if (adds.includes('lines') && kind !== 'card') problems.push(error('invalid', 'lines are a card\'s: tower whoami prints them', `${at}.adds`))
     if (adds.includes('title') && kind !== 'card') problems.push(error('invalid', "a title is a card's: what its worker is for", `${at}.adds`))
+    if (adds.includes('hue') && kind !== 'card') problems.push(error('invalid', "a hue is a card's: its worker's identity colour", `${at}.adds`))
     if (adds.includes('marks') && kind !== 'card') problems.push(error('invalid', "marks are a card's: they sit on the lines its worker changed", `${at}.adds`))
     if (adds.includes('slots') && kind !== 'floor' && kind !== 'board') problems.push(error('invalid', "slots are a floor's or the board's: the slot loop fires them through slots['*']", `${at}.adds`))
     if (spec.x && !holdsX(kind, manifest.collections)) {

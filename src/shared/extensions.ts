@@ -296,7 +296,7 @@ export type ExtensionViewEntry = {
 }
 
 /** What a fold may contribute beside its own part: the `adds` a manifest's fold declares. */
-export const ADDS = ['actions', 'badges', 'tidy', 'lines', 'asks', 'slots', 'marks', 'title'] as const
+export const ADDS = ['actions', 'badges', 'tidy', 'lines', 'asks', 'slots', 'marks', 'title', 'hue'] as const
 export type Add = (typeof ADDS)[number]
 
 /** How a badge reads, as a card's attention does. */
@@ -359,8 +359,15 @@ export type FoldedSlot = { key: string; when: When }
  */
 export type Title = { text: string; by?: string }
 
+/**
+ * A worker's identity colour on its card: `hue`, one of the design's named hues or `#rrggbb`, which each renderer fits to
+ * its theme (`hueOn`); `look`, a small square before its title (`swatch`) or that square and a pastel wash over the card
+ * (`wash`), which a card that needs the user never draws. A card's only, one per card. @since 2.%NEXT:tower%
+ */
+export type Hue = { hue: string; look: 'swatch' | 'wash' }
+
 /** What one fold returns for one subject: its own part `x`, and what it adds to the subject and the board. */
-export type Part = { x?: unknown; actions?: Action[]; badges?: Badge[]; tidy?: TidyEntry[]; lines?: string[]; asks?: Ask[]; slots?: FoldedSlot[]; marks?: Mark[]; title?: Title }
+export type Part = { x?: unknown; actions?: Action[]; badges?: Badge[]; tidy?: TidyEntry[]; lines?: string[]; asks?: Ask[]; slots?: FoldedSlot[]; marks?: Mark[]; title?: Title; hue?: Hue }
 
 /** A contribution as the board carries it: tagged with the capability that made it. */
 export type Added<T> = T & { cap: string }
@@ -375,14 +382,16 @@ export type AddedSlot = FoldedSlot & { cap: string }
 export type AddedMark = Mark & { cap: string }
 /** A card's title, with the capability that adds it. @since 2.%NEXT:tower% */
 export type AddedTitle = Title & { cap: string }
+/** A card's hue, with the capability that adds it. @since 2.%NEXT:tower% */
+export type AddedHue = Hue & { cap: string }
 
 /**
  * What extensions added to one subject, in fold order. `lines`: what `tower whoami` prints for a card's worker.
  * `slots`: a floor's or the board's, which the tower's slot loop fires through each one's `slots['*']`. `marks`: a
  * card's, on the lines its worker changed (@since 1.116). `title`: a card's, the first extension's in fold order to add one
- * (@since 2.%NEXT:tower%).
+ * (@since 2.%NEXT:tower%). `hue`: a card's, the first extension's in fold order to add one (@since 2.%NEXT:tower%).
  */
-export type Adds = { actions?: AddedAction[]; badges?: AddedBadge[]; tidy?: AddedTidy[]; lines?: AddedLine[]; slots?: AddedSlot[]; marks?: AddedMark[]; title?: AddedTitle }
+export type Adds = { actions?: AddedAction[]; badges?: AddedBadge[]; tidy?: AddedTidy[]; lines?: AddedLine[]; slots?: AddedSlot[]; marks?: AddedMark[]; title?: AddedTitle; hue?: AddedHue }
 
 /** An ask as the board carries it: its `key` qualified by its capability, `<cap>:<key>`, and its actions tagged. */
 export type BoardAsk = Omit<Ask, 'actions'> & { cap: string; actions: AddedAction[] }

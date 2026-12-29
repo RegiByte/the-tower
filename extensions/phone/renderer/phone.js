@@ -19,7 +19,7 @@ import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, offeredCall, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, headOf, lampOf, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, headOf, HUE_CSS, hueOf, hueProperties, lampOf, swatchHtml, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -53,7 +53,7 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
 const screen = /** @type {HTMLElement} */ (document.getElementById('screen'))
 const tabs = /** @type {HTMLElement} */ (document.getElementById('tabs'))
-document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + answerCss + itemListCss + floorPickCss) }))
+document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + answerCss + itemListCss + floorPickCss + HUE_CSS) }))
 watchTips(document)
 /**
  * Nothing zooms the page: iOS Safari pinches it whatever `touch-action` says once a pinch outlasts its first gesture
@@ -422,11 +422,12 @@ const stepsHtml = (r) => {
 }
 
 /**
- * A worker's screen title: its title (`headOf`) when it has one, else its callsign, over its callsign, status and floor.
+ * A worker's screen title: its hue's square, then its title (`headOf`) when it has one, else its callsign, over its
+ * callsign, status and floor.
  * @param {Card} c @param {import('/lib/cards.js').Head | undefined} head
  */
 const workerTitleHtml = (c, head) =>
-  `<span class="title"><b>${esc(head ? head.title : c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')} · ${floorHtml(c.project)}</small></span>`
+  `<span class="title"><b>${swatchHtml(hueOf(board(), c))}${esc(head ? head.title : c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')} · ${floorHtml(c.project)}</small></span>`
 
 /** The ⋯ of a tab's screen, which opens the phone's own menu. */
 const MORE = `<button class="more" type="button" data-menu="" aria-label="More">${ICON.more}</button>`
@@ -1138,11 +1139,21 @@ const followBarColour = () => {
   meta?.setAttribute('content', getComputedStyle(bar).backgroundColor)
 }
 
+/** A worker's header carries its hue: the square before its title, and its wash when its extension asks for one. @param {Route} r */
+const drawBarHue = (r) => {
+  const c = r.t === 'worker' ? cardOf(r.id) : undefined
+  const hue = c && hueOf(board(), c)
+  bar.classList.toggle('hue-wash', !!c && washes(c, hue))
+  const properties = hue ? hueProperties(hue.hue) : { '--hue': '', '--hue-h': '', '--hue-c': '' }
+  for (const [name, value] of Object.entries(properties)) bar.style.setProperty(name, value || null)
+}
+
 function draw() {
   const r = route()
   for (const want of archivesMoved(archives.state(), board())) archives.dispatch(want)
   for (const key of sending) if (!board().waiting.some((w) => w.key === key)) sending.delete(key)
   morphPanel(bar, barHtml(r))
+  drawBarHue(r)
   morphPanel(tabs, tabsHtml(r))
   document.body.dataset.route = r.t
   document.body.toggleAttribute('data-tabs', tabOf(r) !== undefined)
@@ -1284,7 +1295,10 @@ tower.store.on((key) => {
     draw()
   })
 })
-tower.onScheme(followBarColour)
+// A worker's colour is fitted to the theme's surfaces as they are when drawn, so a change of scheme or prefs draws again.
+tower.onScheme(draw)
+tower.onThemes(draw)
+tower.prefs.on(draw)
 arrive(place.entry())
 
 /** A door for agents checking the phone: where it stands, and its place in the tab's history. */

@@ -27,6 +27,7 @@ import { ownKindOf, type CompiledFold } from './extensions.ts'
 import { withAddedTidy } from './verbs.ts'
 import { frozen } from '../shared/frozen.ts'
 import { thrownWords } from '../shared/thrown.ts'
+import { isHue } from '../shared/design.ts'
 
 /** A build's folds of one extension over this many ms is `slow`. */
 export const SLOW_MS = 50
@@ -77,6 +78,7 @@ const PartShape = z.strictObject({
     .optional(),
   lines: z.array(z.string()).optional(),
   title: z.strictObject({ text: z.string().min(1), by: z.string().min(1).optional() }).optional(),
+  hue: z.strictObject({ hue: z.string().refine(isHue, 'one of the named hues or #rrggbb'), look: z.enum(['swatch', 'wash']) }).optional(),
   asks: z
     .array(
       z.strictObject({
@@ -204,6 +206,7 @@ export const foldBoard = ({ board: built, cards: everyCard, card: oneCard, cards
     if (part.slots?.length) into.slots = [...(into.slots ?? []), ...tagged(cap, part.slots)]
     if (part.marks?.length) into.marks = [...(into.marks ?? []), ...tagged(cap, part.marks)]
     if (part.title && !into.title) into.title = { ...part.title, cap }
+    if (part.hue && !into.hue) into.hue = { ...part.hue, cap }
     if (!Object.keys(into).length) delete adds[key]
   }
 

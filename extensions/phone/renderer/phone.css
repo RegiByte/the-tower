@@ -16,7 +16,7 @@ body { background: var(--wall); color: var(--ink); font: var(--fs-l)/1.45 var(--
 #app, tower-drawer, dialog { touch-action: pan-x pan-y; }
 textarea, input { font-size: max(16px, 1em); }
 
-#bar { flex: none; display: flex; align-items: center; gap: var(--sp-s); min-height: var(--bar-h); padding: env(safe-area-inset-top) var(--sp-s) 0; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+#bar { flex: none; display: flex; align-items: center; gap: var(--sp-s); min-height: var(--bar-h); padding: env(safe-area-inset-top) var(--sp-s) 0; border-bottom: 1px solid var(--line); --hue-under: var(--panel-2); background-color: var(--hue-under); }
 #bar .back { flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--accent); font-size: 1.75rem; line-height: 1; border-radius: var(--radius-control); cursor: pointer; }
 #bar .title { flex: 1; min-width: 0; display: grid; }
 body[data-tabs] #bar .title:first-child { padding-left: var(--sp-m); }
