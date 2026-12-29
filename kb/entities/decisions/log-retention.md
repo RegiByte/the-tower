@@ -175,13 +175,13 @@ and offset, from its start and from the checkpoint it leaves, and replays its sc
 - *Deleting old logs*: loses the facts the archive, briefs and stats read. Only ever the user's explicit choice,
   by hand; nothing in the tower offers it. Trimming a screen recording deletes no fact, and is offered only with
   `retention.screenDays` set.
-- *Rebuilding the last frame of a trimmed log at read time*: differed from the frame served before in 11 of 40
-  sampled archives. The trim stores the frame itself.
+- *Rebuilding the last frame of a trimmed log at read time*: differed from the frame served before in a sample of
+  real archives, by a column on a wide character or a scrollback line. The trim stores the frame itself.
 - *Storing the frame as one output event before the exit*: drawn after the boot output the facts part keeps, it
   would need a special case in every reader, and a frame is not something that happened in the session. It sits in
   the part's first line, outside the events.
-- *Keeping only a resume chain's latest last frame*: about 5 KB a session, so every session's costs about 8 MB over
-  1,587 sessions, and needs no reasoning about chains at trim time.
+- *Keeping only a resume chain's latest last frame*: about 5 KB a session, so keeping every session's costs a few MB
+  over a thousand sessions, and needs no reasoning about chains at trim time.
 - *Archiving on a timer*: a change to the system root nobody pressed for surprises. Tidy is the one place what can go is listed and applied as shown.
 - *The host writing facts and screen to two files as it goes*: a host change kills running sessions, and two files
   written apart lose the one order the log has (an output before or after a hook). Split at Tidy, archives get the
