@@ -1037,7 +1037,6 @@ const spawnFrom = async (on) => {
 }
 
 /**
-/**
  * A chip's sheet over the form (`<tower-popover presentation="auto">`): an entry of its own (`spawn/topic`), so Back
  * and the OS back gesture close it and only it.
  * @type {(HTMLElement & { open: boolean }) | undefined}

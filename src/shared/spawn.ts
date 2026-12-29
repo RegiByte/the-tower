@@ -186,7 +186,7 @@ export type SpawnIo<D, I, K extends KeptDraft> = {
   kept?(d: K): void
   shown(): void
   started(id: string, on: D | undefined, from?: SpawnSource): void
-  /** A worker started with the form staying open on its choices (⌥⌘↩): the renderer stays where it is. Without it, nothing more is told. @since 2.%NEXT:tower% */
+  /** A worker started with the form staying open on its choices (⌥⌘↩), less those the worker now holds (a numbered callsign, a worktree name and branch): the renderer stays where it is. Without it, nothing more is told. @since 2.%NEXT:tower% */
   startedBehind?(id: string, on: D | undefined, from?: SpawnSource): void
   dismissed?(): void
   toast(text: string): void
@@ -407,6 +407,8 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
       clear: () => {
         root.querySelector('header :is(.opened-on, .draft)')?.remove()
         prompt().value = ''
+        for (const name of ['name', 'branch']) field(name).value = ''
+        if (field('callsign').value.includes('-')) field('callsign').value = ''
         sync()
         shell.focus(prompt())
       },

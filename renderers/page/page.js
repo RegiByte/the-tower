@@ -1415,7 +1415,11 @@ const spawning = wireSpawn(/** @type {HTMLDialogElement} */ ($('spawn')), {
     if (by?.open()) by.resolve(id)
     else (by?.resolve(undefined), goArriving(id))
   },
-  startedBehind: (id) => page.dispatch({ type: 'started', id }),
+  startedBehind: (id) => {
+    const by = answering()
+    page.dispatch({ type: 'started', id })
+    by?.resolve(by.open() ? id : undefined)
+  },
   dismissed: () => answering()?.resolve(undefined),
   toast,
   upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
