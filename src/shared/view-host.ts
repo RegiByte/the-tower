@@ -82,7 +82,7 @@ export type HostDeps = {
  * Where a view is mounted: its region's scale, its options, `showing` (`kit.showing`), its location's `args`, and
  * `kept`, what it kept of itself when the viewer last left it there (`Mounted.kept`), handed as `ctx.kept`.
  */
-export type Placed = { scale: Scale | undefined; options: Record<string, unknown>; showing?: (subject: Subject) => void; args?: string[]; kept?: unknown }
+export type Placed = { scale: Scale | undefined; options: Record<string, unknown>; showing?: (subject: Subject) => void; close?: () => void; args?: string[]; kept?: unknown }
 
 /** What a hosted view was asked while it isn't mounted, handed to it once it is: `seen` only once told, `pending` the subjects `show` was handed. */
 type Asked = { subject: Subject; options: Record<string, unknown>; seen: boolean | undefined; pending: Subject[] }
@@ -322,11 +322,11 @@ export function viewHost(deps: HostDeps) {
   })
 
   /**
-   * A view mounted into `el` on `subject`, `el` fitting the pane it sits in (`.tower-fit`): its kit lends the renderer's terminals and regions, each closed with it, and
-   * `showing`; `show` handed before the mount settles waits for it; new options are handed to its `options`, else it is
+   * A view mounted into `el` on `subject`, `el` fitting the pane it sits in (`.tower-fit`): its kit lends the renderer's terminals and regions, each closed with it,
+   * `showing`, and `close` where the region holding it closes it; `show` handed before the mount settles waits for it; new options are handed to its `options`, else it is
    * mounted afresh.
    */
-  function mountView(view: View, el: HTMLElement, subject: Subject, { scale, options, showing, args, kept }: Placed) {
+  function mountView(view: View, el: HTMLElement, subject: Subject, { scale, options, showing, close, args, kept }: Placed) {
     el.dataset.view = view.id
     el.classList.add('tower-fit')
     const scope = `v${++mounts}`
@@ -344,6 +344,7 @@ export function viewHost(deps: HostDeps) {
       ...lent,
       spawn: askedSpawn && ((on) => askedSpawn(on, () => machine.state().t !== 'closed')),
       showing,
+      ...(close && { close }),
       terminal: opened
         ? (host, path) => {
             const handle = opened(host, path)

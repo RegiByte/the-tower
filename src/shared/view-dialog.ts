@@ -56,7 +56,7 @@ export function viewDialog(id: string, beside: HTMLElement, { hosting, layout, s
       el.body.append(root)
       el.setAttribute('label', dialogLabel(view, subject))
       el.dataset.subject = subject.key
-      const hosted = hosting().mountView(view, root, subject, { scale: 'dialog', options: { ...laid, ...options } })
+      const hosted = hosting().mountView(view, root, subject, { scale: 'dialog', options: { ...laid, ...options }, close: () => held?.root === root && shut() })
       held = { key: subject.key, view: view.id, root, hosted }
       el.body.append(beside)
       el.open = true

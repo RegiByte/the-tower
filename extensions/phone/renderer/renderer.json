@@ -18,7 +18,7 @@
     { "id": "item.head", "subject": "item.*", "holds": ["badges", "verbs", "commands"], "description": "the item's view", "overflows": ["wrap"] }
   ],
   "layout": { "board.dialog": { "hidden": ["tower/settings"] }, "card.panes": { "order": ["tower/brief", "tower/shown", "tower/changes", "reviews/thread"], "hidden": ["tower/terminal"] } },
-  "kit": ["region", "run", "display", "displays", "go", "href", "bus", "toast", "notice", "confirm"],
+  "kit": ["region", "run", "display", "displays", "go", "href", "bus", "toast", "notice", "confirm", "close"],
   "themesOf": "page",
   "madeFor": "phone",
   "title": "Phone view"

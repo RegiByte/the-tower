@@ -898,7 +898,7 @@ const openOver = async (view, subject, options) => {
   const root = Object.assign(document.createElement('div'), { className: 'view-root' })
   dialogSheet.body.append(root)
   dialogSheet.setAttribute('label', dialogLabel(view, subject))
-  over = { key: subject.key, view: view.id, root, hosted: hosting.mountView(view, root, subject, { scale: 'dialog', options: { ...laid, ...options } }) }
+  over = { key: subject.key, view: view.id, root, hosted: hosting.mountView(view, root, subject, { scale: 'dialog', options: { ...laid, ...options }, close: () => void (over?.root === root && place.closeSheet()) }) }
   if (place.entry().sheet === 'dialog') draw()
   else place.openSheet('dialog')
 }

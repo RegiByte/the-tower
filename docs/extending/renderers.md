@@ -44,7 +44,7 @@ fields; a renderer with no file declares nothing. The tower page's is `renderers
 ```json
 {
   "regions": [{ "id": "card.head", "subject": "card", "holds": ["badges", "lines", "verbs", "commands"], "description": "the worker's header" }],
-  "kit": ["terminal", "region", "run", "display", "displays", "go", "bus", "toast", "notice", "confirm", "href", "showing", "location", "spawn", "now", "menuArea", "menuButton"],
+  "kit": ["terminal", "region", "run", "display", "displays", "go", "bus", "toast", "notice", "confirm", "href", "showing", "location", "spawn", "now", "menuArea", "menuButton", "close"],
   "keeps": [],
   "layout": { "card.head": { "lines": 1 } }
 }
@@ -65,7 +65,9 @@ Its keys are those a `Renderer` of `/lib/board.js` carries, each region a `Regio
 - `kit`: what it lends the views it hosts: a view is offered only where the kit holds every member it `needs`
   ([Views](views.md#views)). A renderer that draws subject menus (`subjectMenus` of `/lib/palette.js`) lends
   `menuArea`, `subjectAreaHtml` of `/lib/elements.js`, so a view's rows open their subject's menu on a right-click
-  (since 2.188), and `menuButton`, `subjectButtonHtml`, the ⋯ that opens it on a press (since 2.190).
+  (since 2.188), and `menuButton`, `subjectButtonHtml`, the ⋯ that opens it on a press (since 2.190). A renderer with a
+  region over the page (`board.dialog`) lends `close` to the view it holds, which closes it: `viewDialog` of
+  `/lib/view.js` does, given to `mountView` as `close` (since 2.%NEXT:tower%).
 - `keeps`: the chords it takes for itself, as the config's `keys` writes them: no extension's default chord takes one.
 - `layout`: its own default arrangement of its regions, by region id. The config's `renderers.<name>.layout` lies over
   it, and the viewer's, kept in `tower.store` under `layoutKey(name)`, over both: draw by
