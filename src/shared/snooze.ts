@@ -14,10 +14,10 @@ const NIGHT_ENDS_HOUR = 5
 
 const HOUR_MS = 3_600_000
 
-/** How long a snooze lasts: an hour, three, till the next morning, or until the worker needs the user. @since 2.%NEXT:tower% */
+/** How long a snooze lasts: an hour, three, till the next morning, or until the worker needs the user. @since 2.195 */
 export type SnoozeChoice = 'hour' | 'hours' | 'morning' | 'needs'
 
-/** The choices in the order every renderer offers them, each with its label. @since 2.%NEXT:tower% */
+/** The choices in the order every renderer offers them, each with its label. @since 2.195 */
 export const SNOOZE_CHOICES: readonly { choice: SnoozeChoice; label: string }[] = [
   { choice: 'hour', label: 'For an hour' },
   { choice: 'hours', label: 'For 3 hours' },
@@ -33,20 +33,20 @@ const morningAfter = (now: number) => {
   return at.getTime()
 }
 
-/** When a snooze chosen at `now` wakes the worker (epoch ms): none for `needs`, which waits until it needs the user. @since 2.%NEXT:tower% */
+/** When a snooze chosen at `now` wakes the worker (epoch ms): none for `needs`, which waits until it needs the user. @since 2.195 */
 export const snoozeUntil = (choice: SnoozeChoice, now: number): number | undefined =>
   choice === 'hour' ? now + HOUR_MS : choice === 'hours' ? now + 3 * HOUR_MS : choice === 'morning' ? morningAfter(now) : undefined
 
-/** How a snooze is said: `until 17:40`, `until Wed 9:00`, or `until it needs you`. @since 2.%NEXT:tower% */
+/** How a snooze is said: `until 17:40`, `until Wed 9:00`, or `until it needs you`. @since 2.195 */
 export const snoozeSaid = (snooze: Pick<SnoozedWorker, 'until'>, now: number) => (snooze.until === undefined ? 'until it needs you' : `until ${clockAt(snooze.until, now)}`)
 
-/** The call that snoozes the worker on `card` with `choice`, made at `now`. @since 2.%NEXT:tower% */
+/** The call that snoozes the worker on `card` with `choice`, made at `now`. @since 2.195 */
 export const snoozeCall = (card: Pick<Card, 'id'>, choice: SnoozeChoice, now: number) => {
   const until = snoozeUntil(choice, now)
   return ['marks/snooze', { session: card.id, ...(until !== undefined && { until }) }] as const
 }
 
-/** The call that wakes the worker on `card`. @since 2.%NEXT:tower% */
+/** The call that wakes the worker on `card`. @since 2.195 */
 export const wakeCall = (card: Pick<Card, 'id'>) => ['marks/wake', { session: card.id }] as const
 
 /** The value of a snooze menu's item that wakes the worker. */
@@ -55,7 +55,7 @@ export const WAKE = 'wake'
 /**
  * What a snooze menu offers on the worker `id` of `board` at `now`: each choice, the time it wakes as its hint, after
  * waking it on a worker snoozed, whom a new snooze takes from now. An item's value is its `SnoozeChoice`, or `WAKE`.
- * @since 2.%NEXT:tower%
+ * @since 2.195
  */
 export const snoozeItems = (board: Board, id: string, now: number) => {
   const snoozed = board.snoozed.find((s) => s.id === id)
@@ -72,7 +72,7 @@ const snoozable = (board: Board, card: Card) => card.onDuty || board.finished.so
 /**
  * What a worker's head says of snoozing it, beside its status: until when it is snoozed, which wakes it when pressed;
  * else a snooze that opens the menu of how long (`chooseSnooze`), on a worker a snooze means something for. The same in
- * every renderer: `data-snooze` and `data-wake` carry the worker's id. @since 2.%NEXT:tower%
+ * every renderer: `data-snooze` and `data-wake` carry the worker's id. @since 2.195
  */
 export const snoozeHeadHtml = (board: Board, card: Card, now: number) => {
   const snoozed = board.snoozed.find((s) => s.id === card.id)

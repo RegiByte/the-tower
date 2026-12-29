@@ -70,21 +70,21 @@ export const untestedFlagHtml = (c: Pick<Card, 'runtime' | 'runtimeRelease' | 'r
   return `<span class="untested" data-tip="${esc(untestedTitle(r))}">${esc(r.label)} ${esc(c.runtimeRelease!)} untested</span>`
 }
 
-/** A worker whose tower mod didn't load, in a few words: the likeliest cause is a runtime older than the tested range. @since 2.%NEXT:tower% */
+/** A worker whose tower mod didn't load, in a few words: the likeliest cause is a runtime older than the tested range. @since 2.195 */
 export const pluginUnloadedLine = ({ label, tested }: Pick<BoardRuntime, 'label' | 'tested'>) => `tower mod didn't load (${label} older than ${tested.lowest}?)`
 
-/** Why a worker is flagged for its tower mod, and where to look. @since 2.%NEXT:tower% */
+/** Why a worker is flagged for its tower mod, and where to look. @since 2.195 */
 export const pluginUnloadedTitle = ({ label, tested }: Pick<BoardRuntime, 'label' | 'tested'>) =>
   `the tower mod didn't load in this session: ${label} raised its own events but none of the mod's, so the worker's tool calls, turns and asks go unread and its card says little. ${label} refuses a mod it can't read: one older than ${tested.lowest} can't load it (tower doctor names the release); otherwise ${label}'s debug log says why`
 
-/** A worker's own flag for a tower mod that didn't load: `undefined` while it loaded. @since 2.%NEXT:tower% */
+/** A worker's own flag for a tower mod that didn't load: `undefined` while it loaded. @since 2.195 */
 export const pluginUnloadedFlagHtml = (c: Pick<Card, 'runtime' | 'pluginUnloaded'>, board: Pick<Board, 'runtimes'>) => {
   if (!c.pluginUnloaded) return undefined
   const r = board.runtimes[c.runtime]
   return `<span class="untested" data-tip="${esc(pluginUnloadedTitle(r))}">${esc(pluginUnloadedLine(r))}</span>`
 }
 
-/** The live workers whose tower mod didn't load, a line per runtime with the reason on hover. @since 2.%NEXT:tower% */
+/** The live workers whose tower mod didn't load, a line per runtime with the reason on hover. @since 2.195 */
 export const pluginUnloadedHtml = (board: Pick<Board, 'runtimes' | 'floors'>) =>
   Object.entries(board.runtimes)
     .map(([id, r]) => [r, board.floors.flatMap((f) => f.cards).filter((c) => c.live && c.runtime === id && c.pluginUnloaded).map((c) => c.callsign)] as const)

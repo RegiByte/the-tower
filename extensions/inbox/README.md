@@ -61,7 +61,7 @@ user is never forgotten.
 
 `tower x inbox list` prints the Inbox, the user's messages included, `!` on what needs the user, each item's key last, then the workers snoozed (`z`, until when); `tower x inbox done <key>...`
 and `tower x inbox seen --session <id> --turns <n>` mark it, `tower x inbox clear --workers '<json>' --notes <key>...` clears the news a list gave, from `clears` in `GET /inbox/list`. `tower x inbox snooze <worker> [--for 3h | --until <time>]` and `tower x inbox wake
-<worker>` snooze a worker for the user and wake it (the core's `marks/snooze` and `marks/wake`, since 1.%NEXT:inbox%): while it is snoozed, its
+<worker>` snooze a worker for the user and wake it (the core's `marks/snooze` and `marks/wake`, since 1.10): while it is snoozed, its
 answer and what it showed stay out of the Inbox. `GET /inbox/list` answers the same as JSON.
 
 ## Add it
