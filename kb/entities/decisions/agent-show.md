@@ -72,7 +72,8 @@ worker that made it.
   worker listens on calls it with the url `http://localhost:<port>` ([[leftover]]).
 - A framed `url` is also fetched once, without credentials (`no-cors`): when that fails or gets no answer in 15 s (a
   server stopped or not up yet, a port that speaks no HTTP, an http page under an https one), the frame's place says
-  nothing there answers as a web page, with Try again ([`tower/link`](ref:hub/src/views/link.ts#mount)). The frame
+  nothing there answers as a web page, with Try again, and an answer that comes later (a cold compile) brings the frame
+  back; Try again drops the ask before it ([`tower/link`](ref:hub/src/views/link.ts#mount)). The frame
   itself keeps a browser's error from the page.
 - `kind` takes the shelf's words: `file` (drawn in place), `url` (framed in place), `link` (opened in a browser
   tab: one that refuses framing, such as a claude.ai artifact).
