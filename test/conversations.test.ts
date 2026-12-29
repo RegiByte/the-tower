@@ -6,8 +6,8 @@ import { fixture } from './replay.ts'
 
 test('/clear moves a session to a new conversation, each with its own prompt and answer', () => {
   assert.deepEqual(conversationsOf(fixture('clear')), [
-    { id: '526186c3-7066-4691-9d1c-065cdc2d62a8', at: 5.751, resumed: false, saved: true, prompt: 'reply with exactly the word PONG and nothing else', answer: 'PONG' },
-    { id: '8c9fb546-abf3-4905-9965-c35b35401235', at: 10.118, resumed: false, saved: true, prompt: 'reply with exactly the word PING and nothing else', answer: 'PING' },
+    { id: '526186c3-7066-4691-9d1c-065cdc2d62a8', at: 5.751, resumed: false, saved: true, prompt: 'reply with exactly the word PONG and nothing else', opening: 'reply with exactly the word PONG and nothing else', answer: 'PONG' },
+    { id: '8c9fb546-abf3-4905-9965-c35b35401235', at: 10.118, resumed: false, saved: true, prompt: 'reply with exactly the word PING and nothing else', opening: 'reply with exactly the word PING and nothing else', answer: 'PING' },
   ])
 })
 
@@ -47,6 +47,7 @@ test("a background subagent's task notification is not the user's prompt, and th
       resumed: false,
       saved: true,
       prompt: 'Use the Agent tool to start one general-purpose subagent with this task: read facts.txt, then more.txt, then last.txt with the Read tool, one file per message, waiting for each before the next, then report all three. When it returns, tell me in one sentence what it found.',
+      opening: 'Use the Agent tool to start one general-purpose subagent with this task: read facts.txt, then more.txt, then last.txt with the Read tool, one file per message, waiting for each before the next, then…',
       answer: 'The agent found three related facts: a lighthouse at Saint Ives was painted red in 1902, its keeper was Thomas, and the lamp burned whale oil.',
     },
   ])
