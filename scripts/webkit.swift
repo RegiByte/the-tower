@@ -111,7 +111,7 @@ func press(_ chord: String) {
     guard let flag = names[name] else { fail("unknown modifier \(name)") }
     flags.insert(flag)
   }
-  let special: [String: String] = ["Escape": "\u{1b}", "Enter": "\r", "Tab": "\t", "Space": " ", "Backspace": "\u{7f}", "Home": "\u{F729}", "End": "\u{F72B}"]
+  let special: [String: String] = ["Escape": "\u{1b}", "Enter": "\r", "Tab": "\t", "Space": " ", "Backspace": "\u{7f}", "Home": "\u{F729}", "End": "\u{F72B}", "ArrowUp": "\u{F700}", "ArrowDown": "\u{F701}", "ArrowLeft": "\u{F702}", "ArrowRight": "\u{F703}"]
   let chars = special[key] ?? key
   guard let code = keyCodes[key.lowercased()] else { fail("no key code for \(key)") }
   for type in [NSEvent.EventType.keyDown, .keyUp] {
