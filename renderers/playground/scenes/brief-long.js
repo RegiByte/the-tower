@@ -116,6 +116,24 @@ export const scene = {
         if (!result.long || !Number(lines)) fail('the first long prompt should stay folded with its count of lines', result)
         return result
       },
+      /** Scrolls up from the end in steps and checks the entry in the middle of the view moves only as far as the scroll. */
+      steadyUp: async () => {
+        el.scrollTop = el.scrollHeight
+        await frame()
+        const jumps = []
+        for (let i = 0; i < 10; i++) {
+          const box = el.getBoundingClientRect()
+          const mid = box.top + box.height / 2
+          const entry = /** @type {HTMLElement} */ (entries().find((e) => e.getBoundingClientRect().top <= mid && e.getBoundingClientRect().bottom > mid))
+          const was = entry.getBoundingClientRect().top
+          const top = el.scrollTop
+          el.scrollTop = top - 250
+          await frame()
+          jumps.push(Math.round(entry.getBoundingClientRect().top - was - (top - el.scrollTop)))
+        }
+        if (jumps.some((j) => Math.abs(j) > 1)) fail('scrolling up should not move what is read by more than the scroll', { jumps })
+        return { jumps }
+      },
       /** Presses the "N new" button. */
       jump: async () => {
         pill.click()
