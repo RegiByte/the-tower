@@ -10,7 +10,9 @@ import { esc, span } from '/lib/words.js'
  * renderer shows: the workers' screens, questions and failures, the extensions' asks and offers, the workers stranded
  * on duty, the messages pending for you. Under them, quieter and uncounted, the workers that finished and wait for a
  * look. What the user dismissed on any device is left out. A row opens its worker, goes where its ask opens, or opens
- * the message's author; its × dismisses it on every device, or acknowledges the message.
+ * the message's author. Its act, shown while the pointer is over the row or focus is in it and always on a touch screen,
+ * dismisses it on every device, marks a finished answer seen, or acknowledges the message; focus then moves to the row
+ * that took its place.
  */
 
 const ID = 'tower/waiting'
@@ -34,7 +36,9 @@ const STYLE = viewCss(
   & .why { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
   & .age { margin-left: auto; flex: none; color: var(--faint); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
   & .gist { color: var(--faint); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .wait .icon-btn { flex: none; min-width: var(--control); }
+  & .wait .icon-btn { flex: none; min-width: var(--control); opacity: 0; }
+  & .wait:is(:hover, :focus-within) .icon-btn { opacity: 1; }
+  @media (hover: none) { & .wait .icon-btn { opacity: 1; } }
   & .finished-head { margin: var(--sp-s) 0 var(--sp-2xs); padding: 0 var(--sp-s); color: var(--muted); font-size: var(--fs-xs); }
   & .finished .call { color: var(--muted); }`,
 )
@@ -53,7 +57,13 @@ const floorHtml = (board: Board, project: string | undefined) => {
 
 const ageHtml = (since: number, now: number) => `<span class="age" data-age-since="${since}">${esc(span(now - since))}</span>`
 
-const dismissHtml = (key: string, tip: string) => `<button class="icon-btn" data-dismiss="${esc(key)}" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${ICON.close}</button>`
+/** A row's act: `label` names it with the row's subject, `tip` says what it does. */
+const actHtml = (key: string, label: string, tip: string, icon: string) => `<button class="icon-btn" data-dismiss="${esc(key)}" aria-label="${esc(label)}" data-tip="${esc(tip)}">${icon}</button>`
+
+const dismissHtml = (key: string, tip: string) => actHtml(key, tip, tip, ICON.close)
+
+/** The tip of a finished answer's act, which marks it seen. */
+const DONE_TITLE = 'done: mark this answer seen on every device'
 
 /** The tip of a stranded worker's dismiss. */
 const DISMISS_STRANDED_TITLE = 'dismiss this: out of your way while the worker stays stranded'
@@ -94,7 +104,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
   const list = host.querySelector<HTMLElement>('.waiting')!
   const finishedPart = host.querySelector<HTMLElement>('.finished-part')!
 
-  const cardRowHtml = (id: string, key: string, why: string, since: number, dismissTip: string, at: number, here: string | undefined) => {
+  const cardRowHtml = (id: string, key: string, why: string, since: number, act: 'dismiss' | 'done', dismissTip: string, at: number, here: string | undefined) => {
     const card = findCard(board, id)
     if (!card) return ''
     const current = here === `card:${id}` ? ' aria-current="true"' : ''
@@ -103,14 +113,14 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     const tip = [head && `${card.callsign}: ${head.title}`, gist].filter(Boolean).join('\n')
     return `<li class="wait ${lampOf(card)}" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go" data-card="${esc(id)}"${tip ? ` data-tip="${esc(tip)}"` : ''}>
       <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? `${esc(head.title)}<span class="sr-only">, ${esc(card.callsign)}</span>` : esc(card.callsign)}</span>${floorHtml(board, card.project)}<span class="why">${esc(why)}</span>${ageHtml(since, at)}</span>
-      ${gist ? `<span class="gist">${esc(gist)}</span>` : ''}</button>${dismissHtml(key, dismissTip)}</li>`
+      ${gist ? `<span class="gist">${esc(gist)}</span>` : ''}</button>${act === 'done' ? actHtml(key, `Done: ${card.callsign}'s answer`, DONE_TITLE, ICON.check) : actHtml(key, `Dismiss ${card.callsign}: ${dismissTip}`, dismissTip, ICON.close)}</li>`
   }
 
   /** The author's latest card, when the message's author is a worker the board holds. */
   const authorCard = (mail: BoardMail) => board.floors.flatMap((f) => f.cards).find((c) => !c.continuedBy && workerKeyOf(c) === mail.author.w)
 
   const rowHtml = (r: Row, at: number, here: string | undefined) => {
-    if (r.t === 'stranded') return cardRowHtml(r.s.id, r.s.key, 'stranded', r.s.since, DISMISS_STRANDED_TITLE, at, here)
+    if (r.t === 'stranded') return cardRowHtml(r.s.id, r.s.key, 'stranded', r.s.since, 'dismiss', DISMISS_STRANDED_TITLE, at, here)
     if (r.t === 'mail') {
       const { mail } = r
       const card = authorCard(mail)
@@ -128,7 +138,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
         <span class="line"><span class="lamp"></span><span class="call">${esc(a.title)}</span>${floorHtml(board, projectOfKey(board, a.subject))}${ageHtml(a.since, at)}</span>
         <span class="gist">${esc(a.cap)} asks</span></button>${dismissHtml(a.key, a.sound === 'offer' ? DISMISS_OFFER_TITLE : DISMISS_ASK_TITLE)}</li>`
     }
-    return cardRowHtml(a.id, a.key, WAIT_SAID[a.reason], a.since, DISMISS_TITLE, at, here)
+    return cardRowHtml(a.id, a.key, WAIT_SAID[a.reason], a.since, a.reason === 'done' ? 'done' : 'dismiss', DISMISS_TITLE, at, here)
   }
 
   /** The subject open in the main pane, when it is one a row goes to. */
@@ -169,16 +179,32 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     kit.display(a.subject)
   }
 
-  /** Dismisses `key` on every device, or acknowledges the message it names: what fails is said. */
+  /** The key of the row after `key`'s, else the one before it, in the order drawn: where focus goes once `key`'s row leaves. */
+  const keyAfter = (key: string) => {
+    const keys = [...host.querySelectorAll<HTMLElement>('.wait[data-key]')].map((el) => el.dataset.key!)
+    const at = keys.indexOf(key)
+    return keys[at + 1] ?? keys[at - 1]
+  }
+
+  /** Moves focus to the row keyed `key`, when it is still drawn. */
+  const focusRow = (key: string | undefined) => {
+    const row = key === undefined ? undefined : [...host.querySelectorAll<HTMLElement>('.wait[data-key]')].find((el) => el.dataset.key === key)
+    row?.querySelector<HTMLElement>('.go')?.focus()
+  }
+
+  /**
+   * Dismisses `key` on every device, or acknowledges the message it names: what fails is said. When focus was in its
+   * row, it moves to the row that takes its place, so a list is cleared from the keyboard.
+   */
   const dismiss = (key: string) => {
+    const focused = host.querySelector('.wait[data-key]:focus-within') as HTMLElement | null
+    const next = focused?.dataset.key === key ? keyAfter(key) : undefined
     const m = /^mail:(\d+)$/.exec(key)
-    if (m) {
-      acked = new Set([...acked, Number(m[1])])
-      draw()
-      return void tower.call('messaging/ack', { ids: [Number(m[1])] }).catch((err: Error) => kit.toast(err.message))
-    }
-    hidden = new Set([...hidden, key])
+    if (m) acked = new Set([...acked, Number(m[1])])
+    else hidden = new Set([...hidden, key])
     draw()
+    if (focused) focusRow(next)
+    if (m) return void tower.call('messaging/ack', { ids: [Number(m[1])] }).catch((err: Error) => kit.toast(err.message))
     void tower.call('marks/dismiss', { keys: [key] }).catch((err: Error & { code?: string }) => err.code === 'not_found' || kit.toast(err.message))
   }
 

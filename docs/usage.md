@@ -170,7 +170,8 @@ waits on you on its Dock icon and in the menu bar.
 
 A worker's answer you haven't seen is listed apart, under **Finished**, on every device. Opening the worker anywhere
 (its card, its Brief, its desk in Tower 3D, its screen on the phone) or typing into it ends it there and everywhere
-else; × dismisses it. A worker you started that went home keeps its last answer there for `retention.finishedDays`
+else; its ✓ marks it seen. A row's ✓ or × shows while the pointer is over the row or focus is in it, and always on a
+touch screen. A worker you started that went home keeps its last answer there for `retention.finishedDays`
 (3 days), so its final report isn't missed; a hire's answer goes to whoever hired it.
 
 A worker that asks you something (a permission, a question, a plan, or Claude's trust screen on a new folder) is
