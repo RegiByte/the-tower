@@ -3,7 +3,7 @@
   "version": "1.0",
   "title": "Titles",
   "description": "What a worker is for, drawn above its callsign: set at hire, by the user or by any worker.",
-  "requires": { "tower": "2.%NEXT:tower%" },
+  "requires": { "tower": "2.193" },
   "client": "client",
   "settings": {
     "type": "object",

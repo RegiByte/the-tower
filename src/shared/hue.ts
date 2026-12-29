@@ -5,17 +5,17 @@
 import type { Board, Card } from '../bridge/board.ts'
 import type { AddedHue } from './extensions.ts'
 
-/** A card's hue: the first extension's in fold order to add one; none when no extension colours it. @since 2.%NEXT:tower% */
+/** A card's hue: the first extension's in fold order to add one; none when no extension colours it. @since 2.193 */
 export const hueOf = (board: Pick<Board, 'adds'>, card: Pick<Card, 'id'>): AddedHue | undefined => board.adds[`card:${card.id}`]?.hue
 
-/** Whether a card draws its hue's wash: its extension asks for one, and the card isn't waiting on the user's answer. @since 2.%NEXT:tower% */
+/** Whether a card draws its hue's wash: its extension asks for one, and the card isn't waiting on the user's answer. @since 2.193 */
 export const washes = (card: Pick<Card, 'waiting' | 'attention'>, hue: AddedHue | undefined): boolean =>
   hue?.look === 'wash' && !(card.waiting && card.attention === 'needs')
 
 /**
  * Whether the board draws washes: a card carries a hue whose look is `wash`. While it does, every card that needs the
  * user is drawn louder than without washes, hued or not, so it stays the one loud card beside a coral or rose wash.
- * @since 2.%NEXT:tower%
+ * @since 2.193
  */
 export const washing = (board: Pick<Board, 'adds'>): boolean => Object.values(board.adds).some((added) => added?.hue?.look === 'wash')
 
@@ -23,7 +23,7 @@ export const washing = (board: Pick<Board, 'adds'>): boolean => Object.values(bo
  * The rules a renderer adds for hues. `.hue-swatch`: the square. `.hue-wash`, on an element carrying the hue's properties:
  * the wash, its background at its own lightness with the hue's angle and chroma, laid as an image over its background
  * colour so the element's states keep setting that colour. The element names its background as it is now, hovered or
- * selected included, in `--hue-under` (its panel when it doesn't). @since 2.%NEXT:tower%
+ * selected included, in `--hue-under` (its panel when it doesn't). @since 2.193
  */
 export const HUE_CSS = `.hue-swatch { display: inline-block; flex: none; width: .625em; height: .625em; border-radius: var(--radius-s); background: var(--hue); vertical-align: .05em; margin-inline-end: .4em; }
 .hue-wash { --hue-washed: oklch(from var(--hue-under, var(--panel)) l var(--hue-c) var(--hue-h)); background-image: linear-gradient(var(--hue-washed), var(--hue-washed)); }`

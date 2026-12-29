@@ -1,9 +1,9 @@
 {
   "id": "roles",
-  "version": "1.%NEXT:roles%",
+  "version": "1.2",
   "title": "Roles",
   "description": "A worker's role: a default model and effort on each runtime, a prompt joining its system prompt, and flags the tower reads (whether it hires, whether it is consulted). A hire naming no role can take a default one.",
-  "requires": { "tower": "2.%NEXT:tower%" },
+  "requires": { "tower": "2.193" },
   "server": "server.ts",
   "settings": {
     "type": "object",

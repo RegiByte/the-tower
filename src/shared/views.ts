@@ -191,7 +191,7 @@ export const busOf = (): Bus => {
  * renderer that draws subject menus (@since 2.188); `menuButton`, the ⋯ that opens the subject menu for `key` on a press or
  * the keyboard, named `label`, `place` naming where it is drawn, lent by the same renderers (@since 2.190); `close`, closing
  * the region over the page that holds the view (`board.dialog`), for a view that finishes what it was opened for (a form
- * saved), lent only to a view that region holds (@since 2.%NEXT:tower%). A renderer lends what its `renderer.json` kit
+ * saved), lent only to a view that region holds (@since 2.193). A renderer lends what its `renderer.json` kit
  * names; a view uses `href`, `showing`, `location`, `spawn`, `now`, `displays`, `menuArea`, `menuButton` and `close`
  * when they are lent, so a renderer without
  * them still hosts the views that do.

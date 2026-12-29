@@ -27,7 +27,7 @@ Since 2.171 the batch accepts explicit `path:` homes. Raw paths outside configur
 so callers can discover repo links in prose. An explicit `path:` home has a discussion
 and count but no copy served by `/document`, so their location is `gone`.
 
-Since 2.%NEXT:tower%, every read of messages gives each message that names a subject a `subjects` list: one entry per
+Since 2.193, every read of messages gives each message that names a subject a `subjects` list: one entry per
 subject its words' inline references (`[label](tower:<key>)`) and its sources (`refs`) name, each with its `key` (the
 subject's, without a place), `kind`, `name`, `where` it is (`shown by RICK-15`, `in FRIDAY-84’s worktree`), `gone`
 with why where it went away, and `open`, what a worker runs or reads to open it. It is derived when read and never

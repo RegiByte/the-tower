@@ -107,7 +107,7 @@ const openAttrs = (read: SubjectKey, links: RefLinks) => {
  * The inline references in a message's rendered words (the spans `markdownHtml` draws for its `tower:` links), each
  * drawn as what it names: a link with its kind's icon that opens it at its place; struck and followed by "gone" when
  * what it names went away; its words alone when its key doesn't read or nothing here knows its kind. Run it before
- * `linkReferences`, which leaves the words inside a link as they are. @since 2.%NEXT:tower%
+ * `linkReferences`, which leaves the words inside a link as they are. @since 2.193
  */
 export const linkSubjects = (html: string, subjects: readonly SubjectView[] | undefined, links: RefLinks) => {
   if (!html.includes('data-subject-ref')) return html
@@ -171,7 +171,7 @@ const sourceHtml = (ref: Ref, subjects: readonly SubjectView[] | undefined, link
 /**
  * A message's sources, what it was written from, as a quiet row under its words: each by its kind's icon and name,
  * its place, else where it is (the whole of both in its tip and accessible name), and the words it quotes folded under
- * their cut first line. Named "Sources" for assistive technology, with no heading drawn. None for a message with no sources. @since 2.%NEXT:tower%
+ * their cut first line. Named "Sources" for assistive technology, with no heading drawn. None for a message with no sources. @since 2.193
  */
 export const sourcesHtml = (refs: readonly Ref[] | undefined, subjects: readonly SubjectView[] | undefined, links: RefLinks) =>
   refs?.length ? `<ul class="sources" aria-label="Sources">${refs.map((ref) => sourceHtml(ref, subjects, links)).join('')}</ul>` : ''

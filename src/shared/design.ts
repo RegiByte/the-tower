@@ -176,7 +176,7 @@ const luminance = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-/** The WCAG contrast ratio of two `#rrggbb` colours, 1 to 21. @since 2.%NEXT:tower% */
+/** The WCAG contrast ratio of two `#rrggbb` colours, 1 to 21. @since 2.193 */
 export const contrastOf = (a: string, b: string): number => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((p, q) => q - p)
   return (hi + 0.05) / (lo + 0.05)
@@ -188,7 +188,7 @@ export const MARK_CONTRAST = 3
 /**
  * `hex` as drawn on `surface` so it reaches `min` contrast: its hue kept, its OKLCH lightness moved away from the
  * surface (darker on light paper, lighter on dark) one step at a time, its chroma eased as it moves so it stays in gamut.
- * A colour that already reaches `min` comes back exactly as given; a colour with no hue stays grey. @since 2.%NEXT:tower%
+ * A colour that already reaches `min` comes back exactly as given; a colour with no hue stays grey. @since 2.193
  */
 export const fitColour = (hex: string, surface: string, min = MARK_CONTRAST): string => {
   if (contrastOf(hex, surface) >= min) return hex
@@ -205,7 +205,7 @@ export const fitColour = (hex: string, surface: string, min = MARK_CONTRAST): st
 
 /**
  * The named hues an identity colour may be, each the `#rrggbb` it starts from: like any other colour, fitted to the
- * surface it is drawn on. @since 2.%NEXT:tower%
+ * surface it is drawn on. @since 2.193
  */
 export const HUES = {
   teal: '#2fb5a6',
@@ -220,15 +220,15 @@ export const HUES = {
   coral: '#ee7b5c',
 } as const
 
-/** One of `HUES`' names, or any colour as `#rrggbb`. @since 2.%NEXT:tower% */
+/** One of `HUES`' names, or any colour as `#rrggbb`. @since 2.193 */
 export type HueName = keyof typeof HUES
 
-/** Whether `value` is a hue a card can carry: one of `HUES`' names or `#rrggbb`. @since 2.%NEXT:tower% */
+/** Whether `value` is a hue a card can carry: one of `HUES`' names or `#rrggbb`. @since 2.193 */
 export const isHue = (value: string): boolean => Object.hasOwn(HUES, value) || /^#[0-9a-f]{6}$/i.test(value)
 
 /**
  * A hue as drawn over every surface in `surfaces` (a card's panel and its selected panel-2), at `MARK_CONTRAST` on each:
- * a name resolves to its colour, then the colour is fitted to each surface in turn. @since 2.%NEXT:tower%
+ * a name resolves to its colour, then the colour is fitted to each surface in turn. @since 2.193
  */
 export const hueOn = (hue: string, surfaces: readonly string[]): string => surfaces.reduce((colour, surface) => fitColour(colour, surface), hexOfHue(hue))
 
@@ -240,7 +240,7 @@ const WASH_CHROMA = 0.02
 /**
  * A hue's wash as OKLCH channels, for a card to take over its own background: `h`, the hue's angle in degrees, and `c`, a
  * little of its chroma. The card keeps its background's lightness (`oklch(from <background> l c h)`), so its text keeps
- * the contrast it has without a wash whatever colour was picked. A colour with no hue gives no chroma. @since 2.%NEXT:tower%
+ * the contrast it has without a wash whatever colour was picked. A colour with no hue gives no chroma. @since 2.193
  */
 export const washOf = (hue: string): { h: number; c: number } => {
   const [, A, B] = toOklab(hexOfHue(hue))

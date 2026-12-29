@@ -53,7 +53,7 @@ opens (a right-click, the context-menu key, a long press): the core's tray and c
 row through it (since 2.188). `menuButton(place, key, label)` is the ⋯ that opens the same menu on a press or the
 keyboard: Messages' document dialog draws one in its bar (since 2.190). `close()` closes the region over the page that
 holds the view, `board.dialog`, for a view that finishes what it was opened for: the titles extension's form closes as
-it saves (since 2.%NEXT:tower%). Only a view that region holds is lent it. A view that can be
+it saves (since 2.193). Only a view that region holds is lent it. A view that can be
 mounted twice at once (a worker in the main pane and in a grid cell) puts `ctx.scope` first in every id it spells,
 `domId(scope + '/row', key)`.
 
@@ -219,7 +219,7 @@ main region, and one with `dialog` alone is offered nowhere there. It opens by d
 the location stay as they are, so a reload closes it, and so do Escape, a press outside and display of anything else.
 A view there reads `ctx.scale === 'dialog'` to leave out a title and close of its own. A short form declares
 `"size": "fit"` on its view: the region draws it as tall as what it holds, a column wide on the page and Tower 3D and a
-sheet fitted to it on the phone, where it is otherwise the tall dialog (since 2.%NEXT:tower%). The kit's `close` ends it
+sheet fitted to it on the phone, where it is otherwise the tall dialog (since 2.193). The kit's `close` ends it
 when its work is done. [`extensions/titles`](../../extensions/titles/) is a short one.
 [`extensions/guides`](../../extensions/guides/) is one to copy.
 
@@ -539,7 +539,7 @@ extensions` (header of `scripts/sandbox.ts`).
 }`): each value is logged in the new session's log as `tower.x.<cap>.<field>` before its PTY starts, so a card fold
 reads it from `own.facts`. Every renderer's spawn form draws a field unless its `form` is `false`, its choices read from
 the path `options.from` names in the extension's own floor part, which its floor fold's `x` declares as an array. The
-form draws each field as a chip beside the others: `words.icon` (since 2.%NEXT:tower%), a core icon's name or an SVG of
+form draws each field as a chip beside the others: `words.icon` (since 2.193), a core icon's name or an SVG of
 the client folder as a command's, is drawn on the chip, alone while the field is empty, its label and hint the tip. A
 capability nobody provides, off on the floor, or a field it doesn't declare is `invalid`. A worker sets one with `tower
 hire … x.<cap>.<field> <value>`; a command line's value is a string, so a field set there takes a string schema.

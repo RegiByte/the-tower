@@ -264,11 +264,11 @@ scratch root of its own.
 
 **Writable facts** put a value on a card with no server code. A fact that declares `writable` has a door,
 `POST /<cap>/facts/<name> { session?, value }`, which logs the value as the fact on the session through the host, with
-who wrote it as `by`: `user`, or the writing worker's session (since 2.%NEXT:tower%). `session` names the worker by its
-session's id or by its callsign, a worker on duty winning over past holders (since 2.%NEXT:tower%). `value` holds to
+who wrote it as `by`: `user`, or the writing worker's session (since 2.193). `session` names the worker by its
+session's id or by its callsign, a worker on duty winning over past holders (since 2.193). `value` holds to
 the fact's schema, or is `null`; `writable` names who may write it: `user`, a caller with no `tower-session`, which
 names the `session`; `self`, a worker writing its own, which leaves `session` out or names its own; `workers`, any
-worker on any worker's session, its own included (since 2.%NEXT:tower%). All are claims, as every caller is. Its errors
+worker on any worker's session, its own included (since 2.193). All are claims, as every caller is. Its errors
 are `invalid` (the body or the value off its schema, a user naming no session), `refused` (a caller `writable` doesn't
 name, a worker naming another's session where `workers` isn't named, any other caller, since an extension logs its own
 facts with `ctx.facts.append`, or a floor where the capability is off), `not_found` (no capability, no such writable
@@ -287,12 +287,12 @@ restart.
 `folds.card.project` is a card's fold written in the manifest: `{ "lines": { "from": "fact:<name>", "pick": "last" } }`
 puts one line on the card, the newest value of that fact over the worker's lineage, wherever a renderer draws a
 card's `lines`. The projection also publishes those values as its part, by their facts' names, each by its fact's
-schema (since 2.%NEXT:tower%): tabline's card holds `x.tabline = { line: "…" }`, none while the line is blank. A value logged under an older,
+schema (since 2.193): tabline's card holds `x.tabline = { line: "…" }`, none while the line is blank. A value logged under an older,
 wider schema still shows, and stays out of the part. An
 extension that declares `requires` or `wants` on it reads that in its own card fold, as it reads any part, so a
 manifest-only extension's facts are open to others with no server code; renaming a fact changes that part, so it moves
 the provider's major. A projection's `title` puts the fact's newest value as the card's title, with who set it
-(since 2.%NEXT:tower%). Anything that computes is a fold of the server's.
+(since 2.193). Anything that computes is a fold of the server's.
 [`examples/extensions/tabline`](../../examples/extensions/tabline/) is one: a fact, its projection and a command that
 asks for the line.
 
@@ -309,14 +309,14 @@ weekly budget and `/stats`, those two the default command's. Set a reading's `co
 run Claude as the sessions do with `ctx.run(argv, { …, env })`, and read one account at a time. The bundled quota
 probe (`extensions/quota`) is one.
 
-**A card's title** (since 2.%NEXT:tower%) says what its worker is for, drawn as the card's first line above its
+**A card's title** (since 2.193) says what its worker is for, drawn as the card's first line above its
 callsign on every surface: a fold's `title`, `{ text, by? }`, one per card, the first extension's in fold order. With
 none, the card's `opening` stands in: the first non-empty line of its first prompt, its heading marks and markdown
 removed. `headOf(board, card)` in `/lib/cards.js` gives either, and `headTip`, `headName` and `gistRepeatsHead` say it
 the same way everywhere: a renderer draws a head through them, never from the card alone. A region holds `title` where
 it draws one. The bundled `titles` extension is the one that sets it.
 
-**A card's hue** (since 2.%NEXT:tower%) is its worker's identity colour: a fold's `hue`, `{ hue, look }`, one per card,
+**A card's hue** (since 2.193) is its worker's identity colour: a fold's `hue`, `{ hue, look }`, one per card,
 the first extension's in fold order. `hue` is one of the ten names in `HUES` (`/lib/design.js`), each a preset
 `#rrggbb`, or any `#rrggbb`; `look` is `swatch`, a small square before the title (before the callsign when the card has
 no title), or `wash`, the square and a pastel wash over the card. `hueOf(board, card)` in `/lib/cards.js` reads it apart

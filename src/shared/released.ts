@@ -3,13 +3,13 @@
  * stamp reads as is the next one (src/shared/versions.ts). Written only by `npm run tool:stamps -- release`.
  */
 export const RELEASED: Record<string, string> = {
-  "tower": "2.192",
+  "tower": "2.193",
   "atrium": "1.0",
   "autotidy": "1.0",
   "chat": "1.8",
-  "comms": "1.10",
+  "comms": "1.11",
   "drafts": "1.2",
-  "exports": "1.16",
+  "exports": "1.17",
   "files": "1.0",
   "floors": "1.0",
   "grid": "2.5",
@@ -24,13 +24,14 @@ export const RELEASED: Record<string, string> = {
   "policies": "2.2",
   "pr-status": "1.1",
   "quota": "1.2",
-  "quote": "2.3",
+  "quote": "2.4",
   "registries": "1.9",
   "reviews": "2.5",
-  "roles": "1.1",
+  "roles": "1.2",
   "tabline": "1.0",
   "tabline-remind": "1.0",
   "themes": "1.0",
+  "titles": "1.0",
   "tower-design": "1.0",
   "tower3d": "1.2"
 }

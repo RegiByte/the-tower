@@ -67,7 +67,7 @@ export const subjectHtml = (place: string, key: string, label: string, row: stri
 export type PopoverPlace = {
   side?: 'top' | 'right' | 'bottom' | 'left'
   align?: 'start' | 'center' | 'end'
-  /** `auto`: a sheet from the bottom of a small touch screen, beside its button elsewhere; `sheet`: a sheet everywhere. @since 2.%NEXT:tower% */
+  /** `auto`: a sheet from the bottom of a small touch screen, beside its button elsewhere; `sheet`: a sheet everywhere. @since 2.193 */
   presentation?: 'auto' | 'sheet'
 }
 

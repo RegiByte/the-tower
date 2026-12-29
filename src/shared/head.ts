@@ -40,11 +40,11 @@ export const openingLine = (prompt: string | undefined): string | undefined => {
 
 /**
  * A worker's head: `title`, what it is for; `from`, an extension's title contribution (`set`, by the capability `cap`,
- * `by` who set it when known) or the opening line of its first prompt (`prompt`). @since 2.%NEXT:tower%
+ * `by` who set it when known) or the opening line of its first prompt (`prompt`). @since 2.193
  */
 export type Head = { title: string; from: 'set'; cap: string; by?: string } | { title: string; from: 'prompt' }
 
-/** A worker's head, its title set or else from its first prompt; none for a worker with neither, whose card is as before. @since 2.%NEXT:tower% */
+/** A worker's head, its title set or else from its first prompt; none for a worker with neither, whose card is as before. @since 2.193 */
 export const headOf = (board: Pick<Board, 'adds'>, card: Pick<Card, 'id' | 'opening'>): Head | undefined => {
   const set = board.adds[`card:${card.id}`]?.title
   if (set) return { title: set.text, from: 'set', cap: set.cap, ...(set.by !== undefined && { by: set.by }) }
@@ -53,7 +53,7 @@ export const headOf = (board: Pick<Board, 'adds'>, card: Pick<Card, 'id' | 'open
 
 /**
  * Where a head's title came from, in words, for its tip after the title: who set it (`nameOf` a worker's session, its
- * callsign), or that it is its first prompt's. @since 2.%NEXT:tower%
+ * callsign), or that it is its first prompt's. @since 2.193
  */
 export const headSource = (head: Head, nameOf: (session: string) => string | undefined): string => {
   if (head.from === 'prompt') return 'from its first prompt'
@@ -61,15 +61,15 @@ export const headSource = (head: Head, nameOf: (session: string) => string | und
   return head.by === 'user' ? 'title set by you' : `title set by ${nameOf(head.by) ?? 'a worker'}`
 }
 
-/** A head's tip: the whole title, then where it came from. @since 2.%NEXT:tower% */
+/** A head's tip: the whole title, then where it came from. @since 2.193 */
 export const headTip = (head: Head, nameOf: (session: string) => string | undefined): string => `${head.title}\n${headSource(head, nameOf)}`
 
-/** A worker's accessible name: its title then its callsign, or its callsign alone. @since 2.%NEXT:tower% */
+/** A worker's accessible name: its title then its callsign, or its callsign alone. @since 2.193 */
 export const headName = (head: Head | undefined, callsign: string): string => (head ? `${head.title}, ${callsign}` : callsign)
 
 /**
  * Whether a card's gist only repeats its head: the gist is its prompt, and the head that prompt's opening line, so the
- * card leaves the gist out. @since 2.%NEXT:tower%
+ * card leaves the gist out. @since 2.193
  */
 export const gistRepeatsHead = (card: Parameters<typeof gistOf>[0], head: Head | undefined): boolean =>
   head?.from === 'prompt' && gistOf(card)?.kind === 'prompt' && openingLine(card.conversations.at(-1)?.prompt) === head.title

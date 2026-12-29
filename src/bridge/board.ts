@@ -161,7 +161,7 @@ export type Card = {
   startedFrom?: StartedFrom
   /**
    * The opening line of its first prompt (`openingLine`): its launch prompt's, else the first the user gave its first
-   * session. What its head says it is for while no extension titles it (`headOf`). @since 2.%NEXT:tower%
+   * session. What its head says it is for while no extension titles it (`headOf`). @since 2.193
    */
   opening?: string
   /**
