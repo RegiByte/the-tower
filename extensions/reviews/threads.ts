@@ -76,6 +76,13 @@ const filedByCheckout = (files: { id: string }[]): Map<string, FiledThread[]> =>
   return index
 }
 
+/** The thread files by item id, indexed once per files array. */
+const byIdIndex = new WeakMap<ThreadFile[], Map<string, ThreadFile>>()
+const fileById = (files: ThreadFile[], id: string): ThreadFile | undefined => {
+  if (!byIdIndex.has(files)) byIdIndex.set(files, new Map(files.map((f) => [f.id, f])))
+  return byIdIndex.get(files)!.get(id)
+}
+
 /** Where a checkout's work stands for work begun at `since`: landed, with its thread, once Tidy filed one after it began. */
 const stateSince = (checkout: string, read: CheckoutsRead, files: { id: string }[], since: string): ThreadState => {
   const state = checkoutState(checkout, read)
@@ -93,7 +100,7 @@ export const cardPart = (card: Card, floor: Floor, files: ThreadFile[], review: 
   const thread = review?.thread ?? card.checkout
   const threadState = stateSince(thread, read, files, since)
   const live = threadState.is === 'live'
-  const file = files.find((f) => f.id === threadId(thread))
+  const file = fileById(files, threadId(thread))
   const filed = own.is === 'landed' ? own.filed : undefined
   return {
     thread,
@@ -108,7 +115,7 @@ export const cardPart = (card: Card, floor: Floor, files: ThreadFile[], review: 
 /** The thread file a card's part names: its work's, or the one Tidy filed once that work landed; none before a note is written. */
 export const threadFileOf = (part: CardPart, files: ThreadFile[]): ThreadFile | undefined => {
   const filed = part.threadState.is === 'landed' ? part.threadState.filed : undefined
-  return files.find((f) => f.id === (filed?.id ?? threadId(part.thread)))
+  return fileById(files, filed?.id ?? threadId(part.thread))
 }
 
 /** A floor's threads: each live thread file's (`<checkout>.md`), in id order. */
