@@ -119,8 +119,12 @@ behavior ([[renderer-is-disposable]]):
   The new-worker form runs in any shell a renderer gives it ([`spawnIn`](ref:hub/src/shared/spawn.ts#spawnIn): a
   root it draws in, `open`, `close`, and where the caret starts); `wireSpawn` is the modal dialog's shell, Esc and a
   press that begins and ends on its backdrop (`onBackdropPress`, the core of `closeOnBackdrop`) dispatching Cancel, and the
-  phone's is a `<tower-drawer>` sheet, so its fields, extension fields, defaults and validation are one model. It
-  opens on a floor or on none yet, Start disabled until a `floor` event picks one; that event, at any time, draws the
+  phone's is a `<tower-drawer>` sheet, so its fields, extension fields, defaults and validation are one model. It is
+  the composer the chat uses, Start in its foot, over a row of chips (Floor, Where, Model, Callsign, each extension's
+  spawn field), each opening its fields in a `<tower-popover presentation="auto">`, a sheet on a small touch screen; a
+  field that refuses what was typed, or a floor not yet picked, opens its chip at Start, focused, and the chip says
+  why in a word. `start-again` (⌥⌘↩) starts a worker and keeps the form on the same choices, its prompt emptied. It
+  opens on a floor or on none yet, Start opening the Floor chip until a `floor` event picks one; that event, at any time, draws the
   form again on the new floor with every text typed kept (the prompt, the callsign, a cut's name and branch) and
   each choice the new floor still offers (runtime, model, effort, an extension's field), where it starts back at the
   new floor's default. A renderer's way of picking the floor is its own: the floor picker of
