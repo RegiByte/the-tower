@@ -18,7 +18,7 @@ import { checkpointFor, foldLog } from '../src/checkpoints.ts'
 import { sessionLogPath, systemPaths } from '../src/shared/paths.ts'
 import type { LogEvent, SessionHeader } from '../src/shared/model.ts'
 import { KEPT_WHOLE, SPLIT_RULE } from '../src/bridge/split-rule.ts'
-import { oldScreens, unsplitLogs, type LogFile } from '../src/bridge/retention.ts'
+import { keptWholeLogs, oldScreens, unsplitLogs, type LogFile } from '../src/bridge/retention.ts'
 import { mergeLog, readScreen, screenHeadOf, splitLog, splitRuleOf } from '../src/split.ts'
 import { eventsIn, factEvents, logBytes, logSize, readLog, screenEvents, screenPartOf, turnEvents } from '../src/tail.ts'
 import { fixture } from './replay.ts'
@@ -239,19 +239,21 @@ test("a screen part that pairs with no archive is not trimmed, and the frame is 
   assert.ok(gunzipSync(readFileSync(screenPartOf(archive))).equals(screen))
 })
 
-test('Tidy lists an archive split by this rule and not yet trimmed once its worker ended screenDays ago, and never splits a trimmed one again', () => {
+test('Tidy lists an archive split by this rule and not yet trimmed once its worker ended screenDays ago, never splits a trimmed one again, and names the archives kept whole', () => {
   const day = 86_400_000
   const now = 100 * day
   const ended = (id: string, enteredAt: number) => ({ id, startedAt: enteredAt - day, enteredAt, live: false, onDuty: false })
-  const sessions = [ended('old', now - 40 * day), ended('recent', now - 10 * day), ended('trimmed', now - 50 * day), ended('older-rule', now - 60 * day), ended('plain', now - 70 * day)]
+  const sessions = [ended('old', now - 40 * day), ended('recent', now - 10 * day), ended('trimmed', now - 50 * day), ended('older-rule', now - 60 * day), ended('plain', now - 70 * day), ended('kept', now - 80 * day)]
   const logs = new Map<string, LogFile>([
     ['old', { archived: true, bytes: 10, split: SPLIT_RULE, screen: { bytes: 900 } }],
     ['recent', { archived: true, bytes: 10, split: SPLIT_RULE, screen: { bytes: 800 } }],
     ['trimmed', { archived: true, bytes: 10, split: 'older/0', screen: { bytes: 5, trimmed: '2026-01-31T00:00:00.000Z' } }],
     ['older-rule', { archived: true, bytes: 10, split: 'older/0', screen: { bytes: 700 } }],
     ['plain', { archived: false, bytes: 10 }],
+    ['kept', { archived: true, bytes: 10, split: KEPT_WHOLE, screen: { bytes: 40, why: 'its facts part folds to other facts than the log' } }],
   ])
   assert.deepEqual(oldScreens(sessions, logs, 30, now), [{ id: 'old', bytes: 900 }])
   assert.deepEqual(oldScreens(sessions, logs, undefined, now), [])
   assert.deepEqual(unsplitLogs(sessions, logs).map((l) => l.id), ['older-rule'])
+  assert.deepEqual(keptWholeLogs(sessions, logs), [{ id: 'kept', why: 'its facts part folds to other facts than the log' }])
 })

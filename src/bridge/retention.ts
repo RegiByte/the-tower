@@ -11,9 +11,12 @@ type Ended = Pick<Card, 'id' | 'startedAt' | 'enteredAt' | 'live' | 'onDuty'> & 
 /**
  * A session's log on disk: archived (gzipped) or plain, and its size in bytes on disk; `split`, of an archive split in
  * two, the rule its screen part names, `screen` that part's size on disk and, once Tidy trimmed it to its last frame,
- * when (`trimmed`, ISO).
+ * when (`trimmed`, ISO); of one kept whole (`KEPT_WHOLE`), why its split failed its check (`why`).
  */
-export type LogFile = { archived: boolean; bytes: number; split?: string; screen?: { bytes: number; trimmed?: string } }
+export type LogFile = { archived: boolean; bytes: number; split?: string; screen?: { bytes: number; trimmed?: string; why?: string } }
+
+/** An archive kept whole, its split having failed its check, and why. */
+export type KeptWhole = { id: string; why: string }
 
 /** A plain log Tidy would archive, by session id, with its size on disk. */
 export type OldLog = { id: string; bytes: number }
@@ -45,6 +48,13 @@ export const unsplitLogs = (sessions: Ended[], logs: Map<string, LogFile>): OldL
     .filter((c) => logs.get(c.id)?.archived && logs.get(c.id)!.split !== SPLIT_RULE && logs.get(c.id)!.split !== KEPT_WHOLE && logs.get(c.id)!.screen?.trimmed === undefined)
     .sort((a, b) => a.startedAt - b.startedAt)
     .map((c) => ({ id: c.id, bytes: logs.get(c.id)!.bytes }))
+
+/** The floor's archives kept whole because their split failed its check (`KEPT_WHOLE`), each with why. Oldest first. */
+export const keptWholeLogs = (sessions: Ended[], logs: Map<string, LogFile>): KeptWhole[] =>
+  sessions
+    .filter((c) => logs.get(c.id)?.split === KEPT_WHOLE)
+    .sort((a, b) => a.startedAt - b.startedAt)
+    .map((c) => ({ id: c.id, why: logs.get(c.id)!.screen!.why! }))
 
 /**
  * The split archives whose screen part Tidy would trim to its last frame (`retention.screenDays`): split by this

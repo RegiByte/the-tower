@@ -27,7 +27,7 @@ import { askCallOf, composerOf, midTurnOf, runtimeMidTurn, toolFormatOf } from '
 import { awaitsResume, lifeOf, type Attention } from './life.ts'
 import type { BlockedKind } from './blocked.ts'
 import { prunable, type Prune } from './prunable.ts'
-import { oldLogs, oldScreens, oldStreams, unsplitLogs, type LogFile, type OldLog, type OldStream, type StreamMonth } from './retention.ts'
+import { keptWholeLogs, oldLogs, oldScreens, oldStreams, unsplitLogs, type KeptWhole, type LogFile, type OldLog, type OldStream, type StreamMonth } from './retention.ts'
 import {
   cardOffers,
   conversationOffers,
@@ -426,6 +426,11 @@ export type Floor = Omit<Project, 'shelf' | 'collections' | 'worktrees' | 'hirin
   hiring: Required<HiringConfig>
   /** What its Tidy would do now, as its call applies it. */
   tidy: TidyPlan
+  /**
+   * Its archives whose split failed its check and that were kept whole (`keptWholeLogs`), each with why: nothing to
+   * press, a sign that the split rule met a log it doesn't read. Absent when there are none. @since 2.%NEXT:tower%
+   */
+  keptWhole?: KeptWhole[]
   actions: FloorAction[]
   /** Each extension's own part of it, by capability, as its floor fold made it. @since 1.84 */
   x?: Record<string, unknown>
@@ -1433,6 +1438,7 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
       const present = floorCards.filter(kept)
       const collections = floorCollections(config, id, stores)
       const shelf = floorShelf(config, id, stores)
+      const keptWhole = keptWholeLogs(entries.filter((e) => e.project === id), logFiles)
       const tidy: TidyPlan = {
         worktrees: worktrees.filter((w) => w.state === 'removable').map((w) => w.name),
         branches: branches.filter((b) => b.absorbed).map((b) => b.name),
@@ -1461,6 +1467,7 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
         cutByDefault: worktreesConfig(config, id).cutByDefault,
         hiring: hiringConfig(config, id),
         tidy,
+        ...(keptWhole.length && { keptWhole }),
         runtimes: Object.fromEntries(configuredRuntimes(config).map((r) => [r, floorRuntime(config, id, r)])),
         ...(reading.length && { reading }),
         ...floorOffers(id, host !== undefined, shells !== undefined, refs.length > 0 && !cutBlockedBy, tidy),

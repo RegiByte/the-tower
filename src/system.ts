@@ -155,7 +155,7 @@ const logFileAt = (logPath: string): LogFile => {
   const head = archived ? pairedHeadOf(logPath) : undefined
   const bytes = statSync(logPath).size
   if (!head) return { archived, bytes }
-  const screen = { bytes: statSync(screenPartOf(logPath)).size, ...(head.trimmed !== undefined && { trimmed: head.trimmed }) }
+  const screen = { bytes: statSync(screenPartOf(logPath)).size, ...(head.trimmed !== undefined && { trimmed: head.trimmed }), ...(head.why !== undefined && { why: head.why }) }
   return { archived, bytes, split: head.rule, screen }
 }
 
