@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "A reviewer is a worker hired in a fork of the author's checkout",
   "summary": "Any worker's card offers Review, the reviews extension's `reviews/hire`: a spawn in a new worktree forked from a snapshot of the author's checkout (uncommitted work included), started on the extension's `reviews:review` skill; the reviewer reads the author's goal and diff, runs checks in its own copy, leaves one note per finding on the author's thread, and stops after one round. The pair is logged at its spawn: its `of` field, and the crew edge and hiring exemption reviews' launch contributor gives; a worker that logged none of them is no reviewer, whatever its prompt.",
@@ -74,7 +74,7 @@ and how its findings reach the author.
 - *The skill* (`extensions/reviews/skills/review/SKILL.md`): read the goal (`tower agent`), the thread so far, and the diff
   (`git diff <towerBase>...HEAD` in the fork, the same change the author's Changes pane shows); run the project's
   checks if cheap; review against the goal and the project's stated rules (those its CLAUDE.md or AGENTS.md name,
-  the tower's own [[principles]]), a breach a finding naming the rule; prove what it can with a test committed in the fork. It never edits the
+  the tower's own [[principles]]), a breach a finding naming the rule, and whether the change reaches every place its content appears, per the PR's Surfaces lines ([[surface-parity]]); prove what it can with a test committed in the fork. It never edits the
   author's checkout, never pushes, and uses its own sandbox root and port for anything shared.
 - *Findings are notes.* One `tower x reviews note --on <author's checkout> --at repo:path:lines` per finding, its body led by a
   severity (**bug**, **risk**, **nit**) and a category, with a concrete failure scenario; then a closing note with the
