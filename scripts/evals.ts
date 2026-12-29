@@ -251,6 +251,8 @@ async function runSample(c: Case, hub: string, n: number, coordinator: Spawned |
   const started = Date.now()
   const name = `${c.id}-${n}`
   const worktree = path.join(hub, '.worktrees', name)
+  const held = (await Promise.all(c.servers.map(async (s) => ((await answers(s.port)) ? s.port : undefined)))).filter((port) => port !== undefined)
+  if (held.length) throw new Error(`port ${held.join(', ')} already answers before the worker starts: stop what holds it, or move the case's ports`)
   const prompt = c.prompt.replaceAll('{hub}', hub).replaceAll('{worktree}', worktree).replaceAll('{coordinator}', c.coordinator ?? '')
   const worker = await spawnWorker({ project: c.id, cut: { name }, command: c.mode, prompt, ...(coordinator && { by: coordinator.id, hire: true }) })
   log(c.id, `sample ${n}`, worker.id)
