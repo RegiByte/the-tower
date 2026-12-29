@@ -1187,7 +1187,7 @@ export function startPanels(started: PanelsDeps) {
     if (!card || chosen === undefined) return
     if (chosen === WAKE) return void call('marks/wake', wakeCall(card)[1])
     const [route, body] = snoozeCall(card, chosen as SnoozeChoice, started.clock.now())
-    if (await call(route, body)) toast(`${card.callsign} snoozed ${snoozeSaid(body, started.clock.now())}`)
+    if (await call(route, body)) toast(`${card.callsign} snoozed ${snoozeSaid(body, started.clock.now())}`, { label: 'Wake', run: () => void call('marks/wake', wakeCall(card)[1]) })
   }
 
   /** The worker's own controls Tower 3D gave it: "tower" opens the worker in the tower's own view. */
