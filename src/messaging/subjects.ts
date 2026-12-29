@@ -139,7 +139,7 @@ export const subjectViewOf = (read: SubjectKey, reads: SubjectReads): SubjectVie
     if (!declares) return undefined
   }
   const found = subjectAt(board, subject)
-  if (!found) return view(rest, { gone: kind.startsWith('item.') ? 'it is no longer kept' : 'the board no longer holds it' })
+  if (!found) return view(rest || subject, { gone: kind.startsWith('item.') ? 'it is no longer kept' : 'the board no longer holds it' })
   const tag = kind.startsWith('item.') ? (found.value as { tag: string }).tag : undefined
   return view(boardName(found, read), tag ? { open: `tower read ${tag}` } : {})
 }
