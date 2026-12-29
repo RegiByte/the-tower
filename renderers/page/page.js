@@ -393,7 +393,7 @@ const WORKER = 'tower/card'
 
 page.dispatch({ type: 'stored', viewer: viewer() })
 
-const { callsign, cards, paint, floorsTopDown, unresumableHtml, heldWhy, withKeys, floorOf } = boardKit({ findCard: (id) => findCard(id), board, heed, lostAt })
+const { callsign, cards, paint, floorsTopDown, unresumableHtml, heldWhy, withKeys, floorOf } = boardKit({ findCard: (id) => findCard(id), board, lostAt })
 
 /** The colour of the floor `v` is on, for the element it draws in. @param {MainView} v @returns {string} */
 const floorPaint = (v) => paint(floorOfView(v, projectOfCard))
