@@ -4,7 +4,7 @@
  * answer or id. Pure: html from the board, the floor picked and the archive read.
  */
 import { can } from '/lib/board.js'
-import { gistLineHtml, gistRepeatsHead, headName, headOf, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
+import { gistLineHtml, gistRepeatsHead, headName, headOf, hueOf, lampOf, swatchHtml, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
 import { domId } from '/lib/morph.js'
 import { floorPickHtml, ICON } from '/lib/view.js'
 import { esc, plain, when } from '/lib/words.js'
@@ -34,16 +34,18 @@ export const onDuty = (board) => board.floors.flatMap((f) => f.cards.filter((c) 
 
 /**
  * A worker's row: its title (`headOf`) over its callsign, its floor and how long ago it was heard, then its extensions'
- * first line, the tab line, and its gist, left out while it only repeats the title.
+ * first line, the tab line, and its gist, left out while it only repeats the title. Its hue (`hueOf`) is a square before
+ * its title, or before its callsign when it has none.
  * @param {Board} board @param {Card} c @param {(project: string) => string} floorHtml @param {number} unread
  */
 export const workerRowHtml = (board, c, floorHtml, unread) => {
   const head = headOf(board, c)
+  const swatch = swatchHtml(hueOf(board, c))
   const line = board.adds[`card:${c.id}`]?.lines?.[0]?.text
   const gist = c.tool == null ? (gistRepeatsHead(c, head) ? '' : gistLineHtml(c)) : esc(c.tool)
   return `<a class="row ${esc(lampOf(c))}" id="${domId('worker', c.id)}" href="#w/${encodeURIComponent(c.id)}"${head ? ` aria-label="${esc(headName(head, c.callsign))}"` : ''}><span class="lamp"></span><span class="main">
-    ${head ? `<span class="title">${esc(head.title)}</span>` : ''}
-    <span class="top"><span class="call">${esc(c.callsign)}</span>${floorHtml(c.project)}${unread ? `<span class="unread" aria-label="${unread} unread">${unread}</span>` : ''}<span class="age">${esc(ago(c.heardAt ?? c.enteredAt))}</span></span>
+    ${head ? `<span class="title">${swatch}${esc(head.title)}</span>` : ''}
+    <span class="top">${head ? '' : swatch}<span class="call">${esc(c.callsign)}</span>${floorHtml(c.project)}${unread ? `<span class="unread" aria-label="${unread} unread">${unread}</span>` : ''}<span class="age">${esc(ago(c.heardAt ?? c.enteredAt))}</span></span>
     ${line ? `<span class="line">${esc(line)}</span>` : ''}
     ${gist ? `<span class="gist">${gist}</span>` : ''}</span></a>`
 }

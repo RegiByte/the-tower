@@ -18,6 +18,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `addedActions` | `/lib/layout.js` | What extensions offer on `subject`: their folds' actions, in fold order, then the commands offered on its kind. |
 | `addedButtonHtml` | `/lib/layout.js` | One action as a button, `classes` among its classes (each after a space) and `more` among its attributes (each after a space): what its press runs is on it as `data-added`, `{ subject, action }`, with the key of the subject it runs on; its words are the board's (`actionWords`), a destructive one drawn `danger`. |
 | `addedCommandOf` | `/lib/keys.js` | The command an extension's chord runs, `<cap>/<name>`, for a key press with `focus` where it is, by `keys`. |
+| `AddedHue` | `/lib/extension.js` | A card's hue, with the capability that adds it. |
 | `AddedLine` | `/lib/extension.js` | A line an extension adds to a subject, with the capability that adds it. |
 | `AddedTidy` | `/lib/extension.js` | A tidy entry, with the capability that adds it. |
 | `addedTidyOf` | `/lib/cards.js` | The tidy entries extensions contribute to a floor, in fold order: Tidy lists them after the core's, and Tidy all applies them. |
@@ -170,6 +171,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `componentsLayer` | `/lib/view.js` | The CSS of shared components a view or a renderer draws (`panelsCss`, `itemsCss`, `markdownCss`), in the design's cascade layer with the rest of them: under the renderer's own sheet, which may restyle them, and under the view's own rules. |
 | `Config` | `/lib/extension.js` | The whole system's configuration. |
 | `ContextChange` | `/lib/board.js` | The percent of its context window a session used from `at` (epoch ms), as its runtime last measured it. |
+| `contrastOf` | `/lib/design.js` | The WCAG contrast ratio of two `#rrggbb` colours, 1 to 21. |
 | `contributionRegions` | `/lib/view.js` | Create one contributions fill per renderer. |
 | `contributionsCss` | `/lib/view.js` | The rules for a contributions fill and its overflow menu. |
 | `ContributionsDeps` | `/lib/view.js` | What the renderer supplies to draw and run contributions. |
@@ -226,6 +228,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DrawerSide` | `/lib/elements.js` | The edge a `<tower-drawer>` comes from. |
 | `drawnActions` | `/lib/layout.js` | What a region draws of `actions` under its layout `entry`, ranked (`rankedActions`): less those it hides, its pins first, and in the menu only (`LayoutEntry.onScreen`), its pins alone. |
 | `drawnEntry` | `/lib/layout.js` | The entry a region is drawn by: in the menu only, its `lines` and `actions` budgets are 0, so of those only what is pinned is drawn, in any form. |
+| `drawnHue` | `/lib/cards.js` | A hue as the document's theme draws it now, `#rrggbb`: fitted to the card's panel and panel-2 at the contrast a mark that isn't text needs. |
 | `drawPanel` | `/lib/view.js` | Puts `html` in `el` when it differs from what `el` shows, then sets each text box to the renderer's text for it: the box that had focus keeps it, and its caret, and a control that had focus keeps it (`keepingFocus`). |
 | `duration` | `/lib/stats.js` | A duration in seconds, in the unit that reads best. |
 | `dutyOrderIn` | `/lib/board.js` | Workers on duty in the order every renderer steps through them: the top floor first, each floor's crews in the viewer's `order` (`crewTreeIn`). |
@@ -265,6 +268,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `fillOf` | `/lib/cards.js` | A meter uses ink through `hot` and the broken colour above it. |
 | `findCard` | `/lib/board.js` | The worker whose session is `id`, where the board holds it. |
 | `FIT_MARGIN` | `/lib/view.js` | The px a region must have to spare before it draws one more item in place, so a region at its edge doesn't flicker. |
+| `fitColour` | `/lib/design.js` | `hex` as drawn on `surface` so it reaches `min` contrast: its hue kept, its OKLCH lightness moved away from the surface (darker on light paper, lighter on dark) one step at a time, its chroma eased as it moves so it stays in gamut. |
 | `Floor` | `/lib/board.js` | A project as a floor: its config, shelf included, its sessions' cards, its collections, and the tower's worktrees and kept branches in its repos. |
 | `FloorBranch` | `/lib/board.js` | A branch kept with no worktree, as its floor lists it. |
 | `FloorCollection` | `/lib/board.js` | A floor's collection. |
@@ -337,6 +341,14 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Hosted` | `/lib/view.js` | A view as `mountView` mounted it, for its renderer to update, hide and close. |
 | `hostState` | `/lib/cards.js` | How the host stands: up, up on older code, or down. |
 | `hours` | `/lib/stats.js` | Hours in words: `1.5 h`. |
+| `Hue` | `/lib/extension.js` | A worker's identity colour on its card: `hue`, one of the design's named hues or `#rrggbb`, which each renderer fits to its theme (`hueOn`); `look`, a small square before its title (`swatch`) or that square and a pastel wash over the card (`wash`), which a card that needs the user never draws. |
+| `HUE_CSS` | `/lib/cards.js` | The rules a renderer adds for hues. |
+| `HueName` | `/lib/design.js` | One of `HUES`' names, or any colour as `#rrggbb`. |
+| `hueOf` | `/lib/cards.js` | A card's hue: the first extension's in fold order to add one; none when no extension colours it. |
+| `hueOn` | `/lib/design.js` | A hue as drawn over every surface in `surfaces` (a card's panel and its selected panel-2), at `MARK_CONTRAST` on each: a name resolves to its colour, then the colour is fitted to each surface in turn. |
+| `hueProperties` | `/lib/cards.js` | The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). |
+| `HUES` | `/lib/design.js` | The named hues an identity colour may be, each the `#rrggbb` it starts from: like any other colour, fitted to the surface it is drawn on. |
+| `hueStyle` | `/lib/cards.js` | The style attribute a hued element carries (`hueProperties`); nothing without a hue. |
 | `ICON` | `/lib/view.js` | The icons every renderer draws for the same things, as inline SVG in `currentColor`. |
 | `iconButtonsHtml` | `/lib/view.js` | Actions as buttons showing their glyph alone, their label when they name none, labelled by it for assistive tech. |
 | `IconName` | `/lib/view.js` | The name of one of `ICON`'s icons. |
@@ -351,6 +363,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `isDrawn` | `/lib/view.js` | Whether `el` can be seen now, or the nearest element holding it that has a box can: a `display: contents` slot has none. |
 | `isFolded` | `/lib/changes.js` | A file shows folded once viewed; a fold or unfold of the viewer's own turns that around. |
 | `isFresh` | `/lib/layout.js` | Whether `id` is new to the viewer: an extension declares it (`offered`) and `seen` doesn't hold it. |
+| `isHue` | `/lib/design.js` | Whether `value` is a hue a card can carry: one of `HUES`' names or `#rrggbb`. |
 | `isModule` | `/lib/modules.js` | Whether a script's attributes make it a module script. |
 | `isOnScreen` | `/lib/layout.js` | Whether a region's buttons are on screen under `entry` (`LayoutEntry.onScreen`). |
 | `isZone` | `/lib/time.js` | Whether a zone is one the tower's clock reads: an IANA zone, like Europe/Lisbon. |
@@ -452,6 +465,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `mainUnreadHtml` | `/lib/cards.js` | The main checkout at `dir` said as unread, with what git said, when git couldn't read it. |
 | `mapped` | `/lib/modules.js` | Where an import map sends a bare module specifier, as the browser resolves it: its exact entry, else the longest entry ending in `/` that it starts with; undefined when none does. |
 | `Mark` | `/lib/extension.js` | A mark on lines a worker changed, drawn beside them wherever its Changes are: `repo` named as the Changes name it (the main checkout's folder), `path` from the repo's root, lines `line` to `to` as the file counts them now, `label` what it reads (`n3`), `hint` what it says on hover. |
+| `MARK_CONTRAST` | `/lib/design.js` | The contrast a mark that isn't text needs on its surface (WCAG 1.4.11), as a field's edge or a focus ring has. |
 | `MarkdownBlock` | `/lib/markdown.js` | A block of markdown as plain words, for a renderer that sets the text itself (on a canvas): a heading by its depth, a paragraph with the images it holds by `href` as written, a quote, a code block as written, a list's items, its `start` as the list says it. |
 | `markdownBlocks` | `/lib/markdown.js` | `text`'s blocks in reading order, as `MarkdownBlock` says them. |
 | `markdownBody` | `/lib/settings.js` | How the brief draws prompts and answers: markdown rendered, or as written. |
@@ -826,6 +840,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `SubjectMenusDeps` | `/lib/palette.js` | What the renderer lends its subject menu, read when it opens or a pinned line runs. |
 | `subsectionsOf` | `/lib/markdown.js` | A document's sub-sections, by the parse that cuts its sections, in source order: one for each top-level heading deeper than the level it is split at, but the one section 0 opens with, which titles it and is its part already. |
 | `subsectionSubject` | `/lib/board.js` | A sub-section of a document a renderer draws (`subsectionsOf` of `/lib/markdown.js`): a heading below the level its sections are cut at, with what it heads, a child of the subject whose document it is part of, beside its sections. |
+| `swatchHtml` | `/lib/cards.js` | A hue's square, before a title or a callsign: hidden from assistive technology, since the name beside it says who it is. |
 | `Tab` | `/lib/view.js` | A view's `tab` export. |
 | `tabRegions` | `/lib/view.js` | A view host's tabs fill. |
 | `tabRegionsCss` | `/lib/view.js` | The worker tab row, showing controls, overflow forms and panels. |
@@ -924,6 +939,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `WAITING_MEANS` | `/lib/cards.js` | What counts as waiting on you, in words, for a tip. |
 | `WAITING_NAME` | `/lib/cards.js` | The count of waits on the board that are yours, by `heededWaits`. |
 | `waitingCards` | `/lib/cards.js` | Who waits on you, in the order to go to them. |
+| `washes` | `/lib/cards.js` | Whether a card draws its hue's wash: its extension asks for one, and the card isn't waiting on the user's answer. |
+| `washOf` | `/lib/design.js` | A hue's wash as OKLCH channels, for a card to take over its own background: `h`, the hue's angle in degrees, and `c`, a little of its chroma. |
 | `watchedIn` | `/lib/attend.js` | The worker `a`'s viewer watches. |
 | `watchFollow` | `/lib/brief.js` | Feeds a brief's machine the facts of `scroller`, the element that scrolls it: each scroll, and each change of size of the scroller or of what it holds, however it was drawn (morphed, or replaced whole). |
 | `watchPickDrag` | `/lib/changes.js` | Wires a drag across the line numbers under `el`: `drag` is called with the line pressed and each other line of its file the pointer moves onto, `drop` when the button is let go after one. |

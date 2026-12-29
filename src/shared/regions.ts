@@ -10,7 +10,7 @@ import type { Add, ExtensionView, Manifest } from './extensions.ts'
 export const REGION_ID = /^[a-z][a-z0-9-]*(\.([a-z][a-z0-9-]*|\*))*\.[a-z][a-z0-9-]*$/
 
 /** What a region draws: actions split into those calling a verb and those running a client command, and the other contributions. */
-export const HOLDS = ['verbs', 'commands', 'badges', 'lines', 'marks', 'tidy', 'asks', 'views', 'title'] as const
+export const HOLDS = ['verbs', 'commands', 'badges', 'lines', 'marks', 'tidy', 'asks', 'views', 'title', 'hue'] as const
 /** What a region can hold. */
 export type Hold = (typeof HOLDS)[number]
 
@@ -319,10 +319,10 @@ export const landing = (drawers: Drawer[], extension: Pick<Manifest, 'folds' | '
   ),
 ]
 
-/** How a region's form treats what lands there, in words; nothing for `wrap`, which draws it all, or a title, drawn whole or cut with its tip. */
+/** How a region's form treats what lands there, in words; nothing for `wrap`, which draws it all, a title, drawn whole or cut with its tip, or a hue, one per card. */
 const formWords = (l: Landing, drawer: string, region: string, form: RegionForm): string | undefined => {
   const key = budgetOf(l.hold)
-  if (form.overflow === 'wrap' || l.hold === 'title') return undefined
+  if (form.overflow === 'wrap' || l.hold === 'title' || l.hold === 'hue') return undefined
   if (form.overflow === 'scroll') return 'scroll'
   if (form.overflow === 'count') return `count: ${form.budget ?? 0}`
   if (form.budget !== undefined && key) return `menu: ${form.budget} in place; more with ${region}.${key}`

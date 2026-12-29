@@ -1,5 +1,5 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { asksYou, BLOCKED_TEXT, headName, headOf, headTip, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { asksYou, BLOCKED_TEXT, headName, headOf, headTip, HUE_CSS, hueOf, hueProperties, washes, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
 import { actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
@@ -45,6 +45,9 @@ export type CardPick = { label: string; tip?: string; choices: { id: string; not
 export type CardOptions = { head?: boolean; acts?: CardAct[]; pick?: CardPick; omit?: string[] }
 
 const ID = 'tower/card'
+
+/** A hue's square in the head, taking the hue the bar carries; hidden from assistive technology, as the name beside it says who it is. */
+const SWATCH = '<span class="hue-swatch" aria-hidden="true"></span>'
 
 const CSS = `:where([data-view="${ID}"]) {
   gap: min(var(--sp-m), var(--fit-pad));
@@ -175,7 +178,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
   let head = opts.head !== false
   const cell = scale === 'cell'
   const pop = `card-${++mounts}`
-  host.innerHTML = `<style>${viewLayer(CSS)}</style><div class="bar">
+  host.innerHTML = `<style>${viewLayer(CSS)}${viewLayer(HUE_CSS)}</style><div class="bar">
     ${cell ? '<span class="mini"></span>' : ''}<div class="bar-top"${head ? '' : ' hidden'}>
       <div class="part title-part"></div>
       <div class="bar-main"><div class="bar-info"><span class="who"><span class="part lead"></span><span class="part stats-part"></span></span><span data-holds="badges"></span></div>
@@ -352,19 +355,34 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
       })
       .join(' · ')
 
+  /**
+   * The head's hue: its properties on the bar, which its square inherits, fitted to the theme as it is now, and its wash.
+   * Drawn again when the scheme, the themes or the viewer's prefs change the surfaces it is fitted to.
+   */
+  function drawHue() {
+    const hue = hueOf(board, card)
+    const bar = $('.bar')
+    bar.classList.toggle('hue-wash', washes(card, hue))
+    const properties = hue ? hueProperties(hue.hue) : { '--hue': '', '--hue-h': '', '--hue-c': '' }
+    for (const [name, value] of Object.entries(properties)) bar.style.setProperty(name, value || null)
+  }
+
   function draw() {
     const c = card
     const ctx = c.context
     if (cell) drawCell(c)
     const titled = headOf(board, c)
+    const hue = hueOf(board, c)
+    const swatch = hue ? SWATCH : ''
     host.classList.toggle('titled', !!titled)
+    drawHue()
     morphPanel(
       $('.title-part'),
-      titled ? `<span class="head-title" role="heading" aria-level="2" aria-label="${esc(headName(titled, c.callsign))}" data-tip="${esc(headTip(titled, (id) => board.floors.flatMap((f) => f.cards).find((w) => w.id === id)?.callsign))}">${esc(titled.title)}</span>` : '',
+      titled ? `<span class="head-title" role="heading" aria-level="2" aria-label="${esc(headName(titled, c.callsign))}" data-tip="${esc(headTip(titled, (id) => board.floors.flatMap((f) => f.cards).find((w) => w.id === id)?.callsign))}">${swatch}${esc(titled.title)}</span>` : '',
     )
     morphPanel(
       $('.lead'),
-      `<span class="call"${titled ? '' : ' role="heading" aria-level="2"'}><button type="button" class="copy" data-copy="${esc(c.callsign)}" data-tip="${esc(c.callsign)} · click to copy the callsign">${c.callsign}</button></span>${cell ? pickHtml() : ''}
+      `<span class="call"${titled ? '' : ' role="heading" aria-level="2"'}>${titled ? '' : swatch}<button type="button" class="copy" data-copy="${esc(c.callsign)}" data-tip="${esc(c.callsign)} · click to copy the callsign">${c.callsign}</button></span>${cell ? pickHtml() : ''}
     <span class="state ${lampOf(c)}${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}"><span class="lamp"></span><span class="status-word">${statusName(c)}</span><span translate="no" data-since="${c.enteredAt}"></span></span>`,
     )
     morphPanel($('.where-part'), `<span class="where" data-tuck-text data-tip="${esc(c.cwd)}">${whereHtml(c)}</span>`)
@@ -452,6 +470,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
   host.classList.toggle('bare', cell && !head)
   placeActs()
   draw()
+  const restyled = [tower.onScheme(drawHue), tower.onThemes(drawHue), tower.prefs.on(drawHue)]
 
   return {
     options: (next) => retune(next as CardOptions),
@@ -466,6 +485,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     show: (s) => panes.show?.(s) ?? false,
     visible: (on) => (panes.visible?.(on), headRegion?.visible?.(on)),
     close() {
+      for (const off of restyled) off()
       headRegion?.close()
       panes.close()
     },
