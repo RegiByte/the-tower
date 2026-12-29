@@ -43,7 +43,7 @@ nothing.
 **How.**
 - Each runtime's reader declares [`InterruptKeys`](ref:hub/src/bridge/events.ts#InterruptKeys), a field of
   [`RuntimeReader`](ref:hub/src/bridge/events.ts#RuntimeReader) beside its asks and composer, read through
-  [`interruptOf`](ref:hub/src/bridge/normalize.ts#interruptOf). It is a list of presses, each its own write, and the
+  [`interruptOf`](ref:hub/src/bridge/normalize.ts#interruptOf), which throws for a runtime the bridge has no reader for, as its other fields do. It is a list of presses, each its own write, and the
   pause between them. The values are [Claude's](ref:hub/src/bridge/runtimes/claude.ts#claudeInterrupt) Esc,
   [Codex's](ref:hub/src/bridge/runtimes/codex.ts#codexInterrupt) Esc and
   [opencode's](ref:hub/src/bridge/runtimes/opencode.ts#opencodeInterrupt) two Escs 200 ms apart. opencode's first
@@ -55,7 +55,7 @@ nothing.
   watching, no turn runs. A worker's interrupt (`by`) is named first as `tower.keys`
   ([`KEYED_BY`](ref:hub/src/bridge/facts.ts#KEYED_BY)), so the turn's end isn't read as the user's stop
   (`stoppedBy`, [[worker-prompts]]). After the keys, it waits up to 10 s for the status to leave `working`. Back at
-  its prompt, it answers `ok`. Gone to ask something instead, it answers `moved`. Still working, it answers
+  its prompt, it answers `ok`. Gone anywhere but its prompt (asking something, or its process ended), it answers `moved`. Still working, it answers
   `not_taken`, because something in the terminal holds the keyboard.
 - `tower interrupt <id|CALLSIGN>` calls it through the tower, naming its caller from `TOWER_SESSION_ID`. The
   handbook teaches workers to use it rather than raw keys.

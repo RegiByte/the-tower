@@ -413,7 +413,7 @@ export const VERBS = {
     input: z
       .object({ id, by: actor("named in the session's log as `tower.keys` before the first key.") })
       .describe(
-        "Stop the worker's running turn, as its user would at its terminal: its runtime's interrupt keys pressed (Esc on Claude and Codex, Esc twice on opencode). Answers once the log shows the turn ended, the worker at its prompt. Refused `not_working` while no turn runs, and while the worker asks something or waits on a screen, where the keys would answer it. `moved` when it went to ask something instead, `not_taken` when the turn didn't end within 10 s: something in its terminal holds the keyboard. @since 2.%NEXT:tower%",
+        "Stop the worker's running turn, as its user would at its terminal: its runtime's interrupt keys pressed (Esc on Claude and Codex, Esc twice on opencode). Answers once the log shows the turn ended, the worker at its prompt. Refused `not_working` while no turn runs, and while the worker asks something or waits on a screen, where the keys would answer it. `moved` when it left working for anything but its prompt (it asks something, or its process ended), `not_taken` when the turn didn't end within 10 s: something in its terminal holds the keyboard. @since 2.%NEXT:tower%",
       ),
     reply: ok,
   },

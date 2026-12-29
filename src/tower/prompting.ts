@@ -423,7 +423,6 @@ export const promptHandlers = ({
         const { header, facts: { state } } = system.session(id)!
         if (state.status !== 'working') return apiError('not_working', `${nameOf(id)} ${state.status === 'needs_input' || state.status === 'blocked' ? NOT_AT_PROMPT[state.status] : `is ${STATUS_NAME[state.status]}, with no turn running to stop`}`)
         const keys = interruptOf(header)
-        if (!keys) return apiError('not_offered', `The tower doesn't know how ${nameOf(id)}'s runtime stops a turn: stop it in its terminal`)
         return namedFirst(id, KEYED_BY, by, 'name the worker that interrupts a turn', async () => {
           for (const [n, data] of keys.presses.entries()) {
             if (n > 0) await new Promise((resolve) => setTimeout(resolve, keys.gapMs))
@@ -435,7 +434,7 @@ export const promptHandlers = ({
           if (AT_PROMPT.has(now)) return OK
           if (now === 'working')
             return apiError('not_taken', `${nameOf(id)}'s turn didn't end within ${INTERRUPT_TIMEOUT_MS / 1000} s of its interrupt keys: something in its terminal holds the keyboard, such as a menu or a file viewer. Look at its terminal`)
-          return apiError('moved', `${nameOf(id)} went from working to ${STATUS_NAME[now]} as its interrupt keys were pressed, its turn not ended: look at its terminal`)
+          return apiError('moved', `${nameOf(id)} went from working to ${STATUS_NAME[now]}, not to its prompt, as its interrupt keys were pressed: look at its terminal`)
         })
       })),
     )
