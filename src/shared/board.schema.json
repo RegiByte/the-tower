@@ -1973,6 +1973,10 @@
         "name": {
           "type": "string"
         },
+        "id": {
+          "type": "string",
+          "description": "Its `name`, by which a floor's worktrees are diffed one by one in the board's changes."
+        },
         "repos": {
           "type": "array",
           "items": {
@@ -1998,6 +2002,7 @@
       },
       "required": [
         "name",
+        "id",
         "repos",
         "sessions",
         "state",
@@ -2292,6 +2297,10 @@
         "name": {
           "type": "string"
         },
+        "id": {
+          "type": "string",
+          "description": "Its `name`, by which a floor's kept branches are diffed one by one in the board's changes."
+        },
         "repos": {
           "type": "array",
           "items": {
@@ -2362,6 +2371,7 @@
       },
       "required": [
         "name",
+        "id",
         "repos",
         "absorbed",
         "carried",
