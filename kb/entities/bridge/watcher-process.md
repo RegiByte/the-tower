@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-21",
+  "reviewed": "2026-12-29",
   "type": "container",
   "name": "Watcher process",
   "summary": "The child process that holds every folder watch of the process that forked it, the only one that loads @parcel/watcher, and that never starts a child of its own, so no SIGCHLD can end its watches.",
@@ -29,12 +29,10 @@ is `subscribed` or `refused` once, then any number of `changed` (the paths, or `
 then `failed` with why, after which it says nothing more of it, or `unsubscribed` once the parent closed it. An
 `unsubscribe` that crosses a `failed` is answered all the same. A message it doesn't know ends it.
 
-**Why a process.** Node handles SIGCHLD only while a child it started runs, and the tower almost always has one (`ps`,
-`lsof`, `git`). On Linux the kernel hands that signal to any thread that doesn't block it, now and then to parcel's
-inotify thread, whose `poll` returns EINTR; parcel takes that for a fatal error and ends every watch of the process
-at once, with an error path that frees memory from that thread and leaves the process's heap unsafe
-([[parcel-watcher]]). The watcher starts no child, so SIGCHLD keeps its default there and is dropped before it reaches
-a thread.
+**Why a process.** On Linux a SIGCHLD that reaches parcel's inotify thread ends every watch of the process at once,
+through an error path that leaves the heap unsafe, and Node handles SIGCHLD whenever a child it started runs, which in
+the tower is almost always ([[parcel-watcher]] holds the reasoning). The watcher starts no child, so SIGCHLD keeps its
+default there and is dropped before it reaches a thread.
 
 **Lifetime.** It keeps its parent running only while it holds one of its watches, as a watch held in the parent
 would, and exits when its parent disconnects. When it exits, every watch of its parent ends with it: one starting is
@@ -43,5 +41,4 @@ which it shares), one closing is closed. In the tower a failed system watch ends
 ([`exitUnwatched`](ref:hub/src/logged.ts#exitUnwatched)), so a native crash in parcel ends the tower with that word
 rather than without one.
 
-**Cost.** One more Node process per tower: about 78 MB resident on macOS with one watch, while the tower holds about
-28 MB less without parcel loaded, and under a millisecond added to an event's 66 ms from a write.
+**Cost.** One more Node process per tower, and parcel's memory held there rather than in the tower.
