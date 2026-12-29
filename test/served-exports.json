@@ -541,6 +541,7 @@
       "adds.actions",
       "adds.asks",
       "adds.badges",
+      "adds.hue",
       "adds.lines",
       "adds.marks",
       "adds.slots",
@@ -1319,6 +1320,9 @@
         "HOST_NAME": {
           "since": "2.0"
         },
+        "HUE_CSS": {
+          "since": "2.%NEXT:tower%"
+        },
         "KILL_COST": {
           "since": "2.0",
           "stability": "provisional"
@@ -1436,6 +1440,9 @@
         "dismissing": {
           "since": "2.0"
         },
+        "drawnHue": {
+          "since": "2.%NEXT:tower%"
+        },
         "editedRowAction": {
           "since": "2.183"
         },
@@ -1504,6 +1511,12 @@
         },
         "hostState": {
           "since": "2.0"
+        },
+        "hueOf": {
+          "since": "2.%NEXT:tower%"
+        },
+        "hueStyle": {
+          "since": "2.%NEXT:tower%"
         },
         "isAsk": {
           "since": "2.0"
@@ -1695,6 +1708,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "swatchHtml": {
+          "since": "2.%NEXT:tower%"
+        },
         "tidiedLine": {
           "since": "2.0"
         },
@@ -1735,6 +1751,9 @@
         "waitingCards": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "washes": {
+          "since": "2.%NEXT:tower%"
         },
         "weekElapsed": {
           "since": "2.0"
@@ -1980,14 +1999,35 @@
     "/lib/design.js": {
       "runtime": "generic",
       "values": {
+        "HUES": {
+          "since": "2.%NEXT:tower%"
+        },
+        "MARK_CONTRAST": {
+          "since": "2.%NEXT:tower%"
+        },
+        "WASH_MIX": {
+          "since": "2.%NEXT:tower%"
+        },
+        "contrastOf": {
+          "since": "2.%NEXT:tower%"
+        },
         "designCss": {
           "since": "2.97"
         },
         "documentCss": {
           "since": "2.0"
         },
+        "fitColour": {
+          "since": "2.%NEXT:tower%"
+        },
         "frameLook": {
           "since": "2.39"
+        },
+        "hueOn": {
+          "since": "2.%NEXT:tower%"
+        },
+        "isHue": {
+          "since": "2.%NEXT:tower%"
         },
         "mixOklab": {
           "since": "2.0",
@@ -2018,6 +2058,9 @@
       "types": {
         "FrameLook": {
           "since": "2.39"
+        },
+        "HueName": {
+          "since": "2.%NEXT:tower%"
         },
         "Scheme": {
           "since": "2.0",
@@ -2177,6 +2220,9 @@
         "Added": {
           "since": "2.0"
         },
+        "AddedHue": {
+          "since": "2.%NEXT:tower%"
+        },
         "AddedLine": {
           "since": "2.0",
           "stability": "provisional"
@@ -2212,6 +2258,9 @@
         },
         "FoldCtx": {
           "since": "2.0"
+        },
+        "Hue": {
+          "since": "2.%NEXT:tower%"
         },
         "LaunchParts": {
           "since": "2.0"

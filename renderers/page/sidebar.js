@@ -1,5 +1,5 @@
 import { boardSubject, callOf, can, cardSubject, crewFoldsOf, crewTreeIn, floorSubject, goneHome, goneHomeLine, hiresBy, orderMoving, projectOfKey, workerKeyOf, workersIn } from '/lib/board.js'
-import { addedTidyOf, ATTENTION_NAME, gistRepeatsHead, headName, headOf, headTip, branchLine, carriedLine, editedRows, extraUsageLine, goneBases, heededAsks, heededWaits, heldActions, heldButtonHtml, keptBranchHtml, landingButtonHtml, editedRowAction, fillOf, LIMIT_HOT, tidyRowHtml, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
+import { addedTidyOf, ATTENTION_NAME, gistRepeatsHead, headName, headOf, headTip, HUE_CSS, hueOf, hueStyle, swatchHtml, washes, branchLine, carriedLine, editedRows, extraUsageLine, goneBases, heededAsks, heededWaits, heldActions, heldButtonHtml, keptBranchHtml, landingButtonHtml, editedRowAction, fillOf, LIMIT_HOT, tidyRowHtml, lampOf, mainUnreadHtml, LIMITS_STALE_MS, limitsFromTitle, loudest, paceLine, pairLineOf, pastCount, resetLine, risky, satellitesOf, shelfKind, shelfSource, statusName, statusTitle, statusWord, strandedOf, SUBAGENT_FADE_MS, subagentTitle, tidyLine, tidyRowAsk, tidyRows, verbHint, verbLabel, WAITING_NAME, weekElapsed, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, worktreeBranch, worktreeRisk } from '/lib/cards.js'
 import { subjectAreaHtml, subjectButtonHtml, subjectHtml } from '/lib/elements.js'
 import { keyshortcuts } from '/lib/keys.js'
 import { addedActions, badgesOf, drawnActions, exemptionsOf, isOnScreen, lineId, overflowOf, rankedBadges, rankedLines } from '/lib/layout.js'
@@ -12,7 +12,7 @@ import { actionsHtml, asksHtml, badgeHtml, badgesHtml, drawCount, iconButtonsHtm
 /**
  * @import { Attention, Board, Card, CommandLimits, Floor, FloorBranch, FloorWorktree, RateLimit, ShelfEntry, Subject, Unresumable } from '/lib/board.js'
  * @import { DaemonVerb, EditedRow, Heed, Head, TidyRow } from '/lib/cards.js'
- * @import { Action, Added, Badge } from '/lib/extension.js'
+ * @import { Action, Added, AddedHue, Badge } from '/lib/extension.js'
  * @import { Hold, LayoutEntry, Overflow, Region } from '/lib/layout.js'
  * @import { Viewer } from '/lib/viewer.js'
  */
@@ -24,7 +24,9 @@ import { actionsHtml, asksHtml, badgeHtml, badgesHtml, drawCount, iconButtonsHtm
  * viewer, what extensions add to it (`by` on its callsign, `lines`, `badges`, `note`), its branch line (drawn on a
  * worktree), its subagents, its resume, drawn in its head beside its menu, and why it can't be resumed. `head`: what
  * it is for (`headOf`), drawn above its callsign, with its tip (`headTip`).
- * @typedef {{ callsign: string, head?: { of: Head, tip: string }, selected: boolean, calls: boolean, adds: { by: string, lines: string, badges: string, note: string }, branch: string, satellites: string, resume: string, act: string }} RowParts
+ * `hue`: its identity colour (`hueOf`), a square before its title, or before its callsign when it has none, and a wash
+ * over the row when its extension asks for one and the worker isn't waiting on the viewer.
+ * @typedef {{ callsign: string, head?: { of: Head, tip: string }, hue?: AddedHue, selected: boolean, calls: boolean, adds: { by: string, lines: string, badges: string, note: string }, branch: string, satellites: string, resume: string, act: string }} RowParts
  */
 
 /** What the sidebar foot's fold button says: what unfolding it shows. */
@@ -39,9 +41,10 @@ export const workerRowHtml = (c, p) => {
   const key = `card:${c.id}`
   const head = p.head?.of
   const tip = p.head?.tip ?? ''
-  return `<div class="sess ${lampOf(c)} ${c.waiting ? 'waits' : ''} ${p.calls ? 'calls' : ''} ${p.selected ? 'sel' : ''} ${onDuty(c) ? '' : 'gone'}${head ? ' titled' : ''}" data-id="${c.id}" data-hold="${c.id}">${subjectAreaHtml('row', key, `
-    ${head ? `<div class="head-title" aria-hidden="true" data-tip="${esc(tip)}">${esc(head.title)}</div>` : ''}
-    <div class="top"><span class="lamp"></span><a class="call" href="#${c.id}"${head ? ` aria-label="${esc(headName(head, c.callsign))}"` : ''}${p.selected ? ' aria-current="true"' : ''}${p.adds.by}>${p.callsign}</a><span class="state"><span class="st${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}">${statusWord(c)}${c.stuck || c.stranded ? `<span class="sr-only">: ${esc(statusTitle(c))}</span>` : ''}</span><span class="ago" translate="no" data-since="${c.enteredAt}"></span></span>${p.resume}${subjectButtonHtml('row', key, `${p.callsign}: menu`)}</div>
+  const swatch = swatchHtml(p.hue)
+  return `<div class="sess ${lampOf(c)} ${c.waiting ? 'waits' : ''} ${p.calls ? 'calls' : ''} ${p.selected ? 'sel' : ''} ${onDuty(c) ? '' : 'gone'}${head ? ' titled' : ''}${washes(c, p.hue) ? ' hue-wash' : ''}" data-id="${c.id}" data-hold="${c.id}"${hueStyle(p.hue)}>${subjectAreaHtml('row', key, `
+    ${head ? `<div class="head-title" aria-hidden="true" data-tip="${esc(tip)}">${swatch}${esc(head.title)}</div>` : ''}
+    <div class="top"><span class="lamp"></span>${head ? '' : swatch}<a class="call" href="#${c.id}"${head ? ` aria-label="${esc(headName(head, c.callsign))}"` : ''}${p.selected ? ' aria-current="true"' : ''}${p.adds.by}>${p.callsign}</a><span class="state"><span class="st${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}">${statusWord(c)}${c.stuck || c.stranded ? `<span class="sr-only">: ${esc(statusTitle(c))}</span>` : ''}</span><span class="ago" translate="no" data-since="${c.enteredAt}"></span></span>${p.resume}${subjectButtonHtml('row', key, `${p.callsign}: menu`)}</div>
     ${c.worktree ? `<div class="branch" data-tip="worktree ${esc(c.worktree.name)}: ${esc(c.cwd)}">${withIcons(esc(p.branch))}</div>` : ''}
     ${p.adds.lines}
     ${gistRepeatsHead(c, head) ? '' : `<div class="line">${lineOf(c)}</div>`}
@@ -96,6 +99,7 @@ export async function sidebar(deps) {
   const { render, selected, callsign, heldWhy, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml, limitsFootHtml, heed, withKeys, opensHtml, holdsOf, regionLayout } = deps
   /** The web page of each project directory's origin remote. @type {Record<string, string>} */
   let origins = {}
+  document.head.insertAdjacentHTML('beforeend', `<style>${HUE_CSS}</style>`)
 
   const UNFOLDED_KEY = 'floors.unfolded'
   /** The sections a viewer unfolded under a floor's workers, by `<section>:<project>`, kept in `tower.store`. @type {Set<string>} */
@@ -212,6 +216,7 @@ export async function sidebar(deps) {
     workerRowHtml(c, {
       callsign: callsign(c.id),
       head: headParts(c),
+      hue: hueOf(board(), c),
       selected: c.id === selected(),
       calls: callsYou(c),
       adds: rowAdds(c),

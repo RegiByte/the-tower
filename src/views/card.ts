@@ -1,5 +1,5 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { asksYou, BLOCKED_TEXT, headName, headOf, headTip, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { asksYou, BLOCKED_TEXT, headName, headOf, headTip, drawnHue, HUE_CSS, hueOf, swatchHtml, washes, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
 import { actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
@@ -175,7 +175,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
   let head = opts.head !== false
   const cell = scale === 'cell'
   const pop = `card-${++mounts}`
-  host.innerHTML = `<style>${viewLayer(CSS)}</style><div class="bar">
+  host.innerHTML = `<style>${viewLayer(CSS)}${viewLayer(HUE_CSS)}</style><div class="bar">
     ${cell ? '<span class="mini"></span>' : ''}<div class="bar-top"${head ? '' : ' hidden'}>
       <div class="part title-part"></div>
       <div class="bar-main"><div class="bar-info"><span class="who"><span class="part lead"></span><span class="part stats-part"></span></span><span data-holds="badges"></span></div>
@@ -357,10 +357,15 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     const ctx = c.context
     if (cell) drawCell(c)
     const titled = headOf(board, c)
+    const hue = hueOf(board, c)
     host.classList.toggle('titled', !!titled)
+    const bar = $('.bar')
+    bar.classList.toggle('hue-wash', washes(c, hue))
+    if (hue) bar.style.setProperty('--hue', drawnHue(hue.hue))
+    else bar.style.removeProperty('--hue')
     morphPanel(
       $('.title-part'),
-      titled ? `<span class="head-title" role="heading" aria-level="2" aria-label="${esc(headName(titled, c.callsign))}" data-tip="${esc(headTip(titled, (id) => board.floors.flatMap((f) => f.cards).find((w) => w.id === id)?.callsign))}">${esc(titled.title)}</span>` : '',
+      titled ? `<span class="head-title" role="heading" aria-level="2" aria-label="${esc(headName(titled, c.callsign))}" data-tip="${esc(headTip(titled, (id) => board.floors.flatMap((f) => f.cards).find((w) => w.id === id)?.callsign))}">${swatchHtml(hue)}${esc(titled.title)}</span>` : '',
     )
     morphPanel(
       $('.lead'),

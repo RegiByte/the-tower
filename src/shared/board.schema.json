@@ -4132,7 +4132,8 @@
         "tidy",
         "asks",
         "views",
-        "title"
+        "title",
+        "hue"
       ],
       "description": "What a region can hold."
     },
@@ -4232,7 +4233,8 @@
         "asks",
         "slots",
         "marks",
-        "title"
+        "title",
+        "hue"
       ]
     },
     "Viewers": {
@@ -4323,10 +4325,13 @@
         },
         "title": {
           "$ref": "#/definitions/AddedTitle"
+        },
+        "hue": {
+          "$ref": "#/definitions/AddedHue"
         }
       },
       "additionalProperties": false,
-      "description": "What extensions added to one subject, in fold order. `lines`: what `tower whoami` prints for a card's worker. `slots`: a floor's or the board's, which the tower's slot loop fires through each one's `slots['*']`. `marks`: a card's, on the lines its worker changed (@since 1.116). `title`: a card's, the first extension's in fold order to add one (@since 2.%NEXT:tower%)."
+      "description": "What extensions added to one subject, in fold order. `lines`: what `tower whoami` prints for a card's worker. `slots`: a floor's or the board's, which the tower's slot loop fires through each one's `slots['*']`. `marks`: a card's, on the lines its worker changed (@since 1.116). `title`: a card's, the first extension's in fold order to add one (@since 2.%NEXT:tower%). `hue`: a card's, the first extension's in fold order to add one (@since 2.%NEXT:tower%)."
     },
     "AddedAction": {
       "anyOf": [
@@ -4557,6 +4562,31 @@
         "text"
       ],
       "description": "A card's title, with the capability that adds it."
+    },
+    "AddedHue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cap": {
+          "type": "string"
+        },
+        "hue": {
+          "type": "string"
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "swatch",
+            "wash"
+          ]
+        }
+      },
+      "required": [
+        "cap",
+        "hue",
+        "look"
+      ],
+      "description": "A card's hue, with the capability that adds it."
     },
     "BoardAsk": {
       "type": "object",
