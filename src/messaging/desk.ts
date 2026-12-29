@@ -336,10 +336,11 @@ export const messagingDesk = (deps: DeskDeps) => {
     return word
   }
 
-  /** A post's home given as a worker's bare name, which names no home: the refusal names its inbox and `--to`. */
+  /** A post's home given as a worker's or the user's bare name, which names no home: the refusal names its inbox and `--to`. */
   const bareWorkerHome = (home: string): ApiError | undefined => {
     if (!/^[\w-]+$/.test(home) || SESSION_ID.test(home)) return undefined
-    const w = workerNamed(home)
+    const user = configuredUser(deps.readConfig())
+    const w = home.toLowerCase() === user?.toLowerCase() ? USER : workerNamed(home)
     if (isError(w)) return undefined
     const named = w === USER ? `@${USER}` : `@${home.toUpperCase()}`
     return apiError('refused', `${home} is no home: send to \`${named}\`, or post at another home with \`--to ${named}\``)
