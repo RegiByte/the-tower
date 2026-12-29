@@ -623,7 +623,7 @@ const logbook = (now: number) => boardOf([{
   id: 'logs', name: 'logbook', color: '#5fa8d3',
   workers: [
     { status: 'working', prompt: 'Wire the logbook into the desk panel', tool: 'Edit', ago: 20 },
-    { status: 'done', waiting: true, prompt: 'Measure the replay of a long log', answer: 'A 40 MB log takes 1.9 s to rebuild its screen.', sessions: 3, ago: 35 },
+    { status: 'done', waiting: true, turns: 1, prompt: 'Measure the replay of a long log', answer: 'A 40 MB log takes 1.9 s to rebuild its screen.', sessions: 3, ago: 35 },
     { status: 'idle', prompt: 'Keep the filing cabinet tidy', answer: 'Filed.', sessions: 9, turns: 3, ago: 50 },
     { status: 'needs_input', waiting: true, prompt: 'Archive the old drawers?', tool: 'Bash', sessions: 2, ago: 6 },
     ...[1000, 1060, 1300, 2500, 2610, 4000, 5500, 7000].map((ago, n) => ({
@@ -683,7 +683,7 @@ const crews = (now: number) => boardOf([
     workers: [
       { status: 'working', prompt: 'Lead the API review', tool: 'Read', ago: 60 },
       hire(0, 50, 'Read the routes'),
-      hire(0, 45, 'Read the schemas', { status: 'done', waiting: true, answer: 'The schemas agree.' }),
+      hire(0, 45, 'Read the schemas', { status: 'done', waiting: true, turns: 1, answer: 'The schemas agree.' }),
       { status: 'working', prompt: 'Lead the release', tool: 'Bash', ago: 55 },
       hire(3, 40, 'Write the notes'),
       hire(3, 35, 'Tag the build'),
@@ -733,7 +733,7 @@ const breakroom = (now: number) => boardOf([
       waitingHire(0, 70, 8, 'Measure the parse times', 'Twice as fast on the big files.'),
       waitingHire(0, 65, 1, 'Drop the old grammar', 'Dropped.'),
       hire(0, 60, 'Write the migration notes'),
-      { status: 'done', waiting: true, prompt: 'Tidy the changelog', answer: 'Tidied.', ago: 50 },
+      { status: 'done', waiting: true, prompt: 'Tidy the changelog', answer: 'Tidied.', turns: 1, ago: 50 },
       { status: 'working', prompt: 'Lead the docs pass', tool: 'Read', ago: 45 },
       waitingHire(7, 40, 6, 'Read the old docs', 'Read; three pages are stale.'),
     ],

@@ -809,7 +809,7 @@
                 "says": [],
                 "subagents": 0,
                 "subagentRuns": [],
-                "turns": 0,
+                "turns": 1,
                 "lineage": [
                   {
                     "id": "20261004-090042-arca",
@@ -1611,7 +1611,15 @@
             "since": 1791123060000
           }
         ],
-        "finished": [],
+        "finished": [
+          {
+            "id": "20261004-090042-arca",
+            "key": "20261004-090042-arca@1",
+            "reason": "done",
+            "since": 1791123060000,
+            "unseen": 1
+          }
+        ],
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],
