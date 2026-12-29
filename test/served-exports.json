@@ -563,6 +563,7 @@
       "bundled.registries",
       "bundled.reviews",
       "bundled.themes",
+      "bundled.titles",
       "bundled.tower3d",
       "hook.tower/discard.done",
       "hook.tower/discard.record",
@@ -1801,6 +1802,9 @@
         },
         "EditedRow": {
           "since": "2.0"
+        },
+        "Head": {
+          "since": "2.%NEXT:tower%"
         },
         "Heed": {
           "since": "2.0"
