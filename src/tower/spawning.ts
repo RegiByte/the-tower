@@ -539,7 +539,7 @@ export const spawnHandlers = ({
 
   const verbs: Pick<Handlers, 'spawn' | 'spawn/unsent' | 'resume'> = {
     spawn: ({ project, cwd, cut, callsign, runtime = 'claude', model, effort, prompt: typed, skill, command, x, startedFrom, by, hire }, caller) => {
-      const fields = spawnFields(project, x ?? {}, by ?? (caller.t === 'user' ? 'user' : undefined))
+      const fields = spawnFields(project, x ?? {}, by ?? (caller.t === 'user' ? 'user' : caller.t === 'worker' ? caller.id : undefined))
       if ('t' in fields) return fields
       const starting = skill ? startingOn(project, runtime, skill) : { prompt: typed }
       if ('t' in starting) return starting
