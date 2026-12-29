@@ -172,7 +172,7 @@ const reviewerSkill = (callsign: string, tell: boolean) => ({ name: `${CAP}:revi
 type AnchorsQuery = { card: string }
 
 /** What a checkout's thread says, read as `reader`, with the prompt Send types when `sender` is given. */
-type SaidQuery = { checkout: string; reader: string; sender?: string; hirer?: string }
+type SaidQuery = { checkout: string; reader: string; sender?: string; lead?: string }
 
 /** `text`: the thread's file, none while nobody wrote on it. */
 type Said = { text?: string; unseen: number[]; lines: string[]; send?: string }
@@ -253,7 +253,7 @@ const start: Start = (ctx) => {
   /** Where a thread's file is, for a word to name. */
   const fileLine = (project: string, id: string) => `${floorOf(ctx.board(), project)?.collections.find((c) => c.id === REVIEWS)?.dir}/${id}`
 
-  const said = async (project: string, { checkout, reader, sender, hirer }: SaidQuery): Promise<Said> => {
+  const said = async (project: string, { checkout, reader, sender, lead }: SaidQuery): Promise<Said> => {
     const id = threadId(checkout)
     const text = await textOf(project, id)
     if (text === undefined) return { unseen: [], lines: [`No notes on checkout ${checkout} yet. \`tower x reviews note\` writes the first.`] }
@@ -262,7 +262,7 @@ const start: Start = (ctx) => {
       text,
       unseen,
       lines: [`(${fileLine(project, id)}) ${unseen.length ? `New to you since your last note: ${unseen.map((n) => `n${n}`).join(', ')}.` : 'Nothing new to you since your last note.'}`],
-      ...(sender !== undefined && { send: sendText(sender, checkout, unseen, hirer) }),
+      ...(sender !== undefined && { send: sendText(sender, checkout, unseen, lead) }),
     }
   }
 
@@ -363,11 +363,11 @@ const start: Start = (ctx) => {
         const checkout = on ?? (recipient ? defaultThread(recipient) : apiError('not_found', `${target.callsign} is off the board: name the thread with --on <checkout>`))
         if (isApiError(checkout)) return checkout
         const signer = sender?.callsign ?? THE_USER
-        const hirer = target.hiredBy?.callsign
-        const { text, unseen, send } = await said(target.project, { checkout, reader: target.callsign, sender: signer, hirer })
+        const lead = target.reportsTo === undefined ? undefined : cards().find((c) => c.id === target.reportsTo)?.callsign
+        const { text, unseen, send } = await said(target.project, { checkout, reader: target.callsign, sender: signer, lead })
         if (text === undefined) return apiError('not_found', `Checkout ${checkout} has no notes to send`)
-        // The author reports to its hirer once it has answered: the hirer hears of a review only when one closes.
-        const copied = hirer && hirer !== signer && !cc.includes(hirer) && givesVerdict(parseThread(text), unseen, signer) ? [...cc, hirer] : cc
+        // The author reports to its lead once it has answered: the lead hears of a review only when one closes.
+        const copied = lead && lead !== signer && !cc.includes(lead) && givesVerdict(parseThread(text), unseen, signer) ? [...cc, lead] : cc
         const posted = (await call('messaging/post', {
           home: workerKeyOf(target),
           text: send!,

@@ -151,7 +151,7 @@ function seedPolicies() {
  */
 const DESK = path.join(ROOT, 'desk')
 const DESK_STARTED = Math.floor(Date.now() / MIN) * MIN - 50 * MIN
-const DESK_SESSIONS = { author: '20261004-200000-0d01', reviewer: '20261004-200100-0d02', lark: '20261004-200200-0d03', past: '20261001-090000-0d04' }
+const DESK_SESSIONS = { author: '20261004-200000-0d01', reviewer: '20261004-200100-0d02', lark: '20261004-200200-0d03', past: '20261001-090000-0d04', moved: '20261004-200300-0d05' }
 const deskCallsign = callsignsOf({ projects: {} } as Parameters<typeof callsignsOf>[0])
 const AUTHOR = deskCallsign(DESK_SESSIONS.author)
 const REVIEWER = deskCallsign(DESK_SESSIONS.reviewer)
@@ -203,7 +203,10 @@ function seedDesk() {
     { hook_event_name: 'tower.exempt', from: 'hiring', by: 'reviews' },
     { hook_event_name: 'tower.reports-to', callsign: AUTHOR, session: DESK_SESSIONS.author, by: 'reviews' },
   ])
-  ended(DESK_SESSIONS.lark, path.join(DESK, '.worktrees', 'lark-3'), DESK_STARTED + 2 * MIN, ['bash'])
+  ended(DESK_SESSIONS.lark, path.join(DESK, '.worktrees', 'lark-3'), DESK_STARTED + 2 * MIN, ['bash'], [{ hook_event_name: 'tower.hire', id: DESK_SESSIONS.moved }])
+  ended(DESK_SESSIONS.moved, DESK, DESK_STARTED + 3 * MIN, ['bash'], [
+    { hook_event_name: 'tower.reports-to', callsign: AUTHOR, session: DESK_SESSIONS.author, by: 'tower', movedBy: DESK_SESSIONS.lark },
+  ])
   const past = { id: DESK_SESSIONS.past, project: 'desk', cwd: path.join(DESK, '.worktrees', 'odin-1'), argv: ['bash'], startedAt: DESK_STARTED - 3 * 24 * 60 * MIN, cols: 80, rows: 24 }
   writeStream('desk', 'runs', [[past.startedAt - 1_000, 'r', { policy: 'sweep.md', hash: sha('# Sweep, as it was'), id: past.id, start: 'hand', slot: null }]])
   writeFileSync(path.join(ROOT, 'sessions', `${past.id}.jsonl`), [past, [0.1, 'o', 'a worker\r\n'], [0.3, 'x', { exitCode: 0 }], [0.4, 'h', { hook_event_name: 'tower.letGo' }]].map((line) => JSON.stringify(line)).join('\n') + '\n')
@@ -2626,16 +2629,20 @@ test('server: a resume of a lineage a launch contributor restricted is refused w
   assert.match(JSON.parse(resumed.body).message, /^\S+ was started restricted by tally, so its resume must be restricted too: tally's launch contributor failed or gave no restriction\. Bring it back \(`tower extensions` says what is wrong\), or start a new session$/)
 })
 
-test("server: review mail copies the recipient's hirer only when it carries the sender's own verdict", async () => {
-  const board = await boardWhere(() => true)
-  const card = board.floors.flatMap((f) => f.cards).find((c) => c.hiredBy?.session === DESK_SESSIONS.lark && reviewerOf(c) === AUTHOR)!
-  const asAuthor = callerHeaders(DESK_SESSIONS.author)
+test("server: review mail names the recipient's lead, the one a crew move put it under, and copies it only when it carries the sender's own verdict", async () => {
+  const card = (await boardWhere((b) => b.floors.some((f) => f.cards.some((c) => c.id === DESK_SESSIONS.moved && c.reportsTo)))).floors.flatMap((f) => f.cards).find((c) => c.id === DESK_SESSIONS.moved)!
+  assert.deepEqual([card.hiredBy?.session, card.reportsTo], [DESK_SESSIONS.lark, DESK_SESSIONS.author], 'hired by one worker, moved under another')
+  const asReviewer = callerHeaders(DESK_SESSIONS.reviewer)
   const mailed = async (body: string) => {
-    assert.equal((await post('reviews/note', { project: 'desk', body }, asAuthor)).status, 200)
-    const sent = await post('reviews/send', { to: card.callsign }, asAuthor)
+    assert.equal((await post('reviews/note', { project: 'desk', body }, asReviewer)).status, 200)
+    const sent = await post('reviews/send', { to: card.callsign, on: 'odin-1' }, asReviewer)
     assert.equal(sent.status, 200, sent.body)
-    return (JSON.parse(sent.body) as { reached: { name: string }[] }).reached.map((r) => r.name)
+    const { n, reached } = JSON.parse(sent.body) as { n: number; reached: { name: string }[] }
+    const [mail] = JSON.parse((await get(`/messaging/thread/m${n}`)).body).messages as { text: string }[]
+    return { names: reached.map((r) => r.name).sort(), text: mail.text }
   }
-  assert.deepEqual(await mailed('Answered.'), [card.callsign], 'notes without the sender\'s verdict reach the recipient alone')
-  assert.deepEqual((await mailed(`**ship** ${'a'.repeat(40)}`)).sort(), [card.callsign, deskCallsign(DESK_SESSIONS.lark)].sort(), 'a send carrying its verdict copies the recipient\'s hirer')
+  const notes = await mailed('A note.')
+  assert.deepEqual(notes.names, [card.callsign], "notes without the sender's verdict reach the recipient alone")
+  assert.match(notes.text, new RegExp(`report to ${AUTHOR}, your lead:`))
+  assert.deepEqual((await mailed(`**ship** ${'a'.repeat(40)}`)).names, [card.callsign, AUTHOR].sort(), 'a send carrying its verdict copies its lead, never its hirer')
 })

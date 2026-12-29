@@ -54,10 +54,10 @@ EOF
 
 ## Deliver, then stop
 
-- With `tell`: once at least one note was written, `tower x reviews send <CALLSIGN>` mails the author a pointer to your notes. When the author was hired, the send carrying your verdict copies its hirer by itself, so the hirer knows the review is in even if the author stalls; a send without a verdict of yours reaches the author alone. Don't add `--cc` for the hirer. If a note was refused, fix it and write it again before sending; never send after a failed note.
-- Without it, leave the notes: the user reads them in the Reviews tab and sends them on. When the author was hired, still tell its hirer the verdict, in one line: your callsign, the author's, the verdict and the thread (`tower x reviews thread`), with `tower m send @<HIRER>`.
+- With `tell`: once at least one note was written, `tower x reviews send <CALLSIGN>` mails the author a pointer to your notes. When the author reports to another worker (its crew lead, otherwise its hirer), the send carrying your verdict copies that lead by itself, so the lead knows the review is in even if the author stalls; a send without a verdict of yours reaches the author alone. Don't add `--cc` for the lead. If a note was refused, fix it and write it again before sending; never send after a failed note.
+- Without it, leave the notes: the user reads them in the Reviews tab and sends them on. When the author reports to another worker, still tell that lead the verdict, in one line: your callsign, the author's, the verdict and the thread (`tower x reviews thread`), with `tower m send @<LEAD>`.
 
-If your author goes home before your verdict, you stay on duty under its hirer, and mail tells you both: finish the review and send it as that mail says.
+If your author goes home before your verdict, you stay on duty under its lead, and mail tells you both: finish the review and send it as that mail says.
 
 Then stop. Never wait for the author's answers, and never review again unless you are asked.
 

@@ -84,12 +84,13 @@ and how its findings reach the author.
 - *Delivery.* By default the notes wait on the thread for the user, who reads them in the Reviews tab and sends them on.
   With `tell` after the callsign, the reviewer runs `tower x reviews send <CALLSIGN>`, which mails the author
   [`sendText`](ref:hub/extensions/reviews/client/reviews.ts#sendText), signed by the reviewer: a pointer naming the reviewer's callsign and the notes new to
-  the author, and, when the author was hired, its hirer to report to once they are answered. An author hiring its own reviewer
-  passes `tell`. When the author was hired, the send carrying the reviewer's verdict copies the hirer by itself
-  ([[review-threads]]), so the hirer gets one mail per verdict and knows the review is in even if the author stalls,
-  and a send of notes alone reaches the author only; without `tell` the reviewer mails the hirer the verdict line with
+  the author, and, when the author reports to another worker, that lead to report to once they are answered (its
+  `reportsTo`: its crew lead, otherwise its hirer). An author hiring its own reviewer
+  passes `tell`. The send carrying the reviewer's verdict copies that lead by itself
+  ([[review-threads]]), so the lead gets one mail per verdict and knows the review is in even if the author stalls,
+  and a send of notes alone reaches the author only; without `tell` the reviewer mails the lead the verdict line with
   `tower m send`. The author, once it has answered
-  the notes, reports to its hirer what changed and whether the work is ready (the `reviews:threads` skill).
+  the notes, reports to its lead what changed and whether the work is ready (the `reviews:threads` skill).
 - *A hire.* `tower x reviews review` calls `reviews/review`, which shares `reviews/hire`'s function, with the calling worker as `by`, a spawn with `hire` like `tower hire`, so the tower logs
   `tower.hire` in the hirer's log and the reviewer's card names who hired it; the floor's hiring limits never refuse a
   review ([[hiring-limits]]): reviews' launch contributor ([`launch`](ref:hub/extensions/reviews/server.ts#launch))
