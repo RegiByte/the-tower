@@ -1759,10 +1759,10 @@
         "snoozeCall": {
           "since": "2.%NEXT:tower%"
         },
-        "snoozeItems": {
+        "snoozeHeadHtml": {
           "since": "2.%NEXT:tower%"
         },
-        "snoozeMenuCall": {
+        "snoozeItems": {
           "since": "2.%NEXT:tower%"
         },
         "snoozeOf": {
@@ -3689,6 +3689,9 @@
         "byMonth": {
           "since": "2.71"
         },
+        "chooseSnooze": {
+          "since": "2.%NEXT:tower%"
+        },
         "clearCopyStatus": {
           "since": "2.127"
         },
@@ -4072,6 +4075,9 @@
         "RegionOptions": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "SnoozeMenu": {
+          "since": "2.%NEXT:tower%"
         },
         "SourceLines": {
           "since": "2.190"

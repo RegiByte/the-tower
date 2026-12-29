@@ -11,7 +11,7 @@ const wait = (id: string, reason: Wait['reason'] = 'asks'): Wait => ({ id, key: 
 /** A policy's slot offered, as the policies extension asks it. */
 const offerAsk: BoardAsk = { key: 'policies:nightly:1', cap: 'policies', subject: 'item.policies:p/nightly', title: 'Nightly', since: 0, until: 1, sound: 'offer', actions: [] }
 const boardOf = (waiting: Wait[], asks: BoardAsk[] = [], dismissed: string[] = [], finished: FinishedWait[] = []) =>
-  ({ waiting, finished, asks, dismissed, mail: [], floors: [{ cards: ['A', 'B'].map((id) => ({ id, callsign: `${id}-01`, turns: 3 })) }] }) as unknown as Board
+  ({ waiting, finished, asks, dismissed, snoozed: [], mail: [], floors: [{ cards: ['A', 'B'].map((id) => ({ id, callsign: `${id}-01`, turns: 3 })) }] }) as unknown as Board
 /** The machine as a viewer sees it with the window focused and visible, watching `watched`. */
 const watchingAs = (a: Attending, watched: string | undefined): Attending => ({ ...a, eye: { focused: true, visible: true }, at: watched })
 const seeBoard = (a: Attending, board: Board, watched: string | undefined) => attendNext(watchingAs(a, watched), { type: 'board', board })

@@ -66,28 +66,6 @@ export const snoozeItems = (board: Board, id: string, now: number) => {
   return snoozed ? [{ value: WAKE, label: 'Wake now', hint: `snoozed ${snoozeSaid(snoozed, now)}` }, ...choices] : choices
 }
 
-/** A `<tower-menu>` (`/lib-ui/menu.js`) a renderer holds for snoozing. @since 2.%NEXT:tower% */
-export type SnoozeMenu = HTMLElement & { items: ReturnType<typeof snoozeItems>; openAt(payload: string, anchor: Element): Promise<unknown> }
-
-/**
- * Opens `menu` under `anchor` with what it offers on the worker `id` of `board` at `now` (`snoozeItems`), and resolves
- * to the value chosen, `undefined` once it closes with none. Focus goes back to `anchor` when the menu left it nowhere.
- * @since 2.%NEXT:tower%
- */
-export const chooseSnooze = async (menu: SnoozeMenu, board: Board, id: string, anchor: HTMLElement, now: number): Promise<string | undefined> => {
-  let chosen: string | undefined
-  const take = (e: Event) => (chosen = (e as CustomEvent<{ value: string }>).detail.value)
-  menu.addEventListener('action', take)
-  menu.items = snoozeItems(board, id, now)
-  try {
-    await menu.openAt(id, anchor)
-  } finally {
-    menu.removeEventListener('action', take)
-  }
-  if (chosen === undefined && anchor.isConnected && (document.activeElement === document.body || menu.contains(document.activeElement))) anchor.focus()
-  return chosen
-}
-
 /** Whether the worker on `card` is one a snooze means something for: on duty, or with an answer the user hasn't seen. */
 const snoozable = (board: Board, card: Card) => card.onDuty || board.finished.some((w) => w.id === card.id) || board.waiting.some((w) => w.id === card.id)
 

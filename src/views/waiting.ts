@@ -1,9 +1,9 @@
 import { type Board, findCard, projectOfKey, workerKeyOf } from '/lib/board.js'
-import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissedOn, gistLine, headOf, isAsk, lampOf, needsCount, chooseSnooze, snoozeCall, type SnoozeChoice, type SnoozeMenu, snoozeSaid, type Stranded, WAKE, WAIT_SAID, wakeCall, waitsOnYouOf } from '/lib/cards.js'
+import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissedOn, gistLine, headOf, isAsk, lampOf, needsCount, snoozeCall, type SnoozeChoice, snoozeSaid, type Stranded, WAKE, WAIT_SAID, wakeCall, waitsOnYouOf } from '/lib/cards.js'
 import { menuHtml } from '/lib/elements.js'
 import type { BoardMail } from '/lib/board.js'
 import { domId } from '/lib/morph.js'
-import { ICON, morphPanel, type Mount, type Tab, type TabWords, viewCss } from '/lib/view.js'
+import { chooseSnooze, ICON, morphPanel, type Mount, type SnoozeMenu, type Tab, type TabWords, viewCss } from '/lib/view.js'
 import { esc, span } from '/lib/words.js'
 
 /**
