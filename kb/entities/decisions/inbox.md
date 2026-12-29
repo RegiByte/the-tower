@@ -102,8 +102,10 @@ kinds of state.
   ([`isClosed`](ref:hub/extensions/inbox/client/inbox.ts#isClosed)), so it comes back on the next message written
   there, with no fact to reopen it. Its history and what waits there stay. Messages closes a direct conversation this
   way; workers come and go, and a list of everyone the user ever wrote to grows without end.
-- **The derivation** ([`itemsOf`](ref:hub/extensions/inbox/inbox.ts#itemsOf)) is the board fold's: waits (`ask`,
-  `failed`, key the wait's), then `stranded` workers on duty, then news newest first: `answer` (unread turns, left out
+- **The derivation** ([`itemsOf`](ref:hub/extensions/inbox/inbox.ts#itemsOf)) is the board fold's: what needs the user
+  is the core's ([`waitsOnYouOf`](ref:hub/src/shared/waits.ts#waitsOnYouOf), [[waiting-on-you]]), so the phone counts what
+  the page counts: waits (`ask`, `failed`, key the wait's), then `stranded` workers on duty (key `stranded:<id>`), what
+  the user dismissed on any device left out; then news newest first: `answer` (unread turns, left out
   while the worker waits on the user, key `answer:<worker>@<turns>`), `shown` (shown after its worker was last seen),
   `note` (a live thread's newest note by anyone but `board.user.name`, key `note:<thread>#<n>`, so a newer note is a
   new item). Each item has `t`, `key`, `id` (equal to `key`, so the board's changes diff the list item by item), `at` and `subject`, the subject opening it shows. A card fold gives
@@ -111,8 +113,8 @@ kinds of state.
 - **The extensions' asks** (`board.asks`) are built beside the folds, so no board fold sees them:
   [`inboxOf`](ref:hub/extensions/inbox/client/inbox.ts#inboxOf) in `/x/inbox/inbox.js` adds them after the waits, as
   `offer` items. They leave by their own actions or `until`, so `done` refuses them.
-- **The user's messages** are messaging's, not the board's: a post must not rebuild the board ([[messaging-log]]), so
-  no board fold sees them. What waits on the user there is what `messaging/pending` holds for `@user`, read apart:
+- **The user's messages** are messaging's: the board carries what is pending for the user as `board.mail` (each one's
+  first line, [[waiting-on-you]]), and the phone counts them from it. `messaging/pending` for `@user` reads the whole:
   [`mailItemsOf`](ref:hub/extensions/inbox/inbox.ts#mailItemsOf) makes each a `mail` item (key `mail:<m>`, its
   author, its words, opening its author's card), and [`withMail`](ref:hub/extensions/inbox/inbox.ts#withMail) puts them
   among what needs the user, after the asks and stranded workers. The `list` read joins them itself, and says so when
@@ -125,7 +127,10 @@ kinds of state.
   cluttered Inbox costs one press; notes go with it since agents write most of them. Like `seen`, it takes what the
   viewer saw, so an answer or a note that came while the confirm stood open stays; `list` answers `clears`, the input
   for what it lists, for the CLI; `done {keys}`
-  writes an answer's key as `a` and the rest as `d` ([`doneCall`](ref:hub/extensions/inbox/client/inbox.ts#doneCall)).
+  writes an answer's key as `a`, what needs the user as the user's mark (`marks/dismiss`, the tower's stream
+  `tower.marks`, read on every renderer as the board's `dismissed`), and the rest as `d`
+  ([`doneCall`](ref:hub/extensions/inbox/client/inbox.ts#doneCall)); `d` facts written for needs before that are read as
+  they are.
   It refuses as `not_found` a key no item of the Inbox has now (a typo, or an item gone since the viewer saw it: a
   renderer whose board is behind drops the item), except an answer's key while its worker has run those turns, through its resumes ([`answerHeld`](ref:hub/extensions/inbox/inbox.ts#answerHeld)), since
   the worker answering again moves the key on and the Done still means "read up to here".
@@ -154,7 +159,7 @@ Done mark of the Inbox's own beside messaging's ack (two stores saying whether o
 seen, `tower.store` (one browser's), and one global "read through" number (opening one channel would clear them all). For forgetting, a test "the branch was absorbed" in place of a retention (reviewers' branches never land; absorbed-detection has gaps
 of its own); a fact written when the retention passes (a rule derived on read needs none and covers the past).
 
-**Impact.** The marks are the user's, not one renderer's: Done on the phone clears the desktop. The page's own wait
-dismissal (`dismissed` in `tower.store`) stays per browser, apart from Done. A worker that leaves the board and comes
+**Impact.** The marks are the user's, not one renderer's: Done on the phone clears the desktop. Done on what needs the user and the page's
+dismissal are one mark, the core's, so neither device's count differs from the other's. A worker that leaves the board and comes
 back keeps its mark. At a cold boot the baseline may be written before the reviews extension's floor part is folded,
 so on a tower's first start with the inbox, notes already there may show once.

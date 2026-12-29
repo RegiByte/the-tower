@@ -34,7 +34,10 @@ derived from Claude's `session_id` in the hooks, never written down. The rule:
   end must be written by what outlives the tower ([[jobs-own-daemon]]); the tower writes the logs of what it observes
   that belong to no session, and each project's (`streams/`, [[probes]], [[policies]]), and the messaging log
   (`messaging/`): what it did for each caller who posted, followed or acknowledged, which it alone checks and appends
-  ([[messaging-log]]). A stream is a log.
+  ([[messaging-log]]). A stream is a log. Among the tower's own streams is `streams/system/tower.marks/`, what the
+  user did about what waits on them: [`marksStep`](ref:hub/src/bridge/marks.ts#marksStep) folds its `d {keys}` facts,
+  each the keys the user dismissed (`marks/dismiss`), into the board's `dismissed`, so a dismissal holds on every
+  device and no browser keeps one of its own ([[waiting-on-you]]).
 - **A fact is what happened, not a copy.** The host appends a hook as [`hookFact`](ref:hub/src/host/session.ts#hookFact)
   of its body: `PostToolUse` without its `tool_response`, everything else as posted. The event stays, with its
   `tool_name`, `tool_input` and `tool_use_id` (the bridge reads it only as a `working` signal,
