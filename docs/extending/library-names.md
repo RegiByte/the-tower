@@ -228,7 +228,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DrawerSide` | `/lib/elements.js` | The edge a `<tower-drawer>` comes from. |
 | `drawnActions` | `/lib/layout.js` | What a region draws of `actions` under its layout `entry`, ranked (`rankedActions`): less those it hides, its pins first, and in the menu only (`LayoutEntry.onScreen`), its pins alone. |
 | `drawnEntry` | `/lib/layout.js` | The entry a region is drawn by: in the menu only, its `lines` and `actions` budgets are 0, so of those only what is pinned is drawn, in any form. |
-| `drawnHue` | `/lib/cards.js` | A hue as the document's theme draws it now, `#rrggbb`: fitted to the card's panel and panel-2 at the contrast a mark that isn't text needs. |
+| `drawnHue` | `/lib/view.js` | A hue as the document's theme draws it now, `#rrggbb`: fitted to the card's panel and panel-2 at the contrast a mark that isn't text needs. |
 | `drawPanel` | `/lib/view.js` | Puts `html` in `el` when it differs from what `el` shows, then sets each text box to the renderer's text for it: the box that had focus keeps it, and its caret, and a control that had focus keeps it (`keepingFocus`). |
 | `duration` | `/lib/stats.js` | A duration in seconds, in the unit that reads best. |
 | `dutyOrderIn` | `/lib/board.js` | Workers on duty in the order every renderer steps through them: the top floor first, each floor's crews in the viewer's `order` (`crewTreeIn`). |
@@ -346,9 +346,9 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `HueName` | `/lib/design.js` | One of `HUES`' names, or any colour as `#rrggbb`. |
 | `hueOf` | `/lib/cards.js` | A card's hue: the first extension's in fold order to add one; none when no extension colours it. |
 | `hueOn` | `/lib/design.js` | A hue as drawn over every surface in `surfaces` (a card's panel and its selected panel-2), at `MARK_CONTRAST` on each: a name resolves to its colour, then the colour is fitted to each surface in turn. |
-| `hueProperties` | `/lib/cards.js` | The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). |
+| `hueProperties` | `/lib/view.js` | The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). |
 | `HUES` | `/lib/design.js` | The named hues an identity colour may be, each the `#rrggbb` it starts from: like any other colour, fitted to the surface it is drawn on. |
-| `hueStyle` | `/lib/cards.js` | The style attribute a hued element carries (`hueProperties`); nothing without a hue. |
+| `hueStyle` | `/lib/view.js` | The style attribute a hued element carries (`hueProperties`); nothing without a hue. |
 | `ICON` | `/lib/view.js` | The icons every renderer draws for the same things, as inline SVG in `currentColor`. |
 | `iconButtonsHtml` | `/lib/view.js` | Actions as buttons showing their glyph alone, their label when they name none, labelled by it for assistive tech. |
 | `IconName` | `/lib/view.js` | The name of one of `ICON`'s icons. |
@@ -840,7 +840,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `SubjectMenusDeps` | `/lib/palette.js` | What the renderer lends its subject menu, read when it opens or a pinned line runs. |
 | `subsectionsOf` | `/lib/markdown.js` | A document's sub-sections, by the parse that cuts its sections, in source order: one for each top-level heading deeper than the level it is split at, but the one section 0 opens with, which titles it and is its part already. |
 | `subsectionSubject` | `/lib/board.js` | A sub-section of a document a renderer draws (`subsectionsOf` of `/lib/markdown.js`): a heading below the level its sections are cut at, with what it heads, a child of the subject whose document it is part of, beside its sections. |
-| `swatchHtml` | `/lib/cards.js` | A hue's square, before a title or a callsign: hidden from assistive technology, since the name beside it says who it is. |
+| `swatchHtml` | `/lib/view.js` | A hue's square, before a title or a callsign: hidden from assistive technology, since the name beside it says who it is. |
 | `Tab` | `/lib/view.js` | A view's `tab` export. |
 | `tabRegions` | `/lib/view.js` | A view host's tabs fill. |
 | `tabRegionsCss` | `/lib/view.js` | The worker tab row, showing controls, overflow forms and panels. |
