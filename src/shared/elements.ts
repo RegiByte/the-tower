@@ -64,14 +64,19 @@ export const subjectHtml = (place: string, key: string, label: string, row: stri
   subjectAreaHtml(place, key, row + subjectButtonHtml(place, key, label))
 
 /** Where a `<tower-popover>` opens beside its button: the side, then how it lines up along it. */
-export type PopoverPlace = { side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end' }
+export type PopoverPlace = {
+  side?: 'top' | 'right' | 'bottom' | 'left'
+  align?: 'start' | 'center' | 'end'
+  /** `auto`: a sheet from the bottom of a small touch screen, beside its button elsewhere; `sheet`: a sheet everywhere. @since 2.%NEXT:tower% */
+  presentation?: 'auto' | 'sheet'
+}
 
 /**
  * A `<tower-popover>` with the id `id`, named `label`, opening beside its button at `place`; fill its `body` once it is
  * in the page. `cls` is a class for the page's own selectors.
  */
 export const popoverHtml = (id: string, label: string, place: PopoverPlace = {}, cls?: string): string =>
-  `<tower-popover${attribute('id', id)}${attribute('class', cls)}${attribute('label', label)}${attribute('side', place.side)}${attribute('align', place.align)} data-owned="children"></tower-popover>`
+  `<tower-popover${attribute('id', id)}${attribute('class', cls)}${attribute('label', label)}${attribute('side', place.side)}${attribute('align', place.align)}${attribute('presentation', place.presentation)} data-owned="children"></tower-popover>`
 
 /**
  * The page's own `button` html made the button that opens the `<tower-popover>` with the id `id`. Mark the button

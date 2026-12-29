@@ -14,6 +14,7 @@
  */
 import '/lib-ui/drawer.js'
 import '/lib-ui/popover.js'
+import '/lib-ui/composer.js'
 import '/lib-ui/toolbar.js'
 import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
@@ -27,7 +28,7 @@ import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayou
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
-import { sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorPickHtml, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
+import { sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { inboxLine, needsHtml, TERMINAL } from './inbox.js'
 import { addedMenu, confirmHtml, menuHtml, phoneMenu, workerMenu } from './menu.js'
@@ -970,12 +971,11 @@ const drawConfirm = () => {
   confirming.open = true
 }
 
-/** The drawer the new-worker form opens in: the floor it is on, then the form. */
+/** The drawer the new-worker form opens in. */
 const spawnSheet = sheetDrawer('spawn-drawer')
 spawnSheet.setAttribute('label', 'New worker')
-const spawnHead = Object.assign(document.createElement('div'), { className: 'spawn-head' })
 const spawnRoot = document.createElement('div')
-spawnSheet.body.append(spawnHead, spawnRoot)
+spawnSheet.body.append(spawnRoot)
 
 /**
  * The new-worker form (`spawnIn`) in its sheet, an entry of its own (`spawn`). Once a worker starts the phone opens it,
@@ -1008,7 +1008,7 @@ const spawning = spawnIn(
  * it, the sheet grows back under the finger, and the click lands on whatever is there by then.
  */
 spawnSheet.addEventListener('mousedown', (e) => {
-  if (typing() && /** @type {Element} */ (e.target).closest(':is(footer button, [data-attach], [data-floor-pick])')) e.preventDefault()
+  if (typing() && /** @type {Element} */ (e.target).closest('tower-composer .composer-foot button')) e.preventDefault()
 })
 
 /**
@@ -1037,14 +1037,45 @@ const spawnFrom = async (on) => {
 }
 
 /**
- * The form's drawer as the entry stood on names it: open while the form is (`spawn`, or `spawn/floor` with the floors
- * over it), closed otherwise, the form told it closed however it went (Back, a swipe, Cancel); an entry naming a form
- * that no longer stands is stepped off. Its head names the floor it is on.
+/**
+ * A chip's sheet over the form (`<tower-popover presentation="auto">`): an entry of its own (`spawn/topic`), so Back
+ * and the OS back gesture close it and only it.
+ * @type {(HTMLElement & { open: boolean }) | undefined}
+ */
+let spawnTopic
+spawnSheet.body.addEventListener('opened', (e) => {
+  const el = /** @type {HTMLElement & { open: boolean }} */ (e.target)
+  if (!el.matches('tower-popover')) return
+  afterClose(() => {
+    if (!el.open || !el.isConnected) return
+    spawnTopic = el
+    if (place.entry().sheet !== 'spawn/topic') place.openSheet('spawn/topic')
+  })
+})
+spawnSheet.body.addEventListener('closed', (e) => {
+  if (e.target !== spawnTopic) return
+  spawnTopic = undefined
+  if (place.entry().sheet !== 'spawn/topic') return
+  closing = true
+  place.closeSheet()
+})
+
+/**
+ * The form's drawer as the entry stood on names it: open while the form is (`spawn`, or `spawn/topic` with a chip's
+ * sheet over it), closed otherwise, the form told it closed however it went (Back, a swipe, Close); an entry naming a
+ * form or a chip's sheet that no longer stands is stepped off, and a chip's sheet closes once the entry leaves it.
  */
 const drawSpawn = () => {
   const sheet = place.entry().sheet
-  const on = sheet === 'spawn' || sheet === 'spawn/floor'
+  const on = sheet === 'spawn' || sheet === 'spawn/topic'
   const st = spawning.state()
+  if (spawnTopic && !spawnTopic.isConnected) spawnTopic = undefined
+  if (sheet === 'spawn/topic' && !spawnTopic && !closing) return void ((closing = true), place.closeSheet())
+  if (sheet !== 'spawn/topic' && spawnTopic) {
+    const was = spawnTopic
+    spawnTopic = undefined
+    was.open = false
+  }
   if (on && st.t === 'closed' && !closing) return void ((closing = true), place.closeSheet())
   if (!on) {
     if (spawnSheet.open) shut(spawnSheet)
@@ -1052,22 +1083,18 @@ const drawSpawn = () => {
     return
   }
   if (st.t === 'closed') return
-  morphPanel(spawnHead, floorPickHtml(board().floors.find((f) => f.id === st.project), 'Pick a floor'))
   if (spawnSheet.open) return
   delete spawnSheet.dataset.shutting
   spawnSheet.open = true
 }
 
 /**
- * The floors' sheets, each an entry of its own so Back closes it and only it: one over the Workers screen picking the
- * floor it shows (`floors`), and one stacked over the new-worker form picking the floor it starts on (`spawn/floor`),
- * which keeps everything typed in the form. A floor picked for the screen is written once the phone stands on the
- * screen's entry again, which would otherwise bring back the floor it kept.
+ * The floors' sheet over the Workers screen picking the floor it shows (`floors`), an entry of its own so Back closes
+ * it and only it. A floor picked is written once the phone stands on the screen's entry again, which would otherwise
+ * bring back the floor it kept.
  */
 const filterFloors = floorSheet(document.body, (key) => void moving(() => place.closeSheet()).then(() => ((kept.floor = key), draw())))
-const spawnFloors = floorSheet(spawnSheet.body, (key) => (spawning.dispatch({ type: 'floor', project: key }), place.closeSheet()))
 closesSheet(filterFloors.drawer)
-closesSheet(spawnFloors.drawer)
 
 /**
  * A floors' sheet as the entry stood on names it: opened on `rows()` with `chosen` marked while `on`, closed otherwise.
@@ -1082,9 +1109,7 @@ const drawFloorSheet = (s, on, rows, chosen) => {
 
 const drawFloors = () => {
   const sheet = place.entry().sheet
-  const st = spawning.state()
   drawFloorSheet(filterFloors, sheet === 'floors', () => [allFloorsRow, ...floorRows(board().floors)], kept.floor)
-  drawFloorSheet(spawnFloors, sheet === 'spawn/floor' && st.t === 'editing', () => floorRows(board().floors.filter((f) => can(f, 'spawn'))), st.t === 'editing' ? st.project : undefined)
 }
 
 /** Answers a worker's ask from its Inbox row, where one tap answers it: a permission that writes nothing, or trust. @param {string} id @param {string} press */
@@ -1225,7 +1250,7 @@ document.addEventListener('click', (e) => {
   const step = hit('[data-step]')
   if (step) return (place.replace(step.dataset.step ?? ''), draw())
   const floorPick = hit('[data-floor-pick]')
-  if (floorPick) return place.openSheet(spawnSheet.contains(floorPick) ? 'spawn/floor' : 'floors')
+  if (floorPick) return place.openSheet('floors')
   const spawnAt = hit('[data-spawn]')
   if (spawnAt) return void openSpawn(spawnAt.dataset.spawn || undefined)
   const menuAt = hit('[data-menu]')

@@ -15,6 +15,7 @@ import '/lib-ui/combobox.js'
 import '/lib-ui/dialog.js'
 import '/lib-ui/split.js'
 import '/lib-ui/popover.js'
+import '/lib-ui/composer.js'
 import '/lib-ui/collapsible.js'
 import '/lib-ui/choice.js'
 import '/lib-ui/rail.js'
@@ -1415,6 +1416,7 @@ const spawning = wireSpawn(/** @type {HTMLDialogElement} */ ($('spawn')), {
     if (by?.open()) by.resolve(id)
     else (by?.resolve(undefined), goArriving(id))
   },
+  startedBehind: (id) => page.dispatch({ type: 'started', id }),
   dismissed: () => answering()?.resolve(undefined),
   toast,
   upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),

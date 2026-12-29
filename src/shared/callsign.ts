@@ -65,6 +65,9 @@ const TYPED = /^[A-Z][A-Z0-9]*(-[0-9]+)?$/
  * bare `NAME` takes its number at spawn, so it is held by any worker of that name, the rule a drawn callsign follows
  * (`freshId`).
  */
+/** Whether `typed` is no callsign at all: not a name of letters and digits, with a number after a dash if you like. */
+export const callsignMalformed = (typed: string): boolean => !TYPED.test(typed.trim().toUpperCase())
+
 export const callsignRefused = (typed: string, held: Iterable<string>): string | undefined => {
   const given = typed.trim().toUpperCase()
   if (!TYPED.test(given)) return `"${typed.trim()}" is not a callsign: a name of letters and digits starting with a letter, and a number after a dash if you like (HOLMES, HOLMES-42)`

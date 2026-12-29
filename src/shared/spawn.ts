@@ -1,13 +1,16 @@
 import type { Board, Floor } from '../bridge/board.ts'
 import type { Call, Replies, Verbs } from './api.ts'
 import { onBackdropPress } from './ask.ts'
-import { branchPlaceholder, callsignRefusal, cutLine, cutNameOf, effortChoices, floorlessFormHtml, formFields, modelNote, type OpenedOn, promptPlaceholder, providerHtml, spawnCall, spawnForm, spawnFormHtml, spawnSummaryHtml, type SpawnForm } from './spawn-form.ts'
+import { branchPlaceholder, callsignRefusal, chipFaceHtml, chipName, chipPopover, chipsOf, cutLine, cutNameOf, effortChoices, floorlessFormHtml, formFields, modelNote, nameRefusal, type OpenedOn, promptPlaceholder, providerHtml, spawnCall, spawnForm, spawnFormHtml, type SpawnForm } from './spawn-form.ts'
+import { can } from './offered.ts'
+import { floorRows } from './floor-picker.ts'
+import { mountItemList } from './item-list.ts'
 import { commandOf } from './keymap.ts'
 import { tagOf } from './tags.ts'
 import { loop, type Handlers, type Loop, type StateEffect } from './loop.ts'
 import type { Subject, Text } from './subjects.ts'
 import { titleLine } from './titles.ts'
-import { typeAtCaret, wireAttach } from './uploads.ts'
+import { attachSaying, typeAtCaret } from './uploads.ts'
 
 /**
  * The new-worker dialog as a machine, every renderer's: `spawnHandlers` its steps, `spawnIn` the shell it runs in
@@ -50,7 +53,8 @@ export const startedFrom = ({ subject, modifiedAt }: SpawnSource) => ({ subject,
 
 /**
  * The dialog: closed, filled in on a floor (`error`, why the last Start failed), or starting a worker while the tower
- * answers (`shown`: still open; a second Esc closes it whatever the page asks). `from`: what it was opened on (@since
+ * answers (`shown`: still open; a second Esc closes it whatever the page asks; `stay`: it opens again on the same choices
+ * once the worker starts, @since 2.%NEXT:tower%). `from`: what it was opened on (@since
  * 2.85); `on`: a value of the renderer's own, handed back as a worker starts. `again`: open a second time on words that
  * could not be kept, so it is not opened a third (@since 2.85). An editing form's `project` is `undefined` until a floor
  * is picked, Start waiting on it.
@@ -58,7 +62,7 @@ export const startedFrom = ({ subject, modifiedAt }: SpawnSource) => ({ subject,
 export type Spawning<D> =
   | { t: 'closed' }
   | ({ t: 'editing'; project: string | undefined; error: string } & Opened<D>)
-  | ({ t: 'starting'; project: string; shown: boolean } & Opened<D>)
+  | ({ t: 'starting'; project: string; shown: boolean; stay: boolean } & Opened<D>)
 
 type Opened<D> = { on: D | undefined; from?: SpawnSource; again?: true }
 
@@ -67,12 +71,13 @@ type Opened<D> = { on: D | undefined; from?: SpawnSource; again?: true }
  *
  * `open`: on a floor, or none yet (`project` undefined), `from` what it is opened on (@since 2.85); `floor`: another
  * floor picked while it is filled in; `cancel`: Cancel or Esc asked to close; `closed`: the dialog closed, with the
- * prompt it held; `unkept`: the words a closed form held could not be kept, and why (@since 2.85).
+ * prompt it held; `unkept`: the words a closed form held could not be kept, and why (@since 2.85). `start` with `stay`
+ * starts the worker without leaving the form, which stays on the same choices, its prompt emptied (@since 2.%NEXT:tower%).
  */
 export type SpawnEvent<D> =
   | { type: 'open'; project: string | undefined; on: D | undefined; text: string; from?: SpawnSource }
   | { type: 'floor'; project: string }
-  | { type: 'start'; form: SpawnForm }
+  | { type: 'start'; form: SpawnForm; stay?: true }
   | { type: 'cancel' }
   | { type: 'closed'; text: string }
   | { type: 'started'; reply: Replies['spawn'] }
@@ -82,7 +87,8 @@ export type SpawnEvent<D> =
 /**
  * `show` draws the form on `project` with `text` as its prompt, titled with what it was opened on, and opens it; `refloor` draws it on `project` again, what was typed kept and each choice the new floor still offers
  * (runtime, model, effort, an extension's field), where it starts back at the new floor's default; `draw` redraws Start's busy and the error line from the state; `run` starts a worker on `form`; `keep`
- * hands `text` to what keeps unsent words; `started` hands the new worker to the renderer; `dismissed`, the dialog closed
+ * hands `text` to what keeps unsent words; `started` hands the new worker to the renderer, `startedBehind` one started
+ * while the form stays, its prompt emptied by `clear` (@since 2.%NEXT:tower%); `dismissed`, the dialog closed
  * without starting one (after `keep`), never while Start waits, whose worker may still come.
  */
 export type SpawnEffect<D> =
@@ -96,6 +102,8 @@ export type SpawnEffect<D> =
   | ({ type: 'keep'; project: string | undefined; text: string } & Opened<D>)
   | { type: 'toast'; text: string }
   | { type: 'started'; id: string; on: D | undefined; from?: SpawnSource }
+  | { type: 'startedBehind'; id: string; on: D | undefined; from?: SpawnSource }
+  | { type: 'clear' }
   | { type: 'dismissed' }
 
 export const spawnClosed = <D>(): Spawning<D> => ({ t: 'closed' })
@@ -110,9 +118,9 @@ export const spawnHandlers = <D>(): Handlers<Spawning<D>, SpawnEvent<D>, SpawnEf
     return s.t === 'closed' ? [{ type: 'state', state: { t: 'editing', project, ...opened({ on, from }), error: '' } }, { type: 'show', project, text, on }] : []
   },
   floor: (s, { project }) => (s.t === 'editing' && project !== s.project ? [{ type: 'state', state: { ...s, project, error: '' } }, { type: 'refloor', project }] : []),
-  start: (s, { form }) =>
+  start: (s, { form, stay }) =>
     s.t === 'editing' && s.project !== undefined
-      ? [{ type: 'state', state: { t: 'starting', project: s.project, ...opened(s), shown: true } }, { type: 'draw' }, { type: 'run', project: s.project, form, ...(s.from && { from: s.from }) }]
+      ? [{ type: 'state', state: { t: 'starting', project: s.project, ...opened(s), shown: true, stay: stay === true } }, { type: 'draw' }, { type: 'run', project: s.project, form, ...(s.from && { from: s.from }) }]
       : [],
   cancel: (s) => (s.t === 'editing' ? [{ type: 'close' }] : []),
   closed: (s, { text }) => {
@@ -121,7 +129,11 @@ export const spawnHandlers = <D>(): Handlers<Spawning<D>, SpawnEvent<D>, SpawnEf
   },
   started: (s, { reply }) => {
     if (s.t !== 'starting') return []
-    return [{ type: 'state', state: { t: 'closed' } }, { type: 'draw' }, { type: 'close' }, ...(reply.cut ? [{ type: 'toast' as const, text: cutLine(reply.cut) }] : []), { type: 'started', id: reply.id, on: s.on, ...(s.from && { from: s.from }) }]
+    const cut = reply.cut ? [{ type: 'toast' as const, text: cutLine(reply.cut) }] : []
+    const worker = { id: reply.id, on: s.on, ...(s.from && { from: s.from }) }
+    if (s.stay && s.shown) return [{ type: 'state', state: { t: 'editing', project: s.project, on: undefined, error: '' } }, { type: 'draw' }, { type: 'clear' }, ...cut, { type: 'startedBehind', ...worker }]
+    if (s.stay) return [{ type: 'state', state: { t: 'closed' } }, ...cut, { type: 'startedBehind', ...worker }]
+    return [{ type: 'state', state: { t: 'closed' } }, { type: 'draw' }, { type: 'close' }, ...cut, { type: 'started', ...worker }]
   },
   failed: (s, { message }) => {
     if (s.t !== 'starting') return []
@@ -174,6 +186,8 @@ export type SpawnIo<D, I, K extends KeptDraft> = {
   kept?(d: K): void
   shown(): void
   started(id: string, on: D | undefined, from?: SpawnSource): void
+  /** A worker started with the form staying open on its choices (⌥⌘↩): the renderer stays where it is. Without it, nothing more is told. @since 2.%NEXT:tower% */
+  startedBehind?(id: string, on: D | undefined, from?: SpawnSource): void
   dismissed?(): void
   toast(text: string): void
   upload?(name: string, data: string): Promise<string>
@@ -194,12 +208,18 @@ export type SpawnShell = {
 /** The event a shell's owner dispatches once the shell closed, however it closed: with the prompt it held. */
 export const closedIn = <D>(root: HTMLElement): SpawnEvent<D> => ({ type: 'closed', text: root.querySelector<HTMLTextAreaElement>('[name=prompt]')!.value })
 
+/** A `<tower-popover>` as the form opens and fills it. */
+type Topic = HTMLElement & { open: boolean; readonly body: HTMLElement; openFrom(element: Element): Promise<unknown> }
+
 /**
- * Runs the new-worker form in `shell`, opened by dispatching `open`. The form's summary, branch placeholder and callsign's
- * refusal follow its fields; Start (or the `submit` key) starts a worker once the form is valid, and Cancel
- * closes it, except while Start waits on the tower. The shell closes from its buttons, never by a form submit: a
- * shelf page runs sandboxed without `allow-forms`. Files dropped or pasted on the prompt, or picked with its Attach, land
- * in it as their paths, as on a terminal, when the renderer gives `upload`: a screenshot dragged in reaches Claude as its file.
+ * Runs the new-worker form in `shell`, opened by dispatching `open`. Its chips, branch placeholder and refusals follow
+ * its fields; Start (the composer's, the `submit` key from any field, or `start-again`, which stays on the form) starts a
+ * worker once the form is valid, and Close closes it, except while Start waits on the tower. A field that refuses what
+ * was typed opens its chip with the field focused, the chip saying why in a word. The shell closes from its buttons,
+ * never by a form submit: a shelf page runs sandboxed without `allow-forms`. Files dropped or pasted on the prompt, or
+ * picked with its Attach, land in it as their paths, as on a terminal, when the renderer gives `upload`: a screenshot
+ * dragged in reaches Claude as its file. The renderer defines `<tower-composer>`, `<tower-popover>` and
+ * `<tower-combobox>` before it opens the form.
  */
 export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> {
   const { root } = shell
@@ -207,7 +227,9 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
   const field = (name: string) => root.querySelector<HTMLInputElement>(`[name=${name}]`)!
   const form = () => root.querySelector<HTMLFormElement>('form')!
   const prompt = () => root.querySelector<HTMLTextAreaElement>('[name=prompt]')!
-  const startButton = () => root.querySelector<HTMLElement>('[data-close=start]')!
+  const composer = () => root.querySelector<HTMLElement & { readonly box: HTMLTextAreaElement }>('tower-composer')!
+  const topic = (id: string) => root.querySelector<Topic>(`tower-popover#${CSS.escape(chipPopover(id))}`)!
+  const chip = (id: string) => root.querySelector<HTMLButtonElement>(`[data-chip="${CSS.escape(id)}"]`)!
   const shownFloor = () => {
     const s = machine.state()
     return s.t === 'closed' || s.project === undefined ? undefined : floorOf(s.project)
@@ -218,7 +240,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     const part = root.querySelector<HTMLElement>('[data-provider]')!
     if (part.dataset.provider !== v.runtime) {
       part.outerHTML = providerHtml(f, v.runtime, runtime)
-      prompt().placeholder = promptPlaceholder(runtime.label)
+      composer().setAttribute('placeholder', promptPlaceholder(runtime.label))
       return spawnForm(f, new FormData(form()))
     }
     root.querySelector('tower-combobox[name=effort]')!.setAttribute('options', JSON.stringify(effortChoices(runtime, v.model)))
@@ -226,17 +248,48 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     if (note) note.textContent = modelNote(runtime, v.model)
     return v
   }
+  /** `input`'s refusal said beside it and on it, as its validity. */
+  const refuse = (input: HTMLInputElement, why: string, line: string) => {
+    input.setCustomValidity(why)
+    root.querySelector(line)!.textContent = why
+    if (why) input.setAttribute('aria-invalid', 'true')
+    else input.removeAttribute('aria-invalid')
+  }
+  /** Each chip's face and name as the form stands; the ARIA its popover wrote on it stays. */
+  const drawChips = (f: Floor, v: SpawnForm) => {
+    for (const c of chipsOf(io.board(), f, v, io.sign(f), formFields(io.board(), f))) {
+      const button = chip(c.id)
+      button.innerHTML = chipFaceHtml(c)
+      button.setAttribute('aria-label', chipName(c))
+      button.dataset.tip = c.tip
+      button.classList.toggle('icon-only', !c.value)
+    }
+  }
   /** The form's values once its floor is picked, what follows them drawn again; `undefined` while no floor is. */
   const sync = () => {
     const f = shownFloor()
     if (!f) return undefined
     const v = syncProvider(f, spawnForm(f, new FormData(form())))
-    const refused = callsignRefusal(io.board(), v)
     field('branch').placeholder = branchPlaceholder(f, cutNameOf(v))
-    field('callsign').setCustomValidity(refused)
-    root.querySelector('[data-callsign-why]')!.textContent = refused
-    root.querySelector('[data-summary]')!.innerHTML = spawnSummaryHtml(f, v, io.board().runtimes[v.runtime], formFields(io.board(), f))
+    refuse(field('callsign'), callsignRefusal(io.board(), v), '[data-callsign-why]')
+    refuse(field('name'), nameRefusal(v), '[data-name-why]')
+    drawChips(f, v)
     return v
+  }
+  /** The first field that refuses what was typed, its chip opened with it focused; the chip already says why. */
+  const reveal = (input: HTMLInputElement) => {
+    const pop = input.closest<Topic>('tower-popover')!
+    if (pop.open) return input.focus()
+    pop.addEventListener('opened', () => input.focus(), { once: true })
+    void pop.openFrom(root.querySelector(`tower-popover-button[for="${CSS.escape(pop.id)}"] button`)!)
+  }
+  /** Starts a worker on the form as it stands, once every field takes what was typed; `stay`, the form stays on its choices. */
+  const start = (stay: boolean) => {
+    const v = sync()
+    if (!v) return
+    const refused = [...form().elements].find((el): el is HTMLInputElement => el instanceof HTMLInputElement && !el.validity.valid)
+    if (refused) return reveal(refused)
+    machine.dispatch(stay ? { type: 'start', form: v, stay: true } : { type: 'start', form: v })
   }
   /**
    * Hands the words a form closed on to what keeps them, each keeper's note said: words as they were opened on are
@@ -270,7 +323,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
   /** Files given to the prompt: their paths typed at its caret once they are up, while the form is still being filled in. */
   const attach =
     io.upload &&
-    wireAttach(
+    attachSaying(
       root,
       io.upload,
       (paths) => {
@@ -278,17 +331,25 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
         typeAtCaret(prompt(), paths.join(' '))
         sync()
       },
+      () => {},
     )
-  const takeFiles = (e: Event, list: FileList | undefined) => {
-    if (!attach || !list?.length || machine.state().t !== 'editing') return
-    e.preventDefault()
-    attach([...list])
+  const takeFiles = (files: File[]) => {
+    if (attach && files.length && machine.state().t === 'editing') attach(files)
   }
   /** Chooses `value` in the form's choice `name` where it still offers it: an option of its, or any text where it takes text typed. */
   const choose = ([name, value]: string[]) => {
     const box = root.querySelector(`tower-combobox[name="${CSS.escape(name)}"]`)
     const options = JSON.parse(box?.getAttribute('options') ?? '[]') as { value?: string }[]
     if (box && (box.hasAttribute('custom') || options.some((o) => o.value === value))) box.setAttribute('value', value)
+  }
+  /** The floors a worker can start on, in the Floor chip's list; a floor picked there moves the form once the list has closed. */
+  const mountFloors = (chosen: string | undefined) => {
+    const pop = topic('floor')
+    const list = mountItemList(pop.body.querySelector<HTMLElement>('[data-floor-list]')!, 'floors', 'no floor', (project) => {
+      pop.addEventListener('closed', () => machine.dispatch({ type: 'floor', project }), { once: true })
+      pop.open = false
+    })
+    list.draw(floorRows(io.board().floors.filter((f) => can(f, 'spawn'))), chosen)
   }
   /** Draws the form on `project` with `text` as its prompt, or the form before a floor is picked when `project` is undefined. */
   const drawOn = (project: string | undefined, text: string, on: D | undefined) => {
@@ -297,9 +358,15 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
     const f = project === undefined ? undefined : floorOf(project)!
     root.innerHTML = f
       ? spawnFormHtml(f, io.board(), { sign: io.sign(f), on: from, draft: on === undefined ? undefined : io.drafts?.titleOf(text), fields: formFields(io.board(), f) })
-      : floorlessFormHtml(Object.values(io.board().runtimes).find((r) => !r.unconfigured)!.label)
-    prompt().value = text
-    if (!io.upload) root.querySelector('.attach')!.remove()
+      : floorlessFormHtml(io.board(), Object.values(io.board().runtimes).find((r) => !r.unconfigured)!.label)
+    for (const body of root.querySelectorAll<HTMLTemplateElement>('template[data-body]')) {
+      root.querySelector<Topic>(`tower-popover#${CSS.escape(body.dataset.body!)}`)!.body.append(body.content)
+      body.remove()
+    }
+    const { box } = composer()
+    box.name = 'prompt'
+    box.value = text
+    mountFloors(project)
     sync()
   }
   const machine = loop({
@@ -323,6 +390,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
         }
         const [runtime, rest] = [chosen.filter(([name]) => name === 'runtime'), chosen.filter(([name]) => name !== 'runtime')]
         runtime.forEach(choose)
+        chip('floor').focus()
         queueMicrotask(() => {
           sync()
           rest.forEach(choose)
@@ -332,9 +400,14 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
       reshow: () => (shell.open(), io.shown()),
       draw: () => {
         const s = machine.state()
-        if (s.t === 'starting') startButton().setAttribute('aria-busy', 'true')
-        else startButton().removeAttribute('aria-busy')
+        composer().toggleAttribute('disabled', s.t === 'starting')
         root.querySelector('[data-spawn-error]')!.textContent = s.t === 'editing' ? s.error : ''
+      },
+      clear: () => {
+        root.querySelector('header :is(.opened-on, .draft)')?.remove()
+        prompt().value = ''
+        sync()
+        shell.focus(prompt())
       },
       close: () => shell.close(),
       run: ({ project, form, from }, dispatch) => {
@@ -347,31 +420,35 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
       keep: (effect, dispatch) => void (io.unsent ? handOver(io.unsent, effect, dispatch) : keep(effect)),
       toast: ({ text }) => io.toast(text),
       started: ({ id, on, from }) => io.started(id, on, from),
+      startedBehind: ({ id, on, from }) => io.startedBehind?.(id, on, from),
       dismissed: () => io.dismissed?.(),
     },
   })
   root.addEventListener('input', sync)
   /** A choice in a combobox is no `input`: its value reaches the form once its `valuechange` is through. */
   root.addEventListener('valuechange', () => queueMicrotask(sync))
-  /** Files dropped anywhere on the form go to the prompt, so a drop that misses it never opens the file in place of the page. */
+  /** Files dropped anywhere on the form go to the prompt, so a drop that misses it never opens the file in place of the page; the composer takes its own. */
   root.addEventListener('dragover', (e) => {
-    if (!attach || !e.dataTransfer?.types.includes('Files') || machine.state().t !== 'editing') return
+    if (!attach || e.defaultPrevented || !e.dataTransfer?.types.includes('Files') || machine.state().t !== 'editing') return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
   })
-  root.addEventListener('drop', (e) => takeFiles(e, e.dataTransfer?.files))
-  /** A paste on the prompt with text in it is the text's (a sheet's or a document's copy carries a picture of itself too): the textarea's. */
-  root.addEventListener('paste', (e) => {
-    if ((e.target as Element).matches('[name=prompt]') && !e.clipboardData?.types.includes('text/plain')) takeFiles(e, e.clipboardData?.files)
+  root.addEventListener('drop', (e) => {
+    if (e.defaultPrevented || !e.dataTransfer?.files.length) return
+    e.preventDefault()
+    takeFiles([...e.dataTransfer.files])
   })
+  root.addEventListener('attach', (e) => takeFiles((e as CustomEvent<File[]>).detail))
+  root.addEventListener('send', () => start(false))
   root.addEventListener('click', (e) => {
-    const close = (e.target as Element).closest<HTMLElement>('[data-close]')
-    if (close?.dataset.close === 'cancel') return machine.dispatch({ type: 'cancel' })
-    const v = close && form().reportValidity() && sync()
-    if (v) machine.dispatch({ type: 'start', form: v })
+    if ((e.target as Element).closest<HTMLElement>('[data-close]')?.dataset.close === 'cancel') machine.dispatch({ type: 'cancel' })
   })
+  /** The keys that start, from any field of the form, inside a chip's popover too; the composer's box sends on its own. */
   root.addEventListener('keydown', (e) => {
-    if (commandOf(io.board().keys, e, 'field') === 'submit') (e.preventDefault(), startButton().click())
+    if (e.isComposing || e.defaultPrevented) return
+    const command = commandOf(io.board().keys, e, 'field')
+    if (command === 'submit') (e.preventDefault(), start(false))
+    if (command === 'start-again') (e.preventDefault(), start(true))
   })
   return machine
 }

@@ -247,9 +247,13 @@ export const floorSettingsOf = (board: { extensions: readonly ExtensionView[] },
 /**
  * A spawn field the form draws, by name: its value goes in a spawn's `x.<cap>.<name>`. `options`: where its choices
  * are, a path into the extension's own floor part (`floor.x.roles.options`), each `{value, label, hint?}`; without one,
- * it is typed.
+ * it is typed. `words.icon`: its glyph, as a command's (@since 2.%NEXT:tower%), drawn on its chip alone while it is
+ * empty, its label the tip.
  */
-export type SpawnFieldView = { name: string; words: Words; options?: string }
+export type SpawnFieldView = { name: string; words: SpawnFieldWords; options?: string }
+
+/** A spawn field's words: `icon` as a command's. @since 2.%NEXT:tower% */
+export type SpawnFieldWords = Words & { icon?: string }
 
 /** A spawn field's choice, as an extension's floor part lists it. */
 export type SpawnOption = { value: string; label: string; hint?: string }
@@ -1130,7 +1134,7 @@ const Command = z.strictObject({
 
 const SpawnField = z.strictObject({
   schema: since(Schema.describe("Its value's JSON Schema: a spawn's value is parsed by it, then logged as `tower.x.<provides>.<field>`.")),
-  words: since(Words),
+  words: since(Words.extend({ icon: sinceNext(IconShape.optional().describe("Its glyph, drawn on its chip in the new-worker form: alone while the field is empty, its label and hint the tip, beside the value once one is chosen.")) })),
   form: since(z.boolean().optional().describe('Drawn on every spawn form (the default), or set only by calls.')),
   options: since(
     z

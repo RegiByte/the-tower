@@ -70,34 +70,8 @@ export const attachHtml = (tip: string): string =>
  */
 export function wireAttach(root: HTMLElement, upload: Upload, take: (paths: string[]) => void): (files: File[]) => void {
   const button = () => root.querySelector<HTMLButtonElement>('[data-attach]')!
-  const status = () => root.querySelector<HTMLElement>('[data-attach-status]')!
   const picker = () => root.querySelector<HTMLInputElement>('[data-attach-files]')!
-  const say = (text: string, refused: boolean) => {
-    status().textContent = text
-    status().classList.toggle('refused', refused)
-  }
-  /** Files on their way up, of every batch given: the button is busy until the last is through. */
-  let going = 0
-  const attach = (files: File[]) => {
-    going += files.length
-    button().setAttribute('aria-busy', 'true')
-    say(uploadingLine(going), false)
-    const through = () => {
-      going -= files.length
-      if (!going) button().removeAttribute('aria-busy')
-    }
-    void uploadAll(files, upload).then(
-      (paths) => {
-        through()
-        say(going ? uploadingLine(going) : '', false)
-        take(paths)
-      },
-      (err: Error) => {
-        through()
-        say(err.message, true)
-      },
-    )
-  }
+  const attach = attachSaying(root, upload, take, (going) => (going ? button().setAttribute('aria-busy', 'true') : button().removeAttribute('aria-busy')))
   root.addEventListener('click', (e) => {
     if ((e.target as Element).closest('[data-attach]') && !button().hasAttribute('aria-busy')) picker().click()
   })
@@ -109,4 +83,39 @@ export function wireAttach(root: HTMLElement, upload: Upload, take: (paths: stri
     attach(files)
   })
   return attach
+}
+
+/**
+ * Files given to a field go up through `upload`, `root`'s `[data-attach-status]` saying so while they go, and each
+ * batch's paths to `take` as it is through; an upload refused or failed is said there until the next. `going` is told
+ * whether any file is still on its way, after every change.
+ */
+export function attachSaying(root: HTMLElement, upload: Upload, take: (paths: string[]) => void, going: (any: boolean) => void): (files: File[]) => void {
+  const status = () => root.querySelector<HTMLElement>('[data-attach-status]')!
+  const say = (text: string, refused: boolean) => {
+    status().textContent = text
+    status().classList.toggle('refused', refused)
+  }
+  /** Files on their way up, of every batch given. */
+  let up = 0
+  return (files: File[]) => {
+    up += files.length
+    going(true)
+    say(uploadingLine(up), false)
+    const through = () => {
+      up -= files.length
+      going(up > 0)
+    }
+    void uploadAll(files, upload).then(
+      (paths) => {
+        through()
+        say(up ? uploadingLine(up) : '', false)
+        take(paths)
+      },
+      (err: Error) => {
+        through()
+        say(err.message, true)
+      },
+    )
+  }
 }

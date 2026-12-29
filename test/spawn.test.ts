@@ -35,15 +35,23 @@ test('spawn: while Start waits nothing closes it but the browser, and it comes b
   const forced = run([{ type: 'closed', text: 'go' }, { type: 'failed', message: 'refused' }], starting.state)
   assert.deepEqual(forced, { state: { t: 'editing', project: 'p', on: 'draft', error: 'refused' }, effects: ['reshow', 'draw'] })
   const reopened = run([{ type: 'closed', text: 'go' }, { ...open, project: 'q' }], starting.state)
-  assert.deepEqual(reopened, { state: { t: 'starting', project: 'p', on: 'draft', shown: true }, effects: ['reshow'] })
+  assert.deepEqual(reopened, { state: { t: 'starting', project: 'p', on: 'draft', shown: true, stay: false }, effects: ['reshow'] })
 })
 
 test('spawn: opened on no floor, Start waits until one is picked; picking another floor redraws it on the same draft', () => {
   const floorless = run([{ type: 'open', project: undefined, on: undefined, text: '' }, { type: 'start', form }])
   assert.deepEqual(floorless, { state: { t: 'editing', project: undefined, on: undefined, error: '' }, effects: ['show'] })
   const picked = run([{ type: 'floor', project: 'q' }, { type: 'floor', project: 'q' }, { type: 'start', form }], floorless.state)
-  assert.deepEqual(picked, { state: { t: 'starting', project: 'q', on: undefined, shown: true }, effects: ['refloor', 'draw', 'run'] })
+  assert.deepEqual(picked, { state: { t: 'starting', project: 'q', on: undefined, shown: true, stay: false }, effects: ['refloor', 'draw', 'run'] })
   const moved = run([open, { type: 'floor', project: 'q' }])
   assert.deepEqual(moved, { state: { t: 'editing', project: 'q', on: 'draft', error: '' }, effects: ['show', 'refloor'] })
   assert.deepEqual(run([{ type: 'floor', project: 'r' }], picked.state).effects, [], 'no floor changes while Start waits')
+})
+
+test('spawn: a start that stays leaves the form open on its choices, its prompt emptied and what it was opened on let go; closed meanwhile, it stays closed', () => {
+  const reply = { t: 'spawned' as const, id: 's1' }
+  const stayed = run([open, { type: 'start', form, stay: true }, { type: 'started', reply }])
+  assert.deepEqual(stayed, { state: { t: 'editing', project: 'p', on: undefined, error: '' }, effects: ['show', 'draw', 'run', 'draw', 'clear', 'startedBehind'] })
+  const closed = run([open, { type: 'start', form, stay: true }, { type: 'closed', text: 'go' }, { type: 'started', reply }])
+  assert.deepEqual(closed, { state: { t: 'closed' }, effects: ['show', 'draw', 'run', 'startedBehind'] })
 })
