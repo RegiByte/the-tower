@@ -269,18 +269,21 @@ export const publisher = defineResource({
      * every floor kept, by the card folds alone: what a fold contributes beside its part (badges, actions, lines) stays
      * the board's, and a fold's problem on an archived card goes to the tower's log, the board's problems being the board's,
      * an extension whose card folds take over `SLOW_MS` of the read logged as slowing the read. Reads arriving together
-     * share one build of the system (`archiveCore`), each folding its own floor.
+     * share one build of the system (`archiveCore`), each folding its own floor. The read has built every card to find the
+     * archived ones, so a fold's `ctx.card` is looked up among them rather than built alone.
      */
     const archivedCards = (project: string, at: number): Card[] => {
       if (folding) throw new Error('an archive was read inside a fold: a fold reads the board as its ctx.board')
       const { view, cards, core, reads } = archiveCore(at)
       const { now } = view
-      const archived = archiveOf(cards(), project, now)
+      const every = cards()
+      const archived = archiveOf(every, project, now)
       const floors = core.floors.map((f) => (f.id === project ? { ...f, cards: [...f.cards, ...archived] } : f))
       const folders = extensions.folders().map((f) => ({ ...f, folds: Object.fromEntries(Object.entries(f.folds).filter(([kind]) => kind === 'card')) }))
+      const byId = new Map(every.map((c) => [c.id, c]))
       folding = true
       try {
-        const folded = foldBoard({ board: { ...core, floors }, cards, ...reads, callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
+        const folded = foldBoard({ board: { ...core, floors }, cards, ...reads, card: (session) => byId.get(session), callsignOf: callsignLookup(view), folders, subjects: extensions.subjects(), now, clock: () => performance.now() })
         perf.active?.folded('archive', folded.spent)
         for (const { id, problem } of folded.problems.filter((p) => p.problem.code !== 'slow')) console.error(`${id}: ${problem.message} (${problem.path}${problem.subject ? `, ${problem.subject}` : ''}), folding ${project}'s archive`)
         for (const [id, ms] of folded.spent) if (ms > SLOW_MS) console.error(`${id}: its card folds took ${Math.round(ms)} ms of one read of ${project}'s archive, over ${SLOW_MS} ms: the read waits on them`)
