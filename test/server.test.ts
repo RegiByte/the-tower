@@ -1186,7 +1186,7 @@ test("server: an extension's folds put its part on the board's subjects, its bad
   assert.equal(errorCode(await get('/x/chime/pulse.js')), 'not_found')
 })
 
-test("server: a writable fact's door logs the value and its writer for the writers its manifest names, and the projected fold puts the newest on the card", async () => {
+test("server: a writable fact's door logs the value and its writer for the writers its manifest names, and the projected fold puts the newest on the card and in its x", async () => {
   const boardNow = async () => {
     const msg = (await firstEvent('/board')) as BoardMsg
     assert.ok('board' in msg)
@@ -1199,6 +1199,7 @@ test("server: a writable fact's door logs the value and its writer for the write
   assert.deepEqual(JSON.parse(byUser.body), { session: SESSION, value: 'the user named it', by: 'user' })
   assert.deepEqual(await linesOn((l) => l.length > 0), ['the user named it'])
   const card = (await boardNow()).floors.flatMap((f) => f.cards).find((c) => c.id === SESSION)!
+  assert.deepEqual(card.x?.tabline, { line: 'the user named it' }, "a projection's x, for the extensions that require or want it")
   const byCallsign = await post('tabline/facts/line', { session: card.callsign.toLowerCase(), value: 'named by callsign' })
   assert.deepEqual(JSON.parse(byCallsign.body), { session: SESSION, value: 'named by callsign', by: 'user' })
   const asWorker = { 'tower-session': SESSION, 'tower-client': 'cli' }

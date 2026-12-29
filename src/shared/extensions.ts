@@ -1092,7 +1092,9 @@ const FoldSpec = z.strictObject({
     z
       .strictObject({ lines: since(Projection) })
       .optional()
-      .describe("A card's fold with no code: each contribution kind the newest value of one of its facts. A kind it projects holds no x or adds, and start returns no fold for it."),
+      .describe(
+        "A card's fold with no code: each contribution kind the newest value of one of its facts, and its x those values by their facts' names, each by its fact's schema, for the extensions that require or want it to read. A kind it projects declares no x or adds, and start returns no fold for it.",
+      ),
   ),
   x: since(Schema.optional().describe("Its own part's JSON Schema, at subject.x.<capability>: on a card, a floor, the board, or an item of a collection it declares.")),
   adds: since(z.array(z.enum(ADDS)).refine((adds) => new Set(adds).size === adds.length, { message: 'each add once' }).optional().describe('What it contributes beside its part.')),

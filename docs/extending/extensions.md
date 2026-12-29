@@ -286,7 +286,11 @@ restart.
 
 `folds.card.project` is a card's fold written in the manifest: `{ "lines": { "from": "fact:<name>", "pick": "last" } }`
 puts one line on the card, the newest value of that fact over the worker's lineage, wherever a renderer draws a
-card's `lines`. Anything that computes is a fold of the server's.
+card's `lines`. The projection also publishes those values as its part, by their facts' names, each by its fact's
+schema (since 2.%NEXT:tower%): tabline's card holds `x.tabline = { line: "…" }`, none while the line is blank. An
+extension that declares `requires` or `wants` on it reads that in its own card fold, as it reads any part, so a
+manifest-only extension's facts are open to others with no server code; renaming a fact changes that part, so it moves
+the provider's major. Anything that computes is a fold of the server's.
 [`examples/extensions/tabline`](../../examples/extensions/tabline/) is one: a fact, its projection and a command that
 asks for the line.
 

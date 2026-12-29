@@ -617,7 +617,11 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   verb's name holds no `/`, so `facts/<name>` takes no verb's. No `around` link wraps a door: `around` names verbs and
   hooks, and a door is neither, a stated limit. `folds.card.project.lines: {from: 'fact:<name>', pick: 'last'}` is the
   fold the manifest writes ([`projectedFold`](ref:hub/src/bridge/extensions.ts#projectedFold)): the newest value of
-  that fact over the card's lineage, none when blank or `null`, as one line. It is one rule and nothing more; anything that computes is a server fold.
+  that fact over the card's lineage, none when blank or `null`, as one line, and the projected values as the
+  extension's part `x`, by their facts' names and schemas. Publishing the part is what lets another extension compose
+  on a manifest-only one through `requires`/`wants`, the one way a fold sees another's data, with no copy kept and no
+  server code written; reading the provider's facts directly was rejected, since it couples the reader to how the
+  provider stores them. It is one rule and nothing more; anything that computes is a server fold.
   `examples/extensions/tabline` is the proof: a manifest, and a client command that asks for the line.
 - **The built-ins move into bundled extensions, their old names kept until 2.0.** A bundled extension's code imports
   the core's library, never the reverse. Through 1.x an old module URL, verb, read or board field kept answering as
