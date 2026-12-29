@@ -160,31 +160,36 @@ function rebase(base: string) {
 const entity = /^diff --git a\/kb\/entities\/\S+\.md b\/kb\/entities\/\S+\.md$/
 const reviewedLine = /^ {2}"reviewed": "\d{4}-\d{2}-\d{2}",?$/
 
-// The kb lays out "reviewed" as the third line of an entity, the first key of its front matter.
-function hunkWithoutReviewed(hunk: string[]) {
-  const [, oldStart, newStart, rest] = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/.exec(hunk[0])!
-  let oldLine = Number(oldStart)
-  let newLine = Number(newStart)
-  const kept = hunk.slice(1).filter(line => {
-    const sign = line[0]
-    const drop = reviewedLine.test(line.slice(1)) && (sign === '+' ? newLine === 3 : oldLine === 3)
-    if (sign !== '+' && sign !== '\\') oldLine++
-    if (sign !== '-' && sign !== '\\') newLine++
-    return !drop
-  })
-  if (!kept.some(line => line[0] === '+' || line[0] === '-')) return []
-  const count = (side: string) => kept.filter(line => line[0] === ' ' || line[0] === side).length
-  return [`@@ -${oldStart},${count('-')} +${newStart},${count('+')} @@${rest}`, ...kept]
-}
-
+// The kb lays out "reviewed" as the third line of an entity, the first key of its front matter. Context around a bump
+// differs once main holds it, so an entity's changed lines are compared alone, as one hunk.
 function fileWithoutReviewed(file: string[]) {
   if (!entity.test(file[0])) return file
   const start = file.findIndex(line => line.startsWith('@@ '))
   if (start < 0) return file
-  const hunks: string[][] = []
-  for (const line of file.slice(start)) line.startsWith('@@ ') ? hunks.push([line]) : hunks.at(-1)!.push(line)
-  const kept = hunks.flatMap(hunkWithoutReviewed)
-  return kept.length ? [...file.slice(0, start), ...kept] : []
+  const changed: string[] = []
+  let oldLine = 0
+  let newLine = 0
+  let kept = false
+  for (const line of file.slice(start)) {
+    const sign = line[0]
+    if (sign === '@') {
+      const [, oldStart, newStart] = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)!
+      oldLine = Number(oldStart)
+      newLine = Number(newStart)
+      kept = false
+    } else if (sign === '\\') {
+      if (kept) changed.push(line)
+    } else {
+      const bump = reviewedLine.test(line.slice(1)) && (sign === '+' ? newLine === 3 : oldLine === 3)
+      kept = (sign === '+' || sign === '-') && !bump
+      if (kept) changed.push(line)
+      if (sign !== '+') oldLine++
+      if (sign !== '-') newLine++
+    }
+  }
+  if (!changed.length) return []
+  const count = (side: string) => changed.filter(line => line[0] === side).length
+  return [...file.slice(0, start), `@@ -1,${count('-')} +1,${count('+')} @@`, ...changed]
 }
 
 /**
