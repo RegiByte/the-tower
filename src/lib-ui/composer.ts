@@ -2,6 +2,7 @@
  * Write <tower-composer data-owned="children"> with optional children slot="head" (the addressee),
  * slot="items" (one row of removable items) and slot="hint" (the audience beside the send key).
  * Set held="<why>" to hold sending: the reason is said beside Send, in place of the send key, and describes Send. @since 2.180
+ * Set allow-empty to let Send go with no words and no items, as a form whose prompt is optional does. @since 2.%NEXT:tower%
  * The host renders the items, sets .items to the corresponding values and clears the draft on success.
  * A button in the items slot with data-preview-src and a title opens that image under that title. @since 2.176
  */
@@ -16,7 +17,8 @@ export const elements = {
   'tower-composer': {
     attributes: {
       placeholder: 'The prompt and accessible name of the text box.',
-      label: 'The action button label, by default Send.',
+      label: 'The action button label, by default Send. The send key beside it names the action in its words: `⌘↩ to send`.',
+      'allow-empty': 'Sending with no words and no items is allowed too, as in a form whose prompt is optional. @since 2.%NEXT:tower%',
       chars: 'Space-separated triggers for a tower-trigger-menu around the text box. Set at mount.',
       disabled: 'Prevent sending while the host is busy.',
       held: 'Why sending is held, said beside Send in place of the send key and naming why Send does nothing. Remove it to allow sending.',
@@ -46,7 +48,7 @@ let heldIds = 0
 const carriesFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files')
 
 class TowerComposer extends HTMLElement {
-  static observedAttributes = ['placeholder', 'label', 'disabled', 'held']
+  static observedAttributes = ['placeholder', 'label', 'disabled', 'held', 'allow-empty']
   items: readonly unknown[] = []
   readonly box = document.createElement('textarea')
   #preview?: HTMLElementTagNameMap['tower-dialog']
@@ -95,6 +97,7 @@ class TowerComposer extends HTMLElement {
     this.#send.textContent = this.getAttribute('label') ?? 'Send'
     this.#send.disabled = this.hasAttribute('disabled')
     this.#showHeld()
+    this.#showKey(this.#enter)
   }
 
   #showHeld() {
@@ -108,14 +111,15 @@ class TowerComposer extends HTMLElement {
 
   #showKey(enter: boolean) {
     this.#enter = enter
-    this.#key.textContent = enter ? 'Enter sends' : '⌘↩\uFE0E sends'
-    this.#key.ariaLabel = enter ? 'Enter sends. Switch to Command or Control plus Enter' : 'Command or Control plus Enter sends. Switch to Enter'
-    this.#key.dataset.tip = enter ? 'Switch to ⌘↩\uFE0E to send · Shift+Enter for a new line' : 'Switch to Enter to send'
+    const action = (this.getAttribute('label') ?? 'Send').toLowerCase()
+    this.#key.textContent = enter ? `Enter to ${action}` : `⌘↩\uFE0E to ${action}`
+    this.#key.ariaLabel = enter ? `Enter to ${action}. Switch to Command or Control plus Enter` : `Command or Control plus Enter to ${action}. Switch to Enter`
+    this.#key.dataset.tip = enter ? `Switch to ⌘↩\uFE0E to ${action} · Shift+Enter for a new line` : `Switch to Enter to ${action}`
   }
 
   #submit() {
     const text = this.box.value
-    if (this.#send.disabled || this.hasAttribute('held') || (!text.trim() && !this.items.length)) return
+    if (this.#send.disabled || this.hasAttribute('held') || (!text.trim() && !this.items.length && !this.hasAttribute('allow-empty'))) return
     this.dispatchEvent(new CustomEvent('send', { bubbles: true, detail: { text, items: [...this.items] } }))
   }
 
