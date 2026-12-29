@@ -51,6 +51,8 @@ const PAIRS: Pair[] = [
   ...ATTENTION.flatMap((a) => on([`${a}Text`], ['wall'], 'text', `${a} as text: a status word in a main pane with no surface of its own`)),
   ...on(['offered'], ['panel', 'panel2'], 'text', 'offered as text: a badge'),
   ...on(['needsText'], [mix('needs', 8, 'panel')], 'text', 'a card that needs you'),
+  ...on(['ink', 'muted', 'faint', ...ATTENTION.map((a) => `${a}Text` as const)], [mix('ink', 7, 'panel')], 'text', 'a selected card (selectedFill)'),
+  ...on(['ink', 'muted', 'faint', 'needsText'], [mix('needs', 7, 'panel'), mix('needs', 10, 'panel'), mix('needs', 14, 'panel')], 'text', 'a card that needs you: at rest, while washes show, selected'),
   ...on(['needsText'], [mix('needs', 11, 'panel')], 'text', 'the ask bar'),
   ...on(['ink'], [mix('broken', 11, 'panel')], 'text', "a draft's conflict note"),
   accentMark,
