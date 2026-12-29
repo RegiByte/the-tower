@@ -245,8 +245,8 @@ renderer can draw the brief alike, inline.
   whole once: an entry skipped before it was ever laid out would come into view at a guessed size, and scrolling up
   would move what is read by the difference. The entries stay in the document, so find in page, selection, copy and
   assistive technology reach every one. Hovering an entry leaves it contained: a row's actions sit inside its entry, and
-  WebKit, which Tower.app runs on, left an entry's head unpainted on screen once hover flipped its containment on a
-  long-lived Brief. Only an entry whose actions are opened on a touch screen, or that holds keyboard focus, is drawn
+  WebKit, which Tower.app runs on, was seen leaving an entry's head unpainted on a long-lived Brief while hover flipped
+  its containment (the likely cause, not reproduced off the screen it was seen on). Only an entry whose actions are opened on a touch screen, or that holds keyboard focus, is drawn
   whole, so the menu below its row and its focus ring aren't clipped. Attachment previews contribute no lines of prose. The worker's own words (its words between calls, its answers, the messages it sends) never fold, at any
   length: they are why the brief is read, and a fold keyed to them broke under the reader, since a worker's last words
   in a turn are a step while it works and its answer once it ends, under another key, so an expanded summary folded
