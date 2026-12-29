@@ -566,6 +566,7 @@ ${reduced("button[aria-busy='true']::after, .icon-btn[aria-busy='true']::after",
 .spawn-chip .why { color: var(--broken-text); font-weight: 700; white-space: nowrap; }
 .spawn-chip .sign { padding: 0; gap: var(--sp-s); }
 .spawn-chip .sign .name { font-size: var(--fs-s); }
+.spawn-chip[data-chip="floor"] .unset { color: var(--ink); text-decoration: underline dotted; text-underline-offset: 3px; }
 .spawn-chip.icon-only { justify-content: center; min-width: 28px; padding: 0; }
 .spawn-chip:hover { background: var(--hover); }
 .spawn-chip:hover :is(.ic, .d, .unset) { color: var(--ink); }

@@ -50,7 +50,7 @@ const dayOf = (at: number) => {
 const rowHtml = (row: ListRow, open: string | undefined) => (row.area ? row.area(buttonHtml(row, open)) : buttonHtml(row, open))
 
 const buttonHtml = (row: ListRow, open: string | undefined) =>
-  `<button class="item-row${row.key === open ? ' sel' : ''}" data-row="${esc(row.key)}"${row.key === open ? ' aria-current="true"' : ''}>` +
+  `<button type="button" class="item-row${row.key === open ? ' sel' : ''}" data-row="${esc(row.key)}"${row.key === open ? ' aria-current="true"' : ''}>` +
   `<span class="t">${esc(row.title)}</span>${row.at === undefined ? '' : `<span class="at">${dayOf(row.at)}</span>`}` +
   (row.line ? `<span class="line">${esc(row.line)}</span>` : '') +
   (row.meta && row.meta !== row.title ? `<span class="meta">${esc(row.meta)}</span>` : '') +
