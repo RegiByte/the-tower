@@ -246,6 +246,20 @@ test('recorded dialogs: a note on a preview, an Other answer typed in, and one d
   assert.equal((call.input.annotations as Record<string, { notes: string }>)['Which fruit?'].notes, 'sweet and green')
 })
 
+test('a call that ran logs how long it ran, and the input it ran with only where Claude changed the call\'s (tower.tool.ran)', () => {
+  const dialogs = fixture('question-dialogs-ran')
+  assert.deepEqual(Object.values(turnsByConversation(dialogs)).flat().flatMap((t) => t.steps.map((s) => s.t === 'tool' && [s.line, s.outcome, s.ms])), [
+    ['Fruit: Which fruit? → Apple', 'ok', 13],
+    ['Color: Which color? → teal, a mix', 'ok', 8],
+    ['Size: Which size? → unanswered', 'abandoned', undefined],
+  ])
+  const plan = fixture('ask-plan-ran')
+  const search = toolCallOf(plan, 'toolu_012NQKXERqpjv9c9NWCx4Vta')!
+  assert.deepEqual([search.input.max_results, search.ms], [5, 1])
+  const bash = toolCallOf(plan, 'toolu_01KWXew1Ha7azbX7TKWvAVaL')!
+  assert.deepEqual([bash.input.command, bash.ms, bash.outcome], ['tower whoami', 1421, 'ok'])
+})
+
 test('what a worker showed is a step of its turn, right after the call that showed it, whether its words were logged before the showing or after', () => {
   const at = (t: number, data: Record<string, unknown>): [number, 'h', never] => [t, 'h', data as never]
   const log = {

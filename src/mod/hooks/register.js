@@ -4,8 +4,9 @@
  * `result` where the hook awaits one (`agent.spawn`'s names the started subagent's `agentId`, which its loop's events
  * carry; `tool.check` leaves out the tool input that its `tool.call` carries, and `session.compact` counts the
  * messages it summarizes, which hold the whole conversation).
- * What this mod derives is posted under `tower.*` (`tower.claude`: the release of Claude the session runs, as it starts). Each hook awaits its post, so events reach the log in the
- * order Claude raised them.
+ * What this mod derives is posted under `tower.*` (`tower.claude`: the release of Claude the session runs, as it starts;
+ * `tower.tool.ran`: a call that ran, how long it ran and, when it differs from its `tool.call`'s, the input it ran with). Each
+ * hook awaits its post, so events reach the log in the order Claude raised them.
  *
  * It also takes the tower's wakes: from its session's start it asks the tower every `NOTICE_POLL_MS` for a notice of
  * waiting messages (`GET /messaging/notice`, at the `TOWER_URL` the tower started it with), submits the notice's fixed
@@ -36,6 +37,26 @@
  * @type {{ tool: string, tool_use_id: string, agentId: string | undefined }[]}
  */
 let abandoned = []
+
+/**
+ * The input of each call in flight as its `tool.call` carried it, until the call settles. Claude runs some calls with
+ * another input than the model sent (a tool's defaults filled in, a question dialog's answers added): `tower.tool.ran`
+ * carries that one only when it differs, since the call's own is in the log already.
+ * @type {Map<string, string>}
+ */
+const called = new Map()
+
+/**
+ * Plain data as JSON with every object's keys in order: two inputs that differ only in key order read the same.
+ * @param {unknown} value @returns {string}
+ */
+const canonical = (value) => JSON.stringify(value, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v))
+
+/** What a `tool.call` or `tool.run` carries besides the tool's input. */
+const CALL_FIELDS = new Set(['tool', 'tool_use_id', 'agentId'])
+
+/** A call's input as a `tool.call` or `tool.run` carries it. @param {Record<string, unknown>} e */
+const inputOf = (e) => Object.fromEntries(Object.entries(e).filter(([k]) => !CALL_FIELDS.has(k)))
 
 /** How often the mod asks the tower whether its session has a notice to take. */
 const NOTICE_POLL_MS = 2000
@@ -177,9 +198,19 @@ export function register(on) {
   })
   on('tool.call', async ($, e, next) => {
     await forward($, 'tool.call', e)
-    const result = await next(e)
+    called.set(e.tool_use_id, canonical(inputOf(e)))
+    const result = await next(e).finally(() => called.delete(e.tool_use_id))
     if (next.signal.aborted) abandoned.push({ tool: e.tool, tool_use_id: e.tool_use_id, agentId: e.agentId })
     else await forward($, 'tower.tool.result', { tool: e.tool, tool_use_id: e.tool_use_id, agentId: e.agentId, deny: result.deny, isError: result.isError })
+    return result
+  })
+  on('tool.run', async ($, e, next) => {
+    const started = Date.now()
+    const result = await next(e)
+    if (next.signal.aborted) return result
+    const input = inputOf(e)
+    const ranWith = canonical(input) === called.get(e.tool_use_id) ? {} : { input }
+    await forward($, 'tower.tool.ran', { tool: e.tool, tool_use_id: e.tool_use_id, agentId: e.agentId, ms: Date.now() - started, ...ranWith })
     return result
   })
   on('tool.check', async ($, e, next) => {

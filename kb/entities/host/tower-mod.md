@@ -23,7 +23,7 @@
   ],
   "links": [
     { "to": "host-daemon", "verb": "sends", "carries": "from the opencode plugin: opencode's bus events under their own types (tool output left out, a child session's lines with its parentID, a step's end with its model, a subagent call's first progress with the child it spawned, a session's usage with the total of it and its subagents), plugin.started (release, reloaded, models), tool.execute.before, mcp.status and plugin.failed, POST /hooks/<id> on hooks.sock" },
-    { "to": "host-daemon", "verb": "sends", "carries": "mod events under Claude's names (turn.step with usage and the step's visible text, tool.call, session.measure, ...) and tower.tool.result / tower.tool.abandoned / tower.claude, POST /hooks/<id> on hooks.sock" },
+    { "to": "host-daemon", "verb": "sends", "carries": "mod events under Claude's names (turn.step with usage and the step's visible text, tool.call, session.measure, ...) and tower.tool.ran / tower.tool.result / tower.tool.abandoned / tower.claude, POST /hooks/<id> on hooks.sock" },
     { "to": "tower-server", "verb": "reads", "carries": "from the mod and the plugin: GET /messaging/notice every two seconds, at the TOWER_URL the tower started the session with" },
     { "to": "tower-server", "verb": "reads", "carries": "from the tower command: GET /board, the first event; /conversations/<id> (agent); /archive/<project> for a callsign no worker on duty has; collection items (kept, read); /extensions and /schema (extensions, api); any extension's read through `tower x`" },
     { "to": "tower-server", "verb": "calls", "carries": "from the tower command: collection/create (keep), spawn (hire), submit, interrupt, the calls a card offers (home, let-go), extension/restart (extensions restart), reveal and edit, any extension's verb through `tower x`; and fact, the worker's facts about itself: tower.show (show, open), tower.keep (keep) and tower.leave (`tower home` with the caller's own callsign, [[leave]])" }
@@ -32,7 +32,9 @@
 ---
 The plugin `tower`, loaded add-only with `--plugin-dir src/mod`: its skills are `tower:handbook`, `tower:messaging` and `tower:guide`, the names every runtime gives them ([[extension-skills]]). An event under Claude's name carries Claude's payload; what the
 mod derives is posted under `tower.*`, a namespace Claude's own events never use. Payloads that would repeat the
-conversation are cut: `tool.check` leaves out the tool input its `tool.call` carries, and `session.compact`
+conversation are cut: `tool.check` leaves out the tool input its `tool.call` carries; `tower.tool.ran`, posted
+once a call that `tool.run` let run has run, carries how long it ran and the input it ran with only when that differs
+from its `tool.call`'s, key order aside (a tool's defaults filled in, a question dialog's answers added); and `session.compact`
 posts `trigger`, `instructions` and a `messageCount` in place of the messages it summarizes (the whole
 conversation, megabytes in a long session). Each hook awaits its post, so
 events reach the log in the order Claude raised them.
@@ -57,8 +59,10 @@ Claude refuses one after a stop with no input since, and drops one still queued 
 event: the abandoned call is remembered and posted at the loop's `turn.complete`.
 
 Classic hooks (curl), declared in the same `hooks/hooks.json`, still deliver the classic events
-(`SessionStart`, `Stop`, `PreCompact`, ...) because the mods API's `classic.*` events never fire: two transports into one
-socket. A classic hook also reaches the log when Claude's built-in `sec-default` mod keeps a mod event from user
+(`SessionStart`, `Stop`, `PreCompact`, `PermissionRequest`, `PostToolUseFailure`, ...) because the mods API's `classic.*`
+events never fire: two transports into one socket. The classic `PreToolUse` and `PostToolUse` are not among them: each
+repeated its call's input and nine fields of session context on every call, read only as the call's start and end,
+which the mod's `tool.call`, `tower.tool.ran` and `tower.tool.result` say. A classic hook also reaches the log when Claude's built-in `sec-default` mod keeps a mod event from user
 mods, as it keeps `session.compact` inside an organization ([[claude-code]]). Each Claude reads that list from the plugin as it starts, so changing it needs no host restart
 ([[host-owns-ptys]]).
 

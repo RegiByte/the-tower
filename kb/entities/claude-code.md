@@ -15,7 +15,7 @@
     "hub/src/bridge/runtimes/claude-asks.ts#readClaudeTrust"
   ],
   "links": [
-    { "to": "host-daemon", "verb": "sends", "carries": "classic hook input JSON (SessionStart, UserPromptSubmit, PreToolUse, Stop, ...), declared by the tower mod, via curl POST /hooks/<id> on hooks.sock" },
+    { "to": "host-daemon", "verb": "sends", "carries": "classic hook input JSON (SessionStart, UserPromptSubmit, PermissionRequest, Stop, ...), declared by the tower mod, via curl POST /hooks/<id> on hooks.sock" },
     { "to": "tower-mod", "verb": "triggers", "carries": "mod events: session.*, prompt.submit, command.run, turn.*, tool.*, agent.spawn" }
   ]
 }

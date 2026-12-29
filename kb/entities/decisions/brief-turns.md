@@ -125,7 +125,8 @@ renderer can draw the brief alike, inline.
   tool calls (`turn.step`'s `answer`), each main-loop tool call in one line
   ([`lineOf`](ref:hub/src/bridge/runtimes/claude.ts#lineOf): its telling field, a path relative to the session's folder)
   with how it ended (`tower.tool.result`, `tower.tool.abandoned`, or abandoned when its turn ended aborted with it still
-  running, for a runtime whose interrupt names no call) and how long it ran (`PostToolUse`), and each message
+  running, for a runtime whose interrupt names no call) and how long it ran (the mod's `tower.tool.ran`, an older log's
+  `PostToolUse`), and each message
   it sent another worker (`session.send`, its recipient named through
   [`deliveries`](ref:hub/src/bridge/messages.ts#deliveries); its `SendMessage` call is not drawn again). Since 2.68, each
   file or address it showed the user (`tower.show`, [[agent-show]]) is a `shown` step, after the calls of the message
@@ -144,10 +145,12 @@ renderer can draw the brief alike, inline.
   [`toolCall`](ref:hub/src/tower/http-reads.ts#toolCall)): its input as logged, its permission check, how it ended, its
   error. The tool's output is not in the log (the host leaves it out), so it is not served. A question dialog
   (`AskUserQuestion`) is the exception that carries its answer in the input: Claude logs `answers` (question to label
-  chosen) and `annotations` only in `PostToolUse`'s `tool_input`, so its line reads each question, led by its header, with the
+  chosen) and `annotations` only in the input the call ran with (`tower.tool.ran`'s `input`, an older log's
+  `PostToolUse` `tool_input`), so its line reads each question, led by its header, with the
   answer and the user's note on one line and never clipped, `unanswered` while none is logged, a call whose `questions`
-  is no array taking the generic line, and the full read prefers `PostToolUse`'s input once it
-  arrived. `tower agent` prints a turn's dialog lines between its prompt and its answer, so a reviewer sees decisions
+  is no array taking the generic line, and the full read prefers the input the call ran with once it
+  arrived: `tower.tool.ran` carries one only when Claude changed the call's (its defaults filled in, a dialog's
+  answers added). `tower agent` prints a turn's dialog lines between its prompt and its answer, so a reviewer sees decisions
   made in a dialog.
 - *Workers' messages are turns.* A prompt of peer origin whose text is a delivery from another Claude session
   ([`delivered`](ref:hub/src/bridge/messages.ts#delivered)) opens a turn carrying `from`

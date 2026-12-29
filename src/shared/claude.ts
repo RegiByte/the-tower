@@ -23,7 +23,7 @@ export type TestedRange = { lowest: string; highest: string }
 
 /** What the tower reads of Claude's, each where it is read: what to check again before the range moves. */
 export const CLAUDE_SURFACES: { surface: string; read: string }[] = [
-  { surface: 'mod events (session, prompt, turn, tool) and their payloads', read: 'src/mod/hooks/register.js, src/bridge/runtimes/claude.ts' },
+  { surface: 'mod events (session, prompt, turn, tool.call, tool.check, tool.run) and their payloads', read: 'src/mod/hooks/register.js, src/bridge/runtimes/claude.ts' },
   { surface: 'the mods API: $.env, $.http.fetch over a unix socket, $.session.version', read: 'src/mod/hooks/register.js' },
   { surface: 'classic hook events and their payload fields (session_id, source, trigger, notification_type, background_tasks, session_crons)', read: 'src/mod/hooks/hooks.json, src/bridge/runtimes/claude.ts, src/bridge/runtimes/claude-lines.ts' },
   { surface: "the trust and sign-in screens' text", read: 'src/bridge/blocked.ts' },

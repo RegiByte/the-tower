@@ -124,7 +124,9 @@ const withAgent = (hook: Hook) => {
 const ASK_KINDS: Record<string, AskKind> = { AskUserQuestion: 'question', ExitPlanMode: 'plan' }
 
 /**
- * What one hook line means. A compaction starts with the classic `PreCompact`, and outside a Team or Enterprise
+ * What one hook line means. A call that ran ends in the mod's `tower.tool.ran`, with the input it ran with when that
+ * differs from its call's. A log the mod wrote before it heard `tool.run` ends the call in Claude's classic
+ * `PostToolUse`, that input always in it, after a classic `PreToolUse` saying the call started. A compaction starts with the classic `PreCompact`, and outside a Team or Enterprise
  * organization also with the mod's `session.compact`: both carry the trigger, a trigger other than `manual` read as an
  * automatic one. It ends with `SessionStart` and `source: compact`, under the conversation it compacted.
  */
@@ -170,6 +172,8 @@ const happeningOf = (hook: Hook): Happening => {
       return { t: 'tool.checked', id: String(hook.tool_use_id), result: hook.result as Record<string, unknown> }
     case 'tower.tool.result':
       return { t: 'tool.result', ...agent, id: String(hook.tool_use_id), deny: hook.deny, isError: hook.isError }
+    case 'tower.tool.ran':
+      return { t: 'tool.done', ...agent, id: String(hook.tool_use_id), ...(hook.input !== undefined && { input: hook.input as Record<string, unknown> }), ms: hook.ms as number }
     case 'PostToolUse':
       return { t: 'tool.done', ...agent, id: String(hook.tool_use_id), input: hook.tool_input as Record<string, unknown>, ms: hook.duration_ms as number | undefined }
     case 'PostToolUseFailure':
