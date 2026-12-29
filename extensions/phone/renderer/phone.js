@@ -19,7 +19,7 @@ import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, archiveWant, lampOf, shelfKind, shownTitle, statusWord, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, lampOf, shelfKind, shownTitle, statusWord, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -99,11 +99,22 @@ let viewerLayout = /** @type {Layout | undefined} */ (await tower.store.get(LAYO
 const boards = { latest: /** @type {Board | undefined} */ (undefined), next: () => {} }
 /** Since when there is no live board: the times drawn stop there until the next one. @type {number | undefined} */
 let staleAt
+/**
+ * The board's failure stays over the last board drawn, until the tower sends a board again; a lost tower dims it.
+ * @param {(Error & { code: string }) | undefined} error
+ */
+const showBoardError = (error) => {
+  const lostAt = error?.code === 'disconnected' ? staleAt : undefined
+  const shown = /** @type {HTMLElement} */ (document.getElementById('board-error'))
+  shown.innerHTML = error ? boardErrorHtml(error, lostAt) : ''
+  document.body.classList.toggle('lost', lostAt !== undefined)
+}
 await new Promise((resolve) =>
   tower.subscribe((/** @type {Board} */ next) => {
     const first = !boards.latest
     boards.latest = next
     staleAt = undefined
+    showBoardError(undefined)
     if (first) resolve(next)
     else boards.next()
   }),
@@ -1112,7 +1123,7 @@ function draw() {
 
 /** The times the views drew, as they stand now. */
 const tick = () => writeSince(document, staleAt ?? Date.now())
-tower.onBoardError(() => void (staleAt ??= Date.now()))
+tower.onBoardError((error) => ((staleAt ??= Date.now()), showBoardError(error)))
 setInterval(tick, 1000)
 
 /** The screen's scroller, where it has one: a list's rows, or the screen's own. */

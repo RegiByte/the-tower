@@ -40,6 +40,15 @@ export const whyNot = (b: Pick<Board, 'hostUp' | 'termsUp'>, verb: DaemonVerb): 
 /** What a renderer heads a board error with: the tower lost, or the board it can't build. */
 export const boardErrorTitle = (code: string) => (code === 'disconnected' ? 'Connection to the tower lost' : "The tower couldn't load your floors and workers")
 
+/**
+ * A board error as every renderer shows it over the last board it drew: its title, what it says and, while the tower is
+ * lost, since when that board stands. Lost is reconnecting: `tower.js` reopens the stream until the tower answers.
+ * @since 2.%NEXT:tower%
+ */
+export const boardErrorHtml = (error: { code: string; message: string }, lostAt: number | undefined) =>
+  `<b>${esc(boardErrorTitle(error.code))}</b>${esc(error.message)}${
+    lostAt === undefined ? '' : `<small>what you see is how it stood at ${new Date(lostAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>`}`
+
 /** Why a session of `runtime` is flagged untested, and what ends it. */
 export const untestedTitle = ({ label, tested }: Pick<BoardRuntime, 'label' | 'tested'>) =>
   `the tower is tested on ${label} ${tested.lowest} to ${tested.highest}: another release may change what the tower reads, and the board can go quietly wrong (a worker stuck working, waits that never come)`

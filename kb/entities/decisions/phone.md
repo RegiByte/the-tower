@@ -89,6 +89,9 @@ renderer off or replaces it as any other, and a whole renderer used every day st
 - *An ask answered on the phone.* The library's form ([[ask-by-keys]]) answers it: at the foot of the worker's Brief,
   which the Brief brings, and in a sheet over the Inbox, which the phone runs with `answerIn`. The phone shows no
   terminal, so it names the worker's as one on the computer, where a wait only a terminal answers is answered.
+- *A lost tower is said.* A board error stands as a strip between the header and the screen, the same
+  [`boardErrorHtml`](ref:hub/src/shared/health.ts#boardErrorHtml) the page and Tower 3D show, until a board comes
+  again; while the tower is lost the screen is dimmed and its times stop at that moment ([[board-errors]]).
 - *Made for the hand.* Its type is one step larger than the tokens' (no field under 16 px, which iOS zooms into), it
   keeps its frame above the keyboard by following the viewport (`followViewport` on its root, the frame that
   height from that top), and a web app manifest opens it full screen from a home

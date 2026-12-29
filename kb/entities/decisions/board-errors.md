@@ -66,9 +66,12 @@ belongs to the API, not to one page. The fix is the user's (a typo in the config
   on its loading screen, [[tower3d-start]]); the tower page relays it to a framed page.
 - **A lost tower is a board error too.** When `/board` drops, `tower.js` tells `onBoardError` an error of code
   `disconnected` ([`BoardError`](ref:hub/src/shared/shelf-page.ts#BoardError): told by the client, never sent by the
-  tower) and reopens the stream itself when the browser gives up on it. While it lasts, the tower page dims the board,
-  reads the host as `unknown` ([`HostState`](ref:hub/src/shared/health.ts#HostState)) and stops its times at the
-  moment it was lost.
+  tower) and reopens the stream itself when the browser gives up on it, or when it hears nothing for a minute: every
+  event stream beats while quiet ([`eventStream`](ref:hub/src/tower/encoding.ts#eventStream)), so a silent one died
+  without the browser knowing. While it lasts, the page, the phone and Tower 3D show it through one
+  [`boardErrorHtml`](ref:hub/src/shared/health.ts#boardErrorHtml), saying since when the board stands; the page and
+  the phone dim the board, the page reads the host as `unknown`
+  ([`HostState`](ref:hub/src/shared/health.ts#HostState)), and each stops its times at the moment it was lost.
 - **Recovery without a reload.** [`watchSystem`](ref:hub/src/system.ts#watchSystem) watches the config's directory
   for the config file (editors replace it on save, which a watch on the file itself would lose), so a fix publishes
   the board at once. A config the tower can't read keeps the system's last reads.
