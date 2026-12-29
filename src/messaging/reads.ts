@@ -19,6 +19,14 @@ export type Participant = Party & {
 /** A document as it can be reached now, with every post and reply counted. @since 2.161 */
 export type DocumentInfo = { home: string; count: number; location: { t: 'hub' } | { t: 'worktree'; owner: string; checkout?: string } | { t: 'gone' } }
 
+/**
+ * A subject a message names, inline in its words or as a source, as it can be reached now (decision
+ * `typed-references`): the subject's key without a place, its kind, the name a person knows it by, where it is (`shown
+ * by RICK-15`, `in FRIDAY-84’s worktree`), why it is gone where it went away, and what a worker runs or reads to open it
+ * (a `tower` command or a path). Derived when read, never stored. @since 2.%NEXT:tower%
+ */
+export type SubjectView = { key: string; kind: string; name: string; where?: string; gone?: string; open?: string }
+
 /** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions, its labels (since 2.134) in the order each word was first put on. */
 export type MessageView = Message & {
   root: number
@@ -29,6 +37,11 @@ export type MessageView = Message & {
   labels?: LabelView[]
   /** Paths in the words, with their current discussions, on history and thread reads. @since 2.161 */
   documents?: (DocumentInfo & { word: string })[]
+  /**
+   * The subjects its words' `tower:` links and its sources name, each once, as they are now; a kind no running part of
+   * the tower knows is left out. On every read of messages. @since 2.%NEXT:tower%
+   */
+  subjects?: SubjectView[]
 }
 
 /**

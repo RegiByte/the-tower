@@ -72,7 +72,9 @@ seams. Its routes, its `tower m` words and its extension access came in later pa
 - *Identity is a fact.* `w` is resolved when written, from the worker's lineage (`workerKeyOf`, the lineage's first
   session); the fold never reads lineage, so a later change of a card's lineage leaves what was written as it was,
   and an extension can fold the log by itself.
-- *Checks* name the fix: a reply, react or ref names a message; a follow names a root ("m415 is a reply: follow its
+- *Checks* name the fix: a reply, react or ref names a message; a subject key, in a source or a `tower:` link in the
+  words, reads as the grammar says, and a `message:` or `thread:` one names a message or a thread
+  ([[typed-references]]); a follow names a root ("m415 is a reply: follow its
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its
   author, an ack of one already cleared doing nothing; channel names are unique; an unfollow or unreact names
   something active; the user doesn't post or reply in a worker's inbox.

@@ -6,7 +6,7 @@ import { pathsIn } from '../shared/document-paths.ts'
 import os from 'node:os'
 import path from 'node:path'
 import { chainsOf, continuations } from '../bridge/chains.ts'
-import { carriedOn, type Card } from '../bridge/board.ts'
+import { carriedOn, type Board, type Card } from '../bridge/board.ts'
 import type { Session } from '../bridge/facts.ts'
 import { apiError, type ApiError, type RouteInput } from '../shared/api.ts'
 import { nearest } from '../shared/cli-words.ts'
@@ -15,12 +15,15 @@ import type { Caller } from '../shared/extensions.ts'
 import { launchOf } from '../shared/launch.ts'
 import { mentionsIn } from '../shared/mentions.ts'
 import { configuredUser, userName, type Config, type SystemPaths } from '../shared/model.ts'
+import { documentReference } from '../shared/document-key.ts'
 import { realPath } from '../shared/real-path.ts'
+import { REF_SCHEME } from '../shared/subject-keys.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import { check, notWorker, type World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
 import { channelNamed, channelsOf, clearedAt, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, reachOf as recipientsOf, recentThreads, sent, thread, type Page, type State } from './fold.ts'
 import { documentCopy, documentParticipants, documentReader, documentHolders, homeOfFile, pathInMessage, worktreeOnly } from './document-reads.ts'
+import { subjectViews, type SubjectReads } from './subjects.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, LogBroken, messageReader } from './log.ts'
@@ -45,6 +48,8 @@ type DeskDeps = {
   session: (id: string) => Session | undefined
   until: (holds: () => boolean, ms: number) => Promise<void>
   cards: () => Card[]
+  /** The board now, read only for a message that names a kept item, a floor or an extension's subject. */
+  board: () => Board
   /** The cards of the sessions live now, built without every card. */
   liveCards: () => Card[]
   /** Reads of single sessions' cards now, sharing what they build. */
@@ -331,7 +336,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     return word
   }
 
-  const refusalOf = (refusal: { code: string; message: string }): ApiError => apiError(refusal.code === 'unknown' ? 'not_found' : 'refused', refusal.message)
+  const refusalOf = (refusal: { code: string; message: string }): ApiError => apiError(refusal.code === 'unknown' ? 'not_found' : refusal.code === 'malformed' ? 'invalid' : 'refused', refusal.message)
 
   /**
    * Writes a draft as the caller, the writer's state read and changed with no wait between, then what `after` asks of
@@ -510,14 +515,38 @@ export const messagingDesk = (deps: DeskDeps) => {
     return isError(w) ? w : { state: open.state(), w }
   }
 
+  /** What the subjects messages name are read against, each lookup made once per read. */
+  const subjectReads = (state: State): SubjectReads => {
+    let roots: Checkout[] | undefined
+    let holders: ReturnType<typeof documentHolders> | undefined
+    let board: Board | undefined
+    const doc = documents(state)
+    return {
+      party: partyOf,
+      author: (n) => state.msgs.get(n)?.w,
+      card: cardOf,
+      root: (floor, repo) => (roots ??= checkouts()).find((c) => c.floor === floor && c.repo === repo)?.root,
+      document: (key) => {
+        const info = doc(key)
+        if (!info || info.location.t === 'gone') return { gone: 'no checkout holds it now' }
+        const ref = documentReference(key)!
+        const copy = documentCopy(ref, (roots ??= checkouts()), (holders ??= documentHolders(workers().cards)))
+        return { file: copy?.file, ...(info.location.t === 'worktree' && { where: `in ${info.location.owner}’s worktree` }) }
+      },
+      board: () => (board ??= deps.board()),
+    }
+  }
+
   const viewsOf = (state: State, ns: number[]): MessageView[] => {
     const read = messageReader(dir, state)
+    let reads: SubjectReads | undefined
     return ns.map((n) => {
       const { root, home, w } = state.msgs.get(n)!
       const fact = read(n)
       const reactions = [...(state.reactions.get(n) ?? [])].filter(([, ws]) => ws.size).map(([emoji, ws]) => ({ emoji, by: [...ws].map(partyOf) }))
       const labels = [...(state.labels.get(n) ?? [])].map(([word, l]) => ({ word, ...(l.ref && { ref: l.ref }), by: partyOf(l.w), at: l.at }))
-      return { ...fact, root, home, author: partyOf(w), ...(fact.to && { addressed: fact.to.map(partyOf) }), ...(reactions.length && { reactions }), ...(labels.length && { labels }) }
+      const subjects = fact.refs?.length || fact.text.includes(REF_SCHEME) ? subjectViews(fact, (reads ??= subjectReads(state))) : []
+      return { ...fact, root, home, author: partyOf(w), ...(fact.to && { addressed: fact.to.map(partyOf) }), ...(reactions.length && { reactions }), ...(labels.length && { labels }), ...(subjects.length && { subjects }) }
     })
   }
 
