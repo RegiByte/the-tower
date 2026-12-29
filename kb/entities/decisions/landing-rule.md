@@ -14,6 +14,7 @@
     "hub/extensions/reviews/client/reviews.ts#Carries",
     "hub/extensions/reviews/server.ts#closesReview",
     "hub/scripts/land.ts#carriesTo",
+    "hub/scripts/land.ts#withoutReviewedBumps",
     "hub/scripts/land.ts#reviewProblems",
     "hub/extensions/reviews/skills/review/SKILL.md",
     "hub/extensions/reviews/skills/threads/SKILL.md",
@@ -61,7 +62,11 @@ for every tower user: the extension provides the capability and a project adopts
   [`Carries`](ref:hub/extensions/reviews/client/reviews.ts#Carries): `same`, `changed`, or `missing` for a commit the
   repository doesn't hold, which carries nothing and is named in the refusal. Every verdict carries this way, fix-first
   included. This project's tool:land supplies [`carriesTo`](ref:hub/scripts/land.ts#carriesTo): the same ordered patch
-  IDs since each head's merge-base with main, leaving out those main already holds. Both heads are read against the same
+  IDs since each head's merge-base with main, leaving out those main already holds. The patches are compared without
+  the kb's front matter `reviewed` lines ([`withoutReviewedBumps`](ref:hub/scripts/land.ts#withoutReviewedBumps)), and a
+  commit with no other change counts as none: a rebase onto a main that already took some of a pull request's bumps
+  drops them, and a date that says when an entity was last checked changes nothing a reviewer reads. Any other line
+  still makes the change new. Both heads are read against the same
   main, so the same own patches means every patch that would land is one the verdict read; a pull request stacked on
   another keeps its verdict once the one below lands and the rebase drops its commits. CI still runs on every landing,
   since a carried verdict never saw the new base.
@@ -76,6 +81,10 @@ for every tower user: the extension provides the capability and a project adopts
   commit in the verdict, answer each bug or risk.
 
 **Alternatives considered.**
+- *Laying out `reviewed` dates on landing instead of comparing past them.* tool:land already lays out the kb's front
+  matter, but a date is the author's record of a review, not a layout: the lander can't know it, and keeping it out of
+  pull requests would change how every author reviews an entity. Leaving the bumps out of the comparison keeps them as
+  written and touches only the carry.
 - *Resolving every note as a second way to land on a reviewed callsign checkout.* It let an author resolve the
   reviewer's fix-first and land a head nobody shipped, contradicting the rule's own statement.
 - *Verdicts only.* The verdict decides and findings are never read: one sentence, no duty for the author. Rejected

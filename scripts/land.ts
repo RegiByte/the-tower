@@ -157,13 +157,59 @@ function rebase(base: string) {
   }
 }
 
-// A merge or empty commit has no patch ID. Require a one-to-one match in commit order.
+const entity = /^diff --git a\/kb\/entities\/\S+\.md b\/kb\/entities\/\S+\.md$/
+const reviewedLine = /^ {2}"reviewed": "\d{4}-\d{2}-\d{2}",?$/
+
+// The kb lays out "reviewed" as the third line of an entity, the first key of its front matter.
+function hunkWithoutReviewed(hunk: string[]) {
+  const [, oldStart, newStart, rest] = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/.exec(hunk[0])!
+  let oldLine = Number(oldStart)
+  let newLine = Number(newStart)
+  const kept = hunk.slice(1).filter(line => {
+    const sign = line[0]
+    const drop = reviewedLine.test(line.slice(1)) && (sign === '+' ? newLine === 3 : oldLine === 3)
+    if (sign !== '+' && sign !== '\\') oldLine++
+    if (sign !== '-' && sign !== '\\') newLine++
+    return !drop
+  })
+  if (!kept.some(line => line[0] === '+' || line[0] === '-')) return []
+  const count = (side: string) => kept.filter(line => line[0] === ' ' || line[0] === side).length
+  return [`@@ -${oldStart},${count('-')} +${newStart},${count('+')} @@${rest}`, ...kept]
+}
+
+function fileWithoutReviewed(file: string[]) {
+  if (!entity.test(file[0])) return file
+  const start = file.findIndex(line => line.startsWith('@@ '))
+  if (start < 0) return file
+  const hunks: string[][] = []
+  for (const line of file.slice(start)) line.startsWith('@@ ') ? hunks.push([line]) : hunks.at(-1)!.push(line)
+  const kept = hunks.flatMap(hunkWithoutReviewed)
+  return kept.length ? [...file.slice(0, start), ...kept] : []
+}
+
+/**
+ * A commit's patch as `git log -p` prints it, without the changes to kb entities' front matter `reviewed` lines. A
+ * rebase drops the bumps main already holds, and they say only when an entity was last checked, so they never make a
+ * change of their own. A patch left with nothing else is empty.
+ */
+export function withoutReviewedBumps(patch: string) {
+  const files: string[][] = [[]]
+  for (const line of patch.replace(/\n$/, '').split('\n')) line.startsWith('diff --git ') ? files.push([line]) : files.at(-1)!.push(line)
+  return files.flatMap((file, i) => i ? fileWithoutReviewed(file) : file).join('\n') + (patch.endsWith('\n') ? '\n' : '')
+}
+
+// A merge or empty commit has no patch ID. Require a one-to-one match in commit order, leaving out a commit whose
+// only change is to `reviewed` lines.
 function patchIds(commits: string[]) {
   if (!commits.length) return []
   const options = { env, timeout: 60_000, maxBuffer: 64 << 20 }
-  const input = execFileSync('git', ['log', '--no-walk=unsorted', '--format=commit %H', '--no-color', '--binary', '--no-ext-diff', '--no-textconv', '--no-renames', '--diff-merges=off', '-p', ...commits], options)
+  const log = execFileSync('git', ['log', '--no-walk=unsorted', '--format=commit %H', '--no-color', '--binary', '--no-ext-diff', '--no-textconv', '--no-renames', '--diff-merges=off', '-p', ...commits], options).toString('latin1')
+  const sections = log.split(/^(?=commit [0-9a-f]{40}$)/m).map(text => ({ commit: text.slice('commit '.length, text.indexOf('\n')), text, patch: withoutReviewedBumps(text) }))
+  const kept = sections.filter(s => !/^diff --git /m.test(s.text) || /^diff --git /m.test(s.patch))
+  const input = Buffer.from(kept.map(s => s.patch).join(''), 'latin1')
   const patches = execFileSync('git', ['patch-id', '--verbatim'], { ...options, input, encoding: 'utf8' }).trim().split('\n').filter(Boolean).map(line => line.split(' '))
-  if (patches.length !== commits.length || patches.some(([, commit], i) => commit !== commits[i])) return undefined
+  const ids = kept.map(s => s.commit)
+  if (sections.length !== commits.length || patches.length !== ids.length || patches.some(([, commit], i) => commit !== ids[i])) return undefined
   return patches.map(([id]) => id)
 }
 
@@ -171,7 +217,8 @@ function patchIds(commits: string[]) {
  * This project's notion of one change: the same ordered patches of the commit's own, those since its merge-base with
  * `base` that `base` doesn't already hold (as a rebase onto it drops them). A verdict on one head carries to every head
  * holding the same patches of its own, whoever rebased it, so a pull request stacked on another keeps its verdict once
- * the one below lands.
+ * the one below lands. Patches are compared without kb `reviewed` bumps (`withoutReviewedBumps`), so a rebase onto a
+ * main that already holds some of them keeps the verdict.
  */
 export function carriesTo(base: string, head: string): Carries {
   const series = (commit: string) => patchIds(git('rev-list', '--cherry-pick', '--right-only', `${base}...${commit}`).split('\n').filter(Boolean))?.join(' ')
