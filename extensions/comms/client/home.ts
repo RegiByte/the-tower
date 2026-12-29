@@ -689,14 +689,14 @@ type Attached = { file: File; url?: string; path?: string }
  */
 type Echo = { key: number; text: string; at: string; n?: number }
 
-/** Pending files, in-flight sends and their echoes belong to the draft across view mounts. */
-const attachmentDrafts = new Map<string, { files: Attached[]; sending: boolean; error: string; echoes: Echo[]; changes: EventTarget }>()
+/** Pending files, files still being read, in-flight sends and their echoes belong to the draft across view mounts. */
+const attachmentDrafts = new Map<string, { files: Attached[]; reading: number; sending: boolean; error: string; echoes: Echo[]; changes: EventTarget }>()
 
 let echoes = 0
 
 /** The draft a composer keeps under `key`, made the first time it is asked for. */
 const draftOf = (key: string) => {
-  const draft = attachmentDrafts.get(key) ?? { files: [], sending: false, error: '', echoes: [], changes: new EventTarget() }
+  const draft = attachmentDrafts.get(key) ?? { files: [], reading: 0, sending: false, error: '', echoes: [], changes: new EventTarget() }
   attachmentDrafts.set(key, draft)
   return draft
 }
@@ -1498,7 +1498,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     composer.items = attached
     const drawPending = () => {
       morph(pending, pendingHtml(attached))
-      composer.toggleAttribute('disabled', draft.sending)
+      composer.toggleAttribute('disabled', draft.sending || draft.reading > 0)
     }
     const changed = () => draft.changes.dispatchEvent(new Event('change'))
     draft.changes.addEventListener('change', drawPending, { signal: composerListeners.signal })
@@ -1516,7 +1516,10 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     drawStatus()
     const attach = async (files: File[]) => {
       const taken = files.filter((file) => !attachRefusal(file))
+      draft.reading++
+      changed()
       const read = await Promise.allSettled(taken.map(heldInPage))
+      draft.reading--
       const unread = read.flatMap((r, i) => (r.status === 'rejected' ? [`${taken[i]!.name} could not be read (${(r.reason as Error).message}): attach it again`] : []))
       draft.error = [...files.map(attachRefusal).filter(Boolean), ...unread].join(' · ')
       draft.changes.dispatchEvent(new Event('status'))
