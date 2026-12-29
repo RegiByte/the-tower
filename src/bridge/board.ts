@@ -1,6 +1,7 @@
 import { addedKeys, type AddedDefaults, type DroppedKey, type Keys } from '../shared/keymap.ts'
 import { MAIN_CHECKOUT, floorOf, inProject, sessionDirs, projectDirs, worktreeName, worktreesConfig, hiringConfig, userName, configuredKeys, callsignsOf, commandNames, projectPreferredCommand, runtimeOf, isRuntime, configuredRuntimes, RUNTIMES, type Runtime, type CollectionItem, type Config, type FloorShelfEntry, type HiringConfig, type Project } from '../shared/model.ts'
 import { launchOf } from '../shared/launch.ts'
+import { openingLine } from '../shared/head.ts'
 import { tagOf } from '../shared/tags.ts'
 import { current } from '../shared/status-words.ts'
 import { crewsOf } from '../shared/crews.ts'
@@ -158,6 +159,11 @@ export type Card = {
    * (`startedFrom`), kept through resumes. The subject may have changed since, or be gone. @since 2.85
    */
   startedFrom?: StartedFrom
+  /**
+   * The opening line of its first prompt (`openingLine`): its launch prompt's, else the first the user gave its first
+   * session. What its head says it is for while no extension titles it (`headOf`). @since 2.%NEXT:tower%
+   */
+  opening?: string
   /**
    * The card of the worker this one reports to, as it runs now (carried on through resumes): the worker of its `crew`
    * edge, else its hirer. Only a worker's current card reports; nobody's when it reports to none.
@@ -741,6 +747,7 @@ const card = (
   const worker = lineage(session, (s) => continued.get(s))
   const callsign = nameOf(session)
   const launch = launchOf(worker[0].header.argv).prompt
+  const opening = openingLine(launch) ?? worker[0].facts.conversations.find((c) => c.opening)?.opening
   const exempt = worker[0].facts.exempt
   const hiredBy = hirers.get(worker[0].header.id)
   const checkout = worktree?.name ?? MAIN_CHECKOUT
@@ -794,6 +801,7 @@ const card = (
     crew: worker.findLast((s) => s.facts.reportsTo)?.facts.reportsTo,
     ...(exempt.length && { exempt }),
     ...(worker[0].facts.startedFrom && { startedFrom: worker[0].facts.startedFrom }),
+    ...(opening !== undefined && { opening }),
     checkout,
     ...life,
     enteredAt,

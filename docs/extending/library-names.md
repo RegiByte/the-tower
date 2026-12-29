@@ -298,6 +298,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `gistLine` | `/lib/cards.js` | The gist as plain text. |
 | `gistLineHtml` | `/lib/cards.js` | The escaped gist as HTML, with a muted prefix on a prompt shown outside a working turn. |
 | `gistOf` | `/lib/cards.js` | A worker in one line, what matters most of it now (`Gist`); none while there is nothing to say. |
+| `gistRepeatsHead` | `/lib/cards.js` | Whether a card's gist only repeats its head: the gist is its prompt, and the head that prompt's opening line, so the card leaves the gist out. |
 | `Glyph` | `/lib/layout.js` | A command's glyph: one of the core's icons by name (`ICON` of `/lib/view.js`), or an SVG its extension serves at `href`. |
 | `glyphHtml` | `/lib/layout.js` | A glyph as html: a core icon inline, an extension's SVG as a mask in the ink around it (`.glyph` of `/design.css`). |
 | `glyphOf` | `/lib/layout.js` | The glyph an action's words name: a command's, while its extension runs; none for a verb, or a command that names none. |
@@ -307,7 +308,11 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Handlers` | `/lib/machine.js` | One handler per event type: a missing one is a type error. |
 | `hashOf` | `/lib/layout.js` | The hash naming `location`, by its grammar: `#v/<cap>/<name>[/<key>[/<arg>…]][;<cap>/<name>[/<key>[/<shows>[/<arg>…]]]]`, every key and arg one encoded segment, so `;` never appears in one; a renderer framed, `#r/<name>[/<its own hash>]` (since 2.114). |
 | `HeadItem` | `/lib/layout.js` | An item of a head's fill order. |
+| `headName` | `/lib/cards.js` | A worker's accessible name: its title then its callsign, or its callsign alone. |
+| `headOf` | `/lib/cards.js` | A worker's head, its title set or else from its first prompt; none for a worker with neither, whose card is as before. |
 | `headRanked` | `/lib/layout.js` | A head's fill order: the severe badges, the pinned actions, the other badges, the other actions. |
+| `headSource` | `/lib/cards.js` | Where a head's title came from, in words, for its tip after the title: who set it (`nameOf` a worker's session, its callsign), or that it is its first prompt's and how to set one. |
+| `headTip` | `/lib/cards.js` | A head's tip: the whole title, then where it came from. |
 | `Heed` | `/lib/cards.js` | What one viewer did about the waits on the board, keyed by `Wait.key`: `dismissed`, out of their way until the worker's next wait (kept in `tower.store` under `DISMISSED_KEY`, so every renderer of theirs agrees), and `visited`, gone to in this round of `nextWait` (kept by each renderer). |
 | `heededAsks` | `/lib/cards.js` | The asks of extensions a viewer hasn't dismissed, oldest first. |
 | `heededWaits` | `/lib/cards.js` | The waits a viewer hasn't dismissed, in the board's order. |
@@ -517,6 +522,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Opened` | `/lib/palette.js` | A view the renderer has open on a subject, by the view's id and the subject's key: its main view and its tab. |
 | `OPENED` | `/lib/history.js` | The entry a renderer opened on, as it marks it: not its own. |
 | `openFolds` | `/lib/brief.js` | The earlier sessions unfolded in a drawn brief, by id. |
+| `openingLine` | `/lib/cards.js` | The opening line of a prompt: its first non-empty line with its heading marks and markdown removed, cut at `OPENING_CHARS`. |
 | `openItemOf` | `/lib/view.js` | The id of the item of `collection` on the floor `project` that a location is on, if it is on one. |
 | `openTools` | `/lib/brief.js` | The tool calls, runs of them and messages folded to a line a viewer opened in a drawn brief, by key. |
 | `ordered` | `/lib/layout.js` | `views` in a region's layout `order`, the rest after in their own. |

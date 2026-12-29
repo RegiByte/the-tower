@@ -709,6 +709,10 @@
           "$ref": "#/definitions/StartedFrom",
           "description": "The subject its first prompt came from, by its key, with the version its text was read at: what the spawn said (`startedFrom`), kept through resumes. The subject may have changed since, or be gone."
         },
+        "opening": {
+          "type": "string",
+          "description": "The opening line of its first prompt (`openingLine`): its launch prompt's, else the first the user gave its first session. What its head says it is for while no extension titles it (`headOf`)."
+        },
         "reportsTo": {
           "type": "string",
           "description": "The card of the worker this one reports to, as it runs now (carried on through resumes): the worker of its `crew` edge, else its hirer. Only a worker's current card reports; nobody's when it reports to none."
@@ -4127,7 +4131,8 @@
         "marks",
         "tidy",
         "asks",
-        "views"
+        "views",
+        "title"
       ],
       "description": "What a region can hold."
     },
@@ -4226,7 +4231,8 @@
         "lines",
         "asks",
         "slots",
-        "marks"
+        "marks",
+        "title"
       ]
     },
     "Viewers": {
@@ -4314,10 +4320,13 @@
           "items": {
             "$ref": "#/definitions/AddedMark"
           }
+        },
+        "title": {
+          "$ref": "#/definitions/AddedTitle"
         }
       },
       "additionalProperties": false,
-      "description": "What extensions added to one subject, in fold order. `lines`: what `tower whoami` prints for a card's worker. `slots`: a floor's or the board's, which the tower's slot loop fires through each one's `slots['*']`. `marks`: a card's, on the lines its worker changed (@since 1.116)."
+      "description": "What extensions added to one subject, in fold order. `lines`: what `tower whoami` prints for a card's worker. `slots`: a floor's or the board's, which the tower's slot loop fires through each one's `slots['*']`. `marks`: a card's, on the lines its worker changed (@since 1.116). `title`: a card's, the first extension's in fold order to add one (@since 2.%NEXT:tower%)."
     },
     "AddedAction": {
       "anyOf": [
@@ -4528,6 +4537,26 @@
         "path",
         "repo"
       ]
+    },
+    "AddedTitle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cap": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cap",
+        "text"
+      ],
+      "description": "A card's title, with the capability that adds it."
     },
     "BoardAsk": {
       "type": "object",

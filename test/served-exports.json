@@ -336,6 +336,9 @@
       "folds.*.project.lines",
       "folds.*.project.lines.from",
       "folds.*.project.lines.pick",
+      "folds.*.project.title",
+      "folds.*.project.title.from",
+      "folds.*.project.title.pick",
       "folds.*.x",
       "guidance",
       "guidance.brief",
@@ -542,6 +545,7 @@
       "adds.marks",
       "adds.slots",
       "adds.tidy",
+      "adds.title",
       "bundled.autotidy",
       "bundled.chat",
       "bundled.comms",
@@ -1464,8 +1468,23 @@
         "gistOf": {
           "since": "2.0"
         },
+        "gistRepeatsHead": {
+          "since": "2.%NEXT:tower%"
+        },
         "goneBases": {
           "since": "2.0"
+        },
+        "headName": {
+          "since": "2.%NEXT:tower%"
+        },
+        "headOf": {
+          "since": "2.%NEXT:tower%"
+        },
+        "headSource": {
+          "since": "2.%NEXT:tower%"
+        },
+        "headTip": {
+          "since": "2.%NEXT:tower%"
         },
         "heededAsks": {
           "since": "2.0"
@@ -1543,6 +1562,9 @@
         },
         "onDisk": {
           "since": "2.0"
+        },
+        "openingLine": {
+          "since": "2.%NEXT:tower%"
         },
         "pace": {
           "since": "2.11"
