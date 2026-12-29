@@ -53,10 +53,10 @@ export const headOf = (board: Pick<Board, 'adds'>, card: Pick<Card, 'id' | 'open
 
 /**
  * Where a head's title came from, in words, for its tip after the title: who set it (`nameOf` a worker's session, its
- * callsign), or that it is its first prompt's and how to set one. @since 2.%NEXT:tower%
+ * callsign), or that it is its first prompt's. @since 2.%NEXT:tower%
  */
 export const headSource = (head: Head, nameOf: (session: string) => string | undefined): string => {
-  if (head.from === 'prompt') return 'from its first prompt · Set title… in its menu'
+  if (head.from === 'prompt') return 'from its first prompt'
   if (head.by === undefined) return 'its title'
   return head.by === 'user' ? 'title set by you' : `title set by ${nameOf(head.by) ?? 'a worker'}`
 }

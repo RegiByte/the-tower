@@ -48,7 +48,7 @@ These are two different facts, so the title gets its own.
   first prompt (the launch prompt, else the first the user gave its first session), with heading marks and markdown
   removed and cut at 200 characters ([`openingLine`](ref:hub/src/shared/head.ts#openingLine)). A heading further
   down is never used. The rule is one sentence, so whoever writes the prompt picks the title by what they write
-  first. The fallback is drawn exactly like a set title; only its tip and the menu say where it came from.
+  first. The fallback is drawn exactly like a set title; only its tip says where it came from.
 - **One head.** [`headOf`](ref:hub/src/shared/head.ts#headOf) gives every surface the title, set or derived, and
   `headTip`, `headName` and [`gistRepeatsHead`](ref:hub/src/shared/head.ts#gistRepeatsHead) say it alike. The
   title leads the sidebar row, the worker's head (the card view), the worker card a name opens (also the author's
