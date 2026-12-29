@@ -10,6 +10,7 @@
   "refs": [
     "hub/src/shared/api.ts#VERBS",
     "hub/src/shared/board-patch.ts#change",
+    "hub/test/board-lists.test.ts#ATOMIC",
     "hub/src/shared/extensions.ts#MANIFEST_SCHEMA",
     "hub/src/shared/api.ts#ApiError",
     "hub/src/tower/http.ts#command",
@@ -127,7 +128,10 @@ went wrong, and know which changes can break it.
   node shapes, `{to}`, `{keys, gone}` and `{items, order}`, with one rule for which a part takes: a list whose every
   element has a unique string `id` is diffed by id, by that key alone, forever ([`board-patch.ts`](ref:hub/src/shared/board-patch.ts#change),
   [[renderer-api]]). A reader takes `{to}` at any node, so the board growing only makes a part coarser; renaming or
-  reshaping a node is a major. Boards handed to a page are read-only, frozen by `tower.js`.
+  reshaping a node is a major. Boards handed to a page are read-only, frozen by `tower.js`. A test walks the board's
+  schema and every extension's declared board parts, and fails on a list of objects whose items don't require a string
+  `id`, unless its committed list of lists sent whole names it with why
+  ([`ATOMIC`](ref:hub/test/board-lists.test.ts#ATOMIC)): a list that can't be diffed is caught where it is added.
 - **The served modules are part of the contract.** Every module of the library ([`/lib/`](ref:hub/src/tower/served.ts#libraryUrls)),
   each of the tower's elements ([`/lib-ui/`](ref:hub/src/tower/served.ts#libUiUrls): a `tower-*` tag's attributes,
   properties, events and custom states, never the SDK parts it builds inside, [[tower-elements]]),
