@@ -4,14 +4,13 @@ import { keyedText } from './kit.js'
 
 /**
  * @import { Board, Card, Unresumable } from '/lib/board.js'
- * @import { DaemonVerb, Heed } from '/lib/cards.js'
+ * @import { DaemonVerb } from '/lib/cards.js'
  */
 
 /**
  * @typedef {{
  *   findCard: (id: string | undefined) => Card | undefined,
  *   board: () => Board,
- *   heed: () => Heed,
  *   lostAt: () => number | undefined,
  * }} BoardKitDeps
  */
@@ -34,7 +33,6 @@ export function boardKit(deps) {
     return color ? `--p:${esc(color)}` : ''
   }
 
-  /** The workers waiting on you that you heed, in the order to go to them. */
 
   /** Top floor first, like an elevator panel. */
   const floorsTopDown = () => [...board().floors].reverse()
