@@ -10,6 +10,7 @@ import type { Board, Card } from '/lib/board.js'
 import { cardsOf, workerKeyOf } from '/lib/board.js'
 import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/lib/extension.js'
 import { plural } from '/lib/words.js'
+import { snoozeSaid } from '/lib/cards.js'
 import { inboxOf } from './client/inbox.ts'
 import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, mailItemOf, mailOf, needsYou, noteKeysOf, threadKeysOf, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, type Marks } from './marks.ts'
@@ -46,6 +47,20 @@ const lineOf = (board: Board, item: InboxItem) => {
   const what = item.t === 'answer' ? `${plural(item.unread, 'answer')} unread` : item.t === 'note' ? `note n${item.n}` : item.t
   return `${needsYou(item) ? '!' : ' '} ${who}  ${what}  ${item.key}`
 }
+
+/** One line per snoozed worker as `tower x inbox list` prints them last: `z`, whose, until when, and what `wake` takes. */
+const snoozedLines = (board: Board, now: number) =>
+  board.snoozed.flatMap((s) => {
+    const card = board.floors.flatMap((f) => f.cards).find((c) => c.id === s.id)
+    return card ? [`z ${card.callsign}  snoozed ${snoozeSaid(s, now)}  ${card.callsign}`] : []
+  })
+
+/** The worker `worker` names on `board`, by its callsign or a session it ran as: its latest card. */
+const workerOn = (board: Board, card: CallCtx['card'], worker: string): Card | undefined =>
+  cardsOf(board).find((c) => !c.continuedBy && c.callsign === worker) ?? latestOf(card, card(worker))
+
+/** How long `for` says (`90m`, `3h`, `1d`), in ms. */
+const forMs = (span: string) => Number(span.slice(0, -1)) * { m: 60_000, h: 3_600_000, d: 86_400_000 }[span.slice(-1) as 'm' | 'h' | 'd']
 
 type ApiErrorValue = { t: 'error'; code: string; message: string }
 
@@ -143,6 +158,23 @@ const start: Start = (ctx) => {
         await c.streams.append(MARKS, {}, 'u', { home })
         return { said: `${home} is unmuted` }
       },
+      snooze: async ({ worker, for: span, until: at }: { worker: string; for?: string; until?: string }, c: CallCtx) => {
+        if (span !== undefined && at !== undefined) return apiError('invalid', 'Give one of --for and --until: how long, or until when')
+        const card = workerOn(c.board(), c.card, worker)
+        if (!card) return apiError('not_found', `No worker on the board is ${worker}: \`tower agents --all\` lists them`)
+        const until = span !== undefined ? Date.now() + forMs(span) : at !== undefined ? new Date(at).getTime() : undefined
+        if (until !== undefined && Number.isNaN(until)) return apiError('invalid', `${at} is no time: give one as \`2026-12-30T09:00\``)
+        const snoozed = await c.call('tower/marks/snooze', { session: card.id, ...(until !== undefined && { until }) })
+        if (isError(snoozed)) return snoozed
+        return { said: `${card.callsign} snoozed ${snoozeSaid({ until }, Date.now())}` }
+      },
+      wake: async ({ worker }: { worker: string }, c: CallCtx) => {
+        const card = workerOn(c.board(), c.card, worker)
+        if (!card) return apiError('not_found', `No worker on the board is ${worker}: \`tower agents --all\` lists them`)
+        const woken = await c.call('tower/marks/wake', { session: card.id })
+        if (isError(woken)) return woken
+        return { said: `${card.callsign} is awake: what its snooze held back waits on the user again` }
+      },
       done: async ({ keys: asked }: { keys: string[] }, c: CallCtx) => {
         const messages = asked.flatMap((key) => mailOf(key) ?? [])
         const keys = asked.filter((key) => mailOf(key) === undefined)
@@ -196,7 +228,7 @@ const start: Start = (ctx) => {
         const mail = await userMail(c)
         const items = withMail(inboxOf(board), isError(mail) ? [] : mail.map((msg) => mailItemOf(msg, latestOf(c.card, workerCard(c.card, msg.author.w)))))
         const empty = isError(mail) ? 'Nothing else waits on the user, and nothing is new to them' : 'The Inbox is empty: nothing waits on the user, and nothing is new to them'
-        const lines = items.length ? items.map((i) => lineOf(board, i)) : [empty]
+        const lines = [...(items.length ? items.map((i) => lineOf(board, i)) : [empty]), ...snoozedLines(board, Date.now())]
         const unlisted = isError(mail) ? [`The user's messages aren't listed: ${mail.message}`] : []
         return { items, clears: clearingInputOf(board, items.filter((i) => !needsYou(i))), said: [...unlisted, ...lines].join('\n') }
       },

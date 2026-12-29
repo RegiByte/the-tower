@@ -128,7 +128,8 @@ const noteItems = (board: Board, user: string, held: (t: Thread) => boolean): In
 
 /**
  * The Inbox on `board` but the extensions' asks, which a board fold doesn't see: needs first in the board's order, then
- * news newest first, what the viewer is done with left out, and the news of the workers and checkouts `forgotten`. Review
+ * news newest first, what the viewer is done with left out, the news of the workers snoozed (`board.snoozed`) until
+ * they wake, and the news of the workers and checkouts `forgotten`. Review
  * notes come from the reviews extension's floor part, none while it doesn't run.
  */
 export const itemsOf = (board: Board, marks: Marks, forgotten: Forgotten): InboxItem[] => {
@@ -136,7 +137,8 @@ export const itemsOf = (board: Board, marks: Marks, forgotten: Forgotten): Inbox
   const needs = needItems(board)
   const finished = new Map(waitsOnYouOf(board).finished.map((w) => [w.id, w]))
   const notes = noteItems(board, board.user.name, (t) => !forgotten.checkouts.has(t.key))
-  const news = [...cards.flatMap((c) => newsOf(c, marks, finished.get(c.id), forgotten)), ...notes].sort((a, b) => b.at - a.at)
+  const snoozed = new Set(board.snoozed.map((s) => s.id))
+  const news = [...cards.filter((c) => !snoozed.has(c.id)).flatMap((c) => newsOf(c, marks, finished.get(c.id), forgotten)), ...notes].sort((a, b) => b.at - a.at)
   return [...needs, ...news.filter((i) => !(i.key in marks.done))]
 }
 
