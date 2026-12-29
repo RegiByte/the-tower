@@ -46,10 +46,11 @@ const writeGzipped = async (file: string, bytes: Buffer) => {
 
 /**
  * Marks an archive whose split failed its check as kept whole: a screen part of no lines that pairs with it
- * (`KEPT_WHOLE`), so Tidy stops offering the split until the rule moves. `plainBytes`: the archive's plain size.
+ * (`KEPT_WHOLE`), so Tidy stops offering the split until the rule moves, and says why beside it. `plainBytes`: the
+ * archive's plain size.
  */
-const keptWhole = (archive: string, plainBytes: number) =>
-  writeGzipped(screenPartOf(archive), Buffer.from(`${JSON.stringify({ of: plainBytes, rule: KEPT_WHOLE } satisfies ScreenHead)}\n`))
+const keptWhole = (archive: string, plainBytes: number, why: string) =>
+  writeGzipped(screenPartOf(archive), Buffer.from(`${JSON.stringify({ of: plainBytes, rule: KEPT_WHOLE, why } satisfies ScreenHead)}\n`))
 
 /** A log split in two (`splitLog`) and the checkpoint its facts part leaves at its end. */
 type Split = { facts: Buffer; screen: Buffer; checkpoint: Checkpoint }
@@ -86,7 +87,7 @@ export const archiveLog = async (paths: SystemPaths, id: string): Promise<{ whol
   const split = checkedSplit(plain, bytes, folded.session.facts)
   if ('whole' in split) {
     await gzipInPlace(plain)
-    await keptWhole(`${plain}${ARCHIVED}`, bytes.length)
+    await keptWhole(`${plain}${ARCHIVED}`, bytes.length, split.whole)
     return split
   }
   const archive = `${plain}${ARCHIVED}`
@@ -117,7 +118,7 @@ export const splitArchive = async (paths: SystemPaths, id: string): Promise<{ wh
   const folded = (await foldLogAsync(paths.cache, archive))!
   const split = checkedSplit(archive, plain, folded.session.facts)
   if ('whole' in split) {
-    await keptWhole(archive, plain.length)
+    await keptWhole(archive, plain.length, split.whole)
     return split
   }
   await writeGzipped(part, split.screen)
