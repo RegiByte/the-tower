@@ -10,7 +10,8 @@
 import { mkdirSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { type Page, sleep, withPage } from './drive.ts'
+import { withPage } from './drive.ts'
+import { type Page, sleep } from '../src/headless.ts'
 
 export type Target = { text?: string; ms?: number }
 export type Step =

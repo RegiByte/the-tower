@@ -28,6 +28,8 @@ export type Platform = {
    * where the platform has no thumbnailer the tower can count on.
    */
   drawThumbnail?: (file: string, out: string, px: number) => Promise<void>
+  /** Where Chrome usually is, a path or a command on the PATH, for headless pages (`src/headless.ts`). */
+  chrome: string
 }
 
 const run = promisify(execFile)
@@ -62,6 +64,7 @@ const MACOS: Platform = {
   openUrl: async (url) => void (await run('open', [url])),
   reveal: async (target) => void (await run('open', ['-R', target])),
   cwdOf: lsofCwd,
+  chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   drawThumbnail: async (file, out, px) => {
     const { stdout } = await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file])
     const sides = [...stdout.matchAll(/pixel(?:Width|Height): (\d+)/g)].map((m) => Number(m[1]))
@@ -75,7 +78,8 @@ const linuxTools = {
   installs: (tool) => `sudo apt install ${tool}`,
   newerGit: 'sudo add-apt-repository ppa:git-core/ppa && sudo apt install git',
   cwdOf: (pid: number) => readlink(`/proc/${pid}/cwd`),
-} satisfies Pick<Platform, 'psEnvironment' | 'installs' | 'newerGit' | 'cwdOf'>
+  chrome: 'google-chrome',
+} satisfies Pick<Platform, 'psEnvironment' | 'installs' | 'newerGit' | 'cwdOf' | 'chrome'>
 
 const WSL: Platform = {
   ...linuxTools,

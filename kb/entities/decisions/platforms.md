@@ -54,6 +54,9 @@ difference fits in a few fields. Plain Linux already has the same process tools 
 - **Thumbnails** (`drawThumbnail`): macOS draws a shown image's thumbnail with `sips`, which it ships; Linux and WSL have no
   thumbnailer the tower can count on, so `thumbnail/<id>/<path>` answers `unavailable` there, saying why, and
   `tower/shown` draws the type label in its place, as for any thumbnail that fails to load. No dependency is added.
+- **Chrome** (`chrome`): where headless pages (`tower look`, the repository's browser scripts) start Chrome unless
+  `CHROME` names one: the app's binary on macOS, `google-chrome` on the PATH on Linux and WSL. Without it only those
+  fail, so the doctor warns rather than fails.
 - **Not covered:** `tower app` is a Mac app ([[macos-app]]). The panels still say Finder where a file is revealed.
 
 **Alternatives considered.**
