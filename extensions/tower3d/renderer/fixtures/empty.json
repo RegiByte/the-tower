@@ -140,7 +140,8 @@
               "prune": [],
               "logs": [],
               "streams": [],
-              "splits": []
+              "splits": [],
+              "screens": []
             },
             "cards": [],
             "runtimes": {
@@ -198,7 +199,8 @@
               "prune": [],
               "logs": [],
               "streams": [],
-              "splits": []
+              "splits": [],
+              "screens": []
             },
             "cards": [],
             "runtimes": {
