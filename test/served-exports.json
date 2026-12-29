@@ -1180,6 +1180,10 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "settleEntries": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "shownFrom": {
           "since": "2.0"
         },

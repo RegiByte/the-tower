@@ -23,6 +23,7 @@ export {
   saidWhat,
   /** @provisional */ sessionLabel,
   /** @provisional */ sessionWhen,
+  /** @provisional */ settleEntries,
   shownFrom,
   /** @provisional */ tickSince,
   toolCallHtml,

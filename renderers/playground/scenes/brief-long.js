@@ -48,7 +48,7 @@ export const scene = {
   .brief { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--sp-m) var(--sp-xl); }`,
   html: () => '<div class="pane"><div class="brief"></div></div>',
   async wire(doc) {
-    const { briefCss, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureNewFolds, openFolds, openTools, saidKeys, watchFollow } = await import('/lib/brief.js')
+    const { briefCss, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureNewFolds, settleEntries, openFolds, openTools, saidKeys, watchFollow } = await import('/lib/brief.js')
     const { loop } = await import('/lib/machine.js')
     const { markdownCss, markdownKept } = await import('/lib/markdown.js')
     const { morphPanel } = await import('/lib/view.js')
@@ -68,6 +68,7 @@ export const scene = {
       morphPanel(el, foldedBriefHtml({ briefs: read, agent: 'Claude Code', callsign: SESSION.callsign, said: markdownKept, promptBy: () => undefined, open: openFolds(el), expanded: expandedSaid(el), openTools: openTools(el), scope: 'scene-long', now: SESSION.startedAt + (n + 1) * 120_000 }))
       const before = new Map([...el.querySelectorAll('.said[data-fold]')].map((s) => [s, /** @type {HTMLElement} */ (s).dataset.measured]))
       measureNewFolds(el)
+      settleEntries(el)
       counted = [...before].filter(([s, was]) => /** @type {HTMLElement} */ (s).dataset.measured !== was).length
       follow.dispatch({ type: 'drawn', said: saidKeys(read) })
     }
@@ -79,8 +80,10 @@ export const scene = {
     const state = () => ({ follow: follow.state().t, top: Math.round(el.scrollTop), max: el.scrollHeight - el.clientHeight, entries: entries().length, rendered: rendered(), counted })
     return {
       state,
-      /** Checks the brief follows its end, only a few of its entries rendered. */
-      following: () => {
+      /** Checks the brief follows its end, only a few of its entries rendered once those drawn have settled (`settleEntries`). */
+      following: async () => {
+        await frame()
+        await frame()
         const s = state()
         if (s.follow !== 'following' || s.max - s.top > 1) fail('the long brief should follow its end', s)
         if (s.rendered > 40 || s.rendered < 2) fail('only the entries in view and the latest should be rendered', s)

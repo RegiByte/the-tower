@@ -45,9 +45,10 @@
  *
  * and each fence's `data-copy-code` of `markdown.ts`. After each draw a renderer measures the words the draw brought
  * (`measureNewFolds`), which folds those past ten rendered lines, all of them again when the stream's width changes
- * (`measureFolds`), and while the worker works it ticks the live timers each second (`tickSince`). The browser lays out
- * and styles only the entries in view (`content-visibility`), sized as last drawn: a long brief costs a draw what its
- * latest entries cost, and every entry stays in the document for find, selection, copy and assistive technology. Each part a viewer can hold carries an id by the
+ * (`measureFolds`), and while the worker works it ticks the live timers each second (`tickSince`). It settles the
+ * entries drawn (`settleEntries`): once laid out, an entry out of view is neither styled nor laid out
+ * (`content-visibility`), kept at the size it had, so a long brief costs a draw what its latest entries cost, and every
+ * entry stays in the document for find, selection, copy and assistive technology. Each part a viewer can hold carries an id by the
  * morph's rule (`domId`), its place under the view model's `scope`: a conversation, a run, words and their expand box,
  * an earlier session's fold, a tool call or a run of them. A renderer that morphs the brief so keeps what the viewer
  * holds there as turns and tool calls arrive. A brief shown is read again as its card moves (`briefKey`), each read
@@ -364,6 +365,12 @@ type Drawing = {
   foldAcked: boolean
 }
 
+/**
+ * What an entry of the stream carries so a redraw keeps the mark `settleEntries` gives it once it was laid out: the
+ * morph sets the attributes the html names and keeps that one.
+ */
+const ENTRY = ' data-owned="attributes"'
+
 /** An element's `id` attribute, by the morph's rule (`domId`), its place under the brief's scope. */
 const idAttr = (d: Pick<Drawing, 'scope'>, place: string, key: string) => ` id="${esc(domId(d.scope === undefined ? place : `${d.scope}/${place}`, key))}"`
 
@@ -527,7 +534,7 @@ const ackedHtml = (b: Brief, run: Run, m: StreamMessage, d: Drawing) => {
   const name = authorName(run.by, d)
   const open = d.openTools.has(run.key)
   const fate = m.reactions.length ? `<span class="a-fate">${reactionsHtml(m)}</span>` : messageMarks(m, d)
-  return `<details class="acked"${idAttr(d, 'acked', `${b.session.id}:${run.key}`)} data-acked="${esc(run.key)}"${open ? ' open' : ''}><summary aria-label="${esc(`${name}, ${timeOfDay(run.at)}, acknowledged: ${firstLine(m.text)}`)}"><span class="a-av" aria-hidden="true"><span class="worker-face av">${d.face(run.by)}</span></span><span class="a-line"><span class="who" data-tip="${esc(name)}">${esc(name)}</span><span class="a-text">${esc(firstLine(m.text))}</span>${fate}<span class="when">${esc(timeOfDay(run.at))}</span></span>${metaHtml(name, `<span class="where">${messageWhere(m, d)}</span>`, timeOfDay(run.at), messageMarks(m, d))}</summary>${
+  return `<details class="acked"${idAttr(d, 'acked', `${b.session.id}:${run.key}`)}${ENTRY} data-acked="${esc(run.key)}"${open ? ' open' : ''}><summary aria-label="${esc(`${name}, ${timeOfDay(run.at)}, acknowledged: ${firstLine(m.text)}`)}"><span class="a-av" aria-hidden="true"><span class="worker-face av">${d.face(run.by)}</span></span><span class="a-line"><span class="who" data-tip="${esc(name)}">${esc(name)}</span><span class="a-text">${esc(firstLine(m.text))}</span>${fate}<span class="when">${esc(timeOfDay(run.at))}</span></span>${metaHtml(name, `<span class="where">${messageWhere(m, d)}</span>`, timeOfDay(run.at), messageMarks(m, d))}</summary>${
     `<div class="a-body">${run.items.map((item) => itemHtml(b, item, d, false)).join('')}</div>`}</details>`
 }
 
@@ -546,7 +553,7 @@ const runHtml = (b: Brief, run: Run, d: Drawing, tail: string) => {
   const marks = first?.t === 'message' ? messageMarks(first.m, d) : ''
   const label = [name, time, to?.label, hire && 'hire brief', first?.t === 'message' && first.m.cleared !== undefined && 'cleared'].filter(Boolean).join(', ')
   const where = to?.html ? `<span class="where">${to.html}</span>` : hire ? '<span class="where">hire brief</span>' : ''
-  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body">${metaHtml(name, where, time, marks)}${run.items.map((item) => itemHtml(b, item, d, run.by.t === 'self')).join('')}${tail}</div></article>`
+  return `<article class="run"${idAttr(d, 'run', `${b.session.id}:${run.key}`)}${ENTRY} aria-label="${esc(label)}"><span class="worker-face av" aria-hidden="true">${d.face(run.by)}</span><div class="run-body">${metaHtml(name, where, time, marks)}${run.items.map((item) => itemHtml(b, item, d, run.by.t === 'self')).join('')}${tail}</div></article>`
 }
 
 /** The first line of words, as a message folded to a line quotes it. */
@@ -574,7 +581,7 @@ const liveHtml = (b: Brief, live: Live, d: Drawing) => {
 
 /** A turn that stopped on an error: a broken lamp, "Turn stopped", what in words, when, and, on the latest, a way on. */
 const stoppedHtml = (b: Brief, e: Extract<StreamEntry, { t: 'stopped' }>, d: Drawing) =>
-  `<div class="stopped" role="note"${idAttr(d, 'stopped', `${b.session.id}:${e.key}`)}><span class="gut"><span class="lamp broken"></span></span><p><b>Turn stopped</b> · ${esc(stoppedWords(e.error))} at ${esc(timeOfDay(e.at))}.${
+  `<div class="stopped" role="note"${idAttr(d, 'stopped', `${b.session.id}:${e.key}`)}${ENTRY}><span class="gut"><span class="lamp broken"></span></span><p><b>Turn stopped</b> · ${esc(stoppedWords(e.error))} at ${esc(timeOfDay(e.at))}.${
     e.latest && d.continues ? ` <button type="button" class="link" data-brief-continue>Ask it to continue</button>` : ''}</p></div>`
 
 const PROMPTED_ICON = { task: ICON.shell, schedule: ICON.resume, plugin: ICON.extensions } as const
@@ -589,7 +596,7 @@ const promptedHtml = (b: Brief, e: Extract<StreamEntry, { t: 'prompted' }>, d: D
   const time = timeOfDay(e.at)
   const dot = '<span class="dot">·</span>'
   const whole = e.origin === 'task' || d.raw ? `<div class="words raw">${esc(e.text)}</div>` : `<div class="words md">${d.said(e.text)}</div>`
-  return `<article class="prompted"${idAttr(d, 'prompted', `${b.session.id}:${e.key}`)} aria-label="${esc(`${what}, ${time}`)}"><span class="gut" aria-hidden="true">${PROMPTED_ICON[e.origin]}</span><div class="p-body"><button type="button" class="p-line"${idAttr(d, 'expand', e.key)} data-expand="${esc(e.key)}" aria-expanded="${d.expanded.has(e.key)}"><span class="p-what">${esc(what)}</span>${
+  return `<article class="prompted"${idAttr(d, 'prompted', `${b.session.id}:${e.key}`)}${ENTRY} aria-label="${esc(`${what}, ${time}`)}"><span class="gut" aria-hidden="true">${PROMPTED_ICON[e.origin]}</span><div class="p-body"><button type="button" class="p-line"${idAttr(d, 'expand', e.key)} data-expand="${esc(e.key)}" aria-expanded="${d.expanded.has(e.key)}"><span class="p-what">${esc(what)}</span>${
     line ? `<span class="p-said">${dot}<span class="p-text" data-tip="${esc(line)}">${esc(line)}</span>${exit === undefined ? '' : `${dot}<span class="p-exit">exit ${esc(exit)}</span>`}</span>` : ''}${dot}<span class="when">${esc(time)}</span></button><div class="p-whole">${whole}</div></div></article>`
 }
 
@@ -782,6 +789,18 @@ function foldAll(said: HTMLElement[]) {
   })
 }
 
+/**
+ * Lets the browser skip the entries drawn in `root` while they are out of view, each once it has been laid out at its
+ * real size: run after each draw. An entry is marked `data-settled` two frames after it was first drawn, once the
+ * browser remembered its size (`contain-intrinsic-size: auto`), so an entry coming back into view comes back at the size
+ * it had, and scrolling up through a long brief never moves what is read. @since 2.%NEXT:tower%
+ */
+export function settleEntries(root: ParentNode) {
+  const fresh = [...root.querySelectorAll<HTMLElement>('.brief-conv > [data-owned="attributes"]:not([data-settled])')]
+  if (!fresh.length) return
+  requestAnimationFrame(() => requestAnimationFrame(() => { for (const entry of fresh) entry.toggleAttribute('data-settled', true) }))
+}
+
 /** Ticks the live timers drawn in `root` to `now`. @since 2.169 */
 export function tickSince(root: ParentNode, now: number) {
   for (const el of root.querySelectorAll<HTMLElement>('[data-since]')) el.textContent = running(now - Number(el.dataset.since))
@@ -803,8 +822,8 @@ export const briefCss = `.brief-view { --gut: 36px; display: flex; flex-directio
 .brief-view .idle { color: var(--faint); font-weight: 400; font-style: italic; }
 .brief-view .earlier { align-self: center; margin: 0 0 var(--sp-s); padding: var(--sp-2xs) var(--sp-m); border: 0; border-radius: var(--radius-control); background: none; color: var(--accent); font: 700 var(--fs-s)/1.4 var(--ui); cursor: pointer; }
 .brief-view .earlier:hover { background: var(--hover); }
-.brief-view .brief-conv > :not(.live, .sep, :last-child, :hover, :focus-within) { content-visibility: auto; contain-intrinsic-size: auto 48px; }
-.brief-view .brief-conv > .run:not(:last-child, :hover, :focus-within) { contain-intrinsic-size: auto 160px; }
+.brief-view .brief-conv > [data-owned] { contain-intrinsic-size: auto none; }
+.brief-view .brief-conv > [data-settled]:not(:last-child, :hover, :focus-within) { content-visibility: auto; }
 .brief-view .run { display: grid; grid-template-columns: var(--gut) minmax(0, 1fr); column-gap: var(--sp-m); padding: var(--sp-s) 0; }
 .brief-view .run > .av { width: 32px; height: 32px; }
 .brief-view .run-body { min-width: 0; }

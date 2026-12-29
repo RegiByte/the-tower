@@ -1,6 +1,6 @@
 import { answerCss, answerIn, answerKind } from '/lib/answer.js'
 import { can, type Card, conversationSubject, saidSubject, shownSubject, type Subject, workerKeyOf } from '/lib/board.js'
-import { type Brief, type BriefView, briefCss, type Follow, briefKey, type BriefMarkdown, briefMarkdownHtml, type BriefMessages, briefNewCss, briefNewHtml, type BriefShow, briefShowHtml, briefTalk, briefUnansweredHtml, briefWithHtml, boardFaces, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureFolds, measureNewFolds, openFolds, openTools, saidKeys, saidText, saidWhat, tickSince, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
+import { type Brief, type BriefView, briefCss, type Follow, briefKey, type BriefMarkdown, briefMarkdownHtml, type BriefMessages, briefNewCss, briefNewHtml, type BriefShow, briefShowHtml, briefTalk, briefUnansweredHtml, briefWithHtml, boardFaces, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureFolds, measureNewFolds, openFolds, settleEntries, openTools, saidKeys, saidText, saidWhat, tickSince, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead } from '/lib/brief.js'
 import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
 import { fenceText, markdownCss } from '/lib/markdown.js'
@@ -35,12 +35,8 @@ import { viewsOf } from '../shared/views.ts'
 
 const ID = 'tower/brief'
 
-/**
- * What a brief keeps of itself to be drawn as the viewer left it (`Mounted.kept`): where it was read is the entry at the
- * top of the scroller (`at`, by its id under the mount's scope, and how far below that top it began), since the entries
- * out of view are drawn again at a size the browser guesses until they come into view.
- */
-type BriefKept = { at?: { id: string; top: number }; follow: Follow; folds: string[]; expanded: string[]; tools: string[]; show: BriefShow; with?: string }
+/** What a brief keeps of itself to be drawn as the viewer left it (`Mounted.kept`). */
+type BriefKept = { scroll: number; follow: Follow; folds: string[]; expanded: string[]; tools: string[]; show: BriefShow; with?: string }
 
 /** How many of the worker's messages the brief reads a page, and at most how many pages back from the latest. */
 const MESSAGES_READ = 500
@@ -48,9 +44,6 @@ const MESSAGES_PAGES = 10
 
 /** How long the brief waits after a message fact before reading the worker's messages again, so a burst reads once. */
 const MESSAGES_SETTLE_MS = 400
-
-/** How long a brief drawn again where the viewer left it holds that place while what comes into view is laid out. */
-const HOLD_MS = 600
 
 /** A set of folds as one string, to tell whether it changed. */
 const foldsKey = (open: ReadonlySet<string>) => [...open].sort().join(' ')
@@ -308,50 +301,15 @@ export const mount: Mount = (host, ctx) => {
     morphPanel(body, foldedBriefHtml(view))
     posted.sizeImagePairs(body)
     measureNewFolds(body)
+    settleEntries(body)
     drawBar(view)
     void refs.resolve().catch((err: Error) => kit.toast(err.message))
     ticking()
     placeRegions()
     follow.dispatch({ type: 'drawn', said: saidKeys(threads) })
-    if (back?.follow.t === 'reading' && back.at) readFrom(back.at)
+    if (back?.follow.t === 'reading') el.scrollTop = back.scroll
     else if (!same) follow.dispatch({ type: 'jump' })
     for (const details of body.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
-  }
-
-  /** The entry at the top of the scroller, and how far below that top it begins: the first whose bottom is in view. */
-  function readingAt(): BriefKept['at'] {
-    const top = el.getBoundingClientRect().top
-    for (const entry of body.querySelectorAll<HTMLElement>('.brief-conv > [id]')) {
-      const box = entry.getBoundingClientRect()
-      if (box.bottom > top) return { id: entry.id.slice(`${scope}/`.length), top: box.top - top }
-    }
-    return undefined
-  }
-
-  /**
-   * Scrolls so the entry `at` names begins where it began when the viewer left, and keeps it there for a moment while
-   * the entries coming into view around it are laid out at their real size, until the viewer scrolls.
-   */
-  function readFrom(at: NonNullable<BriefKept['at']>) {
-    const entry = document.getElementById(`${scope}/${at.id}`)
-    if (!entry || !body.contains(entry)) return
-    let put = el.scrollTop
-    const place = () => {
-      el.scrollTop += entry.getBoundingClientRect().top - el.getBoundingClientRect().top - at.top
-      put = el.scrollTop
-    }
-    const held = new ResizeObserver(place)
-    let tick = 0
-    const stop = () => {
-      held.disconnect()
-      cancelAnimationFrame(tick)
-      clearTimeout(timer)
-    }
-    const watch = () => (el.scrollTop === put ? (tick = requestAnimationFrame(watch)) : stop())
-    const timer = setTimeout(stop, HOLD_MS)
-    place()
-    held.observe(body.firstElementChild!)
-    tick = requestAnimationFrame(watch)
   }
 
   /** A slot's region and its subject: what extensions add to a conversation's heading, or offer on a prompt or answer. */
@@ -524,7 +482,7 @@ export const mount: Mount = (host, ctx) => {
       if (on) readMail()
       composer.visible?.(on)
     },
-    kept: (): BriefKept => restoring ?? { at: readingAt(), follow: follow.state(), folds: [...openFolds(body)], expanded: [...expandedSaid(body)], tools: [...openTools(body)], show, ...(withParty !== undefined && { with: withParty }) },
+    kept: (): BriefKept => restoring ?? { scroll: el.scrollTop, follow: follow.state(), folds: [...openFolds(body)], expanded: [...expandedSaid(body)], tools: [...openTools(body)], show, ...(withParty !== undefined && { with: withParty }) },
     close() {
       closed = true
       closeImage?.()
