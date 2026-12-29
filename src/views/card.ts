@@ -416,7 +416,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     if (button.matches('[data-send-home]')) return void sendHome({ board: () => board, tower, confirm: kit.confirm, toast: kit.toast, arriving: (id) => kit.display(`card:${id}`) }, pressOf(button), c)
     if (button.matches('[data-open-port]')) {
       const r = c.resources.find((r) => r.pid === Number(button.dataset.pid))
-      if (!r) return kit.toast(noLongerOffered(`process ${button.dataset.pid}`, 'reap'))
+      if (!r) return kit.toast(`Process ${button.dataset.pid} has stopped`)
       const shown = told(pressing(button, () => tower.run(showServerCall(c, r, Number(button.dataset.openPort)))))
       left.open = false
       return void shown
