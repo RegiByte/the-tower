@@ -34,6 +34,13 @@ const PAPER: Colour[] = ['wall', 'panel', 'panel2']
 
 const accentMark = { fg: 'panel', bg: 'accent', need: 'text', where: 'count badges, unseen notes, a moved anchor' } as const satisfies Pair
 
+/** What a worker card draws, measured in every bundled theme as well, since each theme sets its own inks. */
+const CARDS: Pair[] = [
+  ...on(['ink', 'muted', 'faint', ...ATTENTION.map((a) => `${a}Text` as const)], [mix('ink', 7, 'panel')], 'text', 'a selected card (selectedFill)'),
+  ...on(['ink', 'muted', 'faint', 'needsText'], [mix('needs', 7, 'panel'), mix('needs', 10, 'panel'), mix('needs', 14, 'panel')], 'text', 'a card that needs you: at rest, while washes show, selected'),
+  ...on(['needsText'], [mix('needs', 16, 'panel')], 'text', "a card that needs you under the pointer, in Tower 3D's panels"),
+]
+
 const PAIRS: Pair[] = [
   ...on(['ink', 'muted', 'faint'], PAPER, 'text', 'the three text tiers'),
   ...on(['muted'], [mix('ink', 7, 'panel')], 'text', 'muted on selected fill'),
@@ -51,8 +58,7 @@ const PAIRS: Pair[] = [
   ...ATTENTION.flatMap((a) => on([`${a}Text`], ['wall'], 'text', `${a} as text: a status word in a main pane with no surface of its own`)),
   ...on(['offered'], ['panel', 'panel2'], 'text', 'offered as text: a badge'),
   ...on(['needsText'], [mix('needs', 8, 'panel')], 'text', 'a card that needs you'),
-  ...on(['ink', 'muted', 'faint', ...ATTENTION.map((a) => `${a}Text` as const)], [mix('ink', 7, 'panel')], 'text', 'a selected card (selectedFill)'),
-  ...on(['ink', 'muted', 'faint', 'needsText'], [mix('needs', 7, 'panel'), mix('needs', 10, 'panel'), mix('needs', 14, 'panel')], 'text', 'a card that needs you: at rest, while washes show, selected'),
+  ...CARDS,
   ...on(['needsText'], [mix('needs', 11, 'panel')], 'text', 'the ask bar'),
   ...on(['ink'], [mix('broken', 11, 'panel')], 'text', "a draft's conflict note"),
   accentMark,
@@ -110,13 +116,17 @@ for (const { title, file } of Object.values(themes.themes.page)) {
     const matching = blocks.filter(([, mode]) => mode === scheme)
     if (!matching.length) throw new Error(`${title}: missing ${scheme} palette`)
     for (const [block] of matching) {
-      const token = (name: Token) => {
-        const hex = block.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`, 'i'))?.[1]
-        if (!hex) throw new Error(`${title} ${scheme}: expected --${name} as #rrggbb`)
+      const token = (name: string) => {
+        const variable = name.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`)
+        const hex = block.match(new RegExp(`--${variable}:\\s*(#[0-9a-f]{6});`, 'i'))?.[1]
+        if (!hex) throw new Error(`${title} ${scheme}: expected --${variable} as #rrggbb`)
         return hex
       }
-      const ratio = contrast(token(accentMark.fg), token(accentMark.bg))
-      measured.push({ ...accentMark, scheme, where: `${title} ${accentMark.where}`, ratio, ok: ratio >= MINIMUM[accentMark.need] })
+      const palette = new Proxy({} as Palette, { get: (_, name: string) => token(name) })
+      for (const pair of [accentMark, ...CARDS]) {
+        const ratio = contrast(resolve(palette, pair.fg), resolve(palette, pair.bg))
+        measured.push({ ...pair, scheme, where: `${title} ${pair.where}`, ratio, ok: ratio >= MINIMUM[pair.need] })
+      }
     }
   }
 }
