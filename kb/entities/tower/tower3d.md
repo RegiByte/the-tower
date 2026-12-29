@@ -129,9 +129,11 @@ frame, and which verbs a thing offers comes from the board's verbs ([[board-verb
 outside) are [`onKey`](ref:hub/extensions/tower3d/renderer/src/controls.ts#onKey)'s. A stopped worker's desk offers resume first
 and shows its last screen read-only; a stranded one offers Let go beside Resume ([[let-go]], [[carry-on]]). Beside
 every keyboard lies the worker's logbook ([[logbook]]). Each floor's Running board
-([`buildRunning`](ref:hub/extensions/tower3d/renderer/src/running.ts#buildRunning)) lists what the floor's workers left running
+([`buildRunning`](ref:hub/extensions/tower3d/renderer/src/running.ts#buildRunning)) lists what the floor's workers run or left running
 and the hires whose work landed, ended from there or from the floor panel's Tidy ([[tidy]], [[carried]],
-[[discard]], [[press-feedback]]). Where you stand is kept with `tower.remember`. What you keep for every renderer of
+[[discard]], [[press-feedback]]). A running worker's listening process reads as a server, never an orphan: its row's
+act and the floor panel open it beside the worker through `show`, on a page served on loopback
+([`showServerCall`](ref:hub/src/shared/tidy.ts#showServerCall), [[leftover]]). Where you stand is kept with `tower.remember`. What you keep for every renderer of
 yours in `tower.store` is read again on every board and on each key it, or a shelf page it relays, sets, as the page
 does ([[web-tower]]).
 

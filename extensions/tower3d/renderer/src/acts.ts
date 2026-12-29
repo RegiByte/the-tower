@@ -2,7 +2,7 @@ import type * as THREE from 'three'
 import type { ShelfEntry } from '/lib/board.js'
 import type { Board, Card, GalleryShowing } from './api.ts'
 import type { Added, VerbAction } from '/lib/extension.js'
-import { heldWhy, addedActions, base, can, cardSubject, cardsOf, sentHome, current, defaultWhere, findCard, hireBlocked, landedRow, type DaemonVerb, pictureOf, sendTarget, shelfKind, shownTitle, addedTidyOf, tidyLine, waitingCards } from './cards.ts'
+import { heldWhy, addedActions, SERVERS_UNREACHED, base, can, cardSubject, cardsOf, sentHome, current, defaultWhere, findCard, hireBlocked, landedRow, type DaemonVerb, pictureOf, sendTarget, shelfKind, shownTitle, addedTidyOf, tidyLine, waitingCards } from './cards.ts'
 import { drawerLabel, type Archive } from './archive.ts'
 import type { Clients } from './clients.ts'
 import { gameItem } from './games.ts'
@@ -107,9 +107,10 @@ export type Carried = Held & { title: string; tag: string }
 
 /**
  * What the building around you is doing, and what you carry, for the verbs that depend on them. `lost`: the tower
- * stopped answering, so the board on show can't say a daemon verb would run.
+ * stopped answering, so the board on show can't say a daemon verb would run. `servers`: the page reaches a worker's
+ * servers (`reachesServers`).
  */
-type Scene = { sharing: boolean; framed: boolean; music: boolean; carrying: Carried | undefined; beer: boolean; cats: CatNames; lost: boolean; galleries: GalleryShowing[]; now: number }
+type Scene = { servers: boolean; sharing: boolean; framed: boolean; music: boolean; carrying: Carried | undefined; beer: boolean; cats: CatNames; lost: boolean; galleries: GalleryShowing[]; now: number }
 
 /** `offer` held back with its reason while `heldWhy` holds its verb. */
 const holding = (board: Board, scene: Scene, verb: DaemonVerb, offer: Offer): Offer => {
@@ -169,7 +170,7 @@ const workerOffers = (board: Board, scene: Scene, c: Card, drive: string, reads:
     ...(can(c, 'brief') ? [{ verb: 'brief' as const, label: 'logbook' }] : []),
     ...threadOffer(board, c, reads),
     ...(reviewAction(board, c) ? [holding(board, scene, 'spawn', { verb: 'review', label: 'hire a reviewer' })] : []),
-    ...(can(c, 'reap') ? [{ verb: 'reap' as const, label: `reap ${c.resources.length} leftover${c.resources.length === 1 ? '' : 's'}` }] : []),
+    ...(can(c, 'reap') ? [{ verb: 'reap' as const, label: c.live ? `end ${c.resources.length} process${c.resources.length === 1 ? '' : 'es'}` : `reap ${c.resources.length} leftover${c.resources.length === 1 ? '' : 's'}` }] : []),
     ...(can(c, 'send-home') ? [{ verb: 'kill' as const, label: homeLabel(board, c) }] : []),
     ...(can(c, 'let-go') ? [holding(board, scene, 'let-go', { verb: 'let-go', label: 'let go' })] : []),
   ]
@@ -259,11 +260,12 @@ const OFFERS: ByKind<Offer[], [Board, Scene, OfferReads]> = {
       ...(picture.card?.onDuty ? [{ verb: 'goto' as const, label: `go to ${picture.worker.callsign}'s desk` }] : []),
     ]
   },
-  leftover(a, board) {
+  leftover(a, board, scene) {
     const c = findCard(board, a.id)
     const r = c?.resources.find((r) => r.pid === a.pid)
     if (!c || !r) return []
     return [
+      ...(c.live && r.ports.length ? [{ verb: 'use' as const, label: `open :${r.ports[0]} beside`, ...(!scene.servers && { whyNot: SERVERS_UNREACHED }) }] : []),
       ...(can(r, 'reap') ? [{ verb: 'reap' as const, label: `end ${r.pid}${r.ports.length ? ` :${r.ports.join(' :')}` : ''}` }] : []),
       ...(c.onDuty ? [{ verb: 'goto' as const, label: `go to ${c.callsign}'s desk` }] : []),
     ]

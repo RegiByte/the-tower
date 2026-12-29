@@ -14,7 +14,7 @@ import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Su
 import type { MenuPick } from '/lib/palette.js'
 import { esc } from '/lib/words.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
-import { pictureOf, rendererUrl, renderersHtml, shelfKind, shelfPage, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
+import { pictureOf, rendererUrl, showServerCall, renderersHtml, shelfKind, shelfPage, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
 import { hueOf } from './avatar.ts'
@@ -802,7 +802,9 @@ export function startPanels(started: PanelsDeps) {
     },
     leftover(a, verb) {
       if (verb === 'goto') return goDesk(a.id)
-      const r = findCard(boardNow()!, a.id)?.resources.find((r) => r.pid === a.pid)
+      const c = findCard(boardNow()!, a.id)
+      const r = c?.resources.find((r) => r.pid === a.pid)
+      if (verb === 'use') return void (c && r && tried(() => tower.run(showServerCall(c, r, r.ports[0]!))))
       return void (r && tried(() => tower.run(offeredCall(r, 'reap', `process ${r.pid}`))))
     },
     shell: (a, verb) => void (verb === 'use' ? goShell(a.id) : killShell(boardNow()!.shells.find((sh) => sh.id === a.id)!)),
@@ -1334,6 +1336,7 @@ export function startPanels(started: PanelsDeps) {
     if (d.resume) return resume(JSON.parse(d.resume))
     if (d.resumeAll) return pressing(el, () => resumeAll(floorOf(d.resumeAll!)))
     if (d.reapPid) return pressing(el, () => reapProcess(d.reapPid!))
+    if (d.openServer) return pressing(el, () => openServer(d.openServer!))
     if (d.shellDir) return pressing(el, () => tried(() => spawnShell(offeredCall(floorOf(d.shellProject!), 'shell', floorOf(d.shellProject!).name), d.shellDir!)))
     if (d.wtCall) {
       const verb = d.wtVerb as keyof typeof WORKTREE_DONE
@@ -1388,6 +1391,14 @@ export function startPanels(started: PanelsDeps) {
   async function tidy(c: Call<'tidy'>) {
     const reply = await offered(c)
     if (reply) toast(tidiedLine(reply))
+  }
+
+  /** `"<session> <pid> <port>"` from the floor panel, put beside its worker. */
+  async function openServer(which: string) {
+    const [id, pid, port] = which.split(' ')
+    const c = findCard(boardNow()!, id!)
+    const r = c?.resources.find((r) => r.pid === Number(pid))
+    if (c && r) await tried(() => tower.run(showServerCall(c, r, Number(port))))
   }
 
   /** `"<session> <pid>"` from the floor panel, ended at once. */
