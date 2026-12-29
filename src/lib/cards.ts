@@ -12,6 +12,7 @@ export {
   headSource,
   headTip,
   openingLine,
+  type Head,
 } from '../shared/head.ts'
 export {
   LET_GO_MEANS,

@@ -1,5 +1,5 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { asksYou, BLOCKED_TEXT, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { asksYou, BLOCKED_TEXT, headName, headOf, headTip, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
 import { actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
@@ -59,6 +59,8 @@ const CSS = `:where([data-view="${ID}"]) {
   & .bar-info .who { flex: 0 1 auto; flex-wrap: wrap; }
   & .bar-info .lead { flex: none; }
   & .bar-info .call { flex: none; font: var(--name-weight) var(--fs-2xl)/1 var(--display); letter-spacing: var(--name-tracking); color: var(--ink); }
+  & .head-title { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--name-weight) var(--fs-2xl)/1.15 var(--display); color: var(--ink); }
+  &.titled .bar-info .call { font: 600 var(--fs-s)/1 var(--display); color: var(--muted); }
   & :is(.call, .where) .copy { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: copy; }
   & :is(.call, .where) .copy:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
   & .bar-info .state { flex: none; display: inline-flex; align-items: center; gap: var(--sp-s); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
@@ -89,6 +91,7 @@ const CSS = `:where([data-view="${ID}"]) {
   @container card-head (width < 760px) {
     & .bar-main, & .bar-info { gap: var(--sp-xs) var(--sp-m); }
     & .bar-info .call { font-size: var(--fs-l); }
+    & .head-title { font-size: var(--fs-l); }
     & .bar-info .meter { display: none; }
     & .bar-actions { gap: var(--sp-2xs); }
     & :is(.bar-actions, .acts) button { min-height: 0; padding: 3px var(--sp-s); font-size: var(--fs-s); }
@@ -174,6 +177,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
   const pop = `card-${++mounts}`
   host.innerHTML = `<style>${viewLayer(CSS)}</style><div class="bar">
     ${cell ? '<span class="mini"></span>' : ''}<div class="bar-top"${head ? '' : ' hidden'}>
+      <div class="part title-part"></div>
       <div class="bar-main"><div class="bar-info"><span class="who"><span class="part lead"></span><span class="part stats-part"></span></span><span data-holds="badges"></span></div>
         <div class="bar-actions"><span class="part details-part"></span><span data-holds="actions" id="${esc(domId(`${scope}/card.head`, subject.key))}" data-owned></span><span class="part own"></span></div></div>
       <div class="bar-sub"><span class="part where-part"></span><span data-holds="lines"></span></div></div>
@@ -352,9 +356,15 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     const c = card
     const ctx = c.context
     if (cell) drawCell(c)
+    const titled = headOf(board, c)
+    host.classList.toggle('titled', !!titled)
+    morphPanel(
+      $('.title-part'),
+      titled ? `<span class="head-title" role="heading" aria-level="2" aria-label="${esc(headName(titled, c.callsign))}" data-tip="${esc(headTip(titled, (id) => board.floors.flatMap((f) => f.cards).find((w) => w.id === id)?.callsign))}">${esc(titled.title)}</span>` : '',
+    )
     morphPanel(
       $('.lead'),
-      `<span class="call" role="heading" aria-level="2"><button type="button" class="copy" data-copy="${esc(c.callsign)}" data-tip="${esc(c.callsign)} · click to copy the callsign">${c.callsign}</button></span>${cell ? pickHtml() : ''}
+      `<span class="call"${titled ? '' : ' role="heading" aria-level="2"'}><button type="button" class="copy" data-copy="${esc(c.callsign)}" data-tip="${esc(c.callsign)} · click to copy the callsign">${c.callsign}</button></span>${cell ? pickHtml() : ''}
     <span class="state ${lampOf(c)}${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}"><span class="lamp"></span><span class="status-word">${statusName(c)}</span><span translate="no" data-since="${c.enteredAt}"></span></span>`,
     )
     morphPanel($('.where-part'), `<span class="where" data-tuck-text data-tip="${esc(c.cwd)}">${whereHtml(c)}</span>`)
