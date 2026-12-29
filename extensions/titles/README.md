@@ -24,6 +24,6 @@ contribution, and the extension's part `card.x.titles = { title }`, which anothe
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `length` | 60 | The longest title Set title… takes, in characters, from 20 to 200, per floor too. Every surface ends a title that doesn't fit its room in … and keeps it whole in the tip and the accessible name. |
+| `length` | 60 | The longest title Set title… takes, in characters, from 20 to 200, per floor too. The Title field on hire takes up to 200, the fact's own ceiling, since a spawn field's schema is fixed in the manifest. Every surface ends a title that doesn't fit its room in … and keeps it whole in the tip and the accessible name. |
 
 Turn it off with `extensions.titles.off`: the Title field and Set title… go, and cards show the first prompt's line.
