@@ -218,6 +218,12 @@
   const LOST = 'The tower stopped answering: reconnecting as soon as it is back (tower up starts it).'
   /** How long to wait before opening a stream the browser gave up on, as it does when the tower answers with an error. */
   const REOPEN_MS = 3000
+  /**
+   * How long a stream may go without a word before it is taken for dead and opened again: the tower beats every 25 s
+   * on a quiet stream (`BEAT_MS`, src/tower/encoding.ts), and a socket that died without closing (a sleep, a lost
+   * network) stays open in the browser, saying nothing. Two beats missed, with room for a late one.
+   */
+  const SILENT_MS = 60_000
 
   /** @type {Set<(board: Board, self: ShelfSelf | undefined) => void>} */
   const subscribers = new Set()
@@ -395,8 +401,8 @@
     /** @type {string | undefined} */
     let mux
     let keys = 0
-    /** @type {EventSource | undefined} */
-    let source
+    /** Whether `/mux` is open: the first watch opens it, and it stays open, reconnecting on its own. */
+    let muxed = false
     /** The watch in flight per key: an unwatch is sent once it has settled, so the tower never drops a stream before it holds it. @type {Map<string, Promise<unknown>>} */
     const settling = new Map()
     /** @param {string} key */
@@ -407,20 +413,31 @@
     }
     /**
      * An EventSource reconnects on its own after a dropped connection, and gives up after an error answer: `onLost`
-     * hears both, and a stream given up on is opened again.
+     * hears both, and a stream given up on is opened again. One silent for `SILENT_MS`, its socket dead without the
+     * browser knowing, or a reconnect that hangs, is closed, told as lost and opened again.
      * @template T
      * @param {string} path
      * @param {(msg: T) => void} onMessage
      * @param {() => void} onLost
      */
     const stream = (path, onMessage, onLost) => {
+      /** @type {ReturnType<typeof setTimeout> | undefined} */
+      let silence
       const open = () => {
         const es = new EventSource(path)
-        es.onmessage = (m) => onMessage(JSON.parse(m.data))
-        es.onerror = () => (onLost(), es.readyState === EventSource.CLOSED && setTimeout(open, REOPEN_MS))
-        return es
+        const heard = () => (clearTimeout(silence), (silence = setTimeout(silent, SILENT_MS)))
+        const silent = () => (es.close(), onLost(), open())
+        es.onmessage = (m) => (heard(), onMessage(JSON.parse(m.data)))
+        es.addEventListener('beat', heard)
+        es.onerror = () => {
+          onLost()
+          if (es.readyState !== EventSource.CLOSED) return
+          clearTimeout(silence)
+          setTimeout(open, REOPEN_MS)
+        }
+        heard()
       }
-      return open()
+      open()
     }
     const viewer = viewerId()
     /** Whether a `viewer/active` is on its way: the board says the answer, so one at a time is enough. */
@@ -508,7 +525,8 @@
     }
     /** A new mux id means the connection came back, as after a tower restart: every stream starts over with a snapshot. */
     const connect = () => {
-      source = stream('/mux', (/** @type {MuxMsg} */ msg) => {
+      muxed = true
+      stream('/mux', (/** @type {MuxMsg} */ msg) => {
         if (msg.t === 'mux') return (mux = msg.id, [...watchers.keys()].forEach(watchOn))
         watchers.get(msg.key)?.fn(msg.data)
       }, () => (mux = undefined))
@@ -524,7 +542,7 @@
       watch: (path, fn) => {
         const key = String(++keys)
         watchers.set(key, { path, fn })
-        if (!source) connect()
+        if (!muxed) connect()
         if (mux) watchOn(key)
         return () => {
           if (!watchers.delete(key)) return
