@@ -54,7 +54,7 @@ them.
 - The new-worker form ([`spawnFormHtml`](ref:hub/src/shared/spawn-form.ts#spawnFormHtml)) stays open while Start is busy,
   closes on a new worker and shows a refusal in its own alert line with the prompt still in place, so a prompt a
   worker already has is never kept as a draft. Starting is a state of its machine
-  ([`spawnHandlers`](ref:hub/src/shared/spawn.ts#spawnHandlers)), and Start's `aria-busy` is drawn from it; a start
+  ([`spawnHandlers`](ref:hub/src/shared/spawn.ts#spawnHandlers)), and the composer's `disabled` is drawn from it; a start
   that fails after the browser closed the form anyway (a second Esc) opens it again on its error.
 - [`designCss`](ref:hub/src/shared/design.ts#designCss) draws every button's states whatever the renderer's look:
   pressed, held (`disabled` or `aria-disabled`, which stays focusable) and busy, still under reduced motion; an
