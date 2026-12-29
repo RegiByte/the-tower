@@ -24,7 +24,8 @@
   its `runtime` absent from an older host's logs, which are Claude's), then `[t, code, data]` events, `t` in seconds
   since `startedAt`: `o` output, `i` input, `r` resize, `h` a hook or mod event (named by `hook_event_name`), `x` exit
   (`signal` when one it didn't catch ended it, `hostStopped` when the host's own stop did).
-  `<id>.jsonl.gz` is a log Tidy archived, read as the plain log ([[log-retention]]).
+  `<id>.jsonl.gz` is a log Tidy archived, read as the plain log; beside one Tidy split, `<id>.screen.gz` holds the
+  screen output its facts part left out, read only by the screen readers ([[log-retention]]).
 - `streams/system/<stream>/YYYY-MM.jsonl` and `streams/projects/<project>/<stream>/YYYY-MM.jsonl`: facts the tower
   observes that belong to no session, one file per UTC month, written only by the tower
   ([`systemStreamsPath`](ref:hub/src/shared/paths.ts#systemStreamsPath)): an extension's streams, `<cap>.<name>`,

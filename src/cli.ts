@@ -34,6 +34,7 @@ import { readConfig } from './system.ts'
 import { span } from './shared/format.ts'
 import { CARRY_ON } from './shared/launch.ts'
 import { configPath, systemPaths } from './shared/paths.ts'
+import { readScreen } from './split.ts'
 import { everyEvent, logFileOf, logFilesIn, readLog } from './tail.ts'
 import type { FromHost, ToHost } from './shared/protocol.ts'
 
@@ -256,7 +257,7 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
     await fromHost(attach(paths, id))
   },
   screen: async ([id, seconds]) => {
-    const log = readSessionLog('screen', id)
+    const { log } = readScreen(sessionLogFile('screen', id))
     const rows = seconds === undefined ? await screenAt(lastFrame(log)) : await screenAt(log, Number(seconds))
     console.log(rows.join('\n'))
   },

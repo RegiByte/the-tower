@@ -62,8 +62,11 @@ to the new offset when it read anything. A checkpoint is `{fold, header, offset,
   only a `tower.letGo` ([[let-go]]).
 - **Failures**: a write the file system refuses (`ENOSPC`, `EDQUOT`, `EACCES`, `EPERM`, `EROFS`) is said once per
   reader thread and the fold goes on without it; any other error is thrown.
-- **Archived logs**: [`archiveLog`](ref:hub/src/archive.ts#archiveLog) folds a log to its end before gzipping it, and
-  that checkpoint holds without inflating the archive ([[log-retention]]).
+- **Archived logs**: [`archiveLog`](ref:hub/src/archive.ts#archiveLog) folds a log to its end before archiving it.
+  Split in two, the archive is its facts part, shorter than the log: the whole log's checkpoint lies past its end and
+  no longer holds, so `archiveLog` writes the facts part's own once the plain log is gone, and that checkpoint holds
+  without inflating the archive ([[log-retention]]). Written only after, a facts part's checkpoint never meets the
+  whole log, where its offset would fall mid-line.
 - **Readers**: [`watchSystem`](ref:hub/src/system.ts#watchSystem), `tower ls` and `tower kill`
   ([`readSessions`](ref:hub/src/cli.ts#readSessions)), bare `tower down` checking for a session mid-turn
   ([`refuseCuttingOff`](ref:hub/src/cli.ts#refuseCuttingOff)), and `archiveLog`. Screens and single-log reads (`tower resume`, a brief)

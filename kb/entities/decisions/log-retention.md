@@ -3,7 +3,7 @@
   "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Log retention: ended workers' logs archived by Tidy, gzipped in place",
-  "summary": "A session's log whose worker, as it runs now, ended more than the config's retention.days ago (not running, not stranded with a conversation to resume) is offered by its floor's Tidy to be archived: gzipped in place as <id>.jsonl.gz; so is a stream's month file closed that long, a system stream's on every floor's Tidy and a project's on its own floor's. Every reader reads an archived log as the plain log it was, its offsets in plain bytes; the fold takes the checkpoint archiving leaves at the log's end without inflating it. Never automatic, never deleted; retention.days unset offers nothing.",
+  "summary": "A session's log whose worker, as it runs now, ended more than the config's retention.days ago (not running, not stranded with a conversation to resume) is offered by its floor's Tidy to be archived: split into its facts part, gzipped in place as <id>.jsonl.gz, and its screen part, <id>.screen.gz, checked to merge back byte for byte and fold to the same facts; so is a stream's month file closed that long, a system stream's on every floor's Tidy and a project's on its own floor's. Every reader reads an archived log as the plain log it was, its offsets in plain bytes; the fold takes the checkpoint archiving leaves at the log's end without inflating it. Never automatic, never deleted; retention.days unset offers nothing.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-08",
@@ -23,13 +23,20 @@
     "hub/src/tail.ts#readEvents",
     "hub/src/tail.ts#readEventsAsync",
     "hub/src/archive.ts#archiveLog",
+    "hub/src/split.ts#splitLog",
+    "hub/src/split.ts#SPLIT_RULE",
+    "hub/src/split.ts#mergeLog",
+    "hub/src/split.ts#readScreen",
+    "hub/src/tail.ts#SCREEN_PART",
+    "hub/test/split.test.ts",
     "hub/src/system.ts#watchSystem",
     "hub/src/tower/tidy.ts#tidyProject",
     "hub/src/shared/tidy.ts#tidyRows",
     "hub/test/checkpoints.test.ts"
   ],
   "links": [
-    { "to": "system-root", "verb": "writes", "carries": "sessions/<id>.jsonl.gz: an ended worker's log, gzipped in place by Tidy" },
+    { "to": "system-root", "verb": "writes", "carries": "sessions/<id>.jsonl.gz: an ended worker's log, gzipped in place by Tidy; its facts part when Tidy split it" },
+    { "to": "system-root", "verb": "writes", "carries": "sessions/<id>.screen.gz: the screen part of a log Tidy split, the output its facts part left out" },
     { "to": "tidy", "verb": "extends", "carries": "the plan's logs: the old logs to archive, each with its size" },
     { "to": "tidy", "verb": "extends", "carries": "the plan's streams: the system's and the floor's own streams' closed months to archive, each with its size" },
     { "to": "probes", "verb": "reads", "carries": "streams/system/probe.<name>/YYYY-MM.jsonl.gz: a closed month, gzipped in place by Tidy" }
@@ -55,9 +62,25 @@ times over: compressing keeps every fact readable and gives back most of the spa
   `{id, bytes}`, drawn as one row ([`tidyRows`](ref:hub/src/shared/tidy.ts#tidyRows)), since a floor can hold
   hundreds. Applied and refused like the rest of the plan. Never automatic: a change to the system root is the user's
   press.
-- *Archiving* ([`archiveLog`](ref:hub/src/archive.ts#archiveLog)): fold the log first, so its checkpoint reaches
-  the log's end; gzip it to a staging file, rename that to `<id>.jsonl.gz`, then remove the plain log. At every
-  moment one whole log exists; while both do, the plain one is the log.
+- *Archiving in two* ([`archiveLog`](ref:hub/src/archive.ts#archiveLog)): fold the log first, so its checkpoint
+  reaches the log's end, then split it ([`splitLog`](ref:hub/src/split.ts#splitLog)) into its facts part and its
+  screen part. The facts part is every line but an output line, and of the output lines those before the session's
+  first prompt (where a blocking screen is read) and those its runtime says something in once started
+  (`SAID_IN_OUTPUT`, [[codex]]'s state escapes, with the neighbours a cut escape spans): about an eighth of a log's
+  bytes, and itself a log in the same format, so every reader of facts reads it unchanged. The screen part,
+  `<id>.screen.gz` ([`SCREEN_PART`](ref:hub/src/tail.ts#SCREEN_PART)), a name no reader of logs matches, older
+  towers' included, starts with `{"of":<facts part's plain bytes>,"rule":"first-prompt/1"}`, then one
+  `[k,<line>]` per output line it took, `k` the number of facts lines before it, so
+  [`mergeLog`](ref:hub/src/split.ts#mergeLog) gives the log back byte for byte. Before anything is replaced the
+  split is checked: the merge equals the log, and the facts part folds to the log's facts. Then the screen part is
+  renamed into place, then the facts part as `<id>.jsonl.gz`, the plain log removed and the facts part's checkpoint
+  written. At every moment one whole log exists; while both do, the plain one is the log, and a screen part beside an
+  archive of another size than its `of` is not read. A split that fails its check (or a log whose first line holds
+  no header) is gzipped whole in place, and Tidy's reply names it in `skipped`.
+- *The rule's name* ([`SPLIT_RULE`](ref:hub/src/split.ts#SPLIT_RULE)) is a constant, held to what the rule does by
+  a golden of every fixture's facts part kept under it ([`test/split.test.ts`](ref:hub/test/split.test.ts)): a change
+  to what the rule keeps fails it until the name moves. The same test fails a fold, timeline or brief that reads an
+  output line the facts part left out.
 - *Reading* (`src/tail.ts`): an archived log is read as the plain log it was, offsets counted in plain bytes.
   [`logFileOf`](ref:hub/src/tail.ts#logFileOf) finds a session's log, plain while it is.
   [`logSize`](ref:hub/src/tail.ts#logSize) of an archive is the gzip trailer's plain size, so a checkpoint at the archive's end holds and [`readEvents`](ref:hub/src/tail.ts#readEvents) returns
@@ -65,7 +88,9 @@ times over: compressing keeps every fact readable and gives back most of the spa
   [`readHeader`](ref:hub/src/tail.ts#readHeader) inflates only the archive's first bytes; the tower's start, folding
   archives again after the fold code changed, inflates each a chunk at a time
   ([`readEventsAsync`](ref:hub/src/tail.ts#readEventsAsync)); everything else that reads a whole archive
-  ([`logBytes`](ref:hub/src/tail.ts#logBytes): screens, `tower screen`, the brief's turns) inflates it whole. `GET /stats` reads facts, never logs. An archived log is
+  ([`logBytes`](ref:hub/src/tail.ts#logBytes): screens, `tower screen`, the brief's turns) inflates it whole. The
+  screens (`/screen`'s last frame, `tower screen`) read an archive merged with its screen part
+  ([`readScreen`](ref:hub/src/split.ts#readScreen)); nothing else opens a screen part. `GET /stats` reads facts, never logs. An archived log is
   never tailed: its session ended.
 - *The live view* ([`watchSystem`](ref:hub/src/system.ts#watchSystem)) tracks plain and archived logs and keeps
   each session's `LogFile` (`{archived, bytes}`), its size read when tracked, when it exits and when it is archived;
@@ -95,7 +120,14 @@ and offset, from its start and from the checkpoint it leaves, and replays its sc
 - *Deleting old logs*: loses the facts the archive, briefs and stats read. Only ever the user's explicit choice,
   by hand; nothing in the tower offers it.
 - *Archiving on a timer*: a change to the system root nobody pressed for surprises. Tidy is the one place what can go is listed and applied as shown.
+- *The host writing facts and screen to two files as it goes*: a host change kills running sessions, and two files
+  written apart lose the one order the log has (an output before or after a hook). Split at Tidy, archives get the
+  same with no host change.
+- *A cache of each archive's fact lines*: a second copy of the facts, and a retention trim would still rewrite every
+  archive.
 - *Eligibility per session, by its own end*: archives the earlier sessions of a chain whose current session still
   runs, and its brief would inflate them on every open.
 
-**Impact.** Config `retention.days`. No log format change: an archive inflates to the log byte for byte.
+**Impact.** Config `retention.days`. No log format change: an archive, merged with its screen part when split,
+inflates to the log byte for byte. A tower older than the split reads every fact of a split archive, and replays its
+screen without the output after the first prompt.

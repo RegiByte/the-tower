@@ -2,7 +2,8 @@ import { defineResource, type StartedResource } from 'braided'
 import type { ScreenGrid } from '../bridge/grid.ts'
 import { mirrorOf, snapshot, type Frame, type Mirror } from '../bridge/screen.ts'
 import type { LogEvent } from '../shared/model.ts'
-import { logFileOf, logSize, readLog, screenEvents, tailLog } from '../tail.ts'
+import { readScreen } from '../split.ts'
+import { logFileOf, logSize, screenEvents, tailLog } from '../tail.ts'
 import type { ConfigResource } from './spine.ts'
 
 /** What a viewer of a screen is sent: the snapshot once, at the size its mirror held, then each `o`, `r` and `x` event as it is logged. */
@@ -35,7 +36,7 @@ function screenMirrors(logPathOf: (id: string) => string, graceMs: number) {
   /** A mirror of the session's screen, or `undefined` once its log holds its exit. */
   const build = async (id: string, forget: () => void): Promise<Watched | undefined> => {
     const logPath = logPathOf(id)
-    const { log, offset } = readLog(logPath, screenEvents)
+    const { log, offset } = readScreen(logPath)
     if (log.events.some((event) => event[1] === 'x')) return undefined
     const w: Watched = { mirror: await mirrorOf(log), viewers: new Set(), stopTail: () => {}, forget, ended: false, dropped: false }
     w.stopTail = tailLog(logPath, offset, screenEvents, (event) => {
@@ -139,7 +140,7 @@ function lastFrames(logPathOf: (id: string) => string, maxEntries: number) {
   const entries = new Map<string, { size: number; frame: Promise<Last> }>()
 
   const compute = async (logPath: string): Promise<Last> => {
-    const { log } = readLog(logPath, screenEvents)
+    const { log } = readScreen(logPath)
     return { frame: await snapshot(log), final: log.events.some((event) => event[1] === 'x') }
   }
 
