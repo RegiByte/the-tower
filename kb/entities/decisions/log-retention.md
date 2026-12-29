@@ -3,7 +3,7 @@
   "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Log retention: ended workers' logs archived by Tidy, gzipped in place",
-  "summary": "A session's log whose worker, as it runs now, ended more than the config's retention.days ago (not running, not stranded with a conversation to resume) is offered by its floor's Tidy to be archived: split into its facts part, gzipped in place as <id>.jsonl.gz, and its screen part, <id>.screen.gz, checked to merge back byte for byte and fold to the same facts; so is a stream's month file closed that long, a system stream's on every floor's Tidy and a project's on its own floor's. Every reader reads an archived log as the plain log it was, its offsets in plain bytes; the fold takes the checkpoint archiving leaves at the log's end without inflating it. Never automatic, never deleted; retention.days unset offers nothing.",
+  "summary": "A session's log whose worker, as it runs now, ended more than the config's retention.days ago (not running, not stranded with a conversation to resume) is offered by its floor's Tidy to be archived: split into its facts part, gzipped in place as <id>.jsonl.gz, and its screen part, <id>.screen.gz, checked to merge back byte for byte and fold to the same facts; so is a stream's month file closed that long, a system stream's on every floor's Tidy and a project's on its own floor's. Every reader reads an archived log as the plain log it was, its offsets in plain bytes; the fold takes the checkpoint archiving leaves at the log's end without inflating it. With retention.screenDays, an archive's screen part, once its worker ended that long ago, is offered to be trimmed to the session's last frame, stored as a viewer is sent it. Never automatic; a fact is never deleted; retention.days unset offers nothing, and retention.screenDays unset trims nothing.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-08",
@@ -31,6 +31,14 @@
     "hub/src/split.ts#splitRuleOf",
     "hub/src/split.ts#mergeLog",
     "hub/src/split.ts#readScreen",
+    "hub/src/split.ts#ScreenHead",
+    "hub/src/split.ts#pairedHeadOf",
+    "hub/src/split.ts#trimmedScreen",
+    "hub/src/bridge/retention.ts#oldScreens",
+    "hub/src/archive.ts#trimScreen",
+    "hub/src/tower/screens.ts#lastFrames",
+    "hub/src/bridge/screen.ts#frameRows",
+    "hub/src/config-check.ts#retentionProblems",
     "hub/src/tail.ts#SCREEN_PART",
     "hub/test/split.test.ts",
     "hub/src/system.ts#watchSystem",
@@ -43,6 +51,7 @@
     { "to": "system-root", "verb": "writes", "carries": "sessions/<id>.screen.gz: the screen part of a log Tidy split, the output its facts part left out" },
     { "to": "tidy", "verb": "extends", "carries": "the plan's logs: the old logs to archive, each with its size" },
     { "to": "tidy", "verb": "extends", "carries": "the plan's splits: the floor's archives gzipped whole or split by another rule, to split in two, each with its size" },
+    { "to": "tidy", "verb": "extends", "carries": "the plan's screens: the floor's split archives whose worker ended more than retention.screenDays ago, to trim to their last frame, each with its screen part's size" },
     { "to": "tidy", "verb": "extends", "carries": "the plan's streams: the system's and the floor's own streams' closed months to archive, each with its size" },
     { "to": "probes", "verb": "reads", "carries": "streams/system/probe.<name>/YYYY-MM.jsonl.gz: a closed month, gzipped in place by Tidy" }
   ]
@@ -101,6 +110,23 @@ times over: compressing keeps every fact readable and gives back most of the spa
   then an archive with no screen part reads exactly as before: facts readers read it whole, screens find no part.
   The work runs off the main thread where it can (inflating, gzipping, the fold a chunk at a time), one archive after
   another.
+- *Trimming screen recordings* ([`oldScreens`](ref:hub/src/bridge/retention.ts#oldScreens)): with
+  `retention.screenDays` set, the floor's `TidyPlan` gains `screens`, each `{id, bytes}` (the screen part's size on
+  disk): the archives split by `SPLIT_RULE` and not yet trimmed whose worker, as it runs now (as `oldLogs` reads it),
+  ended more than that many days ago. Drawn as one row (`Trim N old screen recordings`), whose tip says it can't be
+  undone. The config check refuses `screenDays` without `days` ([`retentionProblems`](ref:hub/src/config-check.ts#retentionProblems)),
+  since only an archive has a screen part. [`trimScreen`](ref:hub/src/archive.ts#trimScreen) takes the last frame a
+  viewer of the ended session is sent, from the whole log (the archive merged with the screen part it pairs with,
+  never from the facts part alone), and writes the screen part again as its first line alone
+  ([`trimmedScreen`](ref:hub/src/split.ts#trimmedScreen)): `{"of":…,"rule":…,"trimmed":<ISO>,"frame":{data,cols,rows}}`
+  ([`ScreenHead`](ref:hub/src/split.ts#ScreenHead)), staged and renamed over the old part, so one of the two is
+  there at every moment. The facts part is not touched. An archive with no untrimmed screen part it pairs with is
+  left as it is, named in `skipped`; the reply's `trimmed` names the rest. The frame is stored, not rebuilt: replaying
+  a log and serializing its screen again differs from what was served by a column on a wide character or a scrollback
+  line. What a trim deletes is the output after the first prompt that no fact is read from; it keeps every fact, hook,
+  input, resize, the exit, the boot screen and the last frame, so the card, Brief, stats and archive entry read the same.
+  A trimmed archive is never split again (`unsplitLogs` leaves it out): its output is gone, so it stays under the rule
+  it was split by.
 - *Reading* (`src/tail.ts`): an archived log is read as the plain log it was, offsets counted in plain bytes.
   [`logFileOf`](ref:hub/src/tail.ts#logFileOf) finds a session's log, plain while it is.
   [`logSize`](ref:hub/src/tail.ts#logSize) of an archive is the gzip trailer's plain size, so a checkpoint at the archive's end holds and [`readEvents`](ref:hub/src/tail.ts#readEvents) returns
@@ -110,11 +136,15 @@ times over: compressing keeps every fact readable and gives back most of the spa
   ([`readEventsAsync`](ref:hub/src/tail.ts#readEventsAsync)); everything else that reads a whole archive
   ([`logBytes`](ref:hub/src/tail.ts#logBytes): screens, `tower screen`, the brief's turns) inflates it whole. The
   screens (`/screen`'s last frame, `tower screen`) read an archive merged with its screen part
-  ([`readScreen`](ref:hub/src/split.ts#readScreen)); nothing else opens a screen part. `GET /stats` reads facts, never logs. An archived log is
+  ([`readScreen`](ref:hub/src/split.ts#readScreen)); nothing else opens a screen part. Of a trimmed one,
+  `readScreen` gives the facts part's own events, the last-frame read ([`lastFrames`](ref:hub/src/tower/screens.ts#lastFrames))
+  serves the stored frame as is, `tower screen <id>` prints it drawn at its size ([`frameRows`](ref:hub/src/bridge/screen.ts#frameRows)),
+  and `tower screen <id> <seconds>` refuses with `screen_trimmed`, naming the worker first and when Tidy trimmed it. `GET /stats` reads facts, never logs. An archived log is
   never tailed: its session ended.
 - *The live view* ([`watchSystem`](ref:hub/src/system.ts#watchSystem)) tracks plain and archived logs and keeps
-  each session's `LogFile` (`{archived, bytes}`), its size read when tracked, when it exits and when it is archived;
-  the board reads it as `system.logs()`.
+  each session's `LogFile` (`{archived, bytes, split, screen}`), its size read when tracked, when it exits and when it
+  is archived, and its screen part's size and `trimmed` read from the part's first line when it appears, goes or is
+  written again; the board reads it as `system.logs()`.
 - *Streams' months* ([[probes]]): a stream's file is its UTC month's, appended to only during that month, so a
   month that ended more than `retention.days` ago is eligible ([`oldStreams`](ref:hub/src/bridge/retention.ts#oldStreams)).
   Streams under `streams/system/` belong to no floor, so every floor's Tidy lists them in the plan's `streams`, each
@@ -138,7 +168,15 @@ and offset, from its start and from the checkpoint it leaves, and replays its sc
 **Alternatives considered.**
 - *Moving logs to `sessions/archive/`*: saves no space, the problem itself.
 - *Deleting old logs*: loses the facts the archive, briefs and stats read. Only ever the user's explicit choice,
-  by hand; nothing in the tower offers it.
+  by hand; nothing in the tower offers it. Trimming a screen recording deletes no fact, and is offered only with
+  `retention.screenDays` set.
+- *Rebuilding the last frame of a trimmed log at read time*: differed from the frame served before in 11 of 40
+  sampled archives. The trim stores the frame itself.
+- *Storing the frame as one output event before the exit*: drawn after the boot output the facts part keeps, it
+  would need a special case in every reader, and a frame is not something that happened in the session. It sits in
+  the part's first line, outside the events.
+- *Keeping only a resume chain's latest last frame*: about 5 KB a session, so every session's costs about 8 MB over
+  1,587 sessions, and needs no reasoning about chains at trim time.
 - *Archiving on a timer*: a change to the system root nobody pressed for surprises. Tidy is the one place what can go is listed and applied as shown.
 - *The host writing facts and screen to two files as it goes*: a host change kills running sessions, and two files
   written apart lose the one order the log has (an output before or after a hook). Split at Tidy, archives get the
@@ -148,6 +186,6 @@ and offset, from its start and from the checkpoint it leaves, and replays its sc
 - *Eligibility per session, by its own end*: archives the earlier sessions of a chain whose current session still
   runs, and its brief would inflate them on every open.
 
-**Impact.** Config `retention.days`. No log format change: an archive, merged with its screen part when split,
+**Impact.** Config `retention.days` and `retention.screenDays`. No log format change: an archive, merged with its screen part when split,
 inflates to the log byte for byte. A tower older than the split reads every fact of a split archive, and replays its
 screen without the output after the first prompt.

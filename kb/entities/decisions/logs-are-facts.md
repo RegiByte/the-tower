@@ -56,6 +56,10 @@ derived from Claude's `session_id` in the hooks, never written down. The rule:
 - Trimming tool output in the hook command or the mod: any other poster would bring the bodies back; the host is the
   single writer, so the rule is stated once there.
 
-**Consequences.** A new fact is a new fold step, and it applies to every past session retroactively. Logs
+**Consequences.** A new fact is a new fold step, and it applies to every past session retroactively, with one
+exception: a fact read from output after the first prompt reaches only the sessions whose screen recording is still
+kept. Tidy trims an archive's screen recording to its last frame when `retention.screenDays` is set
+([[log-retention]]), and the output it drops is gone; a trimmed archive stays under the rule it was split by, and a
+later, wider rule doesn't reach its output. Logs
 are replayed to answer questions, which costs time on large logs (`/screen` replays the whole log). A fold step that
 ever wants a tool's output reads Claude's transcript, not the log.
