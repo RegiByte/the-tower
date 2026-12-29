@@ -312,6 +312,7 @@ const page = loop({
     unnotify: ({ key }) => (alerts.get(key)?.close(), alerts.delete(key)),
     sound: ({ sound }) => playSound(SOUNDS[sound]),
     keep: ({ field, value }) => tower.store.set(VIEWER_KEYS[field], value),
+    mark: ({ keys }) => void told(tower.call('marks/dismiss', { keys })),
     'attend-to': ({ to }) => (isAsk(to) ? openAsk(to) : attendTo(/** @type {Wait} */ (to).id)),
     toast: ({ message }) => toast(message),
     leave: ({ view: v }) => {

@@ -95,6 +95,7 @@ export function startAppLoop(started: AppLoopDeps) {
       shown: ({ on }) => void started.music.rest(!on),
       meter: ({ shown }) => showMeter(shown),
       keep: ({ field, value }) => tower.store.set(VIEWER_KEYS[field], value),
+      mark: ({ keys }) => void started.toasts.tried(() => tower.call('marks/dismiss', { keys })),
       'brief/redraw': () => askDraw(),
       'waits/redraw': () => drawWaits(),
       leave: ({ panel }) => (LEAVE[panel.kind] as (p: Panel) => void)(panel),

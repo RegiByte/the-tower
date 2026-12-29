@@ -1,15 +1,15 @@
 import type { Board } from '../bridge/board.ts'
 import { findCard } from './crews.ts'
 import { REMIND_MS, ringingSound, type Ring, type Sound } from './rings.ts'
-import { askTransitions, asksBeganLine, attentionOrder, dismissing, isAbout, transitions, waitsBeganLine, type Attended } from './waits.ts'
+import { askTransitions, asksBeganLine, attentionKeys, attentionOrder, isAbout, transitions, waitsBeganLine, type Attended } from './waits.ts'
 import type { Handlers, StateEffect, TimerEffect } from './loop.ts'
 import type { Viewer } from './viewer.ts'
 
 /**
  * What a viewer is told about what asks for them (the board's waits, extensions' asks and offers): one that begins is
- * said, notified and rung, unless the viewer dismissed it or watches its worker; with `remind`, what they heed rings
- * again every `REMIND_MS` while the tower answers. A dismissal is out of their way until the worker's next wait, and
- * closes its notification. The machine is `attendHandlers`, one pure handler per event on `loop.ts`; a renderer's own
+ * said, notified and rung, unless the user dismissed it or the viewer watches its worker; with `remind`, what they heed
+ * rings again every `REMIND_MS` while the tower answers. A dismissal is the user's mark (`marks/dismiss`), read back from
+ * the board's `dismissed` on every device: out of their way until the worker's next wait, and it closes its notification. The machine is `attendHandlers`, one pure handler per event on `loop.ts`; a renderer's own
  * machine holds `Attending` beside what it draws and hands it every `AttendEvent` (through `attendNext`, or its own
  * `loop`), with executors of what is said, notified, rung and kept in the viewer's record (`viewer.ts`). What the
  * viewer looks at reaches it as events too: the window's `focus` and `visible`, and `watch`.
@@ -20,7 +20,8 @@ export type Eye = { focused: boolean; visible: boolean }
 
 /**
  * The board the last transitions were read against (none until the first, which is silent: what waited when the
- * renderer opened is not news), the keys the viewer dismissed and their ring setting (as their `Viewer` record keeps them),
+ * renderer opened is not news), the keys the user dismissed (the board's `dismissed`, with those dismissed here that the
+ * board doesn't carry yet), their ring setting (as their `Viewer` record keeps it),
  * whether the tower stopped answering, which only `lost` says: a board seen again while it is lost is the one it held,
  * and what the viewer looks at: whether their window has their eye, and the worker their view is on (`at`, if any).
  */
@@ -36,7 +37,7 @@ export type EyeEvent = { type: 'focus'; focused: boolean } | { type: 'visible'; 
 export type AttendEvent =
   | { type: 'board'; board: Board }
   | { type: 'lost'; lost: boolean }
-  | { type: 'stored'; viewer: Pick<Viewer, 'dismissed' | 'ring'> }
+  | { type: 'stored'; viewer: Pick<Viewer, 'ring'> }
   | { type: 'dismiss'; key: string }
   | { type: 'ring'; ring: Ring }
   | { type: 'remind' }
@@ -45,7 +46,8 @@ export type AttendEvent =
 
 /**
  * `announce` a sentence to a polite live region; `notify` the viewer of what began, and `unnotify` once it is over or
- * dismissed; `sound` a ring; `keep` a field of the viewer's record; the reminder is the timer `remind`.
+ * dismissed; `sound` a ring; `dismiss` the user's mark of keys dismissed (`marks/dismiss`); `keep` a field of the
+ * viewer's record; the reminder is the timer `remind`.
  */
 export type AttendEffect =
   | StateEffect<Attending>
@@ -53,7 +55,7 @@ export type AttendEffect =
   | { type: 'notify'; attended: Attended }
   | { type: 'unnotify'; key: string }
   | { type: 'sound'; sound: Sound }
-  | { type: 'keep'; field: 'dismissed'; value: string[] }
+  | { type: 'mark'; keys: string[] }
   | { type: 'keep'; field: 'ring'; value: Ring }
   | TimerEffect<AttendEvent>
 
@@ -77,6 +79,15 @@ const REMIND: TimerEffect<AttendEvent> = { type: 'timer/start', id: 'remind', ms
 const rung = (a: Attending, sound: Sound | undefined): AttendOut[] =>
   !sound || a.ring === 'off' ? [] : [{ type: 'sound', sound }, ...(a.ring === 'remind' ? [REMIND] : [])]
 
+/**
+ * What `board` says the user dismissed, and of `held`, what was dismissed here that still stands on it: a board built
+ * before the mark was written doesn't carry it yet.
+ */
+const dismissedWith = (board: Board, held: ReadonlySet<string>): ReadonlySet<string> => {
+  const standing = new Set(attentionKeys(board))
+  return new Set([...board.dismissed, ...[...held].filter((k) => standing.has(k))])
+}
+
 const heeds = (a: Attending) => (x: Attended) => !a.dismissed.has(x.key)
 
 /** The reminder runs while the ring is `remind`, and only then. */
@@ -93,27 +104,25 @@ export const attendHandlers: Handlers<Attending, AttendEvent, AttendEffect> = {
   board: (a, { board }) => {
     const waits = transitions(a.board, board)
     const asks = askTransitions(a.board, board)
-    const next = { ...a, board }
-    const heeded = heeds(a)
+    const next = { ...a, board, dismissed: dismissedWith(board, a.dismissed) }
+    const heeded = heeds(next)
     const watched = watchedIn(a)
     const text = [waitsBeganLine(waits.began.filter(heeded), (id) => findCard(board, id)!.callsign), asksBeganLine(asks.began.filter(heeded))].filter(Boolean).join(' ')
     const began = [...waits.began.filter((w) => heeded(w) && w.id !== watched), ...asks.began.filter((x) => heeded(x) && !isAbout(x, watched))]
     return [
       into(next),
       ...[...waits.ended, ...asks.ended].map((x): AttendEffect => ({ type: 'unnotify', key: x.key })),
+      ...board.dismissed.filter((k) => !a.board?.dismissed.includes(k)).map((key): AttendEffect => ({ type: 'unnotify', key })),
       ...(text ? [{ type: 'announce' as const, text }] : []),
       ...began.map((attended): AttendEffect => ({ type: 'notify', attended })),
       ...rung(next, ringingSound(began, watched)),
     ]
   },
   lost: (a, { lost }) => [into({ ...a, lost })],
-  /** The dismissals and ring setting as the viewer's record was read: another renderer of theirs may have changed them. */
-  stored: (a, { viewer: { dismissed, ring } }) => [into({ ...a, dismissed: new Set(dismissed), ring }), ...(ring === a.ring ? [] : [retime(ring)])],
-  /** A wait's or an offer's `key` dismissed: kept for every renderer of the viewer's, its notification closed. */
-  dismiss: (a, { key }) => {
-    const dismissed = dismissing(a.board!, a.dismissed, key)
-    return [into({ ...a, dismissed: new Set(dismissed) }), { type: 'keep', field: 'dismissed', value: dismissed }, { type: 'unnotify', key }]
-  },
+  /** The ring setting as the viewer's record was read: another renderer of theirs may have changed it. */
+  stored: (a, { viewer: { ring } }) => [into({ ...a, ring }), ...(ring === a.ring ? [] : [retime(ring)])],
+  /** A wait's or an offer's `key` dismissed: out of the way here at once, marked for every device, its notification closed. */
+  dismiss: (a, { key }) => [into({ ...a, dismissed: new Set([...a.dismissed, key]) }), { type: 'mark', keys: [key] }, { type: 'unnotify', key }],
   /** How waits ring chosen: kept for every renderer of the viewer's. */
   ring: (a, { ring }) => [into({ ...a, ring }), { type: 'keep', field: 'ring', value: ring }, retime(ring)],
   /** The reminder is due: what the viewer heeds rings again, but for the watched worker's waits, unless the tower is lost. */
