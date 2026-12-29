@@ -30,7 +30,9 @@
  * fold drawn as it opens and let go as it closes, following its end
  * through a tool call opened, let go by a wheel up, counting the messages that arrive on its "N new" button, and
  * following again when it is pressed; a coordinator's brief with its messages, those it only acknowledged on a line
- * each, one opened drawn as a whole row, Messages naming four participants and "N more", a long name cut; a page that imports `/lib/settings.js` alone drawing a working ring choice, the
+ * each, one opened drawn as a whole row, Messages naming four participants and "N more", a long name cut; a coordinator's brief of 300 turns following its end
+ * with only the entries in view rendered, a turn arriving counting the lines of its own words alone, a turn far above found
+ * by a search and copied with a selection, its first long prompt folded with its count of lines after the draws since; a page that imports `/lib/settings.js` alone drawing a working ring choice, the
  * library defining it; `<tower-markdown-editor>` redrawn through the morph, giving back its text byte for byte, what
  * is typed landing at the caret and firing `input`, one undo taking it back, the markers hidden off the caret's lines,
  * `value` set replacing the text with no event, `change` as the focus leaves, `readonly` keeping keys out, N, ? (Chrome
@@ -708,6 +710,11 @@ const BRIEF_MESSAGES = (shots: (name: string) => Step[]): Step[] => {
   return [READY, b('everything'), b('openAcked'), ...shots('brief-messages-everything'), b('choose', 'messages'), b('messages'), ...shots('brief-messages-messages'), b('more'), b('choose', 'everything'), b('everything')]
 }
 
+const BRIEF_LONG = (shots: (name: string) => Step[]): Step[] => {
+  const b = (step: string, ...args: unknown[]) => act('brief-long', step, ...args)
+  return [READY, b('following'), b('add'), b('add'), b('following'), ...shots('brief-long'), b('findAndCopy'), b('topFolded'), b('add'), b('jump'), b('following')]
+}
+
 /** In the markdown editor's scene: the first task's box, and the toolbar's Bold over the paragraph's first word selected. */
 const TASK_BOX: [number, number] = [35, 336]
 const BOLD: [number, number] = [47, 94]
@@ -1215,7 +1222,7 @@ const VIEWPORT = (shots: (name: string) => Step[]): Step[] => {
   return [READY, v('follows'), v('fills'), ...shots('viewport'), v('stop'), v('follows'), v('fills'), v('errors')]
 }
 
-const RUNS = { viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, zoom: ZOOM }
+const RUNS = { viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {
