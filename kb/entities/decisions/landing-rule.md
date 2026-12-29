@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "One landing rule, the reviews extension's, adopted by a project",
   "summary": "Whether a review lets a head land is one pure function of the reviews extension, `landingProblems`: on a callsign checkout, the latest verdict by another worker on a head carrying the same change is a ship, and every bug or risk someone else wrote has the author's reply or a resolution, and no resolution stands in for that ship; a thread only its author wrote, or on a checkout naming no author, lands once every note is resolved. The caller says which heads carry the same change. The rule blocks nothing by itself: this project's tool:land adopts it as its policy, and every other text points at it instead of restating it.",
