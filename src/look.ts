@@ -10,11 +10,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { CliError } from './cli-error.ts'
 import { usageLine } from './cli-verbs.ts'
-import { CHROME_FIX, chromePath, NOT_LOADED, sleep, withPage, type Heard } from './headless.ts'
+import { CHROME_FIX, chromePath, NOT_LOADED, sleep, withPage, type Heard, type Stall } from './headless.ts'
 import { plural } from './shared/format.ts'
 
 /** How long a page may keep drawing after its load event, its fonts and two frames: a chart that animates in. */
 const SETTLE_MS = 500
+
+/** How long its fonts are waited for: a font request that never answers holds `document.fonts.ready` back forever. */
+const FONTS_MS = 2000
 
 /** The tallest picture taken, in CSS pixels: past it the picture shows the top and says how much is left out. */
 const TALLEST = 4000
@@ -50,14 +53,21 @@ const shotIn = (url: string): string => {
 
 const heardLine = ({ source, level, text }: Heard): string => `  ${level}  ${source}: ${text}`
 
-const SETTLED = 'document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))'
+const SETTLED = `Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, ${FONTS_MS}))]).then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))`
 const MEASURED = '[document.documentElement.scrollWidth, document.documentElement.scrollHeight]'
 
 /** The lines `tower look` prints of one render. */
-const lookLines = (url: string, window: { width: number; height: number }, shot: string, page: { width: number; height: number }, heard: Heard[]): string[] => {
+/** What a stalled load says: the picture and the console are of the page as it was drawn when the wait ended. */
+const stallLines = ({ afterMs, open }: Stall): string[] => [
+  `The load event never came in ${afterMs / 1000} s: what follows is the page as drawn then, ${open.length ? `with ${plural(open.length, 'request')} still unanswered:` : 'with no request left open.'}`,
+  ...open.map((url) => `  ${url}`),
+]
+
+const lookLines = (url: string, window: { width: number; height: number }, shot: string, page: { width: number; height: number }, heard: Heard[], stall: Stall | undefined): string[] => {
   const errors = heard.filter((h) => h.level === 'error').length
   return [
     `Looked at ${url} in a ${window.width}x${window.height} window.`,
+    ...(stall ? stallLines(stall) : []),
     `Shot: ${shot}${page.height > TALLEST ? ` (the top ${TALLEST} px of ${page.height})` : ''}`,
     `Page: ${page.width}x${page.height}${page.width > window.width ? `, wider than the window: something overflows sideways` : ''}`,
     heard.length ? `Heard ${plural(heard.length, 'message')}${errors ? `, ${plural(errors, 'error')}` : ''}:` : 'Heard nothing on the console.',
@@ -84,7 +94,7 @@ export const look = async (args: string[]): Promise<void> => {
       await sleep(SETTLE_MS)
       const [width, height] = (await page.eval(MEASURED)) as [number, number]
       await page.tall(shot, Math.min(Math.max(height, window.height), TALLEST))
-      return lookLines(url, window, shot, { width, height }, page.heard)
+      return lookLines(url, window, shot, { width, height }, page.heard, page.stall)
     })
     console.log(lines.join('\n'))
   } catch (err) {

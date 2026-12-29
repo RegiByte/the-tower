@@ -1,7 +1,7 @@
 /**
  * A headless Chrome driven over CDP, one page per run: a fresh profile and a free debugging port each time (a reused
  * profile restores old tabs; a port still held attaches to an old browser), what the page says heard as it happens,
- * audio muted. `tower look` renders a page with it, and the repository's browser scripts (`scripts/drive.ts`) drive one.
+ * audio muted, and a load that stalls waited for only so long. `tower look` renders a page with it, and the repository's browser scripts (`scripts/drive.ts`) drive one.
  */
 import { type ChildProcess, spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -27,6 +27,15 @@ export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve
 
 /** How long a cold Chrome may take to open its first page: a busy CI runner has taken over 10 s. */
 const START_MS = 30_000
+
+/**
+ * How long a page may take to fire its load event before the run goes on with what it drew: a request that never
+ * answers (a stalled image or API call) holds the event back forever.
+ */
+const LOAD_MS = 15_000
+
+/** A load event that never came: how long it was waited for, and the requests still unanswered then. */
+export type Stall = { afterMs: number; open: string[] }
 
 /** A browser being started: its process, and the last lines it wrote to stderr, for saying why it failed. */
 type Started = { child: ChildProcess; said: string[]; failed?: Error }
@@ -154,6 +163,8 @@ export type Page = {
   heard: Heard[]
   /** The url of every request the page has sent, in the order it sent them, each added when sent, not when answered. */
   requests: string[]
+  /** Set when the load event never came within `LOAD_MS`, and the page was used as it was drawn then. */
+  stall?: Stall
 }
 
 /**
@@ -185,7 +196,10 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
     cdp.on('Runtime.consoleAPICalled', (p) => report({ source: 'console', level: p.type, text: p.args.map((a: any) => a.value ?? a.description).join(' ') }))
     cdp.on('Log.entryAdded', (p) => p.entry.level !== 'verbose' && !p.entry.url?.endsWith('/favicon.ico') && report({ source: 'log', level: p.entry.level, text: `${p.entry.text}${p.entry.url ? ` (${p.entry.url})` : ''}` }))
     const requests: string[] = []
-    cdp.on('Network.requestWillBeSent', (p) => requests.push(p.request.url))
+    const open = new Map<string, string>()
+    cdp.on('Network.requestWillBeSent', (p) => (requests.push(p.request.url), open.set(p.requestId, p.request.url)))
+    cdp.on('Network.loadingFinished', (p) => open.delete(p.requestId))
+    cdp.on('Network.loadingFailed', (p) => open.delete(p.requestId))
     await cdp.send('Network.enable')
     const contexts = new Map<string, string>()
     cdp.on('Runtime.executionContextCreated', ({ context }) => {
@@ -209,10 +223,10 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
     if (throttle) {
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: throttle.latencyMs, downloadThroughput: (throttle.downKbps * 1000) / 8, uploadThroughput: -1 })
     }
-    const loaded = new Promise((resolve) => cdp.on('Page.loadEventFired', resolve))
+    const loaded = new Promise<true>((resolve) => cdp.on('Page.loadEventFired', () => resolve(true)))
     const { errorText } = await cdp.send('Page.navigate', { url })
     if (errorText) throw Object.assign(new Error(`${url} did not load: ${errorText}`), { code: NOT_LOADED })
-    await loaded
+    const stall: Stall | undefined = (await Promise.race([loaded, sleep(LOAD_MS)])) ? undefined : { afterMs: LOAD_MS, open: [...open.values()] }
     let pointer = { x: 0, y: 0 }
     let buttons = 0
     /** The last press, so a second on the same spot within half a second counts as a double-click, as a real mouse's does. */
@@ -226,6 +240,7 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
       errors,
       heard,
       requests,
+      ...(stall && { stall }),
       eval: (expression) => evaluate(expression, {}),
       async frameEval(expression) {
         const { root } = await cdp.send('DOM.getDocument')

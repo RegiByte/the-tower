@@ -88,7 +88,9 @@ worker that made it.
   ([`look`](ref:hub/src/look.ts#look)) renders it once in a fresh headless Chrome and prints the path of a picture of
   it (below the fold too, up to 4000 px), its size (saying when it is wider than the window), and every console
   message, page error and failed load. A page can be broken (an uncaught error, an empty chart, a layout that
-  overflows) while it looks fine to the worker that wrote it, and the user is the one who finds out. It runs no tower
+  overflows) while it looks fine to the worker that wrote it, and the user is the one who finds out. A load event that
+  doesn't come in 15 s (a request that never answers) doesn't hold it: it goes on with the page as drawn and names the
+  requests still open ([`Stall`](ref:hub/src/headless.ts#Stall)). It runs no tower
   and logs nothing: one run, one result, no browser kept between runs. It renders files and loopback URLs only
   ([`lookable`](ref:hub/src/look.ts#lookable)), and refuses any other host: the page runs its JavaScript, and a worker
   looks at what it wrote or serves itself. The core it drives Chrome with
