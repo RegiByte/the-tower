@@ -60,8 +60,9 @@ nothing.
   `not_taken`, because something in the terminal holds the keyboard.
 - A working worker's card offers `interrupt`, unless its log is broken, ([`cardVerbs`](ref:hub/src/bridge/verbs.ts#cardVerbs)), named Stop its
   turn. The page and Tower 3D draw it in the card's ⋯ menu and the palette, from the board. The phone draws it in its
-  worker sheet. Tower 3D also offers it as an act held on I, as it holds kill on X. Stop sits behind a menu or a
-  hold, never as a button a stray press reaches. Each surface says
+  worker sheet. Tower 3D also offers it as an act held on I, as it holds kill on X. The Brief's chat box (the bundled `chat` extension, hosted alike on each surface)
+  offers it as a quiet text button in the line under the box, apart from Send. Stop sits behind a menu, a hold or that
+  line, never as a button beside Send that a stray press reaches. Each surface says
   [`stoppedTurnLine`](ref:hub/src/shared/duty.ts#stoppedTurnLine) once the verb answers.
 - `tower interrupt <id|CALLSIGN>` calls it through the tower, naming its caller from `TOWER_SESSION_ID`. The
   handbook teaches workers to use it rather than raw keys.

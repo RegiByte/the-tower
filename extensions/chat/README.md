@@ -45,6 +45,10 @@ deleted again, or one a screen of Claude's took, holds nothing: the tower reads 
 refuses, and sends. While the worker works, only the link to the terminal is offered: clearing what it holds waits
 until it sits at its prompt.
 
+While the worker works, the line under the box offers **Stop its turn**: the tower presses the worker's interrupt key
+(Esc, or twice on opencode) and says so once its log shows the turn ended. It is the card's `interrupt`, which a
+card whose log the tower can't read to its end doesn't offer.
+
 | Light | Dark |
 | --- | --- |
 | ![The box while the terminal holds unsent text](shots/holds-light.png) | ![The box while the terminal holds unsent text](shots/holds-dark.png) |
