@@ -17,9 +17,9 @@ import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
-import { callOf, can, cardSubject, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
+import { callOf, can, cardSubject, offeredCall, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, lampOf, shelfKind, shownTitle, statusWord, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, lampOf, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -803,11 +803,18 @@ const sendHomeFrom = (c) => sendHome(
   c,
 )
 
+/** Stops a working worker's turn, the menu closed first, said once its log shows the turn ended. @param {Card} c */
+const stopTurnFrom = (c) => {
+  place.closeSheet()
+  tower.run(offeredCall(c, 'interrupt', c.callsign)).then(() => toast(stoppedTurnLine(c)), (/** @type {Error} */ err) => toast(err.message))
+}
+
 /** Does what a press on a menu entry asks, the menu closed first: by the confirm's sheet taking its place, where it asks one. @param {string} act */
 const menuAct = (act) => {
   const c = menuCard()
   const s = menuShown()
   if (c && act === 'send-home') return void sendHomeFrom(c)
+  if (c && act === 'interrupt') return void stopTurnFrom(c)
   if (act === 'scheme') return void flipScheme()
   const on = c ? cardSubject(c) : s
   if (on && act.startsWith('added:')) return void moving(() => place.closeSheet()).then(() => runAdded(on, act.slice('added:'.length))).catch((/** @type {Error} */ err) => toast(err.message))

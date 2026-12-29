@@ -681,6 +681,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090028-opsx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -778,6 +787,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090035-opsx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090035-opsx"
                       }

@@ -191,6 +191,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-atla"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -271,6 +280,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090007-atla"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090007-atla"
                       }
@@ -642,6 +660,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-coba"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -722,6 +749,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090007-coba"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090007-coba"
                       }
@@ -994,6 +1030,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-embe"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -1074,6 +1119,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090007-embe"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090007-embe"
                       }
@@ -1289,6 +1343,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-fjor"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -1369,6 +1432,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090007-fjor"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090007-fjor"
                       }
@@ -1777,6 +1849,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-harb"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -1857,6 +1938,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090007-harb"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090007-harb"
                       }
@@ -2166,6 +2256,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-juni"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -2246,6 +2345,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090007-juni"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090007-juni"
                       }
@@ -2498,6 +2606,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-kest"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -2578,6 +2695,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090007-kest"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090007-kest"
                       }
@@ -2949,6 +3075,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-mead"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -3029,6 +3164,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090007-mead"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090007-mead"
                       }
@@ -3301,6 +3445,15 @@
                     ]
                   },
                   {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
+                      {
+                        "id": "20261004-090000-onyx"
+                      }
+                    ]
+                  },
+                  {
                     "verb": "brief"
                   },
                   {
@@ -3381,6 +3534,15 @@
                     "verb": "follow-up",
                     "call": [
                       "submit/follow-up",
+                      {
+                        "id": "20261004-090007-onyx"
+                      }
+                    ]
+                  },
+                  {
+                    "verb": "interrupt",
+                    "call": [
+                      "interrupt",
                       {
                         "id": "20261004-090007-onyx"
                       }

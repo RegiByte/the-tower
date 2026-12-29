@@ -12,7 +12,7 @@ import { esc } from '/lib/words.js'
 /**
  * @import { Board, Card, Subject } from '/lib/board.js'
  * @import { Layout, Region } from '/lib/layout.js'
- * @typedef {'copy-id' | 'send-home' | 'scheme' | `added:${string}`} MenuAct
+ * @typedef {'copy-id' | 'interrupt' | 'send-home' | 'scheme' | `added:${string}`} MenuAct
  * @typedef {{ act: MenuAct, icon: string, label: string, line?: string, code?: boolean, destructive?: boolean }} MenuEntry `line` is drawn as code where `code`.
  */
 
@@ -34,9 +34,10 @@ export const addedMenu = (board, region, layout, s) =>
     }
   })
 
-/** What the menu on `c` offers of its own: its id to copy, and Send home while it is offered. @param {Card} c @returns {MenuEntry[]} */
+/** What the menu on `c` offers of its own: its id to copy, Stop its turn and Send home while each is offered. @param {Card} c @returns {MenuEntry[]} */
 export const workerMenu = (c) => [
   { act: 'copy-id', icon: ICON.copy, label: 'Copy its id', line: c.id, code: true },
+  ...(callOf(c, 'interrupt') ? [{ act: /** @type {const} */ ('interrupt'), icon: ICON.stop, label: verbLabel('card', 'interrupt') }] : []),
   ...(callOf(c, 'send-home') ? [{ act: /** @type {const} */ ('send-home'), icon: ICON.sendHome, label: verbLabel('card', 'send-home'), destructive: true }] : []),
 ]
 

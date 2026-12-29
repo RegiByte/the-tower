@@ -14,7 +14,7 @@ import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Su
 import type { MenuPick } from '/lib/palette.js'
 import { esc } from '/lib/words.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
-import { pictureOf, rendererUrl, showServerCall, renderersHtml, shelfKind, shelfPage, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
+import { pictureOf, rendererUrl, showServerCall, renderersHtml, shelfKind, shelfPage, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, stoppedTurnLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
 import { hueOf } from './avatar.ts'
@@ -660,6 +660,11 @@ export function startPanels(started: PanelsDeps) {
     if (await tried(() => tower.run(offeredCall(c, 'let-go', c.callsign)))) toast(letGoneLine(c))
   }
 
+  /** A working worker's turn stopped, said once its log shows the turn ended. */
+  async function stopTurn(c: Card) {
+    if (await tried(() => tower.run(offeredCall(c, 'interrupt', c.callsign)))) toast(stoppedTurnLine(c))
+  }
+
   /** Every stranded worker of a floor resumed, one after another. */
   const resumeAll = async (f: Floor) => toast(await resumeStranded(strandedOf(f), tower.run))
 
@@ -684,6 +689,7 @@ export function startPanels(started: PanelsDeps) {
     if (verb === 'goto') return goDesk(current(c)!.resumedBy!.id)
     if (verb === 'kill') return sendWorkerHome(c, async () => true)
     if (verb === 'let-go') return letWorkerGo(c)
+    if (verb === 'interrupt') return stopTurn(c)
     if (verb === 'review') {
       const review = reviewAction(boardNow()!, c)
       return review ? runAction(c, review) : toast(noLongerOffered(c.callsign, 'review'))

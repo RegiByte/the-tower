@@ -57,6 +57,11 @@ nothing.
   (`stoppedBy`, [[worker-prompts]]). After the keys, it waits up to 10 s for the status to leave `working`. Back at
   its prompt, it answers `ok`. Gone anywhere but its prompt (asking something, or its process ended), it answers `moved`. Still working, it answers
   `not_taken`, because something in the terminal holds the keyboard.
+- A working worker's card offers `interrupt` ([`cardVerbs`](ref:hub/src/bridge/verbs.ts#cardVerbs)), named Stop its
+  turn. The page and Tower 3D draw it in the card's ⋯ menu and the palette, from the board. The phone draws it in its
+  worker sheet. Tower 3D also offers it as an act held on I, as it holds kill on X. Stop sits behind a menu or a
+  hold, never as a button a stray press reaches. Each surface says
+  [`stoppedTurnLine`](ref:hub/src/shared/duty.ts#stoppedTurnLine) once the verb answers.
 - `tower interrupt <id|CALLSIGN>` calls it through the tower, naming its caller from `TOWER_SESSION_ID`. The
   handbook teaches workers to use it rather than raw keys.
 - Checked live on Claude 2.1.349, Codex 0.180.0 and opencode 2.6.7, each mid-turn: the log shows Claude's

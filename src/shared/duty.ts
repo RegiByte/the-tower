@@ -31,6 +31,9 @@ export const letGoAsk = (c: Card) => `Let ${c.callsign} go?\n\nIt goes ${LET_GO_
 /** What is said once a worker was let go. */
 export const letGoneLine = (c: Card) => `Let ${c.callsign} go: it is in the archive`
 
+/** What is said once a worker's running turn was stopped (its card's `interrupt`). @since 2.%NEXT:tower% */
+export const stoppedTurnLine = (c: Card) => `Stopped ${c.callsign}'s turn: it waits at its prompt`
+
 /** What carrying on does, said where a renderer resumes a cut-off worker through its `carry-on`. */
 export const CARRY_ON_MEANS = 'resume it on a prompt that tells it it was cut off mid-turn, and to carry on where it left off'
 

@@ -44,6 +44,7 @@ export const VERB_WORDS: Record<VerbId, VerbWords> = {
   'card/prompt': { label: 'Send at its prompt', hint: 'Type a prompt into its composer and submit it, while it waits at its prompt with nothing typed there.', api: 'submit/at-prompt' },
   'card/clear-and-prompt': { label: 'Clear it and send', hint: 'Clear what its composer holds, typed in its terminal, then send the prompt at its prompt.', api: 'submit/after-clear' },
   'card/follow-up': { label: 'Send a follow-up', hint: 'Type a prompt into its composer while it works, into its runtime\'s own queue or running turn, with nothing typed there.', api: 'submit/follow-up' },
+  'card/interrupt': { label: 'Stop its turn', hint: 'Stop the turn it is working on, as Esc in its terminal would; its conversation goes on from there.', api: 'interrupt' },
   'card/resume': { label: 'Resume', hint: 'Continue its latest conversation as a new session.', api: 'resume' },
   'card/carry-on': { label: 'Carry on', hint: 'Resume it on a prompt telling it it was cut off mid-turn, so it takes the turn up again.', api: 'resume' },
   'card/goto': { label: 'Go to its resume', hint: 'Go to the worker that carries on its conversation.' },
