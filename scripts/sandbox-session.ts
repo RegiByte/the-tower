@@ -15,8 +15,8 @@ while [ $# -gt 0 ]; do [ "$1" = --resume ] && conv=$2 && source=resume; [ "$1" =
 prompt=$(node -e 'process.stdout.write(JSON.stringify(process.argv[1]))' "$prompt")
 post '{"hook_event_name":"tower.claude","version":"${CLAUDE_TESTED.highest}"}'
 post '{"hook_event_name":"SessionStart","source":"'$source'","session_id":"'$conv'"}'
-post '{"hook_event_name":"UserPromptSubmit","session_id":"'$conv'","prompt":'"$prompt"'}'
 post '{"hook_event_name":"prompt.submit","origin":{"kind":"composer"},"text":'"$prompt"'}'
+post '{"hook_event_name":"UserPromptSubmit","session_id":"'$conv'","prompt":'"$prompt"'}'
 post '{"hook_event_name":"turn.step","model":"'$model'","effort":"'$effort'","result":{}}'
 post '{"hook_event_name":"turn.complete","answer":"Hello from the sandbox, session '$$'.\n\n- a list\n- of things"}'
 trap 'exit 143' TERM
