@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "The system prompt carries the everyday recipes; the tower:handbook skill is the handbook",
   "summary": "The three runtimes share a brief for startup, peer contact, showing work, stopping by PID and worktree safety. The directory gives current values. Skills and extension guidance teach tasks on demand.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "runbook",
   "name": "A worker reads broken",
   "summary": "A card that reads broken has a line in its log the tower can't fold: its facts stop there and the reason is its gist. Drive or kill it while it runs, then resume its conversation into a new log.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Ctrl+Z never reaches a session",
   "summary": "Keys bound for a session drop Ctrl+Z, because a session's Claude can be suspended but never continued.",

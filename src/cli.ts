@@ -96,8 +96,11 @@ const towerFetch = async (route: string, init?: RequestInit): Promise<Response> 
   })
 }
 
+/** The running session `id` names: itself, or the running worker of that callsign; else `id` as given, for the verb to refuse. */
+const runningTarget = (live: Set<string>, id: string) => (live.has(id) ? id : (runningNamed(readSessions(), live, id, callsignsOf(readConfig(paths.config)))?.header.id ?? id))
+
 /** A verb asked of the tower, which builds every session's launch and holds its callsigns and conversations. */
-const towerCommand = async (verb: 'spawn' | 'resume' | 'submit', body: unknown): Promise<FromHost> => (await towerFetch(`/${verb}`, { method: 'POST', body: JSON.stringify(body) })).json()
+const towerCommand = async (verb: 'spawn' | 'resume' | 'submit' | 'interrupt', body: unknown): Promise<FromHost> => (await towerFetch(`/${verb}`, { method: 'POST', body: JSON.stringify(body) })).json()
 
 /** Parses a tower HTTP response as JSON, turning a non-JSON reply (such as another service on `port`) into a CliError. */
 const readTowerJson = async (res: Response, what: string): Promise<unknown> => {
@@ -205,11 +208,15 @@ const USER_RUNS: Record<VerbOf<'user'>, Run> = {
     if (!id || !rest.length) throw new CliError(usageLine('submit'))
     print(await towerCommand('submit', { id, text: rest.join(' '), by: process.env.TOWER_SESSION_ID }))
   },
+  interrupt: async ([id]) => {
+    if (!id) throw new CliError(usageLine('interrupt'))
+    print(await towerCommand('interrupt', { id: runningTarget(await liveIds(paths), id), by: process.env.TOWER_SESSION_ID }))
+  },
   kill: async ([id]) => {
     if (!id) throw new CliError(usageLine('kill'))
     const by = process.env.TOWER_SESSION_ID
     const live = await liveIds(paths)
-    const target = live.has(id) ? id : (runningNamed(readSessions(), live, id, callsignsOf(readConfig(paths.config)))?.header.id ?? id)
+    const target = runningTarget(live, id)
     if (live.has(target)) print(await request({ t: 'fact', id: target, fact: towerFact(KILLED_BY, by ? { by } : {}) }))
     print(await request({ t: 'kill', id: target }))
   },

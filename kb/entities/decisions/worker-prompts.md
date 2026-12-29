@@ -3,7 +3,7 @@
   "reviewed": "2026-12-29",
   "type": "decision",
   "name": "A worker's acts on another are named in the target's log before they land",
-  "summary": "submit, spawn, kill and keys take `by`, the requesting worker's session id; the tower has the host append tower.prompt, tower.kill or tower.keys to the target's log before the act, keys once per burst; every kill of a running session logs tower.kill, the user's without `by`. The fold counts the next composer prompt after a tower.prompt as `peer`, answering no wait, and keeps killedAt, killedBy and keyedBy. The user's acts pass no `by`. Attribution, not permission.",
+  "summary": "submit, spawn, kill, keys and interrupt take `by`, the requesting worker's session id; the tower has the host append tower.prompt, tower.kill or tower.keys (keys and interrupt) to the target's log before the act, keys once per burst; every kill of a running session logs tower.kill, the user's without `by`. The fold counts the next composer prompt after a tower.prompt as `peer`, answering no wait, and keeps killedAt, killedBy and keyedBy. The user's acts pass no `by`. Attribution, not permission.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-09",
@@ -44,7 +44,7 @@ into it, is the first question when one stops or acts unexpectedly, and it can o
 then.
 
 **How.**
-- `submit`, `spawn`, `kill` and `keys` take an optional `by`, a session id the tower knows (an unknown one is refused
+- `submit`, `spawn`, `kill`, `keys` and `interrupt` ([[interrupt-verb]]) take an optional `by`, a session id the tower knows (an unknown one is refused
   before anything happens). With it, [`namedFirst`](ref:hub/src/tower/prompting.ts#namedFirst) (a kill: its own
   [`kill`](ref:hub/src/tower/dispatch.ts#kill)) has the host append
   `{"hook_event_name": "tower.prompt" | "tower.kill" | "tower.keys", "by": <id>}` to the target's log through the

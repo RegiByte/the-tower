@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-29",
   "type": "term",
   "name": "Conversation",
   "summary": "One of a runtime's conversations, known by the runtime's id for it (Claude's hook session_id, opencode's sessionID); a session holds one or more, a new one after each /clear or in-session /resume, each with its latest user prompt and the main loop's latest answer.",

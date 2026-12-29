@@ -1,7 +1,7 @@
 import { AT_COMPOSER, AT_PROMPT, COMPOSER_CLEARED, isPlain, promptRefusal, TYPED_ORIGINS } from '../bridge/composer.ts'
 import { towerFact, type ComposerRead } from '../bridge/events.ts'
-import { PROMPTED_BY, type Facts } from '../bridge/facts.ts'
-import { composerOf } from '../bridge/normalize.ts'
+import { KEYED_BY, PROMPTED_BY, type Facts } from '../bridge/facts.ts'
+import { composerOf, interruptOf } from '../bridge/normalize.ts'
 import type { Status } from '../bridge/status.ts'
 import { isUpload, pressSubmit, typeText } from '../machine.ts'
 import { queue } from '../queue.ts'
@@ -17,7 +17,7 @@ type Deps = SessionInput & {
   daemon: (ask: () => Promise<FromHost>) => Promise<Answer>
 }
 
-/** The three submit verbs share one queue per session across typing, clearing and pressing Enter. */
+/** The three submit verbs and interrupt share one queue per session across typing, clearing and pressing keys. */
 export const promptHandlers = ({
   system, screens, paths, host, daemon, hostRefused, actedBy, withSession, fromWorker, nameOf, TRACK_TIMEOUT_MS,
 }: Deps) => {
@@ -408,5 +408,37 @@ export const promptHandlers = ({
       })),
     )
 
-  return { submit, submitAtPrompt, submitAfterClear }
+  /** How long a runtime may take to end a turn once its interrupt keys are pressed. */
+  const INTERRUPT_TIMEOUT_MS = 10_000
+
+  /**
+   * Presses the runtime's interrupt keys (`interruptOf`) and answers once the fold reads the main loop's turn ended,
+   * the worker back at its prompt. Pressed only while it works with nothing asked: under a dialog the keys would
+   * answer it. A worker's interrupt is named in the log as `tower.keys` before the first key, so the turn's end isn't
+   * read as the user's stop.
+   */
+  const interrupt = (id: string, by: string | undefined) =>
+    withSession(id, () =>
+      fromWorker(by, () => prompting(id, async () => {
+        const { header, facts: { state } } = system.session(id)!
+        if (state.status !== 'working') return apiError('not_working', `${nameOf(id)} ${state.status === 'needs_input' || state.status === 'blocked' ? NOT_AT_PROMPT[state.status] : `is ${STATUS_NAME[state.status]}, with no turn running to stop`}`)
+        const keys = interruptOf(header)
+        if (!keys) return apiError('not_offered', `The tower doesn't know how ${nameOf(id)}'s runtime stops a turn: stop it in its terminal`)
+        return namedFirst(id, KEYED_BY, by, 'name the worker that interrupts a turn', async () => {
+          for (const [n, data] of keys.presses.entries()) {
+            if (n > 0) await new Promise((resolve) => setTimeout(resolve, keys.gapMs))
+            const pressed = await host({ t: 'write', id, data })
+            if (pressed.t === 'error') return pressed
+          }
+          await system.until(() => system.session(id)!.facts.state.status !== 'working', INTERRUPT_TIMEOUT_MS)
+          const now = system.session(id)!.facts.state.status
+          if (AT_PROMPT.has(now)) return OK
+          if (now === 'working')
+            return apiError('not_taken', `${nameOf(id)}'s turn didn't end within ${INTERRUPT_TIMEOUT_MS / 1000} s of its interrupt keys: something in its terminal holds the keyboard, such as a menu or a file viewer. Look at its terminal`)
+          return apiError('moved', `${nameOf(id)} went from working to ${STATUS_NAME[now]} as its interrupt keys were pressed, its turn not ended: look at its terminal`)
+        })
+      })),
+    )
+
+  return { submit, submitAtPrompt, submitAfterClear, interrupt }
 }

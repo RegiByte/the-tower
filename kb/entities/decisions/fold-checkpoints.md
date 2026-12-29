@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Fold checkpoints: a cache of each log's facts, keyed by the code that folds them",
   "summary": "Every reader that folds whole logs resumes each log from a checkpoint in <root>/cache/facts/: the facts at a line boundary of the log, kept with the log's header, the byte offset and a hash of the source of the code that folds. A checkpoint made by other code, past the log's end or for another header is not used; deleting the cache changes nothing but speed.",

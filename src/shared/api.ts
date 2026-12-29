@@ -409,6 +409,14 @@ export const VERBS = {
       ),
     reply: ok,
   },
+  interrupt: {
+    input: z
+      .object({ id, by: actor("named in the session's log as `tower.keys` before the first key.") })
+      .describe(
+        "Stop the worker's running turn, as its user would at its terminal: its runtime's interrupt keys pressed (Esc on Claude and Codex, Esc twice on opencode). Answers once the log shows the turn ended, the worker at its prompt. Refused `not_working` while no turn runs, and while the worker asks something or waits on a screen, where the keys would answer it. `moved` when it went to ask something instead, `not_taken` when the turn didn't end within 10 s: something in its terminal holds the keyboard. @since 2.%NEXT:tower%",
+      ),
+    reply: ok,
+  },
   'ask/answer': {
     input: z
       .object({
@@ -950,8 +958,9 @@ export const TRANSPORT = {
 /** `unsettled`: not yet, and the same call a moment later may succeed: the caller's session hasn't settled into a worker, or messaging is still opening. @since 2.105 */
 /** `not_attached`: the runtime did not take an image pasted in the prompt, and the prompt was not sent (`submit`, `submit/at-prompt`). @since 2.102. The tower clears what it typed of it from a composer that held nothing before, and the message says what waits there when it can't. @since 2.104 */
 /** `composer_unseen`: the log says the composer may hold text, and the screen doesn't draw it to check, as when a menu covers it (`submit/at-prompt`, `submit/after-clear`): look at the worker's terminal. @since 2.181 */
-/** `not_taken`: the keys were typed and Enter pressed, but the runtime logged no prompt within 10 s: something in its terminal holds the keyboard, such as Codex's file viewer (`submit`, `submit/at-prompt`). @since 2.130 */
-export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed', 'not_shown', 'no_option', 'not_offered', 'mismatch', 'not_attached', 'unsettled', 'not_taken', 'composer_unseen'] as const
+/** `not_taken`: the keys were typed and Enter pressed, but the runtime logged no prompt within 10 s: something in its terminal holds the keyboard, such as Codex's file viewer (`submit`, `submit/at-prompt`). @since 2.130. Its interrupt keys were pressed, and its turn didn't end within 10 s (`interrupt`). @since 2.%NEXT:tower% */
+/** `not_working`: no turn of the worker's runs to interrupt, or it asks something, where the keys would answer it (`interrupt`). @since 2.%NEXT:tower% */
+export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed', 'not_shown', 'no_option', 'not_offered', 'mismatch', 'not_attached', 'unsettled', 'not_taken', 'composer_unseen', 'not_working'] as const
 /** An error's shape, checked: its type is what the API answers, branch on `code`, show `message`. */
 export const ApiError = z.object({ t: z.literal('error'), code: z.enum(ERROR_CODES), message: z.string() })
 
@@ -985,6 +994,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   unsettled: 503,
   not_taken: 409,
   composer_unseen: 409,
+  not_working: 409,
 }
 
 /** An error as the API answers it. */

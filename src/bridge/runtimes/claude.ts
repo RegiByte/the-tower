@@ -266,4 +266,7 @@ export const claudeAskCall = (tool: string, input: Record<string, unknown>): Ask
   }
 }
 
-export const claude: RuntimeReader = { normalizer: normalizeClaude, tools: claudeTools, askCall: claudeAskCall, asks: claudeAsks, composer: readClaudeComposer }
+/** Esc stops a running turn, the composer's text kept; Ctrl+C does too, but on an empty composer it arms the exit. */
+const claudeInterrupt = { presses: ['\x1b'], gapMs: 0 }
+
+export const claude: RuntimeReader = { normalizer: normalizeClaude, tools: claudeTools, askCall: claudeAskCall, asks: claudeAsks, composer: readClaudeComposer, interrupt: claudeInterrupt }

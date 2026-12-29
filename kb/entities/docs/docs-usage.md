@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "doc",
   "name": "docs/usage.md",
   "summary": "What the tower makes possible day to day, told through what the user asks workers: setting up floors (hub, repos, worktrees), showing, hiring, checking on workers, review threads, collections, the shelf, waits, the brief and its Markdown export, resume and carry on, Tidy, policies, shells, Stats and The Week, probes, Tower 3D, the tips and patterns the tower page shows, and renderers of their own.",
