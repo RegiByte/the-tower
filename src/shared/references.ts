@@ -124,7 +124,7 @@ export const linkSubjects = (html: string, subjects: readonly SubjectView[] | un
     const label = span.innerHTML
     const el = document.createElement('template')
     if (view.gone) {
-      el.innerHTML = `<button type="button" class="iref gone" aria-disabled="true" data-subject-ref="${esc(read.key)}" aria-label="${esc(`${span.textContent}, gone: ${view.gone}`)}" data-tip="${esc(words)}">${kindIcon(read.kind)}${label}</button> <span class="gone-word">gone</span>`
+      el.innerHTML = `<button type="button" class="iref gone" aria-disabled="true" data-subject-ref="${esc(read.key)}" aria-label="${esc(`${span.textContent}, gone: ${view.gone}`)}" data-tip="${esc(words)}">${kindIcon(read.kind)}${label}</button>&nbsp;<span class="gone-word">gone</span>`
     } else {
       const { tag, attrs } = openAttrs(read, links)
       el.innerHTML = `<${tag} class="iref" ${attrs} data-tip="${esc(words)}">${kindIcon(read.kind)}${label}</${tag}>`
