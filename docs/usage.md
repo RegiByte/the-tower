@@ -106,8 +106,8 @@ and its reviewers discuss the work before it lands.
   reviews once against the worker's goal and leaves notes on the thread.
 - A worker can ask for one itself: "when you're done, get yourself reviewed" makes it run
   `tower x reviews review <its callsign> --tell`, then answer each note.
-- A hired worker reports to whoever hired it once it has answered the notes, and its reviewer tells that hirer
-  the verdict, so a coordinator hears the review loop close without you relaying it.
+- A worker reports to its lead (whoever it reports to now: its crew lead, otherwise whoever hired it) once it has
+  answered the notes, and its reviewer tells that lead the verdict, so a coordinator hears the review loop close without you relaying it.
 - A note that is dealt with can be **resolved**, from the Reviews tab or `tower x reviews resolve`; the thread stays
   append-only. `tower x reviews` lists the rest of its words, and [extensions/reviews](../extensions/reviews/README.md)
   says how it works.

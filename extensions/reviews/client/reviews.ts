@@ -390,8 +390,9 @@ export const givesVerdict = (thread: ReviewThread, notes: number[], author: stri
 
 /**
  * The pointer that sends a worker to a thread, the text of the mail `reviews/send` posts: who sent it (a callsign, or `THE_USER`), which
- * notes are new to it, how to read and answer them, and, to a hired worker, that it reports to its `hirer` once it has (the card's `hiredBy`).
+ * notes are new to it, how to read and answer them, and, to a worker that reports to another, that it reports to its `lead` once it has (the
+ * callsign of the card's `reportsTo`: its crew lead, otherwise its hirer).
  */
-export const sendText = (sender: string, checkout: string, notes: number[], hirer: string | undefined): string =>
+export const sendText = (sender: string, checkout: string, notes: number[], lead: string | undefined): string =>
   `Review notes from ${sender}${notes.length ? ` (${notes.map((n) => `n${n}`).join(', ')})` : ''} on checkout ${checkout}: read the thread with \`tower x reviews thread ${checkout}\`, act on them, and answer each with \`tower x reviews note --on ${checkout} --re <k>\` (the reply on stdin).` +
-  (hirer ? ` Once you have answered them, report to ${hirer}, who hired you: what changed and whether the work is ready.` : '')
+  (lead ? ` Once you have answered them, report to ${lead}, your lead: what changed and whether the work is ready.` : '')
