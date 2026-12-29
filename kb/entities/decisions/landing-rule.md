@@ -64,7 +64,8 @@ for every tower user: the extension provides the capability and a project adopts
   included. This project's tool:land supplies [`carriesTo`](ref:hub/scripts/land.ts#carriesTo): the same ordered patch
   IDs since each head's merge-base with main, leaving out those main already holds. The patches are compared without
   the kb's front matter `reviewed` lines ([`withoutReviewedBumps`](ref:hub/scripts/land.ts#withoutReviewedBumps)), and a
-  commit with no other change counts as none: a rebase onto a main that already took some of a pull request's bumps
+  commit with no other change counts as none (an entity's changed lines are compared without their context, which
+  differs once main holds the bump): a rebase onto a main that already took some of a pull request's bumps
   drops them, and a date that says when an entity was last checked changes nothing a reviewer reads. Any other line
   still makes the change new. Both heads are read against the same
   main, so the same own patches means every patch that would land is one the verdict read; a pull request stacked on

@@ -107,3 +107,26 @@ test('landing: a verdict carries past kb reviewed bumps main already holds, and 
   assert.equal(carriesTo(main, commit({ 'kb/entities/a.md': entity('2026-12-29', 'a, fixed.') }))(review), 'changed')
   assert.equal(carriesTo(main, commit({ notes: '"reviewed": "2026-12-31",\n' }))(review), 'changed')
 })
+
+test('landing: a verdict carries past a reviewed bump main already holds when the same entity also changes near its top', (t) => {
+  const repo = mkdtempSync(join(tmpdir(), 'land-'))
+  const cwd = process.cwd()
+  t.after(() => { process.chdir(cwd); rmSync(repo, { recursive: true, force: true }) })
+  process.chdir(repo)
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' }).trim()
+  const entity = (reviewed: string, summary: string) => `---\n{\n  "reviewed": "${reviewed}",\n  "type": "decision",\n  "name": "A",\n  "summary": "${summary}",\n  "in": "tower",\n  "status": "accepted",\n  "date": "2026-10-08",\n  "refs": []\n}\n---\nBody.\n`
+  const commit = (file: string, text: string) => {
+    writeFileSync(file, text); git('add', file); git('commit', '-qm', file)
+    return git('rev-parse', 'HEAD')
+  }
+  git('init', '-q', '-b', 'main')
+  execFileSync('mkdir', ['-p', 'kb/entities'])
+  commit('kb/entities/a.md', entity('2026-12-01', 'old'))
+  git('switch', '-qc', 'pr')
+  const review = commit('kb/entities/a.md', entity('2026-12-29', 'new'))
+  git('switch', '-q', 'main')
+  const main = commit('kb/entities/a.md', entity('2026-12-29', 'old'))
+  git('switch', '-q', 'pr')
+  git('rebase', '-q', main)
+  assert.equal(carriesTo(main, git('rev-parse', 'HEAD'))(review), 'same')
+})
