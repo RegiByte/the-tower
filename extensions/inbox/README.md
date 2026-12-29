@@ -8,8 +8,8 @@ One list of what waits on the user and what is new to them, cleared on one devic
 
 `board.x.inbox.items`, the Inbox but the extensions' asks, and `card.x.inbox.unread`, a worker's turns the user hasn't
 read. A renderer reads the whole Inbox with `inboxOf(board)` from `/x/inbox/inbox.js`, which adds the extensions' asks
-(`board.asks`) after the workers' waits. Each item has `t`, `key`, `at` (epoch ms) and `subject`, the subject opening it
-shows:
+(`board.asks`) after the workers' waits. Each item has `t`, `key`, `id` (the same as `key`, so the board's changes diff the
+list item by item), `at` (epoch ms) and `subject`, the subject opening it shows:
 
 | `t` | What | Needs the user |
 | --- | --- | --- |

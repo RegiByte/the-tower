@@ -1,6 +1,6 @@
 {
   "id": "inbox",
-  "version": "1.7",
+  "version": "1.%NEXT:inbox%",
   "title": "Inbox",
   "description": "See worker questions, messages and recent work.",
   "requires": {
@@ -477,6 +477,7 @@
               "required": [
                 "t",
                 "key",
+                "id",
                 "at",
                 "subject"
               ],
@@ -495,6 +496,10 @@
                 },
                 "key": {
                   "type": "string"
+                },
+                "id": {
+                  "type": "string",
+                  "description": "The same as `key`, by which a list of items is diffed item by item."
                 },
                 "at": {
                   "type": "number"
@@ -622,12 +627,13 @@
           },
           "items": {
             "type": "array",
-            "description": "The Inbox but the extensions' asks (board.asks), which `inboxOf` in /x/inbox/inbox.js adds: what needs the user first, then what is new, newest first, but what a worker gone home `retentionDays` ago left, unless pinned (the worker, or the document it showed). `t`: ask, failed, stranded, answer (`unread` of its `turns`), shown, note (the newest, `n`, by `author`). `subject`: the subject opening it shows. `key`: what `done` takes.",
+            "description": "The Inbox but the extensions' asks (board.asks), which `inboxOf` in /x/inbox/inbox.js adds: what needs the user first, then what is new, newest first, but what a worker gone home `retentionDays` ago left, unless pinned (the worker, or the document it showed). `t`: ask, failed, stranded, answer (`unread` of its `turns`), shown, note (the newest, `n`, by `author`). `subject`: the subject opening it shows. `key`: what `done` takes, and `id` the same.",
             "items": {
               "type": "object",
               "required": [
                 "t",
                 "key",
+                "id",
                 "at",
                 "subject"
               ],
@@ -644,6 +650,10 @@
                 },
                 "key": {
                   "type": "string"
+                },
+                "id": {
+                  "type": "string",
+                  "description": "The same as `key`, by which a list of items is diffed item by item."
                 },
                 "at": {
                   "type": "number"
