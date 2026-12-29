@@ -1,5 +1,5 @@
 import type { Board, Card, SnoozedWorker } from '../bridge/board.ts'
-import { clockAt } from './format.ts'
+import { clockAt, esc } from './format.ts'
 
 /**
  * Snoozing a worker, as every renderer offers it: the choices of how long, the time each wakes it in the viewer's own
@@ -64,4 +64,40 @@ export const snoozeItems = (board: Board, id: string, now: number) => {
     return { value: choice as string, label, hint: until === undefined ? 'only its questions, screens and failures show' : `until ${clockAt(until, now)}` }
   })
   return snoozed ? [{ value: WAKE, label: 'Wake now', hint: `snoozed ${snoozeSaid(snoozed, now)}` }, ...choices] : choices
+}
+
+/** A `<tower-menu>` (`/lib-ui/menu.js`) a renderer holds for snoozing. @since 2.%NEXT:tower% */
+export type SnoozeMenu = HTMLElement & { items: ReturnType<typeof snoozeItems>; openAt(payload: string, anchor: Element): Promise<unknown> }
+
+/**
+ * Opens `menu` under `anchor` with what it offers on the worker `id` of `board` at `now` (`snoozeItems`), and resolves
+ * to the value chosen, `undefined` once it closes with none. Focus goes back to `anchor` when the menu left it nowhere.
+ * @since 2.%NEXT:tower%
+ */
+export const chooseSnooze = async (menu: SnoozeMenu, board: Board, id: string, anchor: HTMLElement, now: number): Promise<string | undefined> => {
+  let chosen: string | undefined
+  const take = (e: Event) => (chosen = (e as CustomEvent<{ value: string }>).detail.value)
+  menu.addEventListener('action', take)
+  menu.items = snoozeItems(board, id, now)
+  try {
+    await menu.openAt(id, anchor)
+  } finally {
+    menu.removeEventListener('action', take)
+  }
+  if (chosen === undefined && anchor.isConnected && (document.activeElement === document.body || menu.contains(document.activeElement))) anchor.focus()
+  return chosen
+}
+
+/** Whether the worker on `card` is one a snooze means something for: on duty, or with an answer the user hasn't seen. */
+const snoozable = (board: Board, card: Card) => card.onDuty || board.finished.some((w) => w.id === card.id) || board.waiting.some((w) => w.id === card.id)
+
+/**
+ * What a worker's head says of snoozing it, beside its status: until when it is snoozed, which wakes it when pressed;
+ * else a snooze that opens the menu of how long (`chooseSnooze`), on a worker a snooze means something for. The same in
+ * every renderer: `data-snooze` and `data-wake` carry the worker's id. @since 2.%NEXT:tower%
+ */
+export const snoozeHeadHtml = (board: Board, card: Card, now: number) => {
+  const snoozed = board.snoozed.find((s) => s.id === card.id)
+  if (snoozed) return `<button class="dismiss" data-wake="${esc(card.id)}" aria-label="Wake ${esc(card.callsign)}, snoozed ${esc(snoozeSaid(snoozed, now))}" data-tip="wake: its answers wait on you again">snoozed ${esc(snoozeSaid(snoozed, now))} · wake</button>`
+  return snoozable(board, card) ? `<button class="dismiss" data-snooze="${esc(card.id)}" aria-haspopup="menu" data-tip="snooze: its answers wait until later, its questions still reach you">snooze</button>` : ''
 }

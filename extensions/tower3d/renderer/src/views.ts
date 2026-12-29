@@ -11,7 +11,7 @@ import { sessionIo, shellIo } from '/lib/terminal.js'
 import type { Board, Tower } from './api.ts'
 import { deskCard, limitsFoot, readerView, viewHosting, type Lends } from './hosting.ts'
 import { esc } from '/lib/words.js'
-import { DISMISS_TITLE, heededWaits } from './cards.ts'
+import { DISMISS_TITLE, heededWaits, snoozeHeadHtml } from './cards.ts'
 import { pastIo, type Term } from './term.ts'
 import type { Clock } from './clock.ts'
 import type { Port } from './port.ts'
@@ -132,8 +132,10 @@ export function startViews(started: ViewsDeps) {
     seenAmong: (offered) => seenOf(port.state().viewer.seen, offered),
     markSeen,
     dismissHtml: (key) => {
-      const wait = key.startsWith('card:') && heededWaits(board(), heed()).find((w) => `card:${w.id}` === key)
-      return wait ? `<button class="dismiss" data-dismiss="${esc(wait.key)}" data-tip="${DISMISS_TITLE}">dismiss</button>` : ''
+      const card = key.startsWith('card:') ? findCard(board(), key.slice('card:'.length)) : undefined
+      if (!card) return ''
+      const wait = heededWaits(board(), heed()).find((w) => w.id === card.id)
+      return `${snoozeHeadHtml(board(), card, started.clock.now())}${wait ? `<button class="dismiss" data-dismiss="${esc(wait.key)}" data-tip="${DISMISS_TITLE}">dismiss</button>` : ''}`
     },
     runAddedAt: (el, added) => runAddedAt(el, added),
     unshown: () => unshown,

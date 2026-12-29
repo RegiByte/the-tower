@@ -13,8 +13,9 @@ import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Subject } from '/lib/board.js'
 import type { MenuPick } from '/lib/palette.js'
 import { esc } from '/lib/words.js'
+import { menuHtml } from '/lib/elements.js'
 import { shelfFiles, shelfText, shelfUrl, type Board, type Brief, type Card, type Floor, type ShelfSelf, type Tower } from './api.ts'
-import { pictureOf, rendererUrl, showServerCall, renderersHtml, shelfKind, shelfPage, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, stoppedTurnLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml } from './cards.ts'
+import { pictureOf, rendererUrl, showServerCall, renderersHtml, shelfKind, shelfPage, tidiedLine, heededWaits, current, findCard, gistLine, wordsOf, sendTarget, shownHref, workerIn, callOf, noLongerOffered, offeredCall, landedRow, letGoneLine, stoppedTurnLine, resumeStranded, shellWhere, strandedOf, WORKTREE_DONE, discardedLine, keptLine, landingHtml, chooseSnooze, snoozeCall, snoozeSaid, wakeCall, WAKE, type SnoozeChoice, type SnoozeMenu } from './cards.ts'
 import { heldIn, threadSubjectKey, type AppEvent, type GamePanel, type Panel, type TabTo, type Threads } from './app.ts'
 import { loop, timers, type Executors, type Handlers, type Loop, type StateEffect, type TimerEffect } from '/lib/machine.js'
 import { hueOf } from './avatar.ts'
@@ -1168,8 +1169,26 @@ export function startPanels(started: PanelsDeps) {
     const unshown = target.closest<HTMLElement>('[data-unshow]')?.dataset.unshow
     if (unshown) return (started.views.unshown.add(unshown), desk.update(boardNow()!))
     const dismissed = target.closest<HTMLElement>('[data-dismiss]')?.dataset.dismiss
-    if (dismissed) dismissWait(dismissed)
+    if (dismissed) return dismissWait(dismissed)
+    const snoozing = target.closest<HTMLElement>('[data-snooze]')
+    if (snoozing) return void snoozeFrom(snoozing.dataset.snooze!, snoozing)
+    const waking = target.closest<HTMLElement>('[data-wake]')?.dataset.wake
+    if (waking) void call('marks/wake', wakeCall({ id: waking })[1])
   })
+
+  document.body.insertAdjacentHTML('beforeend', menuHtml('snooze-menu'))
+  const snoozeMenu = document.getElementById('snooze-menu') as SnoozeMenu
+
+  /** Opens the menu of how long to snooze the worker `id` under `anchor`, and snoozes or wakes it as chosen, on every device. */
+  const snoozeFrom = async (id: string, anchor: HTMLElement) => {
+    const board = boardNow()
+    const chosen = board && (await chooseSnooze(snoozeMenu, board, id, anchor, started.clock.now()))
+    const card = chosen === undefined ? undefined : findCard(boardNow()!, id)
+    if (!card || chosen === undefined) return
+    if (chosen === WAKE) return void call('marks/wake', wakeCall(card)[1])
+    const [route, body] = snoozeCall(card, chosen as SnoozeChoice, started.clock.now())
+    if (await call(route, body)) toast(`${card.callsign} snoozed ${snoozeSaid(body, started.clock.now())}`)
+  }
 
   /** The worker's own controls Tower 3D gave it: "tower" opens the worker in the tower's own view. */
   $('desk-card').addEventListener('act', (e) => {

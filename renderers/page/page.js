@@ -3,7 +3,7 @@ import { attending, attendNext, watchedIn } from '/lib/attend.js'
 import { boardSubject, callOf, can, cardSubject, limitsSubject, rendererSubject, noLongerOffered, offeredCall, parentOf, projectOfKey, shownSubject, subjectAt } from '/lib/board.js'
 import { briefCss } from '/lib/brief.js'
 import { CAPABILITIES } from '/lib/capabilities.js'
-import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorHtml, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, needsCount, stoppedTurnLine, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, shownKey, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAITING_MEANS, WAITING_NAME, waitsOnYouOf, washing, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
+import { addedTidyOf, ATTENTION_MEANS, ATTENTION_NAME, attentionOrder, boardErrorHtml, chooseSnooze, untestedHtml, discardAsk, discardedLine, DISMISS_TITLE, heededAsks, heededWaits, HOST_ATTENTION, HOST_MEANS, HOST_NAME, hostState, isAsk, keptLine, killShellAsk, letGoAsk, letGoneLine, loudest, needsCount, stoppedTurnLine, neighboursIn, nextAttended, offDutyVerb, ON_DUTY_MEANS, reapAsk, rendererUrl, resumeAllAsk, resumeStranded, shownKey, snoozeCall, snoozeHeadHtml, snoozeSaid, SOUNDS, strandedOf, tidiedLine, tidyAllAsk, verbLabel, WAKE, wakeCall, WAITING_MEANS, WAITING_NAME, waitsOnYouOf, washing, WORKTREE_ASK, WORKTREE_DONE, WORKTREE_VERB_NAME } from '/lib/cards.js'
 import { ask, asking, closePopoversOnFramePress, toastsCss, watchTips } from '/lib/chrome.js'
 import { addedCommandOf, commandOf, COMMANDS, DEFAULT_KEYS, frameCommandOf, isAddedId, MOVE_COMMAND, PANES, panesOf, typedInto } from '/lib/keys.js'
 import { busOf, railCurrent, railEntries, declaredLayout, displayed, offeredIn, isOnScreen, fill, layoutKey, layoutOf, offeredIds, openable, rankedLines, regionsOf, replacingView, runAdded as runExtension, runCommandWith, usableConfigLayout, viewOn, viewsOf, withFolded, withOnScreen } from '/lib/layout.js'
@@ -24,7 +24,7 @@ import { sendHome as sendWorkerHome, contributionRegions, contributionsCss, tabR
 import { readViewer, seenMarker, seenOf, VIEWER_KEYS } from '/lib/viewer.js'
 import { esc, plural } from '/lib/words.js'
 import { domId } from '/lib/morph.js'
-import { SUBJECT_MENU, subjectAreaHtml, subjectButtonHtml, subjectMenuHtml } from '/lib/elements.js'
+import { menuHtml, SUBJECT_MENU, subjectAreaHtml, subjectButtonHtml, subjectMenuHtml } from '/lib/elements.js'
 import { subjectMenus, menuPins } from '/lib/palette.js'
 import { HOME, SKYLINE, cardIdOf, floorOfView, hashOf, isHome, located, mainClass, mainViewOf, sameRoom, viewOf } from './view.js'
 import { regions } from './regions.js'
@@ -613,7 +613,9 @@ const screensOf = (ids) =>
     return label ? [{ region: id, label, on: isOnScreen(layout()[id]) }] : []
   })
 
-document.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
+document.body.insertAdjacentHTML('beforeend', subjectMenuHtml() + menuHtml('snooze-menu'))
+/** The menu a worker's head snoozes it from. */
+const snoozeMenu = /** @type {import('/lib/cards.js').SnoozeMenu} */ (document.getElementById('snooze-menu'))
 const subjectMenu = subjectMenus(/** @type {HTMLElement & { items: unknown }} */ (document.getElementById(SUBJECT_MENU)), {
   board, opened: openedViews, origins, display, pick: doPick, beside: menuBeside, pin: pinIn, screen: screenIn, held: (key) => bus.at(key),
   pane: (id, view) => goTo({ view: WORKER, subject: `card:${id}`, pane: { view } }),
@@ -877,10 +879,27 @@ const commandKit = {
   run: async (command, on) => (isAddedId(command) ? runAddedId(command, on ?? focusedSubject()) : command === 'spawn' ? spawnIn(on ?? focusedSubject()) : run(command, { repeat: false })),
 }
 
-/** Dismiss, beside a worker's status while it waits on you and you heed it. @param {string} key */
+/** Snooze, or until when it is snoozed, and dismiss while it waits on you and you heed it, beside a worker's status. @param {string} key */
 function dismissHtml(key) {
-  const wait = key.startsWith('card:') && heededWaits(board(), heed()).find((w) => `card:${w.id}` === key)
-  return wait ? `<button class="dismiss" data-dismiss="${esc(wait.key)}" data-tip="${DISMISS_TITLE}">dismiss</button>` : ''
+  const card = key.startsWith('card:') ? findCard(key.slice('card:'.length)) : undefined
+  if (!card) return ''
+  const wait = heededWaits(board(), heed()).find((w) => w.id === card.id)
+  return `${snoozeHeadHtml(board(), card, Date.now())}${wait ? `<button class="dismiss" data-dismiss="${esc(wait.key)}" data-tip="${DISMISS_TITLE}">dismiss</button>` : ''}`
+}
+
+/** Opens the menu of how long to snooze the worker `id` under `anchor`, and snoozes or wakes it as chosen, on every device. @param {string} id @param {HTMLElement} anchor */
+async function snoozeFrom(id, anchor) {
+  const chosen = await chooseSnooze(snoozeMenu, board(), id, anchor, Date.now())
+  const card = findCard(id)
+  if (chosen === undefined || !card) return
+  if (chosen === WAKE) return wakeWorker(id)
+  const [route, body] = snoozeCall(card, /** @type {import('/lib/cards.js').SnoozeChoice} */ (chosen), Date.now())
+  tower.call(route, body).then(() => toast(`${card.callsign} snoozed ${snoozeSaid(body, Date.now())}`, { label: 'Wake', run: () => wakeWorker(id) }), (/** @type {Error} */ err) => toast(err.message))
+}
+
+/** Wakes the worker `id` on every device. @param {string} id */
+function wakeWorker(id) {
+  tower.call(...wakeCall({ id })).catch((/** @type {Error & { code?: string }} */ err) => err.code === 'not_found' || toast(err.message))
 }
 
 /**
@@ -1551,6 +1570,10 @@ document.addEventListener('click', async (e) => {
   }
   const dismissed = target.closest('[data-dismiss]')?.dataset.dismiss
   if (dismissed) return dismissWait(dismissed)
+  const snoozing = target.closest('[data-snooze]')
+  if (snoozing) return void snoozeFrom(/** @type {string} */ (snoozing.dataset.snooze), snoozing)
+  const waking = target.closest('[data-wake]')?.dataset.wake
+  if (waking) return wakeWorker(waking)
   const worker = target.closest('[data-worker]')?.dataset.worker
   if (worker) return select(worker)
   const unshowKey = target.closest('[data-unshow]')?.dataset.unshow

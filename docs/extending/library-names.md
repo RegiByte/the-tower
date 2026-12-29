@@ -150,6 +150,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Choice` | `/lib/elements.js` | What a `<tower-choice>` draws: its options, the value chosen, its accessible name, and `attrs`, more attributes of the page's own (a `data-` mark its wiring finds it by) written as given, already escaped. |
 | `choiceHtml` | `/lib/elements.js` | A `<tower-choice>`: one value among a few, the value kept by its `valuechange` written back as `value`. |
 | `ChoiceOption` | `/lib/elements.js` | An option of a `<tower-choice>`: its value, its words, a mark drawn before them (`icon`, an svg's html), its tip, and `data`, each key written on its item as a `data-<key>` attribute for a page whose wiring reads a pressed item. |
+| `chooseSnooze` | `/lib/cards.js` | Opens `menu` under `anchor` with what it offers on the worker `id` of `board` at `now` (`snoozeItems`), and resolves to the value chosen, `undefined` once it closes with none. |
 | `chordLabel` | `/lib/keys.js` | A chord as a Mac names it: `⌥↓`, `⌘B`, `Esc`. |
 | `clearCopyStatus` | `/lib/view.js` | Clears the inline clipboard result when its control changes context. |
 | `clientOf` | `/lib/client.js` | The extension client at `url`, or `without` when the tower serves no such file: another extension may provide the capability, and `/x/<cap>/` then serves its folder, which may hold no such file. |
@@ -795,7 +796,9 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `SnoozeChoice` | `/lib/cards.js` | How long a snooze lasts: an hour, three, till the next morning, or until the worker needs the user. |
 | `snoozedKeys` | `/lib/cards.js` | The keys a snooze holds back on `board` (`board.snoozed`): of each snoozed worker, its answer (its `done` wait and its `finished` entry), and a wait that holds it or its stranding when that began by the time it was snoozed, so a snoozed question waits till later; what holds it after that is heeded as ever. |
 | `SnoozedWorker` | `/lib/board.js` | A worker the user snoozed, as `Board.snoozed` holds it: `id`, its latest card; `at`, when it was snoozed (epoch ms); `until`, when it wakes, none while it waits to need the user. |
+| `snoozeHeadHtml` | `/lib/cards.js` | What a worker's head says of snoozing it, beside its status: until when it is snoozed, which wakes it when pressed; else a snooze that opens the menu of how long (`chooseSnooze`), on a worker a snooze means something for. |
 | `snoozeItems` | `/lib/cards.js` | What a snooze menu offers on the worker `id` of `board` at `now`: each choice, the time it wakes as its hint, after waking it on a worker snoozed, whom a new snooze takes from now. |
+| `SnoozeMenu` | `/lib/cards.js` | A `<tower-menu>` (`/lib-ui/menu.js`) a renderer holds for snoozing. |
 | `snoozeOf` | `/lib/cards.js` | The snooze of the worker `id` standing on `board`, if it has one. |
 | `snoozeSaid` | `/lib/cards.js` | How a snooze is said: `until 17:40`, `until Wed 9:00`, or `until it needs you`. |
 | `snoozeUntil` | `/lib/cards.js` | When a snooze chosen at `now` wakes the worker (epoch ms): none for `needs`, which waits until it needs the user. |
