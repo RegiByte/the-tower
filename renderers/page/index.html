@@ -179,12 +179,19 @@ body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
 :is(.tab.open, .tray.on, .side-views button[aria-current]) { color: var(--ink); background: var(--selected-fill); }
 .sess.sel { --hue-under: var(--selected-fill); border-color: var(--line-strong); }
 .sess.waits.needs.sel { background: color-mix(in oklab, var(--needs) 14%, var(--card-surface)); border-color: var(--needs); }
+/* While cards draw washes, a card that needs the viewer takes a 2px border and, unselected, the fullest red over its panel
+   that keeps its red status word and faint text at 4.5:1, so it stays the one loud card beside a coral or rose wash.
+   Selected, it keeps its fuller fill, a step up that says so. Its padding gives up the border's extra pixel, so nothing
+   moves. */
+.hue-washing .sess.waits.needs { border: 2px solid var(--needs); padding: calc(var(--sp-m) - 1px) calc(var(--sp-l) - 1px); }
+.hue-washing .sess.waits.needs:not(.sel) { background: color-mix(in oklab, var(--needs) 10%, var(--card-surface)); }
+.hue-washing .sess.waits.needs::after { inset: -2px; }
 .sess .top { display: flex; align-items: center; gap: var(--sp-m); }
 .sess .call { color: inherit; text-decoration: none; }
 /* Short of room, a card's time in its state gives way first, whole: it wraps onto a second line of its state that is
    never shown. Then its status word is cut, and then its name, so its menu stays on the card. */
 .sess .state { flex: 1 1 0; min-width: 0; height: 1lh; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; font-size: var(--fs-xs); }
-.sess .head-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-m)/var(--control) var(--ui); color: var(--ink); }
+.sess .head-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--name-weight) var(--fs-m)/var(--control) var(--display); letter-spacing: var(--name-tracking); color: var(--ink); }
 .sess.titled .call { font: 600 var(--fs-xs)/1 var(--display); color: var(--muted); }
 .sess .call { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--name-weight) var(--fs-m)/1 var(--display); letter-spacing: var(--name-tracking); white-space: nowrap; }
 .sess .st { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); white-space: nowrap; }

@@ -24,6 +24,7 @@ export {
   hueStyle,
   swatchHtml,
   washes,
+  washing,
 } from '../shared/hue.ts'
 export {
   LET_GO_MEANS,
