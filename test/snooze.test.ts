@@ -30,7 +30,7 @@ test('board: the workers whose snooze stands at the time it is built, by their l
 })
 
 test('waits on you: a snooze holds back the answers and what held the worker by then; what holds it after is heeded', () => {
-  const snoozed = [{ id: 'A', at: 50 }]
+  const snoozed = [{ id: 'A', at: 50, until: 500 }]
   const answered = boardOf({ waiting: [wait('A', 'done', 80), wait('B', 'done', 10)], finished: [{ id: 'A', key: 'A@80', reason: 'done', since: 80 }, { id: 'B', key: 'B@10', reason: 'done', since: 10 }], snoozed })
   assert.deepEqual(snoozedKeys(answered), ['A@80'], 'an answer after the snooze stays quiet: its done wait and its finished entry share a key')
   assert.deepEqual(waitsOnYouOf(answered).finished.map((w) => w.key), ['B@10'])
@@ -38,6 +38,7 @@ test('waits on you: a snooze holds back the answers and what held the worker by 
 
   const asked = boardOf({ waiting: [wait('A', 'asks', 40)], snoozed })
   assert.deepEqual(waitsOnYouOf(asked).waits, [], 'a question snoozed waits till later')
+  assert.deepEqual(waitsOnYouOf(boardOf({ waiting: [wait('A', 'asks', 40)], snoozed: [{ id: 'A', at: 50 }] })).waits.map((w) => w.key), ['A@40'], 'until it needs you holds back answers only: a question it waits on stays in sight')
   const askedAfter = boardOf({ waiting: [wait('A', 'failed', 60)], snoozed })
   assert.deepEqual(waitsOnYouOf(askedAfter).waits.map((w) => w.key), ['A@60'], 'a failure after the snooze needs the user')
 })
