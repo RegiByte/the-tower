@@ -9,6 +9,7 @@ import type { Capability } from './capabilities.ts'
 import { findCard } from './crews.ts'
 import { actionWords, addedActions, unboundCommands } from './adds.ts'
 import { gistLine } from './status-words.ts'
+import { gistRepeatsHead, headOf } from './head.ts'
 import { listedCardActions, reapLine } from './tidy.ts'
 import { heededWaits, type Heed } from './waits.ts'
 import type { Action, Added, Words } from './extensions.ts'
@@ -267,16 +268,20 @@ const placeEntries = (f: Floor, ctx: PaletteContext): Entry[] => [
   ...(ctx.itemTitle ? itemEntries(f, ctx.itemTitle) : draftEntries(f, ctx)),
 ]
 
-const workerEntry = (f: Floor, c: Card): Entry => ({
-  id: `worker:${c.id}`,
-  group: 'Workers',
-  label: c.callsign,
-  hint: [f.name, gistLine(c)].filter(Boolean).join(' · '),
-  keywords: [gistLine(c), f.name, c.worktree?.name ?? ''].filter(Boolean),
-  card: c.id,
-  project: f.id,
-  does: { t: 'go', target: { t: 'worker', id: c.id } },
-})
+const workerEntry = (board: Board, f: Floor, c: Card): Entry => {
+  const head = headOf(board, c)
+  const title = head?.title
+  return {
+    id: `worker:${c.id}`,
+    group: 'Workers',
+    label: c.callsign,
+    hint: [title, f.name, gistRepeatsHead(c, head) ? undefined : gistLine(c)].filter(Boolean).join(' · '),
+    keywords: [title, gistLine(c), f.name, c.worktree?.name].filter((k): k is string => !!k),
+    card: c.id,
+    project: f.id,
+    does: { t: 'go', target: { t: 'worker', id: c.id } },
+  }
+}
 
 /** Every entry the palette can show from where the viewer stands, before ranking. */
 export const paletteEntries = (ctx: PaletteContext): Entry[] => {
@@ -327,7 +332,7 @@ export const paletteEntries = (ctx: PaletteContext): Entry[] => {
     ...openEntries(board, ctx.opens ?? []),
     ...commands,
     ...panes,
-    ...board.floors.flatMap((f) => f.cards.filter((w) => w.onDuty).map((w) => workerEntry(f, w))),
+    ...board.floors.flatMap((f) => f.cards.filter((w) => w.onDuty).map((w) => workerEntry(board, f, w))),
     ...board.floors.flatMap((f) => placeEntries(f, ctx)),
     ...learn,
   ]

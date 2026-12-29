@@ -2,6 +2,7 @@ import type { Board, Card } from '../bridge/board.ts'
 import type { MessagingReads } from '../messaging/reads.ts'
 import { cardSubject, linesOf, rankedBadges } from './adds.ts'
 import { workerKeyOf } from './crews.ts'
+import { headOf } from './head.ts'
 import { ago } from './format.ts'
 import { lampOf, statusName } from './status-words.ts'
 
@@ -43,7 +44,7 @@ export type PickSources = {
 const worker = (board: Board, c: Card, now: number): PickOption => {
   const id = workerKeyOf(c)
   const badges = rankedBadges(board, cardSubject(c)).map(b => b.label)
-  const hint = [...badges, ...linesOf(board, c.id), c.project].join(' · ')
+  const hint = [headOf(board, c)?.title, ...badges, ...linesOf(board, c.id), c.project].filter(Boolean).join(' · ')
   const state = c.onDuty ? { lamp: lampOf(c), word: statusName(c) } : { lamp: 'quiet', word: `gone home ${ago(now - (c.letGoAt ?? c.enteredAt))} ago` }
   return { kind: 'worker', key: 'worker:' + id, id, session: c.id, label: c.callsign, runtime: c.runtime, hint, state }
 }
