@@ -56,13 +56,13 @@ const heardLine = ({ source, level, text }: Heard): string => `  ${level}  ${sou
 const SETTLED = `Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, ${FONTS_MS}))]).then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))`
 const MEASURED = '[document.documentElement.scrollWidth, document.documentElement.scrollHeight]'
 
-/** The lines `tower look` prints of one render. */
 /** What a stalled load says: the picture and the console are of the page as it was drawn when the wait ended. */
 const stallLines = ({ afterMs, open }: Stall): string[] => [
   `The load event never came in ${afterMs / 1000} s: what follows is the page as drawn then, ${open.length ? `with ${plural(open.length, 'request')} still unanswered:` : 'with no request left open.'}`,
   ...open.map((url) => `  ${url}`),
 ]
 
+/** The lines `tower look` prints of one render. */
 const lookLines = (url: string, window: { width: number; height: number }, shot: string, page: { width: number; height: number }, heard: Heard[], stall: Stall | undefined): string[] => {
   const errors = heard.filter((h) => h.level === 'error').length
   return [
