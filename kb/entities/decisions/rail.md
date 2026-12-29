@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "The rail: one column that picks what the sidebar and the main pane hold",
   "summary": "The tower page declares board.rail, drawn by <tower-rail>: Floors, the page's own sidebar; each surface, a view at the new side scale that asks for the rail, drawn in place of the sidebar while open, its places in the main pane; and every renderer listed, framed over both as the core view tower/renderer at #r/<name>/<its hash>. The entry open is derived from the location, so Back is the browser's; each entry's last place is view state; one framed renderer stays alive when left. The entries are railEntries, derived from the board and GET /renderers, so any renderer draws the same rail with one tag.",

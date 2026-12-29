@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Jobs run in a daemon of their own, which writes their facts",
   "summary": "A long-lived command (a clone, an install, a build) runs as a job in the jobs daemon, not as the tower's child: the daemon is the one writer of the jobs log, which keeps each job's start, cancel and end, its argv but never its env or output; running, ended, cancelled and lost are derived from the log and the daemon's list.",

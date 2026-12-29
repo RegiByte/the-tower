@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-28",
+  "reviewed": "2026-12-29",
   "type": "decision",
   "name": "macOS, WSL 2, and Linux",
   "summary": "The tower runs on macOS, WSL 2, and plain Linux, with best-effort support for plain Linux. Platform records select process reads, install hints, desktop actions and thumbnail support. WSL and plain Linux share procps and /proc. Leftovers are orphaned when their parent is outside the host’s process tree.",
