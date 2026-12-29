@@ -54,9 +54,12 @@ const throttleOf = (value: string): Throttle => {
   return { latencyMs, downKbps }
 }
 
-/** `src/headless.ts`'s page, its errors printed to stderr as they happen. */
+/** `src/headless.ts`'s page, its errors printed to stderr as they happen, and a stalled load before it is used. */
 export const withPage = <T>(url: string, options: Omit<Parameters<typeof withHeadlessPage>[1], 'hear'>, use: (page: Page) => Promise<T>): Promise<T> =>
-  withHeadlessPage(url, { ...options, hear: (heard) => heard.level === 'error' && console.error(errorLine(heard)) }, use)
+  withHeadlessPage(url, { ...options, hear: (heard) => heard.level === 'error' && console.error(errorLine(heard)) }, (page) => {
+    if (page.stall) console.error(`page load: no load event in ${page.stall.afterMs / 1000} s, going on as drawn; still open: ${page.stall.open.join(', ') || 'none'}`)
+    return use(page)
+  })
 
 async function main() {
   const { url, steps, width, height, scheme, motion, touch, throttle } = parse(process.argv.slice(2))
