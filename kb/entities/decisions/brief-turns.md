@@ -70,6 +70,7 @@
     "hub/src/shared/brief-stream.ts#promptedOf",
     "hub/src/shared/brief.ts#measureFolds",
     "hub/src/shared/brief.ts#measureNewFolds",
+    "hub/src/shared/brief.ts#settleEntries",
     "hub/src/shared/brief.ts#tickSince",
     "hub/src/shared/brief.ts#boardFaces",
     "hub/src/shared/brief.ts#briefMarkdownHtml",
@@ -234,13 +235,16 @@ renderer can draw the brief alike, inline.
   after each draw a renderer counts only the words the draw brought or changed
   ([`measureNewFolds`](ref:hub/src/shared/brief.ts#measureNewFolds)), and all of them again when the width changes or
   a picture in them loads ([`measureFolds`](ref:hub/src/shared/brief.ts#measureFolds)), a brief growing taller counting
-  none. Counting lays out the words counted, and a long brief lays out only what is in view: each entry of the stream
-  but the latest is `content-visibility: auto`, sized as last drawn, so the browser styles and lays out the entries in
-  view, and a turn arriving on a 200-turn brief costs what its latest entries cost, where the whole stream laid out
-  again cost seconds of the main thread per turn, paid by whatever read layout next. The entries stay in the document,
-  so find in page, selection, copy and assistive technology reach every one; an entry hovered or holding focus is
-  drawn whole, so its actions and focus ring aren't clipped. Back restores where it was read by the entry at the
-  scroller's top and its offset, since entries out of view come back at a guessed size. Attachment previews contribute no lines of prose. The worker's own words (its words between calls, its answers, the messages it sends) never fold, at any
+  none. Counting lays out the words counted, and a long brief lays out only what is in view: once an entry of the
+  stream has been laid out at its real size, the renderer settles it
+  ([`settleEntries`](ref:hub/src/shared/brief.ts#settleEntries)), and a settled entry but the latest is
+  `content-visibility: auto` at the size the browser remembered for it, so the browser styles and lays out the entries
+  in view, and a turn arriving on a 200-turn brief costs what its latest entries cost, where the whole stream laid out
+  again cost seconds of the main thread per turn, paid by whatever read layout next. Opening a brief still lays it out
+  whole once: an entry skipped before it was ever laid out would come into view at a guessed size, and scrolling up
+  would move what is read by the difference. The entries stay in the document, so find in page, selection, copy and
+  assistive technology reach every one; an entry hovered or holding focus is drawn whole, so its actions and focus ring
+  aren't clipped. Attachment previews contribute no lines of prose. The worker's own words (its words between calls, its answers, the messages it sends) never fold, at any
   length: they are why the brief is read, and a fold keyed to them broke under the reader, since a worker's last words
   in a turn are a step while it works and its answer once it ends, under another key, so an expanded summary folded
   again and the page shrank under the reader as the turn ended. A fold the viewer opened stays open across draws

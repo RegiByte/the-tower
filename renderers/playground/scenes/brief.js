@@ -87,7 +87,7 @@ export const scene = {
   .brief { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--sp-m) var(--sp-xl); }`,
   html: () => '<div class="pane"><div class="brief"></div></div>',
   async wire(doc) {
-    const { briefCss, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureNewFolds, openFolds, openTools, saidKeys, watchFollow } = await import('/lib/brief.js')
+    const { briefCss, briefNewCss, briefNewHtml, expandedSaid, foldedBriefHtml, followExecutors, FOLLOWING, followHandlers, measureNewFolds, settleEntries, openFolds, openTools, saidKeys, watchFollow } = await import('/lib/brief.js')
     const { loop } = await import('/lib/machine.js')
     const { markdownCss, markdownKept } = await import('/lib/markdown.js')
     const { morphPanel } = await import('/lib/view.js')
@@ -107,6 +107,7 @@ export const scene = {
       foldsDrawn = [...open].join(' ')
       morphPanel(el, foldedBriefHtml({ briefs: read, agent: 'Claude Code', callsign: SESSION.callsign, said: markdownKept, promptBy: () => undefined, open, expanded: expandedSaid(el), openTools: openTools(el), opens: (target) => target.startsWith('/'), scope: 'scene', now: SESSION.startedAt + 3_600_000 }))
       measureNewFolds(el)
+      settleEntries(el)
       follow.dispatch({ type: 'drawn', said: saidKeys(read) })
     }
     el.addEventListener('toggle', (e) => {

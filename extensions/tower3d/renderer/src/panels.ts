@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Deleted, Draft } from '../../../drafts/client/drafts.ts'
 import type { Action, Added, Call } from '/lib/extension.js'
 import { byKind, keepsThreads, reviewAction, type Act, type ActOf, type ByKind, type Verb } from './acts.ts'
-import { briefKey, briefNewHtml, expandedSaid, measureFolds, measureNewFolds, tickSince, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
+import { briefKey, briefNewHtml, expandedSaid, measureFolds, measureNewFolds, settleEntries, tickSince, followExecutors, FOLLOWING, followHandlers, openFolds, openTools, saidKeys, saidText, saidWhat, toolCallHtml, toolCallSettled, watchFollow, withWhole, withWholesRead, type BriefMarkdown, type Follow, type FollowEvent } from '/lib/brief.js'
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
@@ -1091,6 +1091,7 @@ export function startPanels(started: PanelsDeps) {
     foldsDrawn.set(el, foldsKey(look.open))
     morphPanel(el, logbookBriefHtml(board, c, threads, look, 'logbook'))
     measureNewFolds(el)
+    settleEntries(el)
     readerFollow?.follow.dispatch({ type: 'drawn', said: saidKeys(threads ?? []) })
     for (const details of el.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }
