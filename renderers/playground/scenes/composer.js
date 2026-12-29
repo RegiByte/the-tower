@@ -6,7 +6,7 @@ const circle = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.
 export const scene = {
   id: 'composer',
   title: '<tower-composer>',
-  about: 'Send with ⌘↩ or change the shortcut by pressing its hint. Preview the image, attach files or remove a passage. The second composer supplies all three slots; the third holds Send and says why.',
+  about: 'Send with ⌘↩ or change the shortcut by pressing its hint. Preview the image, attach files or remove a passage. The second composer supplies all three slots; the third holds Send and says why; the fourth starts with no words, its key naming its action.',
   size: [460, 600],
   css: `tower-composer { margin-bottom: var(--sp-l); }
     [slot=items] button { overflow-wrap: anywhere; background: none; border: 0; border-radius: var(--radius-control);
@@ -19,14 +19,17 @@ export const scene = {
     </tower-composer>
     <tower-composer placeholder="Optional message" data-owned="children" held="@NOX-79 is no one (NOX-78?): fix it or put it in backticks">
       <div slot="items"></div>
-    </tower-composer><output></output>`,
+    </tower-composer>
+    <tower-composer placeholder="What should it work on? Left empty, it starts idle." label="Start" allow-empty data-owned="children"></tower-composer><output></output>`,
   async wire(doc, win) {
     await import('/lib-ui/composer.js')
     const composers = [...doc.querySelectorAll('tower-composer')]
     const output = doc.querySelector('output')
     const sent = /** @type {unknown[]} */ ([])
+    const started = /** @type {unknown[]} */ ([])
     composers.forEach((composer, index) => {
-      const row = /** @type {HTMLElement} */ (composer.querySelector('[slot=items]'))
+      const row = composer.querySelector('[slot=items]')
+      if (!row) return void composer.addEventListener('send', (e) => started.push(/** @type {CustomEvent} */ (e).detail))
       const items = index ? ['1 · Overview · The cached board'] : ['Circle.svg']
       composer.items = items
       const draw = () => row.replaceChildren(...items.flatMap((name, i) => {
@@ -62,6 +65,15 @@ export const scene = {
     })
     return {
       focus: () => (win.focus(), composers[1]?.box.focus(), true),
+      focusStart: () => (win.focus(), composers[3]?.box.focus(), true),
+      /** The fourth started on no words, and its key names its action. */
+      checkStart: () => {
+        const key = composers[3]?.querySelector('.composer-key')
+        const seen = { started, key: key?.textContent, name: key?.getAttribute('aria-label') }
+        if (JSON.stringify(started) !== JSON.stringify([{ text: '', items: [] }])) fail('an empty Start goes where allow-empty is set', seen)
+        if (seen.key !== '⌘↩\uFE0E to start' || !seen.name?.startsWith('Command or Control plus Enter to start')) fail('the key names the action as its button does', seen)
+        return seen
+      },
       check: () => {
         const composer = composers[1]
         const key = composer?.querySelector('button[aria-label*="Switch"]')

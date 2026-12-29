@@ -4161,6 +4161,9 @@
     "/lib-ui/composer.js": {
       "tower-composer": {
         "attributes": {
+          "allow-empty": {
+            "since": "2.%NEXT:tower%"
+          },
           "chars": {
             "since": "2.168"
           },
