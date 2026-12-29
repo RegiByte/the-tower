@@ -204,8 +204,9 @@ sentence the user picked.
   and a view open all day, as Messages is, costs nothing while no one picks: a frame where nothing runs hears nothing,
   so a framed document is read every frame it is seen. The `quote` composer on a
   passage of a message replies in its thread instead of keeping a note
-  ([`aboutMessage`](ref:hub/extensions/quote/client/notes.ts#aboutMessage): "About this passage of m<n> lines a-b", the
-  passage quoted, the user's words), answering the message quoted, so its author hears back (on the user's own message, the latest one waiting on them there, else the message quoted),
+  ([`aboutMessage`](ref:hub/extensions/quote/client/notes.ts#aboutMessage): "About" and an inline reference to the
+  passage, `[this passage of m<n>, lines a–b](tower:message:<n>#La-b)` ([[typed-references]]), the passage quoted, the
+  user's words), answering the message quoted, so its author hears back (on the user's own message, the latest one waiting on them there, else the message quoted),
   and clearing every one waiting on the user there, as Messages' own reply does: a note on a message is a reply, the quote its anchor.
 - `tool:webkit` took a `--drag` ([`webkit.ts`](ref:hub/scripts/webkit.ts)), real AppKit mouse events, to check a
   selection in WebKit, where it matters.
