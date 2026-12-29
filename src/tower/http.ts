@@ -124,7 +124,7 @@ import type { PublisherResource } from './publisher.ts'
 import type { ScreensResource } from './screens.ts'
 import { FRAME_KEYS, FRAME_PICKS, towerClient } from './served.ts'
 import type { ConfigResource, MessagingResource, SystemResource } from './spine.ts'
-import { problemPage, revalidated, revalidatedRead, htmlPage, serveSandboxed, serveRead, serveMade, send, fail, type ReadReply, json, failed } from './http-replies.ts'
+import { problemPage, revalidated, revalidatedRead, htmlPage, serveSandboxed, serveRead, serveMade, send, sendJson, fail, type ReadReply, json, failed } from './http-replies.ts'
 import { shownFiles } from './http-shown.ts'
 import { httpStreams } from './http-streams.ts'
 import { httpThemes } from './http-themes.ts'
@@ -211,7 +211,7 @@ export const httpServer = defineResource({
       if (reply.t === 'file') return reply.shownBy === undefined ? serveSandboxed(req, res, reply.file) : serveShown(req, res, reply.file, reply.shownBy)
       if (reply.t === 'revalidated') return revalidatedRead(req, res, reply.body)
       if (reply.headers) setHeaders(res, reply.headers)
-      send(res, reply.body)
+      return sendJson(req, res, reply.body)
     }
 
     /** The media types beside `text/*` whose files are text. */

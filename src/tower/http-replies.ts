@@ -195,6 +195,10 @@ export const json = (body: unknown): ReadReply => ({ t: 'json', body })
 
 export const revalidatedJson = (body: unknown): ReadReply => ({ t: 'revalidated', body })
 
+/** A read's JSON body, its status an error's when it is one, gzipped when the client takes it. */
+export const sendJson = (req: http.IncomingMessage, res: http.ServerResponse, answer: unknown) =>
+  sendBody(req, res, isApiError(answer) ? ERROR_STATUS[answer.code] : 200, { 'content-type': 'application/json' }, JSON.stringify(answer))
+
 export const failed = (code: ErrorCode, message: string): ReadReply => json(apiError(code, message))
 
 export type WithConfig = <T>(res: http.ServerResponse, serve: (config: Config) => T) => T | undefined
