@@ -731,6 +731,10 @@ export const VERBS = {
               .array(z.object({ id, bytes: z.int().nonnegative() }))
               .default([])
               .describe('Archived logs to split in two, its facts part and its screen part, by session id (@since 2.%NEXT:tower%).'),
+            screens: z
+              .array(z.object({ id, bytes: z.int().nonnegative() }))
+              .default([])
+              .describe("Split archives whose screen part to trim to its last frame, by session id, its size on disk as listed (@since 2.%NEXT:tower%)."),
             x: z
               .record(z.string(), z.array(z.string()))
               .optional()
@@ -739,7 +743,7 @@ export const VERBS = {
           .describe("The floor's `tidy` as the board listed it, and the extensions' tidy entries it lists in `board.adds`, or any part of them: refused when anything in it no longer qualifies."),
       })
       .describe(
-        "Apply the project's Tidy as listed: remove its removable worktrees, delete its absorbed kept branches, end the processes left by sessions no longer running, kill the hired workers done with their purpose, their work landed (resumable), and archive the logs of workers ended more than the config's `retention.days` ago and the stream months closed that long, the system's and the project's, the extensions' streams and the jobs log among them: each gzipped in place as `<file>.gz`, read the same as before, a session's log split into its facts part and its screen part (`<id>.screen.gz`); and split in two the archives gzipped whole or split by another rule, each checked byte for byte before it is replaced. Then each extension applies its entries of `plan.x`, by its answer to the hook `tower/tidy.apply`.",
+        "Apply the project's Tidy as listed: remove its removable worktrees, delete its absorbed kept branches, end the processes left by sessions no longer running, kill the hired workers done with their purpose, their work landed (resumable), and archive the logs of workers ended more than the config's `retention.days` ago and the stream months closed that long, the system's and the project's, the extensions' streams and the jobs log among them: each gzipped in place as `<file>.gz`, read the same as before, a session's log split into its facts part and its screen part (`<id>.screen.gz`); and split in two the archives gzipped whole or split by another rule, each checked byte for byte before it is replaced; and trim the screen part of the split archives whose worker ended more than `retention.screenDays` ago to its last frame, kept as a viewer is sent it: facts, Brief and that last screen stay, an earlier moment can no longer be replayed, and it can't be undone. Then each extension applies its entries of `plan.x`, by its answer to the hook `tower/tidy.apply`.",
       ),
     reply: z.object({
       t: z.literal('tidied'),
@@ -751,6 +755,7 @@ export const VERBS = {
       archived: z.array(z.string()).describe('The sessions whose logs were archived.'),
       streams: z.array(z.string()).describe('The stream month files archived, by path under `streams/`, or the jobs log\'s as `jobs/<month>`.'),
       split: z.array(z.string()).describe('The sessions whose archives were split in two (@since 2.%NEXT:tower%).'),
+      trimmed: z.array(z.string()).describe('The sessions whose screen recordings were trimmed to their last frame (@since 2.%NEXT:tower%).'),
       x: z
         .record(z.string(), z.union([tidyApplied, z.object({ code: z.string(), message: z.string() }).describe('Why its answer failed: nothing of it was applied, as far as the tower knows.')]))
         .optional()
