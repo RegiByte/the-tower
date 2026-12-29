@@ -49,7 +49,8 @@ their sessions; an update has to tell them what it asks of them, and never end t
   adopts as its policy: tool:land asks it on the leased input once fetched and again just before pushing, and on the
   pushed head just before merging, rereading the thread each time. It supplies the rule's carry
   ([`carriesTo`](ref:hub/scripts/land.ts#carriesTo)): a verdict counts for any head with the same ordered commit patch
-  IDs (`git patch-id --verbatim`, preserving whitespace) since its merge-base with main, so a clean rebase keeps its
+  IDs (`git patch-id --verbatim`, preserving whitespace, past the kb's `reviewed` lines) since its merge-base with
+  main, so a clean rebase keeps its
   approval whoever ran it, while a resolved conflict or a regeneration commit needs a fresh verdict on the pushed head.
   CI runs on every landing, and a refusal names what is missing and who can act. Deployment and tagging are separate decisions.
 - **Releases are tags.** `vX.Y.Z`, annotated, cut by hand. The tag's message is the release's notes: the version on

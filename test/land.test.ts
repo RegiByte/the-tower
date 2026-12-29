@@ -75,3 +75,35 @@ test('landing: a stacked verdict carries once the pull request below it lands, a
   const fixed = commit('above', 'fixed\n')
   assert.equal(carriesTo(main, fixed)(shipped), 'changed')
 })
+
+test('landing: a verdict carries past kb reviewed bumps main already holds, and not past any other change', (t) => {
+  const repo = mkdtempSync(join(tmpdir(), 'land-'))
+  const cwd = process.cwd()
+  t.after(() => { process.chdir(cwd); rmSync(repo, { recursive: true, force: true }) })
+  process.chdir(repo)
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' }).trim()
+  const entity = (reviewed: string, body: string) => `---\n{\n  "reviewed": "${reviewed}",\n  "type": "system"\n}\n---\n${body}\n`
+  const commit = (files: Record<string, string>) => {
+    for (const [file, text] of Object.entries(files)) { writeFileSync(file, text); git('add', file) }
+    git('commit', '-qm', Object.keys(files).join(' '))
+    return git('rev-parse', 'HEAD')
+  }
+  git('init', '-q', '-b', 'main')
+  execFileSync('mkdir', ['-p', 'kb/entities'])
+  const files = (date: string) => Object.fromEntries(['a', 'b', 'c'].map(name => [`kb/entities/${name}.md`, entity(date, `${name}.`)]))
+  commit({ ...files('2026-12-01'), notes: '"reviewed": "2026-12-01",\n' })
+  git('switch', '-qc', 'pr')
+  const code = commit({ code: 'one\n' })
+  commit({ 'kb/entities/a.md': entity('2026-12-29', 'a, changed.'), 'kb/entities/b.md': entity('2026-12-29', 'b.') })
+  const review = commit({ 'kb/entities/c.md': entity('2026-12-29', 'c.') })
+  git('switch', '-q', 'main')
+  const main = commit({ 'kb/entities/b.md': entity('2026-12-29', 'b.'), 'kb/entities/c.md': entity('2026-12-29', 'c.'), other: 'other\n' })
+  git('switch', '-q', 'pr')
+  git('rebase', '-q', main)
+  const rebased = git('rev-parse', 'HEAD')
+  assert.equal(git('rev-list', '--count', `${main}..${rebased}`), '2')
+  assert.equal(carriesTo(main, rebased)(review), 'same')
+  assert.equal(carriesTo(main, rebased)(code), 'changed')
+  assert.equal(carriesTo(main, commit({ 'kb/entities/a.md': entity('2026-12-29', 'a, fixed.') }))(review), 'changed')
+  assert.equal(carriesTo(main, commit({ notes: '"reviewed": "2026-12-31",\n' }))(review), 'changed')
+})
