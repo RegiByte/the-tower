@@ -133,6 +133,7 @@ export {
   SERVERS_UNREACHED,
   serverUrl,
   showServerCall,
+  keptWholeLine,
   tidiedLine,
   tidyAllAsk,
   tidyLine,
