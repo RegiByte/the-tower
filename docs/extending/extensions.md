@@ -362,6 +362,10 @@ while they are read. Each claimed URL is among the message's `subjects` with its
 the URL without its scheme) and `badges`; Messages draws a bare URL by that name and its first badge after it as a
 lamp and its label (`subjectBadgeHtml`), and `tower m read` prints it as `↳ <kind>: <name> <label> · <hint>`. A key
 left out of the answer, or a view that throws (a `threw` problem at `subjects.<kind>`), draws the link as written.
+A markdown document a worker showed or a shelf keeps draws its links the same way: once per draw, its frame asks
+`GET /messaging/subjects?links=…` (URLs, and `keys=` for subject keys, each newline-separated) for the web links it
+drew, which calls `views` as a message read does and answers one subject per claimed URL, and `claimDrawnLinks`
+(`/lib/view.js`) names and badges them in place, in the page, the phone and Tower 3D alike.
 
 `client` names a folder served at `/x/<cap>/`, with CORS; a `<name>.ts` there is served bundled as `<name>.js`, with
 its own modules and packages, and what it imports from the tower's `src/` loaded from the URL the tower serves it at,

@@ -7,7 +7,7 @@ import { briefKey, briefNewHtml, expandedSaid, measureFolds, measureNewFolds, se
 import { type StatsRange, STATS_ALL, statsHtml } from '/lib/stats.js'
 import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
-import { chooseSnooze, type SnoozeMenu, sendHome, copyTelling, deleteAsk, pressingAs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
+import { claimDrawnLinks, chooseSnooze, type SnoozeMenu, sendHome, copyTelling, deleteAsk, pressingAs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
 import { readViewer, seenOf } from '/lib/viewer.js'
 import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
 import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Subject } from '/lib/board.js'
@@ -1003,6 +1003,17 @@ export function startPanels(started: PanelsDeps) {
       if (!file) return
       e.stopPropagation()
       void offered(file)
+    },
+    true,
+  )
+
+  /** Each markdown frame drawn, a showing's, a shelf file's or a kept item's, has the links extensions claim in it named and badged once it loads. */
+  document.addEventListener(
+    'load',
+    (e) => {
+      const frame = e.target
+      const doc = frame instanceof HTMLIFrameElement && frame.classList.contains('doc-frame') && frame.hasAttribute('srcdoc') ? frame.contentDocument : null
+      if (doc) void claimDrawnLinks(tower, doc.body).catch((err: Error) => toast(err.message))
     },
     true,
   )

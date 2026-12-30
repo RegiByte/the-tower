@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Typed references: one subject key, inline and as sources",
   "summary": "A message points at things in two placements, inline in its words as `[label](tower:<key>)` for what the reader should look at and as sources in its `refs` for what it was written from, both by one subject-key grammar (`<kind>:<rest>[#<place>]`) with one parse, one check in the writer and one resolver in the reads; every reader degrades to the label, and a subject that went away keeps its label and quote and says it is gone.",
@@ -22,6 +22,9 @@
     "hub/src/shared/references.ts#subjectBadgeHtml",
     "hub/src/messaging/subjects.ts#claimedIn",
     "hub/src/messaging/subjects.ts#claimOf",
+    "hub/src/messaging/subjects.ts#subjectsNamed",
+    "hub/src/shared/references.ts#claimDrawnLinks",
+    "hub/src/shared/view-sections.ts#drawSections",
     "hub/extensions/quote/client/notes.ts#aboutMessage",
     "hub/src/mod/skills/messaging/SKILL.md"
   ]
@@ -70,6 +73,14 @@ opening: a new kind of subject is one more reader, never a second mechanism.
   names it and gives its badges from what it already holds, and being called tells it someone reads the subject now;
   readers draw the first badge after the link as a lamp and a word
   ([`subjectBadgeHtml`](ref:hub/src/shared/references.ts#subjectBadgeHtml)). pr-status's pull requests are the first.
+- *Subjects outside a message.* A document a worker showed or a shelf keeps links the same things, with no message read
+  to name them. One read, `messaging/subjects`, takes subject keys and URLs and answers what a message read would
+  ([`subjectsNamed`](ref:hub/src/messaging/subjects.ts#subjectsNamed), the same resolver and claims), one view per
+  claimed URL so every link drawn is badged. A document's frame asks it once per draw for the web links it drew
+  ([`claimDrawnLinks`](ref:hub/src/shared/references.ts#claimDrawnLinks), from
+  [`drawSections`](ref:hub/src/shared/view-sections.ts#drawSections) and Tower 3D's markdown frames), so being read
+  there tells an extension too that someone reads the subject now. The badge draws in the frame from the design's own
+  `.sbadge` rule, the one Messages draws by.
 - *Readers.* The CLI prints the words as written (label and key) and each source as a `↳ source:` line with its
   name, place, where it is, its quote, then its key and how to open it ([words](ref:hub/src/messaging/words.ts));
   exports say sources the same way and give an inline reference's key as its tip. A worker opens each kind with the
@@ -87,7 +98,13 @@ was. New kinds and places are additions every reader reads past. The m412 and pa
 - *Inline alone.* Loses where a message's knowledge came from without cluttering its sentence.
 - *Quote writing only a source with the passage, folded.* The comment would read before the passage it is about, and
   a terminal would show the passage after it; the inline reference keeps the passage first.
-- *A generic read by key (`tower read <key>`).* Left for when the per-kind table shows its gaps.
+- *A generic read by key (`tower read <key>`).* Left for when the per-kind table shows its gaps. A read of what
+  keys name is no longer deferred: shown documents needed it, and `messaging/subjects` is it; opening a key stays the
+  per-kind table's.
+- *Badges for documents on the board.* A board part listing what every shown document links would be computed for
+  documents nobody has open; asked per draw, the work runs only while someone reads.
+- *Claiming links in the client.* The claims and the extensions' `views` live with the running extensions; a renderer
+  matching patterns itself would hold a copy of them and still need the views.
 - *Opening a document at its place.* The page's `display` addresses a location by key, so a place handed with a
   subject is dropped; a document opens at its top until locations carry a place.
 

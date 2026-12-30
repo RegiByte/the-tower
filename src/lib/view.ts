@@ -168,6 +168,7 @@ export type {
   /** @provisional */ ViewCtx,
 } from '../shared/views.ts'
 export {
+  /** @provisional */ claimDrawnLinks,
   /** @provisional */ copyLabel,
   /** @provisional */ linkReferences,
   /** @provisional */ linkSubjects,

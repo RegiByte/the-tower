@@ -4,6 +4,7 @@ import { esc } from './format.ts'
 import { ICON } from './icons.ts'
 import { safeHref } from './markdown.ts'
 import { isBadKey, placeWords, subjectKey, type SubjectKey } from './subject-keys.ts'
+import type { Tower } from './shelf-page.ts'
 
 /** A document named in prose, its copy and the size of its discussion. */
 export type DocumentLink = DocumentInfo & { word: string }
@@ -48,8 +49,6 @@ export const referenceCss = `
   & .iref:hover { text-decoration: underline; }
   & .iref.gone { color: var(--muted); text-decoration: line-through; cursor: default; }
   & .gone-word { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); }
-  & .sbadge { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  & .sbadge::before { content: '●'; margin-inline: var(--sp-xs) 3px; color: var(--c-text); font-size: 0.8em; }
   & .sources { list-style: none; margin: var(--sp-2xs) 0 0; padding: 0; display: grid; gap: 2px; font: var(--fs-s)/1.5 var(--ui); }
   & .src { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-xs); min-width: 0; color: var(--muted); }
   & .src-open { display: inline-flex; flex: none; align-items: center; gap: var(--sp-2xs); padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: none; cursor: pointer; border-radius: var(--radius-control); }
@@ -112,14 +111,10 @@ const openAttrs = (read: SubjectKey, links: RefLinks) => {
  * `linkReferences`, which leaves the words inside a link as they are. @since 2.193
  */
 export const linkSubjects = (html: string, subjects: readonly SubjectView[] | undefined, links: RefLinks) => {
-  const claimed = subjects?.filter((s) => s.link !== undefined) ?? []
-  if (!html.includes('data-subject-ref') && !claimed.length) return html
+  if (!html.includes('data-subject-ref') && !subjects?.some((s) => s.link !== undefined)) return html
   const template = document.createElement('template')
   template.innerHTML = html
-  for (const a of template.content.querySelectorAll<HTMLAnchorElement>('a[href]')) {
-    const view = claimed.find((s) => s.link === a.getAttribute('href'))
-    if (view) claimLink(a, view)
-  }
+  claimLinksIn(template.content, subjects)
   for (const span of template.content.querySelectorAll<HTMLElement>('span[data-subject-ref]')) {
     const found = viewOf(span.dataset.subjectRef!, subjects)
     if (!found) {
@@ -163,6 +158,29 @@ const claimLink = (a: HTMLAnchorElement, view: SubjectView) => {
   a.setAttribute('aria-label', `${a.textContent}, ${badge.label}`)
   if (badge.hint) a.dataset.tip = badge.hint
   a.insertAdjacentHTML('afterend', subjectBadgeHtml(view))
+}
+
+/** Each link drawn in `root` that a subject's `link` names, as `claimLink` draws a claimed one. */
+const claimLinksIn = (root: ParentNode, subjects: readonly SubjectView[] | undefined) => {
+  const claimed = subjects?.filter((s) => s.link !== undefined) ?? []
+  if (!claimed.length) return
+  for (const a of root.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+    const view = claimed.find((s) => s.link === a.getAttribute('href'))
+    if (view) claimLink(a, view)
+  }
+}
+
+/**
+ * Draws the links in `root`, a document a worker showed or a shelf keeps, that extensions claim, as Messages draws
+ * a message's: named as the extension names them, their first badge after them. Read once (`messaging/subjects`), which
+ * tells each extension that someone reads those subjects now; nothing is read when `root` links nowhere on the web.
+ * @since 2.%NEXT:tower%
+ */
+export const claimDrawnLinks = async (tower: Pick<Tower, 'get'>, root: ParentNode) => {
+  const links = [...new Set([...root.querySelectorAll('a[href^="https://"]')].map((a) => a.getAttribute('href')!))]
+  if (!links.length) return
+  const { subjects } = await tower.get(`messaging/subjects?links=${encodeURIComponent(links.join('\n'))}` as 'messaging/subjects')
+  claimLinksIn(root, subjects)
 }
 
 /** A quote as one line, cut to what fits a summary: its whole is one press away. */
