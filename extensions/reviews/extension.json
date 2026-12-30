@@ -4,7 +4,7 @@
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
-    "tower": "2.%NEXT:tower%"
+    "tower": "2.197"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },

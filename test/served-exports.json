@@ -3713,7 +3713,7 @@
           "since": "2.195"
         },
         "claimDrawnLinks": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.197",
           "stability": "provisional"
         },
         "clearCopyStatus": {

@@ -11,7 +11,7 @@ For a worker, post and reply can return `worktreeOnly`, the absolute paths that 
 the hub's notes before the worktree goes away. The CLI prints a warning for each after confirming the send.
 Use `GET /messaging/documents?names=…` for other views. Pass absolute paths or `doc:` keys separated by newlines
 and URL-encoded together. The answer's `documents` maps each repo name requested to the same fields except `word`.
-Since 2.%NEXT:tower%, `GET /messaging/subjects?keys=…&links=…` names subjects for anything drawn outside a message:
+Since 2.197, `GET /messaging/subjects?keys=…&links=…` names subjects for anything drawn outside a message:
 subject keys and URLs, each newline-separated, answer `subjects` as a message read gives them, one per URL an
 extension's `links` claim.
 `GET /document/<project>/<repo>/<path>` serves the main copy first, then a worktree copy, oldest current session first.

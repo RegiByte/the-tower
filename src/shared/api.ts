@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.197'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -906,7 +906,7 @@ const MESSAGING_QUERIES = {
       keys: z.string().max(12000).optional().describe('Newline-separated subject keys, as a `tower:` link names them after its scheme.'),
       links: z.string().max(12000).optional().describe('Newline-separated URLs a drawn document links.'),
     })
-    .describe("The subjects of anything drawn outside a message, a document a worker showed or a shelf keeps, as a message read gives its own: each key's subject as it is now, a kind nothing running knows left out, and each URL an extension's `links` claim, one per URL, named and badged by the extension's `views`, which learns from being called that someone reads them now. @since 2.%NEXT:tower%"),
+    .describe("The subjects of anything drawn outside a message, a document a worker showed or a shelf keeps, as a message read gives its own: each key's subject as it is now, a kind nothing running knows left out, and each URL an extension's `links` claim, one per URL, named and badged by the extension's `views`, which learns from being called that someone reads them now. @since 2.197"),
   'messaging/locations': z
     .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })
     .describe('The home and thread root of each message, omitting unknown numbers. @since 2.158'),

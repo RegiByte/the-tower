@@ -126,7 +126,7 @@ export type Words = { label: string; hint?: string; destructive?: true }
  */
 export type CommandWords = Words & { icon?: string }
 
-/** A verb's words: `icon` as a command's, where a renderer draws the verb as a glyph alone, its label and hint the tip. @since 2.%NEXT:tower% */
+/** A verb's words: `icon` as a command's, where a renderer draws the verb as a glyph alone, its label and hint the tip. @since 2.197 */
 export type VerbWords = Words & { icon?: string }
 
 /** A view's words: `icon` as a command's, where a renderer draws the view as a button that opens it (a region of arity `toolbar`). @since 2.49 */
@@ -975,7 +975,7 @@ const Verb = z.strictObject({
   reply: since(Schema),
   scope: since(Scope.describe("`project`: refused on a floor where the capability is off, the floor its input's `project`.")),
   description: since(z.string().optional()),
-  words: since(Words.extend({ icon: sinceAt('2.%NEXT:tower%')(IconShape.optional().describe('Its glyph, where a renderer draws the verb as an icon alone, its label and hint the tip.')) }).optional()),
+  words: since(Words.extend({ icon: sinceAt('2.197')(IconShape.optional().describe('Its glyph, where a renderer draws the verb as an icon alone, its label and hint the tip.')) }).optional()),
   deprecated: since(Deprecated.optional()),
   cli: since(Cli.optional().describe('How it is typed under `tower x <capability>`, beyond the flags its input gives it with no declaration.')),
 })
