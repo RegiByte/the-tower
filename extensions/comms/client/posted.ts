@@ -9,26 +9,45 @@ const reEscaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
 
+const unescaped = (escaped: string) => escaped.replace(/&(amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]!)
+
 /** Where the page reads an attachment from, by its id as `esc` wrote it in html, as an attribute's value. */
-const attachmentUrl = (escaped: string) => esc(`/${itemPath(TOWER_WIDE, ATTACHMENTS, escaped.replace(/&(amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]!))}`)
+const attachmentUrl = (escaped: string) => esc(`/${itemPath(TOWER_WIDE, ATTACHMENTS, unescaped(escaped))}`)
+
+/** An image a message draws, by its path as written, with its size as messaging's reads give it (`images` on a message). */
+export type SizedImage = { src: string; w: number; h: number }
+
+/** The columns of a pair of images that reach the same height, from each one's width over its height. */
+const pairColumns = (left: number, right: number) =>
+  ({ '--pair-columns': `minmax(0, ${left}fr) minmax(0, ${right}fr)`, '--pair-ratio': String(left + right) })
+
+const styleOf = (props: Record<string, string>) => Object.entries(props).map(([k, v]) => `${k}: ${v}`).join('; ')
 
 /**
  * A message's html with each image and link naming a file of the attachments collection (`dir`) read from the tower:
- * consecutive images share a wrapping row of previews that open whole, and any other file is a named link.
+ * consecutive images share a wrapping row of previews that open whole, and any other file is a named link. An image of
+ * `images` is laid out at its size before its bytes arrive.
  */
-export const attachedHtml = (html: string, board: Board) => {
+export const attachedHtml = (html: string, board: Board, images: readonly SizedImage[]) => {
   const dir = attachmentsDir(board)
   if (!dir || !html.includes(esc(dir))) return html
   const at = reEscaped(esc(`${dir}/`))
   const image = `<img src="${at}([^"/.][^"/]*)"([^>]*)>`
   const imageRun = new RegExp(`${image}(?:(?:<br>|\\s)*${image})*`, 'g')
-  const images = new RegExp(image, 'g')
-  const count = [...html.matchAll(images)].length
+  const imagesIn = new RegExp(image, 'g')
+  const count = [...html.matchAll(imagesIn)].length
+  const sizeOf = (id: string) => images.find((i) => i.src === `${dir}/${unescaped(id)}`)
   return html
     .replace(imageRun, (run) => {
-      const cards = run.replace(images, (_, id: string, rest: string) =>
-        `<button type="button" class="shot" data-image aria-haspopup="dialog"><img src="${attachmentUrl(id)}"${rest}></button>`)
-      return `<span class="shots" data-image-count="${count}">${cards.replace(/<\/button>(?:<br>|\s)+(?=<button)/g, '</button>')}</span>`
+      const sizes = [...run.matchAll(imagesIn)].map(([, id]) => sizeOf(id!))
+      const cards = run.replace(imagesIn, (_, id: string, rest: string) => {
+        const size = sizeOf(id)
+        const sized = size ? ` width="${size.w}" height="${size.h}" style="${styleOf({ '--shot-w': String(size.w), '--shot-h': String(size.h) })}"` : ''
+        return `<button type="button" class="shot" data-image aria-haspopup="dialog"><img src="${attachmentUrl(id)}"${sized}${rest}></button>`
+      })
+      const [left, right] = sizes
+      const pair = count === 2 && sizes.length === 2 && left && right ? ` style="${styleOf(pairColumns(left.w / left.h, right.w / right.h))}"` : ''
+      return `<span class="shots" data-image-count="${count}"${pair}>${cards.replace(/<\/button>(?:<br>|\s)+(?=<button)/g, '</button>')}</span>`
     })
     .replace(new RegExp(`<a href="${at}([^"/.][^"/]*)"([^>]*)>`, 'g'), (_, id: string, rest: string) => `<a class="file" href="${attachmentUrl(id)}"${rest}>${ICON.doc}`)
 }
@@ -40,8 +59,7 @@ const sizeImagePair = (pair: HTMLElement) => {
   const ratios = [...pair.querySelectorAll('img')].map((img) => img.naturalWidth / img.naturalHeight)
   const [left, right] = ratios
   if (!left || !right) return
-  pair.style.setProperty('--pair-columns', `minmax(0, ${left}fr) minmax(0, ${right}fr)`)
-  pair.style.setProperty('--pair-ratio', String(left + right))
+  for (const [k, v] of Object.entries(pairColumns(left, right))) pair.style.setProperty(k, v)
 }
 
 export { attachmentsDir }
@@ -79,10 +97,11 @@ export const openImage = (shot: HTMLElement, closed: () => void) => {
 export const attachmentCss = `
   & .md .shots { display: flex; flex-wrap: wrap; gap: var(--sp-xs); margin: var(--sp-xs) 0; }
   & .md button.shot { flex: none; display: block; width: 112px; max-width: 100%; height: 112px; padding: 0; border: 0; background: none; cursor: zoom-in; }
-  & .md button.shot img { display: block; box-sizing: border-box; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-card); }
+  & .md button.shot img { --shot-border: 1px; display: block; box-sizing: border-box; width: 100%; height: 100%; object-fit: cover; border: var(--shot-border) solid var(--line); border-radius: var(--radius-card); }
   & :is(.msg, .brief-view) .shots:is([data-image-count="1"], [data-image-count="2"]) { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; justify-items: start; }
   & :is(.msg, .brief-view) .shots:is([data-image-count="1"], [data-image-count="2"]) .shot { width: fit-content; height: auto; }
   & :is(.msg, .brief-view) .shots:is([data-image-count="1"], [data-image-count="2"]) img { width: auto; height: auto; max-width: 100%; max-height: var(--shot-limit); }
+  & :is(.msg, .brief-view) .shots[data-image-count="1"] img[width] { width: calc(min(var(--shot-w) * 1px, (var(--shot-limit) - 2 * var(--shot-border)) * var(--shot-w) / var(--shot-h)) + 2 * var(--shot-border)); }
   & ${imagePairs} {
     max-width: calc(var(--shot-limit) * var(--pair-ratio) + var(--sp-xs));
     grid-template-columns: var(--pair-columns, repeat(2, minmax(0, 1fr)));

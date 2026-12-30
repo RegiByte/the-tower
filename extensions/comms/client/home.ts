@@ -489,7 +489,7 @@ const passagesHtml = (html: string) => {
 
 /** A message's words as drawn, with attachments, and links to the channels and messages they name. */
 const textHtml = (board: Board, who: string, m: MessageView, links: RefLinks) => {
-  const html = linkSubjects(passagesHtml(attachedHtml(wordsHtml(who, m), board)), m.subjects, links)
+  const html = linkSubjects(passagesHtml(attachedHtml(wordsHtml(who, m), board, m.images ?? [])), m.subjects, links)
   return m.documents || /#|m[1-9]/.test(m.text) ? linkReferences(html, links, m.documents) : html
 }
 

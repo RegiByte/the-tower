@@ -21,6 +21,7 @@ export type MessageView = {
   home: string
   author: Party
   documents?: DocumentLink[]
+  images?: { src: string; w: number; h: number }[]
   addressed?: Party[]
   reactions?: { emoji: string; by: Party[] }[]
   labels?: Label[]
