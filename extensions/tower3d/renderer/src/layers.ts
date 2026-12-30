@@ -28,14 +28,14 @@ import type { VideoWall } from './room.ts'
 import type { Board, Card } from './api.ts'
 import type { AddedTidy } from '/lib/extension.js'
 
+/** Puts an object on a level of the scene, out of wherever it hung before (`hangOn`). */
+type ToLevel = (level: number, o: THREE.Object3D) => void
+
 /**
  * Scene objects kept in step with the plan, one per slot it wants, by key, each hung on the level its slot stands on.
  * `keep` brings a kept item up to its slot, or answers false when the item must be made anew; `leave` runs as an item
  * goes, before it is discarded. Each is handed the plan being reconciled.
  */
-/** Puts an object on a level of the scene, out of wherever it hung before (`hangOn`). */
-type ToLevel = (level: number, o: THREE.Object3D) => void
-
 export type Layer<S, T> = {
   slots: (p: Plan) => [key: string, slot: S][]
   level: (slot: S, p: Plan) => number

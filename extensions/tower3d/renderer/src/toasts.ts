@@ -38,10 +38,10 @@ export function startToasts({ tower }: { tower: Tower }) {
   const call = <K extends Parameters<Tower['call']>[0]>(verb: K, body: Parameters<typeof tower.call<K>>[1]) =>
     tower.call(verb, body).catch((err: Error) => (toast(err.message), undefined))
 
-  /** A call the board offers, with the fields the user supplied. */
   /** `request` with its failure told in a toast, a throw before anything is sent too: answers undefined then. */
   const tried = <R>(request: () => R | Promise<R>) => Promise.resolve().then(request).catch((err: Error) => (toast(err.message), undefined))
 
+  /** A call the board offers, with the fields the user supplied. */
   const offered = <V extends ApiVerb>(c: Call<V>, fields?: Partial<Verbs[V]>) => tried(() => tower.run(c, fields))
 
   const copiedAs = (text: string, what: string) => copyTelling(text, what, toast)

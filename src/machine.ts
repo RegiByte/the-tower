@@ -310,8 +310,10 @@ const UP_GIVE_UP_MS = 180_000
 /** What holds the place a daemon serves at: nothing, this system's daemon, or something else, described. */
 export type Holder = { t: 'nothing' } | { t: 'ours' } | { t: 'other'; what: string }
 
-/** `where`: the socket or URL it serves at; `script`, relative to the repo. */
-/** `config`: the config of the system it belongs to, which every daemon reads from its environment. */
+/**
+ * `where`: the socket or URL it serves at; `script`, relative to the repo.
+ * `config`: the config of the system it belongs to, which every daemon reads from its environment.
+ */
 export type Daemon = { name: string; script: string; config: string; log: string; pid: string; where: string; holder: () => Promise<Holder> }
 
 const socketHolder = (socket: string) => async (): Promise<Holder> => ((await answers(socket)) ? { t: 'ours' } : { t: 'nothing' })

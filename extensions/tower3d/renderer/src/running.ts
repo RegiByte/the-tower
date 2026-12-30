@@ -60,8 +60,8 @@ const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-dig
  * `landed` act. What Tidy
  * would end is edged in amber, and its head, Tidy's line, is the floor's `tidy` act. More than fit end in a row
  * counting the rest, which the floor panel lists.
+ * `added`: the extensions' tidy entries on the floor, counted in the head's line.
  */
-/** `added`: the extensions' tidy entries on the floor, counted in the head's line. */
 export function buildRunning(p: Plan, level: FloorLevel, added: AddedTidy[]): Running {
   const spot = runningSpot(p)
   const all = rowsOf(level.floor)

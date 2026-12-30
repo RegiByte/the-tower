@@ -239,7 +239,6 @@ const happeningsOf = (hook: Hook): Happening[] => {
 const normalizeClaude = (_header: SessionHeader): Normalizer => (event: LogEvent) =>
   event[1] === 'h' ? happeningsOf(event[2]).map((happening) => [event[0], 'e', happening]) : [event]
 
-/** Claude's tool calls in words: a path in a line relative to the session's folder. */
 /** A described call's own argument in one line (`ToolFormat.arg`). */
 const argFieldOf = (tool: string, input: Record<string, unknown>) =>
   typeof input.description !== 'string' || !input.description || !ARG_FIELDS[tool] ? undefined : ARG_FIELDS[tool].find((f) => typeof input[f] === 'string' && input[f])
@@ -257,6 +256,7 @@ const clippedOf = (tool: string, input: Record<string, unknown>) => {
   return value.includes('\n') || value.length > LINE_CHARS
 }
 
+/** Claude's tool calls in words: a path in a line relative to the session's folder. */
 export const claudeTools = ({ cwd }: SessionHeader): ToolFormat => ({ line: (tool, input) => lineOf(tool, input, cwd), label: labelOf, arg: (tool, input) => argOf(tool, input, cwd), clipped: clippedOf })
 
 /** A question of `AskUserQuestion`'s input. */

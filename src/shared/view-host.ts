@@ -77,7 +77,6 @@ export type HostDeps = {
   fills: Fills
 }
 
-/** Where a view is mounted: its scale, its options, and `showing`, told what it shows below its subject, where a renderer names that. */
 /**
  * Where a view is mounted: its region's scale, its options, `showing` (`kit.showing`), its location's `args`, and
  * `kept`, what it kept of itself when the viewer last left it there (`Mounted.kept`), handed as `ctx.kept`.

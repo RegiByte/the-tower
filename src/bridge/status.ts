@@ -89,8 +89,9 @@ export const readsOutput = ({ status }: SessionState) => status === 'booting' ||
 const screenAfter = (state: SessionState, event: NormalEvent): BlockedKind | undefined =>
   event[1] === 'o' && readsOutput(state) ? (blockedBy(event[2]) ?? state.blocked) : state.blocked
 
-/** The status a session moves to as if no screen held it: a blocked session is one that hasn't started. */
 /**
+ * The status a session moves to as if no screen held it: a blocked session is one that hasn't started.
+ *
  * A stop with no turn running ends none: a runtime that runs a manual `/compact` as a turn of its own stops after it.
  * A manual `/compact` works between turns and leaves the session idle when it ends, or watching when it was watching:
  * what can wake the main loop still runs. Any other compaction leaves the status as it was: an automatic one runs

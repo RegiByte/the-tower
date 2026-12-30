@@ -303,14 +303,14 @@ export function startFrames(started: FramesDeps) {
   /** The wall clock when the page opened, in seconds: the cats keep their schedules across loads. */
   const opened = wallNow() / 1000
 
-  /**
-   * The cats roam on their schedules, but for one that sits on the desk of whoever has waited longest, and the one on
-   * your floor, which follows you while you walk it.
-   */
   /** What a petted cat sits on: the desk it watches once it is up there, else its floor, so a cat petted mid-walk stays down. */
   const petHeight = (cat: Cat, waiter: Desk | undefined) =>
     cat.watching && cat.root.position.y > levelY(cat.level) + DESK.height / 2 ? deskPerch(waiter!).at.y : levelY(cat.level)
 
+  /**
+   * The cats roam on their schedules, but for one that sits on the desk of whoever has waited longest, and the one on
+   * your floor, which follows you while you walk it.
+   */
   function tickCats(dt: number, t: number) {
     const places = new Map(CATS.map((name) => [name, catAt(name, opened + t, planNow())]))
     const waiter = heededWaits(boardNow()!, heed()).map((w) => layers.desks.get(w.id)).find(Boolean)

@@ -1459,8 +1459,10 @@ async function resume(press, call) {
   if (reply?.t === 'spawned') selectArriving(reply.id)
 }
 
-/** Every stranded worker of a floor resumed, one after another, asked first with the list. */
-/** @param {Press} press @param {Floor} f */
+/**
+ * Every stranded worker of a floor resumed, one after another, asked first with the list.
+ * @param {Press} press @param {Floor} f
+ */
 async function resumeAll(press, f) {
   const stranded = strandedOf(f)
   if (!(await ask(resumeAllAsk(f, stranded), 'Resume all'))) return

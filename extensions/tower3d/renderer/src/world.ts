@@ -214,8 +214,10 @@ function roomSigns(p: Plan, tint: string) {
   return g
 }
 
-/** The landing in front of the elevator: a rug in the floor's color with its number painted on, garage-style. */
-/** The floor's number on a rug before the elevator, ending short of the first row's desk rugs (2.33 m out from the core). */
+/**
+ * The landing in front of the elevator: a rug in the floor's color with its number painted on, garage-style, ending
+ * short of the first row's desk rugs (2.33 m out from the core).
+ */
 function landingRug(p: Plan, number: string, tint: string, color: string) {
   const g = new THREE.Group()
   const z = coreFront(p) + 1.3

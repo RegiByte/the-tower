@@ -261,7 +261,6 @@ export function picker<D extends Shown>() {
   const leftOf = (s: S): Left => (s.preview.t === 'idle' || s.preview.t === 'closed' ? {} : s.preview.left ?? {})
   /** The travelling reports and pages whose files can go along in the format. */
   const carriable = (s: S) => travelling(s).filter((d) => takesFiles(s.format, d) && imageable(assetsOf(s)[d.handle]))
-  /** Those the user took along, and the pages the user left out: what the request names. */
   /** The travelling reports and pages whose files go along: those the user took along, and those the tower took that the user didn't leave. */
   const imaged = (s: S) => carriable(s).filter((d) => s.images.has(d.handle) || (!s.alone.has(d.handle) && includedOf(s).has(d.handle)))
   /** The parts chosen that the chosen turns hold: a part with nothing in them neither travels nor shows as chosen. */

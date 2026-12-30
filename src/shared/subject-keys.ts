@@ -14,6 +14,7 @@
  * Kinds are added, never renamed or reused, so words written today read the same later; a reader shows the label of a
  * kind or a place it doesn't know. The check tests a key's shape, never whether what it names still exists.
  */
+
 /** A session id, which is also a worker key when it is its lineage's first. */
 const SESSION = '\\d{8}-\\d{6}-[0-9a-f]{4}'
 

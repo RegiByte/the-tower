@@ -59,15 +59,15 @@ export const CALLSIGN_NAME = /^[A-Z][A-Z0-9]*$/
 /** A callsign typed for a new worker, upper-cased: a name, and a number if given. */
 const TYPED = /^[A-Z][A-Z0-9]*(-[0-9]+)?$/
 
+/** Whether `typed` is no callsign at all: not a name of letters and digits, with a number after a dash if you like. */
+export const callsignMalformed = (typed: string): boolean => !TYPED.test(typed.trim().toUpperCase())
+
 /**
  * Why `typed` can't be a new worker's callsign: it isn't `NAME` or `NAME-NN`, or it is held by one of `held` (the
  * callsigns of the workers on duty); `undefined` when it can. A typed `NAME-NN` is held only by that exact callsign. A
  * bare `NAME` takes its number at spawn, so it is held by any worker of that name, the rule a drawn callsign follows
  * (`freshId`).
  */
-/** Whether `typed` is no callsign at all: not a name of letters and digits, with a number after a dash if you like. */
-export const callsignMalformed = (typed: string): boolean => !TYPED.test(typed.trim().toUpperCase())
-
 export const callsignRefused = (typed: string, held: Iterable<string>): string | undefined => {
   const given = typed.trim().toUpperCase()
   if (!TYPED.test(given)) return `"${typed.trim()}" is not a callsign: a name of letters and digits starting with a letter, and a number after a dash if you like (HOLMES, HOLMES-42)`

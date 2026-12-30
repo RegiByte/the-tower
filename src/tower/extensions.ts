@@ -104,8 +104,10 @@ export type Launcher = { id: string; cap: string; fields: Map<string, CompiledFi
 /** A capability as a call finds it: provided by nobody, provided and not running, being started or restarted, or running. */
 export type Live = { t: 'none' } | { t: 'down'; why: string } | { t: 'moving'; why: 'starting' | 'restarting' } | { t: 'up'; a: Accepted; instance: Instance }
 
-/** What the registry is computed over, and what runs: the latest resolve, how each start went (`at`, when), the resources and their instances. */
-/** `read`: the folder of each extension that has run and its stamp (`folderStamp`) when the tower last read it, by id. */
+/**
+ * What the registry is computed over, and what runs: the latest resolve, how each start went (`at`, when), the resources and their instances.
+ * `read`: the folder of each extension that has run and its stamp (`folderStamp`) when the tower last read it, by id.
+ */
 type Held = { resolved: Resolved; outcomes: Map<string, Outcome>; at: number; resources: SystemConfig; system: Record<string, unknown>; read: Map<string, { dir: string; stamp: string }> }
 
 const NO_RESOLVED: Resolved = { order: [], accepted: new Map(), refused: new Map() }
@@ -410,14 +412,14 @@ export class UnsettledError extends Error {
   }
 }
 
-/**
- * The extension's `start`: its server module's default export, imported afresh for each hash with every module it
- * imports inside its folder; none without a server.
- */
 /** The folds its manifest projects, by kind. */
 const projectedFolds = (a: Accepted): Record<string, Fold> =>
   Object.fromEntries([...a.folds].flatMap(([kind, compiled]) => (compiled.projected ? [[kind, compiled.projected]] : [])))
 
+/**
+ * The extension's `start`: its server module's default export, imported afresh for each hash with every module it
+ * imports inside its folder; none without a server.
+ */
 const startOf = async (a: Accepted, hash: string): Promise<Start> => {
   if (!a.manifest.server) return () => ({})
   const module = await importFresh(a.dir, a.manifest.server, hash)
