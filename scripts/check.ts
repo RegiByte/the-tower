@@ -57,17 +57,22 @@ type Progress = { head: string; passed: number }
 const PROGRESS = path.resolve(REPO, git('rev-parse', '--git-path', 'check-progress.json'))
 
 const readProgress = (): Progress | undefined => {
+  let text: string
   try {
-    return JSON.parse(readFileSync(PROGRESS, 'utf8'))
+    text = readFileSync(PROGRESS, 'utf8')
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined
     throw err
+  }
+  try {
+    return JSON.parse(text)
+  } catch (err) {
+    throw new Error(`${PROGRESS} holds no record the check wrote: delete it, then run the check again`, { cause: err })
   }
 }
 
 /** The step to start at: `from` when the record shows every step before it passed on `head`, else the first, and why. */
 const startAt = (from: number, head: string, clean: boolean, progress: Progress | undefined): { start: number; why?: string } => {
-  if (from === 1) return { start: 1 }
   if (!clean) return { start: 1, why: 'the tree has uncommitted changes' }
   if (!progress) return { start: 1, why: 'no earlier run is recorded' }
   if (progress.head !== head) return { start: 1, why: `the steps passed on ${progress.head.slice(0, 10)}, and HEAD is ${head.slice(0, 10)} now` }
@@ -83,26 +88,31 @@ if (!Number.isInteger(from) || from < 1 || from > steps.length) {
   process.exit(1)
 }
 const head = git('rev-parse', 'HEAD')
-const clean = git('status', '--porcelain') === ''
-const { start, why } = startAt(from, head, clean, readProgress())
+/** Whether the tree is as committed, at the commit the run started on: what a step that passes is recorded against. */
+const steady = () => git('status', '--porcelain') === '' && git('rev-parse', 'HEAD') === head
+const { start, why } = from === 1 ? { start: 1 } : startAt(from, head, steady(), readProgress())
 if (why) console.log(`check: starting from step 1, not ${from}: ${why}`)
 else if (start > 1) console.log(`check: resuming at step ${start}: steps 1 to ${start - 1} passed on ${head.slice(0, 10)}`)
 
-/** Only a run that started on a clean tree records what passed, and only while HEAD stays where it started. */
-const record = (passed: number) => {
-  if (clean && git('rev-parse', 'HEAD') === head) writeFileSync(PROGRESS, JSON.stringify({ head, passed } satisfies Progress))
-}
+const record = (passed: number) => writeFileSync(PROGRESS, JSON.stringify({ head, passed } satisfies Progress))
+/**
+ * A step is recorded only if the tree was steady before it ran and after it passed, and every step before it was. A
+ * step run on edits made mid-run, or after HEAD moved, passed on other content than the commit's.
+ */
+let recording = steady()
 
 process.env.KB_BASE = git('merge-base', 'HEAD', 'origin/main')
-record(start - 1)
+if (recording) record(start - 1)
 for (const [i, step] of steps.entries()) {
   if (i + 1 < start) continue
   console.log(`\n[${i + 1}/${steps.length}] ${step.name}\n$ ${step.run}`)
+  recording &&= steady()
   const result = spawnSync(step.run, { cwd: REPO, shell: true, stdio: 'inherit' })
   if (result.status !== 0) {
     console.error(`\ncheck failed at step ${i + 1}/${steps.length}: ${step.name}\n$ ${step.run}\nA failure that isn't the commit's own (a flake, a busy machine) reruns from this step: npm run check -- --from ${i + 1}`)
     process.exit(result.status ?? 1)
   }
-  record(i + 1)
+  recording &&= steady()
+  if (recording) record(i + 1)
 }
 console.log(`\ncheck: all ${steps.length} steps passed`)
