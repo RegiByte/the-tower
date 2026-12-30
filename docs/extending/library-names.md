@@ -393,7 +393,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `itemGroupsHtml` | `/lib/view.js` | The rows matching `query`, by month, `open` the key of the row shown; `empty` said when none match. |
 | `itemKey` | `/lib/board.js` | The key of a floor's collection's item. |
 | `itemKind` | `/lib/view.js` | What a kept item is, by its name's ending. |
-| `itemListCss` | `/lib/view.js` | The list's look, from the design's tokens: the search box stays put, the rows scroll under sticky month headings. |
+| `itemListCss` | `/lib/view.js` | The look of an item list (`mountItemList`), from the design's tokens: the search box stays put, the rows scroll under sticky month headings. |
 | `itemPath` | `/lib/view.js` | Where an item's content is read from, and served from on its own at the tower's origin (sandboxed). |
 | `ItemsChange` | `/lib/board.js` | A change of a list whose items have an `id`: each item in `items` changed or new, and `order` the list's ids when they moved. |
 | `itemsCss` | `/lib/view.js` | The rows' and trays' look, from the design's tokens. |

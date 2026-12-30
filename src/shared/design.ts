@@ -558,6 +558,38 @@ export const PANE_FIT = `--fit-pad: var(--pane-pad, var(--sp-xl)); --fit-hair: m
   --fit-outer: max(var(--fit-inner), calc(var(--main-radius) - var(--fit-pad)));`
 
 /**
+ * The look of an item list (`mountItemList`), from the design's tokens: the search box stays put, the rows scroll under
+ * sticky month headings. Part of the components every page's `/design.css` carries; a document that doesn't link it, such
+ * as a frame a renderer writes, loads it on its own.
+ */
+export const itemListCss = `
+.item-group > tower-menu-area { display: block; }
+.item-list { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.item-search { flex: none; display: flex; align-items: center; gap: var(--sp-xs); margin: var(--sp-s) var(--sp-m); padding: 0 var(--sp-m); min-height: var(--control);
+  border: var(--fit-hair, 1px) solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--faint); }
+.item-search:focus-within { border-color: var(--accent); }
+.item-search .icon { flex: none; width: var(--icon-m); height: var(--icon-m); }
+.item-search input { flex: 1; min-width: 0; padding: var(--sp-xs) 0; border: none; outline: none; background: none; color: var(--ink); font: inherit; font-size: var(--fs-s); }
+.item-search input::placeholder { color: var(--faint); }
+.item-groups { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.item-month { position: sticky; top: 0; z-index: 1; margin: 0; padding: var(--sp-s) var(--sp-m) var(--sp-2xs); background: var(--item-list-bg, var(--panel));
+  color: var(--muted); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.item-month span { margin-left: var(--sp-2xs); color: var(--faint); font-weight: 400; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.item-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-s); align-items: baseline; width: 100%; min-height: var(--control);
+  padding: var(--sp-xs) var(--sp-m); border: none; border-bottom: var(--fit-hair, 1px) solid var(--line); border-radius: 0; background: none;
+  font: inherit; font-size: var(--fs-s); font-weight: 400; text-align: left; color: var(--ink); cursor: pointer; }
+.item-row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.item-row .at { color: var(--faint); font: var(--fs-xs)/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.item-row .line { grid-column: 1 / -1; color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.item-row .meta { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: var(--fs-xs)/1.4 var(--mono); }
+.item-row:hover { background: var(--hover); }
+.item-row.sel { background: var(--selected-fill); }
+.item-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.item-empty { padding: var(--sp-m); color: var(--faint); font-style: italic; font-size: var(--fs-s); }
+@media (pointer: coarse) { .item-row { padding-block: var(--sp-s); } .item-search { min-height: 44px; } }
+`
+
+/**
  * The components every renderer draws the same way, by class: an attention class (`needs`, `ready`, `working`,
  * `quiet`, `broken`, and `offered`, a policy's slot waiting to be started, its text tone its own colour) sets `--c`, the text colour on it, `--on`, and its tone as text on paper, `--c-text`; a lamp,
  * pill, chip and meter read them, and so does an `.sbadge`, what an extension says of a link it claimed, after the link
@@ -578,7 +610,7 @@ export const PANE_FIT = `--fit-pad: var(--pane-pad, var(--sp-xl)); --fit-hair: m
  * variable again on every style recalc and paints the mask blank until it decodes, so the icon blinks whenever anything restyles the page.
  * `--glyph: url(…)` is still read, for markup written before `glyphHtml` drew the url inline; such a glyph keeps the blink.
  */
-const COMPONENTS = `
+const COMPONENTS = `${itemListCss}
 .tower-fit { ${PANE_FIT} }
 .icon { width: var(--icon-s); height: var(--icon-s); flex: none; vertical-align: -.125em; }
 .icon-btn { display: inline-grid; place-items: center; min-width: var(--control); min-height: var(--control); padding: 0; border: 1px solid transparent; border-radius: var(--radius-control);

@@ -27,7 +27,7 @@ import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayou
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
-import { hueProperties, NO_HUE, sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
+import { hueProperties, NO_HUE, sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { inboxLine, needsHtml, snoozedHtml, TERMINAL } from './inbox.js'
 import { addedMenu, confirmHtml, menuHtml, phoneMenu, waitMenu, workerMenu } from './menu.js'
@@ -53,7 +53,7 @@ import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './wor
 const bar = /** @type {HTMLElement} */ (document.getElementById('bar'))
 const screen = /** @type {HTMLElement} */ (document.getElementById('screen'))
 const tabs = /** @type {HTMLElement} */ (document.getElementById('tabs'))
-document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + answerCss + itemListCss + floorPickCss + HUE_CSS) }))
+document.head.append(Object.assign(document.createElement('style'), { textContent: componentsLayer(panelsCss + markdownCss + toastsCss + answerCss + floorPickCss + HUE_CSS) }))
 watchTips(document)
 /**
  * Nothing zooms the page: iOS Safari pinches it whatever `touch-action` says once a pinch outlasts its first gesture

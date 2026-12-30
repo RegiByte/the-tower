@@ -76,10 +76,10 @@ export {
   byMonth,
   dateInName,
   itemGroupsHtml,
-  itemListCss,
   mountItemList,
   rowsMatching,
 } from '../shared/item-list.ts'
+export { itemListCss } from '../shared/design.ts'
 export type {
   ListRow,
   MonthGroup,

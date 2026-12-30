@@ -65,34 +65,6 @@ export const itemGroupsHtml = (rows: ListRow[], query: string, open: string | un
     .join('')
 }
 
-/** The list's look, from the design's tokens: the search box stays put, the rows scroll under sticky month headings. */
-export const itemListCss = `
-.item-group > tower-menu-area { display: block; }
-.item-list { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.item-search { flex: none; display: flex; align-items: center; gap: var(--sp-xs); margin: var(--sp-s) var(--sp-m); padding: 0 var(--sp-m); min-height: var(--control);
-  border: var(--fit-hair, 1px) solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); color: var(--faint); }
-.item-search:focus-within { border-color: var(--accent); }
-.item-search .icon { flex: none; width: var(--icon-m); height: var(--icon-m); }
-.item-search input { flex: 1; min-width: 0; padding: var(--sp-xs) 0; border: none; outline: none; background: none; color: var(--ink); font: inherit; font-size: var(--fs-s); }
-.item-search input::placeholder { color: var(--faint); }
-.item-groups { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.item-month { position: sticky; top: 0; z-index: 1; margin: 0; padding: var(--sp-s) var(--sp-m) var(--sp-2xs); background: var(--item-list-bg, var(--panel));
-  color: var(--muted); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.item-month span { margin-left: var(--sp-2xs); color: var(--faint); font-weight: 400; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.item-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-s); align-items: baseline; width: 100%; min-height: var(--control);
-  padding: var(--sp-xs) var(--sp-m); border: none; border-bottom: var(--fit-hair, 1px) solid var(--line); border-radius: 0; background: none;
-  font: inherit; font-size: var(--fs-s); font-weight: 400; text-align: left; color: var(--ink); cursor: pointer; }
-.item-row .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.item-row .at { color: var(--faint); font: var(--fs-xs)/1.4 var(--mono); font-variant-numeric: tabular-nums; }
-.item-row .line { grid-column: 1 / -1; color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.item-row .meta { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: var(--fs-xs)/1.4 var(--mono); }
-.item-row:hover { background: var(--hover); }
-.item-row.sel { background: var(--selected-fill); }
-.item-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.item-empty { padding: var(--sp-m); color: var(--faint); font-style: italic; font-size: var(--fs-s); }
-@media (pointer: coarse) { .item-row { padding-block: var(--sp-s); } .item-search { min-height: 44px; } }
-`
-
 /**
  * The list mounted in `host`: a search box labelled by `label` (the collection's name) over the rows, filtered as the
  * user types. `draw` lays out the rows anew, `open` the key of the one shown; a press on a row hands `press` its key.

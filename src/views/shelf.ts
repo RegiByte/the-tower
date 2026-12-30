@@ -1,6 +1,6 @@
 import type { Board, Floor, ShelfEntry } from '/lib/board.js'
 import { onDisk, rendererUrl, shelfKind, shelfPage, shelfPaths, shelfSource } from '/lib/cards.js'
-import { actsHtml, closeHtml, componentsLayer, dateInName, failedHtml, fileButtonsHtml, fileCall, ICON, itemListCss, type ListRow, type Mount, mountItemList, type ViewAct, viewCss } from '/lib/view.js'
+import { actsHtml, closeHtml, dateInName, failedHtml, fileButtonsHtml, fileCall, ICON, type ListRow, type Mount, mountItemList, type ViewAct, viewCss } from '/lib/view.js'
 import { base, esc, tagOf } from '/lib/words.js'
 import type { RelayedUi, Tower } from '../shared/shelf-page.ts'
 import { decoded, type LinkTo, NO_HREF } from '../shared/view-frame.ts'
@@ -22,8 +22,7 @@ export type ShelfOptions = { acts?: ViewAct[] }
 
 const ID = 'tower/shelf'
 
-const STYLE = `${componentsLayer(itemListCss)}
-${viewCss(
+const STYLE = viewCss(
   ID,
   `&[data-view] :is(button, a):not(.item-list *) { max-width: 100%; padding: var(--sp-2xs) var(--sp-s); font-size: var(--fs-s); font-weight: 400; border-radius: var(--radius-control); background: none; color: var(--muted);
     border: 1px solid transparent; text-decoration: none; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -54,7 +53,7 @@ ${viewCss(
     & .shelf-head .actions button { min-width: 44px; }
   }
   ${SECTIONS_RULES}`,
-)}`
+)
 
 /** A kept item by its tag, as every renderer calls it; any other file by its name. */
 const fileName = (entry: ShelfEntry, file: string) => ('item' in entry ? tagOf(file) : base(file).replace(/\.md$/, ''))
