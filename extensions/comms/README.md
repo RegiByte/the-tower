@@ -16,6 +16,9 @@ extension and `messaging` is the core's.
 - **A message's menu**: the ⋯ among a message's hover actions, where the renderer draws subject menus: **Copy as
   Markdown**, the message as written, then what extensions offer on a `message` subject, which Messages publishes on
   the page's bus for each message it draws.
+- **A document's menu**: the ⋯ at the end of a document discussion's head, where the renderer draws subject menus: the
+  document's own subject menu, the same one its link opens (a browser tab, Reveal in Finder, Open in your editor, Copy
+  path, and what extensions offer), while a copy of it is on disk.
 - **A passage of a message**: words picked inside one message are a `passage` of its `message:<n>` subject, with the
   same toolbar over them as a document's passages (Listen, Note, Quote, what extensions offer on `passage`). A pick
   across two messages opens nothing. A message is drawn with a mark naming the source lines before each block, as a

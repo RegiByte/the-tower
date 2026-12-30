@@ -620,7 +620,7 @@ const subjectMenu = subjectMenus(/** @type {HTMLElement & { items: unknown }} */
   board, opened: openedViews, origins, display, pick: doPick, beside: menuBeside, pin: pinIn, screen: screenIn, held: (key) => bus.at(key),
   pane: (id, view) => goTo({ view: WORKER, subject: `card:${id}`, pane: { view } }),
   file: (does) => void told(tower.run([does.verb, { path: does.path }])),
-  copy: (does) => void copyTelling(does.text, 'the message as Markdown', toast),
+  copy: (does) => void copyTelling(does.text, does.what, toast),
   unkeep: async (does, press) => {
     const c = floorOf(does.project)?.collections.find((d) => d.id === does.collection)
     const item = c?.items.find((i) => i.id === does.id)

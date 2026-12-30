@@ -36,8 +36,11 @@ export type FilePick = { t: 'file'; verb: 'reveal' | 'edit'; path: string }
 /** A kept item deleted for good, once the user agrees: the `collection/delete` call on it. @since 2.188 */
 export type UnkeepPick = { t: 'unkeep'; project: string; collection: string; id: string }
 
-/** Words put on the clipboard: a message's markdown as written. @since 2.190 */
-export type CopyPick = { t: 'copy'; text: string }
+/**
+ * Words put on the clipboard: a message's markdown as written, a file's full path; `what` names them for the toast that
+ * says they were copied, `the path` (@since 2.%NEXT:tower%). @since 2.190
+ */
+export type CopyPick = { t: 'copy'; text: string; what: string }
 
 /** A page of the web, opened beside the renderer. */
 export type LinkPick = { t: 'link'; href: string }
@@ -184,11 +187,15 @@ const workerLine = (c: Card): MenuLine[] => {
   return [{ id: 'worker', label: `Show ${c.callsign}'s ${verb === 'drive' ? 'terminal' : 'brief'}`, hint: verbHint('card', verb, c), icon: verb === 'drive' ? 'shell' : 'thread', does: { t: 'action', subject: 'card', verb, id: c.id } }]
 }
 
-/** A showing's own lines, by id: a browser tab, a file's Finder and editor, and its worker's tab. */
+/** A file's full path onto the clipboard, a line of every menu on a file. */
+const copyPathLine = (path: string): MenuLine => ({ id: 'copy-path', label: 'Copy path', hint: path, icon: 'copy', does: { t: 'copy', text: path, what: 'the path' } })
+
+/** A showing's own lines, by id: a browser tab, a file's Finder, editor and path, and its worker's tab. */
 const SHOWN_LINES = {
   out: (c: Card, s: CardShown): MenuLine[] => [{ id: 'out', label: 'Open in a browser tab', hint: s.target, icon: 'remote', does: { t: 'link', href: shownTabHref(c, s) } }],
   reveal: (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [{ id: 'reveal', label: 'Reveal in Finder', hint: s.target, icon: 'finder', does: { t: 'file', verb: 'reveal', path: s.target } }] : []),
   edit: (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [{ id: 'edit', label: 'Open in your editor', hint: s.target, icon: 'editor', does: { t: 'file', verb: 'edit', path: s.target } }] : []),
+  'copy-path': (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [copyPathLine(s.target)] : []),
   worker: (c: Card): MenuLine[] => workerLine(c),
 } satisfies Record<string, (c: Card, s: CardShown) => MenuLine[]>
 
@@ -224,6 +231,7 @@ const itemMenu = (board: Board, project: string, c: FloorCollection, item: Floor
             ? ([
                 { id: 'reveal', label: 'Reveal in Finder', hint: file, icon: 'finder', does: { t: 'file', verb: 'reveal', path: file } },
                 { id: 'edit', label: 'Open in your editor', icon: 'editor', does: { t: 'file', verb: 'edit', path: file } },
+                copyPathLine(file),
               ] as const)
             : []),
           { id: 'out', label: 'Open in a browser tab', hint: item.id, icon: 'remote', does: { t: 'link', href: `/${itemPath(project, c.id, item.id)}` } },
@@ -281,7 +289,8 @@ const documentTabHref = (key: string, text: string, path: string): string =>
 
 /**
  * A document's menu (`doc:` by its home, `doc-copy:` in a checkout), which a click on it opens already: the document in a
- * browser tab, its file in Finder and the editor where the board holds its floor's dir, and extensions' actions on it.
+ * browser tab, its file in Finder and the editor and its path onto the clipboard where the board holds its floor's dir,
+ * and extensions' actions on it.
  */
 const documentMenu = (board: Board, key: string, subject: Subject, checkout: string | undefined): SubjectMenu => {
   const { project, repo, path, text } = subject.value as { project: string; repo: string; path: string; text: string }
@@ -298,6 +307,7 @@ const documentMenu = (board: Board, key: string, subject: Subject, checkout: str
             ? ([
                 { id: 'reveal', label: 'Reveal in Finder', hint: file, icon: 'finder', does: { t: 'file', verb: 'reveal', path: file } },
                 { id: 'edit', label: 'Open in your editor', icon: 'editor', does: { t: 'file', verb: 'edit', path: file } },
+                copyPathLine(file),
               ] as const)
             : []),
         ],
@@ -316,7 +326,7 @@ const messageMenu = (board: Board, subject: Subject): SubjectMenu => {
   return {
     title: `m${n}`,
     groups: groups(
-      { label: `m${n}`, lines: [{ id: 'copy', label: 'Copy as Markdown', hint: 'The message as written', icon: 'copy', does: { t: 'copy', text: body } }] },
+      { label: `m${n}`, lines: [{ id: 'copy', label: 'Copy as Markdown', hint: 'The message as written', icon: 'copy', does: { t: 'copy', text: body, what: 'the message as Markdown' } }] },
       { label: 'Extensions', lines: addedLines(board, subject) },
     ),
   }
