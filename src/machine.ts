@@ -130,7 +130,7 @@ const HOST_SCRIPT = 'src/host/main.ts'
 const runsHost = ({ command }: Process) =>
   command.endsWith(`/${HOST_SCRIPT}`) && (command.endsWith(path.join(REPO, HOST_SCRIPT)) || / --import file:\/\/\S+\/src\/dated-log\.ts \//.test(command))
 
-type ProcessScan = { procs: Process[]; hosts: Set<number> }
+export type ProcessScan = { procs: Process[]; hosts: Set<number> }
 
 export const scanProcesses = async (): Promise<ProcessScan> => {
   const procs = parseProcesses(...(await Promise.all([run('ps', ['-A', '-ww', '-o', 'pid=,ppid=,rss=,%cpu=,command=']), run('ps', ['-A', '-ww', platform().psEnvironment, '-o', 'pid=,command='])])))

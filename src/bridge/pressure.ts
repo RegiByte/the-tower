@@ -26,6 +26,14 @@ export type Pressure = {
   heaviest: { session: string; mb: number }[]
 }
 
+/**
+ * What the next reading is judged against: the memory level held, and since when the kernel has said less (`lower`);
+ * each short volume's level, by its first dir; and the pressure they made.
+ */
+export type PressureState = { memory?: { level: PressureLevel; lower?: number }; disks: Record<string, PressureLevel>; pressure?: Pressure }
+
+export const NO_PRESSURE: PressureState = { disks: {} }
+
 const GB = 1e9
 
 /**
@@ -36,47 +44,60 @@ const DISK = { tight: { enter: 20 * GB, leave: 25 * GB }, severe: { enter: 5 * G
 
 const MEMORY: Partial<Record<MemoryLevel, PressureLevel>> = { warn: 'tight', critical: 'severe' }
 
+/**
+ * How long the kernel must say less before the memory level drops: macOS's level is slow to change already, but
+ * Linux's comes from a ten-second stall average that crosses its line from one scan to the next.
+ */
+const MEMORY_EASES_MS = 60_000
+
 const RANK = { normal: 0, tight: 1, severe: 2 } as const
 
 const HEAVIEST = 3
 
-/** A volume's level, given the level its pressure stood at before. */
-const diskLevel = (free: number, before: PressureLevel | undefined): PressureLevel | undefined => {
-  const past = (level: PressureLevel) => free < (before !== undefined && RANK[before] >= RANK[level] ? DISK[level].leave : DISK[level].enter)
+const worse = (a: PressureLevel | undefined, b: PressureLevel | undefined): PressureLevel | undefined => (!a ? b : !b ? a : RANK[b] > RANK[a] ? b : a)
+
+/** A volume's level, given the level it held before. */
+const diskLevel = (free: number, held: PressureLevel | undefined): PressureLevel | undefined => {
+  const past = (level: PressureLevel) => free < (held !== undefined && RANK[held] >= RANK[level] ? DISK[level].leave : DISK[level].enter)
   return past('severe') ? 'severe' : past('tight') ? 'tight' : undefined
 }
 
+/** The memory level, rising at once and falling only once the kernel has said less for `MEMORY_EASES_MS`. */
+const memoryLevel = (said: PressureLevel | undefined, held: PressureState['memory'], now: number): PressureState['memory'] => {
+  if (!held || (said && RANK[said] >= RANK[held.level])) return said && { level: said }
+  const lower = held.lower ?? now
+  return now - lower >= MEMORY_EASES_MS ? said && { level: said } : { level: held.level, lower }
+}
+
 /**
- * The pressure now from the memory level, each volume's free space and the sessions' memory, given the pressure before
- * (`undefined` when there was none). Memory is the kernel's level, already slow to change; each volume holds its level
- * until it is clear of the line. The worse of memory and disk wins, memory on a tie.
+ * The pressure state after a reading of the memory level, each volume's free space and the sessions' memory, at `now`.
+ * The worse of memory and the shortest volume wins, memory on a tie.
  */
-export const pressureOf = (
+export const stepPressure = (
   reading: { memory: MemoryLevel; volumes: VolumeFree[]; sessions: SessionMemory[] },
-  before: Pressure | undefined,
+  before: PressureState,
   now: number,
-): Pressure | undefined => {
-  const memory = MEMORY[reading.memory]
-  const heldBefore = before?.why === 'disk' ? before.level : undefined
-  const disks = reading.volumes
-    .flatMap((volume) => {
-      const level = diskLevel(volume.free, before?.why === 'disk' && before.disk?.dir === volume.dir ? heldBefore : undefined)
-      return level ? [{ volume, level }] : []
-    })
-    .sort((a, b) => RANK[b.level] - RANK[a.level] || a.volume.free - b.volume.free)
-  const disk = disks[0]
-  const level = [memory, disk?.level].reduce<PressureLevel | undefined>((worst, l) => (l && (!worst || RANK[l] > RANK[worst]) ? l : worst), undefined)
-  if (!level) return undefined
-  const why = memory === level ? 'memory' : 'disk'
+): PressureState => {
+  const memory = memoryLevel(MEMORY[reading.memory], before.memory, now)
+  const short = reading.volumes.flatMap((volume) => {
+    const level = diskLevel(volume.free, before.disks[volume.dir])
+    return level ? [{ volume, level }] : []
+  })
+  const disks = Object.fromEntries(short.map(({ volume, level }) => [volume.dir, level]))
+  const disk = short.sort((a, b) => RANK[b.level] - RANK[a.level] || a.volume.free - b.volume.free)[0]
+  const level = worse(memory?.level, disk?.level)
+  if (!level) return { ...(memory && { memory }), disks }
+  const why = memory?.level === level ? 'memory' : 'disk'
   const heaviest = [...reading.sessions]
     .sort((a, b) => b.rss - a.rss)
     .slice(0, HEAVIEST)
     .map(({ session, rss }) => ({ session, mb: Math.round(rss / 1e8) * 100 }))
-  return {
+  const pressure: Pressure = {
     level,
     why,
     ...(why === 'disk' && { disk: { dir: disk!.volume.dir, freeGb: Math.round(disk!.volume.free / GB) } }),
-    since: before?.since ?? now,
+    since: before.pressure?.since ?? now,
     heaviest,
   }
+  return { ...(memory && { memory }), disks, pressure }
 }
