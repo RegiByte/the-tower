@@ -1,5 +1,5 @@
 import type { Board, Card } from '../bridge/board.ts'
-import { actionId, actionWords, addedActions, badgeHtml, badgeHtmlWith, exemptionsOf, headRanked, heldActions, isCommand, isFresh, lineId, offeredIds, rankedActions, rankedBadges, rankedLines, type HeadItem, type Ranked } from './adds.ts'
+import { actionId, actionWords, addedActions, badgeHtml, badgeHtmlWith, exemptionsOf, headRanked, heldActions, isCommand, isFresh, lineId, offeredIds, optedBadges, rankedActions, rankedBadges, rankedLines, type HeadItem, type Ranked } from './adds.ts'
 import { addedButtonHtml, addedIconButtonHtml, heldIn } from './action-region.ts'
 import { domId } from './dom-id.ts'
 import { subjectButtonHtml } from './elements.ts'
@@ -535,7 +535,7 @@ export function contributionRegions({ board, layout, declared, seenAmong, markSe
       /** In the menu only, the `wrap` form draws the pins alone: the `menu` form's budgets do so already. */
       const pinsOnly = name === 'wrap' && !isOnScreen(entry)
       ranked = rankedActions(shownActions(s), entry).filter((r) => !pinsOnly || r.pinned)
-      badges = holds.includes('badges') ? rankedBadges(board(), s) : []
+      badges = !holds.includes('badges') ? [] : declaredRegion()?.optIn ? optedBadges(board(), s, id) : rankedBadges(board(), s)
       kept = holds.includes('badges') ? keptHtml(id === 'card.head' ? dismissHtml(s.key) : '', exemptionsOf(board(), s)) : ''
       const lines = holds.includes('lines') && s.kind === 'card' ? rankedLines(board(), (s.value as Card).id, entry) : []
       parts = partsNow(pinsOnly ? lines.filter((l) => entry?.pinned?.includes(lineId(l))) : lines)
