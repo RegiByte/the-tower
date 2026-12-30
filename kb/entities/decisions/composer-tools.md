@@ -55,9 +55,17 @@
   never has two read the same kept text and one lost.
   A host mounts its tools only once its kept draft is back in the box, so words handed over never meet a box about
   to be filled from the store.
+- *A composer is a subject in focus.* While its tools stand, [`composerTools`](ref:hub/src/shared/draft-insert.ts#composerTools)
+  puts the composer's subject on the renderer's bus, under what it writes to, and names it on the composer element
+  (`data-subject`), so focus anywhere in the composer, its text box included, is on that subject
+  ([[ui-model|focus]]): a command declared on `composer` runs from the text box with the composer's own subject, and
+  one on what it writes to (a worker, a thread) climbs to it as before. A tool's chord works through the keymap a renderer
+  already has, not a focus list each tool would keep of its own.
 - *Alternatives.* The raw textarea, as first proposed, for the reason above. Insert into the focused composer, which
   breaks the invariant. A new store for every composer's drafts, under keys of the tower's own: it would move where
   the chat and Messages keep drafts today, and the key a host already keeps its draft under names the draft as well.
-  A registry of tools of its own: views and regions exist, and a tool is a view ([[not-a-framework]]).
+  A registry of tools of its own: views and regions exist, and a tool is a view ([[not-a-framework]]). For the focus,
+  `data-region` on the composer, which the page's click switchboards read as a region they leave alone; and a lookup
+  of the composer element special to the page, which a renderer of its own would have to copy.
 
 See [[ui-model|regions and views]] and [[tower-elements|the composer element]].

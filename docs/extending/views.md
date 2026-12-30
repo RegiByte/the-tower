@@ -236,6 +236,15 @@ kept draft is back in the box, and closes the handle as the composer goes; a `ke
 key it is kept under, its value the draft's text or an object holding it as `text`, which a view's `ctx.state` keeps
 under `view.<id>.<key>`.
 
+A command declared `on: ["composer"]` runs from the composer's text box with that composer's subject (since
+2.%NEXT:tower%): while its tools stand, `composerTools` puts the subject on `kit.bus`, under `value.to`, and names it on
+the composer element as `data-subject`, so the subject in focus there is the composer (Keys, below), and its chord
+reaches the draft the focus is in without the tool tracking focus itself. A renderer of your own gets the same by
+reading the subject in focus as the tower page does: the innermost element holding the focus that carries
+`data-subject`, its key looked up on the board, then on the bus; a command or view then climbs from it with
+`parentOf` to a subject of a kind it is on. Its new-worker form's prompt takes part when it hands `spawnIn` its `bus`
+beside `region`.
+
 **The dialog region.** `board.dialog` holds one view on the board at `dialog` scale: a modal over the page, which goes
 on behind it. Declare `"scales": ["dialog", "pane"]`: a renderer that draws no dialog offers the view at `pane` in its
 main region, and one with `dialog` alone is offered nowhere there. It opens by display with the view named,
@@ -452,8 +461,9 @@ hands the card whole (`kit.display(cardSubject)`), else looked up in the floors'
 renderer started it.
 
 **Keys.** `views.<v>.keys` and `commands.<c>.keys` give default chords, acting on the subject in focus (the innermost
-region holding the document's focus, else the main pane's): a view's displays it with that view, a command's runs it on
-the nearest subject of a kind it is on. `board.keys` holds them by `<cap>/<name>` (`addedCommandOf` in `/lib/keys.js`
+element naming one with `data-subject` that holds the document's focus, a region or a composer, else the main pane's):
+a view's displays the nearest subject up its chain of a kind the view is on with that view (since 2.%NEXT:tower%; the
+subject in focus itself before, and when none is), a command's runs it on the nearest subject of a kind it is on. `board.keys` holds them by `<cap>/<name>` (`addedCommandOf` in `/lib/keys.js`
 matches one). The config's `keys."<cap>/<name>"` replaces a default. A default that would fire with a keymap chord, a
 chord a renderer keeps, one the config set for another extension, or another extension's default is dropped (both, in
 the last case), each with a problem on its extension. From a framed page with scripts only a view's chord runs.

@@ -747,14 +747,20 @@ function shownAt(key) {
 const has = (key) => subjectOf(key) !== undefined
 
 /**
- * The subject in focus: that of the innermost region holding the document's focus, else the main pane's; the board
- * when what either names has left it.
+ * The subject in focus: that of the innermost element naming one (`data-subject`) that holds the document's focus, a
+ * region or a composer, else the main pane's; the board when what it names has left it.
  */
 function focusedSubject() {
-  const region = /** @type {HTMLElement | null | undefined} */ (document.activeElement?.closest('[data-region]'))
-  const key = region?.dataset.subject ?? subjectKeyOf(view())
+  const named = /** @type {HTMLElement | null | undefined} */ (document.activeElement?.closest('[data-subject]'))
+  const key = named?.dataset.subject ?? subjectKeyOf(view())
   return subjectOf(key) ?? boardSubject(board())
 }
+
+/**
+ * `subject`, else the nearest subject up its chain that `fits`, as the page holds it; none when none does.
+ * @param {Subject | undefined} subject @param {(s: Subject) => boolean} fits @returns {Subject | undefined}
+ */
+const upTo = (subject, fits) => (!subject || fits(subject) ? subject : upTo(subjectOf(parentOf(subject) ?? ''), fits))
 
 /**
  * Shows `target`, a subject or its key, where the layout puts it (`displayed`, `/lib/layout.js`): a view given that the
@@ -827,20 +833,20 @@ function awaitCard(id) {
 }
 
 /**
- * Runs an extension's command or view by its id, `<cap>/<name>`, on `subject`: a view displays it with that view; a
- * command runs on the nearest subject up its chain of a kind the command is on, the board for one on none. Returns
- * whether something ran.
+ * Runs an extension's command or view by its id, `<cap>/<name>`, on `subject`: a view displays the nearest subject up
+ * its chain of a kind the view is on with that view, `subject` itself when none is; a command runs on the nearest
+ * subject up its chain of a kind the command is on, the board for one on none. Returns whether something ran.
  * @param {string} id @param {Subject} subject
  */
 function runAddedId(id, subject) {
-  if (viewsOf(board()).some((v) => v.id === id)) return (display(subject, { view: id }), true)
+  const view = viewsOf(board()).find((v) => v.id === id)
+  if (view) return (display(upTo(subject, (s) => viewOn(view.on, s)) ?? subject, { view: id }), true)
   const cap = id.slice(0, id.indexOf('/'))
   const name = id.slice(cap.length + 1)
   const command = board().extensions.find((e) => e.provides === cap && e.state === 'started')?.commands.find((c) => c.name === name)
   if (!command) return false
-  /** @type {(s: Subject | undefined) => Subject | undefined} */
-  const on = (s) => (!command.on ? boardSubject(board()) : !s ? undefined : command.on.includes(s.kind) || (s.kind.startsWith('item.') && command.on.includes('item.*')) ? s : on(subjectAt(board(), parentOf(s) ?? '')))
-  const target = on(subject)
+  const kinds = command.on
+  const target = !kinds ? boardSubject(board()) : upTo(subject, (s) => kinds.includes(s.kind) || (s.kind.startsWith('item.') && kinds.includes('item.*')))
   if (!target) return (toast(`${command.words.label} isn't offered on ${subject.key}`), true)
   markSeen([id])
   void told(runCommandWith(board(), { command: name, cap }, target, commandKit))
@@ -1245,12 +1251,14 @@ async function spawnTarget(on) {
 }
 
 /**
- * The new-worker form on `on`, the page going to the worker it starts. Answers whether `on` is of a floor it opens on.
+ * The new-worker form on `on`, else on the nearest subject up its chain of a floor (a composer's, what it writes to),
+ * the page going to the worker it starts. Answers whether that subject is of a floor it opens on.
  * @param {Subject} on
  */
 function spawnIn(on) {
-  if (on.project === undefined || !floorOf(on.project)) return false
-  void spawnTarget(on).then((at) => at && openSpawn(at.project, at.from))
+  const at = upTo(on, (s) => s.project !== undefined)
+  if (at?.project === undefined || !floorOf(at.project)) return false
+  void spawnTarget(at).then((to) => to && openSpawn(to.project, to.from))
   return true
 }
 
@@ -1272,10 +1280,15 @@ async function spawnFor(on, open) {
   })
 }
 
-/** The views this page offers to open where the viewer stands: on the subject in focus, and on each floor and the board. @returns {Openable[]} */
+/**
+ * The views this page offers to open where the viewer stands: on the subject in focus, else the nearest up its chain
+ * offering one (a composer's, what it writes to), and on each floor and the board.
+ * @returns {Openable[]}
+ */
 function opensHere() {
   const p = placing()
-  const subjects = [...new Map([focusedSubject(), boardSubject(board()), ...board().floors.map((f) => /** @type {Subject} */ (subjectAt(board(), `floor:${f.id}`)))].map((s) => [s.key, s])).values()]
+  const here = upTo(focusedSubject(), (s) => openable(p, s, besideOn(s)).length > 0) ?? focusedSubject()
+  const subjects = [...new Map([here, boardSubject(board()), ...board().floors.map((f) => /** @type {Subject} */ (subjectAt(board(), `floor:${f.id}`)))].map((s) => [s.key, s])).values()]
   const groupOf = (/** @type {Subject} */ s) =>
     s.kind === 'board' ? 'Every floor' : s.kind === 'floor' ? /** @type {Floor} */ (s.value).name : s.kind === 'card' ? /** @type {Card} */ (s.value).callsign : s.key
   return subjects.flatMap((s) => openable(p, s, besideOn(s)).map((v) => ({ subject: s.key, view: v.id, words: v.words, group: groupOf(s), ...(s.project !== undefined && { project: s.project }) })))
@@ -1449,6 +1462,7 @@ const spawning = wireSpawn(/** @type {HTMLDialogElement} */ ($('spawn')), {
   toast,
   upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
   region: mainRegion.region,
+  bus,
 })
 
 /** @param {string} project @param {SpawnSource} [from] */
