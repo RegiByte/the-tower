@@ -378,7 +378,9 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   `floor:<project>`, `board`, `conversation:<id>`, `item.<collection>:<project>/<id>`, `shown:<card>/<at>` (what a
   worker showed), `collection:<project>/<collection>` and `shelf:<project>/<n>`, or `<cap>.<kind>:<instance>/<key>`
   for an extension's own kinds, declared in `subjects` (where their keyed entries sit in its part) and keyed by the
-  subject they were found in.
+  subject they were found in. A kind that claims message links may declare no `list`: the board holds none of its
+  subjects, nothing of it is folded, `subjectAt` finds none and its `views` name them; one that declares neither is
+  refused.
   [`subjects.ts`](ref:hub/src/shared/subjects.ts) spells every key, names each subject's parent (`parentOf`) and
   resolves any key on the board (`subjectAt`, own kinds through `ExtensionView.subjects`). A subject whose content is
   text or a file says where it is, `value.text` a read path or `value.body` the text, and `value.type` its media type

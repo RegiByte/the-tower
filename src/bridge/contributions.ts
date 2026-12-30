@@ -82,7 +82,7 @@ const layoutsOf = (manifest: Manifest | undefined): Pick<ExtensionView, 'layout'
 
 /** A manifest's own subject kinds as the board shows them, qualified. */
 const subjectsOf = (manifest: Manifest | undefined): ExtensionView['subjects'] =>
-  Object.entries(manifest?.subjects ?? {}).map(([kind, s]) => ({ kind: `${capabilityOf(manifest!)}.${kind}`, in: s.in, list: s.list }))
+  Object.entries(manifest?.subjects ?? {}).map(([kind, s]) => ({ kind: `${capabilityOf(manifest!)}.${kind}`, in: s.in, ...(s.list !== undefined && { list: s.list }) }))
 
 /** The spawn fields a manifest's form draws, when it has any. */
 const spawnOf = (manifest: Manifest | undefined): Pick<ExtensionView, 'spawn'> => {

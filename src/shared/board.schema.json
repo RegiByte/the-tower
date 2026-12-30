@@ -4100,11 +4100,10 @@
       },
       "required": [
         "kind",
-        "in",
-        "list"
+        "in"
       ],
       "additionalProperties": false,
-      "description": "One of an extension's own subject kinds as the board shows it: `kind`, qualified (`reviews.thread`), its entries the keyed ones at `list` in its own part of each subject of kind `in`."
+      "description": "One of an extension's own subject kinds as the board shows it: `kind`, qualified (`reviews.thread`), its entries the keyed ones at `list` in its own part of each subject of kind `in`. A kind that only claims links has no `list` (@since 2.%NEXT:tower%): the board holds none of its subjects."
     },
     "ExtensionViewEntry": {
       "type": "object",

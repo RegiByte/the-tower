@@ -146,9 +146,10 @@ export type ExtensionFact = { name: string; description?: string; writable?: Wri
 
 /**
  * One of an extension's own subject kinds as the board shows it: `kind`, qualified (`reviews.thread`), its entries the
- * keyed ones at `list` in its own part of each subject of kind `in`.
+ * keyed ones at `list` in its own part of each subject of kind `in`. A kind that only claims links has no `list`
+ * (@since 2.%NEXT:tower%): the board holds none of its subjects.
  */
-export type ExtensionSubject = { kind: string; in: 'board' | 'floor' | 'card'; list: string }
+export type ExtensionSubject = { kind: string; in: 'board' | 'floor' | 'card'; list?: string }
 
 /** One of an extension's slots as the board shows it: `slots.ts` says its rule in words and finds its next slot. */
 export type ExtensionSlot = { name: string; scope: Scope; when: When }
@@ -1117,7 +1118,13 @@ export type Check = z.infer<typeof Check>
 const SubjectDecl = z.strictObject({
   description: since(z.string().optional()),
   in: since(z.enum(['board', 'floor', 'card']).describe('Where its subjects sit: in its own part of the board, a floor or a card.')),
-  list: since(z.string().min(1).describe('The array in its own x at `in` whose entries are the subjects; each has a `key`.')),
+  list: since(
+    z
+      .string()
+      .min(1)
+      .optional()
+      .describe('The array in its own x at `in` whose entries are the subjects; each has a `key`. A kind that claims `links` may leave it out (since 2.%NEXT:tower%): the board then holds none of its subjects, and its `views` name them.'),
+  ),
   links: sinceAt('2.196')(
     z
       .array(z.string().regex(/^https:\/\/[a-z0-9.-]+(\/(:[a-z]+|[A-Za-z0-9._~-]+))+$/, 'https://<host>/<segment or :name>/…'))
@@ -1126,6 +1133,8 @@ const SubjectDecl = z.strictObject({
       .describe('URLs it claims as its subjects, wherever a message links one: `https://github.com/:owner/:repo/pull/:n` reads as `<cap>.<kind>:<in>/github.com/<owner>/<repo>/<n>`.'),
   ),
 })
+  .refine((s) => s.list !== undefined || s.links !== undefined, { message: 'a subject kind declares the list its subjects sit in, the links it claims, or both' })
+  .meta({ anyOf: [{ required: ['list'] }, { required: ['links'] }] })
 const Projection = z.strictObject({
   from: since(z.string().regex(/^fact:[a-z][a-z0-9.-]{0,47}$/, 'fact:<name>, one of its facts').describe('The fact it shows: fact:<name>.')),
   pick: since(z.literal('last').describe('Its newest value over the card\'s lineage: a blank string or null shows none.')),
