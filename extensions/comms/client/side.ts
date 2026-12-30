@@ -6,7 +6,7 @@ import { clientOf } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type TabWords, type ViewCtx, ICON, viewLayer } from '/lib/view.js'
 import { distinctNames, esc } from '/lib/words.js'
-import { type MessageView, type Party, type Seen, WAITING, argsOf, documentWords, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
+import { type Drawn, type FactSeen, type MessageView, type Party, type Seen, USER, WAITING, argsOf, changesDrawn, documentWords, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
 
 const inbox = await clientOf<{
   homesSeenOn(board: Board): Seen | undefined
@@ -85,6 +85,21 @@ const INBOX = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="no
 type Entry = { home: string; name: string; folder?: string; waits: number; party?: Party; latest?: number; recent?: MessageView[] }
 
 type Read = { waiting: number; channels: Entry[]; direct: Entry[]; documents: Entry[] }
+
+/** What the column draws from the log: every place it lists, the user's inbox, and every message that reaches the user. */
+const drawnOf = (read: Read): Drawn => ({
+  homes: new Set([`inbox:${USER}`, ...read.channels.map((e) => e.home), ...read.documents.map((e) => e.home), ...read.direct.map((e) => `inbox:${e.party!.w}`)]),
+  roots: new Set(),
+  messages: new Set(),
+  reached: true,
+})
+
+/**
+ * The channel a message arrived at that changes only what is new there: by someone else, reaching nothing of the
+ * user's, at a channel the column lists. Undefined for any other fact.
+ */
+const newAtChannel = (fact: FactSeen, read: Read): Entry | undefined =>
+  (fact.t === 'post' || fact.t === 'reply') && fact.w !== USER && !(USER in (fact.reach ?? {})) ? read.channels.find((e) => e.home === fact.home) : undefined
 
 type Tower = ViewCtx['tower']
 
@@ -269,6 +284,22 @@ export const mount: Mount = (host, ctx) => {
       })
     return reading
   }
+  /** Reads again what is new at one channel the column lists, while the Inbox keeps marks: nothing else there changed. */
+  const recount = (channel: Entry) => {
+    const seen = inbox.homesSeenOn(board)
+    if (!seen) return
+    void withRecent(tower, [channel], seen).then(
+      ([next]) => {
+        if (shown.t !== 'read') return
+        shown = { t: 'read', read: { ...shown.read, channels: shown.read.channels.map((e) => (e.home === channel.home ? next! : e)) } }
+      },
+      (err: Error) => ((shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }), retry.failed()),
+    ).then(() => {
+      if (closed) return
+      draw()
+      retab()
+    })
+  }
   let settle: ReturnType<typeof setTimeout> | undefined
   const soon = () => {
     clearTimeout(settle)
@@ -353,7 +384,10 @@ export const mount: Mount = (host, ctx) => {
       if ((fact.t === 'post' || fact.t === 'reply') && fact.w === 'user' && fact.home && /^(doc|path):/.test(fact.home)) {
         written.add(fact.home)
       }
-      soon()
+      if (shown.t !== 'read') return soon()
+      const channel = newAtChannel(fact, shown.read)
+      if (channel) return recount(channel)
+      if (changesDrawn(fact, drawnOf(shown.read))) soon()
     })
   }).catch((err: Error) => ((shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }), draw()))
 

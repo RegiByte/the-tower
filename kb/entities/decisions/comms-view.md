@@ -11,10 +11,22 @@
     "hub/src/shared/references.ts#messageReferences",
     "hub/src/shared/references.ts#linkSubjects",
     "hub/src/shared/references.ts#sourcesHtml",
-    "hub/extensions/comms/extension.json"
+    "hub/extensions/comms/extension.json",
+    "hub/extensions/comms/client/model.ts#changesDrawn"
   ]
 }
 ---
+- Messages follows the log from its first read and reads its place again only for a fact that can change what it
+  draws ([`changesDrawn`](ref:hub/extensions/comms/client/model.ts#changesDrawn)): anything the user did; a message at
+  a home it lists (the home itself, a direct conversation's two inboxes, the open thread's, the documents its messages
+  name and count) or in a thread it shows; a reaction or label on a message it shows; a follow there; a channel
+  opened or described, or a session retired. Messages for you also reads again for every message that reaches the
+  user. Messages' column reads again the same way over every place it lists, and for a message from someone else at
+  a listed channel that reaches nothing of the user's it reads only that channel's messages past its mark, the
+  unread count it draws. Another worker's ack, its cooldown, and messages between workers elsewhere read nothing:
+  on a busy floor most facts are those, and each used to read both views whole again (a place's history of up to
+  500, the user's inbox of up to 500, every listed place's new messages). Keeping each home's history across mounts
+  was rejected: a visit reads its place once, and a cache would be state to justify and keep fresh.
 - Messages gives large worker faces a context ring while on duty with a reading. Small reply faces stay plain.
   The ring starts beside the lamp so it stays legible as it fills. Only the part past the floor's effective
   `context.budget` turns red. The lamp update in [`mount`](ref:hub/extensions/comms/client/home.ts#mount) changes
