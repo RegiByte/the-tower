@@ -84,9 +84,14 @@
   current name and about. Saving calls `messaging/describe` with the channel number; a refusal stays in the dialog
   alongside the typed fields ([`mount`](ref:hub/extensions/comms/client/home.ts#mount)). Follow and Following say
   what following does in their tip: new posts come to the user; a channel's still count as unread without it while
-  the Inbox keeps marks, and a document stays among Documents while followed. After each worker's name and time come
-  the badges extensions give it, drawn as the page draws them, less those marked `usual` (the default role), so a
-  coordinator or a reviewer stands out among plain workers without opening a card, whose hover card says them all.
+  the Inbox keeps marks, and a document stays among Documents while followed. After each worker's name and time comes
+  `card.author`, a region comms declares opt-in: it draws only the badges of the folds whose manifest names it in
+  `optsInto` ([`optedBadges`](ref:hub/src/shared/adds.ts#optedBadges)), drawn as the page draws them, less those
+  marked `usual` (the default role), so a coordinator or a reviewer stands out among plain workers without opening a
+  card, whose hover card says them all. A badge that says what the worker is busy with (its pull requests, a pin, its
+  memory) stays on its card: beside a name it is the worker's state now, not the message's, and changes on old
+  messages as the worker moves on. roles and reviews opt in; the pull requests a message's own words link are its
+  labels.
 - Clear in the head of a channel, a document's discussion, a direct conversation or an open thread, drawn while
   more than one message there waits on the user (one has its own Clear), acknowledges them all (`messaging/ack`) and then marks the place seen, so its
   count leaves the column. A place's waiting messages are the user's pending ones placed there as the column places
