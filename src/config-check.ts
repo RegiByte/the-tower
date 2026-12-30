@@ -400,12 +400,20 @@ const themeProblems = (config: Config, offered: Record<string, OfferedTheme[]>, 
   return [...unread, ...unoffered, ...missing]
 }
 
+/**
+ * The extension folders a config names, the bundled ones with them, as they are on disk now: what its problems are
+ * checked against. Read from `config.extensions` alone.
+ */
+export const extensionsFound = (config: Config): Found[] => discover(isObject(config.extensions) ? config : { ...config, extensions: undefined })
+
 /** Every problem of a config read from its file, each at the key it is at. */
-export const configProblems = (config: Config): ConfigProblem[] => {
+export const configProblems = (config: Config): ConfigProblem[] => configProblemsAmong(config, extensionsFound(config))
+
+/** Every problem of `config`, its extensions as `found` (`extensionsFound`) has them. */
+export const configProblemsAmong = (config: Config, found: Found[]): ConfigProblem[] => {
   const moved = movedKeys(config)
   const isMoved = (p: ConfigProblem) => p.level === 'warn' && moved.some((m) => m.key === p.key)
   const projects = isObject(config.projects) ? Object.entries(config.projects) : []
-  const found = discover(isObject(config.extensions) ? config : { ...config, extensions: undefined })
   const extensions: Extensions = { found, resolved: resolve(found, { ...config, projects: Object.fromEntries(projects) }, API_VERSION) }
   const contributed = contributedRenderers(extensions.resolved.accepted.values())
   const held = heldRenderers(extensions.resolved.refused.values())

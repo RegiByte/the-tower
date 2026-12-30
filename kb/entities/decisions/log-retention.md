@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Log retention: ended workers' logs archived by Tidy, gzipped in place",
   "summary": "A session's log whose worker, as it runs now, ended more than the config's retention.days ago (not running, not stranded with a conversation to resume) is offered by its floor's Tidy to be archived: split into its facts part, gzipped in place as <id>.jsonl.gz, and its screen part, <id>.screen.gz, checked to merge back byte for byte and fold to the same facts; so is a stream's month file closed that long, a system stream's on every floor's Tidy and a project's on its own floor's. Every reader reads an archived log as the plain log it was, its offsets in plain bytes; the fold takes the checkpoint archiving leaves at the log's end without inflating it. With retention.screenDays, an archive's screen part, once its worker ended that long ago, is offered to be trimmed to the session's last frame, stored as a viewer is sent it. Never automatic; a fact is never deleted; retention.days unset offers nothing, and retention.screenDays unset trims nothing.",
