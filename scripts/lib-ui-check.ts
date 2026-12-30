@@ -9,7 +9,8 @@
  * the same one, and one opened from a button of the page's own by ↓ and ↑, typing, a checkbox item keeping it open, the hint of the item a key highlights in a tip beside it, as lines, or hidden;
  * an item's pin toggled by ⌥↩ with the menu open, said in a status and in the item's description;
  * `<tower-split>` stepped by its keys, its size written back and held as it narrows and widens, its grip naming its
- * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`);
+ * sized pane; a worker's tab row in the scroll form, its edges faded as it scrolls and as its tabs come and go;
+ * `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`);
  * a `<tower-menu>` inside a `<tower-dialog>`, one Escape closing the menu alone though its `openchange` bubbles
  * through the dialog, a second the dialog; and `<tower-popover>` beside a button redrawn the same way, opened by Enter and by a click, closed by Escape, its button
  * again, a press into a frame with no script, of another origin or of its own, and a press outside; `<tower-worker-card>`
@@ -1154,6 +1155,35 @@ const TRIGGER_MENU = (shots: (name: string) => Step[]): Step[] => {
   ]
 }
 
+/** The worker's panes' tabs in the scroll form: the fades at the crowded row's edges follow its scroll and its tabs. */
+const CARD_HEAD = (shots: (name: string) => Step[]): Step[] => {
+  const c = (step: string, ...args: unknown[]) => act('card-head', step, ...args)
+  return [
+    READY,
+    c('scrollForm'),
+    { wait: 300 },
+    c('edges', ['after']),
+    c('scrollTo', 'end'),
+    { wait: 300 },
+    c('edges', ['before']),
+    ...shots('card-head'),
+    c('scrollTo', 'start'),
+    { wait: 300 },
+    c('edges', ['after']),
+    c('shrink'),
+    c('shrink'),
+    { wait: 300 },
+    c('edges', []),
+    c('redraw'),
+    { wait: 300 },
+    c('edges', []),
+    c('grow'),
+    c('grow'),
+    { wait: 300 },
+    c('edges', ['after']),
+  ]
+}
+
 /**
  * `<tower-worker-card>`: keyboard focus on a mention opens HUGIN-02's card after its delay, saying its role, whose work
  * it reviews and who hired it, and on the author takes it
@@ -1298,7 +1328,7 @@ const VIEWPORT = (shots: (name: string) => Step[]): Step[] => {
   return [READY, v('follows'), v('fills'), ...shots('viewport'), v('stop'), v('follows'), v('fills'), v('errors')]
 }
 
-const RUNS = { viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'popover-sheet': POPOVER_SHEET, 'worker-card': WORKER_CARD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
+const RUNS = { viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'popover-sheet': POPOVER_SHEET, 'worker-card': WORKER_CARD, 'card-head': CARD_HEAD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
 
 /** Serves the playground, the design and every module it reaches. */
 async function serve() {

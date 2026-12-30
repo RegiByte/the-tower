@@ -449,12 +449,12 @@ export function tabRegions(deps: TabRegionsDeps) {
     function tabsScroll(all: TabOf[], adds: string) {
       const fixed = all.filter((t) => !t.showing && paneCommand(t.view.id))
       const rest = all.filter((t) => !fixed.includes(t))
-      morphPanel(strip, ownerHtml([...fixed, ...rest]) + tabSetHtml('scroll', `${tabsHtml(fixed)}<span class="tab-scroll">${tabsHtml(rest)}</span>`) + adds)
+      morphPanel(strip, ownerHtml([...fixed, ...rest]) + tabSetHtml('scroll', `${tabsHtml(fixed)}<span class="tab-scroll${faded}">${tabsHtml(rest)}</span>`) + adds)
       const scroller = (scrollerOf() as HTMLElement)
-      if (scroller !== brought.scroller || open !== brought.open) bringOpen(scroller)
+      if (scroller !== brought.scroller || open !== brought.open) (bringOpen(scroller), markEdges(scroller))
       brought.scroller = scroller
       brought.open = open
-      markEdges(scroller)
+      watchEdges(scroller)
     }
 
     /** The wrap form: every tab in the layout's order, on as many rows as they take. */
@@ -598,12 +598,32 @@ export function tabRegions(deps: TabRegionsDeps) {
       else if (at.right > box.right - fade) scroller.scrollLeft += at.right - box.right + fade
     }
 
+    /**
+     * The scroller's tabs, each watched as it is first drawn: as one comes, goes or changes size, the edges are marked
+     * again once layout is done, so a draw that leaves the tabs as they were reads no layout. One gone is let go.
+     */
+    const edges = new ResizeObserver((entries) => {
+      for (const { target } of entries) if (!target.isConnected) edges.unobserve(target)
+      const scroller = scrollerOf()
+      if (scroller) markEdges(scroller)
+    })
+    const edged = new WeakSet<Element>()
+    const watchEdges = (scroller: HTMLElement) => {
+      for (const tab of scroller.children) if (!edged.has(tab)) (edged.add(tab), edges.observe(tab))
+    }
+
+    /** The scroller's faded edges as last marked, its classes, drawn with it so that the morph keeps them. */
+    let faded = ''
+
     /** Fades each edge of the scroller past which more tabs hide, but not over an open tab shown from its start that fills it. */
     function markEdges(scroller: HTMLElement) {
       const tab = openIn(scroller)
       const whole = !!tab && fills(scroller, tab) && Math.abs(tab.getBoundingClientRect().left - scroller.getBoundingClientRect().left) < 1
-      scroller.classList.toggle('more-before', !whole && scroller.scrollLeft > 0)
-      scroller.classList.toggle('more-after', !whole && scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1)
+      const before = !whole && scroller.scrollLeft > 0
+      const after = !whole && scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1
+      scroller.classList.toggle('more-before', before)
+      scroller.classList.toggle('more-after', after)
+      faded = `${before ? ' more-before' : ''}${after ? ' more-after' : ''}`
     }
 
     /** The pane naming tab `t`: on a showing's subject, or on its own with what it shows below it. */
@@ -757,6 +777,7 @@ export function tabRegions(deps: TabRegionsDeps) {
       close() {
         tabbed.delete(self)
         resized.disconnect()
+        edges.disconnect()
         offPrefs()
         offStore()
         document.fonts.removeEventListener('loadingdone', remeasure)
