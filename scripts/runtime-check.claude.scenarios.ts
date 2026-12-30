@@ -27,10 +27,13 @@ const TOOLS = ['Bash', 'Monitor', 'CronCreate', 'CronDelete', 'CronList', 'Sched
 /** Write is left out of every list, so a permission prompt shows. */
 export const LAUNCHES = {
   plain: { name: 'plain', tools: TOOLS },
-  /** Automatic compaction on a short window: 54% of 100k is just above Haiku's first-call prefix. */
+  /**
+   * Automatic compaction on a short window: 54% of 100k is just above Haiku's first-call prefix. `tower whoami` is the
+   * one command allowed, as the tower's brief asks every worker to run it as it starts: asked, it would hold the turn.
+   */
   compaction: {
     name: 'compaction',
-    tools: ['Read'],
+    tools: ['Read', 'Bash(tower whoami)'],
     env: { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '100k', CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '54' },
   },
   /** Plain, with Read asking outside the folder. */
