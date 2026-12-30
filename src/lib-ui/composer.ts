@@ -62,7 +62,10 @@ const connected = new Set<TowerComposer>()
 const turn = inTurns()
 
 /** `text` put at the caret of `composer`'s box, its own edit; reached from `insertText`. */
-let insertInto: (composer: TowerComposer, text: string) => Promise<void>
+let insertInto: (composer: TowerComposer, text: string) => void
+
+/** Resolves once `composer` holds no text being composed: true when it had to wait. */
+let composedIn: (composer: TowerComposer) => Promise<boolean>
 
 class TowerComposer extends HTMLElement {
   static observedAttributes = ['placeholder', 'label', 'disabled', 'held', 'allow-empty']
@@ -77,10 +80,13 @@ class TowerComposer extends HTMLElement {
   #off?: () => void
   #enter = false
   #composing = false
+  /** What waits for the text being composed to end: told on its end, the box's blur or the composer leaving the page. */
+  #composed: (() => void)[] = []
   #touch = matchMedia('(hover: none) and (pointer: coarse)')
 
   static {
     insertInto = (composer, text) => composer.#insert(text)
+    composedIn = (composer) => (composer.#composing ? new Promise((done) => composer.#composed.push(() => done(true))) : Promise.resolve(false))
   }
 
   connectedCallback() {
@@ -112,6 +118,7 @@ class TowerComposer extends HTMLElement {
 
   disconnectedCallback() {
     connected.delete(this)
+    this.#endComposing()
     this.#preview?.remove()
     this.#preview = undefined
     this.#off?.()
@@ -144,14 +151,13 @@ class TowerComposer extends HTMLElement {
   }
 
   /**
-   * `text` put in the box where its caret is, set apart from the words beside it (`wordsAt`), after any text being
-   * composed. The browser's own edit, which Undo takes back, where the box has the focus, or takes it without taking it
+   * `text` put in the box where its caret is, set apart from the words beside it (`wordsAt`), once no text is being
+   * composed (`insertNow` waits for that, then places the text again). The browser's own edit, which Undo takes back, where the box has the focus, or takes it without taking it
    * from anything else (nothing focused, or a control of this composer, on a fine pointer, the box shown); else written
    * over the selection with the focus left where it is. Either way an `input` event tells the host, which keeps the draft.
    */
-  async #insert(text: string) {
+  #insert(text: string) {
     const box = this.box
-    if (this.#composing) await new Promise((done) => box.addEventListener('compositionend', done, { once: true }))
     const words = wordsAt(box.value, box.selectionStart, box.selectionEnd, text)
     const active = document.activeElement
     const free = active === null || active === document.body || this.contains(active)
@@ -162,6 +168,11 @@ class TowerComposer extends HTMLElement {
     }
     box.setRangeText(words, box.selectionStart, box.selectionEnd, 'end')
     box.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: words }))
+  }
+
+  #endComposing() {
+    this.#composing = false
+    for (const told of this.#composed.splice(0)) told()
   }
 
   #submit() {
@@ -203,7 +214,8 @@ class TowerComposer extends HTMLElement {
     } else this.append(this.box)
     this.append(foot)
     this.box.addEventListener('compositionstart', () => void (this.#composing = true))
-    this.box.addEventListener('compositionend', () => void (this.#composing = false))
+    this.box.addEventListener('compositionend', () => this.#endComposing())
+    this.box.addEventListener('blur', () => this.#endComposing())
     this.addEventListener('keydown', (e) => {
       if (e.target !== this.box || e.key !== 'Enter' || e.isComposing || e.defaultPrevented || e.shiftKey || e.altKey) return
       if (!(e.metaKey || e.ctrlKey || (this.#enter && !this.#touch.matches))) return
@@ -281,12 +293,15 @@ async function insertNow(draft: Draft, text: string): Promise<'caret' | 'kept'> 
     return place.t === 'caret' ? { ...place, composer: open[place.at]! } : place
   }
   const place = placed()
-  if (place.t === 'caret') return (await insertInto(place.composer, text), 'caret')
+  if (place.t === 'caret') {
+    if (await composedIn(place.composer)) return insertNow(draft, text)
+    return (insertInto(place.composer, text), 'caret')
+  }
   if (place.t === 'closed') throw Object.assign(new Error('The composer this was written for is closed, and it keeps nothing once closed: open it again and write it there.'), { code: 'draft_closed' })
   const store = towerOf()!.store
   const kept = await store.get(place.key)
   const now = placed()
-  if (now.t === 'caret') return (await insertInto(now.composer, text), 'caret')
+  if (now.t === 'caret') return insertNow(draft, text)
   store.set(place.key, keptWith(kept, text))
   return 'kept'
 }
