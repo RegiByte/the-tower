@@ -33,9 +33,9 @@ export type SubjectView = {
   where?: string
   gone?: string
   open?: string
-  /** The URL in its words or sources that an extension's `links` claimed as this subject. @since 2.%NEXT:tower% */
+  /** The URL in its words or sources that an extension's `links` claimed as this subject. @since 2.196 */
   link?: string
-  /** What the extension that owns its kind says of it now, its first badge drawn beside it. @since 2.%NEXT:tower% */
+  /** What the extension that owns its kind says of it now, its first badge drawn beside it. @since 2.196 */
   badges?: Badge[]
 }
 

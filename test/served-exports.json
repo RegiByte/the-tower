@@ -3409,7 +3409,7 @@
           "since": "2.0"
         },
         "workersBody": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.196",
           "stability": "provisional"
         }
       },
@@ -3960,7 +3960,7 @@
           "stability": "provisional"
         },
         "subjectBadgeHtml": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.196",
           "stability": "provisional"
         },
         "swatchHtml": {
@@ -4146,7 +4146,7 @@
           "since": "2.0"
         },
         "WORKER_OPENS": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.196"
         },
         "readViewer": {
           "since": "2.0"
@@ -4176,7 +4176,7 @@
           "since": "2.0"
         },
         "WorkerOpens": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.196"
         }
       }
     },

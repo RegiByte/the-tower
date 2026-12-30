@@ -69,7 +69,7 @@ export type Reads = MessagingReads & {
   stats: Stats
   /** What landing changed on a carried branch, `landing?project&branch` (`Queries['landing']`): each commit landed edited, its copy and `git range-diff`. */
   landing: LandingRead
-  /** The text a Claude worker spawned now on the floor would be launched with, by part, `runtimes/claude/launch?project` (`Queries['runtimes/claude/launch']`). @since 2.%NEXT:tower% */
+  /** The text a Claude worker spawned now on the floor would be launched with, by part, `runtimes/claude/launch?project` (`Queries['runtimes/claude/launch']`). @since 2.196 */
   'runtimes/claude/launch': LaunchText
   /** A candidate extension resolved with the config as it is now, nothing started, `extensions/preview?id&path&entry` (`Queries['extensions/preview']`). @since 2.137 */
   'extensions/preview': ExtensionPreview

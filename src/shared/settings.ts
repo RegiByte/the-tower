@@ -142,7 +142,7 @@ const WORKER_OPENS_MEANS: Record<WorkerOpens, string> = {
   last: 'the tab you last picked on any worker',
 }
 
-/** The tab a worker opens on when you go to it: its terminal, its Brief, or the tab last used. @since 2.%NEXT:tower% */
+/** The tab a worker opens on when you go to it: its terminal, its Brief, or the tab last used. @since 2.196 */
 export const workersBody = (opens: WorkerOpens) =>
   choiceRow('Workers open on', 'worker-opens', opens, WORKER_OPENS.map((w) => ({ value: w, label: WORKER_OPENS_LABEL[w], means: WORKER_OPENS_MEANS[w] })))
 

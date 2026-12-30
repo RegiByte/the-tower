@@ -115,7 +115,7 @@ export type PaneScope = { pane: () => { on: boolean; pane: Pane | undefined }; p
 
 /** A renderer's readers and handlers for the worker tab row. @since 2.184 */
 export type TabRegionsDeps = Pick<HostDeps, 'board' | 'views' | 'layout' | 'declared' | 'kit'> & {
-  /** The viewer's store (`tower.store`), where the tab a worker opens on is read (`VIEWER_KEYS.workerOpens`). @since 2.%NEXT:tower% */
+  /** The viewer's store (`tower.store`), where the tab a worker opens on is read (`VIEWER_KEYS.workerOpens`). @since 2.196 */
   store: Pick<HostDeps['tower']['store'], 'get' | 'set' | 'on'>
   hosting: () => Pick<ViewHost, 'tabWords' | 'mountView'>
   unshown: () => ReadonlySet<string>
