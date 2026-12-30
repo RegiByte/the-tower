@@ -604,7 +604,7 @@ export const compileFolds = (manifest: Manifest, provides: string): { folds: Map
     else folds.set(kind, { ...(x && { x }), adds })
   }
   for (const [kind, subject] of Object.entries(manifest.subjects ?? {})) {
-    if (!listsKeyed(manifest.folds?.[subject.in]?.x, subject.list)) {
+    if (subject.list !== undefined && !listsKeyed(manifest.folds?.[subject.in]?.x, subject.list)) {
       problems.push(error('invalid', `folds.${subject.in}.x holds no array ${subject.list} whose entries require key: where ${provides}.${kind}'s subjects sit`, `subjects.${kind}.list`))
     }
   }

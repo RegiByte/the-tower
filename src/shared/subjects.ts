@@ -295,11 +295,14 @@ export const projectOfKey = (board: Board, key: string): string | undefined => {
   return undefined
 }
 
-/** The subject of a running extension's own kind `key` names: its entry in its owner's part of the subject it was found in. */
+/**
+ * The subject of a running extension's own kind `key` names: its entry in its owner's part of the subject it was found
+ * in. A kind that only claims links has none on the board.
+ */
 const ownAt = (board: Board, kind: string, rest: string): Subject | undefined => {
   const cap = kind.slice(0, kind.indexOf('.'))
   const declared: ExtensionSubject | undefined = board.extensions.find((e) => e.provides === cap && e.state === 'started')?.subjects.find((s) => s.kind === kind)
-  if (!declared) return undefined
+  if (declared?.list === undefined) return undefined
   const { instance: instanceKey, entry: entryKey } = ownParts(rest)
   const instance = subjectAt(board, instanceKey)
   if (instance?.kind !== declared.in) return undefined

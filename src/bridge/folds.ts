@@ -53,8 +53,11 @@ export type Folder = {
   own(at: OwnAt): FoldCtx['own']
 }
 
-/** Where an own kind's subjects sit: `in` its owner's part at a card, a floor or the board, `list` the array there. */
-export type SubjectDecl = { in: 'board' | 'floor' | 'card'; list: string; links?: string[] }
+/**
+ * Where an own kind's subjects sit: `in` its owner's part at a card, a floor or the board, `list` the array there; a
+ * kind that only claims `links` has no list, and nothing of it is folded.
+ */
+export type SubjectDecl = { in: 'board' | 'floor' | 'card'; list?: string; links?: string[] }
 
 /** A problem a fold found, by the id of the extension it counts against. */
 export type FoldProblem = { id: string; problem: Omit<ExtensionProblem, 'at' | 'count'> }
@@ -269,7 +272,7 @@ export const foldBoard = ({ board: built, cards: everyCard, card: oneCard, cards
         } else if (kind === 'floor') foldOne(kind, floorSubject(f), floorView(f, allowed), { project: f.id })
         else if (own) {
           const decl = subjects.get(kind)
-          if (!decl || decl.in === 'board') continue
+          if (decl?.list === undefined || decl.in === 'board') continue
           const holders = decl.in === 'floor' ? [floorSubject(f)] : f.cards.map(cardSubject)
           for (const holder of holders) {
             for (const entry of entriesOf(parts.get(holder.key)?.get(own.cap), decl.list)) foldOne(kind, ownSubject(kind, entry, holder), entry, { project: f.id })
@@ -277,7 +280,7 @@ export const foldBoard = ({ board: built, cards: everyCard, card: oneCard, cards
         }
       }
       const decl = own && subjects.get(kind)
-      if (own && decl && decl.in === 'board') {
+      if (own && decl && decl.list !== undefined && decl.in === 'board') {
         for (const entry of entriesOf(parts.get('board')?.get(own.cap), decl.list)) foldOne(kind, ownSubject(kind, entry, boardSubject(core)), entry, {})
       }
     }
