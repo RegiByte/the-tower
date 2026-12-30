@@ -306,6 +306,8 @@ type Read = {
   open?: Thread & { where: string }
   mentions?: MentionHome
   threadMentions?: MentionHome
+  /** The key of the document a discussion is about, as its menu is drawn by, while one of its copies is on disk. */
+  document?: string
 }
 
 /** Every message a read shows, in its list, its open thread and what waits on the user. */
@@ -589,14 +591,15 @@ const commandsHtml = (board: Board, subject: Subject) =>
     return `<button type="button" class="icon-btn" data-message-command="${esc(actionId(action))}" data-on="${esc(subject.key)}" aria-label="${label}" data-tip="${label}">${glyph ? glyphHtml(glyph) : ICON.extensions}</button>`
   }).join('')
 
-const homeHeadHtml = (board: Board, place: Place, read: Read) => {
+/** `menu`: the ⋯ of the document a discussion is about, opening its subject menu, given its key. */
+const homeHeadHtml = (board: Board, place: Place, read: Read, menu: (key: string) => string) => {
   const card = read.with && workerCardOf(board, read.with.w)
   const lamp = card ? `<span class="lamp ${lampOf(card)}"></span>` : ''
   const about = card ? `${esc(statusWord(card))} · <button class="act" data-worker="${esc(card ? workerKeyOf(card) : '')}">Open worker</button>` : esc(read.about ?? '')
   const edit = read.channel === undefined ? '' : `<button type="button" class="icon-btn" data-edit-channel aria-label="Edit channel" data-tip="Edit channel" aria-haspopup="dialog">${ICON.draft}</button>`
   const doc = documentWords(place.home)
   const face = doc ? ICON.doc : lamp
-  return `<h2${doc ? ` title="${esc(doc.where)}"` : ''}>${face}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${directCommands(board, read)}${clearHtml(read.here, 'here')}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}`
+  return `<h2${doc ? ` title="${esc(doc.where)}"` : ''}>${face}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${directCommands(board, read)}${clearHtml(read.here, 'here')}${muteHtml(board, place.home)}${followable(place.home) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}${read.document ? menu(read.document) : ''}`
 }
 
 /** Keeps each separator inside the messages it labels, so the next group scrolls it away. */
@@ -797,13 +800,14 @@ const readPlace = async (tower: Tower, place: Place, preview: Preview | undefine
   try {
     const feed = place.home === WAITING
     const image = preview?.t === 'image'
-    const [pending, follows, opened, history, followers, directory] = await Promise.all([
+    const [pending, follows, opened, history, followers, directory, documents] = await Promise.all([
       tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
       tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
       place.open === undefined ? undefined : tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>'),
       feed || image ? undefined : historyOf(tower, place.home).catch(noChannel),
       feed ? undefined : followersOn(tower, place.home).catch(noChannel),
       tower.get('messaging/channels'),
+      place.home.startsWith('doc:') && !preview ? tower.get(`messaging/documents?names=${q(place.home)}` as 'messaging/documents') : undefined,
     ])
     const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
     const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
@@ -831,7 +835,9 @@ const readPlace = async (tower: Tower, place: Place, preview: Preview | undefine
     const channel = isChannel(place.home) ? directory.channels.find((c) => c.home === place.home) : undefined
     const doc = documentWords(place.home)
     const title = channel ? `#${channel.name}` : doc ? doc.name : named(history.names, place.home)
-    return { t: 'read', read: { ...base, mentions, title, channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? (doc ? `${doc.where} · discussion` : ''), rows, latest, waiting: [], here } }
+    const about = documents?.documents[place.home]
+    const document = about && about.location.t !== 'gone' ? documentKey({ ...about, word: place.home }) : undefined
+    return { t: 'read', read: { ...base, mentions, title, ...(document && { document }), channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? (doc ? `${doc.where} · discussion` : ''), rows, latest, waiting: [], here } }
   } catch (err) {
     return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}`, again: true }
   }
@@ -1261,9 +1267,10 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   }
   /** The list the user just sent in, so the draw that shows what they sent scrolls it to the end wherever it was. */
   let toEnd: HTMLElement | null = null
+  const documentMenu = (key: string) => kit.menuButton?.(`${ctx.scope}/head`, key, `${documentWords(place.home)?.name ?? key}: menu`) ?? ''
   const head = (read: Read) => inside?.preview.t === 'document'
-    ? homeHeadHtml(board, place, { ...read, title: 'Discussion' })
-    : feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read)
+    ? homeHeadHtml(board, place, { ...read, title: 'Discussion' }, documentMenu)
+    : feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read, documentMenu)
   /** The ⋯ on a message, opening its subject menu: its markdown copied, extensions' actions on it. */
   const menu: MenuOf = (m) => kit.menuButton?.('comms/message', `message:${m.n}`, `m${m.n}: menu`) ?? ''
   /** The messages drawn, each published on the page's bus, by key, as a subject its menu and passages are on. */
@@ -1679,7 +1686,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     if (value.startsWith('own:')) return void requestAnimationFrame(() => own[Number(value.slice(4))].click())
     if (value === 'copy-id') return void copied(`m${n}`, `Copied m${n}`)
     const does = lines.get(value.slice(5))!.does
-    if (does.t === 'copy') return void copied(does.text, 'Copied')
+    if (does.t === 'copy') return void copied(does.text, `Copied ${does.what}`)
     if (does.t === 'added') return void kit.run(actionId(does.action), subjectAt(board, does.subject) ?? kit.bus.at(does.subject)!).catch(failed)
     throw new Error(`A message's ⋯ on touch can't run a "${does.t}" line`)
   })

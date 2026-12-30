@@ -745,7 +745,7 @@ export function startPanels(started: PanelsDeps) {
     menu: {
       display: (subject) => started.views.kit.display(subject),
       file: (does) => void tried(() => tower.run([does.verb, { path: does.path }] as never)),
-      copy: (does) => void copyTelling(does.text, 'the message as Markdown', toast),
+      copy: (does) => void copyTelling(does.text, does.what, toast),
       dir(does) {
         const f = floorOf(does.project)
         if (does.verb === 'shell') return void tried(() => spawnShell(offeredCall(f, 'shell', f.name), does.dir))
