@@ -297,6 +297,7 @@ const SETTINGS_SECTIONS: View[] = [
   setting('tips', 'alerts', { label: 'Tips', hint: 'what the tower can do, one at a time' }),
   setting('sections', 'layout', { label: 'Sections', hint: 'choose which sections to open, collapse or hide' }),
   setting('screen', 'layout', { label: 'Buttons on screen', hint: "the rest stay in each ⋯ and ⌘K" }),
+  setting('menus', 'layout', { label: 'Menus', hint: 'the line under each action' }),
   setting('workers', 'layout', { label: 'Workers open on', hint: 'the tab a worker opens on when you go to it' }),
   setting('brief', 'layout', { label: 'Brief', hint: 'prompts and answers rendered, or as written' }),
   setting('changes', 'layout', { label: 'Changes', hint: 'files beside the diffs' }),

@@ -136,6 +136,7 @@ export const scheme = prefsView('Scheme', ['scheme'])
 export const type = prefsView('Type', ['ui', 'display', 'mono', 'termSize'])
 export const size = prefsView('Text size', ['scale'])
 export const access = prefsView('Motion, contrast and waits', ['motion', 'contrast', 'waits'])
+export const menus = prefsView('Menus', ['hints'])
 
 export const context: Mount = (host, { board, tower, kit }) => {
   host.innerHTML = section('Context budget', TOWER, `<label class="pref"><span class="size"><input type="number" min="0" max="100" aria-label="Context budget in percent"> %</span>
