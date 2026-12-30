@@ -362,7 +362,7 @@ while they are read. Each claimed URL is among the message's `subjects` with its
 the URL without its scheme) and `badges`; Messages draws a bare URL by that name and its first badge after it as a
 lamp and its label (`subjectBadgeHtml`), and `tower m read` prints it as `↳ <kind>: <name> <label> · <hint>`. A key
 left out of the answer, or a view that throws (a `threw` problem at `subjects.<kind>`), draws the link as written.
-Such a kind needs no `list` (since 2.%NEXT:tower%): without one the board holds none of its subjects, nothing of it
+Such a kind needs no `list` (since 2.198): without one the board holds none of its subjects, nothing of it
 is folded and `subjectAt` finds none, and a `tower:` key of it is named and badged by its `views` as a link is. A kind
 may declare both, and one that declares neither is refused when its manifest is read.
 A markdown document a worker showed or a shelf keeps draws its links the same way: once per draw, its frame asks

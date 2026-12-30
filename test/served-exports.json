@@ -2397,7 +2397,7 @@
           "since": "2.0"
         },
         "MachineRead": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.198"
         },
         "Mark": {
           "since": "2.0"

@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.198'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -899,10 +899,10 @@ const MACHINE = z.object({
     disk: z.object({ dir: z.string(), freeGb: z.number() }).optional(),
     since: z.number(),
     heaviest: z.array(z.object({ session: z.string(), mb: z.number() })),
-  }).nullable().describe("`board.machine` as this read finds it, null while the machine has room. @since 2.%NEXT:tower%"),
-}).describe("The machine now: its memory, the volumes of the system root and the floors' dirs, and every owner's memory and CPU. Read fresh on each request, and costs nothing while nobody reads it. @since 2.%NEXT:tower%")
+  }).nullable().describe("`board.machine` as this read finds it, null while the machine has room. @since 2.198"),
+}).describe("The machine now: its memory, the volumes of the system root and the floors' dirs, and every owner's memory and CPU. Read fresh on each request, and costs nothing while nobody reads it. @since 2.198")
 
-/** The machine's memory, volumes and owners from GET /machine. @since 2.%NEXT:tower% */
+/** The machine's memory, volumes and owners from GET /machine. @since 2.198 */
 export type MachineRead = z.infer<typeof MACHINE>
 
 /** The reads whose reply the API declares as a schema, served at `/schema` as the read's `reply`. */
@@ -1046,10 +1046,10 @@ export const QUERIES = {
     "The text a Claude worker spawned now on the floor would be launched with, each part with its size in UTF-8 bytes: the appended system prompt as Claude is given it, then by part the tower's brief and what each launch contributor of the floor's running extensions adds to it, what they add after the first prompt, and each skill's description, which Claude lists to the worker in every request. Read as a spawn in the floor's main checkout with no prompt, by the user or as a hire, with the spawn fields `x` gives: a worker in a worktree is also told its worktree. Each contributor's `launch` is called as for that spawn, and nothing is started or logged. @since 2.196",
   ),
   'runtimes/codex/launch': launchQuery.describe(
-    "The text a Codex worker spawned now on the floor would be launched with, by part as `runtimes/claude/launch` gives it: `system` is its developer instructions, which Codex reads on every request, and end with the tower's list of the skills it is given (the `skills` part), each skill's entry with its description and file, as a `skill` part counted in `system` too. @since 2.%NEXT:tower%",
+    "The text a Codex worker spawned now on the floor would be launched with, by part as `runtimes/claude/launch` gives it: `system` is its developer instructions, which Codex reads on every request, and end with the tower's list of the skills it is given (the `skills` part), each skill's entry with its description and file, as a `skill` part counted in `system` too. @since 2.198",
   ),
   'runtimes/opencode/launch': launchQuery.describe(
-    "The text an opencode worker spawned now on the floor would be launched with, by part as `runtimes/claude/launch` gives it: `system` is what the tower plugin adds to the system prompt of every request, and each skill's description is listed by opencode itself. @since 2.%NEXT:tower%",
+    "The text an opencode worker spawned now on the floor would be launched with, by part as `runtimes/claude/launch` gives it: `system` is what the tower plugin adds to the system prompt of every request, and each skill's description is listed by opencode itself. @since 2.198",
   ),
   landing: z
     .object({ project: id, branch: z.string().min(1).describe('A branch of a worktree or a kept branch, `carried` on the board.') })
