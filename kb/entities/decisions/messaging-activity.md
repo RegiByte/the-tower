@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Messaging activity and clear times",
   "summary": "Activity includes sent and received messages even after a recipient clears them, with the first clear time derived per recipient.",

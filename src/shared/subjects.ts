@@ -34,8 +34,23 @@ export const messageSubject = (m: { n: number; root: number; home: string; autho
   value: { n: m.n, root: m.root, home: m.home, author: m.author, body: m.text, type: 'text/markdown' },
 })
 
+/**
+ * A draft a composer writes, by where it is kept: `kept`, in `tower.store` under `key`, which outlives its composer,
+ * its value the draft's text or an object holding it as `text`; `open`, only while its composer is open, `key` naming
+ * it among open composers alone. @since 2.%NEXT:tower%
+ */
+export type Draft = { t: 'kept' | 'open'; key: string }
+
+/**
+ * A composer as a renderer draws it, a viewer subject, never on the board: the draft it writes (`draft`), and `to`,
+ * the key of what it writes to (a worker's card, a thread, a direct conversation, a floor for a new worker), its
+ * parent. A view on it is a tool of that composer (`composer.tools`), and what it writes it hands to `insertText` with
+ * this subject. @since 2.%NEXT:tower%
+ */
+export const composerSubject = (draft: Draft, to: string): Subject => ({ kind: 'composer', key: `composer:${draft.key}`, value: { draft, to } })
+
 /** A worker's card. */
-export const cardSubject = (c: Card): Subject => ({ kind: 'card', key: `card:${c.id}`, project: c.project, value: c })
+export const cardSubject =(c: Card): Subject => ({ kind: 'card', key: `card:${c.id}`, project: c.project, value: c })
 
 /** One of a card's conversations, handed with the card it is on and its floor. */
 export const conversationSubject = (c: Card, v: CardConversation): Subject => ({
@@ -254,8 +269,8 @@ const ownParts = (rest: string): { instance: string; entry: string } => {
 /**
  * The key of the subject `subject` belongs to: a floor's, a settings tab's and a command's limits' the board, a card's, a collection's and a shelf entry's its
  * floor, a conversation's, a showing's and lines' its card, an item's its collection, a said's its conversation, a
- * section's and a passage's the document it is part of, an own kind's the subject it was found in. The board belongs to
- * none. @since 1.98
+ * section's and a passage's the document it is part of, a composer's what it writes to (@since 2.%NEXT:tower%), an own
+ * kind's the subject it was found in. The board belongs to none. @since 1.98
  */
 export const parentOf = (subject: Subject): string | undefined => {
   const { kind, key, project } = subject
@@ -266,6 +281,7 @@ export const parentOf = (subject: Subject): string | undefined => {
   if (kind === 'conversation' || kind === 'shown' || kind === 'lines' || kind === 'file') return `card:${value.card}`
   if (kind === 'said') return `conversation:${value.conversation}`
   if (kind === 'message') return `thread:${(subject.value as { root: number }).root}`
+  if (kind === 'composer') return (subject.value as { to: string }).to
   if (kind === 'section' || kind === 'subsection' || kind === 'passage') return value.of
   if (kind.startsWith('item.')) return `collection:${project}/${value.collection}`
   return ownParts(split(key).rest).instance

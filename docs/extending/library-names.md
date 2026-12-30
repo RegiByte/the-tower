@@ -173,6 +173,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `commandOf` | `/lib/keys.js` | The command a key press runs with `focus` where it is, by `keys` (`board.keys`). |
 | `COMMANDS` | `/lib/keys.js` | Every command a key can run, with its words and its default chords. |
 | `componentsLayer` | `/lib/view.js` | The CSS of shared components a view or a renderer draws (`panelsCss`, `itemsCss`, `markdownCss`), in the design's cascade layer with the rest of them: under the renderer's own sheet, which may restyle them, and under the view's own rules. |
+| `composerSubject` | `/lib/board.js` | A composer as a renderer draws it, a viewer subject, never on the board: the draft it writes (`draft`), and `to`, the key of what it writes to (a worker's card, a thread, a direct conversation, a floor for a new worker), its parent. |
+| `composerTools` | `/lib/view.js` | Mounts the `composer.tools` region in `composer`, on its `draft`, writing to the subject keyed `to`, through `kit`'s `region`. |
 | `Config` | `/lib/extension.js` | The whole system's configuration. |
 | `ContextChange` | `/lib/board.js` | The percent of its context window a session used from `at` (epoch ms), as its runtime last measured it. |
 | `contrastOf` | `/lib/design.js` | The WCAG contrast ratio of two `#rrggbb` colours, 1 to 21. |
@@ -228,6 +230,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `documentsBody` | `/lib/settings.js` | The sides a document drawn by sections keeps its contents and its gutter on, each a choice marked `data-doc-contents-side` or `data-doc-gutter-side`. |
 | `documentSubject` | `/lib/board.js` | A document across checkouts, by its discussion home. |
 | `domId` | `/lib/morph.js` | An element's id, by which the morph finds it again: `<place>:<key>`. |
+| `Draft` | `/lib/board.js` | A draft a composer writes, by where it is kept: `kept`, in `tower.store` under `key`, which outlives its composer, its value the draft's text or an object holding it as `text`; `open`, only while its composer is open, `key` naming it among open composers alone. |
 | `drawCount` | `/lib/view.js` | Draws a region's ranked items in the `count` form: the pinned and the first `k` of the rest, in rank, and the others counted. |
 | `drawerHtml` | `/lib/elements.js` | A `<tower-drawer>` titled `label`, coming from `side`; fill its `body` once it is in the page. |
 | `DrawerSide` | `/lib/elements.js` | The edge a `<tower-drawer>` comes from. |
@@ -363,6 +366,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `imagePath` | `/lib/markdown.js` | Where a markdown page served at `url` reads a relative image from, a path of the tower's; none for an absolute or remote one. |
 | `importsOf` | `/lib/modules.js` | An import map's `imports` as written, or none when it isn't one: a map that doesn't parse resolves nothing. |
 | `inlineRef` | `/lib/board.js` | An inline reference to `key`, in a message's words: its label as markdown link words, its key as the link. |
+| `insertPlace` | `/lib/view.js` | Where text a composer's tool hands over for `draft` goes (decision `composer-tools`): into the draft it was started in, never into whatever composer has the focus now. |
+| `InsertPlace` | `/lib/view.js` | Where handed-over text goes: at the caret of the open composer `at`, into the kept draft `key`, or nowhere. |
 | `isAddedId` | `/lib/keys.js` | Whether `id` names an extension's command or view, `<cap>/<name>`, beside the keymap's own ids. |
 | `isApiError` | `/lib/extension.js` | Whether a reply is an `ApiError`: what an extension's handler answers to refuse. |
 | `isAsk` | `/lib/cards.js` | Whether what waits is an extension's ask, not a worker. |
@@ -405,6 +410,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `keptTitles` | `/lib/view.js` | Every collection's item titles, each as of its `modifiedAt` (`itemTitles`): a markdown or text item's first line, an html item's `<title>`, else its tag. |
 | `keptTrayTitles` | `/lib/view.js` | An item's title as every collection's are titled (`keptTitles`): its text's first line or `<title>`, else its tag. |
 | `keptWholeLine` | `/lib/cards.js` | The floor's archives kept whole, in a line beside Tidy's rows and not one to press: `text` counts them, `tip` names each and why its split failed its check. |
+| `keptWith` | `/lib/view.js` | A kept draft's value with `text` added at its end: the text itself where nothing was kept, the kept text and `text` where it is a string, and the same object with its `text` grown where it holds one. |
 | `keyedTip` | `/lib/view.js` | A control's tip saying what it does with the chords of the keymap's command `id`, and those chords as its `aria-keyshortcuts`. |
 | `keymapSheetHtml` | `/lib/keys.js` | The keymap's keys as a sheet, grouped, each row a command's chords and what it does with where it works; unbound commands are left out. |
 | `keyOf` | `/lib/board.js` | The key that names `subject` (a key as its constructor spells it) at `place`: its rest percent-encoded where a URL needs it, a `lines:` key's own range kept. |
@@ -551,6 +557,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `onTimeSlot` | `/lib/time.js` | The slot due at `now`: the latest at or before it, while it is on time. |
 | `openable` | `/lib/layout.js` | The views a region holding commands on `subject` draws as "Open <label>": each on its kind that the main region offers, accepting its type when it bears one, and none already on screen for it: not `picked`, the one drawing it, nor `beside`, the view hosting the region or a tab on the same subject. |
 | `Openable` | `/lib/palette.js` | A view a renderer offers to open on a subject, as "Open <label>" in `group` (where it opens), about the floor `project` when it has one. |
+| `OpenComposer` | `/lib/view.js` | A composer open on the page, as the choice reads it: the draft it writes and whether the focus is inside it. |
 | `Opened` | `/lib/palette.js` | A view the renderer has open on a subject, by the view's id and the subject's key: its main view and its tab. |
 | `OPENED` | `/lib/history.js` | The entry a renderer opened on, as it marks it: not its own. |
 | `openFolds` | `/lib/brief.js` | The earlier sessions unfolded in a drawn brief, by id. |
@@ -582,7 +589,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `paneSheetHtml` | `/lib/keys.js` | The keymap's sheet with a row for each of `panes` the keymap has none for, after its own panes: `panes` from `panesOf`. |
 | `paneShows` | `/lib/layout.js` | What a tab hosting `subject` below its own shows, as its pane names it: its key, and where in it, its `fragment`. |
 | `panesOf` | `/lib/keys.js` | Every pane on the board: those of the keymap, whether or not they are bound or their view runs, then each view of a started extension that is a worker's tab (`on` holds `card`, `scales` holds `pane`) with a chord bound in `keys`. |
-| `parentOf` | `/lib/board.js` | The key of the subject `subject` belongs to: a floor's, a settings tab's and a command's limits' the board, a card's, a collection's and a shelf entry's its floor, a conversation's, a showing's and lines' its card, an item's its collection, a said's its conversation, a section's and a passage's the document it is part of, an own kind's the subject it was found in. |
+| `parentOf` | `/lib/board.js` | The key of the subject `subject` belongs to: a floor's, a settings tab's and a command's limits' the board, a card's, a collection's and a shelf entry's its floor, a conversation's, a showing's and lines' its card, an item's its collection, a said's its conversation, a section's and a passage's the document it is part of, a composer's what it writes to (@since 2.%NEXT:tower%), an own kind's the subject it was found in. |
 | `Part` | `/lib/extension.js` | What one fold returns for one subject: its own part `x`, and what it adds to the subject and the board. |
 | `Passage` | `/lib/board.js` | Text picked in a file a renderer draws, as a renderer holds it: `of`, the key of the showing or item it is in; `card`, the worker that showed it, and `file`, the file's real path, for a showing of a file; `quote`, the words picked as the frame draws them; `from` and `to`, its source lines, where the file drawn says them (`linesPicked`, `textLines`); `place`, the heading it is under, where the frame says it rather than its lines (a framed html page's pick report). |
 | `passageKey` | `/lib/view.js` | Offers a key from the focused frame to its open passage toolbar. |
@@ -997,6 +1004,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `withShown` | `/lib/layout.js` | The viewer's layer with view `view` hidden from region `id`, or shown again. |
 | `withWhole` | `/lib/brief.js` | A brief with the conversation `whole` read whole in place of its last turns. |
 | `withWholesRead` | `/lib/brief.js` | A brief as read again, with the conversations read whole joined to it (`joinedWholes`), those it no longer meets read whole again through `conversation` (`tower.conversation`) and drawn in place. |
+| `wordsAt` | `/lib/view.js` | `text` as it goes into `value` over `start`..`end`: set apart by a space from a word that touches either side, so words handed over never run into the words beside them. |
 | `wordsOf` | `/lib/cards.js` | A filter's words, lower-cased. |
 | `WORKER_OPENS` | `/lib/viewer.js` | Each way a worker opens, in the order a setting lists them. |
 | `workerCardOf` | `/lib/board.js` | The worker a key (`workerKeyOf`) names on the board: its session on duty, else its latest. |

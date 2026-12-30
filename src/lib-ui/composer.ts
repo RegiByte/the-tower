@@ -5,13 +5,18 @@
  * Set allow-empty to let Send go with no words and no items, as a form whose prompt is optional does. @since 2.193
  * The host renders the items, sets .items to the corresponding values and clears the draft on success.
  * A button in the items slot with data-preview-src and a title opens that image under that title. @since 2.176
+ * Its host mounts its tools with `composerTools` once its draft is restored: what extensions put in the `composer.tools`
+ * region, beside Attach, each handing back what it writes with `insertText`. @since 2.%NEXT:tower%
  */
 import './dialog.ts'
 import { zoomImage } from './zoom.ts'
 import './trigger-menu.ts'
 import type { ElementContract } from './contract.d.ts'
+import type { Draft, Subject } from '/lib/board.js'
 import type { Tower } from '/lib/client.js'
-import { ICON } from '/lib/view.js'
+import { ICON, insertPlace, keptWith, wordsAt } from '/lib/view.js'
+
+export { composerTools } from '/lib/view.js'
 
 export const elements = {
   'tower-composer': {
@@ -26,6 +31,8 @@ export const elements = {
     properties: {
       items: 'The values drawn by the host in slot="items", in order. A button there with data-preview-src opens that image in a dialog named by its title.',
       box: 'The textarea, for focus, input and draft restoration.',
+      tools: 'Where `composerTools` mounts the `composer.tools` region, beside Attach. @since 2.%NEXT:tower%',
+      draft: 'The draft its tools write, set by `composerTools`, which `insertText` finds it by. @since 2.%NEXT:tower%',
     },
     events: {
       attach: 'detail is the File[] picked, pasted or dropped for the host to accept and draw.',
@@ -46,22 +53,37 @@ declare global {
 const preference = 'composer.enterSends'
 let heldIds = 0
 const carriesFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files')
+const towerOf = () => (globalThis as unknown as { tower?: Tower }).tower
+
+/** The composers on the page, in the order they were connected: those with a `draft` take what tools hand back. */
+const connected = new Set<TowerComposer>()
+
+/** `text` put at the caret of `composer`'s box, its own edit; reached from `insertText`. */
+let insertInto: (composer: TowerComposer, text: string) => Promise<void>
 
 class TowerComposer extends HTMLElement {
   static observedAttributes = ['placeholder', 'label', 'disabled', 'held', 'allow-empty']
   items: readonly unknown[] = []
   readonly box = document.createElement('textarea')
+  readonly tools = document.createElement('span')
+  draft: Draft | undefined
   #preview?: HTMLElementTagNameMap['tower-dialog']
   #send = document.createElement('button')
   #key = document.createElement('button')
   #held = document.createElement('span')
   #off?: () => void
   #enter = false
+  #composing = false
   #touch = matchMedia('(hover: none) and (pointer: coarse)')
+
+  static {
+    insertInto = (composer, text) => composer.#insert(text)
+  }
 
   connectedCallback() {
     if (!this.contains(this.box)) this.#build()
-    const store = (globalThis as unknown as { tower?: Tower }).tower?.store
+    connected.add(this)
+    const store = towerOf()?.store
     const showShortcut = () => this.#showHeld()
     showShortcut()
     this.#touch.addEventListener('change', showShortcut)
@@ -86,6 +108,7 @@ class TowerComposer extends HTMLElement {
   }
 
   disconnectedCallback() {
+    connected.delete(this)
     this.#preview?.remove()
     this.#preview = undefined
     this.#off?.()
@@ -117,6 +140,27 @@ class TowerComposer extends HTMLElement {
     this.#key.dataset.tip = enter ? `Switch to ⌘↩\uFE0E to ${action} · Shift+Enter for a new line` : `Switch to Enter to ${action}`
   }
 
+  /**
+   * `text` put in the box where its caret is, set apart from the words beside it (`wordsAt`), after any text being
+   * composed. The browser's own edit, which Undo takes back, where the box has the focus, or takes it without taking it
+   * from anything else (nothing focused, or a control of this composer, on a fine pointer, the box shown); else written
+   * over the selection with the focus left where it is. Either way an `input` event tells the host, which keeps the draft.
+   */
+  async #insert(text: string) {
+    const box = this.box
+    if (this.#composing) await new Promise((done) => box.addEventListener('compositionend', done, { once: true }))
+    const words = wordsAt(box.value, box.selectionStart, box.selectionEnd, text)
+    const active = document.activeElement
+    const free = active === null || active === document.body || this.contains(active)
+    if (active !== box && free && !this.#touch.matches && box.checkVisibility()) box.focus({ preventScroll: true })
+    if (document.activeElement === box) {
+      if (!document.execCommand('insertText', false, words)) throw new Error('the browser refused to insert text into the composer')
+      return
+    }
+    box.setRangeText(words, box.selectionStart, box.selectionEnd, 'end')
+    box.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: words }))
+  }
+
   #submit() {
     const text = this.box.value
     if (this.#send.disabled || this.hasAttribute('held') || (!text.trim() && !this.items.length && !this.hasAttribute('allow-empty'))) return
@@ -133,6 +177,8 @@ class TowerComposer extends HTMLElement {
     foot.innerHTML = `<button type="button" class="icon-btn" aria-label="Attach files" data-tip="Attach files, or paste or drop them here">${ICON.attach}</button><input type="file" multiple hidden>`
     const picker = foot.querySelector('input')!
     foot.querySelector('button')!.onclick = () => picker.click()
+    this.tools.className = 'composer-tools'
+    foot.querySelector('button')!.after(this.tools)
     this.#send.type = this.#key.type = 'button'
     this.#send.className = 'primary'
     this.#send.onclick = () => this.#submit()
@@ -153,6 +199,8 @@ class TowerComposer extends HTMLElement {
       this.append(menu)
     } else this.append(this.box)
     this.append(foot)
+    this.box.addEventListener('compositionstart', () => void (this.#composing = true))
+    this.box.addEventListener('compositionend', () => void (this.#composing = false))
     this.addEventListener('keydown', (e) => {
       if (e.target !== this.box || e.key !== 'Enter' || e.isComposing || e.defaultPrevented || e.shiftKey || e.altKey) return
       if (!(e.metaKey || e.ctrlKey || (this.#enter && !this.#touch.matches))) return
@@ -207,3 +255,30 @@ class TowerComposer extends HTMLElement {
 }
 
 customElements.define('tower-composer', TowerComposer)
+
+/**
+ * `text` handed to the draft of `on`, the composer subject a tool was started on (decision `composer-tools`): at the
+ * caret of a composer open on that draft (`caret`), as the user's own edit; else at the end of its kept text in
+ * `tower.store` (`kept`), set apart from the words before it, unless a composer opens on it as that text is read. Never
+ * into another draft, whichever has the focus. Rejects with `code` `draft_closed` when an `open` draft's composer is
+ * gone, which keeps nothing. @since 2.%NEXT:tower%
+ */
+export async function insertText(on: Subject, text: string): Promise<'caret' | 'kept'> {
+  if (on.kind !== 'composer') throw new Error(`insertText writes to a composer subject, not ${on.key}`)
+  const { draft } = on.value as { draft: Draft }
+  const placed = () => {
+    const open = [...connected].filter((c) => c.draft !== undefined)
+    const active = document.activeElement
+    const place = insertPlace(draft, open.map((c) => ({ draft: c.draft!.key, focused: active !== null && c.contains(active) })))
+    return place.t === 'caret' ? { ...place, composer: open[place.at]! } : place
+  }
+  const place = placed()
+  if (place.t === 'caret') return (await insertInto(place.composer, text), 'caret')
+  if (place.t === 'closed') throw Object.assign(new Error('The composer this was written for is closed, and it keeps nothing once closed: open it again and write it there.'), { code: 'draft_closed' })
+  const store = towerOf()!.store
+  const kept = await store.get(place.key)
+  const now = placed()
+  if (now.t === 'caret') return (await insertInto(now.composer, text), 'caret')
+  store.set(place.key, keptWith(kept, text))
+  return 'kept'
+}

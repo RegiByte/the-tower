@@ -1,5 +1,15 @@
 /** The library's `/lib/view.js`: a view's types and chrome, the host that mounts views, the clipboard, panels drawn and kept, controls pressed, files and items, picking a floor, attaching files to a field, icons, highlighted code. */
 export {
+  composerTools,
+  /** @provisional */ insertPlace,
+  /** @provisional */ keptWith,
+  /** @provisional */ wordsAt,
+} from '../shared/draft-insert.ts'
+export type {
+  /** @provisional */ InsertPlace,
+  /** @provisional */ OpenComposer,
+} from '../shared/draft-insert.ts'
+export {
   clearCopyStatus,
   copyTelling,
   copyText,

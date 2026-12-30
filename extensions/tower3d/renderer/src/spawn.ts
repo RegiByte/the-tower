@@ -17,9 +17,10 @@ import { nowOf } from './now.ts'
 import type { World } from './building.ts'
 import type { Clients } from './clients.ts'
 import type { Port } from './port.ts'
+import type { Views } from './views.ts'
 
 /** What the hires are started with. */
-type SpawnDeps = { tower: Tower; clients: Clients; titles: Titles; port: Port; toasts: Toasts; events: Events; world: World }
+type SpawnDeps = { tower: Tower; clients: Clients; titles: Titles; port: Port; toasts: Toasts; events: Events; world: World; views: Pick<Views, 'region'> }
 
 /** A draft on its way to the form: its text, and the version that text was read at, or an older one. */
 type Sent = { note: Held; text: string; modifiedAt: number }
@@ -154,6 +155,7 @@ export function startSpawn(started: SpawnDeps) {
     startedBehind: (_, note) => void (note && dropIfHeld(note)),
     toast,
     upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
+    region: started.views.region,
   })
 
   spawning.subscribe(events.listen('spawning'))

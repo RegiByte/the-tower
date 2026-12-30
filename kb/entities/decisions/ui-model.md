@@ -293,7 +293,9 @@ and a framed document's section are the same thing.
   draws them, told through `onMark` of the key's kind; whoever puts one lifts it. The Brief publishes every prompt and
   answer it draws ([`saidOf`](ref:hub/src/shared/brief.ts#saidOf)) and fills `said.acts` beside each copy. Under its
   scroll the Brief's foot holds `card.composer`, one view on the card at `row` scale that writes to the worker
-  ([[submit-at-prompt]]); with no view offered there, or the layout hiding it, the foot takes no room.
+  ([[submit-at-prompt]]); with no view offered there, or the layout hiding it, the foot takes no room. Every composer,
+  that one among them, asks for `composer.tools` beside its Attach, a region of tools on the draft it writes
+  ([[composer-tools]]).
 - *Sections*: `tower/document`, and `tower/shelf` for an `md` entry's file, draw through
   [`drawSections`](ref:hub/src/shared/view-sections.ts#drawSections), which splits the source with
   [`sectionsOf`](ref:hub/src/shared/markdown.ts#sectionsOf) (before each heading of the shallowest level that occurs

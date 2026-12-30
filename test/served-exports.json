@@ -801,6 +801,9 @@
         "checkoutsOn": {
           "since": "2.0"
         },
+        "composerSubject": {
+          "since": "2.%NEXT:tower%"
+        },
         "conversationSubject": {
           "since": "2.0"
         },
@@ -1044,6 +1047,9 @@
         },
         "ContextChange": {
           "since": "2.185"
+        },
+        "Draft": {
+          "since": "2.%NEXT:tower%"
         },
         "FinishedWait": {
           "since": "2.194"
@@ -3735,6 +3741,9 @@
         "componentsLayer": {
           "since": "2.26"
         },
+        "composerTools": {
+          "since": "2.%NEXT:tower%"
+        },
         "contributionRegions": {
           "since": "2.184",
           "stability": "provisional"
@@ -3823,6 +3832,10 @@
           "since": "2.184",
           "stability": "provisional"
         },
+        "insertPlace": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "isDrawn": {
           "since": "2.184",
           "stability": "provisional"
@@ -3871,6 +3884,10 @@
         },
         "keptTrayTitles": {
           "since": "2.0",
+          "stability": "provisional"
+        },
+        "keptWith": {
+          "since": "2.%NEXT:tower%",
           "stability": "provisional"
         },
         "keyedTip": {
@@ -4021,6 +4038,10 @@
         "withIcons": {
           "since": "2.0"
         },
+        "wordsAt": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "writeSince": {
           "since": "2.89"
         }
@@ -4056,6 +4077,10 @@
         "IconName": {
           "since": "2.20"
         },
+        "InsertPlace": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "Kit": {
           "since": "2.0"
         },
@@ -4074,6 +4099,10 @@
         },
         "Mounted": {
           "since": "2.0",
+          "stability": "provisional"
+        },
+        "OpenComposer": {
+          "since": "2.%NEXT:tower%",
           "stability": "provisional"
         },
         "Pane": {
@@ -4402,8 +4431,14 @@
           "box": {
             "since": "2.168"
           },
+          "draft": {
+            "since": "2.%NEXT:tower%"
+          },
           "items": {
             "since": "2.168"
+          },
+          "tools": {
+            "since": "2.%NEXT:tower%"
           }
         },
         "events": {

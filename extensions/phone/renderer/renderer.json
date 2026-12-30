@@ -7,6 +7,7 @@
     { "id": "shown.head", "subject": "shown", "holds": ["verbs", "commands"], "description": "the ⋯ sheet of a document a worker showed" },
     { "id": "card.panes", "subject": "card", "holds": ["views"], "scale": "pane", "arity": "tabs", "description": "the worker's screens, as segments under its header: its Brief, what it showed, its changes, its review thread, and any view on a card an extension adds" },
     { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief, under its latest turn: what writes to the worker" },
+    { "id": "composer.tools", "subject": "composer", "holds": ["views"], "scale": "chip", "arity": "all", "description": "beside Attach in each composer (a worker's chat, Messages, a document's notes, the new-worker form): tools that write into its draft, each a button" },
     { "id": "conversation.head", "subject": "conversation", "holds": ["badges", "verbs", "commands"], "description": "the conversation's heading in the Brief", "overflows": ["wrap"] },
     { "id": "said.acts", "subject": "said", "holds": ["commands"], "description": "beside a prompt's or an answer's copy in the Brief", "overflows": ["wrap"] },
     { "id": "section.acts", "subject": "section", "holds": ["commands", "views"], "scale": "row", "arity": "toolbar", "description": "in a menu from a ⋯ level with each section of a markdown document: what acts on that section, as a toolbar", "overflows": ["wrap"] },

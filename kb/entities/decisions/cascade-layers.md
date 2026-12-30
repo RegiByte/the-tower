@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "A tower page's CSS in one order of cascade layers",
   "summary": "/design.css declares one order of cascade layers before any CSS: the UI SDK's, vendored sheets, the design, the tower's elements, the renderer's own sheet, views' styles, then themes. Every sheet of the tower sits in its layer, so which rule wins between them is the order, not selector weight or where a sheet loads; the tower's !important rules hold against any theme, and the layer names stay internal.",

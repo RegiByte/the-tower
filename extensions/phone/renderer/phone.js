@@ -1010,6 +1010,7 @@ const spawning = spawnIn(
     },
     toast,
     upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
+    region: hosting.region,
   },
 )
 

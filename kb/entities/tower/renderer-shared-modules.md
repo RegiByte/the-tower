@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "library",
   "name": "Renderer shared modules",
   "summary": "The TypeScript modules of src/shared that hold what every renderer draws alike (cards, the Changes and Stats panels, a worker's brief, icons, terminal keys), reached by renderers through the library's names (/lib/), each source file served once at its own internal URL so a page holds one instance of every module.",
@@ -135,6 +135,9 @@ behavior ([[renderer-is-disposable]]):
   Claude as its file; a drop that misses the prompt never opens the file in place of the page. Its Attach button picks
   files (on a phone, a photo, the camera or Files) to the same end: `attachHtml` and
   [`wireAttach`](ref:hub/src/shared/uploads.ts#wireAttach) of `/lib/view.js` (API 2.79) say the upload's progress and a refusal (one over the bound) beside the button. Its file input's `cancel`, the picker closed with nothing picked, bubbles to the dialog, and `wireSpawn` takes only the dialog's own as Esc.
+  Given `io.region`, the renderer's view host's, the prompt mounts the extensions' tools beside its Attach
+  (`composer.tools`) on an `open` draft named for that opening of the form, which a start that keeps the form open
+  renews and its closing ends ([[composer-tools]]).
 - `items.ts`: any collection's items as rows and trays (title, tag, keeper, age), whole or bounded to the newest, how an item is read by its type,
   and what to ask before deleting one ([[collection-trays]]); a collection's tray as a view (`mountKeptTray`, the shape of
   `tower/tray` and `drafts/tray`, [[ui-model]]).

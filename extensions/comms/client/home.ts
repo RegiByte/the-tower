@@ -18,12 +18,12 @@ import { reducedMotion } from '/lib/viewer.js'
 import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
 import { copyLabel, type DocumentLink, linkReferences, linkSubjects, messageReferences, referenceCss, type RefLinks, sourcesHtml, threadHome } from '/lib/view.js'
 import { markdownCss, markdownLined, markdownMentionsLined } from '/lib/markdown.js'
-import '/lib-ui/composer.js'
+import { composerTools } from '/lib-ui/composer.js'
 import type { ComposerSend } from '/lib-ui/composer.js'
 import { offerMentions } from '/lib/mentions.js'
 import '/lib-ui/worker-card.js'
 import { morph } from '/lib/morph.js'
-import { type Mount, type Picked, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, pageSource, pickPassages, runtimeIcon, sourceLinesIn, viewLayer } from '/lib/view.js'
+import { type Mount, type Picked, type RegionHandle, type ViewCtx, ICON, badgeCss, componentsLayer, copyWithStatus, pageSource, pickPassages, runtimeIcon, sourceLinesIn, viewLayer } from '/lib/view.js'
 import type { WorkerActDetail } from '/lib-ui/worker-card.js'
 import { dayHeading, dayKey, esc } from '/lib/words.js'
 import {
@@ -1162,6 +1162,12 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   const splitKey = 'comms.split'
   const homeDraftKey = `draft:home:${place.home}`
   const threadDraftKey = `draft:thread:${argsOf({ home: place.home, open: place.open }).join('/')}`
+  /** Where `ctx.state` keeps a draft in `tower.store`: under this view's own id, Messages' or a document's Discussion's. */
+  const keptDraft = (key: string) => ({ t: 'kept' as const, key: `view.comms/${inside ? 'discussion' : 'home'}.${key}` })
+  /** What each composer writes to: the thread open, or the place, a direct conversation or a document by its key. */
+  const homeTo = isDirect(place.home) ? directSubject(place.home.slice(1)).key : place.home.startsWith('doc:') ? place.home : 'board'
+  /** What extensions put beside each composer's Attach (`composer.tools`), each mounted once its draft is restored. */
+  const tools: RegionHandle[] = []
   const split = place.open !== undefined
   const saved = split && !inside ? await tower.store.get(splitKey) : undefined
   const owner = inside ? undefined : discussion(ctx)
@@ -1543,7 +1549,11 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       const at = (e.target as Element).closest<HTMLElement>('[data-unattach]')
       if (at) unattach(Number(at.dataset.unattach))
     })
-    void ctx.state.get(draftKey).then((kept) => restoreWords && typeof kept === 'string' && !box.value && (box.value = kept))
+    void ctx.state.get(draftKey).then((kept) => {
+      if (closed) return
+      if (restoreWords && typeof kept === 'string' && !box.value) box.value = kept
+      tools.push(composerTools(composer, kit, keptDraft(draftKey), kind === 'thread' && place.open !== undefined ? threadSubject(place.open).key : homeTo))
+    })
     draft.changes.addEventListener('words', (event) => {
       const words = (event as CustomEvent<string>).detail
       if (box.value !== words) box.value = words
@@ -1852,6 +1862,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       for (const p of passages) p.close()
       publish([])
       owner?.close()
+      for (const t of tools) t.close()
       composerListeners.abort()
       document.removeEventListener('visibilitychange', markSeen)
       clearTimeout(settle)

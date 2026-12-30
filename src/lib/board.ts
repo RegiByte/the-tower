@@ -63,6 +63,7 @@ export {
   directSubject,
   threadSubject,
   messageSubject,
+  composerSubject,
   documentSubject,
   fileSubject,
   floorSubject,
@@ -152,6 +153,7 @@ export type {
 } from '../shared/passage.ts'
 export type {
   /** @provisional */ CheckoutFile,
+  Draft,
   Lines,
   /** @provisional */ SettingsTab,
   Subject,

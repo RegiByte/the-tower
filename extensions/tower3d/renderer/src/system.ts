@@ -131,7 +131,7 @@ const views = defineResource({
 })
 
 const spawn = defineResource({
-  dependencies: ['tower', 'clients', 'titles', 'port', 'toasts', 'events', 'world'],
+  dependencies: ['tower', 'clients', 'titles', 'port', 'toasts', 'events', 'world', 'views'],
   start: startSpawn,
   halt: () => {},
 })

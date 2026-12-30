@@ -2,7 +2,7 @@ import { callOf, cardSubject } from '/lib/board.js'
 import { stoppedTurnLine, verbLabel } from '/lib/cards.js'
 import { mediaTypeOf } from '/lib/files.js'
 import { offerMentions } from '/lib/mentions.js'
-import '/lib-ui/composer.js'
+import { composerTools } from '/lib-ui/composer.js'
 import { ICON, typeAtCaret, uploadAll, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 
@@ -123,6 +123,9 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
   let recalled
   /** How many times ↑ started a recall: a read answered after a newer one began, or after typing, is let go. */
   let recalls = 0
+  /** What extensions put beside Attach (`composer.tools`), mounted once the kept draft is back in the box. */
+  let tools
+  let closed = false
 
   const draftKey = () => `draft.${card.id}`
   const save = () => {
@@ -340,13 +343,16 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
   })
 
   void state.get(draftKey()).then((draft) => {
-    if (!draft || text.value) return
-    if (typeof draft === 'string') text.value = draft
-    else {
-      text.value = draft.text
-      showFiles(draft.items)
+    if (closed) return
+    if (draft && !text.value) {
+      if (typeof draft === 'string') text.value = draft
+      else {
+        text.value = draft.text
+        showFiles(draft.items)
+      }
+      draw()
     }
-    draw()
+    tools = composerTools(composer, kit, { t: 'kept', key: `view.${ID}.${draftKey()}` }, cardSubject(card).key)
   })
   draw()
   return {
@@ -357,6 +363,8 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
       draw()
     },
     close() {
+      closed = true
+      tools?.close()
       document.removeEventListener('chat:quote', quoted)
       if (keepTimer !== undefined) save()
     },
