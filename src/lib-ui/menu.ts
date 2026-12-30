@@ -25,7 +25,7 @@ export const elements = {
       presentation: '`auto`: a sheet from the bottom of a small touch screen, a popover elsewhere; `sheet`: always a sheet.',
     },
     properties: {
-      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, describes it whole to a screen reader without naming it, and shows where the viewer reads hints (`tower.prefs`' `hints`, `data-hints` on the root): by default, in a tip beside a popover menu level with the item highlighted, at once on a key and once the pointer rests; with `lines`, and in a sheet or on a touch screen, as a muted line under its label, at most two lines; with `hide`, nowhere. Its backtick spans are drawn as code. An item's or checkbox's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. An item's or checkbox's `pin`, `{pinned, to, by?}`, puts a pin at its end that pins it into the place `to` names beside the subject (`the head`) or unpins it, its tip and description saying `by`, who pinned it when it wasn't the viewer, the menu staying open: a pointer target, filled while pinned and shown on the item highlighted, on every pinned one and on every one while ⌥ is held; ⌥↩ does the same on the item highlighted. It is no stop of its own: the item stays one menu item, says ⌥↩ in `aria-keyshortcuts`, is described by whether it is pinned, and a toggle is said in a status. An item without one shows nothing there. Hints, icons and pins are found by value, so items sharing a value share them. (`pin` @since 2.%NEXT:tower%)",
+      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, describes it whole to a screen reader without naming it, and shows where the viewer reads hints (`tower.prefs`' `hints`, `data-hints` on the root): by default, in a tip beside a popover menu level with the item highlighted, at once on a key and once the pointer rests; with `lines`, and in a sheet or on a touch screen, as a muted line under its label, at most two lines; with `hide`, nowhere. Its backtick spans are drawn as code. An item's or checkbox's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. An item's or checkbox's `pin`, `{pinned, to, by?}`, puts a pin at its end that pins it into the place `to` names beside the subject (`the head`) or unpins it, its tip and description saying `by`, who pinned it when it wasn't the viewer, the menu staying open: a pointer target, filled while pinned and shown on the item highlighted, on every pinned one and on every one while ⌥ is held; ⌥↩ does the same on the item highlighted. It is no stop of its own: the item stays one menu item, says ⌥↩ in `aria-keyshortcuts`, is described by whether it is pinned, and a toggle is said in a status. An item without one shows nothing there, and ⌥↩ on it does nothing. Hints, icons and pins are found by value, so items sharing a value share them. (`pin` @since 2.%NEXT:tower%)",
       open: 'Whether it is open.',
       api: "The SDK's menu controller.",
       openAt: '`openAt(payload, anchor)`: opens it for a subject at an element or a point (`{x, y}`), as a right-click on an area does; resolves once it closes.',
@@ -341,15 +341,17 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
   /** Where a toggled pin is said to assistive technology. */
   #status?: HTMLElement
 
-  /** ⌥↩ toggles the pin of the item it is pressed on; ⌥ held shows every pin. */
+  /**
+   * ⌥↩ toggles the pin of the item it is pressed on, and on an item without one does nothing: it never runs the item,
+   * since a viewer pinning row after row meets rows that can't be pinned. ⌥ held shows every pin.
+   */
   #key(e: KeyboardEvent) {
     if (e.key === 'Alt') return this.toggleAttribute('data-alt', e.type === 'keydown')
     if (e.type !== 'keydown' || e.key !== 'Enter' || !e.altKey) return
-    const value = (e.target as Element).closest?.('[value]')?.getAttribute('value')
-    if (!value || !this.#extras.get(value)?.pin) return
     e.preventDefault()
     e.stopPropagation()
-    this.#togglePin(value)
+    const value = (e.target as Element).closest?.('[value]')?.getAttribute('value')
+    if (value && this.#extras.get(value)?.pin) this.#togglePin(value)
   }
 
   /** The tip beside the menu that shows the highlighted row's hint, made the first time one shows. */
