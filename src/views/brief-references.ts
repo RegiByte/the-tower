@@ -9,7 +9,7 @@ import { pathsIn } from '../shared/document-paths.ts'
 import { channelReferences, type DocumentLink, linkReferences, messageReferences, threadHome } from '../shared/references.ts'
 
 export const posted = await clientOf<{
-  attachedHtml(html: string, board: Board): string
+  attachedHtml(html: string, board: Board, images: readonly { src: string; w: number; h: number }[]): string
   openImage(shot: HTMLElement, closed: () => void): () => void
   attachmentCss: string
   attachmentsDir(board: Board): string | undefined
@@ -93,7 +93,7 @@ export const briefReferences = ({ tower, kit }: ViewCtx, cwd: string, redraw: ()
       if (!/[@#/]|m[1-9]/.test(text)) return markdownKept(text)
       const kept = cache.get(text)
       if (kept !== undefined) return kept
-      const html = posted.attachedHtml(text.includes('@') ? markdownMentions(text, mention) : markdownKept(text), board)
+      const html = posted.attachedHtml(text.includes('@') ? markdownMentions(text, mention) : markdownKept(text), board, [])
       if (!enabled) {
         cache.set(text, html)
         return html

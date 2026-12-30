@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Messaging: a platform beside the core, its own log, one writer",
   "summary": "Messages between workers, the user and extensions are facts in the tower's own messaging log, messaging/YYYY-MM.jsonl, one counter n over the whole log as its order and every message's id, written by the tower alone in one synchronous step (check, next state, append, fsync, commit) and folded from the log alone into an index of who each message reached and still has; it is a platform in src/messaging beside the core, not an extension, because extensions speak through it.",
