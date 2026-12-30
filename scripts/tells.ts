@@ -117,6 +117,8 @@ const colourTell = (value: string) => (QUIET_COLOUR.test(value) ? undefined : 'a
 const DOC_OPENS = /^\s*\/\*\*(?!\*)/
 const DOC_CLOSES = /\*\/\s*$/
 const STANDS_ALONE = /@(?:typedef|callback|import)\b/
+/** A doc that closes with code after it on its line, as an inline tag on an array item: no block above a declaration. */
+const CLOSES_INLINE = /\*\/(?!\s*$)/
 
 function* files(dir: string, extensions: Set<string>): Generator<string> {
   for (const name of readdirSync(dir)) {
@@ -152,7 +154,7 @@ function stackedIn(file: string): Tell[] {
   const found: Tell[] = []
   let opened: number | undefined
   lines.forEach((text, i) => {
-    if (opened === undefined && DOC_OPENS.test(text)) opened = i
+    if (opened === undefined && DOC_OPENS.test(text) && !CLOSES_INLINE.test(text)) opened = i
     if (opened === undefined || !DOC_CLOSES.test(text)) return
     const next = lines[i + 1] ?? ''
     if (DOC_OPENS.test(next) && !STANDS_ALONE.test(lines.slice(opened, i + 1).join('\n')))
