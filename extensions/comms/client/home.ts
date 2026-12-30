@@ -9,7 +9,7 @@ import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
 import { type Board, type Card, type Subject, cardSubject, directSubject, isBadKey, linesSubject, messageSubject, subjectKey, threadSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { actionId, actionWords, addedActions, glyphHtml, glyphOf } from '/lib/layout.js'
-import { type MenuLine, type MenuPick, subjectMenu } from '/lib/palette.js'
+import { type MenuLine, type MenuPick, menuItemOf, subjectMenu } from '/lib/palette.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
@@ -1686,7 +1686,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   }
   /** Each group of a subject menu after a separator, as a `<tower-menu>`'s items: `line:<id>` each. */
   const menuItems = (lines: readonly MenuLine[][]) =>
-    lines.flatMap((group) => [{ type: 'separator' as const }, ...group.map((l) => ({ value: `line:${l.id}`, label: l.label, ...(l.hint && { hint: l.hint }) }))])
+    lines.flatMap((group) => [{ type: 'separator' as const }, ...group.map((l) => ({ ...menuItemOf(board, l), value: `line:${l.id}` }))])
   /** The lines of a subject's menu, by group; a submenu is not drawn by Messages' own menus. */
   const linesOf = (key: string, where: string): MenuLine[][] =>
     (subjectMenu(board, key, { open: [], origins: {}, held: (k) => kit.bus.at(k) })?.groups ?? []).map((g) =>

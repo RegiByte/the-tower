@@ -29,6 +29,7 @@ export type {
   /** @provisional */ SubjectMenu,
 } from '../shared/subject-menu.ts'
 export {
+  /** @provisional */ menuItemOf,
   /** @provisional */ placedKey,
   /** @provisional */ subjectMenus,
 } from '../shared/subject-menus.ts'

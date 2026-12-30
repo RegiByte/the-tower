@@ -5,11 +5,13 @@
  * things on different subjects. `api` is the renderer API's verb its call makes, whose description and input schema in
  * `VERBS` (`/schema`, `tower api`) are its agent facet; moves within a renderer have none. `command` is the keymap
  * command (`keymap.ts`) that does the same for the selected worker: `send-home` for both ways off duty, doing whichever
- * `offDutyVerb` picks. `keywords` are other words a search finds it by.
+ * `offDutyVerb` picks. `keywords` are other words a search finds it by. `icon` is the one it is drawn with (`ICON`),
+ * where it has one (`icon` @since 2.%NEXT:tower%).
  */
 import type { Card } from '../bridge/board.ts'
 import type { BranchVerb, CardVerb, ConversationVerb, FloorVerb, ResourceVerb, WorktreeVerb } from '../bridge/verbs.ts'
 import type { Verb } from './api.ts'
+import type { IconName } from './icons.ts'
 import { clipped } from './format.ts'
 import type { CommandId } from './keymap.ts'
 
@@ -28,7 +30,7 @@ export type Subject = keyof SubjectVerbs
 /** A verb as `<subject>/<verb>`, for every verb any subject offers. */
 export type VerbId = { [S in Subject]: `${S}/${SubjectVerbs[S]}` }[Subject]
 
-export type VerbWords = { label: string; hint: string; destructive?: true; api?: Verb; command?: CommandId; keywords?: readonly string[] }
+export type VerbWords = { label: string; hint: string; destructive?: true; api?: Verb; command?: CommandId; keywords?: readonly string[]; icon?: IconName }
 
 export const verbId = <S extends Subject>(subject: S, verb: SubjectVerbs[S]) => `${subject}/${verb}` as VerbId
 
@@ -39,26 +41,26 @@ export const verbId = <S extends Subject>(subject: S, verb: SubjectVerbs[S]) => 
 export const UNLISTED_VERBS: ReadonlySet<VerbId> = new Set(['card/submit', 'card/prompt', 'card/clear-and-prompt', 'card/follow-up', 'card/kill', 'floor/cut'])
 
 export const VERB_WORDS: Record<VerbId, VerbWords> = {
-  'card/drive': { label: 'Open terminal', hint: 'Answer in its terminal, as you would in Claude.', command: 'pane-terminal' },
+  'card/drive': { label: 'Open terminal', hint: 'Answer in its terminal, as you would in Claude.', command: 'pane-terminal', icon: 'shell' },
   'card/submit': { label: 'Send a prompt', hint: 'Type a prompt into its composer from outside its terminal, and submit it.', api: 'submit' },
   'card/prompt': { label: 'Send at its prompt', hint: 'Type a prompt into its composer and submit it, while it waits at its prompt with nothing typed there.', api: 'submit/at-prompt' },
   'card/clear-and-prompt': { label: 'Clear it and send', hint: 'Clear what its composer holds, typed in its terminal, then send the prompt at its prompt.', api: 'submit/after-clear' },
   'card/follow-up': { label: 'Send a follow-up', hint: 'Type a prompt into its composer while it works, into its runtime\'s own queue or running turn, with nothing typed there.', api: 'submit/follow-up' },
-  'card/interrupt': { label: 'Stop its turn', hint: 'Stop the turn it is working on, as Esc in its terminal would; its conversation goes on from there.', api: 'interrupt' },
-  'card/resume': { label: 'Resume', hint: 'Continue its latest conversation as a new session.', api: 'resume' },
-  'card/carry-on': { label: 'Carry on', hint: 'Resume it on a prompt telling it it was cut off mid-turn, so it takes the turn up again.', api: 'resume' },
+  'card/interrupt': { label: 'Stop its turn', hint: 'Stop the turn it is working on, as Esc in its terminal would; its conversation goes on from there.', api: 'interrupt', icon: 'stop' },
+  'card/resume': { label: 'Resume', hint: 'Continue its latest conversation as a new session.', api: 'resume', icon: 'resume' },
+  'card/carry-on': { label: 'Carry on', hint: 'Resume it on a prompt telling it it was cut off mid-turn, so it takes the turn up again.', api: 'resume', icon: 'resume' },
   'card/goto': { label: 'Go to its resume', hint: 'Go to the worker that carries on its conversation.' },
-  'card/brief': { label: 'Brief', hint: 'Its last prompts and answers, read as a chat.', command: 'pane-brief' },
+  'card/brief': { label: 'Brief', hint: 'Its last prompts and answers, read as a chat.', command: 'pane-brief', icon: 'thread' },
   'card/reap': { label: 'End all', hint: 'End every process it left running.', destructive: true, api: 'reap' },
   'card/kill': { label: 'Kill', hint: 'End its session; its conversation can be resumed.', destructive: true, api: 'kill' },
-  'card/let-go': { label: 'Let go', hint: 'Take it off duty without resuming it; its conversation stays in the archive.', destructive: true, api: 'let-go', command: 'send-home', keywords: ['archive'] },
-  'card/send-home': { label: 'Send home', hint: 'End it and every worker under it that runs; each can be resumed.', destructive: true, api: 'kill', command: 'send-home', keywords: ['archive'] },
-  'floor/spawn': { label: 'New worker', hint: 'Start a worker on this floor, from the new-worker form.', api: 'spawn' },
+  'card/let-go': { label: 'Let go', hint: 'Take it off duty without resuming it; its conversation stays in the archive.', destructive: true, api: 'let-go', command: 'send-home', keywords: ['archive'], icon: 'letGo' },
+  'card/send-home': { label: 'Send home', hint: 'End it and every worker under it that runs; each can be resumed.', destructive: true, api: 'kill', command: 'send-home', keywords: ['archive'], icon: 'sendHome' },
+  'floor/spawn': { label: 'New worker', hint: 'Start a worker on this floor, from the new-worker form.', api: 'spawn', icon: 'plus' },
   'floor/cut': { label: 'New worker in a worktree', hint: 'Start a worker in a new worktree of every repo of the floor.', api: 'spawn' },
-  'floor/shell': { label: 'New shell', hint: "A login shell in the floor's hub; it keeps running after the page closes.", api: 'shell/spawn' },
-  'floor/editor': { label: 'Open in editor', hint: "The floor's hub in a new window of your editor.", api: 'open' },
-  'floor/tidy': { label: 'Tidy all', hint: 'Do everything the floor’s Tidy lists: landed worktrees, idle hires, old logs.', destructive: true, api: 'tidy' },
-  'conversation/resume': { label: 'Resume', hint: 'Continue this conversation as a new session.', api: 'resume' },
+  'floor/shell': { label: 'New shell', hint: "A login shell in the floor's hub; it keeps running after the page closes.", api: 'shell/spawn', icon: 'shell' },
+  'floor/editor': { label: 'Open in editor', hint: "The floor's hub in a new window of your editor.", api: 'open', icon: 'editor' },
+  'floor/tidy': { label: 'Tidy all', hint: 'Do everything the floor’s Tidy lists: landed worktrees, idle hires, old logs.', destructive: true, api: 'tidy', icon: 'tidy' },
+  'conversation/resume': { label: 'Resume', hint: 'Continue this conversation as a new session.', api: 'resume', icon: 'resume' },
   'conversation/goto': { label: 'Go to its resume', hint: 'Go to the worker that carries this conversation on.' },
   'resource/reap': { label: 'End', hint: 'End this process.', api: 'reap/process' },
   'worktree/recut': { label: 'Restore worktree', hint: 'Restore the missing worktree from its branch and resume its workers.', api: 'worktree/recut' },
