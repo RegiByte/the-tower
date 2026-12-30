@@ -125,10 +125,32 @@ export const instructionsOf = (core: string[], sections: string[]): string => [c
  * The tower's brief, its worktree line, then what launch contributors add to the session's instructions. Claude reads
  * them when a conversation starts: `--resume` keeps the conversation's own and ignores new ones.
  */
-const briefArgs = (user: string | undefined, worktree: WorktreeBrief | undefined, added: string[]) => [
-  '--append-system-prompt',
-  instructionsOf([towerBrief(user, 'Claude Code', CLAUDE_REACHING_LINE), ...(worktree ? [worktreeLine(worktree)] : [])], added),
-]
+const briefArgs = (user: string | undefined, worktree: WorktreeBrief | undefined, added: string[]) => ['--append-system-prompt', claudeInstructions(user, worktree, added)]
+
+/** The tower's brief as a Claude worker reads it. */
+export const claudeBrief = (user: string | undefined): string => towerBrief(user, 'Claude Code', CLAUDE_REACHING_LINE)
+
+/** Claude's appended system prompt: the tower's brief, its worktree line, then what launch contributors add (`Contributed`). */
+export const claudeInstructions = (user: string | undefined, worktree: WorktreeBrief | undefined, added: string[]): string =>
+  instructionsOf([claudeBrief(user), ...(worktree ? [worktreeLine(worktree)] : [])], added)
+
+/**
+ * One part of the text a Claude worker is launched with. `in`: `system`, its appended system prompt; `prompt`, after its
+ * first prompt; `skill`, a skill's description, which Claude lists to the worker in every request. `by`: `tower` for the
+ * core's own, else the capability that gives it. `name`: the part among those `in` the same place, `brief` and
+ * `worktree` for the core's system prompt, a capability for a contributor's, a skill's id. `bytes`: its text's in UTF-8.
+ */
+export type LaunchPart = { in: 'system' | 'prompt' | 'skill'; by: string; name: string; bytes: number; text: string }
+
+/**
+ * The text a new Claude worker on a floor is launched with: `system`, its whole appended system prompt as Claude is
+ * given it, the rules between parts included; `parts`, each piece of it, then what contributors add after its first
+ * prompt, then each skill it is given; `dropped`, each launch contributor that failed, whose parts a launch leaves out.
+ */
+export type LaunchText = { system: { bytes: number; text: string }; parts: LaunchPart[]; dropped: { by: string; message: string }[] }
+
+/** The bytes of `text` in UTF-8. */
+export const utf8Bytes = (text: string): number => new TextEncoder().encode(text).length
 
 /** A prompt and what contributors add after it, as one: none when both are empty. */
 export const promptOf = (prompt: string | undefined, added: string[]): string | undefined => [prompt, ...added].filter(Boolean).join('\n\n') || undefined

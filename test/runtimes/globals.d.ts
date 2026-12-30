@@ -22,3 +22,6 @@ declare class AbortSignal {
 }
 declare const crypto: { randomUUID(): string; getRandomValues<T extends Uint8Array | Uint32Array>(array: T): T }
 declare const console: { log(...said: unknown[]): void; warn(...said: unknown[]): void; error(...said: unknown[]): void }
+declare class TextEncoder {
+  encode(input?: string): Uint8Array
+}

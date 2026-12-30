@@ -7,7 +7,8 @@
 import { z } from 'zod'
 import type { LaunchParts } from '../shared/extensions.ts'
 import { withoutParentSession } from '../shared/env.ts'
-import { flagName, type Contributed, type Launch, type ResumeLaunch, type SpawnLaunch } from '../shared/launch.ts'
+import { claudeBrief, claudeInstructions, flagName, utf8Bytes, worktreeLine, type Contributed, type Launch, type LaunchPart, type LaunchText, type ResumeLaunch, type SpawnLaunch, type WorktreeBrief } from '../shared/launch.ts'
+import { skillId, type Skill } from '../shared/skills.ts'
 import { CORE_FLAGS } from '../shared/launches.ts'
 import { RUNTIMES, type ModEvent, type Runtime } from '../shared/model.ts'
 import { ASKED, EXEMPT, PROMPTED_BY, REPORTS_TO, RESTRICTED, STARTED_FROM, type Session, type StartedFrom } from './facts.ts'
@@ -128,6 +129,9 @@ const twice = (seen: Map<string, string>, cap: string, names: string[]): [string
   return undefined
 }
 
+/** A contributor's system prompt as the runtime places it: its parts as one text, none when it gives none. */
+const systemPromptOf = (parts: LaunchParts): string | undefined => (parts.systemPrompt?.length ? parts.systemPrompt.join('\n\n') : undefined)
+
 /** Contributions merged in fold order for a launch of `kind` on `runtime`, or the first conflict among them. */
 export const mergeParts = (kind: SpawnLaunch['kind'] | ResumeLaunch['kind'], runtime: Runtime, contributions: Contribution[], taken: TakenParts): Merged | Conflict => {
   const merged: Merged = { t: 'merged', contributed: { systemPrompt: [], prompt: [], env: {}, args: [] }, defaults: {}, exempt: [], fields: new Map(), restricted: [] }
@@ -152,7 +156,8 @@ export const mergeParts = (kind: SpawnLaunch['kind'] | ResumeLaunch['kind'], run
     const edge = twice(reports, cap, parts.reportsTo === undefined ? [] : ['reportsTo'])
     if (edge) return { t: 'conflict', message: `${edge[0]} and ${cap} both give reportsTo`, caps: [edge[0], cap] }
     const { contributed } = merged
-    if (parts.systemPrompt?.length) contributed.systemPrompt.push(parts.systemPrompt.join('\n\n'))
+    const systemPrompt = systemPromptOf(parts)
+    if (systemPrompt !== undefined) contributed.systemPrompt.push(systemPrompt)
     contributed.prompt.push(...(parts.prompt ?? []))
     contributed.args.push(...args)
     Object.assign(contributed.env, env)
@@ -214,3 +219,27 @@ export const forkFacts = (lineage: Session[]): ModEvent[] =>
   [...new Map(lineage.map((s) => [s.header.id, s])).values()].flatMap((s) =>
     s.facts.extensionFacts.map(([, cap, name, value, by]) => towerFact(extensionFactName(cap, name), { value, ...(by !== undefined && { by }) })),
   )
+
+/**
+ * The text a Claude worker is launched with, by part (`LaunchText`): what `claudeSpawn` composes from the same brief,
+ * worktree line and `contributions` of a spawn, merged without conflict, and the `skills` it is given.
+ */
+export const claudeLaunchText = (user: string | undefined, worktree: WorktreeBrief | undefined, contributions: Contribution[], skills: Skill[], dropped: LaunchText['dropped']): LaunchText => {
+  const part = (where: LaunchPart['in'], by: string, name: string, text: string): LaunchPart => ({ in: where, by, name, bytes: utf8Bytes(text), text })
+  const added = contributions.flatMap(({ cap, parts }) => {
+    const text = systemPromptOf(parts)
+    return text === undefined ? [] : [part('system', cap, cap, text)]
+  })
+  const system = claudeInstructions(user, worktree, added.map((p) => p.text))
+  return {
+    system: { bytes: utf8Bytes(system), text: system },
+    parts: [
+      part('system', 'tower', 'brief', claudeBrief(user)),
+      ...(worktree ? [part('system', 'tower', 'worktree', worktreeLine(worktree))] : []),
+      ...added,
+      ...contributions.flatMap(({ cap, parts }) => (parts.prompt?.length ? [part('prompt', cap, cap, parts.prompt.join('\n\n'))] : [])),
+      ...skills.map((s) => part('skill', s.cap, skillId(s), s.description)),
+    ],
+    dropped,
+  }
+}

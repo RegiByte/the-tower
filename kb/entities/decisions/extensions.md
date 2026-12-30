@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Extensions: a manifest that declares, code that implements, resolved before anything runs",
   "summary": "An extension is a folder holding extension.json, a strict manifest declaring one capability, and optionally a server module that implements it; the tower resolves every manifest into an acyclic, fully met graph before anything runs, so the core grows by extensions rather than by every want and one broken extension costs only itself.",
@@ -580,7 +580,12 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   `env` sets (Claude's settings would override it in silence), and a flag, env key, `defaults` member or `reportsTo`
   two contributors give, refuse the launch naming both, a `conflict` problem on each. A contributor that throws,
   doesn't settle within 10 s, or returns what the runtime can't place refuses a spawn carrying its fields
-  (`internal`), and is otherwise dropped with a `launch` problem. Each `exempt` is logged as `tower.exempt {from, by}`
+  (`internal`), and is otherwise dropped with a `launch` problem. The read `runtimes/claude/launch` (`tower launch`) asks
+  the contributors as for a spawn in the floor's main checkout, the user's or a hire (`hire`), with the spawn fields `x`
+  gives parsed as a spawn's are, starts and logs nothing, and gives
+  the text a Claude worker would be launched with by part, each with its bytes and who adds it, a failed contributor
+  named in `dropped` rather than as a problem ([`claudeLaunchText`](ref:hub/src/bridge/launch.ts#claudeLaunchText)),
+  so a user sees what each extension they turn on adds to every worker's requests. Each `exempt` is logged as `tower.exempt {from, by}`
   and a `reportsTo` as `tower.reports-to {callsign, session, by, stays?}`: core facts the core's crews and hiring limits read
   ([[crews]], [[hiring-limits]]), drawn on the card as a badge and listed per extension at `GET /extensions`
   (`exempted`). A resume logs nothing again; a fork carries copies of its lineage's `tower.x.*` facts and neither core

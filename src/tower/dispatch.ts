@@ -265,7 +265,7 @@ export const dispatch = defineResource({
     const spawning = spawnHandlers({
       paths, readConfig, system, holder, chains, boardOf, everyCard, host, hostRefused, withSession, fromWorker, withProject, worktreeVerb, TRACK_TIMEOUT_MS,
     })
-    const { occupants } = spawning
+    const { occupants, launchText } = spawning
 
     const onWorktrees = (projectId: string, act: (project: Project, config: Config) => Promise<Answer>) =>
       withProject(projectId, (project, config) => worktreeVerb(() => act(project, config)))
@@ -503,7 +503,7 @@ export const dispatch = defineResource({
       clearTimeout(leaveTimer)
     }
 
-    return { call, read, raise: chains.raise, readAt, deprecationOf: extension.deprecationOf, stop }
+    return { call, read, raise: chains.raise, readAt, deprecationOf: extension.deprecationOf, launchText, stop }
   },
   halt: ({ stop }) => stop(),
 })

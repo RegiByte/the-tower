@@ -49,6 +49,7 @@ import { isMidTurn } from './bridge/status.ts'
 import { CliError } from './cli-error.ts'
 import { checkFolder, freezeFolder } from './extension-check.ts'
 import { plural, when, ago, sizeOf, base, modelName, sliceWhole } from './shared/format.ts'
+import type { LaunchPart, LaunchText } from './shared/launch.ts'
 import { jobsLeftWords } from './shared/duty.ts'
 import { workerKeyOf, exemptionWords, findCard, hiresOf, sentHome, holdersOf, workerAt } from './shared/crews.ts'
 import type { MessagingReads } from './messaging/reads.ts'
@@ -502,6 +503,50 @@ const withStdin = async (at: string, word: Word, input: Record<string, unknown>)
   return { ...input, [word.stdin]: text }
 }
 
+/** The floor of the worker running the command. */
+const callerFloor = async (): Promise<string> => {
+  const session = ownSession(me)
+  const summary: Reads['board/summary'] | Failure = await (await towerGet('/board/summary')).json()
+  if (isFailure(summary)) throw new CliError(`The tower can't build the board: ${summary.message}`)
+  const floor = summary.floors.find((f) => f.cards.some((c) => c.id === session))
+  if (!floor) throw new CliError(`The tower has no session "${session}"`, '--floor <project> names the floor')
+  return floor.id
+}
+
+/** `tower launch`'s arguments: `--floor <project>`, `--hire` and `--x <json>`, each at most once. */
+const launchArgs = (args: string[]): { floor?: string; hire: boolean; x?: string } => {
+  const read: { floor?: string; hire: boolean; x?: string } = { hire: false }
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    if (arg === '--hire' && !read.hire) read.hire = true
+    else if (arg === '--floor' && read.floor === undefined && args[i + 1]) read.floor = args[++i]
+    else if (arg === '--x' && read.x === undefined && args[i + 1]) read.x = args[++i]
+    else throw new CliError(usageLine('launch'))
+  }
+  return read
+}
+
+const PLACES: Record<LaunchPart['in'], string> = { system: 'the appended system prompt', prompt: 'after the first prompt', skill: 'skill descriptions, listed in every request' }
+
+/** What `tower launch` prints: the total of each place, then each part in it, largest first, with who adds it. */
+export const launchLines = (floor: string, hire: boolean, x: string | undefined, { system, parts, dropped }: LaunchText): string[] => {
+  const width = Math.max(...parts.map((p) => p.name.length))
+  const place = (where: LaunchPart['in']) => {
+    const these = parts.filter((p) => p.in === where).sort((a, b) => b.bytes - a.bytes)
+    if (!these.length) return []
+    const total = where === 'system' ? system.bytes : these.reduce((n, p) => n + p.bytes, 0)
+    return [`${PLACES[where]}: ${total} bytes`, ...these.map((p) => `  ${String(p.bytes).padStart(6)}  ${p.name.padEnd(width)}  ${p.by === 'tower' ? 'the tower' : `extension ${p.by}`}`)]
+  }
+  return [
+    `A new Claude worker on ${floor}, ${hire ? 'hired' : 'spawned by the user'} in its main checkout with ${x === undefined ? 'no fields' : `the fields ${x}`}, is launched with this text (a worker in a worktree is also told its worktree):`,
+    ...place('system'),
+    ...place('prompt'),
+    ...place('skill'),
+    ...dropped.map((d) => `dropped: extension ${d.by}'s launch contributor ${d.message}`),
+    `Each part's text: GET /runtimes/claude/launch?project=${floor}${hire ? '&hire=true' : ''}${x === undefined ? '' : '&x=<the fields>'} (\`tower api runtimes/claude/launch\`).`,
+  ]
+}
+
 /** `input` with the floor of the worker running the command as its `project`, where a project-scoped word takes one and nothing named it. */
 const withCallerFloor = async (word: Word, input: unknown): Promise<unknown> => {
   const open = word.scope === 'project' && word.fields.some((f) => f.name === 'project') && me !== undefined && typeof input === 'object' && input !== null && !('project' in input)
@@ -908,6 +953,14 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     const one = schema.verbs[name] ?? schema.streams[name] ?? schema.reads[name]
     if (!one) throw new CliError(`The API has no verb, read or stream "${name}"`, '`tower api` lists them')
     console.log(JSON.stringify(one, null, 2))
+  },
+  launch: async (args) => {
+    const { floor: named, x, hire } = launchArgs(args)
+    const floor = named ?? (await callerFloor())
+    const query = new URLSearchParams({ project: floor, ...(hire && { hire: 'true' }), ...(x !== undefined && { x }) })
+    const text: Reads['runtimes/claude/launch'] | Failure = await (await towerGet(`/runtimes/claude/launch?${query}`)).json()
+    if (isFailure(text)) throw new CliError(text.message)
+    console.log(launchLines(floor, hire, x, text).join('\n'))
   },
   flows: async (args) => {
     const at = args.indexOf('--floor')

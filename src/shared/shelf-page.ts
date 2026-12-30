@@ -21,6 +21,7 @@ import type { Word } from './cli-words.ts'
 import type { Headline } from './titles.ts'
 import type { Pattern } from './capabilities.ts'
 import type { Config, Renderer } from './model.ts'
+import type { LaunchText } from './launch.ts'
 import type { Prefs } from './prefs.ts'
 import type { ShellStream } from './terms.ts'
 import type { Job } from '../bridge/jobs.ts'
@@ -68,6 +69,8 @@ export type Reads = MessagingReads & {
   stats: Stats
   /** What landing changed on a carried branch, `landing?project&branch` (`Queries['landing']`): each commit landed edited, its copy and `git range-diff`. */
   landing: LandingRead
+  /** The text a Claude worker spawned now on the floor would be launched with, by part, `runtimes/claude/launch?project` (`Queries['runtimes/claude/launch']`). @since 2.%NEXT:tower% */
+  'runtimes/claude/launch': LaunchText
   /** A candidate extension resolved with the config as it is now, nothing started, `extensions/preview?id&path&entry` (`Queries['extensions/preview']`). @since 2.137 */
   'extensions/preview': ExtensionPreview
   /** Every renderer the tower serves at `/r/<name>/`, built-ins first, and `default`, the name of the one `/` opens, which is none of them while nothing serves it. */
