@@ -7,6 +7,7 @@
   "in": "tower-core",
   "refs": [
     "hub/src/tower/perf.ts#serverTimings",
+    "hub/src/tower/perf.ts#streamOpens",
     "hub/src/tower/spine.ts#tower",
     "hub/src/tower/http-replies.ts#sandboxed",
     "hub/src/tower/http-replies.ts#byteRange",
@@ -265,7 +266,15 @@ as a renderer of its own; its redirect to the entry's page keeps the query (`?bo
 
 The publisher and HTTP server share `core:perf` for [server timings](ref:hub/src/tower/perf.ts#serverTimings). Reading `GET /perf` starts or extends
 one minute of observation. Only then do board builds, fold totals, HTTP handler times and event-loop delay enter
-fixed rings in memory. The bundled `perf` extension summarizes them for `tower x perf timings`.
+fixed rings in memory. The bundled `perf` extension summarizes them for `tower x perf timings`. Beside that observer,
+`core:perf` keeps one ring always, from the tower's start ([`streamOpens`](ref:hub/src/tower/perf.ts#streamOpens)): the
+last 512 board streams, each one's open (viewer and renderer as its query named them), its first event (time from the
+open and bytes before compression) and its close, by the client, the tower, or a socket error read from the socket
+at close. [`openBoardStream`](ref:hub/src/tower/publisher.ts#openBoardStream) records each, and the first board as
+the stream is sent it, directly or by the next publish. A day of a phone reconnecting can't be measured from a window
+that starts when someone reads it, so this ring is not observed on demand; it costs one entry per open, no timer and no
+scan, lives in memory only and is gone on restart. `GET /perf/streams` serves it, and `tower x perf opens` sums it by
+renderer and by viewer: a page names a new viewer on every load, so a viewer's later opens are reconnects.
 
 One integration test ([`server.test.ts`](ref:hub/test/server.test.ts)) boots this file as its own process on a throwaway
 root, with no host or terms daemon (a session is a log written into the root), and drives it over HTTP.
