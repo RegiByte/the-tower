@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Tower 3D's shell is state with its owners, keyed layers, act tables and ticks",
   "summary": "Tower 3D's mutable state lives with its owners; what the page has chosen is the app's db, and each type lives in the module that owns its field (no shared state record); desks, walls and guests are keyed layers reconciled against the plan; what each act kind offers and does are tables keyed by kind; a frame is an ordered list of ticks; the door drives a typed Engine.",
