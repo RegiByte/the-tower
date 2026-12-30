@@ -152,6 +152,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `ChoiceOption` | `/lib/elements.js` | An option of a `<tower-choice>`: its value, its words, a mark drawn before them (`icon`, an svg's html), its tip, and `data`, each key written on its item as a `data-<key>` attribute for a page whose wiring reads a pressed item. |
 | `chooseSnooze` | `/lib/view.js` | Opens `menu` under `anchor` with what it offers on the worker `id` of `board` at `now` (`snoozeItems`), and resolves to the value chosen, `undefined` once it closes with none. |
 | `chordLabel` | `/lib/keys.js` | A chord as a Mac names it: `⌥↓`, `⌘B`, `Esc`. |
+| `claimDrawnLinks` | `/lib/view.js` | Draws the links in `root`, a document a worker showed or a shelf keeps, that extensions claim, as Messages draws a message's: named as the extension names them, their first badge after them. |
 | `clearCopyStatus` | `/lib/view.js` | Clears the inline clipboard result when its control changes context. |
 | `clientOf` | `/lib/client.js` | The extension client at `url`, or `without` when the tower serves no such file: another extension may provide the capability, and `/x/<cap>/` then serves its folder, which may hold no such file. |
 | `CLIPPED_LINES` | `/lib/diff.js` | The lines of what a permission writes shown until it is opened whole. |

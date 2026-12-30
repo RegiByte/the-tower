@@ -8,6 +8,7 @@ import { ICON } from './icons.ts'
 import { drawerHtml, popoverButtonHtml, popoverHtml, toolbarButtonHtml, toolbarHtml } from './elements.ts'
 import { copyTelling } from './clipboard.ts'
 import { type DocColumn, type DocWidth, readViewer, type Viewer, VIEWER_DEFAULT, VIEWER_KEYS } from './viewer.ts'
+import { claimDrawnLinks } from './references.ts'
 import { contain, DOCUMENT_SANDBOX, type LinkTo, writeImageLinks, writeLinks } from './view-frame.ts'
 import { type Drawn, frameDoc } from './view-item.ts'
 import { frameSource, PASSAGE_RULES, pickPassages, type Picks, sourceLinesIn, type Where } from './view-passages.ts'
@@ -555,6 +556,7 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     doc.head.append(Object.assign(doc.createElement('style'), { textContent: FRAME_CSS }), columnStyle)
     drawMarks()
     writeLinks(doc, at.links(doc))
+    void claimDrawnLinks(tower, article).catch((err: Error) => kit.toast(err.message))
     if (kit.href) writeImageLinks(doc, of.key, kit.href)
     follow = followSections(frame, placed.map((p) => p.block), mores.map((m) => m.button), targets, reading, () => layout.docGutterSide === 'left')
     fit()

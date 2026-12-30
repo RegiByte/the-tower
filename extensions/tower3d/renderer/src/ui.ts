@@ -683,7 +683,7 @@ export function keptFileHtml(c: FloorCollection, item: FloorItem, url: string) {
 
 /** A markdown or text item, in a frame where nothing runs, its root's attributes `root` (`tower.prefs.attributes`). */
 export const keptTextHtml = (item: FloorItem, text: string, look: FrameLook) =>
-  `<iframe class="doc-frame" title="${esc(item.tag)}" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(`<!doctype html><html ${look.root}><meta charset="utf-8"><base target="_blank">${look.links}
+  `<iframe class="doc-frame" title="${esc(item.tag)}" sandbox="${MD_SANDBOX}" srcdoc="${esc(`<!doctype html><html ${look.root}><meta charset="utf-8"><base target="_blank">${look.links}
     <style>${documentCss}${itemsCss}</style><article>${itemTextHtml(item.id, text)}</article>`)}"></iframe>`
 
 /** A gallery picture in the reader: who showed it and when, its way to the worker's desk while on duty, and to a browser tab. */

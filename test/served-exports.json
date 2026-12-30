@@ -262,6 +262,7 @@
       ".quiet",
       ".ready",
       ".refused",
+      ".sbadge",
       ".secondary",
       ".setup",
       ".sign",
@@ -3710,6 +3711,10 @@
         },
         "chooseSnooze": {
           "since": "2.195"
+        },
+        "claimDrawnLinks": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "clearCopyStatus": {
           "since": "2.127"
