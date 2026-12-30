@@ -1470,7 +1470,8 @@
   tower-composer .composer-foot > .composer-held { flex: 0 1 auto; min-width: 0; max-width: 40%; color: var(--broken-text); overflow-wrap: break-word; }
   tower-composer .composer-tools { flex: none; display: flex; align-items: center; gap: var(--sp-s); }
   tower-composer .composer-tools:empty { display: none; }
-  tower-composer .composer-tools > .view-root { display: contents; }
+  /* Renderers lay every view root out as a flex column in a later layer; a tool sits in the foot's row all the same. */
+  tower-composer .composer-tools > .view-root { display: contents !important; }
   tower-composer .composer-tools button { min-height: 28px; }
   @media (pointer: coarse), (max-width: 600px) {
     tower-composer .composer-foot > button, tower-composer .composer-tools button, tower-composer > [slot="items"] button { min-height: 44px; min-width: 44px; }
