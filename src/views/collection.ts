@@ -1,6 +1,6 @@
 import { type Board, type Floor, type FloorCollection, itemKey, itemSubject } from '/lib/board.js'
 import { viewsOf } from '/lib/layout.js'
-import { closeHtml, fileButtonsHtml, fileCall, ICON, itemListCss, keptFolder, type ListRow, type Mount, mountItemList, paintOnce, viewCss, componentsLayer } from '/lib/view.js'
+import { closeHtml, fileButtonsHtml, fileCall, ICON, keptFolder, type ListRow, type Mount, mountItemList, paintOnce, viewCss } from '/lib/view.js'
 import type { Headline } from '../shared/titles.ts'
 import { esc, plural } from '/lib/words.js'
 
@@ -15,12 +15,11 @@ import { esc, plural } from '/lib/words.js'
 
 const ID = 'tower/collection'
 
-const STYLE = `${componentsLayer(itemListCss)}
-${viewCss(
+const STYLE = viewCss(
   ID,
   `& .collection-about { margin: 0; padding: 0 var(--sp-xl); color: var(--faint); font-size: var(--fs-s); line-height: 1.4; }
   & .collection-list { flex: 1; background: var(--panel); border: var(--fit-hair) solid var(--line); border-radius: var(--fit-inner); overflow: hidden; }`,
-)}`
+)
 
 export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   let board = first
