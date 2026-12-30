@@ -570,6 +570,18 @@ export const messagingDesk = (deps: DeskDeps) => {
 
   const documents = (state: State) => documentReader(state, checkouts, () => workers().cards)
 
+  /** `views` with the images each one's words draw, sized from their files now. */
+  const withImages = (views: MessageView[]) => {
+    for (const view of views) {
+      const images = [...new Set(imagePathsIn(view.text))].flatMap((src) => {
+        const size = imageSizeAt(src)
+        return size ? [{ src, ...size }] : []
+      })
+      if (images.length) view.images = images
+    }
+    return views
+  }
+
   const pageViews = (state: State, ns: number[]) => {
     const read = documents(state)
     const views = viewsOf(state, ns)
@@ -582,13 +594,8 @@ export const messagingDesk = (deps: DeskDeps) => {
         if (/^\.[\w-]/.test(word) && info.location.t === 'gone' && !info.count) continue
         ;(view.documents ??= []).push({ word, ...info })
       }
-      const images = [...new Set(imagePathsIn(view.text))].flatMap((src) => {
-        const size = imageSizeAt(src)
-        return size ? [{ src, ...size }] : []
-      })
-      if (images.length) view.images = images
     }
-    return views
+    return withImages(views)
   }
 
   const reachOf = (state: State, m: number) => {
@@ -634,7 +641,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       const r = await readingFor(caller, worker)
       if (isError(r)) return r
       const items = pending(r.state, r.w)
-      const views = viewsOf(r.state, items.map((i) => i.m))
+      const views = withImages(viewsOf(r.state, items.map((i) => i.m)))
       return { worker: partyOf(r.w), messages: views.map((v, i) => ({ ...v, reasons: items[i].reasons })), names: namesOf(r.state, [...views.map((v) => v.home), ...items.flatMap((i) => followedIn(i.reasons))]) }
     },
     'messaging/activity': async (q: { worker?: string; with?: string; thread?: string; since?: number; until?: number; before?: number; after?: number; limit: number }, caller: Caller) => {

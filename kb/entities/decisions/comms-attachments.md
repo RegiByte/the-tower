@@ -31,11 +31,11 @@
   tower (`/collection/_tower/comms.attachments/<id>`). Consecutive images share a preview row. A single image keeps its proportions within the column width and half the
   conversation pane height. A pair shares one height within the same limit, with widths proportional to the images.
   Three or more use square previews that wrap. Every image loads as it nears the view and decodes off the main thread,
-  and lays out at its final size before its bytes arrive: messaging's history and thread reads give each message the
+  and lays out at its final size before its bytes arrive: messaging's history, thread and pending reads give each message the
   `images` its words draw ([`imagePathsIn`](ref:hub/src/shared/document-paths.ts#imagePathsIn)), each with its size
   read from the head of its file when read ([`imageSizeAt`](ref:hub/src/image-size.ts#imageSizeAt): PNG, GIF, WebP,
   JPEG with its EXIF turn), never stored, so a message written before the read existed is sized too. Writing the size
-  into the text at attach was rejected: it stores what the file already says, and leaves older messages unsized.  A
+  into the text at attach was rejected: it stores what the file already says, and leaves older messages unsized. A
   worker's brief, read from its session's log, draws them unsized. Each is a button that opens the full image in a tower dialog with pan and zoom. Other attachments are
   named links. Messages leaves
   every other path as markdown drew it, since the page reads no file outside a route. The collection, not
