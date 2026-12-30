@@ -124,9 +124,11 @@ export const marksOf = (board: Board, card: string): AddedMark[] => board.adds[`
 export const actionWords = (board: Board, action: Added<Action>): Words => {
   if (action.words) return action.words
   if (isCommand(action)) return commandOf(board, action)?.words ?? { label: action.command }
-  const at = action.verb.indexOf('/')
-  return board.extensions.find((e) => e.provides === action.verb.slice(0, at))?.verbs.find((v) => v.name === action.verb)?.words ?? { label: action.verb.slice(at + 1) }
+  return verbOf(board, action.verb)?.words ?? { label: action.verb.slice(action.verb.indexOf('/') + 1) }
 }
+
+/** A qualified verb (`<cap>/<name>`) as its provider's manifest declares it, while its extension runs. */
+const verbOf = (board: Board, verb: string) => board.extensions.find((e) => e.provides === verb.slice(0, verb.indexOf('/')))?.verbs.find((v) => v.name === verb)
 
 /** Where a client command's module is served. */
 export const commandUrl = (cap: string, module: string) => `/x/${cap}/${module}`
@@ -144,11 +146,14 @@ const glyphFor = (cap: string, icon: string): Glyph => glyphAt(icon, (path) => c
 export const rendererGlyphOf = (renderer: { name: string; icon?: string }): Glyph | undefined =>
   renderer.icon ? glyphAt(renderer.icon, (path) => `/r/${encodeURIComponent(renderer.name)}/${path}`) : undefined
 
-/** The glyph an action's words name: a command's, while its extension runs; none for a verb, or a command that names none. */
+/** The glyph an action's command or verb names in its manifest, while its extension runs; none when it names none. */
 export const glyphOf = (board: Board, action: Added<Action>): Glyph | undefined => {
-  if (!isCommand(action)) return undefined
-  const icon = commandOf(board, action)?.words.icon
-  return icon ? glyphFor(action.cap, icon) : undefined
+  if (isCommand(action)) {
+    const icon = commandOf(board, action)?.words.icon
+    return icon ? glyphFor(action.cap, icon) : undefined
+  }
+  const icon = verbOf(board, action.verb)?.words?.icon
+  return icon ? glyphFor(action.verb.slice(0, action.verb.indexOf('/')), icon) : undefined
 }
 
 /** The glyph a view's words name: one of the core's icons, or an SVG its extension serves; none when they name none. @since 2.49 */

@@ -468,6 +468,7 @@
       "verbs.*.words",
       "verbs.*.words.destructive",
       "verbs.*.words.hint",
+      "verbs.*.words.icon",
       "verbs.*.words.label",
       "version",
       "views",
