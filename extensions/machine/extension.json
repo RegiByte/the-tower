@@ -1,0 +1,15 @@
+{
+  "id": "machine",
+  "version": "1.0",
+  "title": "Machine pressure",
+  "description": "While the machine is short of memory: badges on the workers using the most; while memory or disk is severe, one ask naming who holds it.",
+  "requires": { "tower": "2.%NEXT:tower%" },
+  "guidance": {
+    "brief": "When the machine is short of memory or disk, `tower machine` says who holds it: read it before hiring on a busy machine."
+  },
+  "server": "server.ts",
+  "folds": {
+    "board": { "adds": ["asks"] },
+    "card": { "adds": ["badges"] }
+  }
+}

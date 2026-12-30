@@ -21,7 +21,9 @@
     "hub/scripts/sandbox.ts",
     "hub/src/bridge/pressure.ts#stepPressure",
     "hub/src/bridge/board.ts#Board",
-    "hub/src/system.ts#watchSystem"
+    "hub/src/system.ts#watchSystem",
+    "hub/extensions/machine/server.ts#askOf",
+    "hub/extensions/machine/server.ts#badgesOf"
   ]
 }
 ---
@@ -66,6 +68,16 @@ notice dismissed for an episode stays dismissed until the next. The state is the
 needs it. It lives in memory, and starts again from none when nobody observes, so a reading from hours before judges
 nothing. `GET /machine` gives the pressure as it would read now.
 
+**Saying it.** The bundled `machine` extension ([`askOf`](ref:hub/extensions/machine/server.ts#askOf),
+[`badgesOf`](ref:hub/extensions/machine/server.ts#badgesOf)) reads `board.machine` and starts nothing. While memory is
+tight or severe, each of the heaviest workers' cards carries a badge with what it uses; disk pressure badges no one,
+since no worker's memory is its cause. While memory or disk is severe, one ask rings beside the waits, keyed by the
+episode's `since`, so the user's dismissal (`marks/dismiss`) holds until the next episode: it names the heaviest
+worker and opens its card, where ending what it left running already is, or names the volume. The page and Tower 3D
+draw both; the phone draws asks and no card badges, and the ask names the worker either way. Turned off, it costs
+nothing, and the core's read and board field stay for anyone else to draw. Nothing is ended or held on hires: a person
+acts.
+
 Resident memory counts a page shared by several processes in each and leaves out what the compressor holds, so the
 owners' sum is no measure of memory in use: it ranks owners, and the read says so. The rest and the tower are named
 apart so a reading never blames a worker for what a browser or the tower itself holds.
@@ -77,4 +89,4 @@ board would rebuild and push for every client every 5 s; the numbers belong in a
 physical footprint: it samples for a second. Raising anything on CPU: busy is not pressure.
 
 **Impact.** A worker or the user can see at once which worker, job or app holds the machine, and a coordinator can
-look before hiring. No host change; the board grows by one field, there only while it matters.
+look before hiring, and the user hears about it only when it is severe. No host change; the board grows by one field, there only while it matters.
