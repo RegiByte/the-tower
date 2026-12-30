@@ -269,8 +269,8 @@ export type FromPage =
    */
   | { t: 'marked'; asked: number; found: Record<string, { times: number }>; spots: { key: string; top: number; bottom: number; left: number }[] }
   /**
-   * The answer to `ground`: `colour`, the page's own background as computed (the first opaque one of its body or root),
-   * null when neither paints one. The page's word: it decides only the colour of the band under it. @since 2.%NEXT:tower%
+   * The answer to `ground`, and again whenever the colour scheme changes: `colour`, the page's own background as computed
+   * (the first opaque one of its body or root), null when neither paints one. The page's word: it decides only the colour of the band under it. @since 2.%NEXT:tower%
    */
   | { t: 'ground'; colour: string | null }
 

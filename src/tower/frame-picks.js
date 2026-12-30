@@ -16,7 +16,8 @@
  * `{t: 'marks'}` from the framing page lights passages marked on the page, each where its words are first drawn, and
  * is answered with `{t: 'marked'}`: how many times each is drawn and where each one lit stands, said again as the page
  * scrolls or resizes. `{t: 'reveal'}` scrolls one into sight. `{t: 'ground'}` is answered with the page's own background
- * (`{t: 'ground', colour}`), for the band the framing page draws under it.
+ * (`{t: 'ground', colour}`), for the band the framing page draws under it, and said again whenever the colour scheme
+ * changes, since a page may follow it.
  */
 ;(() => {
   const SENDING = Symbol.for('tower.frame-picks')
@@ -173,6 +174,10 @@
     }
     return undefined
   }
+  /** Whether the framing page has asked for the ground: from then on it is said again as the colour scheme changes, which a page may follow. */
+  let groundAsked = false
+  const sayGround = () => window.parent.postMessage({ t: 'ground', colour: ground()?.colour ?? null }, '*')
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => groundAsked && sayGround())
   /** Whether the page draws on a dark ground: its own (`ground`), else the canvas its colour scheme gives. */
   const darkGround = () => {
     const rgb = ground()?.rgb
@@ -210,7 +215,7 @@
     if (e.data?.t === 'unpick') getSelection()?.removeAllRanges()
     if (e.data?.t === 'marks') mark(e.data)
     if (e.data?.t === 'reveal') lit.get(e.data.key)?.startContainer.parentElement?.scrollIntoView({ block: 'center' })
-    if (e.data?.t === 'ground') window.parent.postMessage({ t: 'ground', colour: ground()?.colour ?? null }, '*')
+    if (e.data?.t === 'ground') ((groundAsked = true), sayGround())
     if (e.data?.t === 'picks' && token === undefined && typeof e.data.token === 'string') ((token = e.data.token), queue())
   })
 })()
