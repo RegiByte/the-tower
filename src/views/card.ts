@@ -1,6 +1,6 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
 import { asksYou, BLOCKED_TEXT, drawnTitle, headName, headOf, headTip, HUE_CSS, hueOf, washes, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, pluginUnloadedFlagHtml, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
-import { hueProperties, actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
+import { hueProperties, NO_HUE, actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
 import { commandName, esc, modelName, when } from '/lib/words.js'
@@ -50,7 +50,6 @@ export type CardOptions = { head?: boolean; acts?: CardAct[]; pick?: CardPick; o
 const ID = 'tower/card'
 
 /** A hue's square in the head, taking the hue the bar carries; hidden from assistive technology, as the name beside it says who it is. */
-const SWATCH = '<span class="hue-swatch" aria-hidden="true"></span>'
 
 const CSS = `:where([data-view="${ID}"]) {
   gap: min(var(--sp-m), var(--fit-pad));
@@ -362,14 +361,14 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
       .join(' · ')
 
   /**
-   * The head's hue: its properties on the bar, which its square inherits, fitted to the theme as it is now, and its wash.
+   * The head's hue: its properties on the bar, which its title's colour inherits, fitted to the theme as it is now, and its wash.
    * Drawn again when the scheme, the themes or the viewer's prefs change the surfaces it is fitted to.
    */
   function drawHue() {
     const hue = hueOf(board, card)
     const bar = $('.bar')
     bar.classList.toggle('hue-wash', washes(card, hue))
-    const properties = hue ? hueProperties(hue.hue) : { '--hue': '', '--hue-h': '', '--hue-c': '' }
+    const properties = hue ? hueProperties(hue.hue) : NO_HUE
     for (const [name, value] of Object.entries(properties)) bar.style.setProperty(name, value || null)
   }
 
@@ -378,17 +377,16 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     const ctx = c.context
     if (cell) drawCell(c)
     const titled = headOf(board, c)
-    const hue = hueOf(board, c)
-    const swatch = hue ? SWATCH : ''
+    const hued = (text: string) => (hueOf(board, c) ? `<span class="hue-text">${text}</span>` : text)
     host.classList.toggle('titled', !!titled)
     drawHue()
     morphPanel(
       $('.title-part'),
-      titled ? `<span class="head-title" role="heading" aria-level="2" aria-label="${esc(headName(titled, c.callsign))}" data-tip="${esc(headTip(titled, (id) => board.floors.flatMap((f) => f.cards).find((w) => w.id === id)?.callsign))}">${swatch}${esc(drawnTitle(board, c, titled))}</span>` : '',
+      titled ? `<span class="head-title" role="heading" aria-level="2" aria-label="${esc(headName(titled, c.callsign))}" data-tip="${esc(headTip(titled, (id) => board.floors.flatMap((f) => f.cards).find((w) => w.id === id)?.callsign))}">${hued(esc(drawnTitle(board, c, titled)))}</span>` : '',
     )
     morphPanel(
       $('.lead'),
-      `<span class="call"${titled ? '' : ' role="heading" aria-level="2"'}>${titled ? '' : swatch}<button type="button" class="copy" data-copy="${esc(c.callsign)}" data-tip="${esc(c.callsign)} · click to copy the callsign">${c.callsign}</button></span>${cell ? pickHtml() : ''}
+      `<span class="call"${titled ? '' : ' role="heading" aria-level="2"'}><button type="button" class="copy" data-copy="${esc(c.callsign)}" data-tip="${esc(c.callsign)} · click to copy the callsign">${titled ? c.callsign : hued(c.callsign)}</button></span>${cell ? pickHtml() : ''}
     <span class="state ${lampOf(c)}${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}"><span class="lamp"></span><span class="status-word">${statusName(c)}</span><span translate="no" data-since="${c.enteredAt}"></span></span>`,
     )
     morphPanel($('.where-part'), `<span class="where" data-tuck-text data-tip="${esc(c.cwd)}">${whereHtml(c)}</span>`)

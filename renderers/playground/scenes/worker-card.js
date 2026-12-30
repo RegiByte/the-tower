@@ -78,10 +78,10 @@ const WAIT = {
 
 /** What extensions give each worker, as folds add them: a role, whose work a reviewer reviews, a title and a colour. */
 const ADDS = {
-  [`card:${ODIN.id}`]: { badges: [{ label: 'worker', tone: 'quiet', hint: 'Its role', cap: 'roles' }], hue: { hue: 'violet', look: 'swatch', cap: 'colors' } },
+  [`card:${ODIN.id}`]: { badges: [{ label: 'worker', tone: 'quiet', hint: 'Its role', cap: 'roles' }], hue: { hue: 'violet', look: 'title', cap: 'colors' } },
   [`card:${HUGIN.id}`]: {
     title: { text: 'Worker card look', by: ODIN.id, cap: 'titles' },
-    hue: { hue: '#ffd700', look: 'swatch', cap: 'colors' },
+    hue: { hue: '#ffd700', look: 'title', cap: 'colors' },
     badges: [
       { label: 'reviewer', tone: 'quiet', hint: 'Its role', cap: 'roles' },
       { label: 'reviews ODIN-07', tone: 'quiet', hint: 'reviews the work of ODIN-07, on its review thread', cap: 'reviews' },

@@ -3,7 +3,7 @@ import { addedTidyOf, ATTENTION_NAME, drawnTitle, gistRepeatsHead, headName, hea
 import { subjectAreaHtml, subjectButtonHtml, subjectHtml } from '/lib/elements.js'
 import { keyshortcuts } from '/lib/keys.js'
 import { addedActions, badgesOf, drawnActions, exemptionsOf, isOnScreen, lineId, overflowOf, rankedBadges, rankedLines } from '/lib/layout.js'
-import { hueStyle, swatchHtml, ICON, keyedTip, morphPanel, originIcon, SHELF_ICON, withIcons } from '/lib/view.js'
+import { hueStyle, ICON, keyedTip, morphPanel, originIcon, SHELF_ICON, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { base, esc, noun, plural, span } from '/lib/words.js'
 import { onDuty, lineOf, $, told } from './kit.js'
@@ -41,10 +41,10 @@ export const workerRowHtml = (c, p) => {
   const key = `card:${c.id}`
   const head = p.head?.of
   const tip = p.head?.tip ?? ''
-  const swatch = swatchHtml(p.hue)
+  const hued = (/** @type {string} */ text) => (p.hue ? `<span class="hue-text">${text}</span>` : text)
   return `<div class="sess ${lampOf(c)} ${c.waiting ? 'waits' : ''} ${p.calls ? 'calls' : ''} ${p.selected ? 'sel' : ''} ${onDuty(c) ? '' : 'gone'}${head ? ' titled' : ''}${washes(c, p.hue) ? ' hue-wash' : ''}" data-id="${c.id}" data-hold="${c.id}"${hueStyle(p.hue)}>${subjectAreaHtml('row', key, `
-    ${head ? `<div class="head-title" aria-hidden="true" data-tip="${esc(tip)}">${swatch}${esc(p.head?.title ?? '')}</div>` : ''}
-    <div class="top"><span class="lamp"></span>${head ? '' : swatch}<a class="call" href="#${c.id}"${head ? ` aria-label="${esc(headName(head, c.callsign))}"` : ''}${p.selected ? ' aria-current="true"' : ''}${p.adds.by}>${p.callsign}</a><span class="state"><span class="st${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}">${statusWord(c)}${c.stuck || c.stranded ? `<span class="sr-only">: ${esc(statusTitle(c))}</span>` : ''}</span><span class="ago" translate="no" data-since="${c.enteredAt}"></span></span>${p.resume}${subjectButtonHtml('row', key, `${p.callsign}: menu`)}</div>
+    ${head ? `<div class="head-title" aria-hidden="true" data-tip="${esc(tip)}">${hued(esc(p.head?.title ?? ''))}</div>` : ''}
+    <div class="top"><span class="lamp"></span><a class="call" href="#${c.id}"${head ? ` aria-label="${esc(headName(head, c.callsign))}"` : ''}${p.selected ? ' aria-current="true"' : ''}${p.adds.by}>${head ? p.callsign : hued(p.callsign)}</a><span class="state"><span class="st${c.stuck ? ' stuck' : ''}" data-tip="${esc(statusTitle(c))}">${statusWord(c)}${c.stuck || c.stranded ? `<span class="sr-only">: ${esc(statusTitle(c))}</span>` : ''}</span><span class="ago" translate="no" data-since="${c.enteredAt}"></span></span>${p.resume}${subjectButtonHtml('row', key, `${p.callsign}: menu`)}</div>
     ${c.worktree ? `<div class="branch" data-tip="worktree ${esc(c.worktree.name)}: ${esc(c.cwd)}">${withIcons(esc(p.branch))}</div>` : ''}
     ${p.adds.lines}
     ${gistRepeatsHead(c, head) ? '' : `<div class="line">${lineOf(c)}</div>`}

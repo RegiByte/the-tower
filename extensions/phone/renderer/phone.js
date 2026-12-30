@@ -27,7 +27,7 @@ import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayou
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
-import { hueProperties, swatchHtml, sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
+import { hueProperties, NO_HUE, sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, itemListCss, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { inboxLine, needsHtml, snoozedHtml, TERMINAL } from './inbox.js'
 import { addedMenu, confirmHtml, menuHtml, phoneMenu, waitMenu, workerMenu } from './menu.js'
@@ -398,13 +398,14 @@ const snoozedLine = (c) => {
 }
 
 /**
- * A worker's screen title: its hue's square, then its title (`headOf`) when it has one, else its callsign, over its
- * callsign, status and floor.
+ * A worker's screen title: its title (`headOf`) when it has one, else its callsign, in its hue, which the bar carries,
+ * over its callsign, status and floor.
  * @param {Card} c @param {import('/lib/cards.js').Head | undefined} head
  */
 const workerTitleHtml = (c, head) => {
   const title = head && drawnTitle(board(), c, head)
-  return `<span class="title"><b${head && title !== head.title ? ` aria-label="${esc(head.title)}"` : ''}>${swatchHtml(hueOf(board(), c))}${esc(title ?? c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')}${snoozedLine(c)} · ${floorHtml(c.project)}</small></span>`
+  const lead = esc(title ?? c.callsign)
+  return `<span class="title"><b${head && title !== head.title ? ` aria-label="${esc(head.title)}"` : ''}>${hueOf(board(), c) ? `<span class="hue-text">${lead}</span>` : lead}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')}${snoozedLine(c)} · ${floorHtml(c.project)}</small></span>`
 }
 
 /** The ⋯ of a tab's screen, which opens the phone's own menu. */
@@ -1152,12 +1153,12 @@ const followBarColour = () => {
   meta?.setAttribute('content', getComputedStyle(bar).backgroundColor)
 }
 
-/** A worker's header carries its hue: the square before its title, and its wash when its extension asks for one. @param {Route} r */
+/** A worker's header carries its hue: its title's colour, and its wash when its extension asks for one. @param {Route} r */
 const drawBarHue = (r) => {
   const c = r.t === 'worker' ? cardOf(r.id) : undefined
   const hue = c && hueOf(board(), c)
   bar.classList.toggle('hue-wash', !!c && washes(c, hue))
-  const properties = hue ? hueProperties(hue.hue) : { '--hue': '', '--hue-h': '', '--hue-c': '' }
+  const properties = hue ? hueProperties(hue.hue) : NO_HUE
   for (const [name, value] of Object.entries(properties)) bar.style.setProperty(name, value || null)
 }
 

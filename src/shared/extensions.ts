@@ -365,10 +365,11 @@ export type Title = { text: string; by?: string }
 
 /**
  * A worker's identity colour on its card: `hue`, one of the design's named hues or `#rrggbb`, which each renderer fits to
- * its theme (`hueOn`); `look`, a small square before its title (`swatch`) or that square and a pastel wash over the card
- * (`wash`), which a card that needs the user never draws. A card's only, one per card. @since 2.193
+ * its theme (`hueOn`, `hueTextOn`); `look`, its title in the colour (`title`, since 2.%NEXT:tower%) or that and a pastel
+ * wash over the card (`wash`), which a card that needs the user never draws. `swatch` is deprecated until 3.0 and drawn
+ * as `title`: a dot beside a worker's name is its status. A card's only, one per card. @since 2.193
  */
-export type Hue = { hue: string; look: 'swatch' | 'wash' }
+export type Hue = { hue: string; look: 'title' | 'wash' | 'swatch' }
 
 /** What one fold returns for one subject: its own part `x`, and what it adds to the subject and the board. */
 export type Part = { x?: unknown; actions?: Action[]; badges?: Badge[]; tidy?: TidyEntry[]; lines?: string[]; asks?: Ask[]; slots?: FoldedSlot[]; marks?: Mark[]; title?: Title; hue?: Hue }

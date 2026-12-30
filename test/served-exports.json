@@ -2157,6 +2157,9 @@
         "MARK_CONTRAST": {
           "since": "2.193"
         },
+        "TEXT_CONTRAST": {
+          "since": "2.%NEXT:tower%"
+        },
         "contrastOf": {
           "since": "2.193"
         },
@@ -2174,6 +2177,9 @@
         },
         "hueOn": {
           "since": "2.193"
+        },
+        "hueTextOn": {
+          "since": "2.%NEXT:tower%"
         },
         "isHue": {
           "since": "2.193"
@@ -3711,6 +3717,9 @@
         "ICON": {
           "since": "2.0"
         },
+        "NO_HUE": {
+          "since": "2.%NEXT:tower%"
+        },
         "PANE_FIT": {
           "since": "2.41"
         },
@@ -3807,6 +3816,9 @@
         "drawnHue": {
           "since": "2.193"
         },
+        "drawnHueText": {
+          "since": "2.%NEXT:tower%"
+        },
         "failedHtml": {
           "since": "2.0"
         },
@@ -3850,6 +3862,9 @@
         },
         "hueStyle": {
           "since": "2.193"
+        },
+        "huedTextHtml": {
+          "since": "2.%NEXT:tower%"
         },
         "iconButtonsHtml": {
           "since": "2.184",
@@ -4112,6 +4127,9 @@
         },
         "Hosted": {
           "since": "2.0"
+        },
+        "HueProperty": {
+          "since": "2.%NEXT:tower%"
         },
         "IconName": {
           "since": "2.20"

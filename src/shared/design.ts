@@ -230,7 +230,18 @@ export const isHue = (value: string): boolean => Object.hasOwn(HUES, value) || /
  * A hue as drawn over every surface in `surfaces` (a card's panel and its selected panel-2), at `MARK_CONTRAST` on each:
  * a name resolves to its colour, then the colour is fitted to each surface in turn. @since 2.193
  */
-export const hueOn = (hue: string, surfaces: readonly string[]): string => surfaces.reduce((colour, surface) => fitColour(colour, surface), hexOfHue(hue))
+export const hueOn = (hue: string, surfaces: readonly string[]): string => fitOnEvery(hexOfHue(hue), surfaces, MARK_CONTRAST)
+
+/** The contrast text needs on its surface (WCAG 1.4.3), which every text tier of a theme reaches. @since 2.%NEXT:tower% */
+export const TEXT_CONTRAST = 4.5
+
+/**
+ * A hue as text drawn over every surface in `surfaces`, at `TEXT_CONTRAST` on each: a worker's title in its colour.
+ * @since 2.%NEXT:tower%
+ */
+export const hueTextOn = (hue: string, surfaces: readonly string[]): string => fitOnEvery(hexOfHue(hue), surfaces, TEXT_CONTRAST)
+
+const fitOnEvery = (hex: string, surfaces: readonly string[], min: number): string => surfaces.reduce((colour, surface) => fitColour(colour, surface, min), hex)
 
 const hexOfHue = (hue: string): string => (Object.hasOwn(HUES, hue) ? HUES[hue as HueName] : hue.toLowerCase())
 

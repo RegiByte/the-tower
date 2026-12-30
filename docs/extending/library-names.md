@@ -238,7 +238,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `DrawerSide` | `/lib/elements.js` | The edge a `<tower-drawer>` comes from. |
 | `drawnActions` | `/lib/layout.js` | What a region draws of `actions` under its layout `entry`, ranked (`rankedActions`): less those it hides, its pins first, and in the menu only (`LayoutEntry.onScreen`), its pins alone. |
 | `drawnEntry` | `/lib/layout.js` | The entry a region is drawn by: in the menu only, its `lines` and `actions` budgets are 0, so of those only what is pinned is drawn, in any form. |
-| `drawnHue` | `/lib/view.js` | A hue as the document's theme draws it now, `#rrggbb`: fitted to every surface a worker's square sits on at the contrast a mark that isn't text needs. |
+| `drawnHue` | `/lib/view.js` | A hue as the document's theme draws it now, `#rrggbb`: fitted to every surface a worker's card sits on at the contrast a mark that isn't text needs. |
+| `drawnHueText` | `/lib/view.js` | A hue as text in the document's theme now, `#rrggbb`: fitted to every surface a worker's card sits on at the contrast text needs, so a worker's title in its colour reads in every theme and scheme. |
 | `drawnTitle` | `/lib/cards.js` | A head's title as every surface draws it: cut at `titleChars` on a whole word, ending in "…", whether it was set or derived. |
 | `drawPanel` | `/lib/view.js` | Puts `html` in `el` when it differs from what `el` shows, then sets each text box to the renderer's text for it: the box that had focus keeps it, and its caret, and a control that had focus keeps it (`keepingFocus`). |
 | `duration` | `/lib/stats.js` | A duration in seconds, in the unit that reads best. |
@@ -355,14 +356,17 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Hosted` | `/lib/view.js` | A view as `mountView` mounted it, for its renderer to update, hide and close. |
 | `hostState` | `/lib/cards.js` | How the host stands: up, up on older code, or down. |
 | `hours` | `/lib/stats.js` | Hours in words: `1.5 h`. |
-| `Hue` | `/lib/extension.js` | A worker's identity colour on its card: `hue`, one of the design's named hues or `#rrggbb`, which each renderer fits to its theme (`hueOn`); `look`, a small square before its title (`swatch`) or that square and a pastel wash over the card (`wash`), which a card that needs the user never draws. |
+| `Hue` | `/lib/extension.js` | A worker's identity colour on its card: `hue`, one of the design's named hues or `#rrggbb`, which each renderer fits to its theme (`hueOn`, `hueTextOn`); `look`, its title in the colour (`title`, since 2.%NEXT:tower%) or that and a pastel wash over the card (`wash`), which a card that needs the user never draws. |
 | `HUE_CSS` | `/lib/cards.js` | The rules a renderer adds for hues. |
+| `huedTextHtml` | `/lib/view.js` | `text` in a worker's colour, as its title or its callsign is drawn where nothing around it carries the hue: fitted to the theme as text (`drawnHueText`). |
 | `HueName` | `/lib/design.js` | One of `HUES`' names, or any colour as `#rrggbb`. |
 | `hueOf` | `/lib/cards.js` | A card's hue: the first extension's in fold order to add one; none when no extension colours it. |
 | `hueOn` | `/lib/design.js` | A hue as drawn over every surface in `surfaces` (a card's panel and its selected panel-2), at `MARK_CONTRAST` on each: a name resolves to its colour, then the colour is fitted to each surface in turn. |
-| `hueProperties` | `/lib/view.js` | The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). |
+| `hueProperties` | `/lib/view.js` | The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, `--hue-text`, as text (since 2.%NEXT:tower%), and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). |
+| `HueProperty` | `/lib/view.js` | The custom properties `hueProperties` sets. |
 | `HUES` | `/lib/design.js` | The named hues an identity colour may be, each the `#rrggbb` it starts from: like any other colour, fitted to the surface it is drawn on. |
 | `hueStyle` | `/lib/view.js` | The style attribute a hued element carries (`hueProperties`); nothing without a hue. |
+| `hueTextOn` | `/lib/design.js` | A hue as text drawn over every surface in `surfaces`, at `TEXT_CONTRAST` on each: a worker's title in its colour. |
 | `ICON` | `/lib/view.js` | The icons every renderer draws for the same things, as inline SVG in `currentColor`. |
 | `iconButtonsHtml` | `/lib/view.js` | Actions as buttons showing their glyph alone, their label when they name none, labelled by it for assistive tech. |
 | `IconName` | `/lib/view.js` | The name of one of `ICON`'s icons. |
@@ -543,6 +547,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `neighboursIn` | `/lib/cards.js` | `neighbours`, stepping through the floors' crews in the viewer's `order` of worker keys (`dutyOrderIn`). |
 | `nextAttended` | `/lib/cards.js` | `nextWait` over `attentionOrder` from where the viewer is: the worker `here.id`, whose waits and the asks about it count as visited, and the view `here.at` open in the main pane, where each ask that opens there counts the same way. |
 | `nextSlot` | `/lib/time.js` | A rule's first slot after `at`. |
+| `NO_HUE` | `/lib/view.js` | The same properties, emptied: what an element that drew a hue sets once its card has none. |
 | `NO_KIT` | `/lib/layout.js` | The kit of a renderer that lends a command nothing: every member fails, naming itself. |
 | `noChanges` | `/lib/changes.js` | No worker's changes read yet. |
 | `noLongerOffered` | `/lib/board.js` | What a press tells when it lands after the board stopped offering its verb on `name`'s thing. |
@@ -906,6 +911,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `TermView` | `/lib/terminal.js` | The view: waiting for its snapshot, following the PTY at a font that fits, holding the PTY at the size it set, or a PTY that no longer runs, read-only. |
 | `TermViewHandle` | `/lib/terminal.js` | A terminal as `mountTermView` mounted it, for its renderer to focus, recolour and close. |
 | `TermViewIo` | `/lib/terminal.js` | What a view needs of its renderer. |
+| `TEXT_CONTRAST` | `/lib/design.js` | The contrast text needs on its surface (WCAG 1.4.3), which every text tier of a theme reaches. |
 | `textOf` | `/lib/board.js` | A subject's text: its `body`, or what its read path `text` reads. |
 | `ThemeApi` | `/lib/client.js` | `tower.theme`: which base theme this renderer draws, the viewer's choice on this screen over the config's. |
 | `ThemePick` | `/lib/client.js` | A theme as a choice names it: the id of one an extension offers the renderer (`board.offeredThemes`), or `null` for the renderer's own look. |

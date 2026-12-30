@@ -4805,8 +4805,9 @@
         "look": {
           "type": "string",
           "enum": [
-            "swatch",
-            "wash"
+            "title",
+            "wash",
+            "swatch"
           ]
         }
       },
