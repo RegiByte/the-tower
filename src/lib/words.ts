@@ -6,6 +6,7 @@ export {
   /** @provisional */ commandName,
   dayHeading,
   dayKey,
+  distinctNames,
   esc,
   modelName,
   noun,

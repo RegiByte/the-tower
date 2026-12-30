@@ -194,6 +194,7 @@ export {
   shownHref,
   shownKey,
   shownTitle,
+  shownTitles,
   whereLineOf,
   whereParts,
 } from '../shared/worker-details.ts'

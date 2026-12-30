@@ -1,5 +1,5 @@
 import type { Board, Card, CardSubagent, Floor, HiredBy } from '../bridge/board.ts'
-import { base, commandName, modelName, tokenCount } from './format.ts'
+import { base, commandName, distinctNames, modelName, tokenCount } from './format.ts'
 import { pluginUnloadedTitle } from './health.ts'
 import { can } from './offered.ts'
 import { current, UNRESUMABLE_TITLE } from './status-words.ts'
@@ -22,6 +22,16 @@ export const shownHref = (s: Card['shown'][number]) => (s.kind === 'file' ? `/sh
 
 /** What a worker showed, named: its own title, else the file's name or the page's host. */
 export const shownTitle = (s: Pick<Card['shown'][number], 'kind' | 'target' | 'title'>) => s.title ?? (s.kind === 'file' ? base(s.target) : new URL(s.target).host)
+
+/**
+ * How a list of showings names each of them: as `shownTitle` does, but a file with no title of its own is named by its
+ * folder too while another such file in `list` has the same name (`distinctNames`). @since 2.%NEXT:tower%
+ */
+export const shownTitles = (list: readonly Pick<Card['shown'][number], 'kind' | 'target' | 'title'>[]) => {
+  const files = [...new Set(list.filter((s) => s.title === undefined && s.kind === 'file').map((s) => s.target))]
+  const names = new Map(distinctNames(files).map((name, i) => [files[i]!, name]))
+  return (s: Pick<Card['shown'][number], 'kind' | 'target' | 'title'>): string => (s.title === undefined && s.kind === 'file' ? names.get(s.target) : undefined) ?? shownTitle(s)
+}
 
 /** The branch a worker works on, `⎇ tower/hugin-02`; `''` in a main checkout. */
 export const branchLine = (c: Card) => (c.worktree ? `⎇ ${c.worktree.branch ?? `${c.worktree.name}, detached`}` : '')

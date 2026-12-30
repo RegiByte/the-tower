@@ -47,8 +47,8 @@ and Messages for you. The width is saved when a resize finishes.
   has nothing to close through, so its row has no ✕.
 
 - **The column** (`comms/side`, at the rail's `side` scale): Messages for you, the channels with New channel, the workers
-  the user has direct messages with, the latest first, and the documents they follow, have mail in, have written in or have unsent notes on, each a link to
-  its place with how many of its messages wait on the user; with none waiting, a place holding messages by others past
+  the user has direct messages with, the latest first, and the documents they follow, have mail in, have written in or have unsent notes on, a document named by its file's name and, while another listed
+  has the same name, by its folder too (`distinctNames`), each a link to its place with how many of its messages wait on the user; with none waiting, a place holding messages by others past
   its mark is bold with how many (`unreadIn`, over up to 100 messages past its mark, its latest 100 while it has none). Its `tab()` is the rail's badge: what waits on the user, loud, else what is new to them across every place, quiet; never both.
 
 `client/model.ts` is the pure part (places, threads, runs and days); `client/home.ts` draws a place and

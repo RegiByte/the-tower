@@ -1779,6 +1779,9 @@
         "shownTitle": {
           "since": "2.0"
         },
+        "shownTitles": {
+          "since": "2.%NEXT:tower%"
+        },
         "snoozeCall": {
           "since": "2.195"
         },
@@ -4249,6 +4252,9 @@
         },
         "dayKey": {
           "since": "2.188"
+        },
+        "distinctNames": {
+          "since": "2.%NEXT:tower%"
         },
         "esc": {
           "since": "2.0"

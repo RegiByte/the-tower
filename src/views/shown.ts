@@ -1,5 +1,5 @@
 import { type Card, type CardShown, shownSubject } from '/lib/board.js'
-import { shownTitle } from '/lib/cards.js'
+import { shownTitles } from '/lib/cards.js'
 import { mediaTypeOf, THUMBNAIL_TYPES } from '/lib/files.js'
 import { type Mount, morphPanel, type Tab, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
@@ -111,16 +111,18 @@ export const mount: Mount = (host, { tower, subject, kit, kept }) => {
   const rowHtml = (s: CardShown, i: number) => {
     const h = s.kind === 'file' ? headlines.get(s.target) : undefined
     const thumb = `<span class="thumb">${esc(extOf(s))}${thumbnailOf(s)}</span>`
-    return `<button type="button" class="item" data-at="${i}">${thumb}<span class="main"><b>${esc(s.title ?? h?.title ?? shownTitle(s))}</b>${h?.line ? `<span class="line">${esc(h.line)}</span>` : ''}<small>${esc(extOf(s))} · ${esc(timeOf(s.at))}</small></span></button>`
+    return `<button type="button" class="item" data-at="${i}">${thumb}<span class="main"><b>${esc(s.title ?? h?.title ?? titleOf(s))}</b>${h?.line ? `<span class="line">${esc(h.line)}</span>` : ''}<small>${esc(extOf(s))} · ${esc(timeOf(s.at))}</small></span></button>`
   }
 
   const tileHtml = (s: CardShown, i: number) =>
-    `<button type="button" class="tile" data-at="${i}"><span class="ext">${esc(extOf(s))}</span><b>${esc(s.title ?? headlines.get(s.target)?.title ?? shownTitle(s))}</b>${thumbnailOf(s)}</button>`
+    `<button type="button" class="tile" data-at="${i}"><span class="ext">${esc(extOf(s))}</span><b>${esc(s.title ?? headlines.get(s.target)?.title ?? titleOf(s))}</b>${thumbnailOf(s)}</button>`
 
   let items: CardShown[] = []
+  let titleOf = shownTitles(items)
   const draw = () => {
     if (!laidOut) return
     items = shownOnce(card.shown)
+    titleOf = shownTitles(items)
     if (!items.length) return morphPanel(el, `<p class="empty">${esc(card.callsign)} hasn't shown anything yet. What it shows with <code>tower show</code> lands here.</p>`)
     const images = items.filter(isImage).length
     const what = [items.length - images && `${items.length - images} document${items.length - images === 1 ? '' : 's'}`, images && `${images} image${images === 1 ? '' : 's'}`].filter(Boolean).join(' · ')

@@ -12,7 +12,7 @@ import { base } from './format.ts'
 import { can } from './offered.ts'
 import { pastCount } from './past.ts'
 import { listedCardActions, reapLine } from './tidy.ts'
-import { shownTitle } from './worker-details.ts'
+import { shownTitle, shownTitles } from './worker-details.ts'
 import { PANES } from './keymap.ts'
 import { documentReference } from './document-key.ts'
 import { mediaTypeOf } from './media.ts'
@@ -147,7 +147,7 @@ const floorMenu = (board: Board, f: Floor, ctx: MenuContext): SubjectMenu => {
 /** A showing as a line of its worker's menu, ticked while open. */
 const shownLine = (c: Card, s: CardShown, ctx: MenuContext): MenuLine => {
   const subject = shownSubject(c, s).key
-  return { id: subject, label: shownTitle(s), hint: s.target, open: isOpen(ctx, subject), does: { t: 'display', subject } }
+  return { id: subject, label: shownTitles(c.shown)(s), hint: s.target, open: isOpen(ctx, subject), does: { t: 'display', subject } }
 }
 
 /** Its processes are one line, `End 3 processes…`, which asks with them listed; none while it works (`listedCardActions`). */
