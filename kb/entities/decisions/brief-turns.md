@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "The brief: a worker's last turns across its lineage, each with Claude's steps, read from the logs when asked, drawn as a stream",
   "summary": "A worker's brief lists the saved conversations of every session it ran as, each with its session and its turns, every one unless the deprecated brief.pairs cuts them to the last that many (a user prompt or another worker's message, what Claude did on the way: its words between tool calls, each tool call in one line, the messages it sent, what it showed the user, and its latest answer, with when each was given); they are derived from the session logs when /conversations/<id> is read, never kept in facts or on the board, and a conversation reads whole, or one tool call in full, on demand. One shared view draws it inline in every renderer as a stream in time order, in Messages' rows: runs of one author under its avatar, tool calls folded to a line that says what failed, words others said to it past ten rendered lines folded (its own never), the earlier sessions as separators folded until opened, what the worker does now at its end, markdown rendered or raw by the viewer's choice.",

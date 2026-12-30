@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "runbook",
   "name": "New Codex release",
   "summary": "A Codex release outside the tested range: the board flags each worker on it, and the range moves only after `tool:codex-check` records the scenarios again on it and reads clean against the baseline and the fixtures.",

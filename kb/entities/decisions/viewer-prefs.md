@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "A viewer's settings: one appearance record, one popover, one tooltip",
   "summary": "Scheme, the text, heading and code faces (any installed face, by name), the terminal's size, motion, contrast, whether waits flash and text size are one record, tower.prefs, that tower.js keeps in the viewer's browser, puts on every page's root before it paints, syncs across tabs and relays to framed pages; the settings dialog (a popover in Tower 3D) draws it, the ring and the alerts from shared pure views, and one shared tooltip shows any data-tip's text on focus and on a resting hover, through which every renderer explains its controls.",

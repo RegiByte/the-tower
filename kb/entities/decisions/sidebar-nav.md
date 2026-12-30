@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "The sidebar's entries: board.nav opens views in the main pane",
   "summary": "The row above the tower page's floors is board.nav, a region of arity all that opens in board.main: an entry per view on the board the main pane draws (Floors, the way home to the skyline, moved to the rail in 2.114), each displayed there on a press and marked while it is open. Stats is one, the core view tower/stats; an extension's board pane view is one when it asks for the row (optsInto), since the region is opt-in; past a budget of four, or past what fits on its one line, the rest are behind More…, and pins choose.",

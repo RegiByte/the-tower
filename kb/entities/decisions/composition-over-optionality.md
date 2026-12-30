@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Composition over optionality: two functions over one flag",
   "summary": "A function or a verb does one thing; when a second use differs, it becomes a second function or verb over an extracted shared core, never an optional parameter or a mode flag on the first.",

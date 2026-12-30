@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "An image in a prompt is pasted alone and taken before the rest is typed",
   "summary": "The tower types a prompt in pieces: an image path that is an attachment (a file a page uploaded, or one on a line of image paths) is pasted on its own, and nothing more is typed, nor Enter pressed, until the runtime's composer shows the image or the path back as text. A prompt holding an image ends once the composer is drawn empty, so the next one waits. A runtime that takes too long gets not_attached and no Enter, and the tower deletes what it typed of the prompt by Backspace until the composer is drawn empty, where the composer held nothing before.",
