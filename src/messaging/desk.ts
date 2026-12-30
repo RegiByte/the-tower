@@ -23,7 +23,7 @@ import { check, notWorker, type World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
 import { channelNamed, channelsOf, clearedAt, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, reachOf as recipientsOf, recentThreads, sent, thread, type Page, type State } from './fold.ts'
 import { documentCopy, documentParticipants, documentReader, documentHolders, homeOfFile, pathInMessage, worktreeOnly } from './document-reads.ts'
-import { subjectViews, type SubjectReads } from './subjects.ts'
+import { subjectsNamed, subjectViews, type SubjectReads } from './subjects.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
 import { factsAfter, LogBroken, messageReader } from './log.ts'
@@ -685,6 +685,12 @@ export const messagingDesk = (deps: DeskDeps) => {
         const info = read(name)
         return info ? [[name, info]] : []
       })) }
+    },
+    'messaging/subjects': ({ keys, links }: { keys?: string; links?: string }) => {
+      const w = writer()
+      if (isError(w)) return w
+      const lines = (text: string | undefined) => (text ? text.split('\n').filter(Boolean) : [])
+      return { subjects: subjectsNamed(lines(keys), lines(links), subjectReads(w.state())) }
     },
     'messaging/locations': ({ ids }: { ids: string }) => {
       const w = writer()
