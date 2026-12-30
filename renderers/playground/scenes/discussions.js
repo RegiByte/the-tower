@@ -22,7 +22,7 @@ export const scene = {
         const home = new URL(path, 'https://fixture.invalid/').searchParams.get('home')
         const messages = home === channel.home ? [post, image] : home ? [{ ...post, home, text: '<details><summary>1 · Lighthouse · “Inspect the lamp weekly.”</summary>\n\n> Inspect the lamp weekly.\n\n</details>\n\nWhen does the work start?' }] : []
         if (path.startsWith('messaging/documents')) return { documents: Object.fromEntries(documents.map((doc) => [doc.home, doc])) }
-        if (path.startsWith('messaging/threads?')) return { total: 1 }
+        if (path.startsWith('messaging/threads?')) return { threads: [{ root: 1, size: 1 }] }
         if (path.startsWith('messaging/thread')) return { home: post.home, messages: [image], names: {} }
         return { home, messages, names: {}, channels: [channel], last: 0, follows: [], followers: [] }
       },
@@ -30,14 +30,14 @@ export const scene = {
     const board = { extensions: [], floors: [], collections: [], adds: {} }
     Object.assign(win, { tower: { archive: async () => [], subscribe: (/** @type {Function} */ fn) => { fn(board); return () => {} } } })
     const ctx = /** @type {import('/lib/view.js').ViewCtx} */ (/** @type {unknown} */ ({
-      tower, board, state, kit: { toast: console.error }, subject: { key: 'board' }, args: [post.home],
+      tower, board, state, kit: { toast: console.error, bus: { publish() {}, clear() {}, at() {} }, region: () => ({ update() {}, close() {} }) }, subject: { key: 'board' }, args: [post.home],
     }))
     const host = doc.getElementById('messages')
     if (!host) throw new Error('Missing Messages host')
     await mount(host, ctx)
     const tools = doc.getElementById('tools')
     if (!tools) throw new Error('Missing toolbar')
-    await toolbar(tools, { ...ctx, subject: { kind: 'document', key: 'document:' + documents[0].home, value: { source: documents[0].home } } })
+    await toolbar(tools, { ...ctx, subject: { kind: 'document', key: 'document:' + documents[0].home, value: { of: { kind: 'item', key: 'item:lab/plan.md' }, source: documents[0].home, found: {} } } })
     const row = host.querySelector('[data-row="2"] .text')
     if (!row) throw new Error('Missing image message')
     row.insertAdjacentHTML('beforeend', '<button data-image><img width="120" alt="Harbor" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Cpath fill=%22%239cd9ea%22 d=%22M0 0h600v400H0z%22/%3E%3Ccircle cx=%22420%22 cy=%22190%22 r=%2270%22 fill=%22%23ffd879%22/%3E%3Cpath fill=%22%23206882%22 d=%22M0 240h600v160H0z%22/%3E%3C/svg%3E"></button>')

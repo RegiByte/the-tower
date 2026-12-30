@@ -49,7 +49,7 @@ export const scene = {
     const board = { extensions: [], floors: [], collections: [], adds: {} }
     Object.assign(win, { tower: { archive: async () => [], subscribe: (/** @type {Function} */ fn) => { fn(board); return () => {} } } })
     const ctx = /** @type {import('/lib/view.js').ViewCtx} */ (/** @type {unknown} */ ({
-      tower, board, state, kit: { toast: console.error, display() {}, bus: { publish() {}, clear() {}, at() {} } }, subject: { key: 'board' }, args: [ask.home, 'm2'],
+      tower, board, state, kit: { toast: console.error, display() {}, bus: { publish() {}, clear() {}, at() {} }, region: () => ({ update() {}, close() {} }) }, subject: { key: 'board' }, args: [ask.home, 'm2'],
     }))
     const host = doc.getElementById('messages')
     if (!host) throw new Error('Missing Messages host')
