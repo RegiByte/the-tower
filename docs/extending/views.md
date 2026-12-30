@@ -237,7 +237,7 @@ key it is kept under, its value the draft's text or an object holding it as `tex
 under `view.<id>.<key>`.
 
 A command declared `on: ["composer"]` runs from the composer's text box with that composer's subject (since
-2.%NEXT:tower%): while its tools stand, `composerTools` puts the subject on `kit.bus`, under `value.to`, and names it on
+2.202): while its tools stand, `composerTools` puts the subject on `kit.bus`, under `value.to`, and names it on
 the composer element as `data-subject`, so the subject in focus there is the composer (Keys, below), and its chord
 reaches the draft the focus is in without the tool tracking focus itself. A renderer of your own gets the same by
 reading the subject in focus as the tower page does: the innermost element holding the focus that carries
@@ -462,7 +462,7 @@ renderer started it.
 
 **Keys.** `views.<v>.keys` and `commands.<c>.keys` give default chords, acting on the subject in focus (the innermost
 element naming one with `data-subject` that holds the document's focus, a region or a composer, else the main pane's):
-a view's displays the nearest subject up its chain of a kind the view is on with that view (since 2.%NEXT:tower%; the
+a view's displays the nearest subject up its chain of a kind the view is on with that view (since 2.202; the
 subject in focus itself before, and when none is), a command's runs it on the nearest subject of a kind it is on. `board.keys` holds them by `<cap>/<name>` (`addedCommandOf` in `/lib/keys.js`
 matches one). The config's `keys."<cap>/<name>"` replaces a default. A default that would fire with a keymap chord, a
 chord a renderer keeps, one the config set for another extension, or another extension's default is dropped (both, in
