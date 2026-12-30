@@ -8,12 +8,17 @@
  * A part without a budget of its own counts in its level's `rest`. Paths count the same wherever the checkout and the
  * temporary directory sit. The board's timestamps and an extension's `slow`
  * problem (a fold over `SLOW_MS` on a busy runner) move a few bytes between runs: the headroom takes them.
+ *
+ * The text a new Claude worker is launched with (`GET /runtimes/claude/launch`) is held to `LAUNCH` exactly, by part,
+ * for a floor of a tower alone running every bundled extension on its defaults: every worker reads it on every request,
+ * and it grows a reasonable paragraph at a time. It has no timestamps, so it has no headroom either.
  */
 import assert from 'node:assert/strict'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import type { Board } from '../src/bridge/board.ts'
+import type { LaunchText } from '../src/shared/launch.ts'
 import { withTower } from '../scripts/tower-alone.ts'
 
 /** Bytes the board's message spends on each top-level part. */
@@ -46,6 +51,21 @@ const ARCHIVED: Record<string, number> = {
   'x.reviews': 140,
   lineage: 79,
   rest: 480,
+}
+
+/**
+ * The bytes of the text a new Claude worker on a floor is launched with, by part (`<in> <name>`), and `system`, the
+ * whole appended system prompt, the rules between its parts included.
+ */
+const LAUNCH: Record<string, number> = {
+  system: 2_103,
+  'system brief': 1_806,
+  'system drafts': 290,
+  'skill tower:guide': 382,
+  'skill tower:handbook': 385,
+  'skill tower:messaging': 422,
+  'skill reviews:review': 461,
+  'skill reviews:threads': 378,
 }
 
 /** A zone of whole hours where now is about noon, so every session started minutes ago started today (`onBoard`). */
@@ -165,4 +185,30 @@ test('the board and the archives stay within their byte budgets', async () => {
   )
   const gone = measures.flatMap(stale)
   assert.deepEqual(gone, [], `These budgets name parts the tower no longer sends: remove them from test/budgets.test.ts.\n  ${gone.join('\n  ')}`)
+})
+
+/** Each part of `LAUNCH` whose measure moved, or that is gone, or that is new, in words that say which. */
+const launchMoves = (measured: Map<string, number>): string[] => [
+  ...[...measured].filter(([key, b]) => LAUNCH[key] !== b).map(([key, b]) => (key in LAUNCH ? `${key}: ${b}, ${b > LAUNCH[key]! ? 'grown from' : 'down from'} ${LAUNCH[key]}` : `${key}: ${b}, new`)),
+  ...Object.keys(LAUNCH).filter((key) => !measured.has(key)).map((key) => `${key}: gone`),
+]
+
+test('the text a new worker is launched with stays at its measure', async () => {
+  const launch = await withTower(
+    'launch',
+    (root) => {
+      mkdirSync(path.join(root, 'hub'))
+      return { runtimes: { claude: { argv: ['claude'] } }, projects: { floor: { name: 'floor', hub: path.join(root, 'hub'), repos: [] } } }
+    },
+    async (url): Promise<LaunchText> => (await fetch(`${url}/runtimes/claude/launch?project=floor`)).json() as Promise<LaunchText>,
+  )
+  assert.deepEqual(launch.dropped, [], 'a bundled launch contributor failed')
+  const measured = new Map([['system', launch.system.bytes], ...launch.parts.map((p) => [`${p.in} ${p.name}`, p.bytes] as [string, number])])
+  if (process.env.BUDGETS_PRINT) console.log('launch', JSON.stringify(Object.fromEntries(measured)))
+  const moved = launchMoves(measured)
+  assert.deepEqual(
+    moved,
+    [],
+    `The text a new Claude worker is launched with changed size:\n  ${moved.join('\n  ')}\nEvery worker reads it in every request. If the change is deliberate, set LAUNCH in test/budgets.test.ts to the new measure in this PR, and say why it grew; text a worker needs only for some tasks belongs in a skill, which it reads when the task calls for it.`,
+  )
 })
