@@ -101,6 +101,10 @@
   run by Messages itself, so a renderer that lends no subject menu (the phone) offers them too. Its reaction picker
   opens at the ⋯. A toolbar that waits for a hover made iOS spend the first tap on a link in the row showing it. A
   thread opened on touch leaves its box unfocused, so the keyboard doesn't rise over the thread being read.
+- A document discussion's head ends with the ⋯ of the document's own subject menu, keyed as its link is
+  (`documentKey`, from `messaging/documents`), while a copy of it is on disk: `kit.menuButton` where the renderer lends
+  one, else a `<tower-menu>` of the same lines that Messages runs itself, as it does a message's on touch, so the phone
+  offers Copy path and the rest too.
 - Each message in an open thread has Reply among its hover actions, where a channel's messages have it, so the two
   read alike. It starts the thread's box with "About m<n>" on a line of its own (in place of one an earlier Reply put
   there) and focuses it at its end, so which message a reply is about is said in its words, the shape a note on a
