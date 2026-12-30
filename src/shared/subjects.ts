@@ -37,7 +37,7 @@ export const messageSubject = (m: { n: number; root: number; home: string; autho
 /**
  * A draft a composer writes, by where it is kept: `kept`, in `tower.store` under `key`, which outlives its composer,
  * its value the draft's text or an object holding it as `text`; `open`, only while its composer is open, `key` naming
- * it among open composers alone. @since 2.%NEXT:tower%
+ * it among open composers alone. @since 2.201
  */
 export type Draft = { t: 'kept' | 'open'; key: string }
 
@@ -45,7 +45,7 @@ export type Draft = { t: 'kept' | 'open'; key: string }
  * A composer as a renderer draws it, a viewer subject, never on the board: the draft it writes (`draft`), and `to`,
  * the key of what it writes to (a worker's card, a thread, a direct conversation, a floor for a new worker), its
  * parent. A view on it is a tool of that composer (`composer.tools`), and what it writes it hands to `insertText` with
- * this subject. @since 2.%NEXT:tower%
+ * this subject. @since 2.201
  */
 export const composerSubject = (draft: Draft, to: string): Subject => ({ kind: 'composer', key: `composer:${draft.key}`, value: { draft, to } })
 
@@ -269,7 +269,7 @@ const ownParts = (rest: string): { instance: string; entry: string } => {
 /**
  * The key of the subject `subject` belongs to: a floor's, a settings tab's and a command's limits' the board, a card's, a collection's and a shelf entry's its
  * floor, a conversation's, a showing's and lines' its card, an item's its collection, a said's its conversation, a
- * section's and a passage's the document it is part of, a composer's what it writes to (@since 2.%NEXT:tower%), an own
+ * section's and a passage's the document it is part of, a composer's what it writes to (@since 2.201), an own
  * kind's the subject it was found in. The board belongs to none. @since 1.98
  */
 export const parentOf = (subject: Subject): string | undefined => {

@@ -214,7 +214,7 @@ shared `tower-composer` shortcut and says each refusal under it, keeping the tex
 
 **A composer's tools.** Every composer the tower draws (a worker's chat, Messages' box and thread reply, a document's
 notes, the new-worker form's prompt, on the page, the phone and Tower 3D) asks the kit for `composer.tools` (since
-2.%NEXT:tower%), a region of arity `all` at `chip` scale beside its Attach, on a `composer` subject: a view there is a
+2.201), a region of arity `all` at `chip` scale beside its Attach, on a `composer` subject: a view there is a
 tool of that composer, drawn as a button (a dictation, a snippet picker). The subject (`composerSubject` in
 `/lib/board.js`) names the draft the composer writes, `value.draft`, and what it writes to, `value.to`, its parent (a
 card's, a thread's, a direct conversation's or a floor's key). A tool never touches the text box: it hands what it
@@ -340,7 +340,7 @@ The viewer subjects, each made by its function in `/lib/board.js`:
 - `said` (`saidSubject`): a prompt, an answer, a step of a turn or what it failed with (`error`, since 2.83) in the Brief, keyed
   `said:<session>:<conversation>:<startedAt>:<side>`. The Brief asks the kit for `said.acts` beside each copy button,
   where anything is offered on `said`, and takes `show(said)`, scrolling to it.
-- `composer` (`composerSubject`, since 2.%NEXT:tower%): a composer and the draft it writes, keyed
+- `composer` (`composerSubject`, since 2.201): a composer and the draft it writes, keyed
   `composer:<draft key>`, a child of what it writes to: what a view in its `composer.tools` is on (A composer's tools, above).
 - `message` (`messageSubject`, since 2.190): a message of the tower's messaging as Messages draws it, keyed
   `message:<n>`, its markdown as `body`, a child of its thread. Messages publishes each one it draws on the page's bus,
