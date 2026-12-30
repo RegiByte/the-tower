@@ -18,7 +18,7 @@
 ---
 - Messages follows the log from its first read and reads its place again only for a fact that can change what it
   draws ([`changesDrawn`](ref:hub/extensions/comms/client/model.ts#changesDrawn)): anything the user did; a message at
-  a home it lists (the home itself, a direct conversation's two inboxes, the open thread's, the documents its messages
+  a home it lists (the home itself, a direct conversation's at the user's inbox, the open thread's, the documents its messages
   name and count) or in a thread it shows; a reaction or label on a message it shows; a follow there; a channel
   opened or described, or a session retired. Messages for you also reads again for every message that reaches the
   user. Messages' column reads again the same way over every place it lists, and for a message from someone else at

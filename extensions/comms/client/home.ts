@@ -321,8 +321,11 @@ type Read = {
 /** Every message a read shows, in its list, its open thread and what waits on the user. */
 const shownMessages = (read: Read): MessageView[] => [...read.rows.flatMap((r) => [r.root, ...r.replies]), ...(read.open ? [read.open.root, ...read.open.replies] : []), ...read.waiting.map((w) => w.m)]
 
-/** The homes a read's new messages arrive at: direct messages with a worker at the user's inbox and at the worker's. */
-const homesOf = (read: Read) => (read.with ? [`inbox:${USER}`, `inbox:${read.with.w}`] : read.home ? [read.home] : [])
+/**
+ * The homes a read's new messages arrive at: a direct conversation's at the user's inbox, since one at the other
+ * worker's is the user's own or a reply in a thread the read shows.
+ */
+const homesOf = (read: Read) => (read.with ? [`inbox:${USER}`] : read.home ? [read.home] : [])
 
 /**
  * What a read draws from the log: its home, its open thread's, and those of the documents its messages name, whose
