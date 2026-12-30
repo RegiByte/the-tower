@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "container",
   "name": "Session and message exports",
   "summary": "A bundled extension that combines threads, direct conversations and selected worker turns, with the files it showed and any kept items chosen, as Markdown, one self-contained HTML file or a ZIP, previewed before it is saved and sealed so the saved file is the one previewed.",

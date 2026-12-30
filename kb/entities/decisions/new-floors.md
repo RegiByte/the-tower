@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "New floors and a floor's repos from the tower: the bundled floors extension over the config verbs and jobs",
   "summary": "The bundled floors extension adds a floor for a folder on the machine, with its repos, for a git repository cloned from its URL, or for a new project (git init, a README, a first commit), and adds or removes a floor's repos, each through the core's config verbs. A clone is a job of the jobs daemon; floors records what it did about each clone in its own stream, and a level-triggered board trigger adopts each clone that ended with exit 0 once, so a restart changes nothing and a floor removed by hand is never added back. Its form opens from the page's board.sign; a floor offers its Repos view; asks follow each clone.",
