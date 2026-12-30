@@ -50,8 +50,8 @@ a composer: the To on top, the notes, an optional message, and a line saying who
   the message that names no worker holds Send, said beside Send with the closest callsign.
 
 **One send.** One message is posted in the document's discussion, its text opening with a mention of every worker in
-the To; each channel or thread in the To gets a one-line post linking to it. An empty To keeps the notes in the
-discussion, reaching nobody (Keep in discussion), for an @mention later. After a send, the foot shows each place's
+the To; each channel or thread in the To gets a one-line post linking to it. An empty To posts the notes in the
+discussion, reaching nobody (Send to discussion), for an @mention later. After a send, the foot shows each place's
 outcome, with one action for a link that failed: retried in the channel as it is named now, or linked elsewhere when
 the place is gone; the notes leave it. The message reads:
 
