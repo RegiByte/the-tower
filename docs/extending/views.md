@@ -256,7 +256,7 @@ sheet fitted to it on the phone, where it is otherwise the tall dialog (since 2.
 when its work is done. [`extensions/titles`](../../extensions/titles/) is a short one.
 [`extensions/guides`](../../extensions/guides/) is one to copy.
 
-**The glance region.** `board.glance` (since 2.%NEXT:tower%) holds one view at `glance` scale: a block whose height
+**The glance region.** `board.glance` (since 2.205) holds one view at `glance` scale: a block whose height
 the view asking for it sets, showing the top of a subject as a picture, cut at the block's foot, with nothing in it to
 press, pick or read about. Messages asks for one at the top of a document's or an image's discussion,
 `kit.region(el, 'board.glance', subject)`, so the discussion shows what it is about. The core's views by type draw it:
