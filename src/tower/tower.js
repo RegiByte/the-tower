@@ -676,8 +676,8 @@
 
   /**
    * The viewer's appearance on the root, which `/design.css` reads: the scheme as `data-scheme`, motion and contrast
-   * as `data-motion` and `data-contrast` when the viewer overrides the system, flashing waits as `data-waits`, hidden menu
-   * hints as `data-hints`, each face they picked at the head
+   * as `data-motion` and `data-contrast` when the viewer overrides the system, flashing waits as `data-waits`, where menu
+   * hints show as `data-hints`, each face they picked at the head
    * of its stack (`--ui`, `--display`, `--mono`), and the text size as `--scale`. Framed, the tower sends the record; at the tower's origin it is the
    * one the browser keeps under `PREFS_KEY`, shared by every tab.
    */
