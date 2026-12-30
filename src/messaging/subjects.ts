@@ -60,11 +60,15 @@ export const claimOf = (kind: string, at: string, link: string): Claim => {
   return { kind, at, pattern: new RegExp(`^https://(${host.replace(/\./g, '\\.')})/${path.join('/')}/?(?:[?#].*)?$`) }
 }
 
-/** The key a claimed URL reads as, `<kind>:<at>/<host>/<each :name's segment>`, or none when no claim takes it: the first claim in resolved order wins. */
+/**
+ * The key a claimed URL reads as, `<kind>:<at>/<host>/<each :name's segment>`, its segments as the URL writes them,
+ * still percent-encoded, as a subject key keeps what a URL needs encoded; or none when no claim takes it: the first claim
+ * in resolved order wins.
+ */
 export const claimedKey = (href: string, claims: readonly Claim[]): string | undefined => {
   for (const c of claims) {
     const found = c.pattern.exec(href)
-    if (found) return `${c.kind}:${c.at}/${found.slice(1).map(decodeURIComponent).join('/')}`
+    if (found) return `${c.kind}:${c.at}/${found.slice(1).join('/')}`
   }
   return undefined
 }

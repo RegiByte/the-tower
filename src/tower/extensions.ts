@@ -12,7 +12,8 @@ import { buildTopology, defineResource, reconcileSystem, toMermaid, topologicalS
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { contributedRenderers, mismatchOf, NO_EXTENSIONS, PROBLEMS_SHOWN, registry, resolve, settingsOn, withProblem, withRendererLayouts, type Accepted, type CompiledField, type Found, type Outcome, type Refusal, type Registry, type Resolved } from '../bridge/extensions.ts'
-import type { Folder, FoldProblem, OwnAt, SubjectDecl } from '../bridge/folds.ts'
+import { BadgeShape, type Folder, type FoldProblem, type OwnAt, type SubjectDecl } from '../bridge/folds.ts'
+import { z } from 'zod'
 import { discover, folderStamp } from '../extensions.ts'
 import { skillsIn } from '../skills.ts'
 import { escapesIn, escapeWords, type OutsideError } from '../inside.ts'
@@ -276,12 +277,18 @@ export const extensions = defineResource({
         const found = running().find(({ a }) => a.provides === cap)
         const view = found?.instance.views[kind.slice(cap.length + 1)]
         if (!found || !view) return undefined
+        const path = `subjects.${kind.slice(cap.length + 1)}`
+        let said: unknown
         try {
-          return view(keys)
+          said = view(keys)
         } catch (err) {
-          record(found.a.id, { lane: 'fold', level: 'error', code: 'threw', message: (err as Error).message, path: `subjects.${kind.slice(cap.length + 1)}`, at: Date.now() })
+          record(found.a.id, { lane: 'fold', level: 'error', code: 'threw', message: (err as Error).message, path, at: Date.now() })
           return undefined
         }
+        const shaped = ViewsShape.safeParse(said)
+        if (shaped.success) return shaped.data
+        record(found.a.id, { lane: 'fold', level: 'error', code: 'invalid', message: `its views answered off their shape: ${z.prettifyError(shaped.error)}`, path, at: Date.now() })
+        return undefined
       },
       /** Where each running extension's own subject kinds sit, by kind, `<cap>.<kind>`. */
       subjects: (): Map<string, SubjectDecl> =>
@@ -377,6 +384,9 @@ export const extensions = defineResource({
   halt: ({ stop }) => stop(),
 })
 export type ExtensionsResource = StartedResource<typeof extensions>
+
+/** What an extension's `views` may answer: per key, its name and its badges, as a fold's part shapes badges. */
+const ViewsShape = z.record(z.string(), z.strictObject({ name: z.string().min(1).optional(), badges: z.array(BadgeShape).optional() }))
 
 /** How long a command `ctx.run` runs may take when it names no timeout. */
 const RUN_MS = 60_000

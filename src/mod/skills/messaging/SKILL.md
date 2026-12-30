@@ -44,6 +44,8 @@ A message points at things in two places, both by a **subject key**, `<kind>:<re
 - **Inline**, in the words, for what the reader should look at: `[the Risks line of the plan](tower:doc:lab/lab/notes/plan.md#L11)`. Messages draws it as a link; a terminal reads the label and the key.
 - **Sources**, for what the message was written from, like a book's references: `--ref <key>` (repeatable), or `--ref m398` for a message. `--quote '<key> <the words>'` adds one with the words it quotes (a log excerpt), which Messages folds under it. `tower m read` lists each under the words as a `↳ source:` line, with its place, where it is, and how to open it.
 
+A plain link an extension claims, such as a pull request's URL, reads as that extension's subject without any key written: `tower m read` adds a `↳ pr: widgets#412 merged · …` line under the message, which is what the extension knew of it at the moment of the read.
+
 A place is lines (`#L11`, `#L3-5`) or a heading's slug (`#risks`). In the key, write a space, `(`, `)`, `#` or `%` of a path percent-encoded (`my%20plan.md`). A malformed key or an unknown kind is refused with its fix; a key whose subject is gone is not, and reads say "gone" and why.
 
 How to open each kind with the verbs you have:
