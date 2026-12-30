@@ -298,17 +298,18 @@ const docHeadHtml = (subject: Subject, kit: Kit, scope: string): string => {
 
 /**
  * What a frame drawing its subject alone is made of: `rules`, its look beside the view's; `head`, what it draws over
- * the body; `draw`, the body; `bodyOf`, what the body is drawn from.
+ * the body; `draw`, the body; `bodyOf`, what the body is drawn from; `drawn`, told the body's element after each draw.
  */
-type Alone = { rules: string; head: (ctx: ViewCtx) => string; draw: DrawBody; bodyOf: (subject: Subject) => Omit<Body, 'tower' | 'kit' | 'subject' | 'stale'> }
+type Alone = { rules: string; head: (ctx: ViewCtx) => string; draw: DrawBody; bodyOf: (subject: Subject) => Omit<Body, 'tower' | 'kit' | 'subject' | 'stale'>; drawn: (body: HTMLElement) => void }
 
 /**
  * A frame drawing its subject alone: its head over its body, drawn again, where it was scrolled to, each time a shown
- * file changes on disk, and as the viewer restyles a body drawn from the design's tokens. A video it shows plays as it
- * opens and pauses while hidden.
+ * file changes on disk or the subject it is handed is of another version (a kept item edited), and as the viewer
+ * restyles a body drawn from the design's tokens. A video it shows pauses while hidden.
  */
 const aloneFrame = (spec: TypeViewSpec, alone: Alone): Mount => (host, ctx) => {
-  const { tower, subject, kit, kept } = ctx
+  const { tower, kit, kept } = ctx
+  let subject = ctx.subject
   host.innerHTML = `<style>${viewCss(spec.id, `${spec.rules}\n${alone.rules}`)}</style>${alone.head(ctx)}<div class="shown-body"></div>`
   const body = host.querySelector<HTMLElement>('.shown-body')!
   const bodies = draws(alone.draw, body, keptScroll(kept))
@@ -316,7 +317,7 @@ const aloneFrame = (spec: TypeViewSpec, alone: Alone): Mount => (host, ctx) => {
   let version: number | null | undefined
   const drawBody = () => {
     bodies.draw({ tower, kit, subject, ...alone.bodyOf(subject), ...(typeof version === 'number' && { version }) })
-    for (const video of body.querySelectorAll('video')) video.autoplay = true
+    alone.drawn(body)
   }
   const read = versionedRead(subject)
   const unwatch = read === undefined ? undefined : tower.versions(read, (msg) => {
@@ -337,7 +338,12 @@ const aloneFrame = (spec: TypeViewSpec, alone: Alone): Mount => (host, ctx) => {
   drawBody()
 
   return {
-    update: () => bodies.update(),
+    update(_, now) {
+      const redraw = alone.bodyOf(now).version !== alone.bodyOf(subject).version
+      subject = now
+      if (redraw) drawBody()
+      else bodies.update()
+    },
     show: (s) => bodies.show(s),
     kept: () => bodies.kept(),
     visible(on) {
@@ -352,11 +358,16 @@ const aloneFrame = (spec: TypeViewSpec, alone: Alone): Mount => (host, ctx) => {
   }
 }
 
+/** Plays each video in a body as it opens. */
+const playVideos = (body: HTMLElement) => {
+  for (const video of body.querySelectorAll('video')) video.autoplay = true
+}
+
 /**
  * The frame of a subject drawn alone, a showing among them: its body alone, filling its tab, whose head is the tab
- * strip's, under a document's own head (`docHeadHtml`).
+ * strip's, under a document's own head (`docHeadHtml`), a video in it playing as it opens.
  */
-const bareFrame = (spec: TypeViewSpec): Mount => aloneFrame(spec, { rules: SHOWN_RULES, head: ({ subject, kit, scope }) => docHeadHtml(subject, kit, scope), draw: spec.draw, bodyOf })
+const bareFrame = (spec: TypeViewSpec): Mount => aloneFrame(spec, { rules: SHOWN_RULES, head: ({ subject, kit, scope }) => docHeadHtml(subject, kit, scope), draw: spec.draw, bodyOf, drawn: playVideos })
 
 /**
  * A glance's frame: the body fills the region's element, whose height it takes, and shows its top; what doesn't fit
@@ -383,7 +394,7 @@ const glanceBodyOf = (subject: Subject): Omit<Body, 'tower' | 'kit' | 'subject' 
  * the focus or a reader's turn, whatever its body draws (a page's links).
  */
 const glanceFrame = (spec: TypeViewSpec): Mount => {
-  const alone = aloneFrame(spec, { rules: GLANCE_RULES, head: () => '', draw: spec.glance, bodyOf: glanceBodyOf })
+  const alone = aloneFrame(spec, { rules: GLANCE_RULES, head: () => '', draw: spec.glance, bodyOf: glanceBodyOf, drawn: () => {} })
   return (host, ctx) => {
     const mounted = alone(host, ctx)
     host.querySelector<HTMLElement>('.shown-body')!.inert = true
