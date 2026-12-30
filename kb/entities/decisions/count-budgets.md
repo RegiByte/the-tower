@@ -1,9 +1,9 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Budgets on counts, never time",
-  "summary": "CI holds what the tower sends to byte budgets per part of the board, per card and per archived card, and the page boot to a budget of requests and modules, each with headroom: counts that barely move between runs, never timings, which flake on a shared runner.",
+  "summary": "CI holds what the tower sends to byte budgets per part of the board, per card and per archived card, and the page boot to a budget of requests and modules, each with headroom, and the text a new worker is launched with to its exact measure by part: counts that barely move between runs, never timings, which flake on a shared runner.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-29",
@@ -11,6 +11,8 @@
     "hub/test/budgets.test.ts#BOARD",
     "hub/test/budgets.test.ts#CARD",
     "hub/test/budgets.test.ts#ARCHIVED",
+    "hub/test/budgets.test.ts#LAUNCH",
+    "hub/src/bridge/launch.ts#claudeLaunchText",
     "hub/scripts/page-boot.ts#BOOT_REQUESTS",
     "hub/scripts/tower-alone.ts#withTower",
     "hub/src/tower/perf.ts"
@@ -37,6 +39,14 @@ raises its budget in the same pull request, which says why.
   `<checkout>`, so where either sits doesn't move them. It runs in about a second with the other tests.
 - *Page boot requests* ([`BOOT_REQUESTS`](ref:hub/scripts/page-boot.ts#BOOT_REQUESTS)): the boot check in headless
   Chrome counts the URLs the page requests from its load to its floor unfolded, and the distinct modules among them.
+- *Launch text bytes* ([`LAUNCH`](ref:hub/test/budgets.test.ts#LAUNCH)): a tower alone with every bundled extension on
+  its defaults answers `runtimes/claude/launch` for one floor ([`claudeLaunchText`](ref:hub/src/bridge/launch.ts#claudeLaunchText),
+  the read `tower launch` prints): the whole appended system prompt, and by part the tower's brief, each launch
+  contributor's text and each skill's description. Every worker reads that text in every request, and it grows one
+  reasonable paragraph at a time, so each part is held to its measure exactly: it has no timestamps to absorb, and a
+  shrink fails too, so the baseline follows a trim down. The failure names each part that moved, and says text needed
+  only for some tasks belongs in a skill. It measures the bundled set: extensions a user adds are theirs to read with
+  `tower launch`.
 - Budgets sit about a quarter over what was measured, a `rest` about half, so timestamps and an extension's `slow`
   problem on a busy runner don't trip them, and a doubling does.
 - Timings stay for people to read: the perf extension ([`perf.ts`](ref:hub/src/tower/perf.ts)) and `tool:start`,
@@ -52,9 +62,11 @@ raises its budget in the same pull request, which says why.
   run once per subject per build, a count of the fixture rather than of a regression.
 - *Building the board in-process from the bridge alone*: fully deterministic, but it leaves out every extension: their
   parts and what the board says of them, `extensions`, the fixture board's largest part.
+- *Launch text with headroom, like the board's*: it would let several paragraphs in before failing, and nothing in it
+  moves between runs.
 - *Budgets measured on the real system*: its board is several times the fixtures', but it isn't reproducible in CI.
   Fixtures catch relative growth, which is what a gate needs.
 
-**Impact.** A pull request that grows the board, a card, an archived card or the page's boot past its budget fails
+**Impact.** A pull request that grows the board, a card, an archived card, the page's boot past its budget, or the launch text at all, fails
 with what grew and the line to raise; the budgets move in reviewed commits, so the record of the tower's size is in
 git.
