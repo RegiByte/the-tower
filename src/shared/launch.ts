@@ -135,16 +135,19 @@ export const claudeInstructions = (user: string | undefined, worktree: WorktreeB
   instructionsOf([claudeBrief(user), ...(worktree ? [worktreeLine(worktree)] : [])], added)
 
 /**
- * One part of the text a Claude worker is launched with. `in`: `system`, its appended system prompt; `prompt`, after its
- * first prompt; `skill`, a skill's description, which Claude lists to the worker in every request. `by`: `tower` for the
- * core's own, else the capability that gives it. `name`: the part among those `in` the same place, `brief` and
- * `worktree` for the core's system prompt, a capability for a contributor's, a skill's id. `bytes`: its text's in UTF-8.
+ * One part of the text a worker is launched with. `in`: `system`, the instructions every request carries (Claude's
+ * appended system prompt, Codex's developer instructions, what opencode's tower plugin adds to its system prompt);
+ * `prompt`, after its first prompt; `skill`, a skill as the worker is told of it in every request: its description,
+ * which Claude and opencode list themselves, or on Codex its entry in the instructions' `skills` part. `by`: `tower` for
+ * the core's own, else the capability that gives it. `name`: the part among those `in` the same place, `brief`,
+ * `worktree` and on Codex `skills` for the core's system prompt, a capability for a contributor's, a skill's id.
+ * `bytes`: its text's in UTF-8.
  */
 export type LaunchPart = { in: 'system' | 'prompt' | 'skill'; by: string; name: string; bytes: number; text: string }
 
 /**
- * The text a new Claude worker on a floor is launched with: `system`, its whole appended system prompt as Claude is
- * given it, the rules between parts included; `parts`, each piece of it, then what contributors add after its first
+ * The text a new worker on a floor is launched with: `system`, the whole of its instructions as its runtime is given
+ * them, the rules between parts included; `parts`, each piece of them, then what contributors add after its first
  * prompt, then each skill it is given; `dropped`, each launch contributor that failed, whose parts a launch leaves out.
  */
 export type LaunchText = { system: { bytes: number; text: string }; parts: LaunchPart[]; dropped: { by: string; message: string }[] }

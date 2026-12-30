@@ -8,6 +8,7 @@
   "refs": [
     "hub/src/shared/opencode.ts#OPENCODE_TESTED",
     "hub/src/shared/launch-opencode.ts",
+    "hub/src/shared/launch-opencode.ts#opencodeInstructions",
     "hub/src/mod/opencode/tui.ts",
     "hub/src/opencode-state.ts#sweepOpencodeStates",
     "hub/src/bridge/runtimes/opencode.ts#normalizeOpencode",
@@ -32,7 +33,9 @@ board, and how the range moves is [[new-opencode-release]]. A v1 opencode refuse
 server (`--standalone`): opencode applies its config when its server starts, so a session attached to a running
 server would read that server's config, another session's brief or no plugin, without a word. The config reaches it
 as `OPENCODE_CONFIG_CONTENT`, which opencode merges over the user's and the project's own: the tower's plugin with the
-brief as its option, the plugins the config and the floor's extensions name
+brief as its option, which the plugin adds to every request's system prompt (composed by
+[`opencodeInstructions`](ref:hub/src/shared/launch-opencode.ts#opencodeInstructions), as the read
+`runtimes/opencode/launch`, `tower launch --runtime opencode`, shows it by part), the plugins the config and the floor's extensions name
 ([`configOf`](ref:hub/src/shared/launch-opencode.ts#configOf)), the session's skills under their full names ([[extension-skills]]), and the model, its effort as the model's variant
 (`provider/model#effort`). The user's config dir, credentials and saved conversations stay theirs, and the skills and
 global instructions opencode loads by default (its own, and the user's `~/.claude` ones) keep loading. The first

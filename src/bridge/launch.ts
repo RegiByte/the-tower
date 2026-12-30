@@ -7,6 +7,8 @@
 import { z } from 'zod'
 import type { LaunchParts } from '../shared/extensions.ts'
 import { withoutParentSession } from '../shared/env.ts'
+import { codexBrief, codexInstructions, codexSkillEntry, codexSkillsBlock } from '../shared/launch-codex.ts'
+import { opencodeBrief, opencodeInstructions } from '../shared/launch-opencode.ts'
 import { claudeBrief, claudeInstructions, flagName, utf8Bytes, worktreeLine, type Contributed, type Launch, type LaunchPart, type LaunchText, type ResumeLaunch, type SpawnLaunch, type WorktreeBrief } from '../shared/launch.ts'
 import { skillId, type Skill } from '../shared/skills.ts'
 import { CORE_FLAGS } from '../shared/launches.ts'
@@ -220,26 +222,76 @@ export const forkFacts = (lineage: Session[]): ModEvent[] =>
     s.facts.extensionFacts.map(([, cap, name, value, by]) => towerFact(extensionFactName(cap, name), { value, ...(by !== undefined && { by }) })),
   )
 
-/**
- * The text a Claude worker is launched with, by part (`LaunchText`): what `claudeSpawn` composes from the same brief,
- * worktree line and `contributions` of a spawn, merged without conflict, and the `skills` it is given.
- */
-export const claudeLaunchText = (user: string | undefined, worktree: WorktreeBrief | undefined, contributions: Contribution[], skills: Skill[], dropped: LaunchText['dropped']): LaunchText => {
-  const part = (where: LaunchPart['in'], by: string, name: string, text: string): LaunchPart => ({ in: where, by, name, bytes: utf8Bytes(text), text })
-  const added = contributions.flatMap(({ cap, parts }) => {
+const part = (where: LaunchPart['in'], by: string, name: string, text: string): LaunchPart => ({ in: where, by, name, bytes: utf8Bytes(text), text })
+
+/** The tower's brief and worktree line as parts of the system prompt. */
+const coreParts = (brief: string, worktree: WorktreeBrief | undefined): LaunchPart[] => [
+  part('system', 'tower', 'brief', brief),
+  ...(worktree ? [part('system', 'tower', 'worktree', worktreeLine(worktree))] : []),
+]
+
+/** What each contributor adds to the system prompt, as a part named by its capability. */
+const addedParts = (contributions: Contribution[]): LaunchPart[] =>
+  contributions.flatMap(({ cap, parts }) => {
     const text = systemPromptOf(parts)
     return text === undefined ? [] : [part('system', cap, cap, text)]
   })
-  const system = claudeInstructions(user, worktree, added.map((p) => p.text))
-  return {
-    system: { bytes: utf8Bytes(system), text: system },
-    parts: [
-      part('system', 'tower', 'brief', claudeBrief(user)),
-      ...(worktree ? [part('system', 'tower', 'worktree', worktreeLine(worktree))] : []),
+
+/** What each contributor adds after the first prompt. */
+const promptParts = (contributions: Contribution[]): LaunchPart[] =>
+  contributions.flatMap(({ cap, parts }) => (parts.prompt?.length ? [part('prompt', cap, cap, parts.prompt.join('\n\n'))] : []))
+
+/** Each skill's description, as a runtime that lists skills itself gives it to the model. */
+const descriptionParts = (skills: Skill[]): LaunchPart[] => skills.map((s) => part('skill', s.cap, skillId(s), s.description))
+
+const launchTextOf = (system: string, parts: LaunchPart[], dropped: LaunchText['dropped']): LaunchText => ({ system: { bytes: utf8Bytes(system), text: system }, parts, dropped })
+
+/**
+ * The text a Claude worker is launched with, by part (`LaunchText`): what `claudeSpawn` composes from the same brief,
+ * worktree line and `contributions` of a spawn, merged without conflict, and the `skills` it is given, whose
+ * descriptions Claude lists itself.
+ */
+export const claudeLaunchText = (user: string | undefined, worktree: WorktreeBrief | undefined, contributions: Contribution[], skills: Skill[], dropped: LaunchText['dropped']): LaunchText => {
+  const added = addedParts(contributions)
+  return launchTextOf(
+    claudeInstructions(user, worktree, added.map((p) => p.text)),
+    [...coreParts(claudeBrief(user), worktree), ...added, ...promptParts(contributions), ...descriptionParts(skills)],
+    dropped,
+  )
+}
+
+/**
+ * The text an opencode worker is launched with, by part (`LaunchText`): `system` is what `opencodeSpawn` gives the tower
+ * plugin to add to every request's system prompt, and opencode lists each skill's description itself.
+ */
+export const opencodeLaunchText = (user: string | undefined, worktree: WorktreeBrief | undefined, contributions: Contribution[], skills: Skill[], dropped: LaunchText['dropped']): LaunchText => {
+  const added = addedParts(contributions)
+  return launchTextOf(
+    opencodeInstructions(user, worktree, added.map((p) => p.text)),
+    [...coreParts(opencodeBrief(user), worktree), ...added, ...promptParts(contributions), ...descriptionParts(skills)],
+    dropped,
+  )
+}
+
+/**
+ * The text a Codex worker is launched with, by part (`LaunchText`): `system` is the developer instructions `codexSpawn`
+ * composes, which end with the tower's list of the skills (the `skills` part). Codex lists none of them itself, so each
+ * `skill` part is a skill's entry in that list, its file included, and counts in `system` too.
+ */
+export const codexLaunchText = (user: string | undefined, worktree: WorktreeBrief | undefined, contributions: Contribution[], skills: Skill[], dropped: LaunchText['dropped']): LaunchText => {
+  const added = addedParts(contributions)
+  return launchTextOf(
+    codexInstructions(user, worktree, added.map((p) => p.text), skills),
+    [
+      ...coreParts(codexBrief(user), worktree),
       ...added,
-      ...contributions.flatMap(({ cap, parts }) => (parts.prompt?.length ? [part('prompt', cap, cap, parts.prompt.join('\n\n'))] : [])),
-      ...skills.map((s) => part('skill', s.cap, skillId(s), s.description)),
+      part('system', 'tower', 'skills', codexSkillsBlock(skills)),
+      ...promptParts(contributions),
+      ...skills.map((s) => part('skill', s.cap, skillId(s), codexSkillEntry(s))),
     ],
     dropped,
-  }
+  )
 }
+
+/** Each runtime's composer of the text its new worker is launched with. */
+export const LAUNCH_TEXTS: Record<Runtime, typeof claudeLaunchText> = { claude: claudeLaunchText, codex: codexLaunchText, opencode: opencodeLaunchText }

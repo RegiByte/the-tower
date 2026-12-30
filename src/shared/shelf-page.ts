@@ -73,6 +73,10 @@ export type Reads = MessagingReads & {
   landing: LandingRead
   /** The text a Claude worker spawned now on the floor would be launched with, by part, `runtimes/claude/launch?project` (`Queries['runtimes/claude/launch']`). @since 2.196 */
   'runtimes/claude/launch': LaunchText
+  /** The text a Codex worker spawned now on the floor would be launched with, by part, `runtimes/codex/launch?project` (`Queries['runtimes/codex/launch']`). @since 2.%NEXT:tower% */
+  'runtimes/codex/launch': LaunchText
+  /** The text an opencode worker spawned now on the floor would be launched with, by part, `runtimes/opencode/launch?project` (`Queries['runtimes/opencode/launch']`). @since 2.%NEXT:tower% */
+  'runtimes/opencode/launch': LaunchText
   /** A candidate extension resolved with the config as it is now, nothing started, `extensions/preview?id&path&entry` (`Queries['extensions/preview']`). @since 2.137 */
   'extensions/preview': ExtensionPreview
   /** Every renderer the tower serves at `/r/<name>/`, built-ins first, and `default`, the name of the one `/` opens, which is none of them while nothing serves it. */
