@@ -65,7 +65,7 @@ re-renders (`kb.mjs render`). `/kb verify` for a full check; `/kb build` to docu
 ## Code
 
 - Per edit, run `npm run lint` (opt-in, whole tree), `npm run typecheck`, then `npm run test:one -- <the test file you touched>`.
-  Before pushing, run `npm run check` as described under Contributing.
+  Before pushing, run `npm run check` as described under Contributing. After a failure that isn't your commit's own (a flake, a busy machine), `npm run check -- --from <step>` reruns from that step, only on the same commit and a clean tree.
 - TypeScript on Node ≥24.12, run with `tsx` (the `tower` command with Node's own type stripping, so `tsconfig.json` keeps
   the code erasable and type imports `import type`). `npm run typecheck` runs the six `tsc -p` projects listed in
   `package.json` in parallel, groups diagnostics by project and waits for all six before reporting failure.
