@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { foldLog } from '../src/checkpoints.ts'
@@ -21,6 +20,9 @@ import { fixture } from './replay.ts'
 import { keptRead, reposOf, repoRead, treeRead } from './repos.ts'
 import { viewOf } from './view.ts'
 import { callsOf, verbsOf } from './actions.ts'
+import { scratchDir } from './scratch.ts'
+
+const SCRATCH = scratchDir('tower-board-')
 
 const callsign = callsigns(CALLSIGNS)
 
@@ -654,7 +656,7 @@ test('a hire’s answer to its hirer’s prompt waits on the hirer while it runs
 })
 
 test("a log that lost its header reads broken on the floor its directory is on, with a real time, offers nothing that needs its facts, and leaves other sessions alone", () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'tower-board-'))
+  const dir = mkdtempSync(path.join(SCRATCH, 'board-'))
   const file = path.join(dir, '20261002-023909-f6dc.jsonl')
   writeFileSync(file, `null\n[1,"h",${JSON.stringify({ hook_event_name: 'SessionStart', cwd: '/lab' })}]\n`)
   const lost = foldLog(path.join(dir, 'cache'), file)!.session

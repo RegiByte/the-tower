@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { importFresh } from '../src/fresh-imports.ts'
+import { scratchDir } from './scratch.ts'
+
+const SCRATCH = scratchDir('tower-fresh-')
 
 /** What the folder's server module says after each of two edits of the module it imports, `lazy` by a dynamic import. */
 const twice = async (server: string, words: string, linked: boolean) => {
-  const root = mkdtempSync(path.join(tmpdir(), 'fresh-'))
+  const root = mkdtempSync(path.join(SCRATCH, 'fresh-'))
   // Linked as an installed package is: the folder the link names stands in a node_modules.
   const folder = linked ? path.join(root, 'node_modules', 'folder') : path.join(root, 'folder')
   mkdirSync(folder, { recursive: true })
