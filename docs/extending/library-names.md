@@ -366,7 +366,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `HueProperty` | `/lib/view.js` | The custom properties `hueProperties` sets. |
 | `HUES` | `/lib/design.js` | The named hues an identity colour may be, each the `#rrggbb` it starts from: like any other colour, fitted to the surface it is drawn on. |
 | `hueStyle` | `/lib/view.js` | The style attribute a hued element carries (`hueProperties`); nothing without a hue. |
-| `hueTextOn` | `/lib/design.js` | A hue as text drawn over every surface in `surfaces`, at `TEXT_CONTRAST` on each: a worker's title in its colour. |
+| `hueTextOn` | `/lib/design.js` | A hue as text drawn over every surface in `surfaces`, at `TEXT_CONTRAST` on each and on what lies over them: a worker's title in its colour. |
 | `ICON` | `/lib/view.js` | The icons every renderer draws for the same things, as inline SVG in `currentColor`. |
 | `iconButtonsHtml` | `/lib/view.js` | Actions as buttons showing their glyph alone, their label when they name none, labelled by it for assistive tech. |
 | `IconName` | `/lib/view.js` | The name of one of `ICON`'s icons. |

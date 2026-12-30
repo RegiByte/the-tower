@@ -49,8 +49,6 @@ export type CardOptions = { head?: boolean; acts?: CardAct[]; pick?: CardPick; o
 
 const ID = 'tower/card'
 
-/** A hue's square in the head, taking the hue the bar carries; hidden from assistive technology, as the name beside it says who it is. */
-
 const CSS = `:where([data-view="${ID}"]) {
   gap: min(var(--sp-m), var(--fit-pad));
   & .bar { --tabs-room: var(--sp-m); flex: none; container: card-head / inline-size; padding: var(--sp-m) var(--sp-xl); background-color: var(--panel); border: 1px solid var(--line); border-width: var(--fit-hair) var(--fit-hair) 1px; border-radius: var(--fit-outer) var(--fit-outer) var(--fit-inner) var(--fit-inner); box-shadow: var(--shadow-head); }

@@ -102,17 +102,20 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-/** The surfaces a worker's title sits on: its panels and a selected card's fill. */
+/** The surfaces a worker's title is fitted to: its panels and a selected card's fill. */
 const TITLE_SURFACES: Colour[] = ['panel', 'panel2', mix('ink', 7, 'panel')]
 
-/** Each named hue as a title's text, fitted to a palette's card surfaces, measured on each of them. */
+/** What else a title sits on, unfitted: a card that needs you, at rest, while washes show and selected. */
+const TITLE_UNDER: Colour[] = [mix('needs', 7, 'panel'), mix('needs', 10, 'panel'), mix('needs', 14, 'panel')]
+
+/** Each named hue as a title's text, fitted to a palette's card surfaces, measured on each of them and on a needs-you card. */
 const huedTitles = (p: Palette, scheme: Scheme, where: string) => {
-  const surfaces = TITLE_SURFACES.map((c) => resolve(p, c))
+  const fitted = TITLE_SURFACES.map((c) => resolve(p, c))
   return Object.entries(HUES).flatMap(([hue, hex]) => {
-    const fitted = hueTextOn(hex, surfaces) as `#${string}`
-    return TITLE_SURFACES.map((bg, i) => {
-      const ratio = contrast(fitted, surfaces[i])
-      return { scheme, fg: fitted, bg, need: 'text' as Need, where: `${where}a worker's title in ${hue}`, ratio, ok: ratio >= MINIMUM.text }
+    const title = hueTextOn(hex, fitted) as `#${string}`
+    return [...TITLE_SURFACES, ...TITLE_UNDER].map((bg) => {
+      const ratio = contrast(title, resolve(p, bg))
+      return { scheme, fg: title, bg, need: 'text' as Need, where: `${where}a worker's title in ${hue}`, ratio, ok: ratio >= MINIMUM.text }
     })
   })
 }
