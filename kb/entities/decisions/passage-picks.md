@@ -185,7 +185,11 @@ sentence the user picked.
   `/frame-picks.js` does the finding and lighting inside it (`{t: 'marks'}`, answered `{t: 'marked'}` as it scrolls);
   its answer is the page's word and decides only where labels are drawn. The `document.foot` region under each
   document view (markdown, text and html; [`documentFoot`](ref:hub/src/shared/view-marks.ts#documentFoot)) is where
-  such a view lives, and `display` of a marked passage scrolls it into sight. A document whose file can't be read
+  such a view lives, and `display` of a marked passage scrolls it into sight. Its band is the view's panel; under an
+  html page it takes the page's own background, asked of each document the frame loads (`{t: 'ground'}`, answered
+  with the first opaque background of the page's body or root), since a page brings colours of its own and a band in
+  the tower's read as a strip of something else under a dark page. A page that paints none, or doesn't answer, leaves
+  the panel. The quote composer keeps its own surface on the band. A document whose file can't be read
   (deleted or moved) still draws the region under what it says of the read, its subject `gone`
   ([`goneFoot`](ref:hub/src/shared/view-marks.ts#goneFoot)), so notes on a deleted file can still be sent.
 - *Picks from the page* ([`pageSource`](ref:hub/src/shared/view-passages.ts#pageSource), API 2.190).
