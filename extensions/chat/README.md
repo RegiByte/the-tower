@@ -14,6 +14,10 @@ The box clears once the prompt is sent, and the turn then shows in the Brief abo
 | --- | --- |
 | ![A worker's Brief with the chat box at its foot](shots/brief-light.png) | ![A worker's Brief with the chat box at its foot](shots/brief-dark.png) |
 
+**Quote from the Brief.** Pick words in a prompt or an answer above and press Note (the quote mark): the passage
+comes into the box at the caret, each line under `>`, and the caret waits under it. It is the `quote` extension's
+Note, below.
+
 **Mentions.** Type `@` and part of a callsign or of a word on the worker's badges (its role: `@reviewer`), or `#` and
 part of a channel's name, and the box suggests them as
 Messages' box does: picking one writes `@CALLSIGN` or `#channel` into the prompt, plain text the worker reads as
@@ -87,6 +91,15 @@ calls the verb's own call, `submit/at-prompt`. Each refusal comes back with a co
 `clear-and-prompt` verb, whose call, `submit/after-clear`, clears the terminal's composer and sends the same prompt. The shared `tower-composer` handles the send shortcut, and
 `/lib/mentions.js`'s `offerMentions` fills its `@` and `#` suggestions, ranked from the worker's floor. What you type is kept per worker in the view's state
 (`tower.store`), so it survives a reload.
+
+## Taking a quote
+
+The box takes a passage another view quotes to its worker, through a `CustomEvent` dispatched on the page's
+`document`, named `chat:quote`, with `detail` `{ card, text }`: `card` is the worker's id, `text` the markdown to put
+at the caret. The box drawn for that worker puts `text` there on lines of its own, focuses itself, and answers by
+setting `detail.taken` to `true` while the event is dispatched. No answer means no box took it. The `quote`
+extension's Note sends a passage of the Brief so. A box of your own with `provides: "chat"` takes quotes by answering
+the same event.
 
 ## Make it yours
 
