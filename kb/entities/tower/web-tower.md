@@ -198,8 +198,11 @@ region not drawn is neither measured nor fitted. Tucked items are reached throug
 (below): its payload names the region's place too ([`placedKey`](ref:hub/src/shared/subject-menus.ts#placedKey)),
 so the region adds what only it held ahead of the menu's own groups: the actions new as it opened, under New, this
 once; the view's tucked controls the menu doesn't list by name, as proxies pressing the original; the tucked badges,
-the lines past the budget and the cut text, said as lines that can't be picked; and a "Pin to the head" submenu, each
-check pinning for the viewer ([`pinIn`](ref:hub/renderers/page/page.js#pinIn)), its label saying who pinned it when a
+the lines past the budget and the cut text, said as lines that can't be picked; a pin at the end of each row of an
+action the head can draw, which pins it there or unpins it with the menu staying open (a press, or ⌥↩ on the row:
+`<tower-menu>`'s `pin`, the head's `Pinning.rows`); and a "Pin to the head" submenu for what has no row of its own,
+the extensions' lines and which buttons stay on screen. Each pin pins for the viewer
+([`pinIn`](ref:hub/renderers/page/page.js#pinIn)), its tip or label saying who pinned it when a
 layer below did ([`pinChecks`](ref:hub/renderers/page/page.js#pinChecks)): a read-modify-write of that region's entry in `layout.page`, so a
 choice another window made for another region stays. The page reads its layout (`layout.page` in `tower.store`, over
 the config's and its `renderer.json`'s) again on every board and every store event. The page shares the extension action runner and dialog with Tower 3D ([[renderer-shared-modules]]). An action is seen once the

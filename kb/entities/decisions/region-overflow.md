@@ -110,8 +110,8 @@ one renderer ([[renderer-is-disposable]]). And the tower stores only intent, fac
   pin from the page. Pinning un-hides what a lower layer hid, as ordering does. The viewer's layer is per renderer and
   per browser; the config is the path across renderers and machines. A viewer's `unpinned` id that no lower layer pins
   any more is dropped when the layout is read, so it is derived, not kept; until the viewer's next write of that
-  region, a config pin added again for it stays unpinned, and the menu's pin list says "pinned by your config,
-  unpinned here", so it is never silently lost.
+  region, a config pin added again for it stays unpinned, and the menu says "pinned by your config,
+  unpinned here" on that pin (a row's pin's tip and description, or the submenu's label), so it is never silently lost.
 - *One id space.* Pins, hides and "seen" name an action by its verb or `<cap>/<command>` and lines by capability
   ([`actionId`](ref:hub/src/shared/adds.ts#actionId)), in the same space as view ids, so a manifest that names a verb,
   a command or a view alike is refused. A region beside a subject also pins the subject's own menu lines, by ids the

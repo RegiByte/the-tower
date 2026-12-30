@@ -62,23 +62,23 @@ export type AsideGroup = { label: string, lines: AsideLine[] }
  * pinned there that has no row of its own in the menu, in groups, each checked where the layout pins it, and the
  * regions there whose buttons the viewer keeps on screen or in the menu only (`screens`), each checked while on screen.
  * `rows`: what the menu's own rows pin there, each from a pin at its end, by the id the layout pins it by (`linePin`),
- * and the words the region goes by (`the head`). @since 2.%NEXT:tower% for `rows`
+ * with who pinned it when it isn't the viewer (`by`), and the words the region goes by (`the head`). @since 2.%NEXT:tower% for `rows`
  */
 export type Pinning = {
   region: string,
   label: string,
   groups: { label?: string, pins: { pin: string, label: string, checked: boolean }[] }[],
   screens: { region: string, label: string, on: boolean }[],
-  rows?: { to: string, pins: { pin: string, checked: boolean }[] },
+  rows?: { to: string, pins: { pin: string, checked: boolean, by?: string }[] },
 }
 
 /** Each pin a row of the menu toggles, by its id, and the words of the region it pins into. */
-type RowPins = { to: string, pinned: Map<string, boolean> }
+type RowPins = { to: string, pins: Map<string, { pinned: boolean, by?: string }> }
 
 /** A row's pin, where `rows` lets the row with `pin` pin into the region beside its subject. */
 const pinOf = (rows: RowPins | undefined, pin: string | undefined) => {
-  const pinned = rows && pin !== undefined ? rows.pinned.get(pin) : undefined
-  return pinned === undefined ? {} : { pin: { pinned, to: rows!.to } }
+  const row = rows && pin !== undefined ? rows.pins.get(pin) : undefined
+  return row ? { pin: { pinned: row.pinned, to: rows!.to, ...(row.by && { by: row.by }) } } : {}
 }
 
 /** What a pin's checkbox in the menu is valued by, and a line the page adds: apart from every line's id. */
@@ -168,7 +168,7 @@ export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: Subje
     }
     const { first = [], omit = () => false, pinning } = beside(key, place, m)
     const aside = first.flatMap((g) => g.lines)
-    const rows = pinning?.rows && { to: pinning.rows.to, pinned: new Map(pinning.rows.pins.map((p) => [p.pin, p.checked])) }
+    const rows = pinning?.rows && { to: pinning.rows.to, pins: new Map(pinning.rows.pins.map((p) => [p.pin, { pinned: p.checked, by: p.by }])) }
     filled = { key, lines: linesOf(m), aside, pinning, rows }
     const asideItems = separated(first, (g) => ({
       type: 'group' as const,
@@ -189,8 +189,9 @@ export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: Subje
   menu.addEventListener('pinchange', (e) => {
     const { value, pinned } = (e as CustomEvent<{ value: string, pinned: boolean }>).detail
     const id = value.startsWith(ASIDE) ? filled.aside[Number(value.slice(ASIDE.length))]?.pin : filled.lines.get(value) && linePin(filled.lines.get(value)!)
-    if (!filled.pinning || id === undefined || !filled.rows?.pinned.has(id)) return e.preventDefault()
-    filled.rows.pinned.set(id, pinned)
+    const row = id === undefined ? undefined : filled.rows?.pins.get(id)
+    if (!filled.pinning || id === undefined || !row) return e.preventDefault()
+    filled.rows!.pins.set(id, { pinned })
     pin(filled.pinning.region, id, pinned)
   })
   menu.addEventListener('checkedchange', (e) => {

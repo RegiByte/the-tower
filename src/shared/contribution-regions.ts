@@ -121,7 +121,7 @@ export type ContributionsDeps = {
   seenAmong: (offered: string[]) => string[]
   markSeen: (ids: string[]) => void
   dismissHtml: (key: string) => string
-  pinChecks: (id: string, items: {pin: string; label: string}[]) => {pin: string; label: string; checked: boolean}[]
+  pinChecks: (id: string, items: {pin: string; label: string}[]) => {pin: string; label: string; checked: boolean; by?: string}[]
   screensOf: (ids: string[]) => Pinning['screens']
   runAddedAt: (el: HTMLElement, added: { subject: string; action: Added<Action> }) => void
 }
@@ -410,7 +410,7 @@ export function contributionRegions({ board, layout, declared, seenAmong, markSe
           region: id,
           label: 'Pin to the head',
           groups: linePins.length ? [{ label: 'Lines', pins: pinChecks(id, linePins) }] : [],
-          rows: { to: 'the head', pins: pinChecks(id, actionPins) },
+          rows: { to: 'the head', pins: pinChecks(id, actionPins).map(({ pin, checked, by }) => ({ pin, checked, ...(by && { by }) })) },
           screens: screensOf([id, ...(id in OWN_BUTTONS ? [OWN_BUTTONS[(id as keyof typeof OWN_BUTTONS)]] : [])]),
         }
       }
