@@ -599,8 +599,9 @@ export function tabRegions(deps: TabRegionsDeps) {
     }
 
     /**
-     * The scroller's tabs, each watched as it is first drawn: as one comes, goes or changes size, the edges are marked
-     * again once layout is done, so a draw that leaves the tabs as they were reads no layout. One gone is let go.
+     * The scroller and its tabs, each watched as it is first drawn: as a tab comes, goes or changes size, or the scroller
+     * does as the tabs and adds beside it change, the edges are marked again once layout is done, so a draw that leaves
+     * them as they were reads no layout. One gone is let go.
      */
     const edges = new ResizeObserver((entries) => {
       for (const { target } of entries) if (!target.isConnected) edges.unobserve(target)
@@ -609,7 +610,7 @@ export function tabRegions(deps: TabRegionsDeps) {
     })
     const edged = new WeakSet<Element>()
     const watchEdges = (scroller: HTMLElement) => {
-      for (const tab of scroller.children) if (!edged.has(tab)) (edged.add(tab), edges.observe(tab))
+      for (const el of [scroller, ...scroller.children]) if (!edged.has(el)) (edged.add(el), edges.observe(el))
     }
 
     /** The scroller's faded edges as last marked, its classes, drawn with it so that the morph keeps them. */
