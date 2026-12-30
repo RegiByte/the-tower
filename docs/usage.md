@@ -215,8 +215,8 @@ time is up. The snoozed workers are listed last, folded, each with when it
 wakes; Wake brings one back early.
 
 A worker that asks you something (a permission, a question, a plan, or Claude's trust screen on a new folder) is
-answered in its **Brief**, beside what led to it, or in its terminal, where the same answer card lies over the top of
-the screen; its × leaves that ask to the terminal. On its other tabs a red bar says what it asks and opens either one.
+answered in its **Brief**, beside what led to it, or by keys in its terminal, where Claude draws its own dialog. On its
+other tabs a red bar says what it asks and opens either one.
 
 A worker left waiting a long time can have its conversation compacted while it waits: Claude Code's idle compaction
 (2.1.299) summarizes a conversation of 200K tokens or more after about 54 minutes idle. The worker keeps its place and
