@@ -121,6 +121,14 @@ waits, naming the heaviest worker or the volume that is nearly full. Dismissed, 
 room again. A busy CPU never counts: busy is not pressure. Nothing is ever ended for you
 ([extensions/machine](../extensions/machine/README.md); `extensions.machine.off` turns it off).
 
+When a page feels like it keeps reloading, the phone most of all, `tower x perf opens` says how often your pages
+opened their board streams since the tower started: per renderer and per viewer, how many opens, how many page loads
+(a page names a new viewer on every load, so a viewer's later opens are reconnects), how long each stream stayed open,
+what its first board cost and how it closed (the page closed it, or the connection died, by its error). Each reconnect
+costs a whole board. The tower keeps the last 512 opens in memory, from its start, and a restart forgets them; nothing
+names your device beyond the viewer id the board already carries. `GET /perf/streams` gives them as data
+([extensions/perf](../extensions/perf/README.md)).
+
 A worker's terminal is Claude Code's own screen, so its keys are Claude's: drag to select and Ctrl+C copies (⌘C
 doesn't; Claude also copies as you select unless its `copyOnSelect` setting is off), and Ctrl+V pastes text and images.
 
