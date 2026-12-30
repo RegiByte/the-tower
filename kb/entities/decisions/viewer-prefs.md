@@ -3,7 +3,7 @@
   "reviewed": "2026-12-30",
   "type": "decision",
   "name": "A viewer's settings: one appearance record, one popover, one tooltip",
-  "summary": "Scheme, the text, heading and code faces (any installed face, by name), the terminal's size, motion, contrast, whether waits flash and text size are one record, tower.prefs, that tower.js keeps in the viewer's browser, puts on every page's root before it paints, syncs across tabs and relays to framed pages; the settings dialog (a popover in Tower 3D) draws it, the ring and the alerts from shared pure views, and one shared tooltip shows any data-tip's text on focus and on a resting hover, through which every renderer explains its controls.",
+  "summary": "Scheme, the text, heading and code faces (any installed face, by name), the terminal's size, motion, contrast, whether waits flash, text size and whether menus show their hint lines are one record, tower.prefs, that tower.js keeps in the viewer's browser, puts on every page's root before it paints, syncs across tabs and relays to framed pages; the settings dialog (a popover in Tower 3D) draws it, the ring and the alerts from shared pure views, and one shared tooltip shows any data-tip's text on focus and on a resting hover, through which every renderer explains its controls.",
   "in": "tower-core",
   "status": "accepted",
   "date": "2026-10-08",
@@ -69,7 +69,7 @@ they are written once in shared code and a next renderer gets them by importing 
 - *`tower.prefs`* ([`tower.js`](ref:hub/src/tower/tower.js)) keeps it in the viewer's localStorage at the tower's
   origin, synced across tabs by the `storage` event; framed, it goes through the framing page, which keeps it and
   relays every change ([[renderer-api]]). Whoever writes it, the record is normalized as it is taken in. `tower.js`
-  applies it on the root (`data-scheme`, `data-motion`, `data-contrast`, each picked face at the head of its stack,
+  applies it on the root (`data-scheme`, `data-motion`, `data-contrast`, `data-waits`, `data-hints`, each picked face at the head of its stack,
   the text size as `--scale`, [[design-system]]); renderers load it in their head, so the root is set before the first
   paint. `attributes()` writes the same for a document drawn in a frame without scripts (a brief, a shown markdown
   file). The defaults and shipped stacks are filled into the script as it is served
@@ -125,6 +125,11 @@ they are written once in shared code and a next renderer gets them by importing 
   building's beacon ([`mount`](ref:hub/src/views/skyline.ts#mount)); Tower 3D pulses a floor's lamp, its wall tile
   and the roof's beacon for every such wait, as for a need ([`tickLamps`](ref:hub/extensions/tower3d/renderer/src/frames.ts#tickLamps)).
   Reduced motion flashes them once, as every animation.
+- *Menu hints* (`hints: 'hide'`, `data-hints` on the root) leave out the line under each item of a `<tower-menu>` and
+  of the phone's ⋯ sheets, for a viewer who knows the actions; the line stays the item's description, so a screen
+  reader still reads it. Shown by default. The record says only whether hints show, not how: how a menu presents a
+  shown hint is the menu's, so another presentation (a tip by the selected row) can replace the line without changing
+  the preference.
 - *Motion and contrast* live in `/design.css` ([`reduced`](ref:hub/src/shared/design.ts#reduced),
   [`designCss`](ref:hub/src/shared/design.ts#designCss)): the root's choice overrides the system's. Tower 3D's camera
   reads [`reducedMotion`](ref:hub/src/shared/prefs.ts#reducedMotion); the text it paints on canvas in the world keeps
