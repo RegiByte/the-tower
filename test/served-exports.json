@@ -1864,6 +1864,9 @@
         "verbHint": {
           "since": "2.0"
         },
+        "verbIcon": {
+          "since": "2.%NEXT:tower%"
+        },
         "verbLabel": {
           "since": "2.0"
         },

@@ -24,7 +24,7 @@ export const elements = {
       presentation: '`auto`: a sheet from the bottom of a small touch screen, a popover elsewhere; `sheet`: always a sheet.',
     },
     properties: {
-      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, shows as a muted line under its label, at most two lines (its backtick spans drawn as code), and describes it whole to a screen reader without naming it. An item's, checkbox's or radio item's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. Hints and icons are found by value, so items sharing a value share them.",
+      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, shows as a muted line under its label, at most two lines (its backtick spans drawn as code), and describes it whole to a screen reader without naming it. An item's or checkbox's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. Hints and icons are found by value, so items sharing a value share them.",
       open: 'Whether it is open.',
       api: "The SDK's menu controller.",
       openAt: '`openAt(payload, anchor)`: opens it for a subject at an element or a point (`{x, y}`), as a right-click on an area does; resolves once it closes.',
@@ -68,7 +68,7 @@ type MenuItem = { type?: 'item'; value: string; label: string; hint?: string; ic
 type MenuCheckbox = { type: 'checkbox'; value: string; label: string; hint?: string; icon?: string; checked?: boolean; defaultChecked?: boolean; disabled?: boolean; closeOnSelect?: boolean }
 
 /** Items one of which is chosen: `value`, or `defaultValue` where the page doesn't keep it. */
-type MenuRadioGroup = { type: 'radio-group'; name: string; label?: string; value?: string | null; defaultValue?: string | null; items: { value: string; label: string; hint?: string; icon?: string; disabled?: boolean }[] }
+type MenuRadioGroup = { type: 'radio-group'; name: string; label?: string; value?: string | null; defaultValue?: string | null; items: { value: string; label: string; hint?: string; disabled?: boolean }[] }
 
 /** What a `<tower-menu>` offers, in order: an item, a plain string for one whose value and label are the string, a separator, a checkbox, a radio group, and a group or a submenu of the same. */
 export type TowerMenuData = (string | MenuItem | { type: 'separator' } | MenuCheckbox | MenuRadioGroup | { type: 'group'; label?: string; items: TowerMenuData } | { type: 'submenu'; label: string; items: TowerMenuData; disabled?: boolean })[]

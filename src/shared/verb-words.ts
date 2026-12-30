@@ -11,7 +11,7 @@
 import type { Card } from '../bridge/board.ts'
 import type { BranchVerb, CardVerb, ConversationVerb, FloorVerb, ResourceVerb, WorktreeVerb } from '../bridge/verbs.ts'
 import type { Verb } from './api.ts'
-import type { IconName } from './icons.ts'
+import { ICON, type IconName } from './icons.ts'
 import { clipped } from './format.ts'
 import type { CommandId } from './keymap.ts'
 
@@ -87,3 +87,10 @@ export const earlierLabel = (verb: ConversationVerb, v: { prompt?: string }) => 
 
 /** A verb's label, as a button says it. */
 export const verbLabel = <S extends Subject>(subject: S, verb: SubjectVerbs[S]) => VERB_WORDS[verbId(subject, verb)].label
+
+/** A verb's icon as html (`ICON`), for a verb whose words name one. @since 2.%NEXT:tower% */
+export const verbIcon = <S extends Subject>(subject: S, verb: SubjectVerbs[S]): string => {
+  const name = VERB_WORDS[verbId(subject, verb)].icon
+  if (!name) throw new Error(`${verbId(subject, verb)} names no icon in VERB_WORDS: give it one there, or draw it by its label`)
+  return ICON[name]
+}
