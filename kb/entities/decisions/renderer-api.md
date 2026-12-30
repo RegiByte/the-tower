@@ -18,6 +18,8 @@
     "hub/renderers/page/index.html",
     "hub/renderers/page/page.js",
     "hub/src/tower/publisher.ts#streamChanges",
+    "hub/src/tower/publisher.ts#firstEvents",
+    "hub/src/tower/board-resume.ts#advanced",
     "hub/src/shared/board-patch.ts#change",
     "hub/src/shared/board-patch.ts#changedBoard"
   ]
@@ -57,8 +59,14 @@ then each change from the board before it, in the shape of [`board-patch.ts`](re
 data, so the board's shape can grow without the format changing. It folds each change into the board it holds
 ([`changedBoard`](ref:hub/src/shared/board-patch.ts#changedBoard)) and freezes what is new, so a part a change didn't
 touch is the same object in every board after it and no consumer can write to one; `tower.onChange` hands the change
-itself to a page that wants it. A whole board on that stream (the first, after an error, a reconnect, or once a client
-that fell behind drained) starts the chain again: the tower keeps only the last board, nothing per client. `/board`
+itself to a page that wants it. A whole board on that stream (the first, after an error, a reconnect the tower can't
+resume, or once a client that fell behind drained) starts the chain again. Every event that brings a board carries
+`id: <run>.<version>`, and `tower.js` reopens the stream itself with `?since=` the id of the board it holds
+([`firstEvents`](ref:hub/src/tower/publisher.ts#firstEvents)): the tower sends the changes since that board while it
+keeps them, else the whole board. It keeps the changes it sent, never more text than one board and nothing per client
+([`board-resume.ts`](ref:hub/src/tower/board-resume.ts#advanced)), and the board at the last of them, whose gap to the
+published board is taken as one change when a change stream next needs it. `tower.js` publishes the board once for the
+events that arrived together, so a resume of twenty changes is one render. `/board`
 stays as it was, whole on every change, for any client that reads it directly; a framed page's relay sends whole
 boards, a structured clone apiece.
 
@@ -70,6 +78,14 @@ boards, a structured clone apiece.
   losing their identity; its paths mean nothing without the board they were taken against); whole cards and floors
   replaced (twice the bytes, and says only "card X changed"); negotiating on `/board` or named events on it (an
   `onmessage` reader would stop seeing changes).
+- **Why resume:** a phone reopens its stream on every app switch or unlock, a few times a minute in use, and each
+  reopen was the whole board, about 100 KB gzipped on a large tower. Resumed, a reopen after a few seconds is a few
+  hundred bytes to a few KB; on a slow link, the bytes are most of the wait.
+- **Rejected for resume:** `Last-Event-ID` (never sent on `tower.js`'s own reopens, and a browser resends it after a
+  change that failed to apply, resuming onto a board the page no longer holds: only the reader knows what it holds); a
+  ring of whole boards (most of a megabyte apiece in memory); a board pinned per closed viewer (a TTL and memory per
+  viewer, for a case the `resumed` field of `GET /perf/streams` has yet to show matters); composing the changes into
+  one (a new pure function every change shape must respect, for little at the gaps measured).
 - **A grain for `heardAt`:** most of the boards a busy floor publishes moved nothing but one card's `heardAt` (and
   the inbox's answer item that copies it), and every one is redrawn by every open page, which on a phone costs main
   thread and battery. So a card's `heardAt` moves at most once per 5 s grain: the start of the grain it was heard in,

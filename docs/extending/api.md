@@ -126,7 +126,8 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   them from its start, unread or not, up to `kept` (512), and a restart forgets them. Nothing is saved to disk. Each
   open gives `at`, `stream` (`board` or `changes`), the `viewer` and `renderer` it named (null when none), `firstMs`
   from the open to its first event sent (the machine read and debounce it waited for) with `firstBytes` before
-  compression, and `closed`: null while open, else `{at, by}`, `by` being `client` (the other end closed it: the browser, or a
+  compression (on a resumed stream, every change it was sent first), `resumed` (since 2.%NEXT:tower%: on a `GET
+  /board/changes` opened with `since`, whether it was sent the changes since that board, else null), and `closed`: null while open, else `{at, by}`, `by` being `client` (the other end closed it: the browser, or a
   proxy in front of the tower, which reports a dead connection so after its own timeout), `tower` (the tower ended it) or `error` with the socket's `code` (the connection died). A page names a new
   viewer on every load, so a viewer's later opens are reconnects. The bundled `perf` extension summarizes them with
   `tower x perf opens`.
@@ -144,11 +145,22 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   followed. A file gone is `not_found`. Every read and every file the tower serves (a renderer's, `/lib/`,
   `/design.css`) answers `HEAD` as it answers `GET`, without the body, since 2.186; a stream refuses it as
   `invalid`, since a reply to `HEAD` ends at its headers.
+- **Resuming a board stream** (since 2.%NEXT:tower%). Every `GET /board/changes` event that brings a board, whole or
+  as a change, carries `id: <run>.<version>`: `run` is new each time the tower starts, `version` moves with each board.
+  A stream opened with `?since=<id>` of the board its reader holds is sent, as its first events, the changes from that
+  board to the board now, each with its own id (one empty change, `{keys: {}}`, when it holds the board now), while the
+  tower keeps them: it keeps the changes it sent, never more than one board's worth, and never across a restart. Else
+  the first event is the whole board, as without `since`. `tower.js` passes the id of the board it holds on every
+  reopen, so a page that comes back (a phone unlocked, a laptop woken) is sent what changed rather than the whole
+  board, and it publishes the board once for events that arrived together. A reader of its own passes `since` the same
+  way; one that ignores ids reads exactly the stream it read before. `Last-Event-ID` is not read: only the reader knows
+  it still holds the board, as after a change that failed to apply.
 - **Every event stream** (`/board`, `/board/changes`, `/mux` and the streams under it) opens with a `retry: 500`
   line, so a browser reconnects half a second after a drop, and carries a `beat` event (`event: beat`, empty
   `data:`) every 25 s, unless the client is still reading what was sent, since 2.192. A reader of plain messages reads past both:
   `EventSource.onmessage` never sees a named event, and a reader of its own takes only blocks with `data:` and no
-  `event:`. The beat keeps a proxy from dropping a quiet connection and says the stream is alive: `tower.js` closes and
+  `event:`. `tower.js` reopens its streams itself, half a second after a drop and three after an error answer, so each
+  reopen can name what the page holds. The beat keeps a proxy from dropping a quiet connection and says the stream is alive: `tower.js` closes and
   reopens a stream silent for a minute, which a socket that died without closing (a sleep, a lost network) would
   otherwise leave open and quiet, and tells `onBoardError` it lost the tower meanwhile. The minute's end gives
   the stream two more seconds, counted once the page runs, so a page that wakes from a freeze (a locked phone, a

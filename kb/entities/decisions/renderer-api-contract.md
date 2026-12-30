@@ -124,7 +124,9 @@ went wrong, and know which changes can break it.
   opened before stamps were pending, rebased, runs `tool:stamps -- unstamp`: its numbers above the record become
   pending stamps. A branch that missed a release reads its pending stamps as a number that release already gave out,
   until it is rebased.
-- **The board's changes are part of the contract.** `GET /board/changes` and `tower.onChange` carry a change in three
+- **The board's changes are part of the contract.** `GET /board/changes` names each board it brings by an event id,
+  `<run>.<version>`, which a reader passes back as `since` to resume; the id is opaque, and the run makes one from
+  before a restart miss. `GET /board/changes` and `tower.onChange` carry a change in three
   node shapes, `{to}`, `{keys, gone}` and `{items, order}`, with one rule for which a part takes: a list whose every
   element has a unique string `id` is diffed by id, by that key alone, forever ([`board-patch.ts`](ref:hub/src/shared/board-patch.ts#change),
   [[renderer-api]]). A reader takes `{to}` at any node, so the board growing only makes a part coarser; renaming or

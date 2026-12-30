@@ -55,8 +55,8 @@ lifecycle inside a renderer; the spine covers resources with one inside the proc
 - `core:perf` ([`perf`](ref:hub/src/tower/perf.ts#perf)): server timings shared by HTTP and the publisher while observed,
   and the board-stream opens the publisher records always.
 - `core:publisher` ([`publisher`](ref:hub/src/tower/publisher.ts#publisher)): the board derived from the config and
-  the system, its SSE clients and the minute's clock, and the listeners each changed board is handed to, frozen (the
-  extensions' board triggers).
+  the system, its SSE clients and the minute's clock, the changes it sent for a reopened change stream to resume from
+  (`board-resume.ts`), and the listeners each changed board is handed to, frozen (the extensions' board triggers).
 - `core:messaging` ([`messaging`](ref:hub/src/tower/spine.ts#messaging)): the messaging log's desk, opened by
   `core:http` once it holds the port ([[messaging-desk]]), and `core:wakes` ([`wakes`](ref:hub/src/tower/wakes.ts#wakes)):
   the wake engine, run after each message written and each board ([[messaging-wakes]]).

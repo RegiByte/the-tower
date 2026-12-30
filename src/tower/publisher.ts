@@ -3,10 +3,12 @@
  * sent the newest board whenever the system changes, once a minute, at the end of a grain a card was heard in
  * (`heardMovesAt`) and as a snooze ends (`snoozeEndsAt`), since time alone moves the board. The clients of
  * `GET /board/changes` are sent a whole board first, then each new board as a change from the one before it
- * (`board-patch.ts`), taken once for all of them. While anyone listens (`onBoard`: the extensions' board triggers), each
+ * (`board-patch.ts`), taken once for all of them, each event with the id of the board it brings. One reopened with the id
+ * of a board it held (`since`) is sent the changes since it instead, while the publisher keeps them (`board-resume.ts`).
+ * While anyone listens (`onBoard`: the extensions' board triggers), each
  * board that differs from the last is also handed to them, frozen.
  */
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import type http from 'node:http'
 import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
@@ -19,7 +21,8 @@ import { systemStreamPath } from '../shared/paths.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
 import { bucketStart } from '../bridge/stats.ts'
 import { API_VERSION, apiError, type ApiError } from '../shared/api.ts'
-import { boardChange } from '../shared/board-patch.ts'
+import type { KeysChange } from '../shared/board-patch.ts'
+import { advanced, changesSince, restarted, versionIn } from './board-resume.ts'
 import type { BoardMsg, ChangeMsg } from '../shared/shelf-page.ts'
 import type { Config } from '../shared/model.ts'
 import { renderersOf, themesOf, themeUrls } from '../renderers.ts'
@@ -63,10 +66,32 @@ export const publisher = defineResource({
     let published = ''
     /** The board `published` carries, which the next change is taken from: none while the tower can't build one. */
     let publishedBoard: Board | undefined
+    /** This run's name and the version of `published`: a change stream's event id, `<run>.<version>`, names the board it brings. */
+    const run = randomBytes(4).toString('hex')
+    let version = 0
+    /** The changes the change streams were sent, kept for a reopened one to resume from. */
+    let resume = restarted(version, undefined)
+    const changeText = (change: KeysChange) => JSON.stringify({ v: API_VERSION, served, change } satisfies ChangeMsg)
+    const event = (text: string, at = version) => `id: ${run}.${at}\ndata: ${text}\n\n`
+    /** Takes the gap between the ring's tip and `published` as one change, so the ring reaches the board a change stream is sent. */
+    const caughtUp = () => {
+      if (publishedBoard) resume = advanced(resume, version, publishedBoard, changeText, published.length).ring
+    }
+    /**
+     * A change stream's first events: the changes from the board at `since` when the ring holds them (one empty change
+     * when that is the board now), else the whole board; and whether it resumed, null when it named no board.
+     */
+    const firstEvents = (since: string | null): { text: string; resumed: boolean | null } => {
+      caughtUp()
+      const at = since === null || !publishedBoard ? undefined : versionIn(since, run)
+      const changes = at === undefined ? undefined : changesSince(resume, at, published.length)
+      if (!changes) return { text: event(published), resumed: since === null ? null : false }
+      return { text: changes.length ? changes.map((c) => event(c.text, c.to)).join('') : event(changeText({ keys: {} })), resumed: true }
+    }
     /** When `published` was built, forgotten if a publish was skipped for lack of readers. */
     let builtAt: number | undefined
     /** Board clients waiting for the next publish to be sent their first board, with the clients they join then and what notes it sent. */
-    const starting = new Map<http.ServerResponse, { out: Writable; clients: Map<http.ServerResponse, Writable>; first: (text: string) => void }>()
+    const starting = new Map<http.ServerResponse, { out: Writable; stream: 'board' | 'changes'; first: (text: string, resumed: boolean | null) => void; since: string | null }>()
     let waiting: PromiseWithResolvers<Board> | undefined
     const hasReaders = () => waiting !== undefined || boardClients.size > 0 || changeClients.size > 0 || starting.size > 0 || boardListeners.size > 0 || refreshListeners.size > 0
 
@@ -329,17 +354,21 @@ export const publisher = defineResource({
 
     /**
      * `next` becomes the board every client and listener holds, unless it is the one they hold: the change streams get it
-     * as a change from the last, or whole when there is none to take (the last board or this one failed, or only what
-     * the tower serves moved).
+     * as a change from the last, pushed on the ring, or whole when there is none to take (the last board or this one
+     * failed), which starts the ring again.
      */
     const take = (next: { text: string; board?: Board }) => {
       if (next.text === published) return
-      const change = changeClients.size && next.board && publishedBoard ? boardChange(publishedBoard, next.board) : undefined
+      const chained = publishedBoard !== undefined && next.board !== undefined
+      if (chained && changeClients.size) caughtUp()
+      version++
+      const moved = chained && changeClients.size ? advanced(resume, version, next.board!, changeText, next.text.length) : undefined
+      if (!chained) resume = restarted(version, next.board)
+      else if (moved) resume = moved.ring
       published = next.text
       publishedBoard = next.board
-      const changed = change ? JSON.stringify({ v: API_VERSION, served, change } satisfies ChangeMsg) : published
-      for (const out of boardClients.values()) send(out, published)
-      for (const out of changeClients.values()) send(out, changed)
+      for (const out of boardClients.values()) toBoard(out, published)
+      for (const out of changeClients.values()) toChanges(out, moved?.text ?? published)
       if (!next.board) return
       const board = frozen(next.board)
       for (const listener of boardListeners) logged('board listener', listener)(board)
@@ -376,11 +405,7 @@ export const publisher = defineResource({
       waiting = undefined
       take(next)
       armHeard(next.board, startedAt)
-      for (const [res, { out, clients, first }] of starting) {
-        send(out, published)
-        first(published)
-        clients.set(res, out)
-      }
+      for (const [res, { out, stream, first, since }] of starting) joined(res, out, stream, first, since)
       starting.clear()
       if (publishedBoard) for (const listener of refreshListeners) logged('refresh listener', listener)(publishedBoard)
     }
@@ -388,14 +413,29 @@ export const publisher = defineResource({
     /** Clients still reading an event sent earlier: each is sent the newest whole board once it has, the ones between skipped. */
     const behind = new Set<Writable>()
 
-    const send = (out: Writable, text: string) => {
-      if (out.destroyed || behind.has(out)) return
-      if (!out.writableNeedDrain) return void out.write(`data: ${text}\n\n`)
-      behind.add(out)
-      out.once('drain', () => {
-        behind.delete(out)
-        send(out, published)
-      })
+    /** Sends a board stream `text` as `framed` makes it its event, unless it is still reading an earlier one. */
+    const sender = (framed: (text: string) => string) => {
+      const send = (out: Writable, text: string) => {
+        if (out.destroyed || behind.has(out)) return
+        if (!out.writableNeedDrain) return void out.write(framed(text))
+        behind.add(out)
+        out.once('drain', () => {
+          behind.delete(out)
+          send(out, published)
+        })
+      }
+      return send
+    }
+    const toBoard = sender((text) => `data: ${text}\n\n`)
+    /** A change stream's events carry the id of the board they bring: the one published as they are sent. */
+    const toChanges = sender((text) => event(text))
+
+    /** A board stream opened is sent its first events and joins the clients sent every board after them. */
+    const joined = (res: http.ServerResponse, out: Writable, stream: 'board' | 'changes', first: (text: string, resumed: boolean | null) => void, since: string | null) => {
+      const { text, resumed } = stream === 'changes' ? firstEvents(since) : { text: `data: ${published}\n\n`, resumed: null }
+      if (!out.destroyed) out.write(text)
+      first(text, resumed)
+      ;(stream === 'changes' ? changeClients : boardClients).set(res, out)
     }
 
     let publishTimer: NodeJS.Timeout | undefined
@@ -413,10 +453,10 @@ export const publisher = defineResource({
     type Viewer = { viewer: string; renderer?: string } | undefined
 
     /** A `/board` client: the whole board on every change. */
-    const streamBoard = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, 'board', boardClients)
+    const streamBoard = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, 'board', null)
 
-    /** A `/board/changes` client: the whole board, then each change from it. */
-    const streamChanges = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, 'changes', changeClients)
+    /** A `/board/changes` client: the whole board, or the changes since the board it held (`since`), then each change. */
+    const streamChanges = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer, since: string | null) => openBoardStream(req, res, viewer, 'changes', since)
 
     /** Even a reader that accepts the pending debounce must not see a board left behind while nobody watched. */
     const available = () => builtAt !== undefined && Date.now() - builtAt < CLOCK_PUBLISH_MS
@@ -465,13 +505,14 @@ export const publisher = defineResource({
      * It is sent the published board while that is current, else the next publish's, within the debounce: clients that
      * connect together share one build, and none is a broadcast of its own.
      */
-    async function openBoardStream(req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer, stream: 'board' | 'changes', clients: Map<http.ServerResponse, Writable>) {
+    async function openBoardStream(req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer, stream: 'board' | 'changes', since: string | null) {
       let gone = false
       const first = perf.streams.opened(req, res, stream, viewer)
       const { release, read } = system.watchMachine()
       if (viewer !== undefined) changingViewers(() => streamsOf.set(res, viewer))
       req.on('close', () => {
         gone = true
+        const clients = stream === 'changes' ? changeClients : boardClients
         const out = clients.get(res) ?? starting.get(res)?.out
         clients.delete(res)
         starting.delete(res)
@@ -488,12 +529,10 @@ export const publisher = defineResource({
       if (gone) return
       const out = eventStream(req, res)
       if (!current()) {
-        starting.set(res, { out, clients, first })
+        starting.set(res, { out, stream, first, since })
         return schedulePublish('client')
       }
-      out.write(`data: ${published}\n\n`)
-      first(published)
-      clients.set(res, out)
+      joined(res, out, stream, first, since)
     }
 
     /** No more boards: the clock and the debounce cleared, and every client's stream ended. */
