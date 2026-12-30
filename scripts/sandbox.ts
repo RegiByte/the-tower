@@ -289,7 +289,7 @@ if (command === 'run') {
 } else if (command === 'env') {
   const env = sandboxEnv()
   const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
-  for (const key of ['TOWER_SANDBOX', 'TOWER_CONFIG', 'TOWER_URL', SANDBOX_CALLER_SESSION, SANDBOX_CALLER_HOOKS]) if (env[key] !== undefined) console.log(`export ${key}=${quote(env[key]!)}`)
+  for (const key of ['TOWER_SANDBOX', 'TOWER_CONFIG', 'TOWER_URL', CREDIT, SANDBOX_CALLER_SESSION, SANDBOX_CALLER_HOOKS]) if (env[key] !== undefined) console.log(`export ${key}=${quote(env[key]!)}`)
   console.log(`export PATH=${quote(BIN)}:"$PATH"`)
   console.log('unset TOWER_SESSION_ID TOWER_HOOKS_SOCKET')
 } else if (command === 'up') {
