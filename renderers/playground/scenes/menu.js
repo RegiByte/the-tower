@@ -295,7 +295,7 @@ export const scene = {
         }
         if (!seen.open || !seen.focused) fail('a pin should toggle with the menu open and focus on its item', seen)
         if (seen.last?.[1] !== value || seen.last?.[2] !== pinned || seen.drawn !== pinned) fail(`${value} should now be ${pinned ? 'pinned' : 'unpinned'}`, seen)
-        if (seen.keys !== 'Alt+Enter' || !said?.startsWith(pinned ? 'Pinned to the head' : 'Option Enter pins it')) fail('the item should say ⌥↩ and whether it is pinned', seen)
+        if (seen.keys !== 'Alt+Enter' || !said?.startsWith(pinned ? 'Pinned to the head' : 'Not pinned to the head')) fail('the item should say ⌥↩ and whether it is pinned', seen)
         if (seen.status !== `${pinned ? 'Pinned to' : 'Unpinned from'} the head`) fail('the toggle should be said in a status', seen)
         if (!seen.bare) fail('an item that cannot be pinned should show no pin', seen)
         return seen

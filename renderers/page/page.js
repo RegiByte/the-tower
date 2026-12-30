@@ -948,7 +948,8 @@ function pinIn(id, pin, on) {
 
 /**
  * Each of `items` as a pin of region `id`, checked where the layout pins it, saying who pinned it when it isn't the
- * viewer, and that the viewer unpinned it when they did (decision `region-overflow`).
+ * viewer, and that the viewer unpinned it when they did (decision `region-overflow`): after its label, and as `by` for
+ * a pin drawn without one.
  * @param {string} id @param {{ pin: string, label: string }[]} items
  */
 const pinChecks = (id, items) => {
@@ -960,7 +961,8 @@ const pinChecks = (id, items) => {
     const checked = pins.includes(pin)
     if (theirs.includes(pin) || !below.includes(pin)) return { pin, label, checked }
     const who = config.includes(pin) ? 'your config' : RENDERER
-    return { pin, label: `${label} (${checked ? `pinned by ${who}` : `pinned by ${who}, unpinned here`})`, checked }
+    const by = checked ? `pinned by ${who}` : `pinned by ${who}, unpinned here`
+    return { pin, label: `${label} (${by})`, checked, by }
   })
 }
 

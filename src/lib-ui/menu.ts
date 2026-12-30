@@ -25,7 +25,7 @@ export const elements = {
       presentation: '`auto`: a sheet from the bottom of a small touch screen, a popover elsewhere; `sheet`: always a sheet.',
     },
     properties: {
-      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, describes it whole to a screen reader without naming it, and shows where the viewer reads hints (`tower.prefs`' `hints`, `data-hints` on the root): by default, in a tip beside a popover menu level with the item highlighted, at once on a key and once the pointer rests; with `lines`, and in a sheet or on a touch screen, as a muted line under its label, at most two lines; with `hide`, nowhere. Its backtick spans are drawn as code. An item's or checkbox's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. An item's or checkbox's `pin`, `{pinned, to}`, puts a pin at its end that pins it into the place `to` names beside the subject (`the head`) or unpins it, the menu staying open: a pointer target, filled while pinned and shown on the item highlighted, on every pinned one and on every one while ⌥ is held; ⌥↩ does the same on the item highlighted. It is no stop of its own: the item stays one menu item, says ⌥↩ in `aria-keyshortcuts`, is described by whether it is pinned, and a toggle is said in a status. An item without one shows nothing there. Hints, icons and pins are found by value, so items sharing a value share them. (`pin` @since 2.%NEXT:tower%)",
+      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, describes it whole to a screen reader without naming it, and shows where the viewer reads hints (`tower.prefs`' `hints`, `data-hints` on the root): by default, in a tip beside a popover menu level with the item highlighted, at once on a key and once the pointer rests; with `lines`, and in a sheet or on a touch screen, as a muted line under its label, at most two lines; with `hide`, nowhere. Its backtick spans are drawn as code. An item's or checkbox's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. An item's or checkbox's `pin`, `{pinned, to, by?}`, puts a pin at its end that pins it into the place `to` names beside the subject (`the head`) or unpins it, its tip and description saying `by`, who pinned it when it wasn't the viewer, the menu staying open: a pointer target, filled while pinned and shown on the item highlighted, on every pinned one and on every one while ⌥ is held; ⌥↩ does the same on the item highlighted. It is no stop of its own: the item stays one menu item, says ⌥↩ in `aria-keyshortcuts`, is described by whether it is pinned, and a toggle is said in a status. An item without one shows nothing there. Hints, icons and pins are found by value, so items sharing a value share them. (`pin` @since 2.%NEXT:tower%)",
       open: 'Whether it is open.',
       api: "The SDK's menu controller.",
       openAt: '`openAt(payload, anchor)`: opens it for a subject at an element or a point (`{x, y}`), as a right-click on an area does; resolves once it closes.',
@@ -63,8 +63,8 @@ export const elements = {
   },
 } satisfies Record<string, ElementContract>
 
-/** Whether an item is pinned somewhere beside the menu's subject, and that place's words (`the head`). */
-type MenuPin = { pinned: boolean; to: string }
+/** Whether an item is pinned somewhere beside the menu's subject, that place's words (`the head`), and who pinned it when it wasn't the viewer (`pinned by your config`). */
+type MenuPin = { pinned: boolean; to: string; by?: string }
 
 /** An item of a `<tower-menu>`. `value`: what `action` says as it is chosen; `hint`: a muted line under its label; `icon`: the html of a mark before it; `pin`: a pin at its end; `shortcut`: the chord shown beside it, which runs it; `destructive`: drawn as what can't be undone. */
 type MenuItem = { type?: 'item'; value: string; label: string; hint?: string; icon?: string; pin?: MenuPin; disabled?: boolean; keywords?: string[]; shortcut?: string; destructive?: boolean; closeOnSelect?: boolean }
@@ -314,9 +314,10 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
     const id = `${this.id}--pin:${encodeURIComponent(value)}`
     if (part.id !== id) part.id = id
     const said = part.querySelector('.pin-said')!
-    const text = pin.pinned ? `Pinned to ${pin.to}. Option Enter unpins it.` : `Option Enter pins it to ${pin.to}.`
+    const by = pin.by ? ` (${pin.by})` : ''
+    const text = pin.pinned ? `Pinned to ${pin.to}${by}. Option Enter unpins it.` : `Not pinned to ${pin.to}${by}. Option Enter pins it.`
     if (said.textContent !== text) said.textContent = text
-    const tip = pin.pinned ? `Unpin from ${pin.to}` : `Pin to ${pin.to}`
+    const tip = `${pin.pinned ? `Unpin from ${pin.to}` : `Pin to ${pin.to}`}${by}`
     if (part.dataset.tip !== tip) part.dataset.tip = tip
     if (item.hasAttribute('data-pinned') !== pin.pinned) item.toggleAttribute('data-pinned', pin.pinned)
     if (item.getAttribute('aria-keyshortcuts') !== 'Alt+Enter') item.setAttribute('aria-keyshortcuts', 'Alt+Enter')
@@ -330,6 +331,7 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
     const detail = { value, pinned: !pin.pinned }
     if (!this.dispatchEvent(new CustomEvent('pinchange', { detail, cancelable: true, bubbles: true }))) return
     pin.pinned = detail.pinned
+    delete pin.by
     this.#describe()
     const status = (this.#status ??= this.appendChild(Object.assign(document.createElement('span'), { className: 'pin-status', role: 'status' })))
     status.textContent = ''
