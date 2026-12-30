@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "doc",
   "name": "docs/extending.md",
   "summary": "A guide and one reference per topic under docs/extending/ for how a user extends or copies a renderer and what the core promises it: the renderer API's verbs, reads and errors, the library and what the tower serves beside it, shelf pages, collections, extensions (a manifest and a start, this lane), plugins, keeping a fork and what is not an extension point.",

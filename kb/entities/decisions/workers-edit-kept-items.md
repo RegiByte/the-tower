@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Workers keep and edit items in their floor's collections; who kept one is a fact in its log",
   "summary": "tower keep adds a file to one of the floor's collections through the renderer API and logs tower.keep in the worker's own log, which the board joins onto the item as keptBy; a worker edits an item it or anyone kept in place, never keeping a second copy, and deletes one with tower unkeep only when the user said to, for that item.",

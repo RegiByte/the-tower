@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Extension words: verbs and reads typed like commands under tower x",
   "summary": "Every extension verb is a word under tower x by its name, and a read is one when its cli names it. Flags come from the input schema with no declaration, stdin is text, the caller and its floor are filled through one path, and no extension code runs in the command.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Renderers are disposable: no capability lives in a renderer",
   "summary": "Every capability is a non-prescriptive primitive in the core (the bridge, the system, the renderer API), reachable by every renderer and every agent; a renderer may grow as sophisticated as it likes, and losing one loses presentation, never a capability.",

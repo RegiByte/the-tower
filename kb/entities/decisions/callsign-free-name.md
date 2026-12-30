@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "A worker's callsign: drawn free of the names on duty, then read from its log",
   "summary": "Every spawn that starts a new worker draws session ids until the id's callsign has a name no worker on duty holds, the callsign staying a function of the id; a typed bare NAME follows the same rule and a typed NAME-NN is refused only while that exact callsign is on duty. Once started, the board names a worker by the callsign its first session was started under, that log's tower.named fact (in an older log, the --name in its header's argv), so a changed callsigns list names new workers only.",

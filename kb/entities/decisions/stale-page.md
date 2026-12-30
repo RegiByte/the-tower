@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "A stale page is offered a reload: the board says what code the tower serves, tower.js knows what the page loaded",
   "summary": "Every /board message carries served: {id, version}, read once as the tower starts: id a hash over the checkout's src/, renderers/, extensions/ and package lock, version its git describe. /tower.js is served with the served it came from filled in, so tower.stale() is what the tower serves now while its id differs, and tower.onStale hears it change. The tower page and Tower 3D offer a reload in a notice that never times out or takes focus, the page also in the palette while stale; neither reloads by itself.",

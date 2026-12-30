@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "A worker cut off mid-turn carries on through a resume on a prompt",
   "summary": "A worker stranded (the host stopped or lost it, or a signal from outside the tower killed it) while its turn ran is derived as cutOff (the status its log folds to just before the exit), and offers carry-on: a resume whose call passes a fixed prompt as Claude's first, so it takes up the turn without the user typing; the floor's resume-all carries on every cut-off worker.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "The board advertises verbs",
   "summary": "Each card, conversation and floor on the board lists what can be done with it right now as its actions, decided in the bridge, each request among them with its call ready; renderers map a verb to a label and never decide availability.",
