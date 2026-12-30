@@ -123,7 +123,9 @@ export function hostRepo(kbRoot) {
 }
 
 // The repo holding kb/ is read at HEAD, so a branch that changes code and its entities verifies as one unit;
-// HEAD must contain origin/<branch>, or a stale branch would be checked instead of the described code.
+// HEAD must contain its base, or a stale branch would be checked instead of the described code. The base is
+// origin/<branch>, or the commit KB_BASE names: a run that takes minutes pins the one it started from, so a fetch
+// moving origin/<branch> meanwhile doesn't fail it.
 function locateRepo(spec, host) {
   const own = host.github === spec.github.toLowerCase();
   const dir = own ? host.top : path.join(host.parent, spec.github.split("/")[1]);
@@ -171,7 +173,7 @@ function openRepo(alias, spec, host, kb) {
   const base = { alias, spec, checked: spec.checkout !== false };
   if (!base.checked) return base;
   const { own, dir, rev } = locateRepo(spec, host);
-  const upstream = `origin/${spec.branch}`;
+  const upstream = own && process.env.KB_BASE ? process.env.KB_BASE : `origin/${spec.branch}`;
   const git = (...args) => run(dir, args);
   if (!fs.existsSync(dir)) return { ...base, problem: `no checkout at ${dir}: clone ${spec.github} next to the main checkout of the repo that holds kb/` };
   try { git("rev-parse", "--verify", "--quiet", `${upstream}^{commit}`); }
@@ -196,7 +198,7 @@ function openRepo(alias, spec, host, kb) {
   const content = readLines(dir, rev, [...new Set(files.map((r) => r.path))]);
   const changes = oldest ? lastChanges(git, rev, oldest) : new Map();
   return {
-    ...base, own, dir, rev, git, fetchedAt,
+    ...base, own, dir, rev, upstream, git, fetchedAt,
     head: git("log", "-1", "--format=%h %cs", rev).trim(),
     branch: own ? git("rev-parse", "--abbrev-ref", "HEAD").trim() : spec.branch,
     kind: (p) => entries.get(p) ?? null,

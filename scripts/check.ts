@@ -11,8 +11,13 @@
  * fail: a step here stops the check, so it would block what CI only warns about (`npm run tool:lib-ui -- chrome`).
  *
  * The step that proves the tree is as committed fails while you have uncommitted work: commit, then run the check.
+ *
+ * The kb step checks that HEAD contains its base. Here the base is the merge-base of HEAD and `origin/main` as the
+ * check starts (`KB_BASE`), not `origin/main` itself, which a fetch anywhere on the machine moves when a pull request
+ * lands mid-run. A branch behind main still passes here: `tool:land` rebases it and runs this check again, and CI
+ * verifies the pull request's merge commit.
  */
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { parse } from 'yaml'
@@ -36,6 +41,8 @@ const checkJobSteps = (yaml: string): Step[] => {
 }
 
 const steps = checkJobSteps(readFileSync(CI, 'utf8'))
+const base = execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { cwd: REPO, encoding: 'utf8' }).trim()
+process.env.KB_BASE = base
 for (const [i, step] of steps.entries()) {
   console.log(`\n[${i + 1}/${steps.length}] ${step.name}\n$ ${step.run}`)
   const result = spawnSync(step.run, { cwd: REPO, shell: true, stdio: 'inherit' })

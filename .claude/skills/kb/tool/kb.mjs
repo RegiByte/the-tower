@@ -19,6 +19,8 @@ const USAGE = `usage: node <skill-dir>/tool/kb.mjs <command>   (run from the pro
               the same, with only the suspects caused by commits in <rev>..HEAD of the repo holding kb/,
               on the first-parent line: what a merge brought in isn't counted, a merged side branch of
               one's own included (a branch's own: verify --since origin/main)
+              Both refuse a HEAD that doesn't contain origin/<branch>, or KB_BASE=<rev> when it is set:
+              npm run check sets it to the merge-base it started from, so main moving mid-run passes
   review <id>...
               set each entity's reviewed to today, once you have read what made it suspect; refuses an
               unknown id before writing any
@@ -71,7 +73,7 @@ function freshness(repos) {
     else {
       const days = r.fetchedAt ? Math.floor((Date.now() - r.fetchedAt) / 864e5) : null;
       const fetched = days === null ? "never fetched" : days === 0 ? "fetched today" : `fetched ${days} day(s) ago`;
-      const at = r.own ? `HEAD (${r.branch}, contains origin/${r.spec.branch})` : r.rev;
+      const at = r.own ? `HEAD (${r.branch}, contains ${r.upstream})` : r.rev;
       console.log(`  ${r.alias}: ${at} at ${r.head}, ${fetched}`);
     }
   }
