@@ -39,15 +39,24 @@ const actionHtml = (board: Board, key: string, action: Added<Action>) => addedBu
 /** Actions on a subject as buttons. @since 2.184 */
 export const actionsHtml = (board: Board, subject: Subject, actions: Added<Action>[]) => actions.map((a) => actionHtml(board, subject.key, a)).join('')
 
-/** An action drawn as its glyph alone: its attributes, its label as the tip with its hint, and what it shows. */
-const iconOf = (board: Board, subject: Subject, a: Added<Action>) => {
+/** An action on the subject of key `key` drawn as its glyph alone: its attributes, `classes` among its classes, its label as the tip with its hint, and what it shows. */
+const iconOf = (board: Board, key: string, a: Added<Action>, classes = '') => {
   const words = actionWords(board, a)
   const glyph = glyphOf(board, a)
   return {
     words,
-    attrs: `class="icon-btn added${words.destructive ? ' danger' : ''}" data-added="${esc(JSON.stringify({ subject: subject.key, action: a }))}" data-tip="${esc(words.hint ? `${words.label} · ${words.hint}` : words.label)}"`,
+    attrs: `class="icon-btn added${words.destructive ? ' danger' : ''}${glyph ? '' : ' worded'}${classes}" data-added="${esc(JSON.stringify({ subject: key, action: a }))}" data-tip="${esc(words.hint ? `${words.label} · ${words.hint}` : words.label)}"`,
     face: glyph ? glyphHtml(glyph) : `<small>${esc(words.label)}</small>`,
   }
+}
+
+/**
+ * One action as a button showing its glyph alone, its label when it names none, labelled by it for assistive tech:
+ * `classes` and `more` as `addedButtonHtml` takes them.
+ */
+export const addedIconButtonHtml = (board: Board, key: string, action: Added<Action>, classes: string, more: string): string => {
+  const { words, attrs, face } = iconOf(board, key, action, classes)
+  return `<button ${attrs}${more} aria-label="${esc(words.label)}">${face}</button>`
 }
 
 /**
@@ -57,19 +66,13 @@ const iconOf = (board: Board, subject: Subject, a: Added<Action>) => {
 export const iconActionsHtml = (board: Board, subject: Subject, actions: Added<Action>[]) =>
   actions
     .map((a) => {
-      const { attrs, face } = iconOf(board, subject, a)
+      const { attrs, face } = iconOf(board, subject.key, a)
       return `<span ${attrs} aria-hidden="true">${face}</span>`
     })
     .join('')
 
 /** Actions as buttons showing their glyph alone, their label when they name none, labelled by it for assistive tech. @since 2.184 */
-export const iconButtonsHtml = (board: Board, subject: Subject, actions: Added<Action>[]) =>
-  actions
-    .map((a) => {
-      const { words, attrs, face } = iconOf(board, subject, a)
-      return `<button ${attrs} aria-label="${esc(words.label)}">${face}</button>`
-    })
-    .join('')
+export const iconButtonsHtml = (board: Board, subject: Subject, actions: Added<Action>[]) => actions.map((a) => addedIconButtonHtml(board, subject.key, a, '', '')).join('')
 
 /**
  * The element inside `el` a view marked to hold `what` (`data-holds`: `badges`, `lines`, `actions`, `tabs` or `views`), in
