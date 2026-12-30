@@ -41,6 +41,9 @@ renderer, the phone first, lists alike ([[renderer-is-disposable]]).
   besides its title (a kept item's tag and keeper, a shelf file's name), which the search matches too: workers name
   items by tag. A row can carry an `area` that makes it its subject's menu area: `tower/collection` gives each kept
   item's row one where the renderer lends `kit.menuArea`, so a right-click opens that item's menu ([[web-tower]]).
+  Its look, [`itemListCss`](ref:hub/src/shared/design.ts#itemListCss), is one of the components every page's
+  `/design.css` carries, so a list mounted anywhere is drawn alike with nothing more loaded: the new-worker form's floor
+  list among them, which ran its rows together where only the views that mount a list had loaded its look.
 - `tower/collection` lists its items newest first, dated by when they changed, and reads the titles again when an item
   comes, goes or changes on the board. `tower/shelf` keeps the entry's order and dates a file by a date its name
   carries ([`dateInName`](ref:hub/src/shared/item-list.ts#dateInName)): a session log's date is the session's, not its
