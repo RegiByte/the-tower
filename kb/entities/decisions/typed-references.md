@@ -20,6 +20,7 @@
     "hub/src/shared/references.ts#linkSubjects",
     "hub/src/shared/references.ts#sourcesHtml",
     "hub/src/shared/references.ts#subjectBadgeHtml",
+    "hub/src/shared/references.ts#subjectLabelHtml",
     "hub/src/messaging/subjects.ts#claimedIn",
     "hub/src/messaging/subjects.ts#claimOf",
     "hub/src/messaging/subjects.ts#subjectsNamed",
@@ -71,8 +72,12 @@ opening: a new kind of subject is one more reader, never a second mechanism.
   ([`claimedIn`](ref:hub/src/messaging/subjects.ts#claimedIn), [`claimOf`](ref:hub/src/messaging/subjects.ts#claimOf)),
   so a plain link becomes a subject with no writer change, old messages included. The extension's synchronous `views`
   names it and gives its badges from what it already holds, and being called tells it someone reads the subject now;
-  readers draw the first badge after the link as a lamp and a word
-  ([`subjectBadgeHtml`](ref:hub/src/shared/references.ts#subjectBadgeHtml)). pr-status's pull requests are the first.
+  readers draw the first badge after the link as a lamp alone
+  ([`subjectBadgeHtml`](ref:hub/src/shared/references.ts#subjectBadgeHtml)), and its words as a label of the message,
+  the subject's name and the badge's label in its tone, derived as the message is drawn
+  ([`subjectLabelHtml`](ref:hub/src/shared/references.ts#subjectLabelHtml)): where a subject stands reads at a glance
+  beside the author, the line keeps its words, and nothing is stored, so the label follows the subject. pr-status's
+  pull requests are the first.
   A kind that only claims links declares no `list`, since the board holds none of its subjects: a `tower:` key of
   it is named and badged by its `views` too ([`subjectViewOf`](ref:hub/src/messaging/subjects.ts#subjectViewOf)).
 - *Subjects outside a message.* A document a worker showed or a shelf keeps links the same things, with no message read
