@@ -1024,7 +1024,7 @@
       if (msg?.token !== token) return
       if (msg.t === 'hello') return (clearTimeout(proving), (held = undefined), (nonce = undefined), (paired = true), closeWatches(), sendPrefs(), sendPlaced(), sendBoard())
       if (msg.t === 'here') return void (nonce !== undefined && msg.nonce === nonce && proven())
-      if (!paired || msg.t === 'key' || msg.t === 'pick' || msg.t === 'marked') return
+      if (!paired || msg.t === 'key' || msg.t === 'pick' || msg.t === 'marked' || msg.t === 'ground') return
       if (msg.t === 'tower') return towerVerbs[msg.verb]?.(msg)
       if (msg.t === 'remember') {
         try { localStorage.setItem(memoryKey, JSON.stringify(msg.value)) } catch {}

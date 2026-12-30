@@ -40,6 +40,7 @@ const STYLE = viewCss(
   ID,
   `display: block; padding: 0 var(--sp-l) var(--sp-l); font: var(--fs-s)/1.4 var(--ui);
   & .bar, & .outcome { border: 1px solid var(--line-strong); border-radius: var(--radius-card); background: var(--panel); }
+  & tower-composer { background: var(--panel); }
   & .bar { display: flex; align-items: center; gap: var(--sp-s); padding: var(--sp-s) var(--sp-m); min-width: 0; }
   & .bar .what { flex: none; font-weight: 600; }
   & .bar .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }

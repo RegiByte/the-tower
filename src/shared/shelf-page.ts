@@ -268,6 +268,11 @@ export type FromPage =
    * of the column it is in. The page's word: it decides only where the marks' labels are drawn. @since 2.180
    */
   | { t: 'marked'; asked: number; found: Record<string, { times: number }>; spots: { key: string; top: number; bottom: number; left: number }[] }
+  /**
+   * The answer to `ground`: `colour`, the page's own background as computed (the first opaque one of its body or root),
+   * null when neither paints one. The page's word: it decides only the colour of the band under it. @since 2.%NEXT:tower%
+   */
+  | { t: 'ground'; colour: string | null }
 
 export type ToPage =
   /**
@@ -314,6 +319,8 @@ export type ToPage =
   | { t: 'marks'; asked: number; css: { light: string; dark: string }; marks: { key: string; quote: string; hot: boolean }[] }
   /** Scroll a marked passage into sight. Heard by `/frame-picks.js`. @since 2.180 */
   | { t: 'reveal'; key: string }
+  /** Ask the page its own background, so the band under it can take it. Heard by `/frame-picks.js`, which answers `ground`. @since 2.%NEXT:tower% */
+  | { t: 'ground' }
 
 /** The verbs a framed page moves its framing page's own view with; `go` and `display` (since 1.104) where the framing renderer hosts views. */
 export type RelayedUi = { [V in 'select' | 'home' | 'shelf']: (fields: Extract<TowerVerb, { verb: V }>) => void } & {

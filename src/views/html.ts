@@ -1,4 +1,5 @@
 import { esc } from '/lib/words.js'
+import type { FromPage, ToPage } from '../shared/shelf-page.ts'
 import { type Body, type Drawn, typeView, versioned } from '../shared/view-item.ts'
 import { PASSAGE_RULES, pickPassages, reportedSource } from '../shared/view-passages.ts'
 import { documentFoot, FOOT_RULES, MARK_RULES, markPassages, reportedMarks, sourceOf } from '../shared/view-marks.ts'
@@ -8,7 +9,7 @@ import { documentFoot, FOOT_RULES, MARK_RULES, markPassages, reportedMarks, sour
  * source (`sourceOf`: a file a worker showed, a document by its home), served by the tower with `/frame-picks.js`
  * added, reports what is picked in it, and the pick is a `passage` of what it draws (`reportedSource`), heard only from
  * that page, by the token it alone is given: once it navigates anywhere else, nothing it says is a pick. Its
- * `document.head` and `document.foot` regions are drawn above and below it. A kept item's page reports to no one.
+ * `document.head` and `document.foot` regions are drawn above and below it, the foot's band in the page's own ground. A kept item's page reports to no one.
  */
 
 const RULES = `& .html-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -25,6 +26,22 @@ const RULES = `& .html-view { flex: 1; min-width: 0; min-height: 0; display: fle
 const frameHtml = (at: Body) =>
   `<iframe class="page" title="${esc(at.title)}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-pointer-lock" allow="clipboard-write" src="${versioned(at)}"></iframe>`
 
+/**
+ * The band under the page in the page's own ground, asked of each document the frame loads (`ground`): one that paints
+ * none, or doesn't answer, as a page the frame navigated to without `/frame-picks.js`, leaves the view's own.
+ */
+function followGround(frame: HTMLIFrameElement, band: HTMLElement) {
+  const heard = (e: MessageEvent) => {
+    const msg = e.data as FromPage | undefined
+    if (e.source === frame.contentWindow && msg?.t === 'ground') band.style.backgroundColor = msg.colour ?? ''
+  }
+  const ask: ToPage = { t: 'ground' }
+  const loaded = () => ((band.style.backgroundColor = ''), frame.contentWindow?.postMessage(ask, '*'))
+  frame.addEventListener('load', loaded)
+  addEventListener('message', heard)
+  return () => (frame.removeEventListener('load', loaded), removeEventListener('message', heard))
+}
+
 function draw(el: HTMLElement, at: Body): Drawn | undefined {
   const source = sourceOf(at)
   if (source === undefined) return void (el.innerHTML = frameHtml(at))
@@ -32,14 +49,16 @@ function draw(el: HTMLElement, at: Body): Drawn | undefined {
   const split = el.querySelector<HTMLElement>('.html-split')!
   const frame = split.querySelector('iframe')!
   const head = el.querySelector<HTMLElement>('[data-document-head]')!
-  const regions = documentFoot(at.kit, el.querySelector<HTMLElement>('[data-document-foot]')!, at.subject, source, (s) => [at.kit.region(head, 'document.head', s)])
+  const foot = el.querySelector<HTMLElement>('[data-document-foot]')!
+  const regions = documentFoot(at.kit, foot, at.subject, source, (s) => [at.kit.region(head, 'document.head', s)])
+  const unground = followGround(frame, foot)
   const picks = pickPassages(frame, split, at.kit, reportedSource(frame, at.subject))
   const marks = markPassages(frame, split, at.kit, at.subject, reportedMarks(frame), (found) => regions.found(found))
   return {
     update: () => (picks.update(), regions.update()),
     show: (s) => s.kind === 'passage' && marks.reveal(s.key),
     visible: (on) => (picks.visible(on), marks.visible(on)),
-    close: () => (picks.close(), marks.close(), regions.close()),
+    close: () => (picks.close(), marks.close(), regions.close(), unground()),
   }
 }
 
