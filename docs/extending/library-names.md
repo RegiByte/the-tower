@@ -368,6 +368,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `inlineRef` | `/lib/board.js` | An inline reference to `key`, in a message's words: its label as markdown link words, its key as the link. |
 | `insertPlace` | `/lib/view.js` | Where text a composer's tool hands over for `draft` goes (decision `composer-tools`): into the draft it was started in, never into whatever composer has the focus now. |
 | `InsertPlace` | `/lib/view.js` | Where handed-over text goes: at the caret of the open composer `at`, into the kept draft `key`, or nowhere. |
+| `inTurns` | `/lib/view.js` | A queue per key: `step` for `key` starts once every step begun for that key before it has settled, so two inserts into one draft, a tool streaming its words, each read what the one before wrote. |
 | `isAddedId` | `/lib/keys.js` | Whether `id` names an extension's command or view, `<cap>/<name>`, beside the keymap's own ids. |
 | `isApiError` | `/lib/extension.js` | Whether a reply is an `ApiError`: what an extension's handler answers to refuse. |
 | `isAsk` | `/lib/cards.js` | Whether what waits is an extension's ask, not a worker. |

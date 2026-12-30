@@ -50,7 +50,7 @@ export type Draft = { t: 'kept' | 'open'; key: string }
 export const composerSubject = (draft: Draft, to: string): Subject => ({ kind: 'composer', key: `composer:${draft.key}`, value: { draft, to } })
 
 /** A worker's card. */
-export const cardSubject =(c: Card): Subject => ({ kind: 'card', key: `card:${c.id}`, project: c.project, value: c })
+export const cardSubject = (c: Card): Subject => ({ kind: 'card', key: `card:${c.id}`, project: c.project, value: c })
 
 /** One of a card's conversations, handed with the card it is on and its floor. */
 export const conversationSubject = (c: Card, v: CardConversation): Subject => ({

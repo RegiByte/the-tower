@@ -1514,9 +1514,9 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       say.classList.toggle('refused', Boolean(draft.error))
     }
     let restoreWords = true
-    draft.changes.addEventListener('sent', () => {
+    draft.changes.addEventListener('sent', (event) => {
       restoreWords = false
-      box.value = ''
+      box.value = (event as CustomEvent<string>).detail
     }, { signal: composerListeners.signal })
     draft.changes.addEventListener('status', drawStatus, { signal: composerListeners.signal })
     drawStatus()
@@ -1593,8 +1593,10 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       })
       await written.then(
         ({ n }) => {
-          ctx.state.set(draftKey, '')
-          draft.changes.dispatchEvent(new Event('sent'))
+          /** Words written while it was sent, typed or handed in by a tool, stay in the box. */
+          const left = box.value.startsWith(text) ? box.value.slice(text.length).trimStart() : box.value
+          ctx.state.set(draftKey, left)
+          draft.changes.dispatchEvent(new CustomEvent('sent', { detail: left }))
           for (const a of going) {
             if (a.url) URL.revokeObjectURL(a.url)
             attached.splice(attached.indexOf(a), 1)

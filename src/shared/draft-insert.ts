@@ -47,6 +47,21 @@ export const keptWith = (kept: unknown, text: string): string | { text: string }
 }
 
 /**
+ * A queue per key: `step` for `key` starts once every step begun for that key before it has settled, so two inserts
+ * into one draft, a tool streaming its words, each read what the one before wrote.
+ */
+export const inTurns = () => {
+  const last = new Map<string, Promise<unknown>>()
+  return <T>(key: string, step: () => Promise<T>): Promise<T> => {
+    const run = (last.get(key) ?? Promise.resolve()).then(step, step)
+    const settled = run.catch(() => {})
+    last.set(key, settled)
+    void settled.then(() => last.get(key) === settled && last.delete(key))
+    return run
+  }
+}
+
+/**
  * Mounts the `composer.tools` region in `composer`, on its `draft`, writing to the subject keyed `to`, through `kit`'s
  * `region`. Call it once the draft is restored in its box, so what a tool hands back joins the restored words; close the
  * handle as the composer goes. @since 2.%NEXT:tower%

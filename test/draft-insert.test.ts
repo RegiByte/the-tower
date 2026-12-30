@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { insertPlace, keptWith, wordsAt } from '../src/shared/draft-insert.ts'
+import { inTurns, insertPlace, keptWith, wordsAt } from '../src/shared/draft-insert.ts'
 import type { Draft } from '../src/shared/subjects.ts'
 
 const withAurelius: Draft = { t: 'kept', key: 'view.chat/input.draft.aurelius' }
@@ -41,4 +41,13 @@ test('a kept draft grows at its end, in the shape it was kept in', () => {
   assert.equal(keptWith('half typed', 'hello'), 'half typed hello')
   assert.deepEqual(keptWith({ text: 'see [File 1]', items: [{ marker: '[File 1]' }] }, 'hello'), { text: 'see [File 1] hello', items: [{ marker: '[File 1]' }] })
   assert.throws(() => keptWith(42, 'hello'), /neither text nor an object/)
+})
+
+test('inserts into one draft that overlap each read what the one before wrote, so none is lost', async () => {
+  const kept = new Map<string, unknown>([['k', 'x']])
+  const store = { get: async (key: string) => (await new Promise((r) => setTimeout(r, 5)), kept.get(key)), set: (key: string, value: unknown) => void kept.set(key, value) }
+  const turn = inTurns()
+  const append = (text: string) => turn('k', async () => store.set('k', keptWith(await store.get('k'), text)))
+  await Promise.all([append('a'), append('b'), turn('other', async () => store.set('other', 'apart'))])
+  assert.equal(kept.get('k'), 'x a b')
 })
