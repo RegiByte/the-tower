@@ -34,14 +34,15 @@ const DOCS = [
   doc('report.html', 'text/html', 'r/playground/fixtures/harbor.html'),
   doc('harbor.svg', 'image/svg+xml', 'r/playground/fixtures/harbor.svg'),
   doc('tides.txt', 'text/plain', 'fixture/tides.txt'),
+  doc('harbor.mp4', 'video/mp4', 'r/playground/fixtures/harbor.mp4'),
 ]
 
 /** @type {import('../scenes.js').Scene} */
 export const scene = {
   id: 'glance',
   title: 'A glance of a document',
-  about: 'The views by type at glance scale, in a board.glance region: the top of a markdown document faded at the cut, a page framed with a hard edge, an image fitted whole and text as written, cut at the edge. Nothing in a glance takes a press or the focus.',
-  size: [900, 520],
+  about: 'The views by type at glance scale, in a board.glance region: the top of a markdown document faded at the cut, a page framed with a hard edge, an image fitted whole, text as written, cut at the edge, and a video’s first frame, still. Nothing in a glance takes a press or the focus.',
+  size: [900, 760],
   css: `body { padding: 0; } #glances { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; } .glance { height: 220px; border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; } .glance > .view-root { height: 100%; }`,
   html: () => `<div id="glances">${DOCS.map((d) => `<div class="glance" data-glance="${d.value.path}"></div>`).join('')}</div>`,
   async wire(doc) {
@@ -81,13 +82,15 @@ export const scene = {
       ready: async () => {
         await until(() => glance('plan.md').querySelector('iframe')?.contentDocument?.querySelector('article h1'), "the markdown's title")
         const views = DOCS.map((d) => glance(d.value.path).querySelector('[data-view]')?.getAttribute('data-view'))
-        if (views.join() !== 'tower/document,tower/html,tower/image,tower/text') fail('each glance should be drawn by the view its type picks', { views })
+        if (views.join() !== 'tower/document,tower/html,tower/image,tower/text,tower/video') fail('each glance should be drawn by the view its type picks', { views })
         const parts = doc.querySelectorAll('#glances :is(.doc-bar, .doc-contents, .doc-mores, .html-bar, [data-document-head], [data-document-foot], tower-zoom)')
         if (parts.length) fail("a glance should draw none of its view's own parts", { parts: [...parts].map((p) => p.className || p.localName) })
         const live = DOCS.filter((d) => !glance(d.value.path).querySelector(':scope .shown-body[inert]'))
         if (live.length) fail('every glance should be inert', { live: live.map((d) => d.value.path) })
         const cut = DOCS.filter((d) => glance(d.value.path).querySelector('.glance-cut')).map((d) => d.value.path)
         if (cut.join() !== 'plan.md') fail('a markdown document fades at the cut, a page, an image and text do not', { cut })
+        const video = /** @type {HTMLVideoElement} */ (glance('harbor.mp4').querySelector('video'))
+        if (video.autoplay || !video.paused) fail("a video's glance holds its first frame, never playing", { autoplay: video.autoplay, paused: video.paused })
         return { views }
       },
     }
