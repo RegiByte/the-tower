@@ -26,7 +26,7 @@ export const scene = {
       floors: [{ id: 'lab', name: 'Lab', hub: '/lab', collections: [], cards }], keys: {}, adds: Object.fromEntries(cards.map(({ id }) => ['card:' + id, {
         actions: ['Review', 'Export', 'Pin to sidebar'].map((label) => ({ cap: 'lab', verb: 'lab/' + label, words: { label }, call: {} })),
       }])), themes: {}, offeredThemes: {}, runtimes: {},
-      extensions: [{ provides: 'lab', verbs: [{ name: 'lab/Review', words: { label: 'Review', icon: 'thread' } }, { name: 'lab/Export', words: { label: 'Export', icon: 'export' } }] }],
+      extensions: [{ provides: 'lab', commands: [], verbs: [{ name: 'lab/Review', words: { label: 'Review', icon: 'thread' } }, { name: 'lab/Export', words: { label: 'Export', icon: 'export' } }] }],
     }))
     const root = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id))
     const noop = () => {}
@@ -67,7 +67,7 @@ export const scene = {
       store: { get: async () => undefined, set: noop, on: () => noop },
     })
     const host = viewHost({
-      ...common, tower: /** @type {any} */ ({}),
+      ...common, tower: /** @type {any} */ ({ onScheme: () => noop, onThemes: () => noop, prefs: { on: () => noop } }),
       lent: { display: noop, run: async () => false, toast: noop, confirm: async () => false },
       fills: { contributions: regions.contributions, tabs: rows.tabs },
     })
