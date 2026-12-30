@@ -171,7 +171,7 @@ export type SpawnDrafts<I, K extends KeptDraft> = {
  * `region`: given, the renderer's regions (its view host's), the prompt's tools mounted beside its Attach
  * (`composer.tools`), each writing to the prompt while the form is open on it (@since 2.201); `bus`: the renderer's
  * bus, where the prompt's composer subject stands while the form is open, so a command on `composer` runs from its text
- * box (@since 2.%NEXT:tower%).
+ * box (@since 2.202).
  *
  * Until 3.0 a renderer may still give `drafts`, the drafts client (@since 1.89), with `draftIo`, its collection calls,
  * `held`, the draft `on` is as the renderer holds it now, and `kept`, told which draft a prompt was kept in: without

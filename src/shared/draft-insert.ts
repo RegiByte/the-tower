@@ -68,7 +68,7 @@ export const inTurns = () => {
  *
  * While the tools stand, the composer's subject is on `kit`'s bus, under `to`, and the composer names it
  * (`data-subject`), so focus anywhere in the composer, its text box included, is on that subject: a chord pressed
- * there runs a command on `composer` with it (since 2.%NEXT:tower%).
+ * there runs a command on `composer` with it (since 2.202).
  */
 export function composerTools(composer: HTMLElement & { readonly tools: HTMLElement; draft: Draft | undefined }, kit: Pick<Kit, 'region' | 'bus'>, draft: Draft, to: string): RegionHandle {
   const subject = composerSubject(draft, to)
