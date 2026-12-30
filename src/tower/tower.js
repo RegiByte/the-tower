@@ -225,9 +225,9 @@
    */
   const SILENT_MS = 60_000
   /**
-   * How long a stream whose silence was due while the page was frozen (a locked phone, an app switched away from, a
-   * laptop asleep) gets to say something before it is taken for dead: on waking, the watchdog's overdue timer runs
-   * before the beats waiting in a live socket are read, and a dead one is still opened again this soon.
+   * How long a stream silent for `SILENT_MS` gets to say something more before it is taken for dead, timed from when
+   * the page runs again: a page frozen past its silence (a locked phone, an app switched away from, a laptop asleep)
+   * runs the overdue watchdog before it reads the beats waiting in a live socket.
    */
   const GRACE_MS = 2000
 
@@ -420,8 +420,8 @@
     /**
      * An EventSource reconnects on its own after a dropped connection, and gives up after an error answer: `onLost`
      * hears both, and a stream given up on is opened again. One silent for `SILENT_MS`, its socket dead without the
-     * browser knowing, or a reconnect that hangs, is closed, told as lost and opened again. A watchdog that runs more
-     * than `GRACE_MS` past due slept with the page, so the stream gets `GRACE_MS` more to be heard first.
+     * browser knowing, or a reconnect that hangs, is closed, told as lost and opened again. Silence is declared
+     * `GRACE_MS` after the watchdog runs, so a page that wakes reads what its socket holds first.
      * @template T
      * @param {string} path
      * @param {(msg: T) => void} onMessage
@@ -430,14 +430,11 @@
     const stream = (path, onMessage, onLost) => {
       /** @type {ReturnType<typeof setTimeout> | undefined} */
       let silence
-      /** When the watchdog armed last is due, by the wall clock, which runs on while a page is frozen. */
-      let due = 0
       /** @param {number} ms @param {() => void} fire */
-      const watch = (ms, fire) => (clearTimeout(silence), (due = Date.now() + ms), (silence = setTimeout(fire, ms)))
+      const watch = (ms, fire) => (clearTimeout(silence), (silence = setTimeout(fire, ms)))
       const open = () => {
         const es = new EventSource(path)
-        const heard = () => watch(SILENT_MS, quiet)
-        const quiet = () => (Date.now() - due > GRACE_MS ? watch(GRACE_MS, silent) : silent())
+        const heard = () => watch(SILENT_MS, () => watch(GRACE_MS, silent))
         const silent = () => (es.close(), onLost(), open())
         es.onmessage = (m) => (heard(), onMessage(JSON.parse(m.data)))
         es.addEventListener('beat', heard)
