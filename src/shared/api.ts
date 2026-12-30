@@ -389,7 +389,7 @@ export const VERBS = {
     input: z
       .object({ id, text: z.string(), by })
       .describe(
-        "Type a prompt into the session's composer, after whatever it holds, and submit it, as the user would: queued while Claude works. Refused (`not_at_prompt`) while the worker asks the user something or waits on one of Claude's screens, where the text would answer it. @since 1.134 refused there. Answers once the runtime logs the prompt, taken into its conversation or its queue, and `not_taken` when it logs none within 10 s. @since 2.130",
+        "Type a prompt into the session's composer, after whatever it holds, and submit it, as the user would: queued while Claude works. Refused (`not_at_prompt`) while the worker asks the user something or waits on one of Claude's screens, where the text would answer it. @since 1.134 refused there. Answers once the runtime logs the prompt, taken into its conversation or its queue, or the command it runs (Claude's `/clear` logs no prompt), and `not_taken` when it logs neither within 10 s. @since 2.130",
       ),
     reply: ok,
   },
@@ -1075,7 +1075,7 @@ export const TRANSPORT = {
 /** `unsettled`: not yet, and the same call a moment later may succeed: the caller's session hasn't settled into a worker, or messaging is still opening. @since 2.105 */
 /** `not_attached`: the runtime did not take an image pasted in the prompt, and the prompt was not sent (`submit`, `submit/at-prompt`). @since 2.102. The tower clears what it typed of it from a composer that held nothing before, and the message says what waits there when it can't. @since 2.104 */
 /** `composer_unseen`: the log says the composer may hold text, and the screen doesn't draw it to check, as when a menu covers it (`submit/at-prompt`, `submit/after-clear`): look at the worker's terminal. @since 2.181 */
-/** `not_taken`: the keys were typed and Enter pressed, but the runtime logged no prompt within 10 s: something in its terminal holds the keyboard, such as Codex's file viewer (`submit`, `submit/at-prompt`). @since 2.130. Its interrupt keys were pressed, and its turn didn't end within 10 s (`interrupt`). @since 2.192 */
+/** `not_taken`: the keys were typed and Enter pressed, but the runtime logged no prompt, nor a command it ran, within 10 s: something in its terminal holds the keyboard, such as Codex's file viewer (`submit`, `submit/at-prompt`). @since 2.130. Its interrupt keys were pressed, and its turn didn't end within 10 s (`interrupt`). @since 2.192 */
 /** `not_working`: no turn of the worker's runs to interrupt, or it asks something, where the keys would answer it (`interrupt`). @since 2.192 */
 export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed', 'not_shown', 'no_option', 'not_offered', 'mismatch', 'not_attached', 'unsettled', 'not_taken', 'composer_unseen', 'not_working'] as const
 /** An error's shape, checked: its type is what the API answers, branch on `code`, show `message`. */

@@ -175,21 +175,24 @@ export const promptHandlers = ({
   const TAKE_TIMEOUT_MS = 10_000
 
   /**
-   * The prompts a session's log records from its composer, typed by the user or by a worker through the tower: a
-   * notice an app-server or plugin starts a turn with is not one.
+   * What a session's log records taken from its composer, typed by the user or by a worker through the tower: each
+   * prompt and each command, which logs no prompt. A notice an app-server or plugin starts a turn with is not one.
    */
-  const typedPrompts = (id: string) => system.session(id)!.facts.prompts.filter(([, origin]) => TYPED_ORIGINS.has(origin)).length
+  const typedTaken = (id: string) => {
+    const { prompts, commands } = system.session(id)!.facts
+    return prompts.filter(([, origin]) => TYPED_ORIGINS.has(origin)).length + commands.length
+  }
 
   /**
    * Presses Enter on a typed prompt and answers once the runtime logs it taken, into its conversation or its queue. A
    * terminal whose keyboard something else holds, such as Codex's file viewer, takes the keys and drops them.
    */
   const submitTaken = async (id: string, pieces: PromptPiece[]): Promise<Answer> => {
-    const before = typedPrompts(id)
+    const before = typedTaken(id)
     const pressed = await pressSubmitOf(id, pieces)
     if (pressed.t === 'error') return pressed
-    await system.until(() => typedPrompts(id) > before, TAKE_TIMEOUT_MS)
-    if (typedPrompts(id) > before) return pressed
+    await system.until(() => typedTaken(id) > before, TAKE_TIMEOUT_MS)
+    if (typedTaken(id) > before) return pressed
     return apiError(
       'not_taken',
       `${nameOf(id)} didn't take the prompt within ${TAKE_TIMEOUT_MS / 1000} s: something in its terminal holds the keyboard, such as Codex's file viewer (Esc closes it). Look at its terminal before you send again: what was typed may wait in its composer`,

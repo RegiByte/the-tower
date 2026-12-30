@@ -191,6 +191,8 @@ export type Facts = {
    * `hand-back` a subagent). A worker typing through the tower types in the composer: its prompt is `peer`.
    */
   prompts: [at: number, origin: string][]
+  /** Each command typed in the composer and run, such as Claude's `/clear`, at its time (epoch ms): it logs no prompt. */
+  commands: number[]
   /**
    * The prompts typed into the composer that its runtime holds in its own queue, not yet taken into the main loop's
    * turn, oldest first, each by its origin as in `prompts` (`queued.ts`).
@@ -251,7 +253,7 @@ export type Session = { header: SessionHeader; facts: Facts }
 
 export const initialFacts = (header: SessionHeader): Facts => ({
   state: BOOTING, turns: 0, typed: 0, says: [], conversations: [], shown: [], kept: [], hired: [],
-  spend: [], tokens: [], turnSpans: [], waits: [], prompts: [], queued: [], asks: [], failures: [], subagentRuns: [], limitReadings: {},
+  spend: [], tokens: [], turnSpans: [], waits: [], prompts: [], commands: [], queued: [], asks: [], failures: [], subagentRuns: [], limitReadings: {},
   sent: [], received: [], extensionFacts: [], exempt: [], restricted: [],
 })
 
@@ -465,6 +467,8 @@ const happeningFacts = (facts: Facts, t: number, { startedAt, label, midTurn }: 
         ? prompted
         : { ...prompted, waits: [...facts.waits, [at, t - facts.stoppedAt]], stoppedAt: undefined }
     }
+    case 'command':
+      return happening.origin === 'composer' ? { ...facts, commands: [...facts.commands, at] } : facts
     case 'turn.started':
       return mainLoop ? { ...facts, tool: undefined, says: [], error: undefined, turnStartedAt: t, stoppedAt: undefined } : facts
     case 'compaction.started':

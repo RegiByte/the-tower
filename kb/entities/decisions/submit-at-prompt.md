@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "A prompt from outside the terminal is checked against the composer",
   "summary": "submit/at-prompt types a prompt only while the worker sits at its prompt with nothing in its composer, checked as the call arrives and again before Enter; submit/after-clear clears what the composer holds first; submit, which queues while Claude works, refuses a worker asking something or held by a screen. What the composer may hold is folded from the log as a hint, which the screen confirms or denies before a refusal. All answer only once the runtime logs the prompt taken, else not_taken.",
@@ -118,7 +118,9 @@ always submitting.
   still takes a prompt.
 - Both press Enter through [`submitTaken`](ref:hub/src/tower/prompting.ts#submitTaken), which answers only once the
   fold records a new prompt from the composer ([`TYPED_ORIGINS`](ref:hub/src/bridge/composer.ts#TYPED_ORIGINS):
-  `composer`, or `peer` for a worker's), and `not_taken` when none comes within 10 s. `peer` is also a Claude
+  `composer`, or `peer` for a worker's) or a command run from it (`commands`: Claude's `/clear`, `/compact` and
+  `/tasks` log `command.run` and no prompt, so `submit` of one would otherwise always answer `not_taken`), and
+  `not_taken` when neither comes within 10 s. `peer` is also a Claude
   SendMessage's delivery, so one landing during the wait on a worker whose keyboard is held reads as taken; Codex,
   where the keyboard is held, has no SendMessage. Writing the keys proves nothing:
   Codex 0.179's file viewer, opened by a click on a file link in its transcript, takes the keyboard while the composer

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "container",
   "name": "tower",
   "summary": "tower init | doctor | config | up | down | update | spawn | resume | submit | interrupt | kill | live | ls | ps | reap | screen | attach | app | types, beside the workers' verbs of the same command.",
@@ -101,7 +101,7 @@ The launch brief owns the checkout safety rules ([[brief-first]]). `tower agents
 workers ([[agent-directory]]).
 
 `submit` asks the tower's `submit`, which refuses a worker that asks something or waits on a screen
-([[submit-at-prompt]]) and fails `not_taken` when the runtime logs no prompt after Enter, and passes `TOWER_SESSION_ID` as `by`, so a worker's prompt is named in the target's log
+([[submit-at-prompt]]) and fails `not_taken` when the runtime logs no prompt, nor a command it ran, after Enter, and passes `TOWER_SESSION_ID` as `by`, so a worker's prompt is named in the target's log
 first (`tower.prompt`, [[worker-prompts]]). `kill` takes a session id or a running worker's callsign; it first has the host
 append `tower.kill` to a running target's log, naming the worker that runs it. `attach` puts the
 terminal at a session (its live screen, your keyboard); Ctrl-] detaches. `up` and `down` take daemons by name
