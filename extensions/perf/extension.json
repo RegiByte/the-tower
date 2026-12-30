@@ -1,9 +1,9 @@
 {
   "id": "perf",
-  "version": "1.1",
+  "version": "1.%NEXT:perf%",
   "title": "Server timings",
   "description": "Observe board builds, extension folds, HTTP handlers and event-loop lag in memory, and how often pages open their board streams.",
-  "requires": { "tower": "2.199" },
+  "requires": { "tower": "2.%NEXT:tower%" },
   "guidance": {
     "brief": "To measure server latency, run `tower x perf timings` before the workload and again within a minute; `tower x perf opens` says how often pages reopened their board streams.",
     "full": "Run `tower x perf timings` to begin observing. Repeat within a minute for board build, fold and HTTP handler times and peak event-loop lag. Each read extends observation by a minute. Samples live only in memory. GET /perf gives the raw samples. To see how often pages reconnect (a phone waking, a page reloading), run `tower x perf opens`: every board stream opened since the tower started, by renderer and by viewer, how long each stayed open and how it closed; GET /perf/streams gives them raw."
@@ -18,7 +18,7 @@
     },
     "opens": {
       "scope": "system",
-      "description": "The board streams pages opened, kept since the tower started: per renderer and per viewer that reconnected, opens and opens per hour, distinct viewers (page loads), reconnects (a viewer's later opens), how long they stayed open, what their first board cost and how they closed. @since 1.1",
+      "description": "The board streams pages opened, kept since the tower started: per renderer and per viewer that reconnected, opens and opens per hour, distinct viewers (page loads), reconnects (a viewer's later opens), how many reopens resumed from the board they held, how long they stayed open, what their first board cost and how they closed. @since 1.1",
       "query": { "type": "object", "properties": { "hours": { "type": "string", "pattern": "^([1-9]|[1-9]\\d|1[0-5]\\d|16[0-8])$", "description": "Only the last this many hours, 1 to 168; 24 when left out." } } },
       "reply": { "type": "object", "required": ["text"], "properties": { "text": { "type": "string" } } },
       "cli": { "word": "opens", "print": "text", "usage": "opens [--hours N]" }

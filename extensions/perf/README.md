@@ -9,8 +9,9 @@ Board times include live folds. HTTP times include stream setup, which can invol
 scan on `/board`. The groups overlap, so adding them would count some work twice.
 
 `tower x perf opens` says how often pages opened their board streams, kept from the tower's start: one line per
-renderer, then one per viewer that reconnected, with the opens and opens per hour (`-` until the window spans an hour), distinct viewers, reconnects, how
-many are open now, the median and 90th percentile of how long they stayed open, the median time to the first board and
+renderer, then one per viewer that reconnected, with the opens and opens per hour (`-` until the window spans an hour), distinct viewers, reconnects,
+how many reopens resumed of those that named the board they held (`3/4`: three were sent only the changes since
+it, one the whole board), how many are open now, the median and 90th percentile of how long they stayed open, the median time to the first board and
 the bytes of every first board, and how they closed (`client`, `tower` or the socket's error, such as `ECONNRESET`). `client` means the other end of
 the tower's connection closed it: behind a proxy or a tunnel, as a phone usually reaches the tower, a connection that
 died mostly reads as `client`, with a life that ends at the proxy's own timeout.
