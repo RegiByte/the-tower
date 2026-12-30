@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.200'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -881,7 +881,7 @@ const STREAM_OPENS = z.object({
     renderer: z.string().nullable().describe("The stream's `renderer`, null when it named none."),
     firstMs: z.number().nullable().describe('From the open to its first event sent, the whole board or a resumed stream\'s changes: the machine read and the debounce it waited for. Null until sent, and for a stream that closed first.'),
     firstBytes: z.int().nullable().describe("The first event's UTF-8 bytes before compression: on a resumed stream, every change it was sent first."),
-    resumed: z.boolean().nullable().describe('Whether a `GET /board/changes` reopened with `since` was sent the changes since the board it held (true) or the whole board, which the tower no longer kept changes for (false). Null for a stream that named no board, and until its first event is sent. @since 2.%NEXT:tower%'),
+    resumed: z.boolean().nullable().describe('Whether a `GET /board/changes` reopened with `since` was sent the changes since the board it held (true) or the whole board, which the tower no longer kept changes for (false). Null for a stream that named no board, and until its first event is sent. @since 2.200'),
     closed: z.discriminatedUnion('by', [
       z.object({ at: z.number(), by: z.enum(['client', 'tower']).describe('`client`: the other end of the connection closed it, the browser or a proxy in front of the tower (behind a proxy, a connection that died usually reads so, after the proxy\'s own timeout); `tower`: the tower ended the stream.') }),
       z.object({ at: z.number(), by: z.literal('error'), code: z.string().describe('The socket error, such as `ECONNRESET`, `EPIPE` or `ETIMEDOUT`: the connection to the tower died without its other end closing it.') }),

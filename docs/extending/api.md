@@ -126,7 +126,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   them from its start, unread or not, up to `kept` (512), and a restart forgets them. Nothing is saved to disk. Each
   open gives `at`, `stream` (`board` or `changes`), the `viewer` and `renderer` it named (null when none), `firstMs`
   from the open to its first event sent (the machine read and debounce it waited for) with `firstBytes` before
-  compression (on a resumed stream, every change it was sent first), `resumed` (since 2.%NEXT:tower%: on a `GET
+  compression (on a resumed stream, every change it was sent first), `resumed` (since 2.200: on a `GET
   /board/changes` opened with `since`, whether it was sent the changes since that board, else null), and `closed`: null while open, else `{at, by}`, `by` being `client` (the other end closed it: the browser, or a
   proxy in front of the tower, which reports a dead connection so after its own timeout), `tower` (the tower ended it) or `error` with the socket's `code` (the connection died). A page names a new
   viewer on every load, so a viewer's later opens are reconnects. The bundled `perf` extension summarizes them with
@@ -145,7 +145,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   followed. A file gone is `not_found`. Every read and every file the tower serves (a renderer's, `/lib/`,
   `/design.css`) answers `HEAD` as it answers `GET`, without the body, since 2.186; a stream refuses it as
   `invalid`, since a reply to `HEAD` ends at its headers.
-- **Resuming a board stream** (since 2.%NEXT:tower%). Every `GET /board/changes` event that brings a board, whole or
+- **Resuming a board stream** (since 2.200). Every `GET /board/changes` event that brings a board, whole or
   as a change, carries `id: <run>.<version>`: `run` is new each time the tower starts, `version` moves with each board.
   A stream opened with `?since=<id>` of the board its reader holds is sent, as its first events, the changes from that
   board to the board now, each with its own id (one empty change, `{keys: {}}`, when it holds the board now), while the
