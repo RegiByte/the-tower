@@ -9,7 +9,7 @@ import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
 import { type Board, type Card, type Subject, cardSubject, directSubject, isBadKey, linesSubject, messageSubject, subjectKey, threadSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { actionId, actionWords, addedActions, glyphHtml, glyphOf } from '/lib/layout.js'
-import { type MenuLine, subjectMenu } from '/lib/palette.js'
+import { type MenuLine, type MenuPick, subjectMenu } from '/lib/palette.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
@@ -498,6 +498,8 @@ const mineOf = (m: MessageView, emoji: string) => !!m.reactions?.some((r) => r.e
 
 /** The `<tower-menu>` holding a message's actions on touch, one per mount, named after the mount's picker. */
 const touchMenuId = (picker: string) => `${picker}-acts`
+/** The menu of the document a discussion is about, run by Messages where the renderer lends no subject menu. */
+const documentMenuId = (picker: string) => `${picker}-doc`
 
 /** Where a message's actions are drawn: a thread's root is drawn in its home's list and atop the open thread. */
 type ActsPane = 'list' | 'thread'
@@ -1182,7 +1184,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   const listPane = `<section class="pane"><div class="msgs" data-list></div>${feed || inside?.preview.t === 'image' ? '' : composerHtml('home', 'Message')}</section>`
   const detailPane = `<section class="pane detail"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>`
   host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss + badgeCss)}</style>
-  <div class="comms"><header class="head" data-head></header>${inside && split ? listPane + detailPane : split ? `<tower-split step="0" label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-menu id="${touchMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
+  <div class="comms"><header class="head" data-head></header>${inside && split ? listPane + detailPane : split ? `<tower-split step="0" label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-menu id="${touchMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-menu id="${documentMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
   const splitter = host.querySelector('tower-split')
   splitter?.addEventListener('sizecommit', (event) => {
     if (event.target === splitter) tower.store.set(splitKey, (event as CustomEvent<{ value: number | null }>).detail.value)
@@ -1267,7 +1269,10 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   }
   /** The list the user just sent in, so the draw that shows what they sent scrolls it to the end wherever it was. */
   let toEnd: HTMLElement | null = null
-  const documentMenu = (key: string) => kit.menuButton?.(`${ctx.scope}/head`, key, `${documentWords(place.home)?.name ?? key}: menu`) ?? ''
+  const documentMenu = (key: string) => {
+    const label = `${documentWords(place.home)?.name ?? key}: menu`
+    return kit.menuButton?.(`${ctx.scope}/head`, key, label) ?? `<tower-menu-button for="${documentMenuId(picker)}" payload="${esc(key)}" label="${esc(label)}" data-owned="children"></tower-menu-button>`
+  }
   const head = (read: Read) => inside?.preview.t === 'document'
     ? homeHeadHtml(board, place, { ...read, title: 'Discussion' }, documentMenu)
     : feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read, documentMenu)
@@ -1652,25 +1657,45 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     const msg = host.querySelector<HTMLElement>(`${panes[pane]} .msg[data-row="${n}"]`)!
     const acts = msg.querySelector('.msg-acts')!
     const own = [...acts.querySelectorAll<HTMLElement>('.act:not(.num)')]
-    const shared = subjectMenu(board, `message:${n}`, { open: [], origins: {}, held: (key) => kit.bus.at(key) })
-    const groups = (shared?.groups ?? []).map((g) => ({
-      label: g.label,
-      lines: g.lines.map((l) => {
-        if ('lines' in l) throw new Error(`A message's menu has a submenu, "${l.label}", which its ⋯ on touch does not draw`)
-        return l
-      }),
-    }))
-    const lines = new Map(groups.flatMap((g) => g.lines).map((l) => [l.id, l]))
+    const groups = linesOf(`message:${n}`, "A message's menu")
+    const lines = new Map(groups.flat().map((l) => [l.id, l]))
     touched = { n, msg, own, lines }
     touchMenu.items = [
       { value: 'react', label: 'Add reaction' },
       ...own.map((b, i) => ({ value: `own:${i}`, label: b.textContent!.trim() })),
       { type: 'separator' as const },
       { value: 'copy-id', label: `Copy m${n}`, hint: 'Its id, to name it elsewhere' },
-      ...groups.flatMap((g) => [{ type: 'separator' as const }, ...g.lines.map((l) => ({ value: `line:${l.id}`, label: l.label, ...(l.hint && { hint: l.hint }) }))]),
+      ...menuItems(groups),
     ]
   })
   const copied = (text: string, words: string) => navigator.clipboard.writeText(text).then(() => kit.toast(words), failed)
+  /** Runs a line of a subject menu that Messages draws itself, for a renderer that lends no subject menu. */
+  const runLine = (does: MenuPick, where: string) => {
+    if (does.t === 'copy') return void copied(does.text, `Copied ${does.what}`)
+    if (does.t === 'added') return void kit.run(actionId(does.action), subjectAt(board, does.subject) ?? kit.bus.at(does.subject)!).catch(failed)
+    if (does.t === 'link') return void open(does.href, '_blank', 'noopener')
+    if (does.t === 'file') return void (tower.call as (v: string, b: unknown) => Promise<unknown>)(does.verb, { path: does.path }).catch(failed)
+    throw new Error(`${where} can't run a "${does.t}" line`)
+  }
+  /** Each group of a subject menu after a separator, as a `<tower-menu>`'s items: `line:<id>` each. */
+  const menuItems = (lines: readonly MenuLine[][]) =>
+    lines.flatMap((group) => [{ type: 'separator' as const }, ...group.map((l) => ({ value: `line:${l.id}`, label: l.label, ...(l.hint && { hint: l.hint }) }))])
+  /** The lines of a subject's menu, by group; a submenu is not drawn by Messages' own menus. */
+  const linesOf = (key: string, where: string): MenuLine[][] =>
+    (subjectMenu(board, key, { open: [], origins: {}, held: (k) => kit.bus.at(k) })?.groups ?? []).map((g) =>
+      g.lines.map((l) => {
+        if ('lines' in l) throw new Error(`${where} has a submenu, "${l.label}", which Messages' own menu does not draw`)
+        return l
+      }),
+    )
+  const docMenu = host.querySelector<HTMLElementTagNameMap['tower-menu']>(`#${documentMenuId(picker)}`)!
+  let docLines = new Map<string, MenuLine>()
+  docMenu.addEventListener('payloadchange', (e) => {
+    const groups = linesOf((e as CustomEvent<{ value: string }>).detail.value, "A document's menu")
+    docLines = new Map(groups.flat().map((l) => [l.id, l]))
+    docMenu.items = menuItems(groups).slice(1)
+  })
+  docMenu.addEventListener('action', (e) => runLine(docLines.get((e as CustomEvent<{ value: string }>).detail.value.slice(5))!.does, "A document's menu"))
   touchMenu.addEventListener('action', (e) => {
     const value = (e as CustomEvent<{ value: string }>).detail.value
     const { n, msg, own, lines } = touched
@@ -1685,10 +1710,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     // The menu gives the focus back to its ⋯ as it closes: a button that moves the focus (Reply) is pressed after that.
     if (value.startsWith('own:')) return void requestAnimationFrame(() => own[Number(value.slice(4))].click())
     if (value === 'copy-id') return void copied(`m${n}`, `Copied m${n}`)
-    const does = lines.get(value.slice(5))!.does
-    if (does.t === 'copy') return void copied(does.text, `Copied ${does.what}`)
-    if (does.t === 'added') return void kit.run(actionId(does.action), subjectAt(board, does.subject) ?? kit.bus.at(does.subject)!).catch(failed)
-    throw new Error(`A message's ⋯ on touch can't run a "${does.t}" line`)
+    runLine(lines.get(value.slice(5))!.does, "A message's ⋯ on touch")
   })
 
   host.addEventListener('click', (e) => {
