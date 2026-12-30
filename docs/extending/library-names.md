@@ -963,6 +963,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Verb` | `/lib/extension.js` | A command of the API, by name. |
 | `VerbAction` | `/lib/extension.js` | A verb offered on a subject with its input (`call`), qualified: `pulse/ping`. |
 | `verbHint` | `/lib/cards.js` | A verb's hint for the worker whose card offers it: a resume of one whose worktree is gone says it recuts it. |
+| `verbIcon` | `/lib/cards.js` | A verb's icon as html (`ICON`), for a verb whose words name one. |
 | `verbLabel` | `/lib/cards.js` | A verb's label, as a button says it. |
 | `Verbs` | `/lib/extension.js` | Each command's input. |
 | `View` | `/lib/view.js` | A view as a renderer offers it: `id` `<cap>/<name>`, the kinds it mounts `on` and those it `shows`, the media types it `accepts`, the `scales` it draws at, the kit members it `needs`, the regions it declares inside it. |

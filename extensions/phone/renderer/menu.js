@@ -4,7 +4,7 @@
  */
 import { otherScheme } from '/lib/design.js'
 import { callOf } from '/lib/board.js'
-import { heldActions, snoozeItems, verbLabel, WAKE, waitsOnYouOf } from '/lib/cards.js'
+import { heldActions, snoozeItems, verbIcon, verbLabel, WAKE, waitsOnYouOf } from '/lib/cards.js'
 import { actionId, actionWords, addedActions, glyphHtml, glyphOf, rankedActions } from '/lib/layout.js'
 import { ICON } from '/lib/view.js'
 import { esc } from '/lib/words.js'
@@ -38,8 +38,8 @@ export const addedMenu = (board, region, layout, s) =>
 export const workerMenu = (c) => [
   ...(c.worktree?.branch ? [{ act: /** @type {const} */ ('copy-branch'), icon: ICON.branch, label: 'Copy its branch', line: c.worktree.branch, code: true }] : []),
   { act: 'copy-id', icon: ICON.copy, label: 'Copy its id', line: c.id, code: true },
-  ...(callOf(c, 'interrupt') ? [{ act: /** @type {const} */ ('interrupt'), icon: ICON.stop, label: verbLabel('card', 'interrupt') }] : []),
-  ...(callOf(c, 'send-home') ? [{ act: /** @type {const} */ ('send-home'), icon: ICON.sendHome, label: verbLabel('card', 'send-home'), destructive: true }] : []),
+  ...(callOf(c, 'interrupt') ? [{ act: /** @type {const} */ ('interrupt'), icon: verbIcon('card', 'interrupt'), label: verbLabel('card', 'interrupt') }] : []),
+  ...(callOf(c, 'send-home') ? [{ act: /** @type {const} */ ('send-home'), icon: verbIcon('card', 'send-home'), label: verbLabel('card', 'send-home'), destructive: true }] : []),
 ]
 
 /**

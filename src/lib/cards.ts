@@ -147,6 +147,7 @@ export {
 } from '../shared/tidy.ts'
 export {
   verbHint,
+  verbIcon,
   verbLabel,
 } from '../shared/verb-words.ts'
 export {
