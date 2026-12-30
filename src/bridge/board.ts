@@ -637,7 +637,7 @@ export type Board = {
    * naming it), `since` the episode's start (a notice dismissed for it stays dismissed until the next), and `heaviest`,
    * the three sessions using the most memory, their megabytes rounded to 100. It changes when the level does, or when
    * the heaviest, their rounded megabytes or a short volume's free gigabytes change; CPU never raises it. The numbers are `GET /machine`'s.
-   * @since 2.%NEXT:tower%
+   * @since 2.198
    */
   machine?: Pressure
   /** Each extension's own part of the board, by capability, as its board fold made it. @since 1.84 */

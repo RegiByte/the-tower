@@ -147,7 +147,7 @@ export type ExtensionFact = { name: string; description?: string; writable?: Wri
 /**
  * One of an extension's own subject kinds as the board shows it: `kind`, qualified (`reviews.thread`), its entries the
  * keyed ones at `list` in its own part of each subject of kind `in`. A kind that only claims links has no `list`
- * (@since 2.%NEXT:tower%): the board holds none of its subjects.
+ * (@since 2.198): the board holds none of its subjects.
  */
 export type ExtensionSubject = { kind: string; in: 'board' | 'floor' | 'card'; list?: string }
 
@@ -1123,7 +1123,7 @@ const SubjectDecl = z.strictObject({
       .string()
       .min(1)
       .optional()
-      .describe('The array in its own x at `in` whose entries are the subjects; each has a `key`. A kind that claims `links` may leave it out (since 2.%NEXT:tower%): the board then holds none of its subjects, and its `views` name them.'),
+      .describe('The array in its own x at `in` whose entries are the subjects; each has a `key`. A kind that claims `links` may leave it out (since 2.198): the board then holds none of its subjects, and its `views` name them.'),
   ),
   links: sinceAt('2.196')(
     z

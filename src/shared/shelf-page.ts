@@ -61,7 +61,7 @@ export type Reads = MessagingReads & {
   'board/workers/<id>': WorkerContext
   /** Recent server timings in memory. @since 2.183 */
   perf: ServerTimings
-  /** The machine's memory and volumes, and every owner's memory and CPU, read fresh (`MachineRead`). @since 2.%NEXT:tower% */
+  /** The machine's memory and volumes, and every owner's memory and CPU, read fresh (`MachineRead`). @since 2.198 */
   machine: MachineRead
   /** Every job the jobs log holds, newest first, each in its state: `board.jobs` keeps only the recent ones. @since 1.149 */
   jobs: Job[]
@@ -73,9 +73,9 @@ export type Reads = MessagingReads & {
   landing: LandingRead
   /** The text a Claude worker spawned now on the floor would be launched with, by part, `runtimes/claude/launch?project` (`Queries['runtimes/claude/launch']`). @since 2.196 */
   'runtimes/claude/launch': LaunchText
-  /** The text a Codex worker spawned now on the floor would be launched with, by part, `runtimes/codex/launch?project` (`Queries['runtimes/codex/launch']`). @since 2.%NEXT:tower% */
+  /** The text a Codex worker spawned now on the floor would be launched with, by part, `runtimes/codex/launch?project` (`Queries['runtimes/codex/launch']`). @since 2.198 */
   'runtimes/codex/launch': LaunchText
-  /** The text an opencode worker spawned now on the floor would be launched with, by part, `runtimes/opencode/launch?project` (`Queries['runtimes/opencode/launch']`). @since 2.%NEXT:tower% */
+  /** The text an opencode worker spawned now on the floor would be launched with, by part, `runtimes/opencode/launch?project` (`Queries['runtimes/opencode/launch']`). @since 2.198 */
   'runtimes/opencode/launch': LaunchText
   /** A candidate extension resolved with the config as it is now, nothing started, `extensions/preview?id&path&entry` (`Queries['extensions/preview']`). @since 2.137 */
   'extensions/preview': ExtensionPreview
