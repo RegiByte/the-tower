@@ -4,7 +4,7 @@
  * answer or id. Pure: html from the board, the floor picked and the archive read.
  */
 import { can } from '/lib/board.js'
-import { gistLineHtml, gistRepeatsHead, headName, headOf, hueOf, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
+import { drawnTitle, gistLineHtml, gistRepeatsHead, headName, headOf, hueOf, lampOf, pastCount, pastCrews, pastMatching } from '/lib/cards.js'
 import { domId } from '/lib/morph.js'
 import { swatchHtml, floorPickHtml, ICON } from '/lib/view.js'
 import { esc, plain, when } from '/lib/words.js'
@@ -44,7 +44,7 @@ export const workerRowHtml = (board, c, floorHtml, unread) => {
   const line = board.adds[`card:${c.id}`]?.lines?.[0]?.text
   const gist = c.tool == null ? (gistRepeatsHead(c, head) ? '' : gistLineHtml(c)) : esc(c.tool)
   return `<a class="row ${esc(lampOf(c))}" id="${domId('worker', c.id)}" href="#w/${encodeURIComponent(c.id)}"${head ? ` aria-label="${esc(headName(head, c.callsign))}"` : ''}><span class="lamp"></span><span class="main">
-    ${head ? `<span class="title">${swatch}${esc(head.title)}</span>` : ''}
+    ${head ? `<span class="title">${swatch}${esc(drawnTitle(board, c, head))}</span>` : ''}
     <span class="top">${head ? '' : swatch}<span class="call">${esc(c.callsign)}</span>${floorHtml(c.project)}${unread ? `<span class="unread" aria-label="${unread} unread">${unread}</span>` : ''}<span class="age">${esc(ago(c.heardAt ?? c.enteredAt))}</span></span>
     ${line ? `<span class="line">${esc(line)}</span>` : ''}
     ${gist ? `<span class="gist">${gist}</span>` : ''}</span></a>`

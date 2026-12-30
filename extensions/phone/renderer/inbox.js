@@ -5,7 +5,7 @@
  * extension derives.
  */
 import { answerKind } from '/lib/answer.js'
-import { headName, headOf, lampOf, snoozeSaid } from '/lib/cards.js'
+import { drawnTitle, headName, headOf, lampOf, snoozeSaid } from '/lib/cards.js'
 import { ICON } from '/lib/view.js'
 import { actionWords } from '/lib/layout.js'
 import { domId } from '/lib/morph.js'
@@ -75,7 +75,7 @@ const askBody = (c, w, deps) => {
  */
 const workerHead = (board, c, at, why) => {
   const title = headOf(board, c)
-  return `<a class="head${title ? ' titled' : ''}" href="#w/${encodeURIComponent(c.id)}"${title ? ` aria-label="${esc(headName(title, c.callsign))}"` : ''}>${title ? `<span class="title">${esc(title.title)}</span>` : ''}<span class="lamp"></span><span class="call">${esc(c.callsign)}</span><span class="floors"></span><span class="age">${esc(ago(at))}</span></a><p class="why">${esc(why)}</p>`
+  return `<a class="head${title ? ' titled' : ''}" href="#w/${encodeURIComponent(c.id)}"${title ? ` aria-label="${esc(headName(title, c.callsign))}"` : ''}>${title ? `<span class="title">${esc(drawnTitle(board, c, title))}</span>` : ''}<span class="lamp"></span><span class="call">${esc(c.callsign)}</span><span class="floors"></span><span class="age">${esc(ago(at))}</span></a><p class="why">${esc(why)}</p>`
 }
 
 /** A worker card's ⋯: its sheet, which snoozes it, dismisses what it holds you on, and the rest the worker offers. @param {Card} c */
@@ -124,7 +124,7 @@ export const snoozedHtml = (board, deps, now, open) => {
     const c = deps.card(s.id)
     if (!c) return []
     const title = headOf(board, c)
-    return [`<li class="snoozed-row" id="${domId('snoozed', c.id)}"><a href="#w/${encodeURIComponent(c.id)}"><span class="call">${esc(title ? title.title : c.callsign)}</span>${title ? `<span class="who">${esc(c.callsign)}</span>` : ''}<span class="until">${esc(snoozeSaid(s, now))}</span></a>${moreHtml(c)}</li>`]
+    return [`<li class="snoozed-row" id="${domId('snoozed', c.id)}"><a href="#w/${encodeURIComponent(c.id)}"><span class="call">${esc(title ? drawnTitle(board, c, title) : c.callsign)}</span>${title ? `<span class="who">${esc(c.callsign)}</span>` : ''}<span class="until">${esc(snoozeSaid(s, now))}</span></a>${moreHtml(c)}</li>`]
   })
   return rows.length ? `<details class="snoozed"${open ? ' open' : ''}><summary class="group-h">Snoozed <span class="count">${rows.length}</span></summary><ul>${rows.join('')}</ul></details>` : ''
 }

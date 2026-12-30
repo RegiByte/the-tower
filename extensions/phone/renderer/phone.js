@@ -19,7 +19,7 @@ import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, offeredCall, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, headOf, HUE_CSS, hueOf, lampOf, needsCount, seenCall, snoozeCall, snoozeSaid, wakeCall, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, drawnTitle, headOf, HUE_CSS, hueOf, lampOf, needsCount, seenCall, snoozeCall, snoozeSaid, wakeCall, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -403,7 +403,7 @@ const snoozedLine = (c) => {
  * @param {Card} c @param {import('/lib/cards.js').Head | undefined} head
  */
 const workerTitleHtml = (c, head) =>
-  `<span class="title"><b>${swatchHtml(hueOf(board(), c))}${esc(head ? head.title : c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')}${snoozedLine(c)} · ${floorHtml(c.project)}</small></span>`
+  `<span class="title"><b>${swatchHtml(hueOf(board(), c))}${esc(head ? drawnTitle(board(), c, head) : c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')}${snoozedLine(c)} · ${floorHtml(c.project)}</small></span>`
 
 /** The ⋯ of a tab's screen, which opens the phone's own menu. */
 const MORE = `<button class="more" type="button" data-menu="" aria-label="More">${ICON.more}</button>`

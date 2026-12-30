@@ -1,9 +1,9 @@
 {
   "id": "titles",
-  "version": "1.0",
+  "version": "1.%NEXT:titles%",
   "title": "Titles",
   "description": "What a worker is for, drawn above its callsign: set at hire, by the user or by any worker.",
-  "requires": { "tower": "2.193" },
+  "requires": { "tower": "2.%NEXT:tower%" },
   "client": "client",
   "settings": {
     "type": "object",
@@ -16,7 +16,7 @@
         "default": 60,
         "x-settings": "extensions",
         "title": "Longest title",
-        "description": "The longest title Set title… takes, in characters. A surface that has less room ends a title in … and keeps it whole in its tip."
+        "description": "The longest title Set title… takes and every surface draws, in characters, whether set or taken from a first prompt. A longer one ends in …, whole in its tip; a surface with less room cuts it sooner."
       }
     }
   },

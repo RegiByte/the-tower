@@ -238,6 +238,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `drawnActions` | `/lib/layout.js` | What a region draws of `actions` under its layout `entry`, ranked (`rankedActions`): less those it hides, its pins first, and in the menu only (`LayoutEntry.onScreen`), its pins alone. |
 | `drawnEntry` | `/lib/layout.js` | The entry a region is drawn by: in the menu only, its `lines` and `actions` budgets are 0, so of those only what is pinned is drawn, in any form. |
 | `drawnHue` | `/lib/view.js` | A hue as the document's theme draws it now, `#rrggbb`: fitted to every surface a worker's square sits on at the contrast a mark that isn't text needs. |
+| `drawnTitle` | `/lib/cards.js` | A head's title as every surface draws it: cut at `titleChars` on a whole word, ending in "…", whether it was set or derived. |
 | `drawPanel` | `/lib/view.js` | Puts `html` in `el` when it differs from what `el` shows, then sets each text box to the renderer's text for it: the box that had focus keeps it, and its caret, and a control that had focus keeps it (`keepingFocus`). |
 | `duration` | `/lib/stats.js` | A duration in seconds, in the unit that reads best. |
 | `dutyOrderIn` | `/lib/board.js` | Workers on duty in the order every renderer steps through them: the top floor first, each floor's crews in the viewer's `order` (`crewTreeIn`). |
@@ -929,6 +930,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `tipsBody` | `/lib/settings.js` | Whether tips show, and the tips dismissed for good brought back. |
 | `tipsOf` | `/lib/capabilities.js` | Capabilities and patterns as one list, a pattern after every three capabilities, those `dismissed` (by `tipKey`) left out. |
 | `tipsSection` | `/lib/settings.js` | Whether tips show, as a section of the popover (`tipsBody`). |
+| `TITLE_CHARS` | `/lib/cards.js` | The longest title a surface draws, in characters, on a floor where the titles extension's `length` says none. |
+| `titleChars` | `/lib/cards.js` | The longest title a surface draws on `floor`, in characters: the titles extension's `length`, the same that Set title… takes, else `TITLE_CHARS`. |
 | `titleIn` | `/lib/words.js` | A markdown or text item's first line, an html item's `<title>`: what the user would call it. |
 | `toaster` | `/lib/chrome.js` | Turns `stack`, an empty element of the page, into its toasts, answering the function that shows one. |
 | `toastsCss` | `/lib/chrome.js` | The stack's look, from the design's tokens. |

@@ -1,5 +1,5 @@
 import { type Board, findCard, projectOfKey, workerKeyOf } from '/lib/board.js'
-import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissedOn, gistLine, headOf, isAsk, lampOf, needsCount, snoozeCall, type SnoozeChoice, snoozeSaid, type Stranded, WAKE, WAIT_SAID, wakeCall, waitsOnYouOf } from '/lib/cards.js'
+import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissedOn, drawnTitle, gistLine, headOf, isAsk, lampOf, needsCount, snoozeCall, type SnoozeChoice, snoozeSaid, type Stranded, WAKE, WAIT_SAID, wakeCall, waitsOnYouOf } from '/lib/cards.js'
 import { menuHtml } from '/lib/elements.js'
 import type { BoardMail } from '/lib/board.js'
 import { domId } from '/lib/morph.js'
@@ -130,7 +130,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     const head = headOf(board, card)
     const tip = [head && `${card.callsign}: ${head.title}`, gist].filter(Boolean).join('\n')
     return `<li class="wait ${lampOf(card)}" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go" data-card="${esc(id)}"${tip ? ` data-tip="${esc(tip)}"` : ''}>
-      <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? `${esc(head.title)}<span class="sr-only">, ${esc(card.callsign)}</span>` : esc(card.callsign)}</span>${floorHtml(board, card.project)}<span class="why">${esc(why)}</span>${ageHtml(since, at)}</span>
+      <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? `${esc(drawnTitle(board, card, head))}<span class="sr-only">, ${esc(card.callsign)}</span>` : esc(card.callsign)}</span>${floorHtml(board, card.project)}<span class="why">${esc(why)}</span>${ageHtml(since, at)}</span>
       ${gist ? `<span class="gist">${esc(gist)}</span>` : ''}</button>${snoozeHtml(id, card.callsign)}${act === 'done' ? actHtml(key, `Done: ${card.callsign}'s answer`, DONE_TITLE, ICON.check) : actHtml(key, `Dismiss ${card.callsign}: ${dismissTip}`, dismissTip, ICON.close)}</li>`
   }
 
@@ -166,8 +166,8 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
     const head = headOf(board, card)
     const current = here === `card:${id}` ? ' aria-current="true"' : ''
     const key = `snoozed:${id}`
-    return `<li class="wait snoozed" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go" data-card="${esc(id)}">
-      <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? esc(head.title) : esc(card.callsign)}</span>${head ? `<span class="who">${esc(card.callsign)}</span>` : ''}${floorHtml(board, card.project)}<span class="until">${esc(until)}</span></span></button><button class="icon-btn" data-wake="${esc(id)}" aria-label="Wake ${esc(card.callsign)}" data-tip="wake: its answers wait on you again">${ICON.light}</button></li>`
+    return `<li class="wait snoozed" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go" data-card="${esc(id)}"${head ? ` data-tip="${esc(head.title)}"` : ''}>
+      <span class="line"><span class="lamp"></span><span class="call${head ? ' titled' : ''}">${head ? esc(drawnTitle(board, card, head)) : esc(card.callsign)}</span>${head ? `<span class="who">${esc(card.callsign)}</span>` : ''}${floorHtml(board, card.project)}<span class="until">${esc(until)}</span></span></button><button class="icon-btn" data-wake="${esc(id)}" aria-label="Wake ${esc(card.callsign)}" data-tip="wake: its answers wait on you again">${ICON.light}</button></li>`
   }
 
   /** The fold of snoozed workers, open as the viewer left it; none while nobody is snoozed. */

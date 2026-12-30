@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { gistRepeatsHead, headName, headOf, headTip, openingLine } from '../src/shared/head.ts'
+import { drawnTitle, gistRepeatsHead, headName, headOf, headTip, openingLine, TITLE_CHARS } from '../src/shared/head.ts'
 
 test("a worker's opening line is its first prompt's first non-empty line, heading marks and markdown removed; a heading further down is never used", () => {
   const cases: [string | undefined, string | undefined][] = [
@@ -46,4 +46,17 @@ test("a card leaves its gist out while the gist is the prompt its derived head c
   assert.equal(gistRepeatsHead(gistCard('Fix the flaky login test.\n## Context'), derived), true)
   assert.equal(gistRepeatsHead(gistCard('Now also fix the signup test.'), derived), false, 'a later prompt is news')
   assert.equal(gistRepeatsHead(gistCard('Fix the flaky login test.'), { title: 'Fix the flaky login test.', from: 'set', cap: 'titles' }), false, 'a set title never hides the gist')
+})
+
+test("a head's title is drawn cut at the titles extension's length on its floor, else 60, set or derived alike; the head keeps it whole", () => {
+  const long = { title: `Move the token refresh into the session store and ${'retry it '.repeat(10)}`.trim(), from: 'prompt' as const }
+  const titles = (settings: unknown, floorSettings?: Record<string, unknown>) => ({ extensions: [{ provides: 'titles', settings, floorSettings }] }) as never
+  const none = { extensions: [] }
+  const drawn = drawnTitle(none, { project: 'p' }, long)
+  assert.ok(drawn.length <= TITLE_CHARS && drawn.endsWith('…'), drawn)
+  assert.ok(long.title.startsWith(drawn.slice(0, -1)), 'cut on a whole word of the title')
+  assert.equal(drawnTitle(none, { project: 'p' }, { title: 'PR lander', from: 'set', cap: 'titles' }), 'PR lander', 'a title that fits is drawn as it is')
+  assert.ok(drawnTitle(titles({ length: 30 }), { project: 'p' }, long).length <= 30)
+  assert.ok(drawnTitle(titles({ length: 30 }, { q: { length: 100 } }), { project: 'q' }, long).length > 60, "a floor's own length moves it there")
+  assert.ok(long.title.length > 60, 'the head itself is never cut')
 })

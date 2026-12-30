@@ -5,7 +5,7 @@ import { sessionWhen } from '/lib/brief.js'
 import { reducedMotion } from '/lib/viewer.js'
 import { defaultLimits } from '/lib/board.js'
 import { shelfFiles, type Board, type Card, type Tower } from './api.ts'
-import { cardsOf, headOf, heededWaits, findCard, shownTitle, shownKey } from './cards.ts'
+import { cardsOf, drawnTitle, headOf, heededWaits, findCard, shownTitle, shownKey } from './cards.ts'
 import { type Building, type AppEvent, type Quat, type Ride, type Vec3 } from './app.ts'
 import { hueOf } from './avatar.ts'
 import { besideOf, deskSlots, dressBinder, dressPapers, dressSide, holdUp, showOnMonitor } from './desk.ts'
@@ -415,7 +415,7 @@ export function startWorld(started: WorldDeps) {
     if (key !== builtShape) (builtShape = key, builtLimits = limitsKey(next), rebuildWorld())
     limitsRedrawn()
     setShellTitles(building!, next.shells)
-    reconcile(desksAfter(was, hang, { reviewerOf, monitorOf, headOf: (c) => headOf(next, c) }, wallNow(), loaded(), people), layers.desks)
+    reconcile(desksAfter(was, hang, { reviewerOf, monitorOf, headOf: (c) => headOf(next, c), titleOf: (c, head) => drawnTitle(next, c, head) }, wallNow(), loaded(), people), layers.desks)
   }
 
   function worldFurnished(was: Board | undefined, hires: Hiring<Held>) {
