@@ -125,8 +125,10 @@ When a page feels like it keeps reloading, the phone most of all, `tower x perf 
 opened their board streams since the tower started: per renderer and per viewer, how many opens, how many page loads
 (a page names a new viewer on every load, so a viewer's later opens are reconnects), how long each stream stayed open,
 what its first board cost and how it closed (the other end closed it, or the connection died, by its error; behind a proxy or tunnel, as a phone
-usually reaches the tower, a dead connection mostly reads as closed by the other end, after the proxy's timeout). Each reconnect
-costs a whole board. The tower keeps the last 512 opens in memory, from its start, and a restart forgets them; nothing
+usually reaches the tower, a dead connection mostly reads as closed by the other end, after the proxy's timeout), and
+how many reconnects resumed. A page that reconnects asks for the changes since the board it holds, which cost a
+fraction of the whole board; it gets the whole board when the tower no longer keeps them (after a tower restart, or
+once more has changed than one board's worth since). The tower keeps the last 512 opens in memory, from its start, and a restart forgets them; nothing
 names your device beyond the viewer id the board already carries. `GET /perf/streams` gives them as data
 ([extensions/perf](../extensions/perf/README.md)).
 

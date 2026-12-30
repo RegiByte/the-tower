@@ -504,6 +504,64 @@ test('server: /board/changes sends the whole board, then a change that turns it 
   }
 })
 
+/** A `/board/changes` stream's events as they come, each with its id, until closed. */
+const changeStream = (pathname: string) => {
+  const events: { id: string | undefined; msg: BoardMsg | ChangeMsg }[] = []
+  let heard = () => {}
+  const req = http.get(`${base}${pathname}`, { agent: false }, (res) => {
+    let text = ''
+    res.setEncoding('utf8').on('data', (chunk) => {
+      text += chunk
+      for (let end = text.indexOf('\n\n'); end >= 0; end = text.indexOf('\n\n')) {
+        const block = text.slice(0, end)
+        text = text.slice(end + 2)
+        const data = messageData(block)
+        if (data === undefined) continue
+        events.push({ id: /^id: (.*)$/m.exec(block)?.[1], msg: JSON.parse(data) })
+        heard()
+      }
+    })
+  })
+  const until = (done: () => boolean) => new Promise<void>((resolve) => (heard = () => done() && resolve(), heard()))
+  return { events, until, close: () => req.destroy() }
+}
+
+test('server: /board/changes reopened with the id of a board it held is sent the changes since, which make the board a fresh stream starts with', async () => {
+  const viewer = 'resume-viewer-01'
+  const live = changeStream(`/board/changes?viewer=${viewer}`)
+  const streams = [live]
+  try {
+    await live.until(() => live.events.length > 0)
+    const [{ id: heldId, msg: held }] = live.events
+    assert.ok(heldId && 'board' in held, JSON.stringify(held).slice(0, 400))
+    await command('viewer/active', { viewer })
+    await live.until(() => live.events.length > 1)
+
+    const resumed = changeStream(`/board/changes?since=${heldId}`)
+    const fresh = changeStream('/board/changes')
+    streams.push(resumed, fresh)
+    await fresh.until(() => fresh.events.length > 0)
+    const [{ id: freshId, msg: whole }] = fresh.events
+    assert.ok('board' in whole)
+    await resumed.until(() => resumed.events.some((e) => e.id === freshId))
+    const upTo = resumed.events.slice(0, resumed.events.findIndex((e) => e.id === freshId) + 1)
+    assert.ok(upTo.every((e) => 'change' in e.msg), 'a resume sends changes only')
+    const board = upTo.reduce((b, e) => changedBoard(b, (e.msg as ChangeMsg).change), held.board)
+    assert.deepEqual(board, whole.board)
+
+    const now = changeStream(`/board/changes?since=${freshId}`)
+    const elsewhere = changeStream(`/board/changes?since=${heldId.replace(/^\w+/, 'ffffffff')}`)
+    streams.push(now, elsewhere)
+    await now.until(() => now.events.length > 0)
+    await elsewhere.until(() => elsewhere.events.length > 0)
+    assert.ok('change' in now.events[0]!.msg, 'a stream that holds a board the tower kept changes since is never sent the whole board')
+    if (now.events[0]!.id === freshId) assert.deepEqual(now.events[0]!.msg, { v: whole.v, served: whole.served, change: { keys: {} } }, 'a stream that holds the board now is sent an empty change')
+    assert.ok('board' in elsewhere.events[0]!.msg, 'an id from another run gets the whole board')
+  } finally {
+    for (const s of streams) s.close()
+  }
+})
+
 test('server: every read answers', async () => {
   const json = (body: string) => JSON.parse(body) as unknown
   const isArray = (body: string) => Array.isArray(json(body))

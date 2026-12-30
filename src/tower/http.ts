@@ -11,7 +11,7 @@
  *                       renderer.json declares: regions, kit, keeps and layout, and the config's layout for it, configLayout, with
  *                       its problems, layoutProblems (src/renderers.ts)
  *   GET  /board         SSE: {v, board}, the API's version and the board, again whenever the board changes, or {v, error: {code, message}}
- *   GET  /board/changes SSE: /board's first event, then {v, served, change} per change (src/shared/board-patch.ts); a whole board again restarts the chain
+ *   GET  /board/changes SSE: /board's first event, then {v, served, change} per change (src/shared/board-patch.ts); a whole board again restarts the chain; ?since=<id> resumes from the board an event id names
  *                       while the tower can't build it (`config` until the config is fixed)
  *   GET  /schema        every verb's input and reply and every hook's payload and answer, the core's and each running extension's,
  *                       every read, the error and an extension's manifest, as JSON Schema (src/shared/api.ts, src/shared/extensions.ts),
@@ -361,16 +361,16 @@ export const httpServer = defineResource({
 
     const streamRead = (stream: StreamDoc, entry: Pick<PlainRoute, 'path' | 'serve'>): PlainRoute => ({ ...plain('stream', entry), stream })
 
-    type BoardStream = typeof streamBoard
+    type Viewer = Parameters<typeof streamBoard>[2]
 
     /** A board stream with the viewer and renderer its query names. */
-    const boardStream = (req: http.IncomingMessage, res: http.ServerResponse, search: string, open: BoardStream) => {
+    const boardStream = (res: http.ServerResponse, search: string, open: (viewer: Viewer, query: URLSearchParams) => Promise<void>) => {
       const query = new URLSearchParams(search)
       const viewer = query.get('viewer') ?? undefined
       const renderer = query.get('renderer') ?? undefined
       if (viewer !== undefined && !VIEWER_ID.test(viewer)) return fail(res, 'invalid', `viewer ${JSON.stringify(viewer)} is no viewer id: 8 to 64 letters, digits and dashes`)
       if (renderer !== undefined && (viewer === undefined || !VIEWER_RENDERER.test(renderer))) return fail(res, 'invalid', `renderer ${JSON.stringify(renderer)} names no renderer of a viewer: give viewer too, and a renderer's name`)
-      return open(req, res, viewer === undefined ? undefined : { viewer, ...(renderer !== undefined && { renderer }) })
+      return open(viewer === undefined ? undefined : { viewer, ...(renderer !== undefined && { renderer }) }, query)
     }
 
     const { shownFile, shownTitles, shownThumbnail, serveShown, shownPage } = shownFiles({ paths, system })
@@ -404,11 +404,11 @@ export const httpServer = defineResource({
         description: 'The whole system as one view, again whenever it changes.',
         read: "GET /board is SSE, one `data:` line per change, each a `message`: an envelope, the board is its `board` field. A page names itself with `?viewer=<id>`, which `viewer/active` and `viewer/selected` (1.172) then take, and its renderer with `&renderer=<name>` (1.129). The stream opens with a `retry: 500` line, which joins the first event, and every 25 s (unless the client is still reading what was sent) carries `event: beat` with an empty `data:` line (2.192): a raw reader takes only blocks with `data:` and no `event:`. One event: `curl -sN -m 2 <address>/board | grep -m1 '^data:' | cut -c7-`",
         message: boardSchema,
-      }, { path: /^\/board$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamBoard) }),
+      }, { path: /^\/board$/, serve: ({ req, res, search }) => boardStream(res, search, (viewer) => streamBoard(req, res, viewer)) }),
       streamRead({
         description: 'The board as changes: the whole board first, then each change from the board before it.',
-        read: "GET /board/changes is SSE: its first event is /board's envelope with the whole `board`, and so is any event that starts the chain again (after the tower could not build a board, or once a client that fell behind has caught up); every other is `{v, served, change}`, the board before it with `change` applied, its shape in src/shared/board-patch.ts. Takes /board's `viewer` and `renderer`.",
-      }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamChanges) }),
+        read: "GET /board/changes is SSE: its first event is /board's envelope with the whole `board`, and so is any event that starts the chain again (after the tower could not build a board, or once a client that fell behind has caught up); every other is `{v, served, change}`, the board before it with `change` applied, its shape in src/shared/board-patch.ts. Takes /board's `viewer` and `renderer`. Every event that brings a board carries `id: <run>.<version>` (2.%NEXT:tower%), the board it brings: a stream reopened with `?since=<id>` of the board it holds is sent the changes from that board as its first events, each with its own id (one empty change when it holds the board now), while the tower keeps them (never more than one board's worth, never across a tower restart), else the whole board.",
+      }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(res, search, (viewer, query) => streamChanges(req, res, viewer, query.get('since'))) }),
       apiRead('perf', { path: /^\/perf$/, answer: () => json(perf.read()) }),
       apiRead('perf/streams', { path: /^\/perf\/streams$/, answer: () => json(perf.streams.read()) }),
       apiRead('machine', { path: /^\/machine$/, answer: () => machine() }),

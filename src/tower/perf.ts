@@ -98,15 +98,16 @@ const streamOpens = () => {
   return {
     opened(req: IncomingMessage, res: ServerResponse, stream: StreamOpen['stream'], viewer: { viewer: string; renderer?: string } | undefined) {
       const start = performance.now()
-      const open: StreamOpen = { at: Date.now(), stream, viewer: viewer?.viewer ?? null, renderer: viewer?.renderer ?? null, firstMs: null, firstBytes: null, closed: null }
+      const open: StreamOpen = { at: Date.now(), stream, viewer: viewer?.viewer ?? null, renderer: viewer?.renderer ?? null, firstMs: null, firstBytes: null, resumed: null, closed: null }
       opens.add(open)
       req.once('close', () => {
         const error = req.socket.errored as NodeJS.ErrnoException | null
         open.closed = res.writableEnded ? { at: Date.now(), by: 'tower' } : error ? { at: Date.now(), by: 'error', code: error.code ?? error.name } : { at: Date.now(), by: 'client' }
       })
-      return (text: string) => {
+      return (text: string, resumed: boolean | null) => {
         open.firstMs ??= performance.now() - start
         open.firstBytes ??= Buffer.byteLength(text)
+        open.resumed = resumed
       }
     },
     read: (): StreamOpens => ({ since, kept: OPENS_KEPT, opens: opens.values().map((open) => ({ ...open })) }),
