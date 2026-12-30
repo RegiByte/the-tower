@@ -144,11 +144,12 @@ export const linkSubjects = (html: string, subjects: readonly SubjectView[] | un
 /**
  * What the extension owning a claimed link's kind says of it, after the link: its first badge as a lamp in the badge's
  * tone as text on paper, so the lamp holds 3:1 in every theme, and its label in quiet words. The lamp is a glyph, not a
- * box, so no line breaks between it and the link it follows. @since 2.%NEXT:tower%
+ * box, so no line breaks between it and the link it follows. Hidden from assistive technology: the link's name says
+ * the label. @since 2.%NEXT:tower%
  */
 export const subjectBadgeHtml = (view: Pick<SubjectView, 'badges'>) => {
   const badge = view.badges?.[0]
-  return badge ? `<span class="sbadge ${esc(badge.tone ?? 'quiet')}">${esc(badge.label)}</span>` : ''
+  return badge ? `<span class="sbadge ${esc(badge.tone ?? 'quiet')}" aria-hidden="true">${esc(badge.label)}</span>` : ''
 }
 
 /**

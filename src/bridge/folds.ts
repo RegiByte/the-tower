@@ -69,10 +69,12 @@ const ActionShape = z.union([
   z.strictObject({ verb: z.string(), call: z.unknown(), words: WordsShape.optional() }).refine((a) => 'call' in a, { message: 'a verb action holds its call, the verb\'s input' }),
   z.strictObject({ command: z.string(), args: z.unknown().optional(), words: WordsShape.optional() }),
 ])
+/** A badge an extension contributes, on a subject's part or in what its `views` say of a claimed link. */
+export const BadgeShape = z.strictObject({ label: z.string().min(1), tone: z.enum(BADGE_TONES).optional(), hint: z.string().optional(), href: z.string().optional(), icon: IconShape.optional(), usual: z.boolean().optional() })
 const PartShape = z.strictObject({
   x: z.unknown().optional(),
   actions: z.array(ActionShape).optional(),
-  badges: z.array(z.strictObject({ label: z.string().min(1), tone: z.enum(BADGE_TONES).optional(), hint: z.string().optional(), href: z.string().optional(), icon: IconShape.optional(), usual: z.boolean().optional() })).optional(),
+  badges: z.array(BadgeShape).optional(),
   tidy: z
     .array(z.strictObject({ key: z.string().min(1), label: z.string().min(1), hint: z.string().optional(), does: z.string().min(1).optional(), kind: z.strictObject({ one: z.string().min(1), many: z.string().min(1) }).optional(), checkout: z.string().min(1).optional() }))
     .optional(),
