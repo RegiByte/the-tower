@@ -218,6 +218,8 @@
   const LOST = 'The tower stopped answering: reconnecting as soon as it is back (tower up starts it).'
   /** How long to wait before opening a stream the browser gave up on, as it does when the tower answers with an error. */
   const REOPEN_MS = 3000
+  /** How soon a stream whose connection dropped is opened again: the `retry: 500` the tower sends a browser. */
+  const DROPPED_MS = 500
   /**
    * How long a stream may go without a word before it is taken for dead and opened again: the tower beats every 25 s
    * on a quiet stream (`BEAT_MS`, src/tower/encoding.ts), and a socket that died without closing (a sleep, a lost
@@ -407,7 +409,7 @@
     /** @type {string | undefined} */
     let mux
     let keys = 0
-    /** Whether `/mux` is open: the first watch opens it, and it stays open, reconnecting on its own. */
+    /** Whether `/mux` is open: the first watch opens it, and it stays open, opening itself again when lost. */
     let muxed = false
     /** The watch in flight per key: an unwatch is sent once it has settled, so the tower never drops a stream before it holds it. @type {Map<string, Promise<unknown>>} */
     const settling = new Map()
@@ -418,13 +420,13 @@
       return settled
     }
     /**
-     * An EventSource reconnects on its own after a dropped connection, and gives up after an error answer: `onLost`
-     * hears both, and a stream given up on is opened again. One silent for `SILENT_MS`, its socket dead without the
-     * browser knowing, or a reconnect that hangs, is closed, told as lost and opened again. Silence is declared
-     * `GRACE_MS` after the watchdog runs, so a page that wakes reads what its socket holds first.
+     * A stream that opens itself again, at the path `path` gives at each open, so a reopen can name what the page holds:
+     * `DROPPED_MS` after its connection dropped, `REOPEN_MS` after an error answer, at once after `SILENT_MS` without a
+     * word, its socket dead without the browser knowing, or a reconnect that hangs. `onLost` hears each. Silence is
+     * declared `GRACE_MS` after the watchdog runs, so a page that wakes reads what its socket holds first.
      * @template T
-     * @param {string} path
-     * @param {(msg: T) => void} onMessage
+     * @param {() => string} path
+     * @param {(msg: T, id: string) => void} onMessage
      * @param {() => void} onLost
      */
     const stream = (path, onMessage, onLost) => {
@@ -433,16 +435,17 @@
       /** @param {number} ms @param {() => void} fire */
       const watch = (ms, fire) => (clearTimeout(silence), (silence = setTimeout(fire, ms)))
       const open = () => {
-        const es = new EventSource(path)
+        const es = new EventSource(path())
         const heard = () => watch(SILENT_MS, () => watch(GRACE_MS, silent))
         const silent = () => (es.close(), onLost(), open())
-        es.onmessage = (m) => (heard(), onMessage(JSON.parse(m.data)))
+        es.onmessage = (m) => (heard(), onMessage(JSON.parse(m.data), m.lastEventId))
         es.addEventListener('beat', heard)
         es.onerror = () => {
-          onLost()
-          if (es.readyState !== EventSource.CLOSED) return
+          const dropped = es.readyState !== EventSource.CLOSED
+          es.close()
           clearTimeout(silence)
-          setTimeout(open, REOPEN_MS)
+          onLost()
+          setTimeout(open, dropped ? DROPPED_MS : REOPEN_MS)
         }
         heard()
       }
@@ -502,6 +505,8 @@
     const renderer = kind === 'r' ? `&renderer=${encodeURIComponent(name)}` : ''
     /** The board the stream's next change applies to: none before its first board or after an error. @type {Board | undefined} */
     let held
+    /** The event id of the board held, which the stream reopens from (`since`): none while no board is held. @type {string | undefined} */
+    let heldId
     /** Each message of the board stream, taken in order once the modules that fold it have loaded. @type {Promise<unknown>} */
     let taking = Promise.resolve()
     /**
@@ -509,11 +514,13 @@
      * change that fails to apply leaves no board held, so every change after it fails too, until a whole board comes,
      * in place of changes folded onto a board that missed one.
      * @param {BoardMsg | ChangeMsg} msg
+     * @param {string} id
      * @param {typeof import('../shared/board-patch.ts')} patch
      * @param {typeof import('../shared/frozen.ts')} freeze
      */
-    const fold = (msg, { changedBoard }, { frozen }) => {
-      if (!('change' in msg)) return ((held = 'board' in msg ? frozen(msg.board) : undefined), publish(msg, self))
+    const fold = (msg, id, { changedBoard }, { frozen }) => {
+      heldId = undefined
+      if (!('change' in msg)) return ((held = 'board' in msg ? frozen(msg.board) : undefined), (heldId = held && id), publishSoon(msg))
       heardServed(msg.served)
       checkVersion(msg.v)
       if (!held) throw new Error('tower.js: the board stream sent a change with no board to apply it to: a change came first, or one before it failed to apply')
@@ -521,27 +528,47 @@
       held = undefined
       const board = frozen(changedBoard(prev, msg.change))
       held = board
+      heldId = id
       for (const fn of changeWatchers) fn(msg.change, board, prev)
-      publish({ v: msg.v, served: msg.served, board }, self)
+      publishSoon({ v: msg.v, served: msg.served, board })
+    }
+    /** The board message the events folded so far reached, published once for those that arrived together, as a resume's changes do. @type {BoardMsg | undefined} */
+    let soon
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let soonTimer
+    /** @param {BoardMsg} msg */
+    const publishSoon = (msg) => {
+      soon = msg
+      soonTimer ??= setTimeout(() => {
+        const reached = /** @type {BoardMsg} */ (soon)
+        soon = soonTimer = undefined
+        publish(reached, self)
+      }, 0)
+    }
+    /** The board stream was lost: a board not yet published waits for the stream to come back, so it never follows the word that it was lost. */
+    const boardLost = () => {
+      clearTimeout(soonTimer)
+      soon = soonTimer = undefined
+      lost()
     }
     /** The modules that fold the board stream, loaded with its first message. @type {Promise<[typeof import('../shared/board-patch.ts'), typeof import('../shared/frozen.ts')]> | undefined} */
     let folding
-    /** @param {BoardMsg | ChangeMsg} msg */
-    const take = (msg) => {
+    /** @param {BoardMsg | ChangeMsg} msg @param {string} id */
+    const take = (msg, id) => {
       folding ??= Promise.all([import('/shared/board-patch.js'), import('/shared/frozen.js')])
       const loaded = folding
-      taking = taking.then(() => loaded).then(([patch, freeze]) => fold(msg, patch, freeze)).catch(reportError)
+      taking = taking.then(() => loaded).then(([patch, freeze]) => fold(msg, id, patch, freeze)).catch(reportError)
     }
     /** A new mux id means the connection came back, as after a tower restart: every stream starts over with a snapshot. */
     const connect = () => {
       muxed = true
-      stream('/mux', (/** @type {MuxMsg} */ msg) => {
+      stream(() => '/mux', (/** @type {MuxMsg} */ msg) => {
         if (msg.t === 'mux') return (mux = msg.id, [...watchers.keys()].forEach(watchOn))
         watchers.get(msg.key)?.fn(msg.data)
       }, () => (mux = undefined))
     }
     return {
-      board: () => (stream(`/board/changes?viewer=${viewer}${renderer}`, take, lost), watchActing()),
+      board: () => (stream(() => `/board/changes?viewer=${viewer}${renderer}${heldId ? `&since=${heldId}` : ''}`, take, boardLost), watchActing()),
       viewer,
       select: (id) => ((selection = id), saySelected()),
       call,
