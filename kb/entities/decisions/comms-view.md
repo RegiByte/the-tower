@@ -36,7 +36,12 @@
   wherever the document is open: it follows the log before its first read, and the button is drawn once that read
   answers. Its button opens the discussion and shows unsent notes beside the count, from Quote’s
   per-home counts in the viewer’s store; the dialog's toggle shows the same cue. Messages lists those documents
-  and the ones the user wrote in, even without a follow or pending mail. Authorship comes from the user’s
+  and the ones the user wrote in, even without a follow or pending mail. Each cue says what waits, a quote mark and
+  `1 note`, never a bare `unsent` that reads as the composer's draft. The notes live in the document's view, not in its
+  discussion, so a document's discussion in the main pane says above its composer how many are not sent yet, with a
+  button that opens the document beside the discussion, where Quote's foot lists them
+  ([`unsentNotesHtml`](ref:hub/extensions/comms/client/home.ts#unsentNotesHtml)). Inside that dialog the foot says it
+  and the line is not drawn. Authorship comes from the user’s
   sent messages and live posts and replies. Every listed document contributes to unread counts in the
   column and on the rail, subject to the same mute and pending rules as other homes.
 - In Messages a passage in a details block with a plain summary and a single quote or code block starts
