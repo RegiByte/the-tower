@@ -48,6 +48,8 @@ export const referenceCss = `
   & .iref:hover { text-decoration: underline; }
   & .iref.gone { color: var(--muted); text-decoration: line-through; cursor: default; }
   & .gone-word { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); }
+  & .sbadge { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  & .sbadge::before { content: '●'; margin-inline: var(--sp-xs) 3px; color: var(--c-text); font-size: 0.8em; }
   & .sources { list-style: none; margin: var(--sp-2xs) 0 0; padding: 0; display: grid; gap: 2px; font: var(--fs-s)/1.5 var(--ui); }
   & .src { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-xs); min-width: 0; color: var(--muted); }
   & .src-open { display: inline-flex; flex: none; align-items: center; gap: var(--sp-2xs); padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: none; cursor: pointer; border-radius: var(--radius-control); }
@@ -110,9 +112,14 @@ const openAttrs = (read: SubjectKey, links: RefLinks) => {
  * `linkReferences`, which leaves the words inside a link as they are. @since 2.193
  */
 export const linkSubjects = (html: string, subjects: readonly SubjectView[] | undefined, links: RefLinks) => {
-  if (!html.includes('data-subject-ref')) return html
+  const claimed = subjects?.filter((s) => s.link !== undefined) ?? []
+  if (!html.includes('data-subject-ref') && !claimed.length) return html
   const template = document.createElement('template')
   template.innerHTML = html
+  for (const a of template.content.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+    const view = claimed.find((s) => s.link === a.getAttribute('href'))
+    if (view) claimLink(a, view)
+  }
   for (const span of template.content.querySelectorAll<HTMLElement>('span[data-subject-ref]')) {
     const found = viewOf(span.dataset.subjectRef!, subjects)
     if (!found) {
@@ -132,6 +139,29 @@ export const linkSubjects = (html: string, subjects: readonly SubjectView[] | un
     span.replaceWith(el.content)
   }
   return template.innerHTML
+}
+
+/**
+ * What the extension owning a claimed link's kind says of it, after the link: its first badge as a lamp in the badge's
+ * tone as text on paper, so the lamp holds 3:1 in every theme, and its label in quiet words. The lamp is a glyph, not a
+ * box, so no line breaks between it and the link it follows. @since 2.%NEXT:tower%
+ */
+export const subjectBadgeHtml = (view: Pick<SubjectView, 'badges'>) => {
+  const badge = view.badges?.[0]
+  return badge ? `<span class="sbadge ${esc(badge.tone ?? 'quiet')}">${esc(badge.label)}</span>` : ''
+}
+
+/**
+ * A link a message's words make that an extension claimed: named as the extension names it when its words were the
+ * bare URL, its first badge drawn after it, and that badge's words in its accessible name and the badge's hint in its tip.
+ */
+const claimLink = (a: HTMLAnchorElement, view: SubjectView) => {
+  if (a.textContent?.trim() === view.link) a.textContent = view.name
+  const badge = view.badges?.[0]
+  if (!badge) return
+  a.setAttribute('aria-label', `${a.textContent}, ${badge.label}`)
+  if (badge.hint) a.dataset.tip = badge.hint
+  a.insertAdjacentHTML('afterend', subjectBadgeHtml(view))
 }
 
 /** A quote as one line, cut to what fits a summary: its whole is one press away. */
@@ -156,7 +186,11 @@ const quoteFold = (name: string, quote: string) =>
 
 const sourceHtml = (ref: Ref, subjects: readonly SubjectView[] | undefined, links: RefLinks) => {
   if (ref.t === 'link') {
-    const name = esc(ref.href.replace(/^https?:\/\//, ''))
+    const view = subjects?.find((s) => s.link === ref.href)
+    const badge = view?.badges?.[0]
+    const name = esc(view?.name ?? ref.href.replace(/^https?:\/\//, ''))
+    if (view && safeHref(ref.href))
+      return `<li class="src"><a class="src-open" href="${esc(ref.href)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(badge?.hint ?? ref.href)}"${badge ? ` aria-label="${esc(`${view.name}, ${badge.label}`)}"` : ''}>${ICON.globe}<span>${name}</span></a>${subjectBadgeHtml(view)}</li>`
     return safeHref(ref.href) ? `<li class="src"><a class="src-open" href="${esc(ref.href)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(ref.href)}">${ICON.globe}<span>${name}</span></a></li>` : `<li class="src">${name}</li>`
   }
   const key = ref.t === 'message' ? `message:${ref.m}` : ref.id

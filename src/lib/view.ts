@@ -174,6 +174,7 @@ export {
   /** @provisional */ messageReferences,
   /** @provisional */ referenceCss,
   /** @provisional */ sourcesHtml,
+  /** @provisional */ subjectBadgeHtml,
   /** @provisional */ threadHome,
 } from '../shared/references.ts'
 export type { DocumentLink, RefLinks } from '../shared/references.ts'

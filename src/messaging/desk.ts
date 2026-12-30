@@ -42,6 +42,9 @@ const RETIRE_GATHER_MS = 150
 const SESSION_ID = /^\d{8}-\d{6}-[0-9a-f]{4}$/
 
 type DeskDeps = {
+  /** What running extensions claim of the links in messages, and say of what they claim. */
+  claims: SubjectReads['claims']
+  views: SubjectReads['views']
   paths: SystemPaths
   readConfig: () => Config
   sessions: () => Session[]
@@ -546,6 +549,8 @@ export const messagingDesk = (deps: DeskDeps) => {
         return { file: copy?.file, ...(info.location.t === 'worktree' && { where: `in ${info.location.owner}’s worktree` }) }
       },
       board: () => (board ??= deps.board()),
+      claims: deps.claims,
+      views: deps.views,
     }
   }
 
@@ -557,7 +562,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       const fact = read(n)
       const reactions = [...(state.reactions.get(n) ?? [])].filter(([, ws]) => ws.size).map(([emoji, ws]) => ({ emoji, by: [...ws].map(partyOf) }))
       const labels = [...(state.labels.get(n) ?? [])].map(([word, l]) => ({ word, ...(l.ref && { ref: l.ref }), by: partyOf(l.w), at: l.at }))
-      const subjects = fact.refs?.length || fact.text.includes(REF_SCHEME) ? subjectViews(fact, (reads ??= subjectReads(state))) : []
+      const subjects = fact.refs?.length || fact.text.includes(REF_SCHEME) || fact.text.includes('https://') ? subjectViews(fact, (reads ??= subjectReads(state))) : []
       return { ...fact, root, home, author: partyOf(w), ...(fact.to && { addressed: fact.to.map(partyOf) }), ...(reactions.length && { reactions }), ...(labels.length && { labels }), ...(subjects.length && { subjects }) }
     })
   }

@@ -19,6 +19,9 @@
     "hub/src/shared/markdown.ts",
     "hub/src/shared/references.ts#linkSubjects",
     "hub/src/shared/references.ts#sourcesHtml",
+    "hub/src/shared/references.ts#subjectBadgeHtml",
+    "hub/src/messaging/subjects.ts#claimedIn",
+    "hub/src/messaging/subjects.ts#claimOf",
     "hub/extensions/quote/client/notes.ts#aboutMessage",
     "hub/src/mod/skills/messaging/SKILL.md"
   ]
@@ -60,6 +63,13 @@ opening: a new kind of subject is one more reader, never a second mechanism.
   opens it), derived by [`subjectViewOf`](ref:hub/src/messaging/subjects.ts#subjectViewOf) from the log, the cards,
   the checkouts and, only for kept items, floors and extensions' kinds, the board. Never stored. A kind no running part
   of the tower declares is left out, so readers draw its label.
+- *Claimed links.* An extension's own kind may claim URLs (`links`, `:name` segments): a URL a message's words link
+  or its sources name that one matches reads as that kind's key
+  ([`claimedIn`](ref:hub/src/messaging/subjects.ts#claimedIn), [`claimOf`](ref:hub/src/messaging/subjects.ts#claimOf)),
+  so a plain link becomes a subject with no writer change, old messages included. The extension's synchronous `views`
+  names it and gives its badges from what it already holds, and being called tells it someone reads the subject now;
+  readers draw the first badge after the link as a lamp and a word
+  ([`subjectBadgeHtml`](ref:hub/src/shared/references.ts#subjectBadgeHtml)). pr-status's pull requests are the first.
 - *Readers.* The CLI prints the words as written (label and key) and each source as a `↳ source:` line with its
   name, place, where it is, its quote, then its key and how to open it ([words](ref:hub/src/messaging/words.ts));
   exports say sources the same way and give an inline reference's key as its tip. A worker opens each kind with the

@@ -299,12 +299,20 @@ const sourceLines = (ref: Ref, subjects?: SubjectView[]): string[] => {
   return [`↳ source: ${name}${gone}${quote}`, `    ${[key, !view?.gone && view?.open].filter(Boolean).join(' · ')}`]
 }
 
+/** A link an extension claimed, as a worker reads it: its kind, its name and what its first badge says, the first line of that badge's hint after it. */
+const claimedLine = (s: SubjectView): string => {
+  const badge = s.badges?.[0]
+  const hint = badge?.hint?.split('\n')[0]
+  return `↳ ${s.kind.slice(s.kind.indexOf('.') + 1)}: ${[s.name, badge?.label].filter(Boolean).join(' ')}${hint ? ` · ${hint}` : ''}`
+}
+
 const messageLines = (v: MessageView, place: string, now: number, extra: string[] = []): string[] => {
   const head = [`${messageLabel(v.n)}`, v.t === 'reply' ? `re ${messageLabel(v.re)}` : place, `by ${named(v.author)}`, at(v.at, now)]
   const lines = [head.join(' · ')]
   if (v.addressed?.length) lines.push(`  to ${v.addressed.map(named).join(', ')}`)
   for (const line of v.text.split('\n')) lines.push(`  ${line}`)
   for (const ref of v.refs ?? []) lines.push(...sourceLines(ref, v.subjects).map((line) => `  ${line}`))
+  for (const s of v.subjects ?? []) if (s.link) lines.push(`  ${claimedLine(s)}`)
   if (v.ack?.length) lines.push(`  acks ${v.ack.map(messageLabel).join(', ')}`)
   if (v.reactions?.length) lines.push(`  ${v.reactions.map((r) => `${r.emoji} ${r.by.map((p) => p.name).join(', ')}`).join('  ')}`)
   if (v.labels?.length) lines.push(`  labels: ${v.labels.map((l) => `[${l.word}]${l.ref ? ` → ${refName(l.ref, v.subjects)}` : ''} by ${l.by.name}`).join(', ')}`)

@@ -44,6 +44,48 @@ export type SubjectReads = {
   /** The current copy of a document key (`doc:` or `doc-copy:`): its file and where it is. */
   document: (key: string) => { file?: string; where?: string; gone?: string }
   board: () => Board
+  /** The URL patterns running extensions claim, in resolved order. */
+  claims: () => readonly Claim[]
+  /** What the extension owning `kind` says of these keys now, through its `views`; none when it has none. */
+  views: (kind: string, keys: string[]) => Record<string, { name?: string; badges?: SubjectView['badges'] }> | undefined
+}
+
+/** A URL pattern an extension's subject kind claims (`links`): `kind` is `<cap>.<kind>`, `at` where its subjects sit. */
+export type Claim = { kind: string; at: string; pattern: RegExp }
+
+/** A claim read from a `links` pattern: each `:name` segment one segment of any URL it matches, a query or fragment after allowed. */
+export const claimOf = (kind: string, at: string, link: string): Claim => {
+  const { host, pathname } = new URL(link.replace(/\/:([a-z]+)/g, '/__$1__'))
+  const path = pathname.split('/').slice(1).map((s) => (/^__[a-z]+__$/.test(s) ? '([^/?#]+)' : s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  return { kind, at, pattern: new RegExp(`^https://(${host.replace(/\./g, '\\.')})/${path.join('/')}/?(?:[?#].*)?$`) }
+}
+
+/** The key a claimed URL reads as, `<kind>:<at>/<host>/<each :name's segment>`, or none when no claim takes it: the first claim in resolved order wins. */
+export const claimedKey = (href: string, claims: readonly Claim[]): string | undefined => {
+  for (const c of claims) {
+    const found = c.pattern.exec(href)
+    if (found) return `${c.kind}:${c.at}/${found.slice(1).map(decodeURIComponent).join('/')}`
+  }
+  return undefined
+}
+
+/** The links a message's words make, as markdown reads them, and its link sources: each URL once. */
+const linksOf = (m: Pick<Message, 'text' | 'refs'>): string[] => {
+  const hrefs: string[] = []
+  if (m.text.includes('https://')) reading.walkTokens(reading.lexer(m.text), (token) => void (token.type === 'link' && hrefs.push((token as Tokens.Link).href)))
+  for (const r of m.refs ?? []) if (r.t === 'link') hrefs.push(r.href)
+  return [...new Set(hrefs)]
+}
+
+/** The URLs in a message that a claim takes, by the subject key each reads as: the first URL of a subject when several name it. */
+export const claimedIn = (m: Pick<Message, 'text' | 'refs'>, claims: readonly Claim[]): Map<string, string> => {
+  const found = new Map<string, string>()
+  if (!claims.length) return found
+  for (const href of linksOf(m)) {
+    const key = claimedKey(href, claims)
+    if (key !== undefined && !found.has(key)) found.set(key, href)
+  }
+  return found
 }
 
 /** The subject keys a message names, inline and as sources, each subject once in the order first named. */
@@ -144,6 +186,26 @@ export const subjectViewOf = (read: SubjectKey, reads: SubjectReads): SubjectVie
   return view(boardName(found, read), tag ? { open: `tower read ${tag}` } : {})
 }
 
-/** Every subject a message names, as it is now; none when it names none. */
-export const subjectViews = (m: Pick<Message, 'text' | 'refs'>, reads: SubjectReads): SubjectView[] =>
-  subjectKeysOf(m).flatMap((read) => subjectViewOf(read, reads) ?? [])
+/**
+ * The subjects the URLs a claim takes name, each asked of its kind's `views` once per kind: its name and badges as
+ * the extension says, else the URL without its scheme, so a reader draws at least the link.
+ */
+const claimedViews = (claimed: Map<string, string>, reads: SubjectReads): SubjectView[] => {
+  const byKind = Map.groupBy(claimed.keys(), (key) => key.slice(0, key.indexOf(':')))
+  return [...byKind].flatMap(([kind, keys]) => {
+    const said = reads.views(kind, keys) ?? {}
+    return keys.map((key) => {
+      const link = claimed.get(key)!
+      const { name, badges } = said[key] ?? {}
+      return { key, kind, name: name ?? link.replace(/^https:\/\//, ''), link, ...(badges?.length && { badges }) }
+    })
+  })
+}
+
+/** Every subject a message names, as it is now, and every URL in it a claim takes; none when it names none. */
+export const subjectViews = (m: Pick<Message, 'text' | 'refs'>, reads: SubjectReads): SubjectView[] => {
+  const named = subjectKeysOf(m).flatMap((read) => subjectViewOf(read, reads) ?? [])
+  const claimed = claimedIn(m, reads.claims())
+  for (const view of named) claimed.delete(view.key)
+  return [...named, ...claimedViews(claimed, reads)]
+}

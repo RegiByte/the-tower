@@ -17,6 +17,7 @@ import { discover, folderStamp } from '../extensions.ts'
 import { skillsIn } from '../skills.ts'
 import { escapesIn, escapeWords, type OutsideError } from '../inside.ts'
 import type { Skill } from '../shared/skills.ts'
+import { claimOf, type Claim } from '../messaging/subjects.ts'
 import { importFresh } from '../fresh-imports.ts'
 import { rendererRegions } from '../renderers.ts'
 import '../lent-modules.ts'
@@ -40,6 +41,7 @@ import {
   type Slot,
   type Start,
   type Started,
+  type SubjectViews,
   type StartCtx,
   type StreamFact,
 } from '../shared/extensions.ts'
@@ -77,6 +79,8 @@ export type Instance = {
   read(name: string, req: { params: Record<string, string>; query: unknown }, caller: Caller): unknown
   /** Its folds by subject kind, and what each gets as `own` at a subject. */
   folds: Record<string, Fold>
+  /** Per own subject kind claiming links, what a read of messages says of its keys. */
+  views: Record<string, SubjectViews>
   foldOwn(at: OwnAt): FoldCtx['own']
   /** Logs one of its facts on a session through the host, its value already checked, `by` who wrote it: what a writable fact's door does. */
   writeFact(session: string, name: string, value: unknown, by: string): Promise<void>
@@ -258,6 +262,27 @@ export const extensions = defineResource({
           for (const message of lacks) if (!a.problems.some((p) => p.message === message)) record(a.id, { lane: 'launch', level: 'warn', code: 'invalid', message, at: Date.now(), path: 'skills' })
           return skills.map((s) => ({ cap: a.provides, ...s }))
         }),
+      /** The URLs the running extensions' own subject kinds claim, in resolved order. */
+      claims: (): Claim[] =>
+        running().flatMap(({ a }) =>
+          Object.entries(a.manifest.subjects ?? {}).flatMap(([kind, decl]) => (decl.links ?? []).map((link) => claimOf(`${a.provides}.${kind}`, decl.in, link))),
+        ),
+      /**
+       * What the running extension owning `kind` says of these keys through its `views`: none when it runs no view for the
+       * kind, or its view throws, which costs only the badges of that read and is recorded as its problem.
+       */
+      views: (kind: string, keys: string[]): ReturnType<SubjectViews> | undefined => {
+        const cap = kind.slice(0, kind.indexOf('.'))
+        const found = running().find(({ a }) => a.provides === cap)
+        const view = found?.instance.views[kind.slice(cap.length + 1)]
+        if (!found || !view) return undefined
+        try {
+          return view(keys)
+        } catch (err) {
+          record(found.a.id, { lane: 'fold', level: 'error', code: 'threw', message: (err as Error).message, path: `subjects.${kind.slice(cap.length + 1)}`, at: Date.now() })
+          return undefined
+        }
+      },
       /** Where each running extension's own subject kinds sit, by kind, `<cap>.<kind>`. */
       subjects: (): Map<string, SubjectDecl> =>
         new Map(running().flatMap(({ a }) => Object.entries(a.manifest.subjects ?? {}).map(([kind, decl]) => [`${a.provides}.${kind}`, decl] as const))),
@@ -591,6 +616,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
       manifest: a.manifest,
       halting: false,
       folds: { ...projectedFolds(a), ...started.folds },
+      views: started.views ?? {},
       foldOwn: stores.foldOwn,
       writeFact: stores.writeFact,
       threw: stores.threw,

@@ -432,6 +432,9 @@ export type FoldCtx = {
  */
 export type Fold = (value: any, ctx: FoldCtx) => Part
 
+/** What a subject of an extension's own kind is, by key, as a read of messages names it: its name, and its badges. A key left out is drawn as its link. */
+export type SubjectViews = (keys: string[]) => Record<string, { name?: string; badges?: Badge[] }>
+
 /** An item of a collection, as `ctx.collections` lists it. `modifiedAt`: its version, epoch ms. */
 export type Item = { id: string; tag: string; size: number; modifiedAt: number }
 
@@ -798,6 +801,12 @@ export type Started = {
   reduce?: Record<string, Reduce>
   /** Per subject kind its manifest folds, its fold. @since 1.84 */
   folds?: Record<string, Fold>
+  /**
+   * Per subject kind of its own whose manifest claims `links`, what a read of messages says of each key named:
+   * synchronous, answered from what it already holds, never a call out. Being called is how it learns that someone
+   * reads those subjects now. @since 2.%NEXT:tower%
+   */
+  views?: Record<string, SubjectViews>
   /** A link per verb or hook its manifest's `around` names. @since 1.85 */
   around?: Record<string, AroundHandler>
   /** An answer per hook its manifest's `answers` names. @since 1.85 */
@@ -866,7 +875,7 @@ export const CTX_SINCE: {
 }
 
 /** The keys `start` may return. */
-export const STARTED_KEYS = ['halt', 'verbs', 'reads', 'parse', 'reduce', 'folds', 'around', 'answers', 'slots', 'board', 'launch'] as const
+export const STARTED_KEYS = ['halt', 'verbs', 'reads', 'parse', 'reduce', 'folds', 'views', 'around', 'answers', 'slots', 'board', 'launch'] as const
 
 const sinceAt =
   (version: string) =>
@@ -1106,6 +1115,13 @@ const SubjectDecl = z.strictObject({
   description: since(z.string().optional()),
   in: since(z.enum(['board', 'floor', 'card']).describe('Where its subjects sit: in its own part of the board, a floor or a card.')),
   list: since(z.string().min(1).describe('The array in its own x at `in` whose entries are the subjects; each has a `key`.')),
+  links: sinceAt('2.%NEXT:tower%')(
+    z
+      .array(z.string().regex(/^https:\/\/[a-z0-9.-]+(\/(:[a-z]+|[A-Za-z0-9._~-]+))+$/, 'https://<host>/<segment or :name>/…'))
+      .min(1)
+      .optional()
+      .describe('URLs it claims as its subjects, wherever a message links one: `https://github.com/:owner/:repo/pull/:n` reads as `<cap>.<kind>:<in>/github.com/<owner>/<repo>/<n>`.'),
+  ),
 })
 const Projection = z.strictObject({
   from: since(z.string().regex(/^fact:[a-z][a-z0-9.-]{0,47}$/, 'fact:<name>, one of its facts').describe('The fact it shows: fact:<name>.')),

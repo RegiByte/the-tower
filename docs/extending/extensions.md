@@ -350,6 +350,19 @@ doesn't declare costs its part on that subject, and its dependents' there, as a 
 extension whose folds take over 50 ms of one board is `slow`. Calling `ctx.board()` inside a fold throws: the fold
 has its `ctx.board`.
 
+**Links a message makes** (since 2.%NEXT:tower%) can be an extension's subjects. An own kind that declares `links`,
+URLs with `:name` segments (`"pr": { "in": "board", "list": "prs", "links": ["https://github.com/:owner/:repo/pull/:n"] }`),
+claims every URL a message's words link or its sources name that matches one, query and fragment aside: it reads as
+`<cap>.<kind>:<in>/<host>/<each :name's segment>` (`pr-status.pr:board/github.com/acme/widgets/412`), the first claim
+in resolved order winning. Writers change nothing, and messages written before the claim are claimed too. `start`
+returns `views`, per claiming kind, `(keys) => ({ [key]: { name?, badges? } })`: synchronous, called once per kind
+for each message a read gives, and answered from what the extension already holds, never by a call out, since a read
+waits on it. Being called is how it learns that someone reads those subjects now, so work for them can run only
+while they are read. Each claimed URL is among the message's `subjects` with its `link`, the extension's `name` (else
+the URL without its scheme) and `badges`; Messages draws a bare URL by that name and its first badge after it as a
+lamp and its label (`subjectBadgeHtml`), and `tower m read` prints it as `↳ <kind>: <name> <label> · <hint>`. A key
+left out of the answer, or a view that throws (a `threw` problem at `subjects.<kind>`), draws the link as written.
+
 `client` names a folder served at `/x/<cap>/`, with CORS; a `<name>.ts` there is served bundled as `<name>.js`, with
 its own modules and packages, and what it imports from the tower's `src/` loaded from the URL the tower serves it at,
 so it shares one instance with the page. An import of the library (`/lib/…`), of `/tower.js` or of an extension's
