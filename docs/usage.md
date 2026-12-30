@@ -114,7 +114,11 @@ for what the tower or a browser holds. Memory is resident memory, which counts a
 each: it ranks owners, and the sum is no measure of memory in use. `GET /machine` gives the same as data, read fresh on
 each request. While the machine is short of memory (the kernel says so) or a volume the tower writes to runs under
 20 GB free, `tower machine` says so first, and the board carries it as `machine` with the three heaviest workers, for
-extensions to tell you. A busy CPU never counts: busy is not pressure. Nothing is ever ended for you.
+extensions to tell you. The bundled Machine pressure extension does: while memory is tight or severe, the cards of the
+workers using the most carry what each uses ("2.1 GB"), and while memory or disk is severe one ask rings beside the
+waits, naming the heaviest worker or the volume that is nearly full. Dismissed, it stays away until the machine has had
+room again. A busy CPU never counts: busy is not pressure. Nothing is ever ended for you
+([extensions/machine](../extensions/machine/README.md); `extensions.machine.off` turns it off).
 
 A worker's terminal is Claude Code's own screen, so its keys are Claude's: drag to select and Ctrl+C copies (⌘C
 doesn't; Claude also copies as you select unless its `copyOnSelect` setting is off), and Ctrl+V pastes text and images.
