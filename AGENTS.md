@@ -135,6 +135,9 @@ CI (`.github/workflows/ci.yml`) runs these; run the same before pushing, and lea
 - A PR body has a **Surfaces** section: where else the content it changes appears (the page, the phone, Tower 3D,
   shown documents, messages, the shelf, workers through verbs), one line each, saying it got the change or which
   exception of decision `surface-parity` keeps it out.
+- A PR body ends with a **Built by** line: the callsign, runtime and model of each worker that wrote it (`Built by
+  ICARUS-23 · Claude Code · opus 5.5`), as `tower agent <CALLSIGN>` shows them. The lander repeats it in the landing
+  reply.
 - One concern per commit. A UI change carries screenshots and says what was and wasn't run. A host change says it
   kills running sessions when the host restarts.
 - A pull request's screenshots go on `main` of `RegiByte/the-tower-assets` under `pr-<n>/`, never in this repository,
