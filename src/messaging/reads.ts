@@ -50,6 +50,12 @@ export type MessageView = Message & {
   /** Paths in the words, with their current discussions, on history and thread reads. @since 2.161 */
   documents?: (DocumentInfo & { word: string })[]
   /**
+   * The images its words draw from a file the tower can read, each by its path as written and its size as a browser
+   * lays it out, read from the file's head now, on history and thread reads: a page lays each out before its bytes
+   * arrive. @since 2.%NEXT:tower%
+   */
+  images?: { src: string; w: number; h: number }[]
+  /**
    * The subjects its words' `tower:` links and its sources name, each once, as they are now; a kind no running part of
    * the tower knows is left out. On every read of messages. @since 2.193
    */

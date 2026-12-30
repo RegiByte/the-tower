@@ -1,4 +1,5 @@
-import { pathsIn } from '../shared/document-paths.ts'
+import { imagePathsIn, pathsIn } from '../shared/document-paths.ts'
+import { imageSizeAt } from '../image-size.ts'
 /**
  * Messaging as the tower serves it: the one writer, opened once the tower holds its port, and the verbs and reads over
  * it, each caller resolved to the worker it is when it acts (decision `messaging-log`).
@@ -581,6 +582,11 @@ export const messagingDesk = (deps: DeskDeps) => {
         if (/^\.[\w-]/.test(word) && info.location.t === 'gone' && !info.count) continue
         ;(view.documents ??= []).push({ word, ...info })
       }
+      const images = [...new Set(imagePathsIn(view.text))].flatMap((src) => {
+        const size = imageSizeAt(src)
+        return size ? [{ src, ...size }] : []
+      })
+      if (images.length) view.images = images
     }
     return views
   }
