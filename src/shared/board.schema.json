@@ -4342,7 +4342,8 @@
         "pane",
         "dialog",
         "list",
-        "side"
+        "side",
+        "glance"
       ],
       "description": "The room a view is drawn in, from a `chip` to a `pane`."
     },

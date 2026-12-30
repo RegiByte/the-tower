@@ -5,7 +5,7 @@ import { type Body, typeView, versioned } from '../shared/view-item.ts'
 
 /**
  * `tower/image`, the image view: the image in a `<tower-zoom>`, opened whole and centred, panned and zoomed inside the
- * view, over the sunk paper. On a location with an arg, the arg is the read of an image of the subject's, such as one a
+ * view, over the sunk paper; its glance, the image fitted whole. On a location with an arg, the arg is the read of an image of the subject's, such as one a
  * document shows, drawn alone in its place.
  */
 
@@ -17,8 +17,9 @@ const zoomHtml = (src: string, alt: string) =>
 
 const ofSubject = typeView({
   id: 'tower/image',
-  rules: RULES,
+  rules: `${RULES}\n  & .image-glance { flex: 1; min-width: 0; min-height: 0; padding: var(--sp-m); background: var(--sunk); }\n  & .image-glance img { width: 100%; height: 100%; object-fit: contain; }`,
   draw: (el, at: Body) => void (el.innerHTML = zoomHtml(versioned(at), at.title)),
+  glance: (el, at: Body) => void (el.innerHTML = `<div class="image-glance"><img src="${versioned(at)}" alt="${esc(at.title)}" draggable="false"></div>`),
   restyled: false,
 })
 

@@ -1,6 +1,6 @@
 import { esc } from '/lib/words.js'
 import { textLines } from '../shared/source-lines.ts'
-import { documentText, type Body, type Drawn, frameDoc, typeView } from '../shared/view-item.ts'
+import { bodyText, documentText, type Body, type Drawn, frameDoc, typeView } from '../shared/view-item.ts'
 import { frameSource, offsetIn, PASSAGE_RULES, pickPassages, type Picks, type Where } from '../shared/view-passages.ts'
 import { documentFoot, frameMarks, FOOT_RULES, MARK_RULES, markPassages, type Marks, sourceOf } from '../shared/view-marks.ts'
 
@@ -17,6 +17,18 @@ const RULES = `& .text-view { flex: 1; min-width: 0; min-height: 0; display: fle
   ${PASSAGE_RULES}
   ${MARK_RULES}
   ${FOOT_RULES}`
+
+/** The frame's document of text as written, in its `<article>`: srcdoc for a frame whose `writeText` writes the text once it loads. */
+const textDoc = (at: Body) => frameDoc(at.tower, at.docCss, '<base target="_blank"><article></article>')
+
+/** Writes `text` into the article of a frame's `doc` (`textDoc`), as written: the `<pre>` returned. */
+const writeText = (doc: Document, text: string) => {
+  const pre = doc.createElement('pre')
+  pre.className = 'item-text'
+  pre.textContent = text
+  doc.querySelector('article')!.append(pre)
+  return pre
+}
 
 async function draw(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
   const text = await documentText(el, at)
@@ -35,10 +47,7 @@ async function draw(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
     frame.removeEventListener('load', bind)
     const doc = frame.contentDocument
     if (closed || !doc) return
-    const pre = doc.createElement('pre')
-    pre.className = 'item-text'
-    pre.textContent = text
-    doc.querySelector('article')!.append(pre)
+    const pre = writeText(doc, text)
     const where: Where = (_, range) => {
       const [from, to] = [offsetIn(pre, range.startContainer, range.startOffset), offsetIn(pre, range.endContainer, range.endOffset)]
       const picked = text.slice(from, to)
@@ -51,7 +60,7 @@ async function draw(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
     if (at.scroll !== undefined) doc.defaultView!.scrollTo(0, at.scroll)
     loaded = true
   })
-  frame.srcdoc = frameDoc(at.tower, at.docCss, '<base target="_blank"><article></article>')
+  frame.srcdoc = textDoc(at)
   return {
     update: () => (picks?.update(), regions?.update()),
     show: (s) => s.kind === 'passage' && !!marks?.reveal(s.key),
@@ -61,4 +70,19 @@ async function draw(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
   }
 }
 
-export const mount = typeView({ id: 'tower/text', rules: RULES, draw, restyled: true })
+/** The text's glance: its first lines as written, cut at the region's edge. */
+async function glance(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
+  const text = await bodyText(el, at)
+  if (typeof text !== 'string') return undefined
+  el.innerHTML = `<iframe title="${esc(at.title)}" sandbox="allow-same-origin"></iframe>`
+  const frame = el.querySelector('iframe')!
+  let closed = false
+  frame.addEventListener('load', function bind() {
+    frame.removeEventListener('load', bind)
+    if (!closed && frame.contentDocument) writeText(frame.contentDocument, text)
+  })
+  frame.srcdoc = textDoc(at)
+  return { close: () => void (closed = true) }
+}
+
+export const mount = typeView({ id: 'tower/text', rules: RULES, draw, glance, restyled: true })

@@ -70,7 +70,7 @@ export const rules = `
 `
 
 const diagrams: Record<string, Sketch> = {
-  'board.main': 'file', 'board.dialog': 'palette', 'board.rail': 'rail', 'board.nav': 'sections',
+  'board.main': 'file', 'board.glance': 'file', 'board.dialog': 'palette', 'board.rail': 'rail', 'board.nav': 'sections',
   'board.strip': 'strip', 'board.sections': 'sections', 'board.sign': 'menu', 'board.palette': 'palette',
   'board.screen': 'strip', 'board.hire': 'settings', 'board.notes': 'strip', 'board.skyline': 'file',
   'floor.section': 'floor', 'floor.sign': 'floor', 'floor.trays': 'floor',
