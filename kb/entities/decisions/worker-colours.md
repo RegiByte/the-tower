@@ -19,6 +19,7 @@
     "hub/src/shared/hue.ts#washes",
     "hub/src/shared/hue.ts#washing",
     "hub/src/shared/hue-drawn.ts#drawnHue",
+    "hub/src/shared/theme-read.ts#perTheme",
     "hub/src/shared/hue.ts#HUE_CSS",
     "hub/src/bridge/folds.ts#foldBoard",
     "hub/src/views/card.ts",
@@ -54,8 +55,8 @@ competing with it: readable in every theme, and never louder than a card that ne
   `--card-hover`, `--selected-fill`): 4.5:1 for the title, which is text, with 0.3 of headroom for a needs-you fill and a
   wash laid over those surfaces ([`hueTextOn`](ref:hub/src/shared/design.ts#hueTextOn)), 3:1 for a mark (`hueOn`). A colour that already reaches it
   is drawn as picked. [`drawnHueText`](ref:hub/src/shared/hue-drawn.ts#drawnHueText) and
-  [`drawnHue`](ref:hub/src/shared/hue-drawn.ts#drawnHue) read the theme's tokens as painted pixels when they draw, so a
-  token in any colour syntax, and a user's theme, fit like a bundled one; a translucent surface shows one of the others
+  [`drawnHue`](ref:hub/src/shared/hue-drawn.ts#drawnHue) read the theme's tokens as painted pixels, once per theme
+  ([`perTheme`](ref:hub/src/shared/theme-read.ts#perTheme)), so a token in any colour syntax, and a user's theme, fit like a bundled one; a translucent surface shows one of the others
   under it, so the colour is fitted to the opaque ones. `tool:contrast` fits the ten names to every bundled theme's
   card surfaces and measures each, and the needs-you fills over them. Renderers draw again when the scheme, the themes or the viewer's prefs change.
 - **The wash keeps the background's lightness.** [`washOf`](ref:hub/src/shared/design.ts#washOf) gives the hue's
