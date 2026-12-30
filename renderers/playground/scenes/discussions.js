@@ -2,10 +2,10 @@
 export const scene = {
   id: 'discussions',
   title: 'Document and image discussions',
-  about: 'Open the discussion from the toolbar or a hub document, a worktree copy, a missing file or an attached image. Escape returns to the link.',
-  size: [1080, 580],
-  css: '#messages { height: 530px; }',
-  html: () => '<div id="tools" data-view="comms/discussion"></div><div id="messages" data-view="comms/home"></div>',
+  about: 'Open the discussion from the toolbar or a hub document, a worktree copy, a missing file or an attached image. Escape returns to the link. Below, plan.md\'s own discussion says its unsent notes, with a button that opens the document.',
+  size: [1080, 900],
+  css: '#messages { height: 530px; } #noted { height: 300px; margin-top: 12px; }',
+  html: () => '<div id="tools" data-view="comms/discussion"></div><div id="messages" data-view="comms/home"></div><div id="noted" data-view="comms/home"></div>',
   async wire(doc, win) {
     const { mount, toolbar } = await import('/x/comms/home.js')
     const documents = ['plan.md', 'notes.md', 'archive.md'].map((name, i) => ({
@@ -38,6 +38,9 @@ export const scene = {
     const tools = doc.getElementById('tools')
     if (!tools) throw new Error('Missing toolbar')
     await toolbar(tools, { ...ctx, subject: { kind: 'document', key: 'document:' + documents[0].home, value: { of: { kind: 'item', key: 'item:lab/plan.md' }, source: documents[0].home, found: {} } } })
+    const noted = doc.getElementById('noted')
+    if (!noted) throw new Error('Missing document discussion host')
+    await mount(noted, { ...ctx, args: [documents[0].home] })
     const row = host.querySelector('[data-row="2"] .text')
     if (!row) throw new Error('Missing image message')
     row.insertAdjacentHTML('beforeend', '<button data-image><img width="120" alt="Harbor" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Cpath fill=%22%239cd9ea%22 d=%22M0 0h600v400H0z%22/%3E%3Ccircle cx=%22420%22 cy=%22190%22 r=%2270%22 fill=%22%23ffd879%22/%3E%3Cpath fill=%22%23206882%22 d=%22M0 240h600v160H0z%22/%3E%3C/svg%3E"></button>')
