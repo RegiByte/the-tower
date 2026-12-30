@@ -51,7 +51,10 @@ const linkHtml = ({ href, title }: Tokens.Link | Tokens.Image, inner: string, at
 /** Words drawn inside a page open their links in a tab of their own. */
 const AWAY = ' target="_blank" rel="noopener noreferrer"'
 
-const imageHtml = ({ href, title, text }: Tokens.Image) => `<img src="${esc(href)}" alt="${esc(text)}"${titled(title)}>`
+/** An image loads as it nears the view and decodes off the main thread: a long document or conversation holds many. */
+const LAZY = ' loading="lazy" decoding="async"'
+
+const imageHtml = ({ href, title, text }: Tokens.Image) => `<img src="${esc(href)}"${LAZY} alt="${esc(text)}"${titled(title)}>`
 
 const fenceHtml = ({ text, lang }: Tokens.Code) =>
   `<figure class="code"><button type="button" data-copy-code aria-label="copy the code">copy</button><pre><code>${highlightLines(text.split('\n'), fenceLang(lang)).join('\n')}</code></pre></figure>\n`
@@ -197,7 +200,7 @@ const readmeTagsHtml = (html: string, refs: ReadmeRefs, open: string[]): string 
     }
     const attrs = attrsOf(tag, raw!, refs)
     if (attrs === undefined) continue
-    out += `<${tag}${attrs}>`
+    out += `<${tag}${attrs}${tag === 'img' ? LAZY : ''}>`
     if (!VOID.has(tag)) open.push(tag)
   }
   return out + textOf(html.slice(last))
@@ -235,7 +238,7 @@ const readmeMarked = (refs: ReadmeRefs, open: string[]) =>
         const image = refs.image(token.href)
         if (!image) return esc(token.text || token.href)
         if ('href' in image) return `<a href="${esc(image.href)}"${AWAY}>${esc(token.text || token.href)}</a>`
-        return `<img src="${esc(image.src)}" alt="${esc(token.text)}"${titled(token.title)}>`
+        return `<img src="${esc(image.src)}"${LAZY} alt="${esc(token.text)}"${titled(token.title)}>`
       },
     },
   })
