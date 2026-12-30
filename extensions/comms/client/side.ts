@@ -1,4 +1,4 @@
-import { watchNotes } from './notes.ts'
+import { QUOTE, notesWords, watchNotes } from './notes.ts'
 import { retryReads } from './retry.ts'
 import { type Board, workerCardOf } from '/lib/board.js'
 import { lampOf } from '/lib/cards.js'
@@ -55,6 +55,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .mute { display: grid; place-items: center; width: 14px; flex: none; color: var(--faint); }
   & .mute .icon { width: 14px; height: 14px; }
   & .new { flex: none; color: var(--muted); font: 400 var(--fs-s)/1 var(--ui); font-variant-numeric: tabular-nums; }
+  & .notes { display: flex; align-items: center; gap: var(--sp-2xs); white-space: nowrap; }
   & .pre { width: 14px; flex: none; display: grid; place-items: center; color: var(--faint); }
   & .pre .icon { width: 14px; height: 14px; }
   & .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -196,7 +197,7 @@ export const mount: Mount = (host, ctx) => {
     const muted = inbox.isMuted(board, e.home) ? ' muted' : ''
     const tally = e.waits ? `<span class="count">${e.waits}</span>` : muted ? `<span class="mute">${MUTED}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
     const count = notes[e.home]
-    const unsent = count ? `<span class="new">${esc(String(count))} unsent</span>` : ''
+    const unsent = count ? `<span class="new notes" title="${esc(`${notesWords(count)} on ${e.name} kept on the document, not sent yet`)}">${QUOTE}${notesWords(count)}</span>` : ''
     return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}${muted}"${muted && ' title="Muted"'} href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name"${tipOf(e.home)}>${e.folder ? `<span class="sub">${esc(e.folder)}/</span>` : ''}${esc(e.name)}${sub}</span>${unsent}${tally}</a>`
   }
 
