@@ -557,7 +557,13 @@ const ownerWords = (owner: MachineRead['owners'][number]): string =>
   owner.t !== 'session' ? OWNER_WORDS[owner.t] : (owner.callsign ?? `session ${owner.session}, which this tower doesn't hold`)
 
 /** What `tower machine` prints: memory, each volume, then each owner heaviest first. */
-export const machineLines = ({ memory, volumes, owners, processes }: MachineRead): string[] => [
+const pressureWords = (pressure: MachineRead['pressure']): string =>
+  pressure === null
+    ? 'pressure: none, the machine has room'
+    : `pressure: ${pressure.level}, ${pressure.why === 'disk' ? `${pressure.disk!.freeGb} GB free on the volume of ${pressure.disk!.dir}` : 'memory'}, since ${when(pressure.since)}`
+
+export const machineLines = ({ memory, volumes, owners, processes, pressure }: MachineRead): string[] => [
+  pressureWords(pressure),
   `memory: ${bytesWords(memory.used)} of ${bytesWords(memory.total)} in use, ${bytesWords(memory.swap)} of swap; the kernel's pressure: ${memory.level}`,
   ...volumes.map(({ dirs, free, size }) => `disk: ${bytesWords(free)} free of ${bytesWords(size)} on the volume of ${dirs[0]}${dirs.length > 1 ? ` and ${plural(dirs.length - 1, 'dir')}` : ''}`),
   `${processes} processes by owner, resident memory (a page shared by several counts in each, so the sum is no measure of memory in use) and CPU in cores:`,

@@ -22,6 +22,7 @@ const ASKED = 'fixed when the worker asks, never changing while it waits'
  * the n-th of a choice), with why.
  */
 const ATOMIC: Record<string, string> = {
+  'board.machine.heaviest': 'three sessions at most, there only while the machine is short of memory or disk',
   'board.floors[].shelf': "the floor's shelf as the config lists it, changing only when the user edits it",
   'board.floors[].cards[].exempt': "a worker's exemptions from Tidy, rare, changing when one is granted",
   'board.floors[].cards[].shown': 'growing by one when the worker shows something, a few times a session',

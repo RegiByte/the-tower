@@ -198,9 +198,12 @@ export const volumesOf = (dirs: string[]): Volume[] => {
 /** The machine as one read finds it: its memory, the volumes of `dirs`, and whose its processes' memory and CPU are. */
 export type MachineReading = { memory: Memory; volumes: Volume[]; footprints: Footprint[]; processes: number }
 
+/** Whose the scanned processes' memory and CPU are, this system's daemons found by their pid files. */
+export const footprintsIn = (paths: SystemPaths, { procs }: ProcessScan): Footprint[] => footprints(procs, daemonsIn(paths, procs))
+
 export const readMachine = async (paths: SystemPaths, dirs: string[]): Promise<MachineReading> => {
-  const [{ procs }, memory] = await Promise.all([scanProcesses(), platform().memory()])
-  return { memory, volumes: volumesOf(dirs), footprints: footprints(procs, daemonsIn(paths, procs)), processes: procs.length }
+  const [scan, memory] = await Promise.all([scanProcesses(), platform().memory()])
+  return { memory, volumes: volumesOf(dirs), footprints: footprintsIn(paths, scan), processes: scan.procs.length }
 }
 
 /** Sends each process SIGTERM and returns the ones signalled: a process that exited since it was listed is skipped. */

@@ -112,7 +112,9 @@ process is, heaviest first. Each worker counts its own Claude, what it started a
 tower's own daemons and the rest of the machine (a browser, your other apps) count apart, so a worker is never blamed
 for what the tower or a browser holds. Memory is resident memory, which counts a page shared by several processes in
 each: it ranks owners, and the sum is no measure of memory in use. `GET /machine` gives the same as data, read fresh on
-each request.
+each request. While the machine is short of memory (the kernel says so) or a volume the tower writes to runs under
+20 GB free, `tower machine` says so first, and the board carries it as `machine` with the three heaviest workers, for
+extensions to tell you. A busy CPU never counts: busy is not pressure. Nothing is ever ended for you.
 
 A worker's terminal is Claude Code's own screen, so its keys are Claude's: drag to select and Ctrl+C copies (⌘C
 doesn't; Claude also copies as you select unless its `copyOnSelect` setting is off), and Ctrl+V pastes text and images.

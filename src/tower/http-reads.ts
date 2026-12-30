@@ -12,6 +12,7 @@ import { placedOn } from '../bridge/board.ts'
 import { changesIn, goneChangesIn } from '../changes.ts'
 import { readLanded } from '../landed.ts'
 import { originUrl, readMachine } from '../machine.ts'
+import { pressureOf } from '../bridge/pressure.ts'
 import type { QUERIES } from '../shared/api.ts'
 import { pace } from '../shared/limits.ts'
 import { briefConfig, callsignsOf, outsideProject, projectDirs, sessionDirs, worktreeName, type SessionLog } from '../shared/model.ts'
@@ -159,7 +160,13 @@ export const sessionReads = ({ paths, readConfig, servedNow, system, publisher: 
     const { memory, volumes, footprints, processes } = await readMachine(paths, [path.dirname(paths.config), ...new Set(Object.values(config.projects).flatMap(projectDirs))])
     const callsign = callsignsOf(config)
     const owners = footprints.map((f) => (f.t === 'session' && system.session(f.session) ? { ...f, callsign: callsign(f.session) } : f))
-    return json({ memory, volumes, owners, processes } satisfies Reads['machine'])
+    const reading = {
+      memory: memory.level,
+      volumes: volumes.map((v) => ({ dir: v.dirs[0]!, free: v.free })),
+      sessions: owners.flatMap((o) => (o.t === 'session' && 'callsign' in o ? [{ session: o.session, rss: o.rss }] : [])),
+    }
+    const pressure = pressureOf(reading, system.pressure(), Date.now()) ?? null
+    return json({ memory, volumes, owners, processes, pressure } satisfies Reads['machine'])
   }
 
   return { archive, conversations, conversation, toolCall, timeline, changes, summaryRead, landingRead, statsRead, origins, machine }

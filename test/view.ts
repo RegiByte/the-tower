@@ -28,6 +28,7 @@ export const viewOf = (config: Config, over: Partial<SystemView> = {}): SystemVi
   viewers: {},
   marks: NO_MARKS,
   mail: [],
+  pressure: undefined,
   now: 0,
   ...over,
 })
