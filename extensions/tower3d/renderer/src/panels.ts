@@ -445,7 +445,7 @@ export function startPanels(started: PanelsDeps) {
     const doc = panelAs('doc')
     if (doc?.project !== project || doc.n !== n) return
     patchPanel({ ...doc, file: shown })
-    $('doc-body').innerHTML = docHtml({ files, file: shown, text, url: shelfUrl(project, n, shown ?? ''), hub: boardNow()!.floors.find((f) => f.id === project)!.hub }, frameLook(tower))
+    $('doc-body').innerHTML = docHtml({ files, file: shown, text, url: shelfUrl(project, n, shown ?? ''), globHub: 'md' in entry ? boardNow()!.floors.find((f) => f.id === project)!.hub : undefined }, frameLook(tower))
   }
 
   /** The shelf file open in the reader changed on disk: read and set again where it was scrolled to. */
