@@ -147,6 +147,7 @@ function render() {
   limitsFoot.place($('limits'), board().limits.map(limitsSubject))
   const floors = $('floors')
   floors.classList.toggle('hue-washing', washing(board()))
+  document.body.classList.toggle('crew-dragging', draggingCrew())
   // The selected worker's row stays where a move or a click left it while in sight, so a move key's target stays in view.
   const anchor = sightAnchorOf(floors, selected())
   morphPanel(floors, floorsTopDown().map(floorHtml).join(''))
@@ -487,7 +488,7 @@ function noticeShown(all) {
   shownPrimed = true
 }
 
-const { origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, paintKeys, closeDrawer, toggleSide, fitSplit } = await sidebar({ render, selected, callsign, heldWhy, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml: (f) => trayRowsHtml(f), limitsFootHtml: (limits) => limitsFoot.slotHtml(limitsSubject(limits)), heed, withKeys, opensHtml: (subject) => opensHtml(subject), holdsOf: (region) => placing().regions.find((r) => r.id === region)?.holds ?? [], regionLayout: (region) => { const p = placing(); return { region: p.regions.find((r) => r.id === region), entry: p.layout[region] } } })
+const { origins, wireCrewGrips, draggingCrew, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, paintKeys, closeDrawer, toggleSide, fitSplit } = await sidebar({ render, selected, callsign, heldWhy, unresumableHtml, board, pageNow, floorOf, paint, viewer, keepViewer, findCard, at, trayRowsHtml: (f) => trayRowsHtml(f), limitsFootHtml: (limits) => limitsFoot.slotHtml(limitsSubject(limits)), heed, withKeys, opensHtml: (subject) => opensHtml(subject), holdsOf: (region) => placing().regions.find((r) => r.id === region)?.holds ?? [], regionLayout: (region) => { const p = placing(); return { region: p.regions.find((r) => r.id === region), entry: p.layout[region] } } })
 watchCalls(/** @type {HTMLElement} */ (document.querySelector('.side')))
 wireCrewGrips($('floors'))
 
