@@ -3578,6 +3578,16 @@
           },
           "description": "Additions by subject, including projected contributions."
         },
+        "optsInto": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "The opt-in regions its folds ask their contributions be drawn in, by subject kind (`Region.optIn`)."
+        },
         "triggers": {
           "type": "array",
           "items": {

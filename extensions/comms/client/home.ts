@@ -10,7 +10,7 @@ import '/lib-ui/split.js'
 import { type Board, type Card, type Subject, cardSubject, directSubject, isBadKey, linesSubject, messageSubject, subjectKey, threadSubject, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
 import { actionId, actionWords, addedActions, glyphHtml, glyphOf } from '/lib/layout.js'
 import { type MenuLine, type MenuPick, menuItemOf, subjectMenu } from '/lib/palette.js'
-import { badgeHtml, rankedBadges } from '/lib/layout.js'
+import { badgeHtml, optedBadges } from '/lib/layout.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
 import { clientOf } from '/lib/client.js'
@@ -391,12 +391,13 @@ const avatarHtml = (board: Board, who: string, p: Party, small = false) => {
 }
 
 /**
- * The badges extensions give the worker `w` that set it apart (a role other than the default, whose work it reviews),
- * drawn beside its name; none for the user or an extension, nor a badge marked `usual`.
+ * The badges drawn beside the worker `w`'s name where it wrote, the region `card.author`: those of the folds that ask
+ * for it (a role other than the default, whose work it reviews), which say who it is, never what it is busy with;
+ * none for the user or an extension, nor a badge marked `usual`.
  */
 const badgesBesideHtml = (board: Board, w: string) => {
   const card = w !== USER && !w.startsWith('x:') && workerCardOf(board, w)
-  return card ? rankedBadges(board, cardSubject(card)).filter((b) => !b.usual).map(badgeHtml).join('') : ''
+  return card ? optedBadges(board, cardSubject(card), 'card.author').filter((b) => !b.usual).map(badgeHtml).join('') : ''
 }
 
 /** A subject as the user knows it: a worker by its callsign, a kept item by its tag, anything else by its key. */
