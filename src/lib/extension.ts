@@ -19,6 +19,7 @@ export type {
   MachineRead,
   Replies,
   ServerTimings,
+  StreamOpens,
   /** @provisional */ Verb,
   Verbs,
 } from '../shared/api.ts'

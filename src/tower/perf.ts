@@ -1,7 +1,7 @@
 import { defineResource, type StartedResource } from 'braided'
-import type { ServerResponse } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
-import type { ServerTimings } from '../shared/api.ts'
+import type { ServerTimings, StreamOpens } from '../shared/api.ts'
 import type { Board } from '../bridge/board.ts'
 
 type Build = ServerTimings['boards'][number]
@@ -83,9 +83,39 @@ const serverTimings = () => {
   }
 }
 
+type StreamOpen = StreamOpens['opens'][number]
+
+/** Enough for a day of one user's pages reconnecting every few minutes, at about 60 KB. */
+const OPENS_KEPT = 512
+
+/**
+ * Every board stream's open, first event and close, kept always and in memory only: a day of use can't be measured
+ * from a window that starts when someone reads it. Each open costs one entry, written in place as its stream moves.
+ */
+const streamOpens = () => {
+  const since = Date.now()
+  const opens = ring<StreamOpen>(OPENS_KEPT)
+  return {
+    opened(req: IncomingMessage, res: ServerResponse, stream: StreamOpen['stream'], viewer: { viewer: string; renderer?: string } | undefined) {
+      const start = performance.now()
+      const open: StreamOpen = { at: Date.now(), stream, viewer: viewer?.viewer ?? null, renderer: viewer?.renderer ?? null, firstMs: null, firstBytes: null, closed: null }
+      opens.add(open)
+      req.once('close', () => {
+        const error = req.socket.errored as NodeJS.ErrnoException | null
+        open.closed = res.writableEnded ? { at: Date.now(), by: 'tower' } : error ? { at: Date.now(), by: 'error', code: error.code ?? error.name } : { at: Date.now(), by: 'client' }
+      })
+      return (text: string) => {
+        open.firstMs ??= performance.now() - start
+        open.firstBytes ??= Buffer.byteLength(text)
+      }
+    },
+    read: (): StreamOpens => ({ since, kept: OPENS_KEPT, opens: opens.values().map((open) => ({ ...open })) }),
+  }
+}
+
 export const perf = defineResource({
   dependencies: [],
-  start: serverTimings,
+  start: () => Object.assign(serverTimings(), { streams: streamOpens() }),
   halt: ({ stop }) => stop(),
 })
 export type PerfResource = StartedResource<typeof perf>

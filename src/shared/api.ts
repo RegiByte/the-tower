@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.198'
+export const API_STAMP = '2.%NEXT:tower%'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -871,6 +871,26 @@ const PERF = z.object({
 /** Recent server timings from GET /perf. @since 2.183 */
 export type ServerTimings = z.infer<typeof PERF>
 
+const STREAM_OPENS = z.object({
+  since: z.number().describe('When the tower started keeping them: it keeps them from its start, in memory only, and a restart forgets them.'),
+  kept: z.int().describe('The most it keeps: once full, each open drops the oldest.'),
+  opens: z.array(z.object({
+    at: z.number().describe('When the stream opened.'),
+    stream: z.enum(['board', 'changes']).describe('`GET /board` or `GET /board/changes`.'),
+    viewer: z.string().nullable().describe("The stream's `viewer`, null when it named none: a page names a new one on every load, so one viewer's later opens are reconnects."),
+    renderer: z.string().nullable().describe("The stream's `renderer`, null when it named none."),
+    firstMs: z.number().nullable().describe('From the open to its first event, the whole board, sent: the machine read and the debounce it waited for. Null until sent, and for a stream that closed first.'),
+    firstBytes: z.int().nullable().describe("The first event's UTF-8 bytes before compression."),
+    closed: z.discriminatedUnion('by', [
+      z.object({ at: z.number(), by: z.enum(['client', 'tower']).describe('`client`: the page or its browser closed the connection; `tower`: the tower ended the stream.') }),
+      z.object({ at: z.number(), by: z.literal('error'), code: z.string().describe('The socket error, such as `ECONNRESET`, `EPIPE` or `ETIMEDOUT`: the connection died without the page closing it.') }),
+    ]).nullable().describe('Null while the stream is open.'),
+  })),
+}).describe('Every board stream opened since the tower started, oldest first, up to `kept`: when, by which viewer and renderer, what its first event cost and how it closed. Times are epoch ms. Nothing is saved to disk. @since 2.%NEXT:tower%')
+
+/** The board streams opened since the tower started, from GET /perf/streams. @since 2.%NEXT:tower% */
+export type StreamOpens = z.infer<typeof STREAM_OPENS>
+
 const use = {
   rss: z.number().describe('Resident memory in bytes, summed over the processes.'),
   cpu: z.number().describe("CPU in percent of one core, summed: 250 is two and a half cores. As `ps` gives it: on macOS a decaying average over about the last minute, on Linux and WSL each process's CPU time over its whole life."),
@@ -906,7 +926,7 @@ const MACHINE = z.object({
 export type MachineRead = z.infer<typeof MACHINE>
 
 /** The reads whose reply the API declares as a schema, served at `/schema` as the read's `reply`. */
-export const READ_REPLIES = { perf: PERF, machine: MACHINE, 'board/summary': BOARD_SUMMARY }
+export const READ_REPLIES = { perf: PERF, 'perf/streams': STREAM_OPENS, machine: MACHINE, 'board/summary': BOARD_SUMMARY }
 
 const page = {
   before: z.coerce.number().int().positive().optional().describe('Only messages before this number, the latest of them.'),

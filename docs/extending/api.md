@@ -121,6 +121,15 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
     This measures stream setup for SSE (including the initial machine scan wait on `/board`) and excludes time waiting before the handler starts and network delivery.
   - `lag` keeps 60 one-second intervals of event-loop delay above the 10 ms sampling period (count, mean and peak).
   The bundled `perf` extension summarizes these samples with `tower x perf timings`.
+- **Board-stream opens** (since 2.%NEXT:tower%). `GET /perf/streams` answers every `GET /board` and `GET
+  /board/changes` opened since the tower started, oldest first (`StreamOpens` in `/lib/extension.js`). The tower keeps
+  them from its start, unread or not, up to `kept` (512), and a restart forgets them. Nothing is saved to disk. Each
+  open gives `at`, `stream` (`board` or `changes`), the `viewer` and `renderer` it named (null when none), `firstMs`
+  from the open to its first event sent (the machine read and debounce it waited for) with `firstBytes` before
+  compression, and `closed`: null while open, else `{at, by}`, `by` being `client` (the page or its browser closed
+  it), `tower` (the tower ended it) or `error` with the socket's `code` (the connection died). A page names a new
+  viewer on every load, so a viewer's later opens are reconnects. The bundled `perf` extension summarizes them with
+  `tower x perf opens`.
 - **Reads**: `GET /board` (SSE: `{v, board}`, again on every change), `GET /board/changes` (the board as changes, which
   `tower.js` folds), `/board/summary` (the board once, as JSON cut down to how it stands: the health, each floor's
   counts and compact cards, every string a worker writes clipped; `?project=<id>` for one floor), `/renderers`,
