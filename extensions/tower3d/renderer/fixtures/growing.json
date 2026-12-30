@@ -561,7 +561,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.5",
+            "version": "2.%NEXT:reviews%",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -1411,7 +1411,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.5",
+            "version": "2.%NEXT:reviews%",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -2455,7 +2455,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.5",
+            "version": "2.%NEXT:reviews%",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -3482,7 +3482,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.5",
+            "version": "2.%NEXT:reviews%",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -4429,7 +4429,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.5",
+            "version": "2.%NEXT:reviews%",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
