@@ -160,27 +160,33 @@ const claimLink = (a: HTMLAnchorElement, view: SubjectView) => {
   a.insertAdjacentHTML('afterend', subjectBadgeHtml(view))
 }
 
-/** Each link drawn in `root` that a subject's `link` names, as `claimLink` draws a claimed one. */
-const claimLinksIn = (root: ParentNode, subjects: readonly SubjectView[] | undefined) => {
+/** Each link drawn in `root` that a subject's `link` names, as `claimLink` draws a claimed one: those links. */
+const claimLinksIn = (root: ParentNode, subjects: readonly SubjectView[] | undefined): HTMLAnchorElement[] => {
   const claimed = subjects?.filter((s) => s.link !== undefined) ?? []
-  if (!claimed.length) return
-  for (const a of root.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+  if (!claimed.length) return []
+  return [...root.querySelectorAll<HTMLAnchorElement>('a[href]')].filter((a) => {
     const view = claimed.find((s) => s.link === a.getAttribute('href'))
     if (view) claimLink(a, view)
-  }
+    return view !== undefined
+  })
 }
 
 /**
  * Draws the links in `root`, a document a worker showed or a shelf keeps, that extensions claim, as Messages draws
  * a message's: named as the extension names them, their first badge after them. Read once (`messaging/subjects`), which
  * tells each extension that someone reads those subjects now; nothing is read when `root` links nowhere on the web.
+ * A document's frame runs no script, so no tip layer reads there: a badge's hint is its link's title.
  * @since 2.%NEXT:tower%
  */
 export const claimDrawnLinks = async (tower: Pick<Tower, 'get'>, root: ParentNode) => {
   const links = [...new Set([...root.querySelectorAll('a[href^="https://"]')].map((a) => a.getAttribute('href')!))]
   if (!links.length) return
   const { subjects } = await tower.get(`messaging/subjects?links=${encodeURIComponent(links.join('\n'))}` as 'messaging/subjects')
-  claimLinksIn(root, subjects)
+  for (const a of claimLinksIn(root, subjects)) {
+    if (a.dataset.tip === undefined) continue
+    a.title = a.dataset.tip
+    delete a.dataset.tip
+  }
 }
 
 /** A quote as one line, cut to what fits a summary: its whole is one press away. */
