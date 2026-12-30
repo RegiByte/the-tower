@@ -13,7 +13,7 @@ export const SHARED_SANDBOX = '/tmp/tower-sandbox'
 
 const ownRoot = async (): Promise<string> => {
   const callsign = await callerCallsign().catch((err: Error) => {
-    throw new Error(`${err.message} to name its sandbox: set TOWER_SANDBOX`)
+    throw new Error(`${err.message}; name the sandbox with TOWER_SANDBOX`)
   })
   return callsign ? `/tmp/tower-${callsign.toLowerCase()}` : SHARED_SANDBOX
 }
