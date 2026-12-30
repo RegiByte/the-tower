@@ -172,10 +172,12 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   78px), so no entry's name is cut. A tally past 99 says "99+", so a badge stays the size of the mark it sits on.
 - **A split that holds pixels.** `<tower-split>` moves its two element children into the SDK's resizable group at
   connect, one of them sized. The SDK's model is percent of the space the panels share, so the element keeps px as its
-  contract: `size`, `default-size`, `min` and `max` are CSS lengths, resolved by an inline-styled probe inside it (its
-  `%` of the whole split), and on every resize of the group, before the frame is painted, it hands the SDK the bounds,
-  the arrow keys' step (24px, Shift ten) and the layout, all in percent of the space measured then: the SDK converts px
-  with the space it measured last, which can be a frame old. The layout is set in a microtask, after the SDK has taken
+  contract: `size`, `default-size`, `min` and `max` are CSS lengths, resolved together by inline-styled probes inside it, one
+  layout for all three (their `%` of the whole split), and on every resize of the group, before the frame is painted,
+  it hands the SDK the bounds, the arrow keys' step (24px, Shift ten) and the layout, all in percent of the space its
+  ResizeObserver entry reports: the SDK converts px with the space it measured last, which can be a frame old. The
+  space is kept from that entry, so the grip's ARIA, rewritten on every move of a drag, reads no layout, and the first
+  layout waits for the first entry rather than measuring at connect. The layout is set in a microtask, after the SDK has taken
   the new bounds. Only a viewer's changes (`drag`, `step-key`) fire `sizechange` and `sizecommit`; a double-click
   returns to `default-size` and commits `null`. `disabled` hides the grip and gives the sized pane its content's size
   over the SDK's inline flex, for layouts that size it themselves. The SDK makes every frame pointer-transparent while
