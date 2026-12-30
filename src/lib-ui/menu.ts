@@ -320,8 +320,9 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
   }
 
   /**
-   * Shows the tip in the top layer above the menu that holds the row, level with the row. It is hidden from assistive
-   * technology: the row's description is its hint already.
+   * Shows the tip in the top layer above the menu that holds the row, level with the row. It is measured at the
+   * viewport's origin, where a fixed box takes its own width, not the room left after where it last stood. It is
+   * hidden from assistive technology: the row's description is its hint already.
    */
   #showTip({ row, content, hint }: { row: HTMLElement; content: HTMLElement; hint: string }) {
     const tip = (this.#tip ??= Object.assign(this.ownerDocument.createElement('div'), { className: 'menu-tip', popover: 'manual' }))
@@ -336,6 +337,7 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
     if (tip.matches(':popover-open') && tipOver.get(tip) !== content) tip.hidePopover()
     if (!tip.matches(':popover-open')) tip.showPopover()
     tipOver.set(tip, content)
+    tip.style.left = tip.style.top = '0px'
     const view = this.ownerDocument.defaultView!
     const at = besideMenu(content.getBoundingClientRect(), row.getBoundingClientRect(), tip.offsetWidth, tip.offsetHeight, { width: view.innerWidth, height: view.innerHeight })
     tip.style.left = `${at.left}px`
