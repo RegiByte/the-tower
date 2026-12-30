@@ -144,13 +144,7 @@ const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[]): 
   const [listed, direct, docs] = await Promise.all([
     recent(channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name))),
     recent(partnersOf(inbox.messages, pending.messages, placeOf).map(({ party: p, latest }) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p, latest }))),
-    Promise.all(
-      distinctNames(documents.map((h) => h.replace(/^(doc|path):/, ''))).map(async (named, i) => {
-        const home = documents[i]!
-        const cut = named.lastIndexOf('/')
-        return { home, name: named.slice(cut + 1), ...(cut > 0 && { folder: named.slice(0, cut) }), waits: waits.get(home) ?? 0, latest: seen ? await latestIn(tower, home) : undefined }
-      }),
-    ).then(recent),
+    Promise.all(documents.map(async (h) => ({ home: h, name: documentWords(h)!.name, waits: waits.get(h) ?? 0, latest: seen ? await latestIn(tower, h) : undefined }))).then(recent),
   ])
   return { waiting: pending.messages.length, channels: listed, direct, documents: docs }
 }
@@ -219,7 +213,12 @@ export const mount: Mount = (host, ctx) => {
     const direct = (e: Entry): Entry => ({ ...e, name: workerCardOf(board, e.party!.w)?.callsign ?? e.name })
     const shut = (e: Entry) => e.latest !== undefined && inbox.isClosed(board, e.home, e.latest)
     const listed = read.direct.filter((e) => !shut(e)).map(direct)
-    const documents = read.documents.filter((e) => !shut(e))
+    const listedDocuments = read.documents.filter((e) => !shut(e))
+    const names = distinctNames(listedDocuments.map((e) => e.home.replace(/^(doc|path):/, '')))
+    const documents = listedDocuments.map((e, i): Entry => {
+      const cut = names[i]!.lastIndexOf('/')
+      return cut > 0 ? { ...e, name: names[i]!.slice(cut + 1), folder: names[i]!.slice(0, cut) } : e
+    })
     const closable = !!inbox.homesSeenOn(board)
     /** A row with a close beside it while the Inbox keeps marks and the place holds a message to close it through. */
     const closableRow = (e: Entry, html: string, label: string) =>
