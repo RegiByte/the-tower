@@ -19,7 +19,7 @@
   "kit": ["region", "toast", "display", "now", "run", "confirm", "terminal", "bus", "close"],
   "layout": {
     "card.panes": { "hidden": ["tower/shown"] },
-    "card.head": { "lines": 1, "actions": 3 },
+    "card.head": { "lines": 1, "pinned": ["pins/pin", "pins/unpin", "reviews/hire", "exports/export"], "actions": 0 },
     "shown.tab": { "pinned": ["out", "reveal", "edit"], "actions": 0 }
   },
   "keeps": [

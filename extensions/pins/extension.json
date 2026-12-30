@@ -110,7 +110,7 @@
           "said": { "type": "string" }
         }
       },
-      "words": { "label": "Unpin from sidebar", "hint": "take this worker out of the sidebar's Pinned", "icon": "pin.svg" },
+      "words": { "label": "Unpin from sidebar", "hint": "take this worker out of the sidebar's Pinned", "icon": "unpin.svg" },
       "cli": { "print": "said", "usage": "unpin [--session <id>]" }
     },
     "pin-shown": {
@@ -158,7 +158,7 @@
           "said": { "type": "string" }
         }
       },
-      "words": { "label": "Unpin document", "hint": "take this document out of the sidebar's Pinned", "icon": "pin.svg" },
+      "words": { "label": "Unpin document", "hint": "take this document out of the sidebar's Pinned", "icon": "unpin.svg" },
       "cli": { "positional": ["target"], "print": "said", "usage": "unpin-shown <file or address> [--session <id>]" }
     }
   },
