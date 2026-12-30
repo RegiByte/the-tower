@@ -10,7 +10,7 @@
 import { realpathSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { configProblems, type ConfigProblem } from './config-check.ts'
+import { configProblemsAmong, extensionsFound, type ConfigProblem } from './config-check.ts'
 import { apiError, isApiError, type ApiError } from './shared/api.ts'
 import type { Config } from './shared/model.ts'
 import { readConfig } from './system.ts'
@@ -131,12 +131,15 @@ const problemKey = (p: ConfigProblem) => `${p.level}\n${p.key.replace(/\[\d+\]/g
 
 /**
  * The problems `after` has that `before` didn't, of any level, counted as a multiset: what an edit would break. Pure
- * but for reading extensions' folders.
+ * but for reading extensions' folders, read once for both unless the edit changes `extensions`: reading them builds
+ * every client module.
  */
 const newProblems = (before: Config, after: Config): ConfigProblem[] => {
+  const found = extensionsFound(before)
+  const foundAfter = isDeepStrictEqual(before.extensions, after.extensions) ? found : extensionsFound(after)
   const had = new Map<string, number>()
-  for (const p of configProblems(before)) had.set(problemKey(p), (had.get(problemKey(p)) ?? 0) + 1)
-  return configProblems(after).filter((p) => {
+  for (const p of configProblemsAmong(before, found)) had.set(problemKey(p), (had.get(problemKey(p)) ?? 0) + 1)
+  return configProblemsAmong(after, foundAfter).filter((p) => {
     const left = had.get(problemKey(p)) ?? 0
     had.set(problemKey(p), left - 1)
     return left <= 0
