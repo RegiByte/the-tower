@@ -58,6 +58,8 @@ import {
   documentWords,
   type Seen,
   withAttachments,
+  type Drawn,
+  changesDrawn,
 } from './model.ts'
 import { attachRefusal, DRAWN, heldInPage, keepAttachment } from './attachments.ts'
 import { RECENT, recentOf } from './emoji.ts'
@@ -293,6 +295,8 @@ tower-dialog.image-preview {
 
 /** What a read of the place gives, drawn as it is. */
 type Read = {
+  /** The home its list reads, as messaging's read answered it, by its key: the user's inbox for their own direct messages. */
+  home?: string
   title: string
   about?: string
   channel?: number
@@ -316,6 +320,23 @@ type Read = {
 
 /** Every message a read shows, in its list, its open thread and what waits on the user. */
 const shownMessages = (read: Read): MessageView[] => [...read.rows.flatMap((r) => [r.root, ...r.replies]), ...(read.open ? [read.open.root, ...read.open.replies] : []), ...read.waiting.map((w) => w.m)]
+
+/** The homes a read's new messages arrive at: direct messages with a worker at the user's inbox and at the worker's. */
+const homesOf = (read: Read) => (read.with ? [`inbox:${USER}`, `inbox:${read.with.w}`] : read.home ? [read.home] : [])
+
+/**
+ * What a read draws from the log: its home, its open thread's, and those of the documents its messages name, whose
+ * counts it shows; every thread and message it shows; and, for what waits on the user, every message that reaches them.
+ */
+const drawnOf = (read: Read, feed: boolean): Drawn => {
+  const shown = shownMessages(read)
+  return {
+    homes: new Set([...homesOf(read), ...(read.open ? [read.open.root.home] : []), ...shown.flatMap((m) => m.documents?.map((d) => d.home) ?? [])]),
+    roots: new Set([...read.rows.map((r) => r.root.n), ...(read.open ? [read.open.root.n] : [])]),
+    messages: new Set(shown.map((m) => m.n)),
+    reached: feed,
+  }
+}
 
 /** The workers a read shows, by key: whose lamps and names the board can change. */
 const shownWorkers = (read: Read): string[] => [...new Set([...shownMessages(read).map((m) => m.author.w), ...(read.with ? [read.with.w] : [])])]
@@ -847,13 +868,13 @@ const readPlace = async (tower: Tower, place: Place, preview: Preview | undefine
     const latest = latestOf(history.messages)
     const placed = placesOf([...history.messages, ...pending.messages])
     const here = pending.messages.filter((m) => placed(m) === place.home).map((m) => m.n)
-    if (isDirect(place.home)) return { t: 'read', read: { ...base, mentions, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [], here } }
+    if (isDirect(place.home)) return { t: 'read', read: { ...base, home: history.home, mentions, title: history.with?.name ?? place.home.slice(1), with: history.with, rows, latest, waiting: [], here } }
     const channel = isChannel(place.home) ? directory.channels.find((c) => c.home === place.home) : undefined
     const doc = documentWords(place.home)
     const title = channel ? `#${channel.name}` : doc ? doc.name : named(history.names, place.home)
     const about = documents?.documents[place.home]
     const document = about && about.location.t !== 'gone' ? documentKey({ ...about, word: place.home }) : undefined
-    return { t: 'read', read: { ...base, mentions, title, ...(document && { document }), channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? (doc ? `${doc.where} · discussion` : ''), rows, latest, waiting: [], here } }
+    return { t: 'read', read: { ...base, home: history.home, mentions, title, ...(document && { document }), channel: channel && Number(channel.home.slice('channel:'.length)), about: channel?.about ?? (doc ? `${doc.where} · discussion` : ''), rows, latest, waiting: [], here } }
   } catch (err) {
     return { t: 'failed', message: `Messages couldn't be read: ${(err as Error).message}`, again: true }
   }
@@ -1883,7 +1904,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
           if (fact.t === 'react' && fact.w === USER) page.recent = recentOf([...page.recent.toReversed(), fact.emoji], FIXED)
         }
         if (fact.n <= last) return
-        soon()
+        if (shown.t !== 'read' || changesDrawn(fact, drawnOf(shown.read, feed))) soon()
       } else {
         shown = { t: 'failed', message: `Messages stopped following the log: ${msg.message}` }
         draw()
