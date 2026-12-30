@@ -171,18 +171,30 @@ const claimLinksIn = (root: ParentNode, subjects: readonly SubjectView[] | undef
   })
 }
 
+/** How many characters of links one `messaging/subjects` read takes: under its cap of 12000, its query encoded still well inside a request line. */
+const LINKS_PER_READ = 4000
+
+/** Links as the reads that ask after them: each read's links, a newline apart, within `LINKS_PER_READ`; a link longer than that alone. */
+const batchesOf = (links: readonly string[]): string[][] =>
+  links.reduce<string[][]>((batches, link) => {
+    const last = batches.at(-1)
+    if (last && last.join('\n').length + 1 + link.length <= LINKS_PER_READ) last.push(link)
+    else batches.push([link])
+    return batches
+  }, [])
+
 /**
  * Draws the links in `root`, a document a worker showed or a shelf keeps, that extensions claim, as Messages draws
- * a message's: named as the extension names them, their first badge after them. Read once (`messaging/subjects`), which
- * tells each extension that someone reads those subjects now; nothing is read when `root` links nowhere on the web.
+ * a message's: named as the extension names them, their first badge after them. Read once per draw (`messaging/subjects`,
+ * in as many reads as its cap on links asks), which tells each extension that someone reads those subjects now; nothing
+ * is read when `root` links nowhere on the web.
  * A document's frame runs no script, so no tip layer reads there: a badge's hint is its link's title.
  * @since 2.%NEXT:tower%
  */
 export const claimDrawnLinks = async (tower: Pick<Tower, 'get'>, root: ParentNode) => {
   const links = [...new Set([...root.querySelectorAll('a[href^="https://"]')].map((a) => a.getAttribute('href')!))]
-  if (!links.length) return
-  const { subjects } = await tower.get(`messaging/subjects?links=${encodeURIComponent(links.join('\n'))}` as 'messaging/subjects')
-  for (const a of claimLinksIn(root, subjects)) {
+  const answers = await Promise.all(batchesOf(links).map((batch) => tower.get(`messaging/subjects?links=${encodeURIComponent(batch.join('\n'))}` as 'messaging/subjects')))
+  for (const a of claimLinksIn(root, answers.flatMap((a) => a.subjects))) {
     if (a.dataset.tip === undefined) continue
     a.title = a.dataset.tip
     delete a.dataset.tip
