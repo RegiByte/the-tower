@@ -24,7 +24,7 @@
       "module": "tabline.js",
       "export": "set",
       "on": ["card"],
-      "words": { "label": "Name tab", "hint": "A short line of your own under this worker's card" }
+      "words": { "label": "Name tab", "hint": "A short line of your own under this worker's card", "icon": "tab.svg" }
     }
   }
 }
