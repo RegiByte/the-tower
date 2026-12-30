@@ -62,7 +62,7 @@ export type AsideGroup = { label: string, lines: AsideLine[] }
  * pinned there that has no row of its own in the menu, in groups, each checked where the layout pins it, and the
  * regions there whose buttons the viewer keeps on screen or in the menu only (`screens`), each checked while on screen.
  * `rows`: what the menu's own rows pin there, each from a pin at its end, by the id the layout pins it by (`linePin`),
- * with who pinned it when it isn't the viewer (`by`), and the words the region goes by (`the head`). @since 2.%NEXT:tower% for `rows`
+ * with who pinned it when it isn't the viewer (`by`), and the words the region goes by (`the head`). @since 2.204 for `rows`
  */
 export type Pinning = {
   region: string,

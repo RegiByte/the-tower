@@ -355,7 +355,7 @@ every renderer orders and rings beside the waits. Their shapes are `Part`, `Acti
 a core subject's key. A fold's `optsInto` names the opt-in regions (`optIn`) that may draw its badges: a region
 declared opt-in, such as Messages' `card.author` beside a worker's name where it wrote, draws only the badges of the
 folds that name it (`optedBadges` in `/lib/layout.js`), so a narrow place shows what says who a worker is (a role,
-whose work it reviews) and not what it is busy with (since 2.%NEXT:tower%). A mark's `display` is drawn by no renderer yet. A fold that throws or returns what its manifest
+whose work it reviews) and not what it is busy with (since 2.204). A mark's `display` is drawn by no renderer yet. A fold that throws or returns what its manifest
 doesn't declare costs its part on that subject, and its dependents' there, as a `threw` or `shape` problem; an
 extension whose folds take over 50 ms of one board is `slow`. Calling `ctx.board()` inside a fold throws: the fold
 has its `ctx.board`.

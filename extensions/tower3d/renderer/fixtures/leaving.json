@@ -451,7 +451,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -1120,7 +1120,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -1763,7 +1763,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -2432,7 +2432,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -3075,7 +3075,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -3744,7 +3744,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -4387,7 +4387,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -5056,7 +5056,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -5699,7 +5699,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -6368,7 +6368,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -7011,7 +7011,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -7680,7 +7680,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -8323,7 +8323,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -8992,7 +8992,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -9635,7 +9635,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.%NEXT:reviews%",
+            "version": "2.6",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
