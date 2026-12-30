@@ -91,7 +91,7 @@ export const rankedBadges = (board: Board, subject: Subject): Added<Badge>[] =>
 
 /**
  * The badges folds add beside `subject` that the opt-in region `region` draws: those of the extensions whose fold on
- * its kind names the region in its `optsInto`, ranked as `rankedBadges` ranks them. @since 2.%NEXT:tower%
+ * its kind names the region in its `optsInto`, ranked as `rankedBadges` ranks them. @since 2.204
  */
 export const optedBadges = (board: Board, subject: Subject, region: string): Added<Badge>[] => {
   const opted = new Set(board.extensions.filter((e) => e.optsInto?.[subject.kind]?.includes(region)).map((e) => e.provides))

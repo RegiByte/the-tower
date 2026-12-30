@@ -2812,7 +2812,7 @@
           "stability": "provisional"
         },
         "optedBadges": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.204",
           "stability": "provisional"
         },
         "ordered": {
@@ -4716,7 +4716,7 @@
             "since": "2.15"
           },
           "pinchange": {
-            "since": "2.%NEXT:tower%"
+            "since": "2.204"
           },
           "valuechange": {
             "since": "2.50"

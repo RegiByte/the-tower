@@ -17,7 +17,7 @@
  *   hints      '' | 'lines' | 'hide'      `data-hints` on the root: where a menu shows what each item does or is about.
  *                                         '' beside the menu, for the item highlighted, where a pointer can hover (a
  *                                         touch screen and a sheet draw lines); lines under each item; hide nowhere.
- *                                         A screen reader reads it whichever (`hints` @since 2.%NEXT:tower%)
+ *                                         A screen reader reads it whichever (`hints` @since 2.204)
  */
 import type { SchemeChoice } from './shelf-page.ts'
 

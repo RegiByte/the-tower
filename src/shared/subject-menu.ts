@@ -340,7 +340,7 @@ const messageMenu = (board: Board, subject: Subject): SubjectMenu => {
 /** Every line of `m`, its submenus' included. */
 const linesOf = (m: SubjectMenu): MenuLine[] => m.groups.flatMap((g) => g.lines.flatMap((l) => ('lines' in l ? l.lines : [l])))
 
-/** The id the layout pins a line of a subject's menu by: an extension's action by its own id (`actionId`), any other line by the line's. @since 2.%NEXT:tower% */
+/** The id the layout pins a line of a subject's menu by: an extension's action by its own id (`actionId`), any other line by the line's. @since 2.204 */
 export const linePin = (l: MenuLine) => (l.does.t === 'added' ? actionId(l.does.action) : l.id)
 
 /** A line a region can draw beside the menu's subject, by the id the layout pins it by. @since 2.20 */
