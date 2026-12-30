@@ -13,7 +13,7 @@ import { type Doc, editNote, joined, messageOf, type Note, notesOf, removeNotes,
  * `quote/notes`, in a document's foot (`document.foot`): the notes waiting on the document, as a one-line bar while
  * the user reads, opened into a composer with the To on top, the notes, an optional message and who the send reaches.
  * One send posts one message in the document's discussion, mentioning every worker in the To, and a line linking to
- * it in each channel and thread there; an empty To keeps the notes in the discussion. Each note's passage is marked
+ * it in each channel and thread there; an empty To posts them in the discussion, mentioning no one. Each note's passage is marked
  * in the document (`bus.mark`), its number in the margin, and the document says back where it finds it now.
  */
 
@@ -248,7 +248,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     else composer.removeAttribute('held')
   }
 
-  const sendLabel = () => (workers().length || to.length ? `Send ${plural(notes.length, 'note')}` : 'Keep in discussion')
+  const sendLabel = () => (workers().length || to.length ? `Send ${plural(notes.length, 'note')}` : 'Send to discussion')
 
   const tokenHtml = (t: To, i: number) =>
     `<span class="token" title="${esc(t.kind === 'worker' && t.why ? `${t.name}, ${t.why}` : nameOfTo(t))}"><span class="name">${esc(nameOfTo(t))}</span>${
@@ -258,7 +258,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   const toHtml = () => {
     const shown = allTo ? to : to.slice(0, SHOWN_TO)
     const more = to.length - shown.length
-    return `<div class="to" slot="head"><span class="label">To</span>${to.length ? shown.map(tokenHtml).join('') : '<span class="empty-to">Nobody yet: keep them here</span>'}${
+    return `<div class="to" slot="head"><span class="label">To</span>${to.length ? shown.map(tokenHtml).join('') : '<span class="empty-to">Nobody yet: they go to its discussion</span>'}${
       more ? `<button type="button" data-to-more aria-label="${esc(to.slice(SHOWN_TO).map(nameOfTo).join(', '))}" title="${esc(to.slice(SHOWN_TO).map(nameOfTo).join(', '))}">+${more}</button>` : ''
     }<tower-picker data-owned="children" label="Add to To" placeholder="Add a worker, channel or thread"></tower-picker><span class="count">${plural(notes.length, 'note')} on this document</span><button type="button" class="icon-btn" data-notes-fold aria-label="Fold the notes" data-tip="Fold the notes">⌄</button></div>`
   }
@@ -296,7 +296,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     if (!open) {
       root.innerHTML = `<div class="bar" role="group" aria-label="Notes on this document"><span aria-hidden="true">❝</span><span class="what">${plural(notes.length, 'note')}</span><span class="who">· ${
         to.length ? `to ${esc(to.slice(0, SHOWN_TO).map(nameOfTo).join(', '))}${to.length > SHOWN_TO ? ` +${to.length - SHOWN_TO}` : ''}` : 'for its discussion'
-      }${value().gone ? ` · its file is gone: ${notes.length === 1 ? 'it can' : 'they can'} still be sent as you quoted ${notes.length === 1 ? 'it' : 'them'}` : ''}</span><button type="button" data-notes-open aria-expanded="false">⌃ Review</button><span class="grow"></span><button type="button" data-notes-send>${to.length ? `Send ${notes.length}` : 'Keep'}</button></div>`
+      }${value().gone ? ` · its file is gone: ${notes.length === 1 ? 'it can' : 'they can'} still be sent as you quoted ${notes.length === 1 ? 'it' : 'them'}` : ''}</span><button type="button" data-notes-open aria-expanded="false">⌃ Review</button><span class="grow"></span><button type="button" data-notes-send>Send ${notes.length}</button></div>`
       return
     }
     const composer = root.querySelector<HTMLElement & { items: readonly unknown[]; box: HTMLTextAreaElement }>('tower-composer')
