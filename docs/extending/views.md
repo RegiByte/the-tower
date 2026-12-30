@@ -335,7 +335,9 @@ The viewer subjects, each made by its function in `/lib/board.js`:
   in and what is picked (a `Picked`: `quote`, and `from`/`to` where the view knows them), or none for a range across
   two. Markdown drawn by `markdownLined` or `markdownMentionsLined` (`/lib/markdown.js`) carries source-line marks,
   which `sourceLinesIn(el, range)` reads back as `from`/`to`; call the result's `visible`, `update` and `close` from the view's own. Messages does so for each message, a
-  passage of `message:<n>`, and Note on one replies in its thread.
+  passage of `message:<n>`, and Note on one replies in its thread. Since 2.%NEXT:tower% the Brief does so for each prompt and
+  answer, a passage of `said:<key>` carrying the worker's `card`, and Note on one quotes it into the worker's chat box
+  (the `chat:quote` event, [chat](../../extensions/chat/README.md#taking-a-quote)).
 
 **Documents.** Since 2.162 the page offers `document.head` before Copy in the Markdown toolbar, and since
 2.190 in a row above an html page with a source, hidden while nothing is drawn in it. Row views on the

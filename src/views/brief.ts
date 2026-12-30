@@ -4,7 +4,7 @@ import { type Brief, type BriefView, briefCss, type Follow, briefKey, type Brief
 import { loop } from '/lib/machine.js'
 import { addedActions } from '/lib/layout.js'
 import { fenceText, markdownCss } from '/lib/markdown.js'
-import { referenceCss, copyTelling, ICON, morphPanel, type Mount, type RegionHandle, sayAnswering, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
+import { referenceCss, copyTelling, ICON, morphPanel, type Mount, pageSource, type Picked, pickPassages, type RegionHandle, sayAnswering, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
 import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
 import { domId } from '/lib/morph.js'
 import { esc } from '/lib/words.js'
@@ -30,7 +30,8 @@ import { viewsOf } from '../shared/views.ts'
  * that answers it (`/lib/answer.js`) stands there instead, or why only its terminal answers, and the call it asks about
  * is left out of the turn above, the form saying it whole. Left and mounted again (Back to it), it is
  * drawn as the viewer left it (`BriefKept`): where it was read, whether it followed its end, the folds, answers and
- * tool calls open.
+ * tool calls open. Text picked in a prompt's or an answer's words is a `passage` of it (`pickPassages`), with what acts on it
+ * over it (`passage.acts`).
  */
 
 const ID = 'tower/brief'
@@ -314,6 +315,25 @@ export const mount: Mount = (host, ctx) => {
     for (const details of body.querySelectorAll<HTMLDetailsElement>('details[data-tool][open]')) readTool(details.dataset.tool!)
   }
 
+  /**
+   * What a range picked in the brief is a passage of: the prompt or answer whose words hold it, or none for a range
+   * across two, or outside any one's words.
+   */
+  const pickedIn = (range: Range): { of: Subject; picked: Picked } | undefined => {
+    const wordsOf = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>('.said > .words')
+    const words = wordsOf(range.startContainer)
+    if (!words) return undefined
+    if (wordsOf(range.endContainer) !== words) {
+      const past = range.cloneRange()
+      past.setStartAfter(words)
+      if (past.toString().trim() !== '') return undefined
+    }
+    const key = words.parentElement!.querySelector<HTMLElement>(':scope > .acts [data-copy-said]')?.dataset.copySaid
+    const of = key === undefined ? undefined : said.get(key)
+    return of && { of, picked: { quote: range.toString().trim() } }
+  }
+  const passages = pickPassages(body, host, kit, pageSource(body, pickedIn))
+
   /** A slot's region and its subject: what extensions add to a conversation's heading, or offer on a prompt or answer. */
   const slotRegion = (slot: HTMLElement): { region: string; subject: Subject } | undefined => {
     if (slot.dataset.saidActs !== undefined) return { region: 'said.acts', subject: said.get(slot.dataset.saidActs)! }
@@ -467,6 +487,7 @@ export const mount: Mount = (host, ctx) => {
       ticking()
       read()
       composer.update(subject)
+      passages.update()
     },
     show(s) {
       if (s.kind === 'conversation') return true
@@ -483,6 +504,7 @@ export const mount: Mount = (host, ctx) => {
       read()
       if (on) readMail()
       composer.visible?.(on)
+      passages.visible(on)
     },
     kept: (): BriefKept => restoring ?? { scroll: el.scrollTop, follow: follow.state(), folds: [...openFolds(body)], expanded: [...expandedSaid(body)], tools: [...openTools(body)], show, ...(withParty !== undefined && { with: withParty }) },
     close() {
@@ -496,6 +518,7 @@ export const mount: Mount = (host, ctx) => {
       widths.disconnect()
       if (tick !== undefined) clearInterval(tick)
       composer.close()
+      passages.close()
       references.close()
       for (const { region } of regions.values()) region.close()
       for (const s of said.values()) kit.bus.clear(s.key)
