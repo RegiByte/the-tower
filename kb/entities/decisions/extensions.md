@@ -432,7 +432,8 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   alone, so an SVG it names that its extension doesn't serve draws no glyph), [`badgeHtml`](ref:hub/src/shared/adds.ts#badgeHtml)
   (a badge as every place draws it, with `badgeCss`; a badge marked `usual`, such as roles' default role, is left out
   where many subjects are named side by side, the authors in Messages, and drawn on the subject's own card, row and
-  head), and
+  head; a region declared `optIn` that holds badges draws only those of the folds naming it in their `optsInto`,
+  [`optedBadges`](ref:hub/src/shared/adds.ts#optedBadges)), and
   [`runCommandWith`](ref:hub/src/shared/run-command.ts#runCommandWith), which imports the module and calls its export with
   `{tower, board, target, args}` and the kit the renderer lends (`target` the subject: its `value`, `key`, `kind`). Asks join the attention order beside the waits ([[attention-list]]); `tower whoami`
   prints a card's lines. Where the tower page draws each contribution is its own
