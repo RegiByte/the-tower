@@ -882,8 +882,8 @@ const STREAM_OPENS = z.object({
     firstMs: z.number().nullable().describe('From the open to its first event, the whole board, sent: the machine read and the debounce it waited for. Null until sent, and for a stream that closed first.'),
     firstBytes: z.int().nullable().describe("The first event's UTF-8 bytes before compression."),
     closed: z.discriminatedUnion('by', [
-      z.object({ at: z.number(), by: z.enum(['client', 'tower']).describe('`client`: the page or its browser closed the connection; `tower`: the tower ended the stream.') }),
-      z.object({ at: z.number(), by: z.literal('error'), code: z.string().describe('The socket error, such as `ECONNRESET`, `EPIPE` or `ETIMEDOUT`: the connection died without the page closing it.') }),
+      z.object({ at: z.number(), by: z.enum(['client', 'tower']).describe('`client`: the other end of the connection closed it, the browser or a proxy in front of the tower (behind a proxy, a connection that died usually reads so, after the proxy\'s own timeout); `tower`: the tower ended the stream.') }),
+      z.object({ at: z.number(), by: z.literal('error'), code: z.string().describe('The socket error, such as `ECONNRESET`, `EPIPE` or `ETIMEDOUT`: the connection to the tower died without its other end closing it.') }),
     ]).nullable().describe('Null while the stream is open.'),
   })),
 }).describe('Every board stream opened since the tower started, oldest first, up to `kept`: when, by which viewer and renderer, what its first event cost and how it closed. Times are epoch ms. Nothing is saved to disk. @since 2.%NEXT:tower%')

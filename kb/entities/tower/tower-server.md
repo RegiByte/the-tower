@@ -269,7 +269,7 @@ one minute of observation. Only then do board builds, fold totals, HTTP handler 
 fixed rings in memory. The bundled `perf` extension summarizes them for `tower x perf timings`. Beside that observer,
 `core:perf` keeps one ring always, from the tower's start ([`streamOpens`](ref:hub/src/tower/perf.ts#streamOpens)): the
 last 512 board streams, each one's open (viewer and renderer as its query named them), its first event (time from the
-open and bytes before compression) and its close, by the client, the tower, or a socket error read from the socket
+open and bytes before compression) and its close, by the connection's other end (the browser, or a proxy in front of the tower), the tower, or a socket error read from the socket
 at close. [`openBoardStream`](ref:hub/src/tower/publisher.ts#openBoardStream) records each, and the first board as
 the stream is sent it, directly or by the next publish. A day of a phone reconnecting can't be measured from a window
 that starts when someone reads it, so this ring is not observed on demand; it costs one entry per open, no timer and no
