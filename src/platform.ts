@@ -3,10 +3,11 @@
  * plain Linux. The rest of the tower uses the same primitives: `ps`, `lsof`, PTYs, sockets and file watches.
  */
 import { execFile, spawn } from 'node:child_process'
-import { readlink } from 'node:fs/promises'
+import { readFile, readlink } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import { linuxMemory, macMemory, type Memory } from './bridge/memory.ts'
 import { withoutParentSession } from './shared/env.ts'
 
 export type Platform = {
@@ -28,6 +29,8 @@ export type Platform = {
    * where the platform has no thumbnailer the tower can count on.
    */
   drawThumbnail?: (file: string, out: string, px: number) => Promise<void>
+  /** The machine's memory and the kernel's level of pressure on it. */
+  memory: () => Promise<Memory>
   /** Where Chrome usually is, a path or a command on the PATH, for headless pages (`src/headless.ts`). */
   chrome: string
 }
@@ -64,6 +67,10 @@ const MACOS: Platform = {
   openUrl: async (url) => void (await run('open', [url])),
   reveal: async (target) => void (await run('open', ['-R', target])),
   cwdOf: lsofCwd,
+  memory: async () => {
+    const [sysctl, vmStat] = await Promise.all([run('sysctl', ['-n', 'kern.memorystatus_vm_pressure_level', 'vm.swapusage']), run('vm_stat')])
+    return macMemory(sysctl.stdout, vmStat.stdout, os.totalmem())
+  },
   chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   drawThumbnail: async (file, out, px) => {
     const { stdout } = await run('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file])
@@ -73,13 +80,20 @@ const MACOS: Platform = {
   },
 }
 
+/** A kernel built without pressure stall information has no such file. */
+const noPressureFile = (err: NodeJS.ErrnoException): undefined => {
+  if (err.code === 'ENOENT') return undefined
+  throw err
+}
+
 const linuxTools = {
   psEnvironment: 'e',
   installs: (tool) => `sudo apt install ${tool}`,
   newerGit: 'sudo add-apt-repository ppa:git-core/ppa && sudo apt install git',
   cwdOf: (pid: number) => readlink(`/proc/${pid}/cwd`),
+  memory: async () => linuxMemory(await readFile('/proc/meminfo', 'utf8'), await readFile('/proc/pressure/memory', 'utf8').catch(noPressureFile)),
   chrome: 'google-chrome',
-} satisfies Pick<Platform, 'psEnvironment' | 'installs' | 'newerGit' | 'cwdOf' | 'chrome'>
+} satisfies Pick<Platform, 'psEnvironment' | 'installs' | 'newerGit' | 'cwdOf' | 'memory' | 'chrome'>
 
 const WSL: Platform = {
   ...linuxTools,

@@ -106,6 +106,14 @@ worker is off duty: `tower callsign <CALLSIGN>` lists every worker that carried 
 `tower agent <session>` reads it by, and `tower kept` names the conversation each item was kept in. It messages a
 worker by the name `tower agents` gives. You see the same in the brief (a worker's last turns) on the tower page.
 
+When the machine feels slow, `tower machine` says what holds it: memory in use and swap, the kernel's own level of
+memory pressure, the free space on the volumes of the system root and your floors, and whose memory and CPU every
+process is, heaviest first. Each worker counts its own Claude, what it started and its sandbox; jobs, shells, the
+tower's own daemons and the rest of the machine (a browser, your other apps) count apart, so a worker is never blamed
+for what the tower or a browser holds. Memory is resident memory, which counts a page shared by several processes in
+each: it ranks owners, and the sum is no measure of memory in use. `GET /machine` gives the same as data, read fresh on
+each request.
+
 A worker's terminal is Claude Code's own screen, so its keys are Claude's: drag to select and Ctrl+C copies (⌘C
 doesn't; Claude also copies as you select unless its `copyOnSelect` setting is off), and Ctrl+V pastes text and images.
 

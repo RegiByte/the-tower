@@ -50,6 +50,7 @@ import { CliError } from './cli-error.ts'
 import { checkFolder, freezeFolder } from './extension-check.ts'
 import { plural, when, ago, sizeOf, base, modelName, sliceWhole } from './shared/format.ts'
 import type { LaunchPart, LaunchText } from './shared/launch.ts'
+import type { MachineRead } from './shared/api.ts'
 import { jobsLeftWords } from './shared/duty.ts'
 import { workerKeyOf, exemptionWords, findCard, hiresOf, sentHome, holdersOf, workerAt } from './shared/crews.ts'
 import type { MessagingReads } from './messaging/reads.ts'
@@ -547,6 +548,22 @@ export const launchLines = (floor: string, hire: boolean, x: string | undefined,
   ]
 }
 
+/** Bytes as `2.1 GB`, a tenth under ten gigabytes, as `sizeOf` says them under one. */
+const bytesWords = (bytes: number): string => (bytes < 1e9 ? sizeOf(bytes) : `${bytes < 1e10 ? (bytes / 1e9).toFixed(1) : Math.round(bytes / 1e9)} GB`)
+
+const OWNER_WORDS: Record<Exclude<MachineRead['owners'][number]['t'], 'session'>, string> = { jobs: 'jobs', shells: 'shells', tower: 'the tower', rest: 'the rest of the machine' }
+
+const ownerWords = (owner: MachineRead['owners'][number]): string =>
+  owner.t !== 'session' ? OWNER_WORDS[owner.t] : (owner.callsign ?? `session ${owner.session}, which this tower doesn't hold`)
+
+/** What `tower machine` prints: memory, each volume, then each owner heaviest first. */
+export const machineLines = ({ memory, volumes, owners, processes }: MachineRead): string[] => [
+  `memory: ${bytesWords(memory.used)} of ${bytesWords(memory.total)} in use, ${bytesWords(memory.swap)} of swap; the kernel's pressure: ${memory.level}`,
+  ...volumes.map(({ dirs, free, size }) => `disk: ${bytesWords(free)} free of ${bytesWords(size)} on the volume of ${dirs[0]}${dirs.length > 1 ? ` and ${plural(dirs.length - 1, 'dir')}` : ''}`),
+  `${processes} processes by owner, resident memory (a page shared by several counts in each, so the sum is no measure of memory in use) and CPU in cores:`,
+  ...owners.map((o) => `  ${bytesWords(o.rss).padStart(7)}  ${(o.cpu / 100).toFixed(1).padStart(5)}  ${String(o.procs).padStart(4)}  ${ownerWords(o)}`),
+]
+
 /** `input` with the floor of the worker running the command as its `project`, where a project-scoped word takes one and nothing named it. */
 const withCallerFloor = async (word: Word, input: unknown): Promise<unknown> => {
   const open = word.scope === 'project' && word.fields.some((f) => f.name === 'project') && me !== undefined && typeof input === 'object' && input !== null && !('project' in input)
@@ -944,6 +961,12 @@ const showFact =
   }
 
 export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
+  machine: async (args) => {
+    if (args.length) throw new CliError(usageLine('machine'))
+    const read: Reads['machine'] | Failure = await (await towerGet('/machine')).json()
+    if (isFailure(read)) throw new CliError(read.message)
+    console.log(machineLines(read).join('\n'))
+  },
   api: async ([name]) => {
     const schema: ApiSchema = await (await towerGet('/schema')).json()
     if (!name) {

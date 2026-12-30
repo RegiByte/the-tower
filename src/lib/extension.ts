@@ -16,6 +16,7 @@ export type {
 export type {
   ApiError,
   Call,
+  MachineRead,
   Replies,
   ServerTimings,
   /** @provisional */ Verb,

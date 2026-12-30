@@ -7,10 +7,22 @@
  */
 
 /**
+ * `rss`: resident memory in bytes. `cpu`: percent of one core, `ps`'s own average over the last moments.
  * `configDir`: the `CLAUDE_CONFIG_DIR` in the process's environment, where Claude Code keeps its account's files.
  * `launcher`: the process is the tower's launcher in front of a session's runtime (`LAUNCHER`).
+ * `credit`: the session its footprint counts for (`CREDIT`), which makes it none of that session's leftovers.
  */
-export type Process = { pid: number; ppid: number; command: string; session: string | undefined; configDir?: string; launcher?: true }
+export type Process = {
+  pid: number
+  ppid: number
+  rss: number
+  cpu: number
+  command: string
+  session: string | undefined
+  configDir?: string
+  launcher?: true
+  credit?: string
+}
 
 /** `orphan`: re-parented out of the host's tree, so nothing will end it with its session. */
 export type Resource = { pid: number; session: string; command: string; ports: number[]; orphan: boolean }
@@ -26,7 +38,17 @@ export const LAUNCHER = 'TOWER_LAUNCHER'
 
 const LAUNCHER_MARKER = new RegExp(` ${LAUNCHER}=1(?: |$)`)
 
-const COMMAND_LINE = /^\s*(\d+)\s+(\d+)\s+(.*)$/
+/**
+ * The variable a tool sets on what it starts for a worker but keeps out of the worker's session, so the parent-session
+ * scrub keeps it: the sandbox's daemons, and everything they start, carry the worker's session id. It credits their
+ * memory and CPU to that worker, and nothing else: they are not its leftovers, and nothing reaps them with it.
+ */
+export const CREDIT = 'TOWER_FOR_SESSION'
+
+const CREDIT_MARKER = new RegExp(` ${CREDIT}=([\\w-]+)`)
+
+/** `%cpu` takes the locale's decimal mark. */
+const COMMAND_LINE = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+(?:[.,]\d+)?)\s+(.*)$/
 const ENVIRONMENT_LINE = /^\s*(\d+)\s+(.*)$/
 
 const matches = (text: string, line: RegExp): RegExpExecArray[] =>
@@ -36,22 +58,30 @@ const matches = (text: string, line: RegExp): RegExpExecArray[] =>
   })
 
 /**
- * `commands` is `ps -A -ww -o pid=,ppid=,command=`; `environments` is `ps -A -ww -E -o pid=,command=` (`e` for `-E` on Linux and WSL), whose
+ * `commands` is `ps -A -ww -o pid=,ppid=,rss=,%cpu=,command=` (rss in KiB); `environments` is `ps -A -ww -E -o pid=,command=` (`e` for `-E` on Linux and WSL), whose
  * command runs into the environment with nothing to tell them apart, so it is read only for the session marker and the Claude config dir (a path with a space is cut at it).
  */
 export const parseProcesses = (commands: string, environments: string): Process[] => {
-  const read = matches(environments, ENVIRONMENT_LINE).map(([, pid, rest]) => [Number(pid), SESSION_MARKER.exec(rest)?.[1], CONFIG_DIR.exec(rest)?.[1], LAUNCHER_MARKER.test(rest)] as const)
-  const sessions = new Map(read.map(([pid, session]) => [pid, session]))
-  const configDirs = new Map(read.map(([pid, , configDir]) => [pid, configDir]))
-  const launchers = new Set(read.flatMap(([pid, , , launcher]) => (launcher ? [pid] : [])))
-  return matches(commands, COMMAND_LINE).map(([, pid, ppid, command]) => ({
-    pid: Number(pid),
-    ppid: Number(ppid),
-    command,
-    session: sessions.get(Number(pid)),
-    ...(configDirs.get(Number(pid)) === undefined ? {} : { configDir: configDirs.get(Number(pid)) }),
-    ...(launchers.has(Number(pid)) && { launcher: true as const }),
-  }))
+  const read = new Map(
+    matches(environments, ENVIRONMENT_LINE).map(([, pid, rest]) => [
+      Number(pid),
+      { session: SESSION_MARKER.exec(rest)?.[1], configDir: CONFIG_DIR.exec(rest)?.[1], launcher: LAUNCHER_MARKER.test(rest), credit: CREDIT_MARKER.exec(rest)?.[1] },
+    ]),
+  )
+  return matches(commands, COMMAND_LINE).map(([, pid, ppid, rss, cpu, command]) => {
+    const env = read.get(Number(pid))
+    return {
+      pid: Number(pid),
+      ppid: Number(ppid),
+      rss: Number(rss) * 1024,
+      cpu: Number(cpu.replace(',', '.')),
+      command,
+      session: env?.session,
+      ...(env?.configDir !== undefined && { configDir: env.configDir }),
+      ...(env?.launcher && { launcher: true as const }),
+      ...(env?.credit !== undefined && { credit: env.credit }),
+    }
+  })
 }
 
 /** `lsof -nP -iTCP -sTCP:LISTEN -F pn`: a `p<pid>` line, then an `n<address>:<port>` line per socket. */

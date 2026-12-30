@@ -470,6 +470,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `loop` | `/lib/machine.js` | Runs a machine from `state`. |
 | `Loop` | `/lib/machine.js` | A machine running: its state now, events dispatched into it, and who follows them. |
 | `loudest` | `/lib/cards.js` | What a count of workers is coloured by: the loudest of their attentions, in the order waits are gone to; none of none. |
+| `MachineRead` | `/lib/extension.js` | The machine's memory, volumes and owners from GET /machine. |
 | `MAIN_CHECKOUT` | `/lib/files.js` | A checkout is a worktree name across every dir of a project, or `main` for the main checkouts, as `git worktree list` names them: what review threads are kept for. |
 | `mainUnreadHtml` | `/lib/cards.js` | The main checkout at `dir` said as unread, with what git said, when git couldn't read it. |
 | `mapped` | `/lib/modules.js` | Where an import map sends a bare module specifier, as the browser resolves it: its exact entry, else the longest entry ending in `/` that it starts with; undefined when none does. |

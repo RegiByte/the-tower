@@ -2395,6 +2395,9 @@
         "LaunchRequest": {
           "since": "2.0"
         },
+        "MachineRead": {
+          "since": "2.%NEXT:tower%"
+        },
         "Mark": {
           "since": "2.0"
         },

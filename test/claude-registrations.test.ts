@@ -8,7 +8,7 @@ import { registeredName } from '../src/machine.ts'
 
 test("a session's Claude is registered in its own config dir, or ~/.claude without one", () => {
   const procs = parseProcesses(
-    ' 1 0 host\n 20 1 claude\n 21 1 claude\n 22 1 shell\n 30 20 tool\n',
+    ' 1 0 9000 0.0 host\n 20 1 300000 1.5 claude\n 21 1 280000 0,4 claude\n 22 1 2000 0.0 shell\n 30 20 1000 0.0 tool\n',
     ' 20 claude TOWER_SESSION_ID=s-a CLAUDE_CONFIG_DIR=/home/u/.claude-work HOME=/home/u\n 21 claude TOWER_SESSION_ID=s-b HOME=/home/u\n 22 shell HOME=/home/u\n 30 tool TOWER_SESSION_ID=s-a\n',
   )
   const claudes = sessionClaudes(procs, new Set([1]))
