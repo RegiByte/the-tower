@@ -1,7 +1,11 @@
 /**
- * Tells: fails on a side stripe in the repository's CSS, the tell the design rules name first (a bar down one side of a
- * box, `examples/extensions/tower-design`). It reads every stylesheet and every source that carries CSS under `src`,
- * `renderers`, `extensions` and `examples`, built output aside, and finds:
+ * Tells: slips that reviews and the design rules keep catching, checked so a reviewer no longer has to. Each is a
+ * pattern a machine finds without judgment, read one line at a time, so each checks a slip's common forms, not every
+ * way to make it. Two now:
+ *
+ * Side stripes, the tell the design rules name first (a bar down one side of a box, `examples/extensions/tower-design`).
+ * It reads every stylesheet and every source that carries CSS under `src`, `renderers`, `extensions` and `examples`,
+ * built output aside, and finds:
  *
  * - a side border (`border-left`, `-right`, `-inline-start`, `-inline-end`, or their `-width`) wider than 2px, or as
  *   wide as a variable says, or 2px in anything but `--line` or `--line-strong`: a quote's 2px rule in `--line` is
@@ -11,10 +15,15 @@
  * - a four-value `border-width` whose left or right side is wider than 1px and than its top and bottom;
  * - an inset `box-shadow` layer offset sideways and not down, `inset` first or last, in any unit or a variable.
  *
- * It reads one line at a time, so a declaration split over lines, or a stripe drawn by a pseudo-element's background,
- * goes unseen: it checks the stripe's common forms, not every way to draw one.
+ * A declaration split over lines, or a stripe drawn by a pseudo-element's background, goes unseen.
  *
- *   npm run tool:tells     every stripe found, by file and line; exits 1 on any
+ * Stacked doc blocks: a `/**` block that closes on the line right above another opens. It comes of inserting a
+ * declaration between another's doc and that declaration, or of leaving a removed one's doc behind: the declaration
+ * under both then carries a doc written for something else, and the one it was written for has none. It reads every
+ * `.ts`, `.js` and `.mjs` under those folders, `scripts` and `test`. A block that stands alone (`@typedef`,
+ * `@callback`, `@import`) may sit above another.
+ *
+ *   npm run tool:tells     every tell found, by file and line; exits 1 on any
  *
  * `PENDING` names the files a later pass fixes, skipped until it does: that pass deletes its entries.
  */
@@ -24,7 +33,8 @@ import path from 'node:path'
 const ROOT = path.resolve(import.meta.dirname, '..')
 const SCANNED = ['src', 'renderers', 'extensions', 'examples']
 const SKIPPED_DIRS = new Set(['node_modules', 'out', 'dist'])
-const EXTENSIONS = new Set(['.css', '.ts', '.js', '.html'])
+const STYLED = new Set(['.css', '.ts', '.js', '.html'])
+const CODE = new Set(['.ts', '.js', '.mjs'])
 
 /** The files a later design pass covers, skipped until it lands: none now. */
 const PENDING = new Set<string>()
@@ -104,18 +114,22 @@ function widthsTell(value: string): string | undefined {
 /** Why a side border's colour is a stripe: any colour but the line's, which turns a quote's rule into a stripe. */
 const colourTell = (value: string) => (QUIET_COLOUR.test(value) ? undefined : 'a side border in a colour')
 
-function* files(dir: string): Generator<string> {
+const DOC_OPENS = /^\s*\/\*\*(?!\*)/
+const DOC_CLOSES = /\*\/\s*$/
+const STANDS_ALONE = /@(?:typedef|callback|import)\b/
+
+function* files(dir: string, extensions: Set<string>): Generator<string> {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name)
     if (statSync(full).isDirectory()) {
-      if (!SKIPPED_DIRS.has(name)) yield* files(full)
-    } else if (EXTENSIONS.has(path.extname(name))) yield full
+      if (!SKIPPED_DIRS.has(name)) yield* files(full, extensions)
+    } else if (extensions.has(path.extname(name))) yield full
   }
 }
 
 type Tell = { file: string; line: number; why: string; text: string }
 
-function tellsIn(file: string): Tell[] {
+function stripesIn(file: string): Tell[] {
   const rel = path.relative(ROOT, file)
   if (PENDING.has(rel)) return []
   return readFileSync(file, 'utf8')
@@ -131,10 +145,31 @@ function tellsIn(file: string): Tell[] {
     })
 }
 
-const tells = SCANNED.flatMap((dir) => [...files(path.join(ROOT, dir))].flatMap(tellsIn))
-for (const t of tells) console.log(`${t.file}:${t.line}  ${t.why}\n    ${t.text.length > 160 ? `${t.text.slice(0, 160)}…` : t.text}`)
-if (tells.length) {
-  console.log(`\n${tells.length} side stripe${tells.length === 1 ? '' : 's'}. Draw status as a lamp and a word, selection as a fill (--selected-fill), and a box that must shout with a full border.`)
-  process.exit(1)
+/** Each doc block that opens on the line right under another's close, the one above not a block that stands alone. */
+function stackedIn(file: string): Tell[] {
+  const rel = path.relative(ROOT, file)
+  const lines = readFileSync(file, 'utf8').split('\n')
+  const found: Tell[] = []
+  let opened: number | undefined
+  lines.forEach((text, i) => {
+    if (opened === undefined && DOC_OPENS.test(text)) opened = i
+    if (opened === undefined || !DOC_CLOSES.test(text)) return
+    const next = lines[i + 1] ?? ''
+    if (DOC_OPENS.test(next) && !STANDS_ALONE.test(lines.slice(opened, i + 1).join('\n')))
+      found.push({ file: rel, line: i + 2, why: 'a doc block right under another', text: next.trim() })
+    opened = undefined
+  })
+  return found
 }
-console.log('no side stripes')
+
+const report = (tells: Tell[], fix: string) => {
+  for (const t of tells) console.log(`${t.file}:${t.line}  ${t.why}\n    ${t.text.length > 160 ? `${t.text.slice(0, 160)}…` : t.text}`)
+  if (tells.length) console.log(`\n${fix}\n`)
+}
+
+const stripes = SCANNED.flatMap((dir) => [...files(path.join(ROOT, dir), STYLED)].flatMap(stripesIn))
+const stacked = [...SCANNED, 'scripts', 'test'].flatMap((dir) => [...files(path.join(ROOT, dir), CODE)].flatMap(stackedIn))
+report(stripes, `${stripes.length} side stripe${stripes.length === 1 ? '' : 's'}. Draw status as a lamp and a word, selection as a fill (--selected-fill), and a box that must shout with a full border.`)
+report(stacked, `${stacked.length} stacked doc block${stacked.length === 1 ? '' : 's'}. The declaration under them carries a doc written for another: move each doc onto the declaration it describes, merge the two into one block when both describe it, or delete a removed declaration's leftover.`)
+if (stripes.length || stacked.length) process.exit(1)
+console.log('no side stripes, no stacked doc blocks')

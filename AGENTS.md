@@ -83,7 +83,9 @@ re-renders (`kb.mjs render`). `/kb verify` for a full check; `/kb build` to docu
   `npm run test:one -- test/<name>.test.ts` (plain `node --test` fails on the served `/lib/…` imports). The runner
   prints `ℹ pass`/`ℹ fail` and `✖`, not `# pass`.
 - Agent tools are npm scripts named `tool:<name>`, documented in their script's header. `tool:tells` (in CI) fails on a side stripe in any CSS, the
-  first of the design rules in `examples/extensions/tower-design`. Run `tool:contrast` after any
+  first of the design rules in `examples/extensions/tower-design`, and on a doc block stacked right under another, a slip
+  reviews kept catching (decision `review-slips-as-checks`: a slip review catches twice that a machine finds without
+  false positives becomes a tell there). Run `tool:contrast` after any
   change to `design.ts`'s palettes or a new use of a token as text.
 
 ## Checking a renderer
