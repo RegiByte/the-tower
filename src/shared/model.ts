@@ -451,14 +451,11 @@ export const FLOOR_EXTENSION_KEYS = keysOf<FloorExtensionConfig>()(['settings'])
 export const CAPABILITY_KEYS = keysOf<CapabilityConfig>()(['off'])
 
 /**
- * A renderer: `root`, the absolute directory of its built files, all served below `/r/<name>/`; `entry`, its page in
- * it (`index.html` unless set); `settings`, its own configuration, which the core passes through unread.
- */
-/**
- * A renderer the config declares or overrides; `layout`, the default arrangement of its views, over its own
- * (`renderer.json`); `theme`, the id (`<provides>/<name>`) of the theme an accepted extension offers that its pages
- * load after their own; `themes`, the absolute paths of stylesheets its pages load after that one (`themesOf` in
- * src/renderers.ts).
+ * A renderer the config declares or overrides: `root`, the absolute directory of its built files, all served below
+ * `/r/<name>/`; `entry`, its page in it (`index.html` unless set); `settings`, its own configuration, which the core
+ * passes through unread; `layout`, the default arrangement of its views, over its own (`renderer.json`); `theme`, the id
+ * (`<provides>/<name>`) of the theme an accepted extension offers that its pages load after their own; `themes`, the
+ * absolute paths of stylesheets its pages load after that one (`themesOf` in src/renderers.ts).
  */
 export type RendererConfig = { root?: string; entry?: string; settings?: Record<string, unknown>; layout?: Layout; theme?: string; themes?: string[] }
 

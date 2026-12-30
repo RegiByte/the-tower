@@ -762,7 +762,6 @@ export function startPanels(started: PanelsDeps) {
     },
   })
 
-  /** What a verb does to each kind of thing; `use` is the thing's own action. `run` takes the building's verbs first. */
   /** To a floor's panel. */
   const toFloor = (id: string): AppEvent => ({ type: 'go', to: { kind: 'floor', id, tray: undefined } })
 
@@ -1082,7 +1081,6 @@ export function startPanels(started: PanelsDeps) {
 
   const toolRead = (key: string) => toolsRead.get(key)
 
-  /** What the viewer opened in a drawn logbook, and how they read its words. */
   /** A logbook's lines are counted as drawn: a width change counts them again, a logbook growing taller none. */
   const briefWidthsSeen = new WeakMap<Element, number>()
   const briefWidths = new ResizeObserver((seen) => seen.forEach((s) => {
@@ -1095,6 +1093,7 @@ export function startPanels(started: PanelsDeps) {
   void document.fonts.ready.then(() => { for (const el of document.querySelectorAll('#logbook-text')) measureFolds(el) })
   /** The words whose actions a touch opened in a logbook (`data-said-more`). */
   let saidMore: string | undefined
+  /** What the viewer opened in a drawn logbook, and how they read its words. */
   const briefLook = (el: HTMLElement) => ({ open: openFolds(el), expanded: expandedSaid(el), openTools: openTools(el), tools: toolRead, markdown: port.state().viewer.briefMarkdown, more: saidMore })
   /** A set of folds as one string, to tell whether it changed. */
   const foldsKey = (open: ReadonlySet<string>) => [...open].sort().join(' ')

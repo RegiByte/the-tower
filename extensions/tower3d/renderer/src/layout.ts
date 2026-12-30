@@ -182,7 +182,6 @@ export type Level =
   | { kind: 'floor'; index: number; y: number; name: string; zones: ZoneSlot[]; floor: Floor; desks: DeskSlot[]; free: StationSlot[]; away: AwaySlot[]; tables: TableSlot[]; kiosks: KioskSlot[]; tiles: TileSlot[]; shelf: ShelfSlot[]; wall: WallSlot; cork: CorkSlot | undefined; pigeonhole: PigeonholeSlot | undefined; arcade: ArcadeSlot | undefined; arcadeSign: ArcadeSignSlot | undefined }
   | { kind: 'roof'; index: number; y: number; name: string; zones: ZoneSlot[]; limits: RateLimit[]; floors: DanceFloor[]; guests: GuestSlot[] }
 
-/** What a floor's corkboard and pigeonhole read from the extensions that keep drafts and review threads. */
 /**
  * What the plan reads beside the board: the extensions' reads, and what Tower 3D derives from each floor's history
  * (`historyOf`): every seated worker's seat (`seatsOf`) and each floor's gallery by project (`galleryOf`).

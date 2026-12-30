@@ -207,8 +207,8 @@ export type Outcome = { at: number; error?: { code: 'failed' | 'mismatch'; messa
  * What the board and `GET /extensions` show of every extension, the stores of those the tower accepted, and of those
  * that started: the chain around each verb or hook they wrap, its capabilities outermost first, and each hook's
  * answerers in fold order.
+ * `launchers`: the capabilities whose launch contributors run, in resolved order.
  */
-/** `launchers`: the capabilities whose launch contributors run, in resolved order. */
 export type Registry = { extensions: ExtensionView[]; stores: ExtensionStores[]; chains: Record<string, string[]>; answers: Record<string, string[]>; launchers: string[] }
 
 export const NO_EXTENSIONS: Registry = { extensions: [], stores: [], chains: {}, answers: {}, launchers: [] }

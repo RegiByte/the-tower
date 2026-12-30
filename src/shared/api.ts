@@ -1075,15 +1075,15 @@ export const TRANSPORT = {
  * value the tower can't take, until the user fixes it. `limited`: the config's limits refuse it now (a hire past the
  * floor's `hiring`), until something ends or the user raises them. `internal`: the tower failed where it didn't expect to (its log has
  * the stack). Renderers branch on the code; the message is for people.
+ * `not_at_prompt`, `composer_holds`, `moved`: why a prompt was not submitted (`submit/at-prompt`, `submit/follow-up` @since 2.192). @since 1.134. `not_plain`: its text opens as a command. @since 1.136
+ * `changed`: the config's value at the key is no longer the `was` the caller read (`config/set`, `config/remove`): read it again. @since 1.147
+ * `not_shown`, `no_option`, `not_offered`, `mismatch`: why an ask was not answered (`ask/answer`, `ask/trust`). @since 2.63
+ * `unsettled`: not yet, and the same call a moment later may succeed: the caller's session hasn't settled into a worker, or messaging is still opening. @since 2.105
+ * `not_attached`: the runtime did not take an image pasted in the prompt, and the prompt was not sent (`submit`, `submit/at-prompt`). @since 2.102. The tower clears what it typed of it from a composer that held nothing before, and the message says what waits there when it can't. @since 2.104
+ * `composer_unseen`: the log says the composer may hold text, and the screen doesn't draw it to check, as when a menu covers it (`submit/at-prompt`, `submit/after-clear`): look at the worker's terminal. @since 2.181
+ * `not_taken`: the keys were typed and Enter pressed, but the runtime logged no prompt, nor a command it ran, within 10 s: something in its terminal holds the keyboard, such as Codex's file viewer (`submit`, `submit/at-prompt`). @since 2.130. Its interrupt keys were pressed, and its turn didn't end within 10 s (`interrupt`). @since 2.192
+ * `not_working`: no turn of the worker's runs to interrupt, or it asks something, where the keys would answer it (`interrupt`). @since 2.192
  */
-/** `not_at_prompt`, `composer_holds`, `moved`: why a prompt was not submitted (`submit/at-prompt`, `submit/follow-up` @since 2.192). @since 1.134. `not_plain`: its text opens as a command. @since 1.136 */
-/** `changed`: the config's value at the key is no longer the `was` the caller read (`config/set`, `config/remove`): read it again. @since 1.147 */
-/** `not_shown`, `no_option`, `not_offered`, `mismatch`: why an ask was not answered (`ask/answer`, `ask/trust`). @since 2.63 */
-/** `unsettled`: not yet, and the same call a moment later may succeed: the caller's session hasn't settled into a worker, or messaging is still opening. @since 2.105 */
-/** `not_attached`: the runtime did not take an image pasted in the prompt, and the prompt was not sent (`submit`, `submit/at-prompt`). @since 2.102. The tower clears what it typed of it from a composer that held nothing before, and the message says what waits there when it can't. @since 2.104 */
-/** `composer_unseen`: the log says the composer may hold text, and the screen doesn't draw it to check, as when a menu covers it (`submit/at-prompt`, `submit/after-clear`): look at the worker's terminal. @since 2.181 */
-/** `not_taken`: the keys were typed and Enter pressed, but the runtime logged no prompt, nor a command it ran, within 10 s: something in its terminal holds the keyboard, such as Codex's file viewer (`submit`, `submit/at-prompt`). @since 2.130. Its interrupt keys were pressed, and its turn didn't end within 10 s (`interrupt`). @since 2.192 */
-/** `not_working`: no turn of the worker's runs to interrupt, or it asks something, where the keys would answer it (`interrupt`). @since 2.192 */
 export const ERROR_CODES = ['invalid', 'not_found', 'refused', 'unavailable', 'exists', 'would_lose', 'lost', 'offline', 'worktree_failed', 'config', 'limited', 'internal', 'not_at_prompt', 'composer_holds', 'moved', 'not_plain', 'changed', 'not_shown', 'no_option', 'not_offered', 'mismatch', 'not_attached', 'unsettled', 'not_taken', 'composer_unseen', 'not_working'] as const
 /** An error's shape, checked: its type is what the API answers, branch on `code`, show `message`. */
 export const ApiError = z.object({ t: z.literal('error'), code: z.enum(ERROR_CODES), message: z.string() })

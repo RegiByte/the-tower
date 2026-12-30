@@ -104,9 +104,9 @@ export const scene = {
       ],
     }))
     const bus = busOf()
-    /** @type {import('/lib/view.js').CommandKit} */
     /** What a press in a section's menu ran, and on which section. @type {{ action: string, subject: string }[]} */
     const ran = []
+    /** @type {import('/lib/view.js').CommandKit} */
     const kit = {
       toast: () => {},
       notice: () => ({ say() {}, close() {} }),

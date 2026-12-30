@@ -7,8 +7,10 @@ import { esc } from './format.ts'
 /** Why the board says `hostOutdated`, and what ends it. */
 export const HOST_OUTDATED = 'the running host is older than the tower: it updates when restarted (tower down, then tower up), which ends every session and shell'
 
-/** The host as the board reads it: answering, answering with older code than the tower's, or not answering. */
-/** `unknown` is a renderer's while the tower doesn't answer (a `disconnected` board error): no board says. */
+/**
+ * The host as the board reads it: answering, answering with older code than the tower's, or not answering.
+ * `unknown` is a renderer's while the tower doesn't answer (a `disconnected` board error): no board says.
+ */
 export type HostState = 'up' | 'outdated' | 'down' | 'unknown'
 /** How the host stands: up, up on older code, or down. */
 export const hostState = (b: Pick<Board, 'hostUp' | 'hostOutdated'>): HostState => (!b.hostUp ? 'down' : b.hostOutdated ? 'outdated' : 'up')

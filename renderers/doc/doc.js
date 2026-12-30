@@ -187,7 +187,6 @@ const hosting = viewHost({
  */
 const drawn = { mounted: undefined, said: undefined, gone: undefined }
 
-/** Closes the mounted view, if any, its element emptied. */
 /** Writes what the mounted view keeps of itself onto the history entry of its location, while the tab stands on it. */
 const keep = () => {
   const m = drawn.mounted
@@ -201,6 +200,7 @@ const keptAt = (at) => {
   return held?.at === at ? held.kept : undefined
 }
 
+/** Closes the mounted view, if any, its element emptied. */
 const unmount = () => {
   drawn.mounted?.hosted.close()
   drawn.mounted = undefined

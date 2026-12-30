@@ -145,7 +145,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `CheckoutsRead` | `/lib/board.js` | What a checkout's state is read from: a floor's worktrees and kept branches, and its main checkouts once every dir is read. |
 | `checkoutState` | `/lib/board.js` | A checkout's `CheckoutState`, by what git reads of its floor (every checkout is live until every dir is read). |
 | `CheckoutState` | `/lib/board.js` | Where a checkout's work stands. |
-| `CheckoutTip` | `/lib/board.js` | Where a checkout stands: its branch, its commits and what they leave unpushed. |
+| `CheckoutTip` | `/lib/board.js` | Where a checkout stands in one repo: its branch, its commits and what they leave unpushed. |
 | `choice` | `/lib/settings.js` | One choice of a segmented control: `attr` its data attribute, its value `value`; its look is `settingsCss`' `.seg`. |
 | `Choice` | `/lib/elements.js` | What a `<tower-choice>` draws: its options, the value chosen, its accessible name, and `attrs`, more attributes of the page's own (a `data-` mark its wiring finds it by) written as given, already escaped. |
 | `choiceHtml` | `/lib/elements.js` | A `<tower-choice>`: one value among a few, the value kept by its `valuechange` written back as `value`. |
@@ -278,7 +278,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `fitColour` | `/lib/design.js` | `hex` as drawn on `surface` so it reaches `min` contrast: its hue kept, its OKLCH lightness moved away from the surface (darker on light paper, lighter on dark) one step at a time, its chroma eased as it moves so it stays in gamut. |
 | `Floor` | `/lib/board.js` | A project as a floor: its config, shelf included, its sessions' cards, its collections, and the tower's worktrees and kept branches in its repos. |
 | `FloorBranch` | `/lib/board.js` | A branch kept with no worktree, as its floor lists it. |
-| `FloorCollection` | `/lib/board.js` | A floor's collection. |
+| `FloorCollection` | `/lib/board.js` | One of a floor's collections, every project's and its own, with the files it holds in id order. |
 | `FloorItem` | `/lib/board.js` | An item of a floor's collection, as the board lists it. |
 | `floorPickCss` | `/lib/view.js` | The row's look, from the design's tokens: a full-width control, the floor's colour beside its name. |
 | `floorPickHtml` | `/lib/view.js` | The row naming the floor chosen, `none` said while none is ("All floors" for a filter, "Pick a floor" for a choice still to make). |
@@ -596,7 +596,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `pastReadsOf` | `/lib/cards.js` | The past reads of `source` (`PastReads`), started on first use, shared by every client made from it. |
 | `pastSize` | `/lib/cards.js` | How many workers crews hold, every depth counted. |
 | `Pattern` | `/lib/capabilities.js` | A pattern's `id` is its file's name without `.md`; `story` is markdown. |
-| `Pick` | `/lib/palette.js` | What picking an entry does, for the renderer to carry out. |
+| `Pick` | `/lib/palette.js` | What picking an entry does: a keymap command, a verb a thing on the board offers, an extension's action, going somewhere, the patterns sheet, or a capability shown. |
 | `pickable` | `/lib/elements.js` | Search results for tower-picker. |
 | `picked` | `/lib/changes.js` | The pick after a click on a line number (`data-pick`): extended within its hunk, dropped when its one line is clicked again. |
 | `Picked` | `/lib/view.js` | What a pick says of itself: all of a passage but whose and where the file is, which the subject drawn says. |

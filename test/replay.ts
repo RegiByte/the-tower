@@ -11,7 +11,6 @@ export const fixture = (name: string): SessionLog => parseLog(readFileSync(path.
 /** A log's events as the folds read them. */
 export const normalized = ({ header, events }: SessionLog) => events.flatMap(normalizerOf(header))
 
-/** Every status a session passed through, with the second it entered it, as its facts fold: none after a break. */
 /** Each change of what the session asks the user, as each ask's `kind call` (with its `agent` when a subagent's), at the time it changed. */
 export const asksTimeline = ({ header, events }: SessionLog): [number, string[]][] => {
   const steps: [number, string[]][] = []
@@ -24,6 +23,7 @@ export const asksTimeline = ({ header, events }: SessionLog): [number, string[]]
   return steps
 }
 
+/** Every status a session passed through, with the second it entered it, as its facts fold: none after a break. */
 export const timeline = ({ header, events }: { header: SessionLog['header']; events: FoldEvent[] }): [Status, number][] => {
   const steps: [Status, number][] = []
   const step = factsAfter(header)

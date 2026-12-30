@@ -465,8 +465,8 @@ export function showOnMonitor(desk: Desk, map: THREE.Texture) {
 /**
  * What a desk is dressed by: the reviewer a pair's line names (`reviewerOf`) and what its monitor shows (`monitorOf`,
  * its live screen while it runs).
+ * `headOf`: the worker's head on the board now (`headOf` of the library).
  */
-/** `headOf`: the worker's head on the board now (`headOf` of the library). */
 export type DeskReads = { reviewerOf: Clients['reviewerOf']; monitorOf: Screens['monitorOf']; headOf: (card: Card) => Head | undefined }
 
 /** The most of a title a desk's plate shows: the rest is in the worker's panel. */

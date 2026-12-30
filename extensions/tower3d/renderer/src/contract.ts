@@ -43,16 +43,16 @@ export const RIGS = ['medium', 'large'] as const
 export type RigKind = (typeof RIGS)[number]
 
 /**
- * The atlases parts are painted in, each its material `<name in lowercase>_texture`. A colourway (`COLOURWAYS`) repaints
- * every part made in the atlas it is a colourway of.
- */
-/**
  * The Clanker's family: eight variants of the Clanker another model generated from his file (kaykit/Characters/README.md),
  * each a GLB of its own named after it (`kingbolt.glb` for `Clanker_KingBolt`): its atlas is a colourway of his, its
  * eyes glow in a colour of its own, and its props are parts of his (`CLANKER_PROPS`).
  */
 export const CLANKER_FAMILY = ['Clanker_Sentinel', 'Clanker_Tinker', 'Clanker_Brute', 'Clanker_Clanksworth', 'Clanker_Scout', 'Clanker_Frostbyte', 'Clanker_Sludge', 'Clanker_KingBolt'] as const
 
+/**
+ * The atlases parts are painted in, each its material `<name in lowercase>_texture`. A colourway (`COLOURWAYS`) repaints
+ * every part made in the atlas it is a colourway of.
+ */
 export const ATLAS_NAMES = [...ADVENTURERS, 'Skeleton', 'Helpers', 'CombatMech', 'CombatMech_Alt', 'Clanker', 'Clanker_Alt', ...CLANKER_FAMILY] as const
 export type Atlas = (typeof ATLAS_NAMES)[number]
 export const COLOURWAYS: Partial<Record<Atlas, Atlas>> = { CombatMech_Alt: 'CombatMech', Clanker_Alt: 'Clanker', ...Object.fromEntries(CLANKER_FAMILY.map((a) => [a, 'Clanker'])) }

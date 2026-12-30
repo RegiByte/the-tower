@@ -203,7 +203,6 @@ const folderProblems = (at: string, found: Found, dir: unknown): ConfigProblem[]
   return found.text === undefined ? [fail(`${at}.path`, `${dir} holds no extension.json`)] : []
 }
 
-/** The system's extensions by id: a new one's folder, and each one's settings by its manifest. */
 /** A collection the config declares that an accepted extension keeps tower-wide: the two would name one id twice. */
 const towerClashes = (config: Config, { resolved }: Extensions): ConfigProblem[] => {
   const wide = new Map([...resolved.accepted.values()].flatMap((a) => Object.entries(a.manifest.collections ?? {}).flatMap(([id, c]) => (c.scope === 'system' ? [[id, a.provides] as const] : []))))
@@ -216,6 +215,7 @@ const towerClashes = (config: Config, { resolved }: Extensions): ConfigProblem[]
   return declared.flatMap(({ id, at }) => (wide.has(id) ? [fail(at, `"${id}" is ${wide.get(id)}'s tower-wide collection, kept for every floor alike: drop this one`)] : []))
 }
 
+/** The system's extensions by id: a new one's folder, and each one's settings by its manifest. */
 const extensionEntries = (config: Config, { found }: Extensions): ConfigProblem[] => {
   if (config.extensions === undefined) return []
   if (!isObject(config.extensions)) return [fail('extensions', 'takes an object of extensions by id, such as { "roles": { "path": "/an/absolute/folder" } }')]

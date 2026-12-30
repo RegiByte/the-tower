@@ -57,8 +57,8 @@ export type Brief = Thread & { turns: Turn[]; earlier: boolean; session: BriefSe
 /** A turn as the fold opens it: what its prompt opened, and the main loop's work since, each event at when it was logged (epoch ms). */
 type Opened = Omit<Turn, 'steps'> & { work: [number, Happening][] }
 
-/** `spawned`: the subagent each `Agent` call started, by the call's id; `agentSteps`: the steps each subagent took. */
 /**
+ * `spawned`: the subagent each `Agent` call started, by the call's id; `agentSteps`: the steps each subagent took.
  * `queued`: the prompts the runtime holds by its own id until it delivers them; `held`, those it holds unnamed
  * (`queued.ts`), oldest first; `running`, whether the main loop's turn runs, between its start and its end.
  */

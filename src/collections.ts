@@ -10,10 +10,10 @@ import { inside, OutsideError } from './inside.ts'
 import type { CollectionItem } from './shared/model.ts'
 import type { SystemPaths } from './shared/model.ts'
 
-/** An item's version: its modification time in whole milliseconds, as the board carries it. */
 /** A file's version as the tower names it: its modification time in whole milliseconds. */
 export const versionOf = (stat: Stats): number => Math.floor(stat.mtimeMs)
 
+/** An item's version: its modification time in whole milliseconds, as the board carries it. */
 export const itemVersion = (file: string): number => versionOf(statSync(file))
 
 const visible = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).filter((name) => !name.startsWith('.')) : [])

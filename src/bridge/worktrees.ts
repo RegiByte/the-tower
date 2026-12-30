@@ -378,9 +378,9 @@ export const treeAt = (reads: RepoRead[], cwd: string): TreeRead | undefined =>
     .find((t) => t.path === cwd)
 
 /**
- * What a discarded worktree held in one repo: its branch, its `head`, and its `tip`, the head itself or a commit of its
- * `dirty` uncommitted files on top of it; `unpushed` names the commits of it on no remote.
+ * Where a checkout stands in one repo: its branch, its commits and what they leave unpushed. `tip` is its `head` itself
+ * or a commit of its `dirty` uncommitted files on top of it; `unpushed` names the commits of it on no remote. `base`:
+ * recorded when the tower cut `branch`; a branch it didn't cut is kept.
  */
-/** Where a checkout stands: its branch, its commits and what they leave unpushed. `base`: recorded when the tower cut `branch`; a branch it didn't cut is kept. */
 export type CheckoutTip = { dir: string; branch?: string; base?: string; tip: string; head: string; dirty: number; unpushed: string[] }
 

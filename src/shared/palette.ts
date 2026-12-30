@@ -41,18 +41,17 @@ export type ActionPick =
 /** An action an extension added, on the subject `subject` names: its verb called, or its command run (decision `extensions`). */
 export type AddedPick = { t: 'added'; subject: string; action: Added<Action> }
 
-/**
- * What picking an entry does: a keymap command, a verb a thing on the board offers, an extension's action, going
- * somewhere, the patterns sheet, or a capability shown. A renderer that can't import modules leaves out the entries
- * whose action is a command (`isCommand`).
- */
 /** A view displaying the subject `subject` names, by its id (`views.ts`). @since 1.104 */
 export type OpenPick = { t: 'open'; subject: string; view: string }
 
 /** Reloading the page, which runs code the tower no longer serves (`tower.stale()`). @since 1.144 */
 export type ReloadPick = { t: 'reload' }
 
-/** What picking an entry does, for the renderer to carry out. */
+/**
+ * What picking an entry does: a keymap command, a verb a thing on the board offers, an extension's action, going
+ * somewhere, the patterns sheet, or a capability shown. A renderer that can't import modules leaves out the entries
+ * whose action is a command (`isCommand`).
+ */
 export type Pick = { t: 'command'; id: string } | ActionPick | AddedPick | OpenPick | ReloadPick | { t: 'go'; target: GoTarget } | { t: 'patterns' } | { t: 'learn'; id: string }
 
 /** A view a renderer offers to open on a subject, as "Open <label>" in `group` (where it opens), about the floor `project` when it has one. @since 1.104 */

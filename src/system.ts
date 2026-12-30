@@ -146,11 +146,6 @@ const streamIn = (dir: string, held: Map<string, HeldFacts>, files: Map<string, 
         })
     : []
 
-/**
- * Every stream's month files under `streams/`, the system's (`system/<stream>/`) and each project's
- * (`projects/<project>/<stream>/`), whoever writes them: the core's and the extensions' alike; the jobs log's, as
- * `jobs/<month>`, and the messaging log's, as `messaging/<month>`. Read by size only.
- */
 /** A session's log as the live view keeps it: archived or plain, its size on disk, and the rule an archive was split by. */
 const logFileAt = (logPath: string): LogFile => {
   const archived = isArchived(logPath)
@@ -161,6 +156,11 @@ const logFileAt = (logPath: string): LogFile => {
   return { archived, bytes, split: head.rule, screen }
 }
 
+/**
+ * Every stream's month files under `streams/`, the system's (`system/<stream>/`) and each project's
+ * (`projects/<project>/<stream>/`), whoever writes them: the core's and the extensions' alike; the jobs log's, as
+ * `jobs/<month>`, and the messaging log's, as `messaging/<month>`. Read by size only.
+ */
 const streamMonthsIn = (paths: SystemPaths): StreamMonth[] => {
   const streamDirs = (root: string) => readdirSync(root, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? [path.join(root, d.name)] : []))
   const dirs = [...streamDirs(systemStreamsPath(paths)), ...streamDirs(projectsStreamsPath(paths)).flatMap(streamDirs)]

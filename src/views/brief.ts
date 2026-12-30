@@ -125,9 +125,9 @@ export const mount: Mount = (host, ctx) => {
   let saidActs = false
   let seen = true
   const pill = host.querySelector<HTMLElement>('[data-brief-new]')!
-  /** Whether the viewer follows the brief's end, or reads above it counting the messages since. */
   /** What it kept when the viewer last left it, drawn by its first draw. */
   let restoring = kept as BriefKept | undefined
+  /** Whether the viewer follows the brief's end, or reads above it counting the messages since. */
   const follow = loop({ state: restoring?.follow ?? FOLLOWING, handlers: followHandlers, execute: followExecutors(el, () => pill) })
   const unwatch = watchFollow(el, follow.dispatch)
 

@@ -115,15 +115,15 @@ export function startHud(started: HudDeps) {
     drawSettings()
   }
 
-  /**
-   * The settings popover: how waits ring, the viewer's appearance and the building's lighting. Notifications are the tower page's, so it offers none. It
-   * stands by the button that opened it, in the HUD or on the pause card.
-   */
   /** The lighting setting as last chosen, kept in `tower.store` under `LIGHTING_KEY`: the page draws what it started with (`lit`). */
   let chosen = lit
 
   let settingsBy: Element = $('hud')
 
+  /**
+   * The settings popover: how waits ring, the viewer's appearance and the building's lighting. Notifications are the tower page's, so it offers none. It
+   * stands by the button that opened it, in the HUD or on the pause card.
+   */
   const settingsEl = $('settings')
 
   const drawSettings = () => settingsEl.matches(':popover-open') && paintSettings()

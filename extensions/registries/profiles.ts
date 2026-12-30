@@ -23,19 +23,19 @@ export const reviewerCommands = (review: string) => ({
 })
 
 /**
- * Claude: `--restricted` drops the user's, project's and local settings (so none of their allow rules), Bash and
- * WebFetch unless named, and confines file tools to the session's directories; `--strict-mcp-config` drops MCP servers;
- * `--tools Bash` leaves Bash alone; `dontAsk` denies every call no rule allows; the rules allow the review's own
- * commands. Claude parses a command before matching it, so a redirect, a pipe or a second command is not allowed by a
- * rule for the first. The report goes on stdin as a heredoc.
- */
-/**
  * What Claude's `dontAsk` would still allow a reviewer: read-only commands inside the session's directories (`cat`,
  * `ls`, `grep`, and git's `show`, `log -p` and `cat-file`). Denying every read by path and git as a whole leaves it
  * nothing to read but its review.
  */
 const CLAUDE_DENIED = ['Read(//**)', 'Bash(git *)']
 
+/**
+ * Claude: `--restricted` drops the user's, project's and local settings (so none of their allow rules), Bash and
+ * WebFetch unless named, and confines file tools to the session's directories; `--strict-mcp-config` drops MCP servers;
+ * `--tools Bash` leaves Bash alone; `dontAsk` denies every call no rule allows; the rules allow the review's own
+ * commands. Claude parses a command before matching it, so a redirect, a pipe or a second command is not allowed by a
+ * rule for the first. The report goes on stdin as a heredoc.
+ */
 export const claudeArgs = (review: string): string[] => {
   const { reads, verdict } = reviewerCommands(review)
   const rules = [...reads.map((r) => (r.endsWith(' ') ? `Bash(${r}*)` : `Bash(${r})`)), `Bash(${verdict}*)`]
