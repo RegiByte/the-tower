@@ -15,7 +15,8 @@
  *
  * `{t: 'marks'}` from the framing page lights passages marked on the page, each where its words are first drawn, and
  * is answered with `{t: 'marked'}`: how many times each is drawn and where each one lit stands, said again as the page
- * scrolls or resizes. `{t: 'reveal'}` scrolls one into sight.
+ * scrolls or resizes. `{t: 'reveal'}` scrolls one into sight. `{t: 'ground'}` is answered with the page's own background
+ * (`{t: 'ground', colour}`), for the band the framing page draws under it.
  */
 ;(() => {
   const SENDING = Symbol.for('tower.frame-picks')
@@ -163,15 +164,19 @@
     marksQueued = true
     requestAnimationFrame(sendMarked)
   }
-  /**
-   * Whether the page draws on a dark ground: the first opaque background of its body or root, else the canvas its
-   * colour scheme gives.
-   */
-  const darkGround = () => {
+  /** The page's own ground: the first opaque background of its body or root, as computed, and its channels; none when neither paints one. */
+  const ground = () => {
     for (const el of [document.body, document.documentElement]) {
-      const rgb = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(getComputedStyle(el).backgroundColor)
-      if (rgb && rgb[4] !== '0') return 0.2126 * +rgb[1] + 0.7152 * +rgb[2] + 0.0722 * +rgb[3] < 128
+      const colour = getComputedStyle(el).backgroundColor
+      const rgb = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(colour)
+      if (rgb && rgb[4] !== '0') return { colour, rgb }
     }
+    return undefined
+  }
+  /** Whether the page draws on a dark ground: its own (`ground`), else the canvas its colour scheme gives. */
+  const darkGround = () => {
+    const rgb = ground()?.rgb
+    if (rgb) return 0.2126 * +rgb[1] + 0.7152 * +rgb[2] + 0.0722 * +rgb[3] < 128
     const scheme = getComputedStyle(document.documentElement).colorScheme
     return scheme.includes('dark') && (!scheme.includes('light') || matchMedia('(prefers-color-scheme: dark)').matches)
   }
@@ -205,6 +210,7 @@
     if (e.data?.t === 'unpick') getSelection()?.removeAllRanges()
     if (e.data?.t === 'marks') mark(e.data)
     if (e.data?.t === 'reveal') lit.get(e.data.key)?.startContainer.parentElement?.scrollIntoView({ block: 'center' })
+    if (e.data?.t === 'ground') window.parent.postMessage({ t: 'ground', colour: ground()?.colour ?? null }, '*')
     if (e.data?.t === 'picks' && token === undefined && typeof e.data.token === 'string') ((token = e.data.token), queue())
   })
 })()
