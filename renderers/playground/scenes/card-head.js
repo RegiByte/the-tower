@@ -102,6 +102,8 @@ export const scene = {
       grow: () => (cards[2].shown.push({ kind: 'file', session: 'worker-2', title: `More ${cards[2].shown.length}`, target: `/lab/more-${cards[2].shown.length}.md`, at: cards[2].shown.length + 1 }), drawAll(), true),
       shrink: () => (cards[2].shown.pop(), drawAll(), true),
       redraw: () => (drawAll(), true),
+      /** The tab before the scroller grown by `px`, as a relabelled pane tab or a wider add beside it would, the strip as wide. */
+      widenFixed: (/** @type {number} */ px) => (root('worker-2').querySelector('.tab-set > .pane-tab')?.setAttribute('style', `padding-inline: ${px}px`), true),
       tucked: () => cards.map(({ id }) => root(id).querySelectorAll('[data-tucked]').length),
       panes: () => cards.map(({ id }) => tabs(id)?.tabs().open),
     }
