@@ -47,8 +47,14 @@ const closings = (opens: Open[]) =>
     .map(([by, all]) => `${by} ${all.length}`)
     .join(', ') || '-'
 
-/** The columns of a group's line, each with its width: opens, per hour over the window once it spans an hour, distinct viewers, a viewer's opens after its first, open now, lifetimes, first events. */
-const COLUMNS = [['', -18], ['opens', 6], ['/hour', 7], ['viewers', 9], ['reconnects', 12], ['open', 6], ['life p50', 10], ['life p90', 10], ['first p50', 11], ['first sum', 11], ['  closed by', 0]] as const
+/** The columns of a group's line, each with its width: opens, per hour over the window once it spans an hour, distinct viewers, a viewer's opens after its first, the reopens that resumed of those that named a board, open now, lifetimes, first events. */
+const COLUMNS = [['', -18], ['opens', 6], ['/hour', 7], ['viewers', 9], ['reconnects', 12], ['resumed', 9], ['open', 6], ['life p50', 10], ['life p90', 10], ['first p50', 11], ['first sum', 11], ['  closed by', 0]] as const
+
+/** The opens that resumed, of those that named a board they held: `-` when none did. */
+const resumes = (opens: Open[]) => {
+  const named = opens.filter((o) => o.resumed !== null)
+  return named.length ? `${named.filter((o) => o.resumed).length}/${named.length}` : '-'
+}
 
 const line = (cells: string[]) => cells.map((cell, i) => { const width = COLUMNS[i][1]; return width < 0 ? cell.padEnd(-width) : cell.padStart(width) }).join('')
 
@@ -63,6 +69,7 @@ const opensRow = (name: string, opens: Open[], hours: number, now: number) => {
     hours < 1 ? '-' : (opens.length / hours).toFixed(1),
     String(viewers.size),
     String(named - viewers.size),
+    resumes(opens),
     String(opens.filter((o) => !o.closed).length),
     duration(median(lives)),
     duration(median(lives, 0.9)),
@@ -81,7 +88,7 @@ const opensSummary = ({ since, kept, opens }: StreamOpens, hours: number, now = 
   const reconnecting = [...Map.groupBy(recent.filter((o) => o.viewer !== null), (o) => o.viewer!)].filter(([, all]) => all.length > 1).sort((a, b) => b[1].length - a[1].length)
   return [
     `Board-stream opens since ${new Date(from).toISOString()} (${duration(now - from)}${from === since ? ', since the tower started' : ''}): ${recent.length} opens, the last ${kept} kept.`,
-    'A page names a new viewer on every load, so the opens after a viewer\'s first are reconnects; life is how long a stream stayed open.',
+    'A page names a new viewer on every load, so the opens after a viewer\'s first are reconnects; resumed counts the reopens sent only the changes since the board they held, of those that named one; life is how long a stream stayed open.',
     ...(recent.length
       ? ['', 'By renderer', header, ...byRenderer.map(([name, all]) => opensRow(name, all, span, now))]
       : []),
