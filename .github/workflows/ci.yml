@@ -31,7 +31,7 @@ jobs:
       - &install
         run: npm ci
       - run: npm run typecheck
-      - name: No side stripes in the CSS
+      - name: No side stripes in the CSS, no stacked doc blocks
         run: npm run tool:tells
       - &clean
         name: The checkout is clean
