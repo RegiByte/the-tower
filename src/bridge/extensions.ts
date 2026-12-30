@@ -339,6 +339,8 @@ const CORE_READS: string[] = Object.keys({
   extensions: true,
   'extensions/preview': true,
   'runtimes/claude/launch': true,
+  'runtimes/codex/launch': true,
+  'runtimes/opencode/launch': true,
   'messaging/pending': true,
   'messaging/activity': true,
   'messaging/reach': true,

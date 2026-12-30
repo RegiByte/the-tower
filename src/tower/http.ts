@@ -112,7 +112,7 @@ import { esc } from '../shared/format.ts'
 import { jobsNow } from '../bridge/jobs.ts'
 import { BUNDLED, MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
 import { previewIn } from '../extensions.ts'
-import { ConfigError, towerHosts, type Config } from '../shared/model.ts'
+import { ConfigError, towerHosts, type Config, type Runtime } from '../shared/model.ts'
 import type { Reads } from '../shared/shelf-page.ts'
 import { mediaTypeOf } from '../shared/media.ts'
 import { readConfig as readConfigFile } from '../system.ts'
@@ -391,6 +391,12 @@ export const httpServer = defineResource({
     const { design, served, home, rendered, clientFile, renderersRead, extensionDir } = clientFiles({ paths, readConfig, extensions, withConfig, themes })
     const { shelf, shelfTitles, run, collectionItem, collectionTitles } = shelfFilesOf({ paths, readConfig, extensions, withConfig, extensionDir })
 
+    /** The text a worker of `runtime` spawned now on the floor would be launched with, by part (`runtimes/<runtime>/launch`). */
+    const launchRead = async (runtime: Runtime, { project, hire, x }: z.output<(typeof QUERIES)['runtimes/claude/launch']>) => {
+      const text = await dispatch.launchText(runtime, project, hire, x)
+      return isApiError(text) ? failed(text.code, text.message) : json(text satisfies Reads['runtimes/claude/launch'])
+    }
+
     /** Every GET route but the served files: reads, the streams, the renderers and the floors' pages. */
     const READS = [
       plain('page', { path: /^\/$/, serve: ({ res, search }) => home(res, search) }),
@@ -454,10 +460,9 @@ export const httpServer = defineResource({
             ? failed('invalid', `${query.id} is a bundled extension's id, whose folder the config never replaces: preview yours under an id of its own, with provides: "${query.id}" to replace the bundled one`)
             : json(previewIn(readConfig(), query) satisfies Reads['extensions/preview']),
       }),
-      apiRead('runtimes/claude/launch', { path: /^\/runtimes\/claude\/launch$/, answer: async ({ query }) => {
-        const text = await dispatch.launchText(query.project, query.hire, query.x)
-        return isApiError(text) ? failed(text.code, text.message) : json(text satisfies Reads['runtimes/claude/launch'])
-      } }),
+      apiRead('runtimes/claude/launch', { path: /^\/runtimes\/claude\/launch$/, answer: ({ query }) => launchRead('claude', query) }),
+      apiRead('runtimes/codex/launch', { path: /^\/runtimes\/codex\/launch$/, answer: ({ query }) => launchRead('codex', query) }),
+      apiRead('runtimes/opencode/launch', { path: /^\/runtimes\/opencode\/launch$/, answer: ({ query }) => launchRead('opencode', query) }),
       apiRead('patterns', { path: /^\/patterns$/, answer: () => json(readPatterns() satisfies Reads['patterns']) }),
       apiRead('renderers', { path: /^\/renderers$/, answer: () => renderersRead() }),
       plain('page', { path: /^\/renderers\/(?<name>[\w-]+(?:\.[\w-]+)?)\/themes\.css$/, serve: ({ req, res, params, search }) => themesCss(req, res, params.name!, search) }),

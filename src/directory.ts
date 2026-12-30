@@ -37,7 +37,7 @@ import { gistRepeatsHead, type Head } from './shared/head.ts'
 import { itemKey } from './shared/subjects.ts'
 import { hirerName } from './shared/worker-details.ts'
 import { stateName, extensionLine, onDiskLine, problemLine } from './shared/extension-words.ts'
-import { RUNTIMES, TOWER_WIDE, towerUrl, type Renderer, type ShelfEntry } from './shared/model.ts'
+import { RUNTIMES, TOWER_WIDE, towerUrl, type Renderer, type Runtime, type ShelfEntry } from './shared/model.ts'
 import { tagOf } from './shared/tags.ts'
 import { titled, titleIn } from './shared/titles.ts'
 import { briefParts, sessionLabel, type BriefPart } from './shared/brief.ts'
@@ -514,12 +514,13 @@ const callerFloor = async (): Promise<string> => {
   return floor.id
 }
 
-/** `tower launch`'s arguments: `--floor <project>`, `--hire` and `--x <json>`, each at most once. */
-const launchArgs = (args: string[]): { floor?: string; hire: boolean; x?: string } => {
-  const read: { floor?: string; hire: boolean; x?: string } = { hire: false }
+/** `tower launch`'s arguments: `--runtime <runtime>`, `--floor <project>`, `--hire` and `--x <json>`, each at most once. */
+const launchArgs = (args: string[]): { runtime?: Runtime; floor?: string; hire: boolean; x?: string } => {
+  const read: { runtime?: Runtime; floor?: string; hire: boolean; x?: string } = { hire: false }
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
     if (arg === '--hire' && !read.hire) read.hire = true
+    else if (arg === '--runtime' && read.runtime === undefined && (RUNTIMES as readonly string[]).includes(args[i + 1]!)) read.runtime = args[++i] as Runtime
     else if (arg === '--floor' && read.floor === undefined && args[i + 1]) read.floor = args[++i]
     else if (arg === '--x' && read.x === undefined && args[i + 1]) read.x = args[++i]
     else throw new CliError(usageLine('launch'))
@@ -527,24 +528,40 @@ const launchArgs = (args: string[]): { floor?: string; hire: boolean; x?: string
   return read
 }
 
-const PLACES: Record<LaunchPart['in'], string> = { system: 'the appended system prompt', prompt: 'after the first prompt', skill: 'skill descriptions, listed in every request' }
+/** How each runtime's worker is named, and where it reads each place of its launch text. */
+const LAUNCH_WORDS: Record<Runtime, { worker: string; places: Record<LaunchPart['in'], string> }> = {
+  claude: {
+    worker: 'Claude',
+    places: { system: 'the appended system prompt', prompt: 'after the first prompt', skill: 'skill descriptions, listed in every request' },
+  },
+  codex: {
+    worker: 'Codex',
+    places: { system: 'the developer instructions, read in every request', prompt: 'after the first prompt', skill: "skill entries, in the instructions' skills part above" },
+  },
+  opencode: {
+    worker: 'opencode',
+    places: { system: "what the tower plugin adds to every request's system prompt", prompt: 'after the first prompt', skill: 'skill descriptions, listed by opencode in every request' },
+  },
+}
 
 /** What `tower launch` prints: the total of each place, then each part in it, largest first, with who adds it. */
-export const launchLines = (floor: string, hire: boolean, x: string | undefined, { system, parts, dropped }: LaunchText): string[] => {
+export const launchLines = (runtime: Runtime, floor: string, hire: boolean, x: string | undefined, { system, parts, dropped }: LaunchText): string[] => {
+  const { worker, places } = LAUNCH_WORDS[runtime]
   const width = Math.max(...parts.map((p) => p.name.length))
   const place = (where: LaunchPart['in']) => {
     const these = parts.filter((p) => p.in === where).sort((a, b) => b.bytes - a.bytes)
     if (!these.length) return []
     const total = where === 'system' ? system.bytes : these.reduce((n, p) => n + p.bytes, 0)
-    return [`${PLACES[where]}: ${total} bytes`, ...these.map((p) => `  ${String(p.bytes).padStart(6)}  ${p.name.padEnd(width)}  ${p.by === 'tower' ? 'the tower' : `extension ${p.by}`}`)]
+    return [`${places[where]}: ${total} bytes`, ...these.map((p) => `  ${String(p.bytes).padStart(6)}  ${p.name.padEnd(width)}  ${p.by === 'tower' ? 'the tower' : `extension ${p.by}`}`)]
   }
+  const read = `runtimes/${runtime}/launch`
   return [
-    `A new Claude worker on ${floor}, ${hire ? 'hired' : 'spawned by the user'} in its main checkout with ${x === undefined ? 'no fields' : `the fields ${x}`}, is launched with this text (a worker in a worktree is also told its worktree):`,
+    `A new ${worker} worker on ${floor}, ${hire ? 'hired' : 'spawned by the user'} in its main checkout with ${x === undefined ? 'no fields' : `the fields ${x}`}, is launched with this text (a worker in a worktree is also told its worktree):`,
     ...place('system'),
     ...place('prompt'),
     ...place('skill'),
     ...dropped.map((d) => `dropped: extension ${d.by}'s launch contributor ${d.message}`),
-    `Each part's text: GET /runtimes/claude/launch?project=${floor}${hire ? '&hire=true' : ''}${x === undefined ? '' : '&x=<the fields>'} (\`tower api runtimes/claude/launch\`).`,
+    `Each part's text: GET /${read}?project=${floor}${hire ? '&hire=true' : ''}${x === undefined ? '' : '&x=<the fields>'} (\`tower api ${read}\`).`,
   ]
 }
 
@@ -984,12 +1001,12 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     console.log(JSON.stringify(one, null, 2))
   },
   launch: async (args) => {
-    const { floor: named, x, hire } = launchArgs(args)
+    const { runtime = 'claude', floor: named, x, hire } = launchArgs(args)
     const floor = named ?? (await callerFloor())
     const query = new URLSearchParams({ project: floor, ...(hire && { hire: 'true' }), ...(x !== undefined && { x }) })
-    const text: Reads['runtimes/claude/launch'] | Failure = await (await towerGet(`/runtimes/claude/launch?${query}`)).json()
+    const text: Reads[`runtimes/${Runtime}/launch`] | Failure = await (await towerGet(`/runtimes/${runtime}/launch?${query}`)).json()
     if (isFailure(text)) throw new CliError(text.message)
-    console.log(launchLines(floor, hire, x, text).join('\n'))
+    console.log(launchLines(runtime, floor, hire, x, text).join('\n'))
   },
   flows: async (args) => {
     const at = args.indexOf('--floor')

@@ -172,8 +172,8 @@ export const CLI_VERBS = {
   api: { of: 'worker', usage: 'api [name]', help: "the API's verbs and reads, one line each, or one in full as JSON Schema" },
   launch: {
     of: 'worker',
-    usage: "launch [--floor <project>] [--hire] [--x '<json>']",
-    help: "what a new Claude worker on this session's floor (or --floor) is launched with, each part with its size in bytes: the appended system prompt by who adds it, what extensions add after the first prompt, and each skill's description. --hire reads it as a hire's; --x gives its spawn fields as `tower x reviews review`'s --x takes them, such as '{\"roles\":{\"role\":\"reviewer\"}}' for that role's prompt",
+    usage: "launch [--runtime claude|codex|opencode] [--floor <project>] [--hire] [--x '<json>']",
+    help: "what a new worker on this session's floor (or --floor) is launched with, a Claude one unless --runtime names another, each part with its size in bytes: the instructions every request carries by who adds them, what extensions add after the first prompt, and each skill's description (on Codex, its entry in the instructions). --hire reads it as a hire's; --x gives its spawn fields as `tower x reviews review`'s --x takes them, such as '{\"roles\":{\"role\":\"reviewer\"}}' for that role's prompt",
   },
   flows: {
     of: 'worker',

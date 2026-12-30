@@ -580,11 +580,12 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   `env` sets (Claude's settings would override it in silence), and a flag, env key, `defaults` member or `reportsTo`
   two contributors give, refuse the launch naming both, a `conflict` problem on each. A contributor that throws,
   doesn't settle within 10 s, or returns what the runtime can't place refuses a spawn carrying its fields
-  (`internal`), and is otherwise dropped with a `launch` problem. The read `runtimes/claude/launch` (`tower launch`) asks
+  (`internal`), and is otherwise dropped with a `launch` problem. The reads `runtimes/<runtime>/launch` (`tower launch
+  [--runtime]`), one per runtime, each composed by the same pure function as that runtime's launch, ask
   the contributors as for a spawn in the floor's main checkout, the user's or a hire (`hire`), with the spawn fields `x`
   gives parsed as a spawn's are, starts and logs nothing, and gives
-  the text a Claude worker would be launched with by part, each with its bytes and who adds it, a failed contributor
-  named in `dropped` rather than as a problem ([`claudeLaunchText`](ref:hub/src/bridge/launch.ts#claudeLaunchText)),
+  the text a worker of that runtime would be launched with by part, each with its bytes and who adds it, a failed
+  contributor named in `dropped` rather than as a problem ([`LAUNCH_TEXTS`](ref:hub/src/bridge/launch.ts#LAUNCH_TEXTS)),
   so a user sees what each extension they turn on adds to every worker's requests. Each `exempt` is logged as `tower.exempt {from, by}`
   and a `reportsTo` as `tower.reports-to {callsign, session, by, stays?}`: core facts the core's crews and hiring limits read
   ([[crews]], [[hiring-limits]]), drawn on the card as a badge and listed per extension at `GET /extensions`

@@ -92,8 +92,9 @@ Every worker starts with the same text beside your prompt: the tower's brief, wh
 to it, and the description of each skill it is given, all read in every request it makes. `tower launch` prints it for
 a new worker on the floor (`--floor <id>` for another), each part with its size and who adds it, so you can see what an
 extension you turn on costs every worker. `--hire` reads it as a hire's, and `--x '{"roles":{"role":"reviewer"}}'`
-with a spawn's fields, so a role's prompt shows as its own part. `GET /runtimes/claude/launch?project=<id>` (with
-`hire` and `x`) gives each part's text.
+with a spawn's fields, so a role's prompt shows as its own part. It reads a Claude worker's unless `--runtime codex`
+or `--runtime opencode` names another: Codex is told the skills in its instructions, each with its file, so its total
+is the largest. `GET /runtimes/<runtime>/launch?project=<id>` (with `hire` and `x`) gives each part's text.
 
 ## Checking on a worker
 

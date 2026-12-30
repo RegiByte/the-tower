@@ -547,8 +547,9 @@ capability nobody provides, off on the floor, or a field it doesn't declare is `
 hire … x.<cap>.<field> <value>`; a command line's value is a string, so a field set there takes a string schema.
 
 `spawn.launch: true` means `start` returns `launch(request, ctx)`, called for every spawn, resume and fork on a floor
-where the extension is on, in dependency order, and for `runtimes/claude/launch` (since 2.196), which shows
-the text a new worker would be launched with by asking it as for a spawn in the main checkout, the user's or a hire,
+where the extension is on, in dependency order, and for `runtimes/claude/launch` (since 2.196),
+`runtimes/codex/launch` and `runtimes/opencode/launch` (since 2.%NEXT:tower%), which show the text a new worker of
+that runtime would be launched with by asking it as for a spawn in the main checkout, the user's or a hire,
 with the fields the read gives, and starts and logs nothing (`tower launch` prints it, each part with its size). `LaunchRequest` and `LaunchParts` in `/lib/extension.js` say what it
 is asked and what it may return; its `ctx` reads only the floor's `settings`, `read`, and its collections' `list` and
 `read`. A contributed `fields` value is logged as a spawn's field

@@ -6,7 +6,7 @@ import { carriesOn, chainsOf, continues, heldBy, heldCallsigns, lineage, resumeN
 import { HIRED, type Session } from '../bridge/facts.ts'
 import { towerFact } from '../bridge/events.ts'
 import { hireSettled } from './hires.ts'
-import { askedFact, coreFacts, fieldFacts, forkFacts, resumesFact, mergeParts, restrictedFacts, unrestricted, parsedFields, placeable, promptedFacts, startedFromFacts, takenEnv, takenFlags, withFields, claudeLaunchText, type Contribution, type Merged } from '../bridge/launch.ts'
+import { askedFact, coreFacts, fieldFacts, forkFacts, resumesFact, mergeParts, restrictedFacts, unrestricted, parsedFields, placeable, promptedFacts, startedFromFacts, takenEnv, takenFlags, withFields, LAUNCH_TEXTS, type Contribution, type Merged } from '../bridge/launch.ts'
 import { sessionFacts } from '../bridge/stores.ts'
 import { queue, serial } from '../queue.ts'
 import { thrownWords } from '../shared/thrown.ts'
@@ -442,28 +442,28 @@ export const spawnHandlers = ({
   }
 
   /**
-   * The text a Claude worker spawned now on the floor would be launched with, by part (`LaunchText`): a spawn in the
+   * The text a worker of `runtime` spawned now on the floor would be launched with, by part (`LaunchText`): a spawn in the
    * floor's main checkout with no prompt, the user's or a `hire`, with the spawn fields `x` gives, parsed as a spawn's
    * are. Its launch contributors are asked as for that spawn, under the session id it would draw, and nothing is started
    * or logged. A contributor that fails is named in `dropped`, unless the read gave its fields, and a conflict refuses as
    * the spawn would.
    */
-  const launchText = async (projectId: string, hire: boolean, x: Record<string, Record<string, unknown>>): Promise<LaunchText | ApiError> => {
+  const launchText = async (runtime: Runtime, projectId: string, hire: boolean, x: Record<string, Record<string, unknown>>): Promise<LaunchText | ApiError> => {
     const config = readConfig()
     const project = config.projects[projectId]
     if (!project) return apiError('not_found', `No project "${projectId}"`)
-    const lacking = unconfigured(config, 'claude')
+    const lacking = unconfigured(config, runtime)
     if (lacking) return lacking
     const given = spawnFields(projectId, x, undefined)
     if ('t' in given) return given
     const factsOf = fieldFactsOf(given.fields, Date.now(), unusedSessionId())
-    const asked = await contributionsOf('spawn', 'claude', { hire, project: projectId, cwd: project.hub }, given.fields, factsOf)
+    const asked = await contributionsOf('spawn', runtime, { hire, project: projectId, cwd: project.hub }, given.fields, factsOf)
     if ('t' in asked) return asked
-    const command = resolveCommand(config, 'claude', spawnCommand(config, projectId, 'claude', {}))
-    const merged = mergeParts('spawn', 'claude', asked.contributions, { flags: takenFlags('claude', command), env: takenEnv(config.env) })
+    const command = resolveCommand(config, runtime, spawnCommand(config, projectId, runtime, {}))
+    const merged = mergeParts('spawn', runtime, asked.contributions, { flags: takenFlags(runtime, command), env: takenEnv(config.env) })
     if (merged.t === 'conflict') return apiError('refused', merged.message)
     const dropped = asked.failed.map(({ cap, failure }) => ({ by: cap, message: failure.message }))
-    return claudeLaunchText(configuredUser(config), undefined, asked.contributions, skillsOn(projectId), dropped)
+    return LAUNCH_TEXTS[runtime](configuredUser(config), undefined, asked.contributions, skillsOn(projectId), dropped)
   }
 
   /**

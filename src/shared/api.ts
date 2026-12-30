@@ -972,6 +972,25 @@ const MESSAGING_QUERIES = {
     ),
 }
 
+/** A launch read's query (`runtimes/<runtime>/launch`): the floor, and the spawn it reads the launch of. */
+const launchQuery = z.object({
+  project: id.describe('The floor whose new worker the text is for.'),
+  hire: z.stringbool().default(false).describe("`true` to read it as a hire's (`tower hire`), as most workers are: a contributor may add to a hire's launch what it leaves out of the user's own spawn, such as roles' default role."),
+  x: z
+    .string()
+    .default('{}')
+    .transform((text, ctx) => {
+      try {
+        return JSON.parse(text) as unknown
+      } catch {
+        ctx.addIssue({ code: 'custom', message: 'x takes the spawn fields as JSON' })
+        return z.NEVER
+      }
+    })
+    .pipe(z.record(z.string(), z.record(z.string(), z.unknown())))
+    .describe("The spawn's extension fields as JSON, by capability then field, as `spawn`'s `x` takes them (`{\"roles\":{\"role\":\"reviewer\"}}`), each parsed by its field's schema: a role's prompt is then its own part."),
+})
+
 /**
  * The reads that take a query, GET `/<read>?<query>`: each query parsed by its schema, served at `/schema` beside the
  * verbs. Times are epoch ms.
@@ -1023,27 +1042,15 @@ export const QUERIES = {
     .describe(
       "What the config would make of one more extension, or of a new folder for one it has, resolved as the tower resolves the config and started nothing: the candidate's outcome (`accepted`, or `refused`, `skipped` or `off`) with the problems loading it would find, and each other extension whose outcome it would change. Reads every extension's folder as it is on disk now, and runs none of their code. @since 2.137",
     ),
-  'runtimes/claude/launch': z
-    .object({
-      project: id.describe('The floor whose new worker the text is for.'),
-      hire: z.stringbool().default(false).describe("`true` to read it as a hire's (`tower hire`), as most workers are: a contributor may add to a hire's launch what it leaves out of the user's own spawn, such as roles' default role."),
-      x: z
-        .string()
-        .default('{}')
-        .transform((text, ctx) => {
-          try {
-            return JSON.parse(text) as unknown
-          } catch {
-            ctx.addIssue({ code: 'custom', message: 'x takes the spawn fields as JSON' })
-            return z.NEVER
-          }
-        })
-        .pipe(z.record(z.string(), z.record(z.string(), z.unknown())))
-        .describe("The spawn's extension fields as JSON, by capability then field, as `spawn`'s `x` takes them (`{\"roles\":{\"role\":\"reviewer\"}}`), each parsed by its field's schema: a role's prompt is then its own part."),
-    })
-    .describe(
-      "The text a Claude worker spawned now on the floor would be launched with, each part with its size in UTF-8 bytes: the appended system prompt as Claude is given it, then by part the tower's brief and what each launch contributor of the floor's running extensions adds to it, what they add after the first prompt, and each skill's description, which Claude lists to the worker in every request. Read as a spawn in the floor's main checkout with no prompt, by the user or as a hire, with the spawn fields `x` gives: a worker in a worktree is also told its worktree. Each contributor's `launch` is called as for that spawn, and nothing is started or logged. @since 2.196",
-    ),
+  'runtimes/claude/launch': launchQuery.describe(
+    "The text a Claude worker spawned now on the floor would be launched with, each part with its size in UTF-8 bytes: the appended system prompt as Claude is given it, then by part the tower's brief and what each launch contributor of the floor's running extensions adds to it, what they add after the first prompt, and each skill's description, which Claude lists to the worker in every request. Read as a spawn in the floor's main checkout with no prompt, by the user or as a hire, with the spawn fields `x` gives: a worker in a worktree is also told its worktree. Each contributor's `launch` is called as for that spawn, and nothing is started or logged. @since 2.196",
+  ),
+  'runtimes/codex/launch': launchQuery.describe(
+    "The text a Codex worker spawned now on the floor would be launched with, by part as `runtimes/claude/launch` gives it: `system` is its developer instructions, which Codex reads on every request, and end with the tower's list of the skills it is given (the `skills` part), each skill's entry with its description and file, as a `skill` part counted in `system` too. @since 2.%NEXT:tower%",
+  ),
+  'runtimes/opencode/launch': launchQuery.describe(
+    "The text an opencode worker spawned now on the floor would be launched with, by part as `runtimes/claude/launch` gives it: `system` is what the tower plugin adds to the system prompt of every request, and each skill's description is listed by opencode itself. @since 2.%NEXT:tower%",
+  ),
   landing: z
     .object({ project: id, branch: z.string().min(1).describe('A branch of a worktree or a kept branch, `carried` on the board.') })
     .describe(
