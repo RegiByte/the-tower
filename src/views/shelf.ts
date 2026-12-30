@@ -42,7 +42,7 @@ ${viewCss(
     & .shelf-head .actions { flex: none; flex-wrap: nowrap; gap: var(--sp-s); }
     & .shelf-head .dim, & .shelf-head .shown-file small { display: none; }
     & .shelf-head .shown-file:not(:empty) { padding-right: 0; border-right: 0; }
-    &:has(.shelf-body[data-at="list"]) .shelf-head .shown-file, &:has(.shelf-body[data-at="doc"]) .shelf-head .entry-files { display: none; }
+    &:has(.shelf-body[data-at="list"]) .shelf-head .shown-file, &:has(.shelf-body[data-at="doc"]) .shelf-head .shown-file:not(:empty) + .entry-files { display: none; }
     & .shelf-files { flex: 1; width: auto; border-right: 0; }
     & .shelf-body[data-at="list"] .shelf-reader, & .shelf-body[data-at="doc"] .shelf-files { display: none; }
     &[data-view] .shelf-body .shelf-back { display: flex; font-size: var(--fs-s); align-items: center; gap: var(--sp-2xs); flex: none; min-height: var(--control); padding: 0 var(--sp-m); border: none; border-bottom: 1px solid var(--line);
@@ -192,10 +192,13 @@ export const mount: Mount = (host, { tower, board, subject, kit, args, options }
       headlines.map((h): ListRow => ({ key: h.id, title: h.title, line: h.line, meta: fileName(entry, h.id), at: dateInName(h.id) })),
       shown,
     )
-  /** The file shown's own Finder and editor buttons, in the head, named, apart from the entry's folder's. */
+  /**
+   * The file shown's own Finder and editor buttons, in the head, named, apart from the glob's folder's. An item's file is
+   * the entry's own, whose buttons the head already has.
+   */
   const shownButtons = () => {
     const at = host.querySelector<HTMLElement>('.shown-file')
-    if (at) at.innerHTML = shown === undefined ? '' : `<small>${esc(base(shown))}</small>${fileButtonsHtml(onDisk(f.hub, shown))}`
+    if (at && 'md' in entry) at.innerHTML = shown === undefined ? '' : `<small>${esc(base(shown))}</small>${fileButtonsHtml(onDisk(f.hub, shown))}`
   }
 
   /** The entry's titles read again, the rows drawn anew: a heading renamed in the file shown shows in its row. */
