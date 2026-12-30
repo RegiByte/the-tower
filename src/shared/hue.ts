@@ -8,6 +8,16 @@ import type { AddedHue } from './extensions.ts'
 /** A card's hue: the first extension's in fold order to add one; none when no extension colours it. @since 2.193 */
 export const hueOf = (board: Pick<Board, 'adds'>, card: Pick<Card, 'id'>): AddedHue | undefined => board.adds[`card:${card.id}`]?.hue
 
+/**
+ * A card's hue as its worker's head draws it (the page's worker head, which Tower 3D's desk mounts, and the phone's
+ * worker header): only when its extension asks for the head too (`head`), since an identity colour is for telling
+ * cards apart in a list; none otherwise, and the head is the theme's. @since 2.%NEXT:tower%
+ */
+export const headHueOf = (board: Pick<Board, 'adds'>, card: Pick<Card, 'id'>): AddedHue | undefined => {
+  const hue = hueOf(board, card)
+  return hue?.head ? hue : undefined
+}
+
 /** Whether a card draws its hue's wash: its extension asks for one, and the card isn't waiting on the user's answer. @since 2.193 */
 export const washes = (card: Pick<Card, 'waiting' | 'attention'>, hue: AddedHue | undefined): boolean =>
   hue?.look === 'wash' && !(card.waiting && card.attention === 'needs')

@@ -19,7 +19,7 @@ import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, offeredCall, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, drawnTitle, headOf, HUE_CSS, hueOf, lampOf, needsCount, seenCall, snoozeCall, snoozeSaid, wakeCall, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, drawnTitle, headOf, HUE_CSS, headHueOf, lampOf, needsCount, seenCall, snoozeCall, snoozeSaid, wakeCall, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
@@ -405,7 +405,7 @@ const snoozedLine = (c) => {
 const workerTitleHtml = (c, head) => {
   const title = head && drawnTitle(board(), c, head)
   const lead = esc(title ?? c.callsign)
-  return `<span class="title"><b${head && title !== head.title ? ` aria-label="${esc(head.title)}"` : ''}>${hueOf(board(), c) ? `<span class="hue-text">${lead}</span>` : lead}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')}${snoozedLine(c)} · ${floorHtml(c.project)}</small></span>`
+  return `<span class="title"><b${head && title !== head.title ? ` aria-label="${esc(head.title)}"` : ''}>${headHueOf(board(), c) ? `<span class="hue-text">${lead}</span>` : lead}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')}${snoozedLine(c)} · ${floorHtml(c.project)}</small></span>`
 }
 
 /** The ⋯ of a tab's screen, which opens the phone's own menu. */
@@ -1156,7 +1156,7 @@ const followBarColour = () => {
 /** A worker's header carries its hue: its title's colour, and its wash when its extension asks for one. @param {Route} r */
 const drawBarHue = (r) => {
   const c = r.t === 'worker' ? cardOf(r.id) : undefined
-  const hue = c && hueOf(board(), c)
+  const hue = c && headHueOf(board(), c)
   bar.classList.toggle('hue-wash', !!c && washes(c, hue))
   const properties = hue ? hueProperties(hue.hue) : NO_HUE
   for (const [name, value] of Object.entries(properties)) bar.style.setProperty(name, value || null)

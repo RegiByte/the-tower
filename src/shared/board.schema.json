@@ -4809,6 +4809,9 @@
             "wash",
             "swatch"
           ]
+        },
+        "head": {
+          "type": "boolean"
         }
       },
       "required": [

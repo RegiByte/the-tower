@@ -21,6 +21,7 @@ export type {
   Head,
 } from '../shared/head.ts'
 export {
+  headHueOf,
   HUE_CSS,
   hueOf,
   washes,
