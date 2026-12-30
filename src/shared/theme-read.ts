@@ -14,27 +14,21 @@ const sheetId = (sheet: CSSStyleSheet) => {
 /** The system settings the design's and the themes' tokens follow when the viewer leaves them to the system. */
 const SYSTEM_MEDIA = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)']
 
-/**
- * How many times a window's system settings changed, heard as they change: asking a media query whether it matches
- * lays out the page that embeds a frame.
- */
-const systemChanges = new WeakMap<Window, { n: number }>()
-const systemChangesIn = (view: Window) => {
-  let changes = systemChanges.get(view)
-  if (!changes) {
-    const heard = { n: 0 }
-    for (const query of SYSTEM_MEDIA) view.matchMedia(query).addEventListener('change', () => heard.n++)
-    systemChanges.set(view, (changes = heard))
-  }
-  return changes.n
+/** The system settings' media queries, one list each per window, so a read asks the lists it already holds. */
+const systemMedia = new WeakMap<Window, MediaQueryList[]>()
+const systemIn = (view: Window) => {
+  let lists = systemMedia.get(view)
+  if (!lists) systemMedia.set(view, (lists = SYSTEM_MEDIA.map((query) => view.matchMedia(query))))
+  return lists.map((list) => (list.matches ? 1 : 0)).join('')
 }
 
 /**
  * What a document's theme is computed from, read without styling the page: the root's attributes (the scheme, the
- * contrast, the faces), the stylesheets of the head, where the design, the renderer's own sheet and the themes are
+ * contrast, the faces); the stylesheets of the head, where the design, the renderer's own sheet and the themes are
  * linked, and the document's adopted ones, each by identity (a `<style>` whose text changes and a theme's link once its
- * sheet has loaded are new sheets), and the times the system settings the tokens follow have changed. A sheet in the
- * body (a view's, a terminal's) styles its own elements, not the root's tokens. The same key, the same theme.
+ * sheet has loaded are new sheets); and whether each system setting the tokens follow matches, which a list says before
+ * any `change` listener runs, so a renderer redrawing in its own listener reads the new theme. A sheet in the body (a
+ * view's, a terminal's) styles its own elements, not the root's tokens. The same key, the same theme.
  */
 const themeKeyOf = (doc: Document): string => {
   const root = doc.documentElement
@@ -42,7 +36,7 @@ const themeKeyOf = (doc: Document): string => {
   const linked = [...doc.head.querySelectorAll<HTMLStyleElement | HTMLLinkElement>(':scope > style, :scope > link')].flatMap((el) => (el.sheet ? [el.sheet] : []))
   const sheets = [...linked, ...doc.adoptedStyleSheets].map((s) => `${sheetId(s)}${s.disabled ? '-' : ''}`).join(',')
   const view = doc.defaultView
-  return `${attributes}|${sheets}|${view ? systemChangesIn(view) : ''}`
+  return `${attributes}|${sheets}|${view ? systemIn(view) : ''}`
 }
 
 /** `read` of a document, read again only once the document's theme has changed since its last read. */
