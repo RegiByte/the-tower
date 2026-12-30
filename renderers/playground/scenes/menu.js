@@ -280,6 +280,12 @@ export const scene = {
        * `value`'s pin just turned `pinned`, the menu open still, the item drawn and described so, and the status saying it;
        * Open shows no pin.
        */
+      /** ⌥↩ on an item that carries no pin neither runs it nor closes the menu. */
+      altEnterOnUnpinnable: (/** @type {string} */ value) => {
+        const seen = { open: menu.open, ran: log.some((l) => l[0] === 'action' && l[1] === value) }
+        if (!seen.open || seen.ran) fail('Option Enter on an item without a pin should do nothing', seen)
+        return seen
+      },
       pinned: (/** @type {string} */ value, /** @type {boolean} */ pinned) => {
         const item = content()?.querySelector(`[value="${value}"]`)
         const said = doc.getElementById(item?.getAttribute('aria-describedby')?.split(' ').at(-1) ?? '')?.textContent
