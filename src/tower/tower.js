@@ -5,13 +5,15 @@
  *
  * and the page gets `window.tower`:
  *
- *   tower.subscribe((board, self) => draw(board))   called now (once the tower answers) and on every change; returns unsubscribe
+ *   tower.subscribe((board, self) => draw(board))   called now (once the tower answers) and on every change, once for the
+ *                                                   changes that arrive together (a resumed stream's); returns unsubscribe
  *   tower.onBoardError((err) => show(err.message))  called now and whenever the tower can't build the board, with an Error whose
  *                                                   `code` is config (until the user fixes the config) or internal; the next
  *                                                   board, through `subscribe`, means it recovered; returns unsubscribe
  *   tower.onChange((change, board, prev) => …)      called on each change, before `subscribe`'s callbacks, with what moved
  *                                                   (`Change`, /lib/board.js), the new board and the one before it; not
- *                                                   for a whole board (the first, after an error or a reconnect), nor in a
+ *                                                   for a whole board (the first, after an error or a reconnect the tower
+ *                                                   can't resume: one it resumes replays each change), nor in a
  *                                                   framed page, whose boards come whole; returns unsubscribe
  *   await tower.conversations(sessionId)            the saved conversations of every session its worker ran as up to it, its own first,
  *                                                   then each earlier session's, latest first: each with its `session` ({id, callsign,
