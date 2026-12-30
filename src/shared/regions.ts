@@ -250,13 +250,16 @@ const formsOf = (regions: Region[], hold: Hold, layout: Layout | undefined): Rec
 const leavesOut = (id: string, layout: Layout | undefined, what: string, optsOut: string[] = []): boolean =>
   optsOut.includes(id) && !layout?.[id]?.order?.includes(what) && !layout?.[id]?.pinned?.includes(what)
 
-const landed = (drawers: Drawer[], what: string, hold: Hold, on: string[], pin?: string, optsOut?: string[]): Landing => ({
+/** Whether a region lets in what names `optsInto`: one declared opt-in (`optIn`) only what names it there. */
+const letsIn = (region: Region, optsInto: string[] | undefined): boolean => !region.optIn || !!optsInto?.includes(region.id)
+
+const landed = (drawers: Drawer[], what: string, hold: Hold, on: string[], pin?: string, optsOut?: string[], optsInto?: string[]): Landing => ({
   what,
   hold,
   on,
   ...(pin && { pin }),
   at: drawers.map((d) => {
-    const regions = d.regions?.filter((r) => draws(r, hold, on) && !leavesOut(r.id, d.layout, what, optsOut))
+    const regions = d.regions?.filter((r) => draws(r, hold, on) && letsIn(r, optsInto) && !leavesOut(r.id, d.layout, what, optsOut))
     const forms = regions && formsOf(regions, hold, d.layout)
     return {
       drawer: d.name,
@@ -280,7 +283,7 @@ const viewLanded = (drawers: Drawer[], what: string, view: { on: string[]; scale
   pin: what,
   at: drawers.map((d) => {
     const lacks = (view.needs ?? []).filter((m) => !d.kit?.includes(m))
-    const regions = d.regions?.filter((r) => draws(r, 'views', view.on) && (!r.scale || view.scales.includes(r.scale)) && (!r.optIn || !!view.optsInto?.includes(r.id)) && !leavesOut(r.id, d.layout, what, view.optsOut))
+    const regions = d.regions?.filter((r) => draws(r, 'views', view.on) && (!r.scale || view.scales.includes(r.scale)) && letsIn(r, view.optsInto) && !leavesOut(r.id, d.layout, what, view.optsOut))
     const forms = regions && !lacks.length && formsOf(regions.filter((r) => r.opens), 'views', d.layout)
     return {
       drawer: d.name,
@@ -303,7 +306,7 @@ export const addsLinesOn = (manifest: Pick<Manifest, 'folds'>, kind: string): bo
 /**
  * Where each of an extension's commands, views and fold contributions lands, per drawer: a command in regions holding
  * commands on its `on`; a fold's actions in those holding verbs, and commands too when it declares any; its badges,
- * lines and tidy in those holding them on its kind; its asks wherever asks are held. Slots go to the slot loop, which
+ * lines and tidy in those holding them on its kind, a region declared opt-in only when its `optsInto` names it; its asks wherever asks are held. Slots go to the slot loop, which
  * no region draws.
  */
 export const landing = (drawers: Drawer[], extension: Pick<Manifest, 'folds' | 'commands' | 'views'> & { cap: string }): Landing[] => [
@@ -314,7 +317,7 @@ export const landing = (drawers: Drawer[], extension: Pick<Manifest, 'folds' | '
       const what = `${extension.cap} ${add}`
       if (add === 'slots') return []
       if (add === 'actions') return [landed(drawers, what, 'verbs', [kind]), ...(extension.commands ? [landed(drawers, what, 'commands', [kind])] : [])]
-      return [landed(drawers, what, add, [kind], add === 'lines' ? extension.cap : undefined)]
+      return [landed(drawers, what, add, [kind], add === 'lines' ? extension.cap : undefined, undefined, fold?.optsInto)]
     }),
   ),
 ]
