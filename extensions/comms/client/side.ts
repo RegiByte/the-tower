@@ -266,10 +266,13 @@ export const mount: Mount = (host, ctx) => {
 
   let reading: Promise<void> | undefined
   let again = false
+  /** The latest recount asked for at each channel since the last whole read began: one answering after it is dropped. */
+  const recounts = new Map<string, number>()
   const retry = retryReads(() => void reread())
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
     const going = opening
+    recounts.clear()
     reading = readSide(tower, inbox.homesSeenOn(board), [...written, ...notedHomes(notes)])
       .then(
         (read) => ((shown = { t: 'read', read }), retry.landed()),
@@ -284,13 +287,19 @@ export const mount: Mount = (host, ctx) => {
       })
     return reading
   }
-  /** Reads again what is new at one channel the column lists, while the Inbox keeps marks: nothing else there changed. */
+  /**
+   * Reads again what is new at one channel the column lists, while the Inbox keeps marks: nothing else there changed.
+   * While a whole read is under way, that read starts again once it answers instead, so it ends after this message.
+   */
   const recount = (channel: Entry) => {
     const seen = inbox.homesSeenOn(board)
     if (!seen) return
+    if (reading) return void (again = true)
+    const asked = (recounts.get(channel.home) ?? 0) + 1
+    recounts.set(channel.home, asked)
     void withRecent(tower, [channel], seen).then(
       ([next]) => {
-        if (shown.t !== 'read') return
+        if (shown.t !== 'read' || recounts.get(channel.home) !== asked) return
         shown = { t: 'read', read: { ...shown.read, channels: shown.read.channels.map((e) => (e.home === channel.home ? next! : e)) } }
       },
       (err: Error) => ((shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }), retry.failed()),
