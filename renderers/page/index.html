@@ -57,7 +57,7 @@ dialog h2 { margin: 0 0 var(--sp-l); color: var(--heading); font: var(--display-
 .limits .asof { color: var(--faint); }
 .limits .account { display: grid; gap: var(--sp-m); }
 .limits .command { color: var(--ink); }
-.limits .account:has(.asof.stale) > div:not([data-slot-of]) { opacity: .5; }
+.limits .account.stale > div:not([data-slot-of]) { opacity: .5; }
 .limits .asof.stale { color: var(--ink); }
 .limits [data-slot-of="limits.foot"] { margin-top: calc(-1 * var(--sp-s)); }
 .limits [data-slot-of="limits.foot"]:not(:has(.view-root > :not(style))) { display: none; }
@@ -138,18 +138,19 @@ tower-menu-area { display: contents; }
 .sess .branch { color: var(--faint); font: var(--fs-xs)/1.4 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sessions { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-s); padding: var(--sp-m) 0 0; }
 .crew-group { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-s); }
-.crew-group > .sess .top > .lamp { anchor-name: --crew-lamp; }
+.crew-head { display: contents; }
+.crew-head > .sess .top > .lamp { anchor-name: --crew-lamp; }
 .crew-grip { position: absolute; z-index: 1; position-anchor: --crew-lamp; position-visibility: always; left: anchor(center); top: anchor(center); translate: -50% -50%; width: 22px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--muted); cursor: grab; opacity: 0; touch-action: none; }
 .crew-grip .icon { width: 16px; height: 16px; }
 .crew-grip:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 10%, transparent); }
-.crew-group:is(:has(> .sess:hover, > .crew-grip:hover, > .crew-grip:focus-visible), .dragged) > .crew-grip { opacity: 1; }
-.crew-group:is(:has(> .sess:hover, > .crew-grip:hover, > .crew-grip:focus-visible), .dragged):has(> .crew-grip) > .sess .top > .lamp { visibility: hidden; }
+.crew-head:hover > .crew-grip, .crew-grip:focus-visible, .dragged > .crew-head > .crew-grip { opacity: 1; }
+:is(.crew-head:hover > .crew-grip, .crew-grip:focus-visible, .dragged > .crew-head > .crew-grip) ~ .sess .top > .lamp { visibility: hidden; }
 @media (hover: none) {
   .crew-grip { opacity: 1; }
-  .crew-group:has(> .crew-grip) > .sess .top > .lamp { visibility: hidden; }
+  .crew-grip ~ .sess .top > .lamp { visibility: hidden; }
 }
-.floors:has(.crew-group.dragged) { cursor: grabbing; user-select: none; -webkit-user-select: none; }
-body:has(.crew-group.dragged) .tower-tip { visibility: hidden; }
+.crew-dragging .floors { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.crew-dragging .tower-tip { visibility: hidden; }
 .crew-group.dragged { opacity: .5; }
 .crew-group.drop-before::before, .sessions.drop-end::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none; }
 .crew-group.drop-before::before { top: calc(var(--sp-s) / -2 - 1px); }

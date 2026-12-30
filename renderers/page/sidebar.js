@@ -252,11 +252,11 @@ export async function sidebar(deps) {
   }
 
   /**
-   * A worker, the crew under it not gone home, those gone home on one line that unfolds them (`crewFold`), and its hires
-   * on other floors still on duty there, linked.
-   * @param {Crews} crews @param {Card} c @param {Card} [over] @returns {string}
+   * The crew under a worker not gone home, those gone home on one line that unfolds them (`crewFold`), and its hires on
+   * other floors still on duty there, linked.
+   * @param {Crews} crews @param {Card} c @returns {string}
    */
-  const crewHtml = (crews, c, over) => {
+  const crewTreeHtml = (crews, c) => {
     const { drawn, home, folded } = crews.fold(c)
     const open = viewer().crewsUnfolded.includes(c.id)
     const fold = home.length
@@ -264,8 +264,11 @@ export async function sidebar(deps) {
       : ''
     const away = crews.hiresEverywhere(c).filter((h) => h.project !== c.project && !goneHome(crews.everyone, h))
     const under = drawn.map((h) => crewHtml(crews, h, c)).join('') + away.map(awayHtml).join('') + fold
-    return sessionHtml(c, over) + (under ? `<div class="crew tree">${under}</div>` : '')
+    return under ? `<div class="crew tree">${under}</div>` : ''
   }
+
+  /** A worker and the crew under it (`crewTreeHtml`). @param {Crews} crews @param {Card} c @param {Card} [over] @returns {string} */
+  const crewHtml = (crews, c, over) => sessionHtml(c, over) + crewTreeHtml(crews, c)
 
   /**
    * A crew the viewer drags by its head's grip: the floor it is on, its head's worker key, and where it would land, before
@@ -362,6 +365,9 @@ export async function sidebar(deps) {
     })
   }
 
+  /** Whether a crew is being dragged, anywhere in the sidebar. */
+  const draggingCrew = () => dragging !== undefined
+
   /**
    * The crew dragged on floor `f` and where it lands as the board has the floor's heads now (`landing`): before the head
    * keyed `before`, at the end (`undefined`), or nowhere new (`null`).
@@ -375,14 +381,15 @@ export async function sidebar(deps) {
 
   /**
    * A crew as its floor lists it, its head first: with a grip that puts it where the viewer wants it among `count` crews,
-   * drawn where it is dragged to and from (`drag`, `dragOn`).
+   * drawn where it is dragged to and from (`drag`, `dragOn`). The grip and the head's card share an element of their own,
+   * so pointing at either shows the grip without a selector that looks into the group.
    * @param {Crews} crews @param {Floor} f @param {Card} c @param {number} count @param {ReturnType<typeof dragOn>} drag
    */
   const crewGroupHtml = (crews, f, c, count, drag) => {
     const key = workerKeyOf(c)
     const cls = [drag?.key === key ? 'dragged' : '', drag?.before === key ? 'drop-before' : ''].filter(Boolean).join(' ')
     const grip = count > 1 ? `<button class="crew-grip" data-crew-drag="${esc(key)}" data-floor="${esc(f.id)}" aria-label="move ${esc(callsign(c.id))}'s crew: ↑ and ↓" data-tip="drag, or ↑ and ↓, to put this crew where you want it">${ICON.grip}</button>` : ''
-    return `<div class="crew-group${cls ? ` ${cls}` : ''}" id="${esc(domId('crew', key))}" data-floor="${esc(f.id)}" data-key="${esc(key)}">${grip}${crewHtml(crews, c)}</div>`
+    return `<div class="crew-group${cls ? ` ${cls}` : ''}" id="${esc(domId('crew', key))}" data-floor="${esc(f.id)}" data-key="${esc(key)}"><div class="crew-head">${grip}${sessionHtml(c)}</div>${crewTreeHtml(crews, c)}</div>`
   }
 
   /** @param {string} id */
@@ -635,8 +642,9 @@ export async function sidebar(deps) {
     const after = `${extraHtml(entry, now)}${limitsFootHtml(entry)}`
     if (!entry.rateLimits.length) return `<div class="account">${name}<small>no rate-limit reading yet</small>${after}</div>`
     const age = now - /** @type {number} */ (entry.rateLimitsAt)
-    return `<div class="account">${name}${entry.rateLimits.map((r) => limitHtml(r, now)).join('')}
-    <small class="asof ${age > LIMITS_STALE_MS ? 'stale' : ''}" data-tip="${esc(limitsFromTitle(entry))}">as of ${span(age)} ago</small>${after}</div>`
+    const stale = age > LIMITS_STALE_MS ? 'stale' : ''
+    return `<div class="account ${stale}">${name}${entry.rateLimits.map((r) => limitHtml(r, now)).join('')}
+    <small class="asof ${stale}" data-tip="${esc(limitsFromTitle(entry))}">as of ${span(age)} ago</small>${after}</div>`
   }
 
   /** Each command's limits. Rate limits on the board come with when they were read. @param {number} now */
@@ -732,5 +740,5 @@ export async function sidebar(deps) {
   told(tower.get('origins')).then((o) => o && ((origins = o), render()))
 
 
-  return { origins: () => origins, wireCrewGrips, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, paintKeys, closeDrawer, toggleSide, fitSplit }
+  return { origins: () => origins, wireCrewGrips, draggingCrew, toggleSection, toggleCrewFold, forgetFold, toggleFloor, floorHtml, boardSignHtml, paintLimits, paintKeys, closeDrawer, toggleSide, fitSplit }
 }
