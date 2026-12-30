@@ -5,6 +5,7 @@
 import type { AddedHue } from './extensions.ts'
 import { hueOn, hueTextOn, washOf } from './design.ts'
 import { esc } from './format.ts'
+import { perTheme } from './theme-read.ts'
 
 const contexts = new WeakMap<Document, CanvasRenderingContext2D>()
 
@@ -35,10 +36,10 @@ const opaqueHexOf = (doc: Document, colour: string): string | undefined => {
  */
 const SURFACES = ['--panel', '--panel-2', '--card-surface', '--card-hover', '--selected-fill']
 
-const surfacesIn = (doc: Document): string[] => {
+const surfacesIn = perTheme((doc: Document): string[] => {
   const style = getComputedStyle(doc.documentElement)
   return SURFACES.flatMap((token) => opaqueHexOf(doc, style.getPropertyValue(token).trim()) ?? [])
-}
+})
 
 /** A hue fitted to a document's surfaces, `fit` once per hue and surfaces, kept in `fitted`. */
 const fittedIn = (hue: string, doc: Document, fit: typeof hueOn, fitted: Map<string, string>): string => {
