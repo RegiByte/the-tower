@@ -61,7 +61,7 @@ export type Reads = MessagingReads & {
   'board/workers/<id>': WorkerContext
   /** Recent server timings in memory. @since 2.183 */
   perf: ServerTimings
-  /** The board streams opened since the tower started (`StreamOpens`). @since 2.%NEXT:tower% */
+  /** The board streams opened since the tower started (`StreamOpens`). @since 2.199 */
   'perf/streams': StreamOpens
   /** The machine's memory and volumes, and every owner's memory and CPU, read fresh (`MachineRead`). @since 2.198 */
   machine: MachineRead

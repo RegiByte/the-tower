@@ -121,7 +121,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
     This measures stream setup for SSE (including the initial machine scan wait on `/board`) and excludes time waiting before the handler starts and network delivery.
   - `lag` keeps 60 one-second intervals of event-loop delay above the 10 ms sampling period (count, mean and peak).
   The bundled `perf` extension summarizes these samples with `tower x perf timings`.
-- **Board-stream opens** (since 2.%NEXT:tower%). `GET /perf/streams` answers every `GET /board` and `GET
+- **Board-stream opens** (since 2.199). `GET /perf/streams` answers every `GET /board` and `GET
   /board/changes` opened since the tower started, oldest first (`StreamOpens` in `/lib/extension.js`). The tower keeps
   them from its start, unread or not, up to `kept` (512), and a restart forgets them. Nothing is saved to disk. Each
   open gives `at`, `stream` (`board` or `changes`), the `viewer` and `renderer` it named (null when none), `firstMs`
