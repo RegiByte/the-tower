@@ -1741,22 +1741,27 @@ test('server: a config short of what every read stands on, not JSON, gone or unr
 })
 
 /**
- * The first board that `holds` on one stream held open, once `act` has run, or a failure `ms` after it ran. `act` runs
- * once the stream has been quiet for a second: the boards an opening stream brings (it starts reading the machine) are
- * past, so a board that comes after `act` was published for what it did.
+ * The first board that `holds` on one stream held open, once `act` has run, or a failure `ms` after `act` answered.
+ * `act` runs once the stream has been quiet for a second: the boards an opening stream brings (it starts reading the
+ * machine) are past, so a board that comes after `act` was published for what it did. Every board is built from the
+ * config as it is then, so any later publish holds too: only the time after the answer tells the publish `act` made
+ * from one something else brought a few seconds on. The time `act` itself takes is not counted, since it grows with
+ * the machine's load.
  */
 const boardAfter = (act: () => Promise<unknown>, holds: (board: Board) => boolean, ms: number): Promise<void> =>
   new Promise((resolve, reject) => {
     let quiet: NodeJS.Timeout | undefined
     let deadline: NodeJS.Timeout | undefined
     let acted = false
-    const done = (err?: Error) => (clearTimeout(quiet), clearTimeout(deadline), req.destroy(), err ? reject(err) : resolve())
+    let settled = false
+    const done = (err?: Error) => (settled = true, clearTimeout(quiet), clearTimeout(deadline), req.destroy(), err ? reject(err) : resolve())
     const actWhenQuiet = () => {
       clearTimeout(quiet)
       quiet = setTimeout(() => {
         acted = true
-        deadline = setTimeout(() => done(new Error(`no board held it within ${ms} ms`)), ms)
-        act().catch(done)
+        act().then(() => {
+          if (!settled) deadline = setTimeout(() => done(new Error(`no board held it within ${ms} ms of the answer`)), ms)
+        }, done)
       }, 1000)
     }
     const req = http.get(`${base}/board`, { agent: false }, (res) => {
