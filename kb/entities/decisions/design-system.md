@@ -22,6 +22,7 @@
     "hub/src/shared/design.ts#terminalThemeOn",
     "hub/src/shared/design.ts#ansi",
     "hub/src/shared/term-view.ts",
+    "hub/src/shared/theme-read.ts#perTheme",
     "hub/src/shared/design.ts#designCss",
     "hub/src/shared/design.ts#skyAt",
     "hub/src/shared/design.ts#documentCss",
@@ -76,8 +77,8 @@ terminal that is a block of the ink colour.
 - **Two schemes, one set of roles.** `palettes.light` (a soft parchment) and `palettes.dark` fill the same roles,
   `ink` for text and `enamel` for dark surfaces, so components never name a scheme. How the viewer's choice reaches
   pages, terminals and framed shelf pages is [[viewer-prefs]]. A page's terminal reads no palette: its view
-  ([`term-view.ts`](ref:hub/src/shared/term-view.ts)) takes `--enamel`, `--term-fg` and the sixteen `--ansi-*` as the page computes them at
-  its box, again on a change of scheme, prefs or themes, so whatever sets the tokens (a scheme, more contrast, a theme)
+  ([`term-view.ts`](ref:hub/src/shared/term-view.ts)) takes `--enamel`, `--term-fg` and the sixteen `--ansi-*` as the page's theme computes them,
+  read once per theme for every terminal in the document ([`perTheme`](ref:hub/src/shared/theme-read.ts#perTheme)), again on a change of scheme, prefs or themes, so whatever sets the tokens (a scheme, more contrast, a theme)
   recolours it. A canvas, which reads no CSS, takes the scheme's
   ([`terminalTheme`](ref:hub/src/shared/design.ts#terminalTheme)).
 - **Panels follow the scheme; the world doesn't.** Tower 3D's DOM chrome uses the shared components in the viewer's

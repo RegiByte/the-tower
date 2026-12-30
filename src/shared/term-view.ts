@@ -9,6 +9,7 @@ import type { ScreenMsg, TerminalMsg, Tower } from './shelf-page.ts'
 import { copyToClipboard, fitSize, loadTerminalFont, reportWheel, type TermFont } from './terminal.ts'
 import { SHELL_SCROLLBACK, type ShellStream } from './terms.ts'
 import { terminalKeymap } from './termkeys.ts'
+import { perTheme } from './theme-read.ts'
 import { uploadAll } from './uploads.ts'
 
 /**
@@ -307,34 +308,36 @@ const keepTextareaEmpty = (e: KeyboardEvent) => e.metaKey || (e.ctrlKey && !e.al
 let pixel: OffscreenCanvasRenderingContext2D | undefined
 
 /**
- * A colour token as the page computes it at `el`, as `#rrggbb`, or `#rrggbbaa` when translucent, the forms xterm.js
- * parses: a probe takes the token as its colour, which the browser resolves whatever CSS wrote it in (a mix, oklch),
- * and a canvas pixel painted in it gives its sRGB.
+ * Colour tokens as the page computes them, each as `#rrggbb`, or `#rrggbbaa` when translucent, the forms xterm.js
+ * parses: a probe per token takes it as its colour, which the browser resolves whatever CSS wrote it in (a mix, oklch),
+ * and a canvas pixel painted in it gives its sRGB. The probes are styled together, in one recalculation of the page.
  */
-const computedColor = (el: HTMLElement, token: string) => {
-  const probe = el.ownerDocument.createElement('i')
-  probe.style.cssText = `display: none; color: var(${token})`
-  el.append(probe)
-  const color = getComputedStyle(probe).color
-  probe.remove()
-  if (!color) throw new Error(`${token} has no colour at a terminal outside the document: recolour it once it is attached`)
+const computedColors = (doc: Document, tokens: string[]): string[] => {
+  const probes = tokens.map((token) => Object.assign(doc.createElement('i'), { style: `display: none; color: var(${token})` }))
+  doc.body.append(...probes)
+  const colors = probes.map((probe) => getComputedStyle(probe).color)
+  for (const probe of probes) probe.remove()
   pixel ??= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!
-  pixel.clearRect(0, 0, 1, 1)
-  pixel.fillStyle = color
-  pixel.fillRect(0, 0, 1, 1)
-  const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data
-  return `#${(a < 255 ? [r, g, b, a] : [r, g, b]).map((c) => c.toString(16).padStart(2, '0')).join('')}`
+  return colors.map((color) => {
+    pixel!.clearRect(0, 0, 1, 1)
+    pixel!.fillStyle = color
+    pixel!.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = pixel!.getImageData(0, 0, 1, 1).data
+    return `#${(a < 255 ? [r, g, b, a] : [r, g, b]).map((c) => c.toString(16).padStart(2, '0')).join('')}`
+  })
 }
 
 const ansiToken = (name: string) => `--ansi-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`
 
-/** The terminal's theme in the colours the page computes at `el`: `--enamel` behind, `--term-fg` its text, `--ansi-*` its sixteen. */
-const themeAt = (el: HTMLElement) =>
-  terminalThemeOn({
-    enamel: computedColor(el, '--enamel'),
-    termFg: computedColor(el, '--term-fg'),
-    ansi: Object.fromEntries(Object.keys(ansi).map((name) => [name, computedColor(el, ansiToken(name))])) as Ansi,
-  })
+/**
+ * The terminal's theme in the colours a document's theme computes: `--enamel` behind, `--term-fg` its text, `--ansi-*`
+ * its sixteen, tokens of the root that every terminal in the document shares.
+ */
+const themeIn = perTheme((doc: Document) => {
+  const names = Object.keys(ansi)
+  const [enamel, termFg, ...colours] = computedColors(doc, ['--enamel', '--term-fg', ...names.map(ansiToken)])
+  return terminalThemeOn({ enamel, termFg, ansi: Object.fromEntries(names.map((name, i) => [name, colours[i]])) as Ansi })
+})
 
 /**
  * Opens a view of a PTY's stream in `host`, which it fits and watches for resizes, until `close`. The terminal takes
@@ -361,8 +364,6 @@ function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (ter
   let liveBefore = false
   let fit: FitAddon | undefined
   let fontShown = io.font()
-  /** Colours asked for while the box was out of the document, where no token resolves: taken when it is back. */
-  let recolour = false
   const hasBox = () => host.clientWidth > 0 && host.clientHeight > 0
   const typed = (data: string) => document.activeElement === term?.textarea && machine.dispatch({ type: 'typed', data })
   const timing = timers<TermEvent>()
@@ -376,8 +377,7 @@ function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (ter
         const held = term !== undefined && document.activeElement === term.textarea
         term?.dispose()
         const font = io.font()
-        recolour = !host.isConnected
-        term = new xterm.Terminal({ cols, rows, fontSize: fitSize(host, cols, rows, font), fontFamily: font.family, cursorBlink: false, scrollback: io.scrollback, theme: recolour ? undefined : themeAt(host), linkHandler: { activate: openLink }, allowProposedApi: true })
+        term = new xterm.Terminal({ cols, rows, fontSize: fitSize(host, cols, rows, font), fontFamily: font.family, cursorBlink: false, scrollback: io.scrollback, theme: themeIn(host.ownerDocument), linkHandler: { activate: openLink }, allowProposedApi: true })
         fit = new xterm.FitAddon()
         term.loadAddon(fit)
         if (xterm.WebLinksAddon) term.loadAddon(new xterm.WebLinksAddon(openLink))
@@ -469,14 +469,9 @@ function mountTerm(host: HTMLElement, xterm: Xterm, io: TermViewIo, opened: (ter
   host.addEventListener('drop', onDrop)
   host.addEventListener('dragover', onDragOver)
   const takeColours = () => {
-    if (!term) return
-    recolour = !host.isConnected
-    if (!recolour) term.options.theme = themeAt(host)
+    if (term) term.options.theme = themeIn(host.ownerDocument)
   }
-  const observer = new ResizeObserver(() => {
-    if (recolour) takeColours()
-    machine.dispatch({ type: 'pane' })
-  })
+  const observer = new ResizeObserver(() => machine.dispatch({ type: 'pane' }))
   observer.observe(host)
   return {
     term: () => term,
