@@ -12,6 +12,7 @@
     "hub/src/shared/head.ts#openingLine",
     "hub/src/shared/head.ts#drawnTitle",
     "hub/src/shared/head.ts#titleChars",
+    "hub/src/shared/head.ts#cutWhole",
     "hub/src/shared/head.ts#gistRepeatsHead",
     "hub/src/bridge/board.ts#Card",
     "hub/src/bridge/conversation.ts#Conversation",
@@ -60,8 +61,11 @@ These are two different facts, so the title gets its own.
   [`drawnTitle`](ref:hub/src/shared/head.ts#drawnTitle): cut at the titles extension's `length` on the worker's floor
   (60 unless set, [`titleChars`](ref:hub/src/shared/head.ts#titleChars)), on a whole word, ending in "…". The same
   number bounds Set title…, so a set title and one from a first prompt read alike. A surface with less room (a narrow
-  row, Tower 3D's plate) cuts it sooner. The board and the verbs keep it whole, and so do the tip and the accessible
-  name ("PR lander, ROTOR-45"). A gist that only repeats a derived title is left out.
+  row, Tower 3D's plate, by the same word cut, [`cutWhole`](ref:hub/src/shared/head.ts#cutWhole)) cuts it sooner.
+  The board and the verbs keep it whole, and so do the tip and the accessible name ("PR lander, ROTOR-45") on every
+  surface that cuts it. Where there is no hover (the phone, Tower 3D's aimed panel), a title from a first prompt is
+  whole at the top of the Brief, and a set title is cut only when it was set past the length through the hire field
+  or the command, or the length was lowered since. A gist that only repeats a derived title is left out.
 
 **Alternatives considered.**
 

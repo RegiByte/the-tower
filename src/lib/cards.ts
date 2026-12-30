@@ -6,6 +6,7 @@ export {
   /** @provisional */ nameIn,
 } from '../shared/callsign.ts'
 export {
+  cutWhole,
   drawnTitle,
   gistRepeatsHead,
   headName,

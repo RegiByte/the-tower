@@ -129,7 +129,7 @@ function aimedHead(act: Act, board: Board, cats: CatNames, galleries: GallerySho
     if (!c) return ''
     const head = headOf(board, c)
     const gist = gistLine(c) && !gistRepeatsHead(c, head)
-    return `${head ? `<div class="title">${esc(drawnTitle(board, c, head))}</div>` : ''}<div class="head${head ? ' titled' : ''}"><span class="call">${esc(c.callsign)}</span>${stateHtml(c, now)}</div>
+    return `${head ? `<div class="title"${drawnTitle(board, c, head) !== head.title ? ` aria-label="${esc(head.title)}"` : ''}>${esc(drawnTitle(board, c, head))}</div>` : ''}<div class="head${head ? ' titled' : ''}"><span class="call">${esc(c.callsign)}</span>${stateHtml(c, now)}</div>
       <div class="meta">${esc(metaOf(c, reviewerOf))}</div>${gist ? `<div class="gist">${gistLineHtml(c)}</div>` : ''}${leftHtml(c)}`
   }
   if (act.kind === 'binder') {
