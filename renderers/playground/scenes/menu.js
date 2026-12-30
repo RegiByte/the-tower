@@ -7,7 +7,8 @@ import { fail } from '../checks.js'
  * right-click lands on one without reading the frame first. Below them, a `<tower-menu-button>` around a button of the
  * page's own, "More…", opens a menu of its own: ↓ and ↑ open it on its first and last item, typing finds an item, a
  * checkbox item stays open, a radio item shows the check of the one chosen and says a choice as the menu's
- * `valuechange`, Escape gives focus back to the page's button.
+ * `valuechange`, Escape gives focus back to the page's button. With hints hidden (`data-hints="hide"` on the root, as
+ * `tower.prefs` writes it) an item draws no line under its label and still describes itself by it.
  */
 
 export const SUBJECTS = [
@@ -167,6 +168,17 @@ export const scene = {
         if (!seen.open || seen.text !== 'More…' || seen.expanded !== 'true' || seen.haspopup !== 'menu') fail('"More…" should be open from the page\'s own button', seen)
         if (!r || r.y < b.bottom - 1 || r.y > b.bottom + 16) fail('"More…" is not anchored below its button', seen)
         if (!seen.active?.startsWith(active)) fail(`focus should be on ${active}`, seen)
+        return seen
+      },
+      /** Hints hidden on the root, as `tower.prefs` hides them, or shown again. */
+      hideHints: (/** @type {boolean} */ on) => (on ? (doc.documentElement.dataset.hints = 'hide') : delete doc.documentElement.dataset.hints, true),
+      /** "More…"'s Stats draws its hint under its label where `shown`, and is described by it either way. */
+      moreHint: (/** @type {boolean} */ shown) => {
+        const item = moreContent()?.querySelector('[value="open/stats"]')
+        const line = item?.querySelector(':scope > small')
+        const seen = { drawn: !!line && line.getClientRects().length > 0, described: doc.getElementById(item?.getAttribute('aria-describedby') ?? '')?.textContent }
+        if (seen.drawn !== shown) fail(shown ? 'the hint should show under its label' : 'a hidden hint should draw no line', seen)
+        if (seen.described !== '3 this week') fail('the item should be described by its hint', seen)
         return seen
       },
       moreChecked: () => {
