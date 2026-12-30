@@ -14,12 +14,16 @@
  *   waits      '' | 'flash'               `data-waits` on the root: flash makes what waits on the viewer flash, and points
  *                                         to one scrolled out of sight (the tower page's sidebar and skyline, Tower 3D's lamps)
  *   scale      % of the browser's text    `--scale` on the root: every size of text the type scale draws (design.ts `size`)
+ *   hints      '' | 'hide'                `data-hints` on the root: hide leaves out the line under each item of a menu that
+ *                                         says what it does or what it is about; a screen reader still reads it
+ *                                         (`hints` @since 2.%NEXT:tower%)
  */
 import type { SchemeChoice } from './shelf-page.ts'
 
 export type Motion = '' | 'reduce' | 'full'
 export type Contrast = '' | 'more'
 export type Waits = '' | 'flash'
+export type Hints = '' | 'hide'
 
 export type Prefs = {
   scheme: SchemeChoice
@@ -31,12 +35,13 @@ export type Prefs = {
   contrast: Contrast
   waits: Waits
   scale: number
+  hints: Hints
 }
 
-export const PREFS_DEFAULT: Prefs = { scheme: '', ui: '', display: '', mono: '', termSize: 13, motion: '', contrast: '', waits: '', scale: 100 }
+export const PREFS_DEFAULT: Prefs = { scheme: '', ui: '', display: '', mono: '', termSize: 13, motion: '', contrast: '', waits: '', scale: 100, hints: '' }
 
 /** The values each choice may take. tower.js keeps a record to them as it takes one in, from storage, a frame or `set`. */
-export const PREF_CHOICES = { scheme: ['', 'light', 'dark'], motion: ['', 'reduce', 'full'], contrast: ['', 'more'], waits: ['', 'flash'], scale: [90, 100, 125, 150] }
+export const PREF_CHOICES = { scheme: ['', 'light', 'dark'], motion: ['', 'reduce', 'full'], contrast: ['', 'more'], waits: ['', 'flash'], scale: [90, 100, 125, 150], hints: ['', 'hide'] }
 
 /** The range of `termSize` a viewer may pick, in px. */
 export const TERM_SIZES = { min: 9, max: 24 }
