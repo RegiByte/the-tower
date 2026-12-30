@@ -19,12 +19,13 @@ const ID = 'tower/renderer'
 const STYLE = viewCss(
   ID,
   `& { display: flex; flex-direction: column; min-height: 0; }
-  & .stage-head { flex: none; display: flex; align-items: center; gap: var(--sp-l); padding: var(--sp-xs) var(--sp-l); background: var(--panel); border-bottom: 1px solid var(--line); font-size: var(--fs-s); }
+  & .stage-head { flex: none; display: flex; align-items: center; gap: var(--sp-l); padding: var(--sp-xs) var(--sp-l); background: var(--panel); font-size: var(--fs-s);
+    border: 1px solid var(--line); border-width: var(--fit-hair) var(--fit-hair) 1px; border-radius: var(--fit-outer) var(--fit-outer) var(--fit-inner) var(--fit-inner); }
   & .stage-head b { font-weight: 700; color: var(--ink); }
   & .stage-head a { margin-left: auto; display: inline-flex; align-items: center; gap: var(--sp-2xs); padding: var(--sp-2xs) var(--sp-s); border-radius: var(--radius-control); color: var(--muted); text-decoration: none; }
   & .stage-head a:hover, & .stage-head a:focus-visible { color: var(--ink); background: var(--hover); }
   & .stage-head .icon { width: var(--icon-s); height: var(--icon-s); }
-  & iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--wall); }
+  & iframe { flex: 1; min-height: 0; width: 100%; border: var(--fit-hair) solid var(--line); border-radius: var(--fit-inner); background: var(--wall); }
   & .stage-gone { margin: auto; color: var(--muted); text-align: center; }`,
 )
 
