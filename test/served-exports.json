@@ -2436,7 +2436,7 @@
           "since": "2.0"
         },
         "StreamOpens": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.199"
         },
         "TidyEntry": {
           "since": "2.0"

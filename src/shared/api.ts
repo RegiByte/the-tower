@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.199'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -886,9 +886,9 @@ const STREAM_OPENS = z.object({
       z.object({ at: z.number(), by: z.literal('error'), code: z.string().describe('The socket error, such as `ECONNRESET`, `EPIPE` or `ETIMEDOUT`: the connection to the tower died without its other end closing it.') }),
     ]).nullable().describe('Null while the stream is open.'),
   })),
-}).describe('Every board stream opened since the tower started, oldest first, up to `kept`: when, by which viewer and renderer, what its first event cost and how it closed. Times are epoch ms. Nothing is saved to disk. @since 2.%NEXT:tower%')
+}).describe('Every board stream opened since the tower started, oldest first, up to `kept`: when, by which viewer and renderer, what its first event cost and how it closed. Times are epoch ms. Nothing is saved to disk. @since 2.199')
 
-/** The board streams opened since the tower started, from GET /perf/streams. @since 2.%NEXT:tower% */
+/** The board streams opened since the tower started, from GET /perf/streams. @since 2.199 */
 export type StreamOpens = z.infer<typeof STREAM_OPENS>
 
 const use = {
