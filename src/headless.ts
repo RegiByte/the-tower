@@ -168,6 +168,13 @@ export type Page = {
 }
 
 /**
+ * A mouse for the page's media queries, `(hover: hover)` and `(pointer: fine)`, as the driver's pointer is one: headless
+ * Chrome reads the machine's input devices, and a server without a mouse would otherwise answer none, so a page would
+ * draw for a touch screen in CI and for a desktop on a laptop.
+ */
+const MOUSE = '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4'
+
+/**
  * Opens `url` in a fresh headless Chrome, runs `use` on it, and closes everything after. Each thing the page says goes
  * to `hear` as it happens.
  * `flags` are Chrome's own, after the driver's. `scale` is the device pixel ratio: 2 draws as a retina display does.
@@ -179,7 +186,7 @@ export async function withPage<T>(url: string, { width = 1280, height = 800, sca
   const profile = mkdtempSync(path.join(os.tmpdir(), 'tower-drive-'))
   const started = startChrome([
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
-    '--no-first-run', '--no-default-browser-check', '--mute-audio', '--hide-scrollbars', ...flags, 'about:blank',
+    '--no-first-run', '--no-default-browser-check', '--mute-audio', '--hide-scrollbars', ...(touch ? [] : [MOUSE]), ...flags, 'about:blank',
   ])
   const chrome = started.child
   try {
