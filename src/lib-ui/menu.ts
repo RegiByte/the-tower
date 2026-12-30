@@ -12,6 +12,7 @@
  */
 import type { MenuData } from '@ui-sdk/web/menu'
 import { relay } from './sdk.ts'
+import { ICON } from '/lib/view.js'
 import type { ElementContract } from './contract.d.ts'
 
 /** What each element takes, fires and shows. */
@@ -24,7 +25,7 @@ export const elements = {
       presentation: '`auto`: a sheet from the bottom of a small touch screen, a popover elsewhere; `sheet`: always a sheet.',
     },
     properties: {
-      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, describes it whole to a screen reader without naming it, and shows where the viewer reads hints (`tower.prefs`' `hints`, `data-hints` on the root): by default, in a tip beside a popover menu level with the item highlighted, at once on a key and once the pointer rests; with `lines`, and in a sheet or on a touch screen, as a muted line under its label, at most two lines; with `hide`, nowhere. Its backtick spans are drawn as code. An item's or checkbox's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. Hints and icons are found by value, so items sharing a value share them.",
+      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, describes it whole to a screen reader without naming it, and shows where the viewer reads hints (`tower.prefs`' `hints`, `data-hints` on the root): by default, in a tip beside a popover menu level with the item highlighted, at once on a key and once the pointer rests; with `lines`, and in a sheet or on a touch screen, as a muted line under its label, at most two lines; with `hide`, nowhere. Its backtick spans are drawn as code. An item's or checkbox's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. An item's or checkbox's `pin`, `{pinned, to}`, puts a pin at its end that pins it into the place `to` names beside the subject (`the head`) or unpins it, the menu staying open: a pointer target, filled while pinned and shown on the item highlighted, on every pinned one and on every one while ⌥ is held; ⌥↩ does the same on the item highlighted. It is no stop of its own: the item stays one menu item, says ⌥↩ in `aria-keyshortcuts`, is described by whether it is pinned, and a toggle is said in a status. An item without one shows nothing there. Hints, icons and pins are found by value, so items sharing a value share them. (`pin` @since 2.%NEXT:tower%)",
       open: 'Whether it is open.',
       api: "The SDK's menu controller.",
       openAt: '`openAt(payload, anchor)`: opens it for a subject at an element or a point (`{x, y}`), as a right-click on an area does; resolves once it closes.',
@@ -35,6 +36,7 @@ export const elements = {
       checkedchange: "A checkbox item of `items` chosen: `detail.value`, the item's value; `detail.checked`, whether it turns on. `preventDefault()` refuses it. It closes after where the item sets `closeOnSelect`.",
       valuechange: "A radio item of `items` chosen: `detail.value`, the item's value, which its radio group now holds and checks. `preventDefault()` refuses it.",
       openchange: '`detail.value`: whether it opens or closes, `detail.reason` why. `preventDefault()` keeps it as it is.',
+      pinchange: "An item's pin pressed, or ⌥↩ on it: `detail.value`, the item's value; `detail.pinned`, whether it is pinned now. `preventDefault()` refuses it. The menu stays open. @since 2.%NEXT:tower%",
     },
     states: {},
   },
@@ -61,11 +63,14 @@ export const elements = {
   },
 } satisfies Record<string, ElementContract>
 
-/** An item of a `<tower-menu>`. `value`: what `action` says as it is chosen; `hint`: a muted line under its label; `icon`: the html of a mark before it; `shortcut`: the chord shown beside it, which runs it; `destructive`: drawn as what can't be undone. */
-type MenuItem = { type?: 'item'; value: string; label: string; hint?: string; icon?: string; disabled?: boolean; keywords?: string[]; shortcut?: string; destructive?: boolean; closeOnSelect?: boolean }
+/** Whether an item is pinned somewhere beside the menu's subject, and that place's words (`the head`). */
+type MenuPin = { pinned: boolean; to: string }
+
+/** An item of a `<tower-menu>`. `value`: what `action` says as it is chosen; `hint`: a muted line under its label; `icon`: the html of a mark before it; `pin`: a pin at its end; `shortcut`: the chord shown beside it, which runs it; `destructive`: drawn as what can't be undone. */
+type MenuItem = { type?: 'item'; value: string; label: string; hint?: string; icon?: string; pin?: MenuPin; disabled?: boolean; keywords?: string[]; shortcut?: string; destructive?: boolean; closeOnSelect?: boolean }
 
 /** A box that says whether it is `checked`, `defaultChecked` where the page doesn't keep it. */
-type MenuCheckbox = { type: 'checkbox'; value: string; label: string; hint?: string; icon?: string; checked?: boolean; defaultChecked?: boolean; disabled?: boolean; closeOnSelect?: boolean }
+type MenuCheckbox = { type: 'checkbox'; value: string; label: string; hint?: string; icon?: string; pin?: MenuPin; checked?: boolean; defaultChecked?: boolean; disabled?: boolean; closeOnSelect?: boolean }
 
 /** Items one of which is chosen: `value`, or `defaultValue` where the page doesn't keep it. */
 type MenuRadioGroup = { type: 'radio-group'; name: string; label?: string; value?: string | null; defaultValue?: string | null; items: { value: string; label: string; hint?: string; disabled?: boolean }[] }
@@ -73,15 +78,17 @@ type MenuRadioGroup = { type: 'radio-group'; name: string; label?: string; value
 /** What a `<tower-menu>` offers, in order: an item, a plain string for one whose value and label are the string, a separator, a checkbox, a radio group, and a group or a submenu of the same. */
 export type TowerMenuData = (string | MenuItem | { type: 'separator' } | MenuCheckbox | MenuRadioGroup | { type: 'group'; label?: string; items: TowerMenuData } | { type: 'submenu'; label: string; items: TowerMenuData; disabled?: boolean })[]
 
-/** What the tower draws on an item beside what the SDK does: its hint and its icon. */
-type Extras = { hint?: string; icon?: string }
+/** What the tower draws on an item beside what the SDK does: its hint, its icon and its pin. */
+type Extras = { hint?: string; icon?: string; pin?: MenuPin }
 
-/** The hint and icon of each item of `items` that has either, by its value. */
+/** The hint, icon and pin of each item of `items` that has any, by its value. */
 const extrasOf = (items: TowerMenuData, into = new Map<string, Extras>()): Map<string, Extras> => {
   for (const item of items) {
     if (typeof item === 'string') continue
     if ('items' in item) extrasOf(item.items as TowerMenuData, into)
-    else if ('value' in item && (('hint' in item && item.hint) || ('icon' in item && item.icon))) into.set(item.value, { hint: item.hint || undefined, icon: item.icon || undefined })
+    else if ('value' in item && (item.hint || ('icon' in item && item.icon) || ('pin' in item && item.pin))) {
+      into.set(item.value, { hint: item.hint || undefined, icon: ('icon' in item && item.icon) || undefined, pin: ('pin' in item && item.pin && { ...item.pin }) || undefined })
+    }
   }
   return into
 }
@@ -112,13 +119,13 @@ const drawnFrom = new WeakMap<Element, string>()
 /** The menu or submenu each hint tip was last shown above: a tip moving to another is shown again, to stand above it. */
 const tipOver = new WeakMap<Element, Element>()
 
-/** `items` as the SDK takes them: without their hints and icons. */
+/** `items` as the SDK takes them: without their hints, icons and pins. */
 const bare = (items: TowerMenuData): MenuData =>
   items.map((item) => {
     if (typeof item === 'string') return item
     if ('items' in item) return { ...item, items: bare(item.items as TowerMenuData) } as MenuData[number]
-    if (!('hint' in item) && !('icon' in item)) return item
-    const { hint: _, icon: __, ...entry } = item
+    if (!('hint' in item) && !('icon' in item) && !('pin' in item)) return item
+    const { hint: _, icon: __, pin: ___, ...entry } = item as MenuItem
     return entry
   })
 
@@ -190,14 +197,15 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
     if (this.#items) inner.items = bare(this.#items)
     this.#rendered.observe(inner, { childList: true, subtree: true })
     this.#highlights.observe(inner, { subtree: true, attributeFilter: ['data-highlighted'] })
-    inner.addEventListener('keydown', () => (this.#byKey = true), { capture: true })
+    inner.addEventListener('keydown', (e) => ((this.#byKey = true), this.#key(e)), { capture: true })
+    inner.addEventListener('keyup', (e) => this.#key(e), { capture: true })
     inner.addEventListener('pointermove', () => this.#rest(), { capture: true })
     inner.addEventListener('scroll', () => this.#tipShown && this.#follow(), { capture: true })
     inner.addEventListener('openchange', (event) => {
       const { value, event: cause } = (event as CustomEvent<{ value: boolean; event?: Event }>).detail
       if (event.defaultPrevented) return
       this.#byKey = cause?.type.startsWith('key') ?? false
-      if (!value) this.#hideTip()
+      if (!value) this.#hideTip(), this.removeAttribute('data-alt')
     })
     inner.addEventListener('payloadchange', () => (this.#announced = true))
     inner.addEventListener('openchange', (event) => this.#announce(event as CustomEvent<{ value: boolean; reason: string }>), { capture: true })
@@ -256,24 +264,90 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
   #describe() {
     for (const item of this.#inner?.querySelectorAll(':is(ui-menu-item, ui-menu-checkbox-item, ui-menu-radio-item)[value]') ?? []) {
       const value = item.getAttribute('value')!
-      const { hint, icon } = this.#extras.get(value) ?? {}
+      const { hint, icon, pin } = this.#extras.get(value) ?? {}
       this.#iconOf(item, icon)
-      const line = item.querySelector(':scope > small')
-      if (hint === undefined) {
-        line?.remove()
-        if (line) item.removeAttribute('aria-describedby')
-        continue
-      }
-      const id = `${this.id}--hint:${encodeURIComponent(value)}`
-      if (line && drawnFrom.get(line) === hint && line.id === id) continue
-      const shown = line ?? item.appendChild(document.createElement('small'))
-      shown.id = id
-      shown.setAttribute('aria-hidden', 'true')
-      shown.replaceChildren(...hintSpans(hint).map((span) => (span.code ? Object.assign(document.createElement('code'), { textContent: span.text }) : span.text)))
-      drawnFrom.set(shown, hint)
-      item.setAttribute('aria-describedby', shown.id)
+      const described = [this.#lineOf(item, value, hint), this.#pinOf(item as HTMLElement, value, pin)].filter((id) => id !== undefined).join(' ')
+      if (described && item.getAttribute('aria-describedby') !== described) item.setAttribute('aria-describedby', described)
+      else if (!described && item.hasAttribute('aria-describedby')) item.removeAttribute('aria-describedby')
     }
     if (this.#tipShown) this.#follow()
+  }
+
+  /** An item's hint as a line under its label, hidden from its name; its id, which describes the item, or none without a hint. */
+  #lineOf(item: Element, value: string, hint: string | undefined) {
+    const line = item.querySelector(':scope > small')
+    if (hint === undefined) return void line?.remove()
+    const id = `${this.id}--hint:${encodeURIComponent(value)}`
+    if (line && drawnFrom.get(line) === hint && line.id === id) return id
+    const shown = line ?? item.appendChild(document.createElement('small'))
+    shown.id = id
+    shown.setAttribute('aria-hidden', 'true')
+    shown.replaceChildren(...hintSpans(hint).map((span) => (span.code ? Object.assign(document.createElement('code'), { textContent: span.text }) : span.text)))
+    drawnFrom.set(shown, hint)
+    return id
+  }
+
+  /**
+   * An item's pin at its end: a pointer target that pins the item beside the subject or unpins it, the menu staying open,
+   * as ⌥↩ does on the item highlighted. It is no part of the item's name and no stop of its own: the item stays one menu
+   * item, says ⌥↩ in `aria-keyshortcuts`, and is described by whether it is pinned. Returns that description's id, or
+   * none on an item without a pin.
+   */
+  #pinOf(item: HTMLElement, value: string, pin: MenuPin | undefined) {
+    let part = item.querySelector<HTMLElement>(':scope > [data-pin]')
+    if (!pin) {
+      part?.remove()
+      item.removeAttribute('aria-keyshortcuts')
+      item.removeAttribute('data-pinned')
+      return
+    }
+    if (!part) {
+      part = document.createElement('span')
+      part.dataset.pin = ''
+      part.setAttribute('aria-hidden', 'true')
+      part.innerHTML = `${ICON.pin}<span class="pin-said"></span>`
+      const held = (e: Event) => (e.stopPropagation(), e.preventDefault())
+      for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) part.addEventListener(type, held)
+      part.addEventListener('click', (e) => (held(e), this.#togglePin(value)))
+      item.append(part)
+    }
+    const id = `${this.id}--pin:${encodeURIComponent(value)}`
+    if (part.id !== id) part.id = id
+    const said = part.querySelector('.pin-said')!
+    const text = pin.pinned ? `Pinned to ${pin.to}. Option Enter unpins it.` : `Option Enter pins it to ${pin.to}.`
+    if (said.textContent !== text) said.textContent = text
+    const tip = pin.pinned ? `Unpin from ${pin.to}` : `Pin to ${pin.to}`
+    if (part.dataset.tip !== tip) part.dataset.tip = tip
+    if (item.hasAttribute('data-pinned') !== pin.pinned) item.toggleAttribute('data-pinned', pin.pinned)
+    if (item.getAttribute('aria-keyshortcuts') !== 'Alt+Enter') item.setAttribute('aria-keyshortcuts', 'Alt+Enter')
+    return id
+  }
+
+  /** Toggles the pin of the item `value`, as `pinchange` says first; a listener's `preventDefault()` refuses it. */
+  #togglePin(value: string) {
+    const pin = this.#extras.get(value)?.pin
+    if (!pin) return
+    const detail = { value, pinned: !pin.pinned }
+    if (!this.dispatchEvent(new CustomEvent('pinchange', { detail, cancelable: true, bubbles: true }))) return
+    pin.pinned = detail.pinned
+    this.#describe()
+    const status = (this.#status ??= this.appendChild(Object.assign(document.createElement('span'), { className: 'pin-status', role: 'status' })))
+    status.textContent = ''
+    queueMicrotask(() => (status.textContent = `${detail.pinned ? 'Pinned to' : 'Unpinned from'} ${pin.to}`))
+  }
+
+  /** Where a toggled pin is said to assistive technology. */
+  #status?: HTMLElement
+
+  /** ⌥↩ toggles the pin of the item it is pressed on; ⌥ held shows every pin. */
+  #key(e: KeyboardEvent) {
+    if (e.key === 'Alt') return this.toggleAttribute('data-alt', e.type === 'keydown')
+    if (e.type !== 'keydown' || e.key !== 'Enter' || !e.altKey) return
+    const value = (e.target as Element).closest?.('[value]')?.getAttribute('value')
+    if (!value || !this.#extras.get(value)?.pin) return
+    e.preventDefault()
+    e.stopPropagation()
+    this.#togglePin(value)
   }
 
   /** The tip beside the menu that shows the highlighted row's hint, made the first time one shows. */

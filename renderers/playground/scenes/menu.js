@@ -10,7 +10,9 @@ import { fail } from '../checks.js'
  * checkbox item stays open, a radio item shows the check of the one chosen and says a choice as the menu's
  * `valuechange`, Escape gives focus back to the page's button. An item's hint describes it however the viewer reads
  * hints (`data-hints` on the root, as `tower.prefs` writes it): by default in a tip beside the menu, level with the item
- * a key highlights, with `lines` as a line under its label, with `hide` nowhere.
+ * a key highlights, with `lines` as a line under its label, with `hide` nowhere. A worker's Message and Export carry a
+ * pin (Export pinned): ⌥↩ toggles it with the menu staying open, says so in a status, and the item says whether it is
+ * pinned; Open and Send home carry none.
  */
 
 export const SUBJECTS = [
@@ -39,19 +41,23 @@ const moreItems = (/** @type {string} */ density) => [
 ]
 
 /**
- * Each kind's verbs, by label, each with the name of its icon where it has one, and a hint where it has one.
- * @type {Record<string, { label: string, icon?: string, hint?: string }[]>}
+ * Each kind's verbs, by label, each with the name of its icon where it has one, a hint where it has one, and whether it
+ * is pinned to the head where it can be.
+ * @type {Record<string, { label: string, icon?: string, hint?: string, pinned?: boolean }[]>}
  */
 const VERBS = {
   floor: [{ label: 'New worker', icon: 'plus' }, { label: 'Tidy' }],
-  worker: [{ label: 'Open', icon: 'shell' }, { label: 'Message', icon: 'thread', hint: 'Write to it in its thread.' }, { label: 'Send home', icon: 'sendHome' }],
+  worker: [{ label: 'Open', icon: 'shell' }, { label: 'Message', icon: 'thread', hint: 'Write to it in its thread.', pinned: false }, { label: 'Export', icon: 'export', pinned: true }, { label: 'Send home', icon: 'sendHome' }],
   tab: [{ label: 'Open' }, { label: 'Close' }],
 }
+
+/** Each pin toggled since the scene started, by its item's value. @type {Map<string, boolean>} */
+const pins = new Map()
 
 const itemsOf = (/** @type {string} */ id, /** @type {Record<string, string>} */ icons) => {
   const s = /** @type {(typeof SUBJECTS)[number]} */ (SUBJECTS.find((x) => x.id === id))
   return [
-    { type: 'group', label: s.name, items: VERBS[s.kind].map((v) => ({ value: `${id}/${v.label.toLowerCase()}`, label: v.label, ...(v.icon && { icon: icons[v.icon] }), ...(v.hint && { hint: v.hint }) })) },
+    { type: 'group', label: s.name, items: VERBS[s.kind].map((v) => ({ value: `${id}/${v.label.toLowerCase()}`, label: v.label, ...(v.icon && { icon: icons[v.icon] }), ...(v.hint && { hint: v.hint }), ...(v.pinned !== undefined && { pin: { pinned: pins.get(`${id}/${v.label.toLowerCase()}`) ?? v.pinned, to: 'the head' } }) })) },
     { type: 'separator' },
     { type: 'submenu', label: 'Kept', items: [{ value: `${id}/drafts`, label: 'Drafts' }, { value: `${id}/reviews`, label: 'Reviews' }] },
     { type: 'checkbox', value: `${id}/open-here`, label: 'Open here', checked: true, closeOnSelect: true },
@@ -109,6 +115,11 @@ export const scene = {
     root.addEventListener('openchange', (e) => log.push([/** @type {Element} */ (e.target).localName, 'open', detailOf(e).value, detailOf(e).reason]))
     root.addEventListener('action', (e) => log.push(['action', detailOf(e).value]))
     root.addEventListener('checkedchange', (e) => log.push(['checked', detailOf(e).value, detailOf(e).checked]))
+    root.addEventListener('pinchange', (e) => {
+      const { value, pinned } = /** @type {CustomEvent<{ value: string, pinned: boolean }>} */ (e).detail
+      log.push(['pin', value, pinned])
+      pins.set(value, pinned)
+    })
 
     const near = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(a - b) <= 12
     const content = () => menu.querySelector('[data-slot="menu-content"]:not([data-nested])')
@@ -264,6 +275,30 @@ export const scene = {
         const extra = Object.entries(written).flatMap(([tag, names]) => [...doc.querySelectorAll(tag)].flatMap((el) => [...el.attributes].map((a) => a.name).filter((n) => !names.includes(n)).map((n) => `${tag} ${n}`)))
         if (extra.length) fail('an element wrote an attribute on itself', extra)
         return tick
+      },
+      /**
+       * `value`'s pin just turned `pinned`, the menu open still, the item drawn and described so, and the status saying it;
+       * Open shows no pin.
+       */
+      pinned: (/** @type {string} */ value, /** @type {boolean} */ pinned) => {
+        const item = content()?.querySelector(`[value="${value}"]`)
+        const said = doc.getElementById(item?.getAttribute('aria-describedby')?.split(' ').at(-1) ?? '')?.textContent
+        const seen = {
+          open: menu.open,
+          last: log.filter((l) => l[0] === 'pin').at(-1),
+          drawn: item?.hasAttribute('data-pinned'),
+          keys: item?.getAttribute('aria-keyshortcuts'),
+          said,
+          status: menu.querySelector('.pin-status')?.textContent,
+          bare: !content()?.querySelector('[value$="/open"] [data-pin]'),
+          focused: doc.activeElement === item,
+        }
+        if (!seen.open || !seen.focused) fail('a pin should toggle with the menu open and focus on its item', seen)
+        if (seen.last?.[1] !== value || seen.last?.[2] !== pinned || seen.drawn !== pinned) fail(`${value} should now be ${pinned ? 'pinned' : 'unpinned'}`, seen)
+        if (seen.keys !== 'Alt+Enter' || !said?.startsWith(pinned ? 'Pinned to the head' : 'Option Enter pins it')) fail('the item should say ⌥↩ and whether it is pinned', seen)
+        if (seen.status !== `${pinned ? 'Pinned to' : 'Unpinned from'} the head`) fail('the toggle should be said in a status', seen)
+        if (!seen.bare) fail('an item that cannot be pinned should show no pin', seen)
+        return seen
       },
       errors: () => errors,
     }
