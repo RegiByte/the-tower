@@ -156,5 +156,8 @@ test('landing: a verdict carries past an API_STAMP main already holds, and not p
   const rebased = git('rev-parse', 'HEAD')
   assert.equal(git('diff', '--name-only', `${main}..${rebased}`), 'feature')
   assert.equal(carriesTo(main, rebased)(review), 'same')
+  const major = commit({ 'src/shared/api.ts': api(pending.replace('2.', '3.')) })
+  assert.equal(carriesTo(main, major)(review), 'changed', 'a stamp that changes the major is a change of its own')
+  git('reset', '-q', '--hard', rebased)
   assert.equal(carriesTo(main, commit({ 'src/shared/api.ts': api(pending, 'export const other = 2') }))(review), 'changed')
 })

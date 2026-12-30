@@ -158,22 +158,27 @@ function rebase(base: string) {
 }
 
 const reviewedLine = /^ {2}"reviewed": "\d{4}-\d{2}-\d{2}",?$/
-const stampLine = /^export const API_STAMP = '[^']*'$/
+const stampLine = /^export const API_STAMP = '(\d+)\.[^']*'$/
 
 /**
  * The lines of a file that record bookkeeping rather than change, each test given a line and its number on its side:
  * a kb entity's `reviewed` date, which the kb lays out as the third line, the first key of its front matter, and the
- * API's `API_STAMP`, which every pull request that adds to the API stamps pending and a release numbers.
+ * API's `API_STAMP`, which every pull request that adds to the API stamps pending and a release numbers, while its
+ * major is a decision a reviewer reads: stamp lines count as bookkeeping only when every one the file changes keeps
+ * the same major.
  */
-const bookkeeping: [RegExp, (line: string, at: number) => boolean][] = [
-  [/^diff --git a\/kb\/entities\/\S+\.md b\/kb\/entities\/\S+\.md$/, (line, at) => at === 3 && reviewedLine.test(line)],
-  [/^diff --git a\/src\/shared\/api\.ts b\/src\/shared\/api\.ts$/, line => stampLine.test(line)],
+const bookkeeping: [RegExp, (file: string[]) => (line: string, at: number) => boolean][] = [
+  [/^diff --git a\/kb\/entities\/\S+\.md b\/kb\/entities\/\S+\.md$/, () => (line, at) => at === 3 && reviewedLine.test(line)],
+  [/^diff --git a\/src\/shared\/api\.ts b\/src\/shared\/api\.ts$/, file => {
+    const majors = new Set(file.flatMap(line => /^[+-]/.test(line) ? stampLine.exec(line.slice(1))?.[1] ?? [] : []))
+    return line => majors.size === 1 && stampLine.test(line)
+  }],
 ]
 
 // Context around a bookkeeping line differs once main holds it, so such a file's changed lines are compared alone, as
 // one hunk.
 function fileWithoutBookkeeping(file: string[]) {
-  const skips = bookkeeping.find(([header]) => header.test(file[0]))?.[1]
+  const skips = bookkeeping.find(([header]) => header.test(file[0]))?.[1](file)
   if (!skips) return file
   const start = file.findIndex(line => line.startsWith('@@ '))
   if (start < 0) return file
