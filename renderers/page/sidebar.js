@@ -382,7 +382,7 @@ export async function sidebar(deps) {
   /**
    * A crew as its floor lists it, its head first: with a grip that puts it where the viewer wants it among `count` crews,
    * drawn where it is dragged to and from (`drag`, `dragOn`). The grip and the head's card share an element of their own,
-   * so pointing at either shows the grip without a selector that looks into the group.
+   * so pointing at either shows the grip.
    * @param {Crews} crews @param {Floor} f @param {Card} c @param {number} count @param {ReturnType<typeof dragOn>} drag
    */
   const crewGroupHtml = (crews, f, c, count, drag) => {
