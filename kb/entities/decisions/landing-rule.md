@@ -14,7 +14,7 @@
     "hub/extensions/reviews/client/reviews.ts#Carries",
     "hub/extensions/reviews/server.ts#closesReview",
     "hub/scripts/land.ts#carriesTo",
-    "hub/scripts/land.ts#withoutReviewedBumps",
+    "hub/scripts/land.ts#withoutBookkeeping",
     "hub/scripts/land.ts#reviewProblems",
     "hub/extensions/reviews/skills/review/SKILL.md",
     "hub/extensions/reviews/skills/threads/SKILL.md",
@@ -63,17 +63,19 @@ for every tower user: the extension provides the capability and a project adopts
   repository doesn't hold, which carries nothing and is named in the refusal. Every verdict carries this way, fix-first
   included. This project's tool:land supplies [`carriesTo`](ref:hub/scripts/land.ts#carriesTo): the same ordered patch
   IDs since each head's merge-base with main, leaving out those main already holds. The patches are compared without
-  the kb's front matter `reviewed` lines ([`withoutReviewedBumps`](ref:hub/scripts/land.ts#withoutReviewedBumps)), and a
-  commit with no other change counts as none (an entity's changed lines are compared without their context, which
-  differs once main holds the bump): a rebase onto a main that already took some of a pull request's bumps
-  drops them, and a date that says when an entity was last checked changes nothing a reviewer reads. Any other line
-  still makes the change new. Both heads are read against the same
+  bookkeeping lines ([`withoutBookkeeping`](ref:hub/scripts/land.ts#withoutBookkeeping)): the kb's front matter
+  `reviewed` dates and `API_STAMP` in `src/shared/api.ts`. A commit with no other change counts as none, and a file
+  holding one is compared by its changed lines without their context, which differs once main holds the line. A rebase
+  onto a main that already took some of a pull request's bumps, or another pull request's pending `API_STAMP`, drops
+  them, and a release numbering the stamp rewrites its old side; a date that says when an entity was last checked, or a
+  stamp `tool:stamps` checks, changes nothing a reviewer reads. Any other line still makes the change new. Both heads are read against the same
   main, so the same own patches means every patch that would land is one the verdict read; a pull request stacked on
   another keeps its verdict once the one below lands and the rebase drops its commits. CI still runs on every landing,
   since a carried verdict never saw the new base.
 - *Several pull requests of one checkout* share its thread and each lands on its own latest verdict: a verdict naming
   another pull request's head doesn't carry to this one, so it neither counts for nor holds it. A **bug** or **risk**
-  still holds every head of the checkout until answered, since findings name no head.
+  still holds every head of the checkout until answered, since findings name no head. A `no-ship` refusal names the
+  thread's latest ship as a lead to its reviewer, and says it may be another pull request's.
 - *Refusals are data.* The rule returns tagged problems (`no-ship`, `held`, `unanswered`, `open`), each naming the
   note and who can act; [`landingProblemText`](ref:hub/extensions/reviews/client/reviews.ts#landingProblemText) words
   one.
@@ -96,6 +98,8 @@ for every tower user: the extension provides the capability and a project adopts
 - *Fix the instructions only.* No wording makes a one-round reviewer's nit non-blocking under a gate that blocks on it.
 - *A read on the extension's server.* Would let anyone ask over HTTP, but the carry needs git against the branch a
   project lands on, which the extension doesn't know; a pure function with the carry supplied keeps one answer.
+- *Map each verdict to its pull request by branch.* The carry already ties a verdict to the change it read, which is
+  what a branch would stand for; a mapping would add a field to every verdict and still miss a rebased branch.
 - *Carry only within the run that rebased.* Ties approval to who rebased rather than what changed.
 - *Carry over every patch since the merge-base.* A stacked pull request lost its verdict when the one below it landed:
   the rebase dropped commits main now held, the series shrank, and nothing the reviewer read had changed.

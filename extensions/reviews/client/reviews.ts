@@ -323,7 +323,7 @@ export const landingProblemText = (p: LandingProblem, checkout: string): string 
   switch (p.t) {
     case 'no-ship':
       return [
-        `No **ship** on ${p.head} or on a head with the same patches${p.last ? ` (the last, n${p.last.n} by ${p.last.author}, is on ${p.last.head})` : ''}: it needs one by someone other than ${p.by}, who checks that commit and posts \`**ship** ${p.head}\` alone on the first line.${p.last ? ` If n${p.last.n} read an earlier head of this change and ${p.last.author} is still on duty, \`tower x reviews send ${p.last.author}\` has it re-check the commits since; otherwise hire a fresh review.` : ''}`,
+        `No **ship** on ${p.head} or on a head with the same patches${p.last ? ` (the thread's latest ship, n${p.last.n} by ${p.last.author}, names ${p.last.head}: another pull request of this checkout, or an earlier head of this one)` : ''}: it needs one by someone other than ${p.by}, who checks that commit and posts \`**ship** ${p.head}\` alone on the first line.${p.last ? ` If n${p.last.n} read an earlier head of this change and ${p.last.author} is still on duty, \`tower x reviews send ${p.last.author}\` has it re-check the commits since; otherwise hire a fresh review.` : ''}`,
         ...p.missing.map((m) => `n${m.n} names ${m.head}, which this repository does not hold: fetch it, or ask for a ship of ${p.head}.`),
       ].join('\n')
     case 'held':
