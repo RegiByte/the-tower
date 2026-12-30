@@ -1,9 +1,10 @@
 /**
  * A worker's identity colour drawn in a document (decision `worker-colours`): fitted to the theme the card sits in, as
- * its square and the properties its wash reads (`HUE_CSS` in `hue.ts`).
+ * its title's colour and the properties its wash reads (`HUE_CSS` in `hue.ts`).
  */
 import type { AddedHue } from './extensions.ts'
-import { hueOn, washOf } from './design.ts'
+import { hueOn, hueTextOn, washOf } from './design.ts'
+import { esc } from './format.ts'
 
 const contexts = new WeakMap<Document, CanvasRenderingContext2D>()
 
@@ -39,27 +40,43 @@ const surfacesIn = (doc: Document): string[] => {
   return SURFACES.flatMap((token) => opaqueHexOf(doc, style.getPropertyValue(token).trim()) ?? [])
 }
 
-const fitted = new Map<string, string>()
-
-/**
- * A hue as the document's theme draws it now, `#rrggbb`: fitted to every surface a worker's square sits on at the
- * contrast a mark that isn't text needs. A renderer draws it again when the scheme, the themes or the viewer's prefs change. @since 2.193
- */
-export const drawnHue = (hue: string, doc: Document = document): string => {
+/** A hue fitted to a document's surfaces, `fit` once per hue and surfaces, kept in `fitted`. */
+const fittedIn = (hue: string, doc: Document, fit: typeof hueOn, fitted: Map<string, string>): string => {
   const surfaces = surfacesIn(doc)
   const key = `${hue}|${surfaces.join('|')}`
-  if (!fitted.has(key)) fitted.set(key, hueOn(hue, surfaces))
+  if (!fitted.has(key)) fitted.set(key, fit(hue, surfaces))
   return fitted.get(key)!
 }
 
+const marks = new Map<string, string>()
+const texts = new Map<string, string>()
+
 /**
- * The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, and `--hue-h` and
- * `--hue-c`, its wash's angle and chroma (`washOf`). @since 2.193
+ * A hue as the document's theme draws it now, `#rrggbb`: fitted to every surface a worker's card sits on at the
+ * contrast a mark that isn't text needs. A renderer draws it again when the scheme, the themes or the viewer's prefs change. @since 2.193
  */
-export const hueProperties = (hue: string, doc?: Document): Record<'--hue' | '--hue-h' | '--hue-c', string> => {
+export const drawnHue = (hue: string, doc: Document = document): string => fittedIn(hue, doc, hueOn, marks)
+
+/**
+ * A hue as text in the document's theme now, `#rrggbb`: fitted to every surface a worker's card sits on at the contrast
+ * text needs, so a worker's title in its colour reads in every theme and scheme. @since 2.%NEXT:tower%
+ */
+export const drawnHueText = (hue: string, doc: Document = document): string => fittedIn(hue, doc, hueTextOn, texts)
+
+/**
+ * The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, `--hue-text`, as text
+ * (since 2.%NEXT:tower%), and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). @since 2.193
+ */
+export const hueProperties = (hue: string, doc?: Document): Record<HueProperty, string> => {
   const { h, c } = washOf(hue)
-  return { '--hue': drawnHue(hue, doc), '--hue-h': String(h), '--hue-c': String(c) }
+  return { '--hue': drawnHue(hue, doc), '--hue-text': drawnHueText(hue, doc), '--hue-h': String(h), '--hue-c': String(c) }
 }
+
+/** The custom properties `hueProperties` sets. @since 2.%NEXT:tower% */
+export type HueProperty = '--hue' | '--hue-text' | '--hue-h' | '--hue-c'
+
+/** The same properties, emptied: what an element that drew a hue sets once its card has none. @since 2.%NEXT:tower% */
+export const NO_HUE: Record<HueProperty, string> = { '--hue': '', '--hue-text': '', '--hue-h': '', '--hue-c': '' }
 
 /** The style attribute a hued element carries (`hueProperties`); nothing without a hue. @since 2.193 */
 export const hueStyle = (hue: AddedHue | undefined, doc?: Document): string =>
@@ -69,5 +86,16 @@ export const hueStyle = (hue: AddedHue | undefined, doc?: Document): string =>
         .join('; ')}"`
     : ''
 
-/** A hue's square, before a title or a callsign: hidden from assistive technology, since the name beside it says who it is. @since 2.193 */
+/**
+ * A hue's square, before a title or a callsign: hidden from assistive technology, since the name beside it says who it is.
+ * @since 2.193
+ * @deprecated until 3.0: a worker's colour is its title's (`huedTextHtml`), since a dot beside a worker's name is its status.
+ */
 export const swatchHtml = (hue: AddedHue | undefined, doc?: Document): string => (hue ? `<span class="hue-swatch" aria-hidden="true"${hueStyle(hue, doc)}></span>` : '')
+
+/**
+ * `text` in a worker's colour, as its title or its callsign is drawn where nothing around it carries the hue: fitted to
+ * the theme as text (`drawnHueText`). Escaped, and as it is without a hue. @since 2.%NEXT:tower%
+ */
+export const huedTextHtml = (hue: AddedHue | undefined, text: string, doc?: Document): string =>
+  hue ? `<span class="hue-text" style="--hue-text: ${drawnHueText(hue.hue, doc)}">${esc(text)}</span>` : esc(text)

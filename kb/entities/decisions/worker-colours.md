@@ -2,13 +2,16 @@
 {
   "reviewed": "2026-12-30",
   "type": "decision",
-  "name": "A worker's colour: an extension's hue, fitted to each theme, a square or a lightness-pinned wash",
-  "summary": "An extension may give a card one identity colour, a named preset or any #rrggbb, with a look (a square before the title, or that square and a pastel wash); every renderer fits it to its theme's surfaces at 3:1, lays the wash at the background's own lightness so text keeps its contrast, never washes a card that needs the user, and the page draws needs-you with a thicker border while washes show.",
+  "name": "A worker's colour: an extension's hue, fitted to each theme, its title's colour or that and a lightness-pinned wash",
+  "summary": "An extension may give a card one identity colour, a named preset or any #rrggbb, with a look (the title in the colour, or that and a pastel wash); every renderer fits it to its theme's surfaces at 4.5:1 as text, lays the wash at the background's own lightness so text keeps its contrast, never washes a card that needs the user, and the page draws needs-you with a thicker border while washes show.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-29",
   "refs": [
     "hub/src/shared/design.ts#fitColour",
+    "hub/src/shared/design.ts#hueTextOn",
+    "hub/src/shared/hue-drawn.ts#drawnHueText",
+    "hub/scripts/contrast.ts",
     "hub/src/shared/design.ts#HUES",
     "hub/src/shared/design.ts#washOf",
     "hub/src/shared/hue.ts#hueOf",
@@ -41,32 +44,42 @@ competing with it: readable in every theme, and never louder than a card that ne
 
 - **A contribution.** A fold may add `hue`, `{ hue, look }`, to a card: one per card, the first extension's in fold
   order. `hue` is one of ten names, each a preset `#rrggbb` ([`HUES`](ref:hub/src/shared/design.ts#HUES)), or any
-  `#rrggbb`. `look` is `swatch` (a square before the title) or `wash` (the square and a pastel wash over the card).
+  `#rrggbb`. `look` is `title` (the title drawn in the colour) or `wash` (that and a pastel wash over the card).
+  `swatch`, a square before the title, is read as `title` until 3.0, when it goes.
   [`hueOf`](ref:hub/src/shared/hue.ts#hueOf) reads it apart from the title's head, so a colour set on a worker with
-  no title shows before its callsign.
+  no title colours its callsign.
 - **Fitted per theme.** [`fitColour`](ref:hub/src/shared/design.ts#fitColour) keeps a colour's OKLCH hue and moves
-  its lightness until it reaches 3:1 on every surface the square sits on (`--panel`, `--panel-2`, `--card-surface`,
-  `--card-hover`, `--selected-fill`), the contrast a mark that isn't text needs. A colour that already reaches it is
-  drawn as picked. [`drawnHue`](ref:hub/src/shared/hue-drawn.ts#drawnHue) reads the theme's tokens as painted pixels
-  when it draws, so a token in any colour syntax, and a user's theme, fit like a bundled one; a translucent surface
-  shows one of the others under it, so the square is fitted to the opaque ones. Renderers draw again when the scheme, the themes or the viewer's prefs change.
+  its lightness until it reaches a contrast on every surface a card sits on (`--panel`, `--panel-2`, `--card-surface`,
+  `--card-hover`, `--selected-fill`): 4.5:1 for the title, which is text
+  ([`hueTextOn`](ref:hub/src/shared/design.ts#hueTextOn)), 3:1 for a mark (`hueOn`). A colour that already reaches it
+  is drawn as picked. [`drawnHueText`](ref:hub/src/shared/hue-drawn.ts#drawnHueText) and
+  [`drawnHue`](ref:hub/src/shared/hue-drawn.ts#drawnHue) read the theme's tokens as painted pixels when they draw, so a
+  token in any colour syntax, and a user's theme, fit like a bundled one; a translucent surface shows one of the others
+  under it, so the colour is fitted to the opaque ones. `tool:contrast` fits the ten names to every bundled theme's
+  card surfaces and measures each. Renderers draw again when the scheme, the themes or the viewer's prefs change.
 - **The wash keeps the background's lightness.** [`washOf`](ref:hub/src/shared/design.ts#washOf) gives the hue's
   angle and a little of its chroma (at most 0.02), and [`HUE_CSS`](ref:hub/src/shared/hue.ts#HUE_CSS) lays
   `oklch(from <background> l c h)` as an image over the background an element names in `--hue-under`, hovered and
   selected included. Text contrast then doesn't depend on the colour picked: measured over the ten names and four
   awkward picks, the wash costs text at most 0.08 in Default and Aqua, light and dark.
 - **Needs you stays the loud one.** A card that needs the user never draws the wash
-  ([`washes`](ref:hub/src/shared/hue.ts#washes)); its square stays. While any card washes
+  ([`washes`](ref:hub/src/shared/hue.ts#washes)); its title keeps its colour. While any card washes
   ([`washing`](ref:hub/src/shared/hue.ts#washing)), the page draws every needs-you card with a 2px needs border.
   Unselected, it takes 10% red over its panel, the most red that keeps the red status word and faint text at 4.5:1 in
   every bundled theme, and louder than a wash at 0.02 chroma. Selected, it keeps its 14% fill, so selection stays a
   fill step.
+- **The title carries the colour, not a dot.** A dot beside a worker's name is its status lamp, so a square beside it
+  read as a second status. The title (the callsign on a card with no title) is drawn in the colour, which needs no
+  room and no legend.
 - **Where it shows.** The page's sidebar card and the worker head (the card view, which Tower 3D's desk panel mounts)
-  draw the square and the wash. The phone's Workers rows draw the square only, as list rows, and its worker header
-  draws both. The worker card (`tower-worker-card`) draws the square.
+  draw the coloured title and the wash. The phone's Workers rows draw the coloured title only, as list rows, and its
+  worker header draws both. The worker card (`tower-worker-card`) draws the coloured title.
 
 **Alternatives considered.**
 
+- *A square before the title (the first look).* Beside the status lamp it read as a second status dot.
+- *Keeping the square as a third look.* It is the same confusion for whoever picks it, and one more look for every
+  renderer to draw.
 - *A colour per theme.* Whoever sets a colour from the command line can't know which themes the user runs.
 - *Ten tokens per theme for the names.* Theme authors would have more to keep up, and a hand-picked `#rrggbb` would
   still need fitting. Names are presets that go through the same fit.

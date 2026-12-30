@@ -10,11 +10,12 @@
  * A colour is a token of the scheme's palette, a colour role (`roles`, resolved to its token), a `#rrggbb`, or a mix as
  * `color-mix(in oklab, a p%, b)` draws it.
  * Project colours come from the config, so the project tones are measured on sample colours: the terminal's ANSI hues,
- * the kind of colour a config picks.
+ * the kind of colour a config picks. A worker's title in its colour is fitted when drawn (`hueTextOn`), so each named
+ * hue is fitted to a palette's card surfaces and measured on each, in every bundled theme too.
  */
 import { readFileSync } from 'node:fs'
 import themes from '../extensions/themes/extension.json' with { type: 'json' }
-import { mixOklab, palettes, roles, terminalTheme, type Scheme } from '../src/shared/design.ts'
+import { HUES, hueTextOn, mixOklab, palettes, roles, terminalTheme, type Scheme } from '../src/shared/design.ts'
 
 type Palette = (typeof palettes)[Scheme]
 type Token = { [K in keyof Palette]: Palette[K] extends string ? K : never }[keyof Palette]
@@ -101,12 +102,28 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-const measured = (Object.keys(palettes) as Scheme[]).flatMap((scheme) =>
-  PAIRS.map((pair) => {
+/** The surfaces a worker's title sits on: its panels and a selected card's fill. */
+const TITLE_SURFACES: Colour[] = ['panel', 'panel2', mix('ink', 7, 'panel')]
+
+/** Each named hue as a title's text, fitted to a palette's card surfaces, measured on each of them. */
+const huedTitles = (p: Palette, scheme: Scheme, where: string) => {
+  const surfaces = TITLE_SURFACES.map((c) => resolve(p, c))
+  return Object.entries(HUES).flatMap(([hue, hex]) => {
+    const fitted = hueTextOn(hex, surfaces) as `#${string}`
+    return TITLE_SURFACES.map((bg, i) => {
+      const ratio = contrast(fitted, surfaces[i])
+      return { scheme, fg: fitted, bg, need: 'text' as Need, where: `${where}a worker's title in ${hue}`, ratio, ok: ratio >= MINIMUM.text }
+    })
+  })
+}
+
+const measured = (Object.keys(palettes) as Scheme[]).flatMap((scheme) => [
+  ...PAIRS.map((pair) => {
     const ratio = contrast(resolve(palettes[scheme], pair.fg), resolve(palettes[scheme], pair.bg))
     return { scheme, ...pair, ratio, ok: ratio >= MINIMUM[pair.need] }
   }),
-)
+  ...huedTitles(palettes[scheme], scheme, ''),
+])
 
 // Each bundled theme declares a light palette and two dark ones (system and explicit choice).
 for (const { title, file } of Object.values(themes.themes.page)) {
@@ -127,6 +144,7 @@ for (const { title, file } of Object.values(themes.themes.page)) {
         const ratio = contrast(resolve(palette, pair.fg), resolve(palette, pair.bg))
         measured.push({ ...pair, scheme, where: `${title} ${pair.where}`, ratio, ok: ratio >= MINIMUM[pair.need] })
       }
+      measured.push(...huedTitles(palette, scheme, `${title} `))
     }
   }
 }

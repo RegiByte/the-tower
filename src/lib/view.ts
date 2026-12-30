@@ -33,9 +33,15 @@ export {
 } from '../shared/highlight.ts'
 export {
   drawnHue,
+  drawnHueText,
+  huedTextHtml,
   hueProperties,
   hueStyle,
+  NO_HUE,
   swatchHtml,
+} from '../shared/hue-drawn.ts'
+export type {
+  HueProperty,
 } from '../shared/hue-drawn.ts'
 export {
   GIST_ICON,
