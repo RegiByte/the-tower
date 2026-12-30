@@ -89,7 +89,7 @@ export type MessagingReads = {
   'messaging/participants': { home: string; participants: Participant[] }
   /** Document homes and paths by the name requested, including path: homes since 2.171. @since 2.161 */
   'messaging/documents': { documents: Record<string, DocumentInfo> }
-  /** The subjects keys and URLs name, as a message read gives a message's: one per URL a claim takes. @since 2.%NEXT:tower% */
+  /** The subjects keys and URLs name, as a message read gives a message's: one per URL a claim takes. @since 2.197 */
   'messaging/subjects': { subjects: SubjectView[] }
   /** What a worker still has, oldest first, each with why it reached them. @since 2.105 */
   'messaging/pending': { worker: Party; messages: (MessageView & { reasons: string[] })[]; names: Names }

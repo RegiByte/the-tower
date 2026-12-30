@@ -189,7 +189,7 @@ const batchesOf = (links: readonly string[]): string[][] =>
  * in as many reads as its cap on links asks), which tells each extension that someone reads those subjects now; nothing
  * is read when `root` links nowhere on the web.
  * A document's frame runs no script, so no tip layer reads there: a badge's hint is its link's title.
- * @since 2.%NEXT:tower%
+ * @since 2.197
  */
 export const claimDrawnLinks = async (tower: Pick<Tower, 'get'>, root: ParentNode) => {
   const links = [...new Set([...root.querySelectorAll('a[href^="https://"]')].map((a) => a.getAttribute('href')!))]

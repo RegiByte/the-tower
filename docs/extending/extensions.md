@@ -372,7 +372,7 @@ its own modules and packages, and what it imports from the tower's `src/` loaded
 so it shares one instance with the page. An import of the library (`/lib/…`), of `/tower.js` or of an extension's
 client (`/x/…`) stays that URL, so a client outside the tower's folder imports them the same way. `/tower.js` run on a
 page that already has `window.tower` leaves it as it is. Each of `commands` is one of its modules' exports, with
-`words`; a command's, a view's or a verb's `icon` (a verb's since 2.%NEXT:tower%) that names an SVG path with no file in the client folder refuses the
+`words`; a command's, a view's or a verb's `icon` (a verb's since 2.197) that names an SVG path with no file in the client folder refuses the
 extension. A command's `on` offers it on every subject of those kinds with no fold needed, whether the extension folds
 or not; one with no `on` is the palette's alone. `accepts` narrows that by media type, and a subject with no type is
 offered none of them.
