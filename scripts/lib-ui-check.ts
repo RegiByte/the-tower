@@ -1231,6 +1231,7 @@ const ZOOM = (shots: (name: string) => Step[]): Step[] => {
 const COMPOSER = (): Step[] => [
   READY,
   act('composer', 'checkToolRow'),
+  act('composer', 'checkSubject'),
   act('composer', 'focus'),
   { key: 'a' },
   { key: 'Enter' },

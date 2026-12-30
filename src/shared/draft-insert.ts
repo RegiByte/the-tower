@@ -65,15 +65,24 @@ export const inTurns = () => {
  * Mounts the `composer.tools` region in `composer`, on its `draft`, writing to the subject keyed `to`, through `kit`'s
  * `region`. Call it once the draft is restored in its box, so what a tool hands back joins the restored words; close the
  * handle as the composer goes. @since 2.201
+ *
+ * While the tools stand, the composer's subject is on `kit`'s bus, under `to`, and the composer names it
+ * (`data-subject`), so focus anywhere in the composer, its text box included, is on that subject: a chord pressed
+ * there runs a command on `composer` with it (since 2.%NEXT:tower%).
  */
-export function composerTools(composer: { readonly tools: HTMLElement; draft: Draft | undefined }, kit: Pick<Kit, 'region'>, draft: Draft, to: string): RegionHandle {
+export function composerTools(composer: HTMLElement & { readonly tools: HTMLElement; draft: Draft | undefined }, kit: Pick<Kit, 'region' | 'bus'>, draft: Draft, to: string): RegionHandle {
+  const subject = composerSubject(draft, to)
   composer.draft = draft
-  const region = kit.region(composer.tools, 'composer.tools', composerSubject(draft, to), {})
+  composer.dataset.subject = subject.key
+  kit.bus.publish(subject, to)
+  const region = kit.region(composer.tools, 'composer.tools', subject, {})
   return {
     ...region,
     close: () => {
       region.close()
+      kit.bus.clear(subject.key)
       if (composer.draft === draft) composer.draft = undefined
+      if (composer.dataset.subject === subject.key) delete composer.dataset.subject
     },
   }
 }

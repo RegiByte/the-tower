@@ -24,6 +24,7 @@ export const scene = {
     <tower-composer placeholder="What should it work on? Left empty, it starts idle." label="Start" allow-empty data-owned="children"></tower-composer><output></output>`,
   async wire(doc, win) {
     const { composerTools, insertText } = await import('/lib-ui/composer.js')
+    const { busOf } = await import('/lib/layout.js')
     const composers = [...doc.querySelectorAll('tower-composer')]
     /**
      * The first composer's tool: a view, as an extension writes one, that writes its sentence into the draft it was
@@ -45,6 +46,7 @@ export const scene = {
      * own, which the scene's css lays out as the tower page and Tower 3D lay out every view root.
      */
     const toolKit = {
+      bus: busOf(),
       region: (/** @type {HTMLElement} */ el, /** @type {string} */ id, /** @type {import('/lib/board.js').Subject} */ subject) => {
         toolOn = subject
         Object.assign(el.dataset, { region: id, subject: subject.key })
@@ -109,6 +111,18 @@ export const scene = {
         const middle = (/** @type {DOMRect} */ r) => Math.round(r.top + r.height / 2)
         const seen = { attach: middle(attach), pen: middle(pen), says: middle(says), order: [attach.right <= pen.left, pen.right <= says.left] }
         if (new Set([seen.attach, seen.pen, seen.says]).size > 1 || seen.order.includes(false)) fail('the tool’s button and words sit in a row after Attach', seen)
+        return seen
+      },
+      /**
+       * The focus in the first composer's text box is on its composer subject, as a renderer reads the subject in focus:
+       * the innermost element naming one (`data-subject`), found on the bus under what the composer writes to.
+       */
+      checkSubject: () => {
+        const box = composers[0]?.box
+        box?.focus()
+        const key = /** @type {HTMLElement | null | undefined} */ (doc.activeElement?.closest('[data-subject]'))?.dataset.subject
+        const seen = { key, on: toolOn?.key, published: toolKit.bus.under('board', 'composer').map((s) => s.key) }
+        if (!toolOn || key !== toolOn.key || toolKit.bus.at(key) !== toolOn || !seen.published.includes(key)) fail('focus in the text box is on the composer’s subject, published on the bus', seen)
         return seen
       },
       /** The first composer's tool focused, for a key to press it. */

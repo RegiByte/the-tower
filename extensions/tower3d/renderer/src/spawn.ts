@@ -20,7 +20,7 @@ import type { Port } from './port.ts'
 import type { Views } from './views.ts'
 
 /** What the hires are started with. */
-type SpawnDeps = { tower: Tower; clients: Clients; titles: Titles; port: Port; toasts: Toasts; events: Events; world: World; views: Pick<Views, 'region'> }
+type SpawnDeps = { tower: Tower; clients: Clients; titles: Titles; port: Port; toasts: Toasts; events: Events; world: World; views: Pick<Views, 'region' | 'kit'> }
 
 /** A draft on its way to the form: its text, and the version that text was read at, or an older one. */
 type Sent = { note: Held; text: string; modifiedAt: number }
@@ -156,6 +156,7 @@ export function startSpawn(started: SpawnDeps) {
     toast,
     upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
     region: started.views.region,
+    bus: started.views.kit.bus,
   })
 
   spawning.subscribe(events.listen('spawning'))

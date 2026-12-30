@@ -431,9 +431,11 @@ and a framed document's section are the same thing.
   location follows in place, so a tree click replaces the history entry, a followed link pushes one, and Back returns
   to the file left. A hash naming the view in place with other `args` (a shelf entry's other file) mounts it afresh,
   since a view reads its `args` once.
-- *Focus* ([`focusedSubject`](ref:hub/renderers/page/page.js#focusedSubject)): the subject of the innermost region
-  holding the document's focus, else the main pane's, a viewer subject read from the bus; chords and `kit.run` resolve
-  there.
+- *Focus* ([`focusedSubject`](ref:hub/renderers/page/page.js#focusedSubject)): the subject of the innermost element
+  naming one (`data-subject`) that holds the document's focus, a region or a composer ([[composer-tools]]), else the
+  main pane's, a viewer subject read from the bus; chords and `kit.run` resolve there, each climbing the subject's
+  chain to what it needs ([`upTo`](ref:hub/renderers/page/page.js#upTo)): a command or a view to the nearest subject of
+  a kind it is on, the new-worker form to the nearest of a floor, the palette's "Open" to the nearest offering one.
 - *Keys* ([[keymap]]): `commands.<c>.keys` and `views.<v>.keys` give default chords, global, by `<cap>/<name>` in
   `board.keys` ([`addedKeys`](ref:hub/src/shared/keymap.ts#addedKeys)). The config's choice wins; a default colliding
   with the keymap's, a renderer's `keeps`, a configured chord or another extension's default is dropped, both in the
