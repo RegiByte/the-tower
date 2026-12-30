@@ -124,7 +124,8 @@ room again. A busy CPU never counts: busy is not pressure. Nothing is ever ended
 When a page feels like it keeps reloading, the phone most of all, `tower x perf opens` says how often your pages
 opened their board streams since the tower started: per renderer and per viewer, how many opens, how many page loads
 (a page names a new viewer on every load, so a viewer's later opens are reconnects), how long each stream stayed open,
-what its first board cost and how it closed (the page closed it, or the connection died, by its error). Each reconnect
+what its first board cost and how it closed (the other end closed it, or the connection died, by its error; behind a proxy or tunnel, as a phone
+usually reaches the tower, a dead connection mostly reads as closed by the other end, after the proxy's timeout). Each reconnect
 costs a whole board. The tower keeps the last 512 opens in memory, from its start, and a restart forgets them; nothing
 names your device beyond the viewer id the board already carries. `GET /perf/streams` gives them as data
 ([extensions/perf](../extensions/perf/README.md)).

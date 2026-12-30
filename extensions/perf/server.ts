@@ -47,7 +47,7 @@ const closings = (opens: Open[]) =>
     .map(([by, all]) => `${by} ${all.length}`)
     .join(', ') || '-'
 
-/** The columns of a group's line, each with its width: opens, per hour over the window, distinct viewers, a viewer's opens after its first, open now, lifetimes, first events. */
+/** The columns of a group's line, each with its width: opens, per hour over the window once it spans an hour, distinct viewers, a viewer's opens after its first, open now, lifetimes, first events. */
 const COLUMNS = [['', -18], ['opens', 6], ['/hour', 7], ['viewers', 9], ['reconnects', 12], ['open', 6], ['life p50', 10], ['life p90', 10], ['first p50', 11], ['first sum', 11], ['  closed by', 0]] as const
 
 const line = (cells: string[]) => cells.map((cell, i) => { const width = COLUMNS[i][1]; return width < 0 ? cell.padEnd(-width) : cell.padStart(width) }).join('')
@@ -60,7 +60,7 @@ const opensRow = (name: string, opens: Open[], hours: number, now: number) => {
   return line([
     name,
     String(opens.length),
-    (opens.length / hours).toFixed(1),
+    hours < 1 ? '-' : (opens.length / hours).toFixed(1),
     String(viewers.size),
     String(named - viewers.size),
     String(opens.filter((o) => !o.closed).length),
@@ -75,7 +75,7 @@ const opensRow = (name: string, opens: Open[], hours: number, now: number) => {
 const opensSummary = ({ since, kept, opens }: StreamOpens, hours: number, now = Date.now()) => {
   const from = Math.max(since, now - hours * HOUR_MS, opens.length === kept ? opens[0].at : 0)
   const recent = opens.filter((o) => o.at >= from)
-  const span = Math.max((now - from) / HOUR_MS, 1 / 60)
+  const span = (now - from) / HOUR_MS
   const header = line(COLUMNS.map(([title]) => title))
   const byRenderer = [...Map.groupBy(recent, (o) => o.renderer ?? '(none)')].sort((a, b) => b[1].length - a[1].length)
   const reconnecting = [...Map.groupBy(recent.filter((o) => o.viewer !== null), (o) => o.viewer!)].filter(([, all]) => all.length > 1).sort((a, b) => b[1].length - a[1].length)
