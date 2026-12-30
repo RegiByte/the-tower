@@ -4,7 +4,7 @@
   "title": "Pins",
   "description": "Workers pinned as conversations worth coming back to, and documents they showed, each with a note on why: a section of the sidebar lists them, the workers sent home included, and a worker's card or a showing says it is pinned.",
   "requires": {
-    "tower": "2.75"
+    "tower": "2.%NEXT:tower%"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
@@ -89,7 +89,7 @@
           "said": { "type": "string" }
         }
       },
-      "words": { "label": "Pin to sidebar", "hint": "keep this worker in the sidebar's Pinned, to come back to" },
+      "words": { "label": "Pin to sidebar", "hint": "keep this worker in the sidebar's Pinned, to come back to", "icon": "pin.svg" },
       "cli": { "print": "said", "usage": "pin [--note '<why>'] [--session <id>]" }
     },
     "unpin": {
@@ -110,7 +110,7 @@
           "said": { "type": "string" }
         }
       },
-      "words": { "label": "Unpin from sidebar", "hint": "take this worker out of the sidebar's Pinned" },
+      "words": { "label": "Unpin from sidebar", "hint": "take this worker out of the sidebar's Pinned", "icon": "pin.svg" },
       "cli": { "print": "said", "usage": "unpin [--session <id>]" }
     },
     "pin-shown": {
@@ -135,7 +135,7 @@
           "said": { "type": "string" }
         }
       },
-      "words": { "label": "Pin document", "hint": "keep this document and its worker in the sidebar's Pinned, to come back to" },
+      "words": { "label": "Pin document", "hint": "keep this document and its worker in the sidebar's Pinned, to come back to", "icon": "pin.svg" },
       "cli": { "positional": ["target"], "print": "said", "usage": "pin-shown <file or address> [--note '<why>'] [--session <id>]" }
     },
     "unpin-shown": {
@@ -158,7 +158,7 @@
           "said": { "type": "string" }
         }
       },
-      "words": { "label": "Unpin document", "hint": "take this document out of the sidebar's Pinned" },
+      "words": { "label": "Unpin document", "hint": "take this document out of the sidebar's Pinned", "icon": "pin.svg" },
       "cli": { "positional": ["target"], "print": "said", "usage": "unpin-shown <file or address> [--session <id>]" }
     }
   },

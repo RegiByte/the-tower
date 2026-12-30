@@ -53,7 +53,7 @@
       "module": "titles.js",
       "export": "set",
       "on": ["card"],
-      "words": { "label": "Set title", "hint": "What this worker is for, above its callsign" }
+      "words": { "label": "Set title", "hint": "What this worker is for, above its callsign", "icon": "title.svg" }
     }
   },
   "guidance": {
