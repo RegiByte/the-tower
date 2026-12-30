@@ -1,5 +1,6 @@
 import type { Ref } from '../messaging/facts.ts'
 import type { DocumentInfo, SubjectView } from '../messaging/reads.ts'
+import type { Badge } from './extensions.ts'
 import { esc } from './format.ts'
 import { ICON } from './icons.ts'
 import { safeHref } from './markdown.ts'
@@ -138,13 +139,27 @@ export const linkSubjects = (html: string, subjects: readonly SubjectView[] | un
 
 /**
  * What the extension owning a claimed link's kind says of it, after the link: its first badge as a lamp in the badge's
- * tone as text on paper, so the lamp holds 3:1 in every theme, and its label in quiet words. The lamp is a glyph, not a
- * box, so no line breaks between it and the link it follows. Hidden from assistive technology: the link's name says
- * the label. @since 2.196
+ * tone as text on paper, so the lamp holds 3:1 in every theme; its label is the message's (`subjectLabelHtml`), and no
+ * longer drawn here (since 2.%NEXT:tower%). The lamp is a glyph, not a box, so no line breaks between it and the link it
+ * follows. Hidden from assistive technology: the link's name says the label. @since 2.196
  */
 export const subjectBadgeHtml = (view: Pick<SubjectView, 'badges'>) => {
   const badge = view.badges?.[0]
-  return badge ? `<span class="sbadge ${esc(badge.tone ?? 'quiet')}" aria-hidden="true">${esc(badge.label)}</span>` : ''
+  return badge ? `<span class="sbadge ${esc(badge.tone ?? 'quiet')}" aria-hidden="true"></span>` : ''
+}
+
+/** The subjects a message's links were claimed as that their extension says something of: each a label of the message. @since 2.%NEXT:tower% */
+export const labelledSubjects = (subjects: readonly SubjectView[] | undefined): (SubjectView & { link: string; badges: [Badge, ...Badge[]] })[] =>
+  (subjects ?? []).filter((s): s is SubjectView & { link: string; badges: [Badge, ...Badge[]] } => s.link !== undefined && !!s.badges?.length)
+
+/**
+ * A claimed link as a label of its message, derived as the message is drawn, so it follows the subject as it changes:
+ * its name and its first badge's words, as a worker reading the message sees them (`acme/widgets#412 merged`), in that
+ * badge's tone, opening the link; the badge's hint is its tip. @since 2.%NEXT:tower%
+ */
+export const subjectLabelHtml = (view: SubjectView & { link: string; badges: [Badge, ...Badge[]] }) => {
+  const [badge] = view.badges
+  return `<a class="badge ${esc(badge.tone ?? 'quiet')}" href="${esc(view.link)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(badge.hint ?? view.link)}">${esc(view.name)} ${esc(badge.label)}</a>`
 }
 
 /**

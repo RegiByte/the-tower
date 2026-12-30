@@ -16,7 +16,7 @@ import { failureOf } from '/lib/machine.js'
 import { clientOf } from '/lib/client.js'
 import { reducedMotion } from '/lib/viewer.js'
 import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
-import { copyLabel, type DocumentLink, linkReferences, linkSubjects, messageReferences, referenceCss, type RefLinks, sourcesHtml, threadHome } from '/lib/view.js'
+import { copyLabel, type DocumentLink, labelledSubjects, linkReferences, linkSubjects, messageReferences, referenceCss, type RefLinks, sourcesHtml, subjectLabelHtml, threadHome } from '/lib/view.js'
 import { markdownCss, markdownLined, markdownMentionsLined } from '/lib/markdown.js'
 import { composerTools } from '/lib-ui/composer.js'
 import type { ComposerSend } from '/lib-ui/composer.js'
@@ -226,8 +226,10 @@ tower-dialog.image-preview {
   & .meta .badge { align-self: center; }
   & .labels { display: inline-flex; flex-wrap: wrap; gap: var(--sp-2xs) var(--sp-xs); align-self: center; min-width: 0; }
   & .labels .word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  & .labels .badge { max-width: 100%; }
   & .msg:has(.msg-acts) .meta:has(.labels) { padding-right: calc(var(--sp-xl) + 7em); }
   & .detail .msg:has(.msg-acts) .meta:has(.labels) { padding-right: calc(var(--sp-xl) + 3.5em); }
+  @media (hover: none) { & :is(.comms, .detail) .msg:has(.msg-acts) .meta:has(.labels) { padding-right: 0; } }
   & button.badge { background: none; font-family: inherit; cursor: pointer; }
   & button.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
   & .badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -409,12 +411,16 @@ const subjectName = (board: Board, key: string): string => {
 const labelLeads = (board: Board, ref: NonNullable<Label['ref']>) => (ref.t === 'link' ? ref.href : ref.t === 'message' ? `m${ref.m}` : subjectName(board, ref.id))
 
 /**
- * A message's labels, drawn as the badges beside its author are: one that points somewhere opens it, a link in a new
- * tab, a message in its thread, a subject where the page opens it; its tip says who set it.
+ * A message's labels, drawn as the badges beside its author are: first one for each link of its words an extension
+ * claimed and says something of, derived as it is drawn (`subjectLabelHtml`); then those set on it, one that points
+ * somewhere opening it, a link in a new tab, a message in its thread, a subject where the page opens it, its tip saying
+ * who set it. A label set on a claimed subject, by its key or its link, is drawn once, as the derived one.
  */
-const labelsHtml = (board: Board, m: MessageView) =>
-  m.labels?.length
-    ? `<span class="labels">${m.labels
+const labelsHtml = (board: Board, m: MessageView) => {
+  const derived = labelledSubjects(m.subjects)
+  const set = (m.labels ?? []).filter((l) => !derived.some((s) => (l.ref?.t === 'link' && l.ref.href === s.link) || (l.ref?.t === 'subject' && l.ref.id === s.key)))
+  return derived.length || set.length
+    ? `<span class="labels">${derived.map(subjectLabelHtml).join('')}${set
         .map((l) => {
           const tip = `data-tip="${esc(`${l.word}, set by ${l.by.w === USER ? 'you' : l.by.name}${l.ref ? `: opens ${labelLeads(board, l.ref)}` : ''}`)}"`
           const face = `<span class="word">${esc(l.word)}</span>`
@@ -425,6 +431,7 @@ const labelsHtml = (board: Board, m: MessageView) =>
         })
         .join('')}</span>`
     : ''
+}
 
 const authorHtml = (who: string, p: Party) => namedHtml(who, p, `class="who" data-worker="${esc(p.w)}"`, esc(p.w === USER ? 'You' : p.name))
 
@@ -519,7 +526,7 @@ const messageHtml = (board: Board, picker: string, who: string, m: MessageView, 
   return `<div class="msg${top ? '' : ' cont'}${cls}" data-row="${m.n}" tabindex="-1">
   ${lead}
   <div>
-    ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}${badgesBesideHtml(board, m.author.w)}${labelsHtml(board, m)}</div>` : m.labels?.length ? `<div class="meta">${labelsHtml(board, m)}</div>` : ''}
+    ${top ? `<div class="meta">${authorHtml(who, m.author)}<span class="when">${esc(clockOf(m))}</span>${mark}${badgesBesideHtml(board, m.author.w)}${labelsHtml(board, m)}</div>` : labelsHtml(board, m) ? `<div class="meta">${labelsHtml(board, m)}</div>` : ''}
     <div class="text md">${textHtml(board, who, m, refLinks)}</div>
     ${sourcesHtml(m.refs, m.subjects, refLinks)}${reactsHtml(picker, m)}${under}
   </div>${acts}</div>`

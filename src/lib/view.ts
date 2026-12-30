@@ -187,6 +187,8 @@ export {
   /** @provisional */ referenceCss,
   /** @provisional */ sourcesHtml,
   /** @provisional */ subjectBadgeHtml,
+  /** @provisional */ subjectLabelHtml,
+  /** @provisional */ labelledSubjects,
   /** @provisional */ threadHome,
 } from '../shared/references.ts'
 export type { DocumentLink, RefLinks } from '../shared/references.ts'

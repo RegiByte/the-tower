@@ -3901,6 +3901,10 @@
         "keyedTip": {
           "since": "2.0"
         },
+        "labelledSubjects": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "lineWidth": {
           "since": "2.184",
           "stability": "provisional"
@@ -3999,6 +4003,10 @@
         },
         "subjectBadgeHtml": {
           "since": "2.196",
+          "stability": "provisional"
+        },
+        "subjectLabelHtml": {
+          "since": "2.%NEXT:tower%",
           "stability": "provisional"
         },
         "swatchHtml": {
