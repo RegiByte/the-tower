@@ -232,7 +232,7 @@ export const isHue = (value: string): boolean => Object.hasOwn(HUES, value) || /
  */
 export const hueOn = (hue: string, surfaces: readonly string[]): string => fitOnEvery(hexOfHue(hue), surfaces, MARK_CONTRAST)
 
-/** The contrast text needs on its surface (WCAG 1.4.3), which every text tier of a theme reaches. @since 2.%NEXT:tower% */
+/** The contrast text needs on its surface (WCAG 1.4.3), which every text tier of a theme reaches. @since 2.203 */
 export const TEXT_CONTRAST = 4.5
 
 /**
@@ -244,7 +244,7 @@ const TITLE_CONTRAST = TEXT_CONTRAST + 0.3
 
 /**
  * A hue as text drawn over every surface in `surfaces`, at `TEXT_CONTRAST` on each and on what lies over them: a worker's
- * title in its colour. @since 2.%NEXT:tower%
+ * title in its colour. @since 2.203
  */
 export const hueTextOn = (hue: string, surfaces: readonly string[]): string => fitOnEvery(hexOfHue(hue), surfaces, TITLE_CONTRAST)
 

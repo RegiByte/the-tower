@@ -150,21 +150,21 @@ export const subjectBadgeHtml = (view: Pick<SubjectView, 'badges'>) => {
 
 /**
  * The lamp of `subjectBadgeHtml` alone, for a link in a message, whose labels say the badge's words
- * (`subjectLabelHtml`). @since 2.%NEXT:tower%
+ * (`subjectLabelHtml`). @since 2.203
  */
 export const subjectLampHtml = (view: Pick<SubjectView, 'badges'>) => {
   const badge = view.badges?.[0]
   return badge ? `<span class="sbadge ${esc(badge.tone ?? 'quiet')}" aria-hidden="true"></span>` : ''
 }
 
-/** The subjects a message's links were claimed as that their extension says something of: each a label of the message. @since 2.%NEXT:tower% */
+/** The subjects a message's links were claimed as that their extension says something of: each a label of the message. @since 2.203 */
 export const labelledSubjects = (subjects: readonly SubjectView[] | undefined): (SubjectView & { link: string; badges: [Badge, ...Badge[]] })[] =>
   (subjects ?? []).filter((s): s is SubjectView & { link: string; badges: [Badge, ...Badge[]] } => s.link !== undefined && !!s.badges?.length)
 
 /**
  * A claimed link as a label of its message, derived as the message is drawn, so it follows the subject as it changes:
  * its name and its first badge's words, as a worker reading the message sees them (`acme/widgets#412 merged`), in that
- * badge's tone, opening the link; the badge's hint is its tip. @since 2.%NEXT:tower%
+ * badge's tone, opening the link; the badge's hint is its tip. @since 2.203
  */
 export const subjectLabelHtml = (view: SubjectView & { link: string; badges: [Badge, ...Badge[]] }) => {
   const [badge] = view.badges

@@ -1426,7 +1426,7 @@
           "stability": "provisional"
         },
         "TITLE_CHARS": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "UNRESUMABLE_NAME": {
           "since": "2.0"
@@ -1514,7 +1514,7 @@
           "since": "2.0"
         },
         "cutWhole": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "detailsOf": {
           "since": "2.0"
@@ -1532,7 +1532,7 @@
           "since": "2.0"
         },
         "drawnTitle": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "editedRowAction": {
           "since": "2.183"
@@ -1577,7 +1577,7 @@
           "since": "2.0"
         },
         "headHueOf": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "headName": {
           "since": "2.193"
@@ -1804,7 +1804,7 @@
           "since": "2.0"
         },
         "shownTitles": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "snoozeCall": {
           "since": "2.195"
@@ -1873,7 +1873,7 @@
           "since": "2.0"
         },
         "titleChars": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "toolHtml": {
           "since": "2.183"
@@ -1892,7 +1892,7 @@
           "since": "2.0"
         },
         "verbIcon": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "verbLabel": {
           "since": "2.0"
@@ -2173,7 +2173,7 @@
           "since": "2.193"
         },
         "TEXT_CONTRAST": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "contrastOf": {
           "since": "2.193"
@@ -2194,7 +2194,7 @@
           "since": "2.193"
         },
         "hueTextOn": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "isHue": {
           "since": "2.193"
@@ -3248,7 +3248,7 @@
           "stability": "provisional"
         },
         "menuItemOf": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.203",
           "stability": "provisional"
         },
         "menuPins": {
@@ -3733,7 +3733,7 @@
           "since": "2.0"
         },
         "NO_HUE": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "PANE_FIT": {
           "since": "2.41"
@@ -3832,7 +3832,7 @@
           "since": "2.193"
         },
         "drawnHueText": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "failedHtml": {
           "since": "2.0"
@@ -3879,7 +3879,7 @@
           "since": "2.193"
         },
         "huedTextHtml": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "iconButtonsHtml": {
           "since": "2.184",
@@ -3951,7 +3951,7 @@
           "since": "2.0"
         },
         "labelledSubjects": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.203",
           "stability": "provisional"
         },
         "lineWidth": {
@@ -4055,11 +4055,11 @@
           "stability": "provisional"
         },
         "subjectLabelHtml": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.203",
           "stability": "provisional"
         },
         "subjectLampHtml": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.203",
           "stability": "provisional"
         },
         "swatchHtml": {
@@ -4144,7 +4144,7 @@
           "since": "2.0"
         },
         "HueProperty": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "IconName": {
           "since": "2.20"
@@ -4318,7 +4318,7 @@
           "since": "2.188"
         },
         "distinctNames": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.203"
         },
         "esc": {
           "since": "2.0"

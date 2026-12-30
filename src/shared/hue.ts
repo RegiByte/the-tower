@@ -11,7 +11,7 @@ export const hueOf = (board: Pick<Board, 'adds'>, card: Pick<Card, 'id'>): Added
 /**
  * A card's hue as its worker's head draws it (the page's worker head, which Tower 3D's desk mounts, and the phone's
  * worker header): only when its extension asks for the head too (`head`), since an identity colour is for telling
- * cards apart in a list; none otherwise, and the head is the theme's. @since 2.%NEXT:tower%
+ * cards apart in a list; none otherwise, and the head is the theme's. @since 2.203
  */
 export const headHueOf = (board: Pick<Board, 'adds'>, card: Pick<Card, 'id'>): AddedHue | undefined => {
   const hue = hueOf(board, card)
@@ -31,7 +31,7 @@ export const washing = (board: Pick<Board, 'adds'>): boolean => Object.values(bo
 
 /**
  * The rules a renderer adds for hues. `.hue-text`: text in the hue, a worker's title or callsign, inside an element
- * carrying the hue's properties or carrying `--hue-text` itself (`huedTextHtml`) (since 2.%NEXT:tower%). `.hue-swatch`:
+ * carrying the hue's properties or carrying `--hue-text` itself (`huedTextHtml`) (since 2.203). `.hue-swatch`:
  * the square, deprecated until 3.0 with `swatchHtml`. `.hue-wash`, on an element carrying the hue's properties:
  * the wash, its background at its own lightness with the hue's angle and chroma, laid as an image over its background
  * colour so the element's states keep setting that colour. The element names its background as it is now, hovered or

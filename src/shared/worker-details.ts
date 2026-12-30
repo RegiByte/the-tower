@@ -25,7 +25,7 @@ export const shownTitle = (s: Pick<Card['shown'][number], 'kind' | 'target' | 't
 
 /**
  * How a list of showings names each of them: as `shownTitle` does, but a file with no title of its own is named by its
- * folder too while another such file in `list` has the same name (`distinctNames`). @since 2.%NEXT:tower%
+ * folder too while another such file in `list` has the same name (`distinctNames`). @since 2.203
  */
 export const shownTitles = (list: readonly Pick<Card['shown'][number], 'kind' | 'target' | 'title'>[]) => {
   const files = [...new Set(list.filter((s) => s.title === undefined && s.kind === 'file').map((s) => s.target))]

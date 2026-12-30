@@ -357,13 +357,13 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Hosted` | `/lib/view.js` | A view as `mountView` mounted it, for its renderer to update, hide and close. |
 | `hostState` | `/lib/cards.js` | How the host stands: up, up on older code, or down. |
 | `hours` | `/lib/stats.js` | Hours in words: `1.5 h`. |
-| `Hue` | `/lib/extension.js` | A worker's identity colour on its card: `hue`, one of the design's named hues or `#rrggbb`, which each renderer fits to its theme (`hueOn`, `hueTextOn`); `look`, its title in the colour (`title`, since 2.%NEXT:tower%) or that and a pastel wash over the card (`wash`), which a card that needs the user never draws. |
+| `Hue` | `/lib/extension.js` | A worker's identity colour on its card: `hue`, one of the design's named hues or `#rrggbb`, which each renderer fits to its theme (`hueOn`, `hueTextOn`); `look`, its title in the colour (`title`, since 2.203) or that and a pastel wash over the card (`wash`), which a card that needs the user never draws. |
 | `HUE_CSS` | `/lib/cards.js` | The rules a renderer adds for hues. |
 | `huedTextHtml` | `/lib/view.js` | `text` in a worker's colour, as its title or its callsign is drawn where nothing around it carries the hue: fitted to the theme as text (`drawnHueText`). |
 | `HueName` | `/lib/design.js` | One of `HUES`' names, or any colour as `#rrggbb`. |
 | `hueOf` | `/lib/cards.js` | A card's hue: the first extension's in fold order to add one; none when no extension colours it. |
 | `hueOn` | `/lib/design.js` | A hue as drawn over every surface in `surfaces` (a card's panel and its selected panel-2), at `MARK_CONTRAST` on each: a name resolves to its colour, then the colour is fitted to each surface in turn. |
-| `hueProperties` | `/lib/view.js` | The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, `--hue-text`, as text (since 2.%NEXT:tower%), and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). |
+| `hueProperties` | `/lib/view.js` | The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, `--hue-text`, as text (since 2.203), and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). |
 | `HueProperty` | `/lib/view.js` | The custom properties `hueProperties` sets. |
 | `HUES` | `/lib/design.js` | The named hues an identity colour may be, each the `#rrggbb` it starts from: like any other colour, fitted to the surface it is drawn on. |
 | `hueStyle` | `/lib/view.js` | The style attribute a hued element carries (`hueProperties`); nothing without a hue. |

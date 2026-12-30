@@ -39,7 +39,7 @@ export type UnkeepPick = { t: 'unkeep'; project: string; collection: string; id:
 
 /**
  * Words put on the clipboard: a message's markdown as written, a file's full path; `what` names them for the toast that
- * says they were copied, `the path` (@since 2.%NEXT:tower%). @since 2.190
+ * says they were copied, `the path` (@since 2.203). @since 2.190
  */
 export type CopyPick = { t: 'copy'; text: string; what: string }
 

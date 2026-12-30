@@ -319,13 +319,13 @@ it draws one. The bundled `titles` extension is the one that sets it.
 **A card's hue** (since 2.193) is its worker's identity colour: a fold's `hue`, `{ hue, look }`, one per card,
 the first extension's in fold order. `hue` is one of the ten names in `HUES` (`/lib/design.js`), each a preset
 `#rrggbb`, or any `#rrggbb`; `look` is `title`, the title drawn in the colour (the callsign when the card has no title;
-since 2.%NEXT:tower%), or `wash`, that and a pastel wash over the card. `swatch`, a small square before the title, is
+since 2.203), or `wash`, that and a pastel wash over the card. `swatch`, a small square before the title, is
 deprecated until 3.0 and drawn as `title`, since a dot beside a worker's name is its status. `head: true` (since
-2.%NEXT:tower%) colours the worker's head too (the page's worker header, which Tower 3D's desk mounts, and the phone's);
+2.203) colours the worker's head too (the page's worker header, which Tower 3D's desk mounts, and the phone's);
 without it the head stays the theme's and only the worker's rows and cards take the colour, which `headHueOf` in
 `/lib/cards.js` says. `hueOf(board, card)` in
 `/lib/cards.js` reads it apart from `headOf`, so a colour shows on a card with no title. Every renderer fits the colour
-to its theme in `/lib/view.js`: `drawnHueText` (since 2.%NEXT:tower%) for the title, `fitColour` over every surface a
+to its theme in `/lib/view.js`: `drawnHueText` (since 2.203) for the title, `fitColour` over every surface a
 card sits on, `--panel`, `--panel-2`, `--card-surface`, `--card-hover` and `--selected-fill`, to 4.5:1, its hue kept (a
 translucent one shows the surface under it, so the opaque ones count); `drawnHue` for a mark, to 3:1. `hueProperties`
 sets both on an element, as `--hue-text` and `--hue`, with `NO_HUE` to clear them, and `HUE_CSS`'s `.hue-text` draws
