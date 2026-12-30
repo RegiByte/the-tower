@@ -70,9 +70,9 @@ nothing. `GET /machine` gives the pressure as it would read now.
 
 **Saying it.** The bundled `machine` extension ([`askOf`](ref:hub/extensions/machine/server.ts#askOf),
 [`badgesOf`](ref:hub/extensions/machine/server.ts#badgesOf)) reads `board.machine` and starts nothing. While memory is
-tight or severe, each of the heaviest workers' cards carries a badge with what it uses; disk pressure badges no one,
+the cause, tight or severe, each of the heaviest workers' cards carries a badge with what it uses; disk pressure badges no one,
 since no worker's memory is its cause. While memory or disk is severe, one ask rings beside the waits, keyed by the
-episode's `since`, so the user's dismissal (`marks/dismiss`) holds until the next episode: it names the heaviest
+episode's `since` and its cause (memory, or the volume), so the user's dismissal (`marks/dismiss`) holds until the next episode and a cause that comes up later is asked anew: it names the heaviest
 worker and opens its card, where ending what it left running already is, or names the volume. The page and Tower 3D
 draw both; the phone draws asks and no card badges, and the ask names the worker either way. Turned off, it costs
 nothing, and the core's read and board field stay for anyone else to draw. Nothing is ended or held on hires: a person

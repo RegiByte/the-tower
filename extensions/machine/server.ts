@@ -1,6 +1,6 @@
 /**
  * Says the machine's pressure where the user already looks: badges on the cards of the workers using the most memory
- * while memory is tight or severe, and one ask while memory or disk is severe, rung beside the waits. It reads
+ * while memory is the cause, tight or severe, and one ask while memory or disk is severe, rung beside the waits. It reads
  * `board.machine` alone and starts nothing: a person decides what to end.
  */
 import type { Board, Card } from '/lib/board.js'
@@ -11,12 +11,13 @@ type Pressure = NonNullable<Board['machine']>
 const gb = (mb: number) => `${(mb / 1000).toFixed(1)} GB`
 
 /**
- * Keyed by the episode's start, so an ask the user dismissed stays dismissed until the machine has room again and
- * runs short once more.
+ * Keyed by its cause and the episode's start, so an ask the user dismissed stays dismissed until the machine has room
+ * again and runs short once more, and a cause that comes up later in the episode is asked anew.
  */
 export const askOf = (pressure: Pressure, callsignOf: FoldCtx['callsignOf']): Ask[] => {
   if (pressure.level !== 'severe') return []
-  const base = { key: `severe:${pressure.since}`, since: pressure.since, sound: 'wait' as const, actions: [] }
+  const cause = pressure.why === 'disk' ? `disk:${pressure.disk!.dir}` : 'memory'
+  const base = { key: `severe:${cause}:${pressure.since}`, since: pressure.since, sound: 'wait' as const, actions: [] }
   if (pressure.why === 'disk') {
     const { dir, freeGb } = pressure.disk!
     return [{ ...base, subject: 'board', title: `The disk is nearly full: ${freeGb} GB free`, hint: `The volume of ${dir} has ${freeGb} GB free, where the tower and your floors write. Free some space: \`tower machine\` names each volume.` }]
