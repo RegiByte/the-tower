@@ -64,7 +64,8 @@ for every tower user: the extension provides the capability and a project adopts
   included. This project's tool:land supplies [`carriesTo`](ref:hub/scripts/land.ts#carriesTo): the same ordered patch
   IDs since each head's merge-base with main, leaving out those main already holds. The patches are compared without
   bookkeeping lines ([`withoutBookkeeping`](ref:hub/scripts/land.ts#withoutBookkeeping)): the kb's front matter
-  `reviewed` dates and `API_STAMP` in `src/shared/api.ts`. A commit with no other change counts as none, and a file
+  `reviewed` dates and `API_STAMP` in `src/shared/api.ts`, the stamp only while every stamp line the file changes keeps
+  one major, since a change of major is a decision a reviewer reads. A commit with no other change counts as none, and a file
   holding one is compared by its changed lines without their context, which differs once main holds the line. A rebase
   onto a main that already took some of a pull request's bumps, or another pull request's pending `API_STAMP`, drops
   them, and a release numbering the stamp rewrites its old side; a date that says when an entity was last checked, or a
