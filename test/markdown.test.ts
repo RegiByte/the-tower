@@ -110,7 +110,7 @@ test('readmeHtml: every payload comes out as its allowed tags alone, each addres
     for (const { name, attributes } of tagsOf(html)) {
       assert.ok(allowed.has(name), `${payload}\n→ ${html}\n<${name}> is not allowed`)
       for (const { key, value } of attributes) {
-        assert.ok([...ATTRIBUTES, 'width', 'height', 'srcset', 'media', 'open'].includes(key), `${payload}\n→ ${html}\n${key} is not allowed`)
+        assert.ok([...ATTRIBUTES, 'width', 'height', 'srcset', 'media', 'open', 'loading', 'decoding'].includes(key), `${payload}\n→ ${html}\n${key} is not allowed`)
         if (key === 'href') assert.match(new URL(value, TOWER).protocol, /^(https?|mailto):$/, `${payload}\n→ ${html}`)
         if (key === 'src' || key === 'srcset') assert.ok(value.startsWith('/registries/readme-file/') || value.startsWith('https://'), `${payload}\n→ ${html}`)
         if (key === 'width' || key === 'height') assert.match(value, /^\d+%?$/, `${payload}\n→ ${html}`)
@@ -141,7 +141,7 @@ test("readmeHtml: a README's layout stays, its files and web images go where the
   assert.match(readmeHtml('one\ntwo', refs), /one\s+two/)
   assert.match(readmeHtml('one  \ntwo\\\nthree', refs), /one<br>two<br>three/)
   const html = readmeHtml('<p align="center"><img src="logo.png" alt="Logo"></p>\n\nPress <kbd>K</kbd>. ![web](https://example.com/a.png) ![gone](gone.png)', refs)
-  assert.match(html, /<p align="center"><img src="\/f\/logo.png" alt="Logo"><\/p>/)
+  assert.match(html, /<p align="center"><img src="\/f\/logo.png" alt="Logo" loading="lazy" decoding="async"><\/p>/)
   assert.match(html, /<kbd>K<\/kbd>/)
   assert.match(html, /<a href="https:\/\/example.com\/a.png"[^>]*>web<\/a> gone/, 'a web image the caller keeps unloaded is a link, one it lacks its words')
   assert.deepEqual(readmeRefs('<img src="logo.png">\n\n![a](b.png) [c](d.md)'), { images: ['logo.png', 'b.png'], links: ['d.md'] })
@@ -152,7 +152,7 @@ test('markdownHtml: raw HTML shows as its text, a refused link as its words, a r
   assert.equal(markdownHtml('say <b>hi</b>'), '<p>say &lt;b&gt;hi&lt;/b&gt;</p>\n')
   assert.equal(markdownHtml('[click](javascript:alert(1))'), '<p>click</p>\n')
   assert.equal(markdownHtml('![chart](https://example.com/c.png)'), '<p><a href="https://example.com/c.png" target="_blank" rel="noopener noreferrer">chart</a></p>\n')
-  assert.equal(markdownHtml('![chart](shots/c.png)'), '<p><img src="shots/c.png" alt="chart"></p>\n')
+  assert.equal(markdownHtml('![chart](shots/c.png)'), '<p><img src="shots/c.png" loading="lazy" decoding="async" alt="chart"></p>\n')
 })
 
 const namesOf = (html: string) => tagsOf(html).map(({ name }) => name)
@@ -195,7 +195,7 @@ test('documentHtml: raw HTML stays as written for a frame without scripts, markd
   const html = documentHtml('<details><summary>more</summary>kept</details>\n\n[js](javascript:alert(1)) [web](https://example.com) ![a](img/a.png) ![r](https://example.com/r.png)', '/shown/s1/tmp/notes/a.md')
   assert.match(html, /<details><summary>more<\/summary>kept<\/details>/)
   assert.equal(documentHtml('<a href="javascript:alert(1)">raw</a>', '/a.md'), '<p><a href="javascript:alert(1)">raw</a></p>\n', 'the frame contains raw HTML, not documentHtml')
-  assert.match(html, /<p>js <a href="https:\/\/example.com">web<\/a> <img src="\/shown\/s1\/tmp\/notes\/img\/a.png" alt="a"> <img src="https:\/\/example.com\/r.png" alt="r"><\/p>/)
+  assert.match(html, /<p>js <a href="https:\/\/example.com">web<\/a> <img src="\/shown\/s1\/tmp\/notes\/img\/a.png" loading="lazy" decoding="async" alt="a"> <img src="https:\/\/example.com\/r.png" loading="lazy" decoding="async" alt="r"><\/p>/)
 })
 
 test('safeHref: http(s), mailto and relative paths only', () => {
