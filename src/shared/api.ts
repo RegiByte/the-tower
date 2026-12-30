@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.196'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -1002,7 +1002,7 @@ export const QUERIES = {
         .describe("The spawn's extension fields as JSON, by capability then field, as `spawn`'s `x` takes them (`{\"roles\":{\"role\":\"reviewer\"}}`), each parsed by its field's schema: a role's prompt is then its own part."),
     })
     .describe(
-      "The text a Claude worker spawned now on the floor would be launched with, each part with its size in UTF-8 bytes: the appended system prompt as Claude is given it, then by part the tower's brief and what each launch contributor of the floor's running extensions adds to it, what they add after the first prompt, and each skill's description, which Claude lists to the worker in every request. Read as a spawn in the floor's main checkout with no prompt, by the user or as a hire, with the spawn fields `x` gives: a worker in a worktree is also told its worktree. Each contributor's `launch` is called as for that spawn, and nothing is started or logged. @since 2.%NEXT:tower%",
+      "The text a Claude worker spawned now on the floor would be launched with, each part with its size in UTF-8 bytes: the appended system prompt as Claude is given it, then by part the tower's brief and what each launch contributor of the floor's running extensions adds to it, what they add after the first prompt, and each skill's description, which Claude lists to the worker in every request. Read as a spawn in the floor's main checkout with no prompt, by the user or as a hire, with the spawn fields `x` gives: a worker in a worktree is also told its worktree. Each contributor's `launch` is called as for that spawn, and nothing is started or logged. @since 2.196",
     ),
   landing: z
     .object({ project: id, branch: z.string().min(1).describe('A branch of a worktree or a kept branch, `carried` on the board.') })

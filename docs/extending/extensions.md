@@ -350,7 +350,7 @@ doesn't declare costs its part on that subject, and its dependents' there, as a 
 extension whose folds take over 50 ms of one board is `slow`. Calling `ctx.board()` inside a fold throws: the fold
 has its `ctx.board`.
 
-**Links a message makes** (since 2.%NEXT:tower%) can be an extension's subjects. An own kind that declares `links`,
+**Links a message makes** (since 2.196) can be an extension's subjects. An own kind that declares `links`,
 URLs with `:name` segments (`"pr": { "in": "board", "list": "prs", "links": ["https://github.com/:owner/:repo/pull/:n"] }`),
 claims every URL a message's words link or its sources name that matches one, query and fragment aside: it reads as
 `<cap>.<kind>:<in>/<host>/<each :name's segment>` (`pr-status.pr:board/github.com/acme/widgets/412`), the first claim

@@ -804,7 +804,7 @@ export type Started = {
   /**
    * Per subject kind of its own whose manifest claims `links`, what a read of messages says of each key named:
    * synchronous, answered from what it already holds, never a call out. Being called is how it learns that someone
-   * reads those subjects now. @since 2.%NEXT:tower%
+   * reads those subjects now. @since 2.196
    */
   views?: Record<string, SubjectViews>
   /** A link per verb or hook its manifest's `around` names. @since 1.85 */
@@ -1115,7 +1115,7 @@ const SubjectDecl = z.strictObject({
   description: since(z.string().optional()),
   in: since(z.enum(['board', 'floor', 'card']).describe('Where its subjects sit: in its own part of the board, a floor or a card.')),
   list: since(z.string().min(1).describe('The array in its own x at `in` whose entries are the subjects; each has a `key`.')),
-  links: sinceAt('2.%NEXT:tower%')(
+  links: sinceAt('2.196')(
     z
       .array(z.string().regex(/^https:\/\/[a-z0-9.-]+(\/(:[a-z]+|[A-Za-z0-9._~-]+))+$/, 'https://<host>/<segment or :name>/…'))
       .min(1)
