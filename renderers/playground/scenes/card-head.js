@@ -1,4 +1,9 @@
-/** Three independent mounts of tower/card sharing one subject menu. */
+import { fail } from '../checks.js'
+
+/**
+ * Three independent mounts of tower/card sharing one subject menu. Steps put the panes' tabs in the scroll form and check
+ * the fades at the crowded row's edges as it scrolls, grows and is drawn again unchanged.
+ */
 const cards = ['ODIN-07', 'HUGIN-02', 'TYR-12'].map((callsign, i) => ({
   id: 'worker-' + i, callsign, project: 'lab', cwd: '/lab', onDuty: true, status: 'working', attention: 'working',
   runtime: 'claude', model: 'claude-opus-4-7', context: 34, enteredAt: 0, startedAt: 0,
@@ -61,7 +66,9 @@ export const scene = {
     }
     /** @type {import('/lib/layout.js').KitMember[]} */
     const kit = ['region', 'display', 'run', 'toast', 'confirm', 'bus', 'terminal']
-    const common = { board: () => board, views: () => viewsOf(board), layout: () => ({}), declared, kit }
+    /** @type {Record<string, import('/lib/layout.js').LayoutEntry>} */
+    let layout = {}
+    const common = { board: () => board, views: () => viewsOf(board), layout: () => layout, declared, kit }
     const rows = tabRegions({
       ...common, hosting: () => panels, unshown: () => closed, onPrefs: () => noop, runLine: menu.runLine,
       store: { get: async () => undefined, set: noop, on: () => noop },
@@ -79,7 +86,22 @@ export const scene = {
     })
     const view = /** @type {import('/lib/view.js').View} */ (viewsOf(board).find((v) => v.id === 'tower/card'))
     await Promise.all(cards.map((card) => host.mountView(view, root(card.id), cardSubject(/** @type {any} */ (card)), { scale: 'pane', options: {} }).settled()))
+    const drawAll = () => cards.forEach((card) => tabs(card.id)?.update(cardSubject(/** @type {any} */ (card))))
+    const scroller = () => /** @type {HTMLElement} */ (root('worker-2').querySelector('.tab-scroll'))
     return {
+      scrollForm: () => ((layout = { 'card.panes': { overflow: 'scroll' } }), drawAll(), Boolean(scroller())),
+      /** The crowded row fades the edges `want` names (`before`, `after`), as its scroll and its tabs have it now. */
+      edges: (/** @type {string[]} */ want) => {
+        const s = scroller()
+        const seen = { before: s.classList.contains('more-before'), after: s.classList.contains('more-after'), left: s.scrollLeft, room: s.scrollWidth - s.clientWidth }
+        if (seen.before !== want.includes('before') || seen.after !== want.includes('after')) fail(`the tab row should fade ${want.join(' and ') || 'no edge'}`, seen)
+        return seen
+      },
+      scrollTo: (/** @type {'start' | 'end'} */ at) => ((scroller().scrollLeft = at === 'start' ? 0 : scroller().scrollWidth), true),
+      /** A showing added to the crowded worker, or the last taken away, drawn as the board would. */
+      grow: () => (cards[2].shown.push({ kind: 'file', session: 'worker-2', title: `More ${cards[2].shown.length}`, target: `/lab/more-${cards[2].shown.length}.md`, at: cards[2].shown.length + 1 }), drawAll(), true),
+      shrink: () => (cards[2].shown.pop(), drawAll(), true),
+      redraw: () => (drawAll(), true),
       tucked: () => cards.map(({ id }) => root(id).querySelectorAll('[data-tucked]').length),
       panes: () => cards.map(({ id }) => tabs(id)?.tabs().open),
     }

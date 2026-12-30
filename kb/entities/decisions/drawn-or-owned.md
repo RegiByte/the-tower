@@ -53,8 +53,9 @@ on the view's own controls it tucks: a view that morphs such a slot owns it, and
 updates its region after, so the fit writes the mark again before the frame is painted (the card head,
 `src/views/card.ts`). The Brief view's region slots are owned, with ids, their `display: contents` in its CSS
 (`src/views/brief.ts`); the floors form sets `disabled` on `[data-unrepo]` (`extensions/floors/client/repos.ts`). The extensions popover's spot
-class is already added again on every draw, and so are the tab row's scroller's faded edges (`more-before`,
-`more-after`), read from its layout right after each draw (`renderers/page/regions.js`).
+class is already added again on every draw, and the tab row's scroller's faded edges (`more-before`, `more-after`) are
+drawn into its class as last marked, marked again from its layout as it scrolls, resizes, or its tabs come, go or change
+size (`src/shared/tab-regions.ts`).
 
 **Alternatives considered.**
 - *A morph that keeps attributes it didn't draw*: it can't tell an attribute script wrote from one the html dropped
