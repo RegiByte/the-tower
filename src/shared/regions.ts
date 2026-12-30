@@ -18,7 +18,7 @@ export type Hold = (typeof HOLDS)[number]
  * The room a view gets in a region that holds views. `list` (@since 2.32): a block in a stack of blocks, the width of
  * the region, a few rows high and scrolling past that, where `row` is one line. `side` (@since 2.114): a sidebar
  * column, the window's height beside the main pane and a sidebar's width, scrolling inside itself: what a rail entry
- * draws while it is open, listing the places it opens in the main pane. `glance` (@since 2.%NEXT:tower%): a block of a
+ * draws while it is open, listing the places it opens in the main pane. `glance` (@since 2.205): a block of a
  * height the region sets, where the view shows the top of its subject, cut at the block's foot, as a picture with
  * nothing in it to press, pick or read about: what is being discussed, at the top of its discussion.
  */

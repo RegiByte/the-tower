@@ -52,7 +52,7 @@ export type MessageView = Message & {
   /**
    * The images its words draw from a file the tower can read, each by its path as written and its size as a browser
    * lays it out, read from the file's head now, on history, thread and pending reads: a page lays each out before its bytes
-   * arrive. @since 2.%NEXT:tower%
+   * arrive. @since 2.205
    */
   images?: { src: string; w: number; h: number }[]
   /**

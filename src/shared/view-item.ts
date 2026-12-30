@@ -43,7 +43,7 @@ export type DrawBody = (el: HTMLElement, at: Body) => void | Drawn | Promise<voi
  * A view by type: `rules`, its own look; `draw`, its body into `el`, what it keeps returned; `glance`, its body at
  * `glance` scale, the top of it cut to the height its region gives it, with nothing in it to press, pick or read about
  * (no head, toolbar, contents, notes or regions of its own); `restyled`, drawn again as the viewer's scheme or
- * appearance changes (a document drawn from the design's tokens). `glance` @since 2.%NEXT:tower%
+ * appearance changes (a document drawn from the design's tokens). `glance` @since 2.205
  */
 export type TypeViewSpec = { id: string; rules: string; draw: DrawBody; glance: DrawBody; restyled: boolean }
 
