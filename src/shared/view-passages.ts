@@ -268,10 +268,14 @@ export function pickPassages(frame: HTMLElement, host: HTMLElement, kit: Kit, so
     },
   }
 
-  /** The frame and what scrolls it: the passage is in sight where it is inside them all. */
-  const clips = [frame, ...scrollersOf(frame)]
+  /**
+   * The frame and what scrolls it: the passage is in sight where it is inside them all. Found on the first passage
+   * picked, since finding them styles every ancestor, and a view that mounts picks is often left with none picked.
+   */
+  let found: Element[] | undefined
+  const clips = () => (found ??= [frame, ...scrollersOf(frame)])
   const inSight = (at: DOMRect) =>
-    clips.every((el) => {
+    clips().every((el) => {
       const r = el.getBoundingClientRect()
       return at.bottom > r.top && at.top < r.bottom
     })
@@ -288,7 +292,7 @@ export function pickPassages(frame: HTMLElement, host: HTMLElement, kit: Kit, so
    */
   const side = (at: DOMRect) => {
     if (pop.open) tall = pop.body.getBoundingClientRect().height + 2
-    const top = touchOnly.matches && !acts.querySelector('.view-root') ? 0 : Math.max(...clips.map((el) => el.getBoundingClientRect().top))
+    const top = touchOnly.matches && !acts.querySelector('.view-root') ? 0 : Math.max(...clips().map((el) => el.getBoundingClientRect().top))
     const want = at.top - GAP_PX - tall >= top ? 'top' : 'bottom'
     if (pop.getAttribute('side') !== want) pop.setAttribute('side', want)
     if (pop.dataset.tipSide !== want) pop.dataset.tipSide = want
