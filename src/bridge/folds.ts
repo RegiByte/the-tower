@@ -83,7 +83,7 @@ const PartShape = z.strictObject({
     .optional(),
   lines: z.array(z.string()).optional(),
   title: z.strictObject({ text: z.string().min(1), by: z.string().min(1).optional() }).optional(),
-  hue: z.strictObject({ hue: z.string().refine(isHue, 'one of the named hues or #rrggbb'), look: z.enum(['title', 'wash', 'swatch']) }).optional(),
+  hue: z.strictObject({ hue: z.string().refine(isHue, 'one of the named hues or #rrggbb'), look: z.enum(['title', 'wash', 'swatch']), head: z.boolean().optional() }).optional(),
   asks: z
     .array(
       z.strictObject({

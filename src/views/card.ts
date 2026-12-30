@@ -1,5 +1,5 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { asksYou, BLOCKED_TEXT, drawnTitle, headName, headOf, headTip, HUE_CSS, hueOf, washes, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, pluginUnloadedFlagHtml, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { asksYou, BLOCKED_TEXT, drawnTitle, headName, headOf, headTip, HUE_CSS, headHueOf, washes, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, pluginUnloadedFlagHtml, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
 import { hueProperties, NO_HUE, actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
@@ -363,7 +363,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
    * Drawn again when the scheme, the themes or the viewer's prefs change the surfaces it is fitted to.
    */
   function drawHue() {
-    const hue = hueOf(board, card)
+    const hue = headHueOf(board, card)
     const bar = $('.bar')
     bar.classList.toggle('hue-wash', washes(card, hue))
     const properties = hue ? hueProperties(hue.hue) : NO_HUE
@@ -375,7 +375,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     const ctx = c.context
     if (cell) drawCell(c)
     const titled = headOf(board, c)
-    const hued = (text: string) => (hueOf(board, c) ? `<span class="hue-text">${text}</span>` : text)
+    const hued = (text: string) => (headHueOf(board, c) ? `<span class="hue-text">${text}</span>` : text)
     host.classList.toggle('titled', !!titled)
     drawHue()
     morphPanel(

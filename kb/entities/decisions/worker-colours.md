@@ -15,6 +15,7 @@
     "hub/src/shared/design.ts#HUES",
     "hub/src/shared/design.ts#washOf",
     "hub/src/shared/hue.ts#hueOf",
+    "hub/src/shared/hue.ts#headHueOf",
     "hub/src/shared/hue.ts#washes",
     "hub/src/shared/hue.ts#washing",
     "hub/src/shared/hue-drawn.ts#drawnHue",
@@ -71,12 +72,18 @@ competing with it: readable in every theme, and never louder than a card that ne
 - **The title carries the colour, not a dot.** A dot beside a worker's name is its status lamp, so a square beside it
   read as a second status. The title (the callsign on a card with no title) is drawn in the colour, which needs no
   room and no legend.
-- **Where it shows.** The page's sidebar card and the worker head (the card view, which Tower 3D's desk panel mounts)
-  draw the coloured title and the wash. The phone's Workers rows draw the coloured title only, as list rows, and its
-  worker header draws both. The worker card (`tower-worker-card`) draws the coloured title.
+- **The head is left alone unless asked.** The colour is for telling workers apart in a list. A worker's head (its
+  header: the page's card view, which Tower 3D's desk mounts, and the phone's worker header) is one worker on screen,
+  with nothing to tell it from, so it stays the theme's unless the hue says `head: true`
+  ([`headHueOf`](ref:hub/src/shared/hue.ts#headHueOf)), which an extension sets from a setting.
+- **Where it shows.** The page's sidebar card draws the coloured title and the wash. The phone's Workers rows draw the
+  coloured title only, as list rows. The worker card (`tower-worker-card`) draws the coloured title. The worker head,
+  on the page and the phone, draws the coloured title and the wash only with `head`.
 
 **Alternatives considered.**
 
+- *A coloured head by default, turned off by a setting.* Most users, the first among them, don't want the head
+  coloured; a default that most turn off is the wrong default.
 - *A square before the title (the first look).* Beside the status lamp it read as a second status dot.
 - *Keeping the square as a third look.* It is the same confusion for whoever picks it, and one more look for every
   renderer to draw.

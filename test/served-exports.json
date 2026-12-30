@@ -1564,6 +1564,9 @@
         "goneBases": {
           "since": "2.0"
         },
+        "headHueOf": {
+          "since": "2.%NEXT:tower%"
+        },
         "headName": {
           "since": "2.193"
         },

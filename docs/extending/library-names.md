@@ -327,6 +327,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Handlers` | `/lib/machine.js` | One handler per event type: a missing one is a type error. |
 | `hashOf` | `/lib/layout.js` | The hash naming `location`, by its grammar: `#v/<cap>/<name>[/<key>[/<arg>…]][;<cap>/<name>[/<key>[/<shows>[/<arg>…]]]]`, every key and arg one encoded segment, so `;` never appears in one; a renderer framed, `#r/<name>[/<its own hash>]` (since 2.114). |
 | `Head` | `/lib/cards.js` | A worker's head: `title`, what it is for; `from`, an extension's title contribution (`set`, by the capability `cap`, `by` who set it when known) or the opening line of its first prompt (`prompt`). |
+| `headHueOf` | `/lib/cards.js` | A card's hue as its worker's head draws it (the page's worker head, which Tower 3D's desk mounts, and the phone's worker header): only when its extension asks for the head too (`head`), since an identity colour is for telling cards apart in a list; none otherwise, and the head is the theme's. |
 | `HeadItem` | `/lib/layout.js` | An item of a head's fill order. |
 | `headName` | `/lib/cards.js` | A worker's accessible name: its title then its callsign, or its callsign alone. |
 | `headOf` | `/lib/cards.js` | A worker's head, its title set or else from its first prompt; none for a worker with neither, whose card is as before. |
