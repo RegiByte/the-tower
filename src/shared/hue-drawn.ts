@@ -59,23 +59,23 @@ export const drawnHue = (hue: string, doc: Document = document): string => fitte
 
 /**
  * A hue as text in the document's theme now, `#rrggbb`: fitted to every surface a worker's card sits on at the contrast
- * text needs, so a worker's title in its colour reads in every theme and scheme. @since 2.%NEXT:tower%
+ * text needs, so a worker's title in its colour reads in every theme and scheme. @since 2.203
  */
 export const drawnHueText = (hue: string, doc: Document = document): string => fittedIn(hue, doc, hueTextOn, texts)
 
 /**
  * The custom properties a hued element carries: `--hue`, the hue as the document's theme draws it, `--hue-text`, as text
- * (since 2.%NEXT:tower%), and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). @since 2.193
+ * (since 2.203), and `--hue-h` and `--hue-c`, its wash's angle and chroma (`washOf`). @since 2.193
  */
 export const hueProperties = (hue: string, doc?: Document): Record<HueProperty, string> => {
   const { h, c } = washOf(hue)
   return { '--hue': drawnHue(hue, doc), '--hue-text': drawnHueText(hue, doc), '--hue-h': String(h), '--hue-c': String(c) }
 }
 
-/** The custom properties `hueProperties` sets. @since 2.%NEXT:tower% */
+/** The custom properties `hueProperties` sets. @since 2.203 */
 export type HueProperty = '--hue' | '--hue-text' | '--hue-h' | '--hue-c'
 
-/** The same properties, emptied: what an element that drew a hue sets once its card has none. @since 2.%NEXT:tower% */
+/** The same properties, emptied: what an element that drew a hue sets once its card has none. @since 2.203 */
 export const NO_HUE: Record<HueProperty, string> = { '--hue': '', '--hue-text': '', '--hue-h': '', '--hue-c': '' }
 
 /** The style attribute a hued element carries (`hueProperties`); nothing without a hue. @since 2.193 */
@@ -95,7 +95,7 @@ export const swatchHtml = (hue: AddedHue | undefined, doc?: Document): string =>
 
 /**
  * `text` in a worker's colour, as its title or its callsign is drawn where nothing around it carries the hue: fitted to
- * the theme as text (`drawnHueText`). Escaped, and as it is without a hue. @since 2.%NEXT:tower%
+ * the theme as text (`drawnHueText`). Escaped, and as it is without a hue. @since 2.203
  */
 export const huedTextHtml = (hue: AddedHue | undefined, text: string, doc?: Document): string =>
   hue ? `<span class="hue-text" style="--hue-text: ${drawnHueText(hue.hue, doc)}">${esc(text)}</span>` : esc(text)

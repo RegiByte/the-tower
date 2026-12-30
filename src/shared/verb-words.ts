@@ -6,7 +6,7 @@
  * `VERBS` (`/schema`, `tower api`) are its agent facet; moves within a renderer have none. `command` is the keymap
  * command (`keymap.ts`) that does the same for the selected worker: `send-home` for both ways off duty, doing whichever
  * `offDutyVerb` picks. `keywords` are other words a search finds it by. `icon` is the one it is drawn with (`ICON`),
- * where it has one (`icon` @since 2.%NEXT:tower%).
+ * where it has one (`icon` @since 2.203).
  */
 import type { Card } from '../bridge/board.ts'
 import type { BranchVerb, CardVerb, ConversationVerb, FloorVerb, ResourceVerb, WorktreeVerb } from '../bridge/verbs.ts'
@@ -88,7 +88,7 @@ export const earlierLabel = (verb: ConversationVerb, v: { prompt?: string }) => 
 /** A verb's label, as a button says it. */
 export const verbLabel = <S extends Subject>(subject: S, verb: SubjectVerbs[S]) => VERB_WORDS[verbId(subject, verb)].label
 
-/** A verb's icon as html (`ICON`), for a verb whose words name one. @since 2.%NEXT:tower% */
+/** A verb's icon as html (`ICON`), for a verb whose words name one. @since 2.203 */
 export const verbIcon = <S extends Subject>(subject: S, verb: SubjectVerbs[S]): string => {
   const name = VERB_WORDS[verbId(subject, verb)].icon
   if (!name) throw new Error(`${verbId(subject, verb)} names no icon in VERB_WORDS: give it one there, or draw it by its label`)

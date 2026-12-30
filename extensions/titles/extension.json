@@ -1,9 +1,9 @@
 {
   "id": "titles",
-  "version": "1.%NEXT:titles%",
+  "version": "1.1",
   "title": "Titles",
   "description": "What a worker is for, drawn above its callsign: set at hire, by the user or by any worker.",
-  "requires": { "tower": "2.%NEXT:tower%" },
+  "requires": { "tower": "2.203" },
   "client": "client",
   "settings": {
     "type": "object",

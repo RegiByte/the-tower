@@ -98,13 +98,13 @@ const RUNTIME_ICON: Record<Runtime, string> = {
 /** A worker's face by the runtime it runs (`Card.runtime`): its runtime's mark, or a shell for a runtime the tower doesn't name. @since 2.154 */
 export const runtimeIcon = (runtime: string) => (isRuntime(runtime) ? RUNTIME_ICON[runtime] : ICON.shell)
 
-/** The name of a remote's icon: GitHub's mark for github.com, an outward arrow for any other host. @since 2.%NEXT:tower% */
+/** The name of a remote's icon: GitHub's mark for github.com, an outward arrow for any other host. @since 2.203 */
 export const originIconName = (url: string): IconName => (new URL(url).hostname === 'github.com' ? 'github' : 'remote')
 
 /** A remote's icon (`originIconName`). */
 export const originIcon = (url: string) => ICON[originIconName(url)]
 
-/** The name of a shelf entry's icon by its kind. @since 2.%NEXT:tower% */
+/** The name of a shelf entry's icon by its kind. @since 2.203 */
 export const SHELF_ICON_NAME = { html: 'page', md: 'doc', url: 'globe', link: 'remote', renderer: 'tower' } as const satisfies Record<string, IconName>
 
 /** A shelf entry's icon by its kind. */

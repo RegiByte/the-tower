@@ -9,7 +9,7 @@ import { gistOf } from './status-words.ts'
 /** The longest opening line the core derives, in characters: a title fact's ceiling. */
 export const OPENING_CHARS = 200
 
-/** The longest title a surface draws, in characters, on a floor where the titles extension's `length` says none. @since 2.%NEXT:tower% */
+/** The longest title a surface draws, in characters, on a floor where the titles extension's `length` says none. @since 2.203 */
 export const TITLE_CHARS = 60
 
 /** Heading marks, a quote's mark, a list's bullet or a slash command's slash before a line's text. */
@@ -22,7 +22,7 @@ const STYLING: [RegExp, string][] = [
   [/(^|\W)[*_]([^*_\s][^*_]*?)[*_](?=\W|$)/g, '$1$2'],
 ]
 
-/** `text` cut to at most `max` characters on a whole word, ending in "…" when it was cut. @since 2.%NEXT:tower% */
+/** `text` cut to at most `max` characters on a whole word, ending in "…" when it was cut. @since 2.203 */
 export const cutWhole = (text: string, max: number): string => {
   if (text.length <= max) return text
   const cut = text.slice(0, max - 1)
@@ -67,7 +67,7 @@ export const headSource = (head: Head, nameOf: (session: string) => string | und
 
 /**
  * The longest title a surface draws on `floor`, in characters: the titles extension's `length`, the same that Set
- * title… takes, else `TITLE_CHARS`. @since 2.%NEXT:tower%
+ * title… takes, else `TITLE_CHARS`. @since 2.203
  */
 export const titleChars = (board: Pick<Board, 'extensions'>, floor: string): number =>
   (floorSettingsOf(board, 'titles', floor) as { length?: number } | undefined)?.length ?? TITLE_CHARS
@@ -75,7 +75,7 @@ export const titleChars = (board: Pick<Board, 'extensions'>, floor: string): num
 /**
  * A head's title as every surface draws it: cut at `titleChars` on a whole word, ending in "…", whether it was set or
  * derived. The board keeps it whole, and so do its tip (`headTip`), its accessible name (`headName`) and the verbs.
- * @since 2.%NEXT:tower%
+ * @since 2.203
  */
 export const drawnTitle = (board: Pick<Board, 'extensions'>, card: Pick<Card, 'project'>, head: Head): string => cutWhole(head.title, titleChars(board, card.project))
 

@@ -365,10 +365,10 @@ export type Title = { text: string; by?: string }
 
 /**
  * A worker's identity colour on its card: `hue`, one of the design's named hues or `#rrggbb`, which each renderer fits to
- * its theme (`hueOn`, `hueTextOn`); `look`, its title in the colour (`title`, since 2.%NEXT:tower%) or that and a pastel
+ * its theme (`hueOn`, `hueTextOn`); `look`, its title in the colour (`title`, since 2.203) or that and a pastel
  * wash over the card (`wash`), which a card that needs the user never draws. `swatch` is deprecated until 3.0 and drawn
  * as `title`: a dot beside a worker's name is its status. `head`, whether the worker's head (its header, the page's
- * and the phone's) takes the colour too (since 2.%NEXT:tower%); without it the head is the theme's. A card's only, one
+ * and the phone's) takes the colour too (since 2.203); without it the head is the theme's. A card's only, one
  * per card. @since 2.193
  */
 export type Hue = { hue: string; look: 'title' | 'wash' | 'swatch'; head?: boolean }

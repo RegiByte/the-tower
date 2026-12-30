@@ -85,7 +85,7 @@ const iconHtml = (board: Board, l: MenuLine): string | undefined => {
   return glyph && glyphHtml(glyph)
 }
 
-/** A line of `subjectMenu` as `<tower-menu>`'s data: a tick where it says what is open, its icon before its label, its hint under it. @since 2.%NEXT:tower% */
+/** A line of `subjectMenu` as `<tower-menu>`'s data: a tick where it says what is open, its icon before its label, its hint under it. @since 2.203 */
 export const menuItemOf = (board: Board, l: MenuLine) => {
   const icon = iconHtml(board, l)
   return {
