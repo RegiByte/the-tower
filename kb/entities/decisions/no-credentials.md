@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "The config holds no credentials",
   "summary": "No key, token or password goes in the config or an extension's settings: workers read the config all the time and every client reads it. An integration that needs a credential keeps it in the script or command its settings name.",

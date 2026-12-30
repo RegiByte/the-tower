@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Markdown is drawn through one shared module, safe by construction for unvetted words",
   "summary": "Every renderer draws markdown through markdown.ts: markdownHtml for Claude's answers, prompts and workers' words (raw HTML escaped, links only http(s), mailto or relative, images only the tower's own), safe in any element; documentHtml for a shown, shelved or kept file, raw HTML kept as written for a frame without scripts, its markdown links held to safeHref; the frame contains a document's raw HTML; inside a document frame the renderer holds what it made by reference and hears nothing (WebKit calls no listener in a document that can't run scripts): it writes where each link goes as it draws, by one rule, empties what could hold a document of its own, follows the frame's scroll from the page, and draws a section's commands in a gutter beside the frame, never in it.",
