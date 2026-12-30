@@ -243,6 +243,22 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     draw()
   }
 
+  /**
+   * A passage quoted to this worker (`chat:quote`, from the Brief's passage toolbar): put at the caret as a block of its
+   * own, the caret under it for the words about it, and the box focused. Answered in the event, for the box that took it.
+   */
+  function quoted(e) {
+    if (e.detail.card !== card.id || e.detail.taken) return
+    e.detail.taken = true
+    const { selectionStart: at, selectionEnd: end, value } = text
+    const before = value.slice(0, at)
+    const lead = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
+    text.focus()
+    text.setRangeText(`${lead}${e.detail.text}\n\n`, at, end, 'end')
+    changed()
+  }
+
+  document.addEventListener('chat:quote', quoted)
   text.addEventListener('input', changed)
   composer.addEventListener('attach', e => void attach(e.detail))
   composer.addEventListener('send', e => void submit(e.detail, via()))
@@ -278,6 +294,7 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
       draw()
     },
     close() {
+      document.removeEventListener('chat:quote', quoted)
       if (keepTimer !== undefined) save()
     },
   }
