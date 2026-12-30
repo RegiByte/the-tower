@@ -3821,7 +3821,7 @@
           "type": "string"
         },
         "words": {
-          "$ref": "#/definitions/Words"
+          "$ref": "#/definitions/VerbWords"
         },
         "deprecated": {
           "$ref": "#/definitions/Deprecated"
@@ -3842,9 +3842,13 @@
       ],
       "description": "`system`: a verb or read of the whole system; `project`: one floor's, refused on a floor where its capability is off."
     },
-    "Words": {
+    "VerbWords": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
+        "icon": {
+          "type": "string"
+        },
         "label": {
           "type": "string"
         },
@@ -3859,8 +3863,7 @@
       "required": [
         "label"
       ],
-      "additionalProperties": false,
-      "description": "A name in words, as a menu or the CLI offers it."
+      "description": "A verb's words: `icon` as a command's, where a renderer draws the verb as a glyph alone, its label and hint the tip."
     },
     "Deprecated": {
       "type": "object",
@@ -4580,6 +4583,26 @@
           ]
         }
       ]
+    },
+    "Words": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "destructive": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "description": "A name in words, as a menu or the CLI offers it."
     },
     "AddedBadge": {
       "type": "object",
