@@ -3742,7 +3742,8 @@
           "since": "2.26"
         },
         "composerTools": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         },
         "contributionRegions": {
           "since": "2.184",
@@ -3830,6 +3831,10 @@
         },
         "iconButtonsHtml": {
           "since": "2.184",
+          "stability": "provisional"
+        },
+        "inTurns": {
+          "since": "2.%NEXT:tower%",
           "stability": "provisional"
         },
         "insertPlace": {

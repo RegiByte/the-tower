@@ -13,6 +13,7 @@
     "hub/src/shared/draft-insert.ts#insertPlace",
     "hub/src/shared/draft-insert.ts#wordsAt",
     "hub/src/shared/draft-insert.ts#keptWith",
+    "hub/src/shared/draft-insert.ts#inTurns",
     "hub/src/shared/draft-insert.ts#composerTools",
     "hub/src/lib-ui/composer.ts#insertText",
     "hub/test/draft-insert.test.ts"
@@ -44,9 +45,14 @@
   named by where it is kept ([`Draft`](ref:hub/src/shared/subjects.ts#Draft)): `kept`, by the `tower.store` key its
   host keeps it under, which outlives the composer, so a closed composer's draft grows at its end
   ([`keptWith`](ref:hub/src/shared/draft-insert.ts#keptWith)) and the words are there when the user comes back;
-  `open`, by a name among open composers alone, for a composer whose words live only while it is open (the
-  new-worker form, which hands them to drafts as it closes; a document's notes, kept in the page), where words
-  arriving after it closed are refused with `draft_closed`, said to the user rather than dropped or put elsewhere.
+  `open`, by a name among open composers alone, for a composer whose words nothing the composer can write to keeps
+  once it closes: the new-worker form hands its prompt to the drafts collection as it closes, a new draft a later
+  insert can't name, and a document's notes keep their message in the page's memory, inside quote. Words arriving
+  after such a composer closed are refused with `draft_closed`, said to the user rather than dropped or put
+  elsewhere. A third kind, a keeper the host registers for its draft, is left until a host needs it: a tool passes the
+  draft through without reading it, so one more kind is an addition only `insertText` learns. Inserts into one draft
+  run one after another ([`inTurns`](ref:hub/src/shared/draft-insert.ts#inTurns)), so a tool streaming its words
+  never has two read the same kept text and one lost.
   A host mounts its tools only once its kept draft is back in the box, so words handed over never meet a box about
   to be filled from the store.
 - *Alternatives.* The raw textarea, as first proposed, for the reason above. Insert into the focused composer, which

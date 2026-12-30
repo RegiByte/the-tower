@@ -14,7 +14,7 @@ import './trigger-menu.ts'
 import type { ElementContract } from './contract.d.ts'
 import type { Draft, Subject } from '/lib/board.js'
 import type { Tower } from '/lib/client.js'
-import { ICON, insertPlace, keptWith, wordsAt } from '/lib/view.js'
+import { ICON, insertPlace, inTurns, keptWith, wordsAt } from '/lib/view.js'
 
 export { composerTools } from '/lib/view.js'
 
@@ -57,6 +57,9 @@ const towerOf = () => (globalThis as unknown as { tower?: Tower }).tower
 
 /** The composers on the page, in the order they were connected: those with a `draft` take what tools hand back. */
 const connected = new Set<TowerComposer>()
+
+/** Inserts into one draft, one after another. */
+const turn = inTurns()
 
 /** `text` put at the caret of `composer`'s box, its own edit; reached from `insertText`. */
 let insertInto: (composer: TowerComposer, text: string) => Promise<void>
@@ -266,6 +269,11 @@ customElements.define('tower-composer', TowerComposer)
 export async function insertText(on: Subject, text: string): Promise<'caret' | 'kept'> {
   if (on.kind !== 'composer') throw new Error(`insertText writes to a composer subject, not ${on.key}`)
   const { draft } = on.value as { draft: Draft }
+  return turn(draft.key, () => insertNow(draft, text))
+}
+
+/** `text` handed to `draft` now, wherever it is: at the caret of a composer open on it, else into what keeps it. */
+async function insertNow(draft: Draft, text: string): Promise<'caret' | 'kept'> {
   const placed = () => {
     const open = [...connected].filter((c) => c.draft !== undefined)
     const active = document.activeElement
