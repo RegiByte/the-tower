@@ -22,8 +22,8 @@
  *   npm run -s sandbox -- run <cmd…>     run a command against the sandbox: TOWER_CONFIG names its config, so `tower`
  *                                        reads it; TOWER_URL is its URL; this checkout's `tower` is first on PATH; and
  *                                        TOWER_SESSION_ID and TOWER_HOOKS_SOCKET are unset, so a worker's own session
- *                                        doesn't reach the real tower, its callsign passed on as TOWER_SANDBOX_CALLER
- *                                        for the tools that act on its own things (tool:ios's device). When the sandbox can't be named, nothing runs;
+ *                                        doesn't reach the real tower: they pass on as TOWER_SANDBOX_CALLER_SESSION
+ *                                        and _HOOKS, for the tools that act on its own things (tool:ios's device). When the sandbox can't be named, nothing runs;
  *                                        nor when this checkout has no node_modules of its own (`npm ci`), which its
  *                                        `tower` runs from; nor when the `tower` floor's clone is broken or isn't
  *                                        its hub: `up` mends both
@@ -96,7 +96,7 @@ import { systemPaths } from '../src/shared/paths.ts'
 import { readConfig } from '../src/system.ts'
 import { freePort } from '../src/headless.ts'
 import { SESSION } from './sandbox-session.ts'
-import { callerCallsign, SANDBOX_CALLER } from './caller.ts'
+import { SANDBOX_CALLER_HOOKS, SANDBOX_CALLER_SESSION, worker } from './caller.ts'
 import { SANDBOX_CONFIG as CONFIG, SANDBOX_ROOT as ROOT, SHARED_SANDBOX, sandboxUrl } from './sandbox-root.ts'
 
 const REPO = path.join(import.meta.dirname, '..')
@@ -241,16 +241,16 @@ function checkFloorClone() {
 /**
  * What a command run against the sandbox has in its environment: the sandbox's config for `tower`, this checkout's
  * `tower` first, the sandbox's URL as TOWER_URL, and no worker's session, so nothing it runs reaches the real tower:
- * only the worker's callsign, which names what is its own.
+ * the worker's session only under other names, for the tools that look up what is its own (`caller.ts`).
  */
-const sandboxEnv = async (): Promise<NodeJS.ProcessEnv> => {
+const sandboxEnv = (): NodeJS.ProcessEnv => {
   /** The tower runs the checkout's own packages, which node's lookup up the tree would quietly take from another checkout. */
   if (!existsSync(path.join(REPO, 'node_modules', '.bin', 'tsx'))) throw new Error(`${REPO} has no node_modules of its own, which its tower runs from: npm ci there first`)
   const TOWER_URL = sandboxUrl()
   checkFloorClone()
-  const caller = await callerCallsign()
   const { TOWER_SESSION_ID, TOWER_HOOKS_SOCKET, ...env } = process.env
-  return { ...env, TOWER_SANDBOX: ROOT, TOWER_CONFIG: CONFIG, TOWER_URL, ...(caller && { [SANDBOX_CALLER]: caller }) }
+  const caller = worker && { [SANDBOX_CALLER_SESSION]: worker.session, [SANDBOX_CALLER_HOOKS]: worker.hooks }
+  return { ...env, TOWER_SANDBOX: ROOT, TOWER_CONFIG: CONFIG, TOWER_URL, ...caller }
 }
 
 /**
@@ -273,7 +273,7 @@ const [command, ...rest] = process.argv.slice(2)
 if (command === 'run') {
   const [program, ...args] = rest[0] === '--' ? rest.slice(1) : rest
   if (!program) throw new Error('usage: npm run -s sandbox -- run <command>')
-  const env = await sandboxEnv()
+  const env = sandboxEnv()
   // A shell reading its script on fd 0 lets commands that read stdin consume the rest of the script.
   const run = program === 'sh' && !args.length && !isatty(0)
     ? spawnSync(program, ['-c', '--', await text(process.stdin)], { stdio: ['ignore', 'inherit', 'inherit'], env })
@@ -281,9 +281,9 @@ if (command === 'run') {
   if (run.error) throw run.error
   process.exitCode = run.status ?? 1
 } else if (command === 'env') {
-  const env = await sandboxEnv()
+  const env = sandboxEnv()
   const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
-  for (const key of ['TOWER_SANDBOX', 'TOWER_CONFIG', 'TOWER_URL', SANDBOX_CALLER]) if (env[key] !== undefined) console.log(`export ${key}=${quote(env[key]!)}`)
+  for (const key of ['TOWER_SANDBOX', 'TOWER_CONFIG', 'TOWER_URL', SANDBOX_CALLER_SESSION, SANDBOX_CALLER_HOOKS]) if (env[key] !== undefined) console.log(`export ${key}=${quote(env[key]!)}`)
   console.log(`export PATH=${quote(BIN)}:"$PATH"`)
   console.log('unset TOWER_SESSION_ID TOWER_HOOKS_SOCKET')
 } else if (command === 'up') {
