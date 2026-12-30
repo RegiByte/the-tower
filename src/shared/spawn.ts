@@ -169,7 +169,7 @@ export type SpawnDrafts<I, K extends KeptDraft> = {
  * event's `on` and, since 2.85, `from`, told as the spawn answers, so a board or more before the one that carries its card; `dismissed`: the dialog closed without starting one (@since 1.146); `upload`: given, a file dropped or pasted on the
  * prompt is copied where Claude can read it, its bytes base64, and its path answered (`upload`, the verb) (@since 1.169);
  * `region`: given, the renderer's regions (its view host's), the prompt's tools mounted beside its Attach
- * (`composer.tools`), each writing to the prompt while the form is open on it (@since 2.%NEXT:tower%).
+ * (`composer.tools`), each writing to the prompt while the form is open on it (@since 2.201).
  *
  * Until 3.0 a renderer may still give `drafts`, the drafts client (@since 1.89), with `draftIo`, its collection calls,
  * `held`, the draft `on` is as the renderer holds it now, and `kept`, told which draft a prompt was kept in: without

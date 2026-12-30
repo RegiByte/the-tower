@@ -6,7 +6,7 @@
  * The host renders the items, sets .items to the corresponding values and clears the draft on success.
  * A button in the items slot with data-preview-src and a title opens that image under that title. @since 2.176
  * Its host mounts its tools with `composerTools` once its draft is restored: what extensions put in the `composer.tools`
- * region, beside Attach, each handing back what it writes with `insertText`. @since 2.%NEXT:tower%
+ * region, beside Attach, each handing back what it writes with `insertText`. @since 2.201
  */
 import './dialog.ts'
 import { zoomImage } from './zoom.ts'
@@ -31,8 +31,8 @@ export const elements = {
     properties: {
       items: 'The values drawn by the host in slot="items", in order. A button there with data-preview-src opens that image in a dialog named by its title.',
       box: 'The textarea, for focus, input and draft restoration.',
-      tools: 'Where `composerTools` mounts the `composer.tools` region, beside Attach. @since 2.%NEXT:tower%',
-      draft: 'The draft its tools write, set by `composerTools`, which `insertText` finds it by. @since 2.%NEXT:tower%',
+      tools: 'Where `composerTools` mounts the `composer.tools` region, beside Attach. @since 2.201',
+      draft: 'The draft its tools write, set by `composerTools`, which `insertText` finds it by. @since 2.201',
     },
     events: {
       attach: 'detail is the File[] picked, pasted or dropped for the host to accept and draw.',
@@ -276,7 +276,7 @@ customElements.define('tower-composer', TowerComposer)
  * caret of a composer open on that draft (`caret`), as the user's own edit; else at the end of its kept text in
  * `tower.store` (`kept`), set apart from the words before it, unless a composer opens on it as that text is read. Never
  * into another draft, whichever has the focus. Rejects with `code` `draft_closed` when an `open` draft's composer is
- * gone, which keeps nothing. @since 2.%NEXT:tower%
+ * gone, which keeps nothing. @since 2.201
  */
 export async function insertText(on: Subject, text: string): Promise<'caret' | 'kept'> {
   if (on.kind !== 'composer') throw new Error(`insertText writes to a composer subject, not ${on.key}`)

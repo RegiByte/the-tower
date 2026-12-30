@@ -802,7 +802,7 @@
           "since": "2.0"
         },
         "composerSubject": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.201"
         },
         "conversationSubject": {
           "since": "2.0"
@@ -1049,7 +1049,7 @@
           "since": "2.185"
         },
         "Draft": {
-          "since": "2.%NEXT:tower%"
+          "since": "2.201"
         },
         "FinishedWait": {
           "since": "2.194"
@@ -3742,7 +3742,7 @@
           "since": "2.26"
         },
         "composerTools": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.201",
           "stability": "provisional"
         },
         "contributionRegions": {
@@ -3834,11 +3834,11 @@
           "stability": "provisional"
         },
         "inTurns": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.201",
           "stability": "provisional"
         },
         "insertPlace": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.201",
           "stability": "provisional"
         },
         "isDrawn": {
@@ -3892,7 +3892,7 @@
           "stability": "provisional"
         },
         "keptWith": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.201",
           "stability": "provisional"
         },
         "keyedTip": {
@@ -4044,7 +4044,7 @@
           "since": "2.0"
         },
         "wordsAt": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.201",
           "stability": "provisional"
         },
         "writeSince": {
@@ -4083,7 +4083,7 @@
           "since": "2.20"
         },
         "InsertPlace": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.201",
           "stability": "provisional"
         },
         "Kit": {
@@ -4107,7 +4107,7 @@
           "stability": "provisional"
         },
         "OpenComposer": {
-          "since": "2.%NEXT:tower%",
+          "since": "2.201",
           "stability": "provisional"
         },
         "Pane": {
@@ -4437,13 +4437,13 @@
             "since": "2.168"
           },
           "draft": {
-            "since": "2.%NEXT:tower%"
+            "since": "2.201"
           },
           "items": {
             "since": "2.168"
           },
           "tools": {
-            "since": "2.%NEXT:tower%"
+            "since": "2.201"
           }
         },
         "events": {

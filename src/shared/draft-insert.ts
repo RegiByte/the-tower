@@ -64,7 +64,7 @@ export const inTurns = () => {
 /**
  * Mounts the `composer.tools` region in `composer`, on its `draft`, writing to the subject keyed `to`, through `kit`'s
  * `region`. Call it once the draft is restored in its box, so what a tool hands back joins the restored words; close the
- * handle as the composer goes. @since 2.%NEXT:tower%
+ * handle as the composer goes. @since 2.201
  */
 export function composerTools(composer: { readonly tools: HTMLElement; draft: Draft | undefined }, kit: Pick<Kit, 'region'>, draft: Draft, to: string): RegionHandle {
   composer.draft = draft
