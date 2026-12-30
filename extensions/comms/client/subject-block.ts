@@ -8,7 +8,8 @@ import { notesWords, QUOTE, watchNotes } from './notes.ts'
  * the top of it drawn by the view its type picks, cut to a third of the pane, inert), and a foot line: the way to the
  * whole document, its notes not sent yet, and Fold. Folded, the block is its foot alone. A pane too short to keep its
  * messages and composer beside the glance shows it folded until the viewer chooses; what the viewer chooses is kept
- * per document in the view's state (`FOLDED`).
+ * per document in the view's state (`FOLDED`). The glance is mounted only while it is shown, so a folded block loads
+ * nothing of the document.
  */
 
 /** Where the viewer's choice of fold is kept, by document home: true folded, false shown; a document with none follows the pane. */
@@ -55,6 +56,8 @@ export const subjectBlock = (slot: HTMLElement, ctx: Pick<ViewCtx, 'kit' | 'towe
   const name = home.split('/').pop()!
   const pane = slot.closest<HTMLElement>('.pane') ?? slot
   let region: RegionHandle | undefined
+  /** The document as the board last had it, undefined while it is gone or not read yet. */
+  let at: Subject | undefined
   let drawn: 'none' | 'gone' | 'there' = 'none'
   /** The viewer's choice for this document, undefined until they make one. */
   let chosen: boolean | undefined
@@ -66,6 +69,8 @@ export const subjectBlock = (slot: HTMLElement, ctx: Pick<ViewCtx, 'kit' | 'towe
     if (!block) return
     const folded = chosen ?? short
     block.classList.toggle('folded', folded)
+    if (folded || !at) (region?.close(), (region = undefined))
+    else region ??= ctx.kit.region(block.querySelector<HTMLElement>('[data-glance]')!, 'board.glance', at)
     const fold = block.querySelector<HTMLButtonElement>('[data-fold-subject]')
     if (fold) {
       fold.setAttribute('aria-expanded', String(!folded))
@@ -100,16 +105,15 @@ export const subjectBlock = (slot: HTMLElement, ctx: Pick<ViewCtx, 'kit' | 'towe
   return {
     show(subject: Subject | undefined) {
       const next = subject ? 'there' : 'gone'
+      at = subject
       if (next !== drawn) {
         region?.close()
         region = undefined
         slot.innerHTML = blockHtml(id, name, !subject)
         drawn = next
-        paint()
+        return paint()
       }
-      if (!subject) return
-      if (region) return region.update(subject)
-      region = ctx.kit.region(slot.querySelector<HTMLElement>('[data-glance]')!, 'board.glance', subject)
+      if (subject) region?.update(subject)
     },
     close() {
       region?.close()
