@@ -86,9 +86,12 @@ type Entry = { home: string; name: string; folder?: string; waits: number; party
 
 type Read = { waiting: number; channels: Entry[]; direct: Entry[]; documents: Entry[] }
 
-/** What the column draws from the log: every place it lists, the user's inbox, and every message that reaches the user. */
+/**
+ * What the column draws from the log: every channel and document it lists, the user's inbox, and every message that
+ * reaches the user, which a direct conversation's messages at the other worker's inbox do unless the user wrote them.
+ */
 const drawnOf = (read: Read): Drawn => ({
-  homes: new Set([`inbox:${USER}`, ...read.channels.map((e) => e.home), ...read.documents.map((e) => e.home), ...read.direct.map((e) => `inbox:${e.party!.w}`)]),
+  homes: new Set([`inbox:${USER}`, ...read.channels.map((e) => e.home), ...read.documents.map((e) => e.home)]),
   roots: new Set(),
   messages: new Set(),
   reached: true,
