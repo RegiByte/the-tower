@@ -41,6 +41,7 @@ const infoPlist = (name: string, config: string): string => {
     CFBundlePackageType: 'APPL',
     LSMinimumSystemVersion: '14.0',
     NSHighResolutionCapable: 'true',
+    NSMicrophoneUsageDescription: "The tower's pages record your voice for dictation when you ask them to.",
     TowerConfig: config,
   }
   const entries = Object.entries(keys).map(([key, value]) => `  <key>${key}</key>\n  ${value === 'true' ? '<true/>' : `<string>${escapeXml(value)}</string>`}`)

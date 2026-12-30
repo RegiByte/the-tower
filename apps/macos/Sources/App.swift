@@ -264,6 +264,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     return url.scheme == home.scheme && url.host == home.host && url.port == home.port
   }
 
+  /** Whether a page's origin is the tower's own. */
+  func isTower(_ origin: WKSecurityOrigin) -> Bool {
+    guard let home else { return false }
+    return origin.protocol == home.scheme && origin.host == home.host && origin.port == home.port
+  }
+
   /** The address of a window opened with none yet. */
   func isBlank(_ url: URL) -> Bool { url.absoluteString.isEmpty || url.absoluteString == "about:blank" }
 
@@ -400,6 +406,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     panel.canChooseDirectories = parameters.allowsDirectories
     panel.canChooseFiles = true
     panel.beginSheetModal(for: webView.window ?? window) { completionHandler($0 == .OK ? panel.urls : nil) }
+  }
+
+  /**
+   * The microphone for the tower's own pages (dictation), asked by a frame at the tower's origin in the window; macOS
+   * asks the user once, in the app's name, with the Info.plist's NSMicrophoneUsageDescription. The camera, and any
+   * other origin (a shelf page, a link's page), are denied.
+   */
+  func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+    let granted = webView === web && type == .microphone && isTower(origin) && isTower(frame.securityOrigin)
+    decisionHandler(granted ? .grant : .deny)
   }
 
   /**
