@@ -65,6 +65,20 @@ const CLEAR = '<button data-chat-clear>Clear it and send</button>'
 const STOP = `<button data-chat-stop>${verbLabel('card', 'interrupt')}</button>`
 const TO_TERMINAL = { view: 'tower/terminal' }
 
+/**
+ * The prompts the user gave the worker, newest first, read from its conversations: those another worker sent (`from`)
+ * or something else prompted (`origin`) left out, a prompt given twice in a row once.
+ */
+const ownPrompts = (briefs) => briefs
+  .flatMap((b) => b.turns)
+  .filter((t) => !t.from && !t.origin && t.prompt.trim())
+  .sort((a, b) => b.startedAt - a.startedAt)
+  .map((t) => t.prompt)
+  .filter((prompt, i, all) => prompt !== all[i - 1])
+
+/** An arrow key pressed alone, outside a text composition. */
+const bare = (e) => !e.isComposing && e.keyCode !== 229 && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey && !e.defaultPrevented
+
 /** Keep an attachment where it was placed, even when the words on either side change. */
 const promptOf = (text, items) => items.reduce((value, item) => value.replaceAll(item.marker, () => item.path), text)
 
@@ -102,6 +116,13 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     failed: (err) => kit.toast(err.message),
   })
   let uploading = 0
+  /**
+   * The past prompt the box shows, while ↑ and ↓ step through them: the prompts as read when ↑ started, which one,
+   * and its text, which an edit departs from, leaving the words as a draft.
+   */
+  let recalled
+  /** How many times ↑ started a recall: a read answered after a newer one began, or after typing, is let go. */
+  let recalls = 0
 
   const draftKey = () => `draft.${card.id}`
   const save = () => {
@@ -243,6 +264,43 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     draw()
   }
 
+  /** Shows past prompt `at` of those `recalled` holds, the caret at its start (`up`) or its end. */
+  function recall(prompts, at, up) {
+    recalled = { prompts, at, shown: prompts[at] }
+    text.value = recalled.shown
+    const caret = up ? 0 : text.value.length
+    text.setSelectionRange(caret, caret)
+    changed()
+  }
+
+  /**
+   * ↑ in an empty box shows the latest prompt the user gave the worker, read from its log; ↑ with the caret at the start
+   * of a prompt shown so steps back to the one before, and ↓ with the caret at its end forward, past the latest to the
+   * empty box. Anywhere else, in words typed or a shown prompt edited, the keys move the caret as the box does.
+   */
+  function step(e) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    if (!bare(e) || text.selectionStart !== text.selectionEnd) return
+    const showing = recalled !== undefined && text.value === recalled.shown
+    if (e.key === 'ArrowUp' && !text.value && !composer.items.length) {
+      e.preventDefault()
+      const asked = ++recalls
+      void tower.conversations(card.id).then((briefs) => {
+        const prompts = ownPrompts(briefs)
+        if (asked === recalls && !text.value && prompts.length) recall(prompts, 0, true)
+      }, (err) => kit.toast(err.message))
+    } else if (e.key === 'ArrowUp' && showing && text.selectionStart === 0) {
+      e.preventDefault()
+      if (recalled.at + 1 < recalled.prompts.length) recall(recalled.prompts, recalled.at + 1, true)
+    } else if (e.key === 'ArrowDown' && showing && text.selectionStart === text.value.length) {
+      e.preventDefault()
+      if (recalled.at > 0) return recall(recalled.prompts, recalled.at - 1, false)
+      recalled = undefined
+      text.value = ''
+      changed()
+    }
+  }
+
   /**
    * A passage quoted to this worker (`chat:quote`, from the Brief's passage toolbar): put at the caret as a block of its
    * own, the caret under it for the words about it, and the box focused. Answered in the event, for the box that took it.
@@ -258,8 +316,13 @@ export function mount(host, { tower, board: first, subject, kit, state }) {
     changed()
   }
 
+  text.addEventListener('keydown', step)
   document.addEventListener('chat:quote', quoted)
-  text.addEventListener('input', changed)
+  text.addEventListener('input', () => {
+    if (recalled && text.value !== recalled.shown) recalled = undefined
+    recalls++
+    changed()
+  })
   composer.addEventListener('attach', e => void attach(e.detail))
   composer.addEventListener('send', e => void submit(e.detail, via()))
   row.addEventListener('click', e => {
