@@ -1,6 +1,6 @@
 import type { Board, Card } from '../bridge/board.ts'
 import { actionId, actionWords, addedActions, badgeHtml, badgeHtmlWith, exemptionsOf, headRanked, heldActions, isCommand, isFresh, lineId, offeredIds, rankedActions, rankedBadges, rankedLines, type HeadItem, type Ranked } from './adds.ts'
-import { addedButtonHtml, heldIn } from './action-region.ts'
+import { addedButtonHtml, addedIconButtonHtml, heldIn } from './action-region.ts'
 import { domId } from './dom-id.ts'
 import { subjectButtonHtml } from './elements.ts'
 import type { Action, Added, AddedLine, Badge } from './extensions.ts'
@@ -50,10 +50,11 @@ const tuckableBadgeHtml = (b: Added<Badge>, tucked: boolean) => badgeHtmlWith(b,
  * One action as a region of contributions draws it, on the subject of key `key`: its id `domId(<place>/act, <key>/<item>)`,
  * `place` where the region is drawn (`v7/card.head`, `card.row`) and `item` its action id numbered among those of the same
  * id (`reviews/hire#0`); `fresh`, a dot and the description "new", while it is new to the viewer; `data-tucked` while it
- * is behind ⋯.
+ * is behind ⋯. `icons`: drawn as its glyph alone, its label when it names none (`addedIconButtonHtml`), where the view
+ * marked the slot holding its actions `data-draw="icons"`, as a toolbar does; else as its label.
  */
-const regionActionHtml = (board: Board, place: string, item: string, key: string, action: Added<Action>, state: { fresh: boolean, tucked: boolean }) =>
-  addedButtonHtml(board, key, action, state.fresh ? ' fresh' : '', ` id="${esc(domId(`${place}/act`, `${key}/${item}`))}"${state.fresh ? ' aria-description="new"' : ''}${state.tucked ? ' data-tucked' : ''}`)
+const regionActionHtml = (board: Board, place: string, item: string, key: string, action: Added<Action>, state: { fresh: boolean, tucked: boolean, icons: boolean }) =>
+  (state.icons ? addedIconButtonHtml : addedButtonHtml)(board, key, action, state.fresh ? ' fresh' : '', ` id="${esc(domId(`${place}/act`, `${key}/${item}`))}"${state.fresh ? ' aria-description="new"' : ''}${state.tucked ? ' data-tucked' : ''}`)
 
 /** The first of `all` of each id. */
 const firstOfEach = <T>(all: T[], idOf: (item: T) => string) => all.filter((item, n) => all.findIndex((other) => idOf(other) === idOf(item)) === n)
@@ -199,6 +200,8 @@ export function contributionRegions({ board, layout, declared, seenAmong, markSe
     const scope = (el.closest('[data-scope]') as HTMLElement | null)?.dataset.scope
     const place = scope ? `${scope}/${id}` : id
     const marked = Object.values(slots).filter((s) => s !== undefined)
+    /** Whether the view draws the actions here as icons: the slot holding them marked `data-draw="icons"`. */
+    const icons = slots.actions?.dataset.draw === 'icons'
     /** The actions as the last draw ranked them, one button each in the form's `actionsAt`. */
     let ranked: Ranked[] = []
     /** The badges as the last draw ranked them. */
@@ -241,7 +244,7 @@ export function contributionRegions({ board, layout, declared, seenAmong, markSe
         const offered = offeredIds(board())
         const had = seenAmong(offered)
         const items = actionItems()
-        return ranked.map((r, n) => regionActionHtml(board(), place, items[n], at.key, r.action, { fresh: dotOn(r, offered, had), tucked: tucked(`${at.key} ${items[n]}`) })).join('')
+        return ranked.map((r, n) => regionActionHtml(board(), place, items[n], at.key, r.action, { fresh: dotOn(r, offered, had), tucked: tucked(`${at.key} ${items[n]}`), icons })).join('')
       },
     })
     const hide = () => (dotted.clear(), form.paint(parts))

@@ -21,9 +21,12 @@ import { menuHtml, popoverButtonHtml, popoverHtml } from '/lib/elements.js'
  * shows its lamp and time, its words in its tip and to assistive tech. The head wraps and never clips: the actions
  * wrap first, then context and cost go under the status. The timer's width is reserved, so its tick never moves the
  * head. For a region that tucks what doesn't fit, the head marks its own controls `data-tuck` (their rank, the lowest
- * tucked first) and the text a menu shows in their place `data-tuck-text`. When the region says it tucks (`menu` as
- * its `data-overflow`), at compact room the top extension line takes the place line's slot, and the place line's text
- * is left to the region's menu.
+ * tucked first) and the text a menu shows in their place `data-tuck-text`. The place line keeps its floor and branch at
+ * every width, the extensions' line beside it taking the room left and ending in "…".
+ *
+ * The head is a toolbar (design rule 15): what extensions add to it draws as icons, the label and hint the tip, an act
+ * whose manifest names no icon as its label (its actions slot is marked `data-draw="icons"`). Of the worker's own
+ * verbs only Resume shows its word, the one emphasized action; Send home is an icon, quiet until hovered or focused.
  *
  * The view or renderer holding the card speaks to it through its options (`CardOptions`): `acts`, its own controls at
  * the end of the head, a press dispatching a bubbling `act` event; at pane scale they come after the worker's verbs,
@@ -66,6 +69,7 @@ const CSS = `:where([data-view="${ID}"]) {
   &.titled .bar-info .call { font: 600 var(--fs-s)/1 var(--display); color: var(--muted); }
   & :is(.call, .where) .copy { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: copy; }
   & :is(.call, .where) .copy:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+  & .where .copy { font-family: var(--mono); font-size: var(--fs-xs); }
   & .bar-info .state { flex: none; display: inline-flex; align-items: center; gap: var(--sp-s); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
   & .bar-info .state .status-word { font-weight: 600; color: var(--muted); }
   & .bar-info .state:is(.needs, .broken, .working, .ready) .status-word, & .bar-info .state.stuck .status-word { color: var(--c-text); }
@@ -79,11 +83,15 @@ const CSS = `:where([data-view="${ID}"]) {
   & .bar-info .dismiss { flex: none; min-height: 0; padding: 1px var(--sp-s); font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
   & .bar-info .dismiss:hover { color: var(--ink); }
   & .bar-actions { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-s); margin-left: auto; }
-  & .bar-actions .icon-btn { aspect-ratio: 1; }
+  & .bar-actions .icon-btn { aspect-ratio: 1; color: var(--muted); }
+  & .bar-actions .icon-btn.worded { aspect-ratio: auto; padding: 0 var(--sp-s); }
+  & .bar-actions .icon-btn.worded small { font-size: var(--fs-s); }
+  & .verb[data-send-home]:is(:hover, :focus-visible) { color: var(--broken-text); }
+  @media (pointer: coarse) { & .bar-actions :is(.icon-btn, .verb:not(.primary)) { min-width: 44px; min-height: 44px; } }
   & .verb { display: inline-flex; align-items: center; gap: var(--sp-xs); }
-  & .verb:not(.primary, .danger) { display: inline-grid; place-items: center; min-width: var(--control); min-height: var(--control); padding: 0; color: var(--muted); }
-  & .verb:not(.primary, .danger) .word { display: none; }
-  & .verb:not(.primary, .danger) .icon { width: var(--icon-m); height: var(--icon-m); }
+  & .verb:not(.primary) { display: inline-grid; place-items: center; min-width: var(--control); min-height: var(--control); padding: 0; color: var(--muted); }
+  & .verb:not(.primary) .word { display: none; }
+  & .verb:not(.primary) .icon { width: var(--icon-m); height: var(--icon-m); }
   & .bar-sub { display: flex; align-items: center; gap: var(--sp-l); min-width: 0; white-space: nowrap; color: var(--muted); font-size: var(--fs-s); }
   & .bar-sub .where { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   & .bar-sub:has(.adds-line) .where { flex: none; max-width: 50%; }
@@ -101,9 +109,7 @@ const CSS = `:where([data-view="${ID}"]) {
     & .bar-actions .verb { display: inline-grid; place-items: center; min-width: var(--control); min-height: var(--control); padding: 0; }
     & .verb .word { display: none; }
     & .verb .icon { width: var(--icon-m); height: var(--icon-m); }
-    & .verb.danger { color: var(--broken-text); }
     & .bar-line { margin-top: var(--sp-xs); }
-    & .bar-top[data-overflow="menu"] .bar-sub:has(.adds-line) .where { display: none; }
   }
   @container card-head (width < 480px) {
     & .bar-info { flex: 1 1 0; }
@@ -182,7 +188,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     ${cell ? '<span class="mini"></span>' : ''}<div class="bar-top"${head ? '' : ' hidden'}>
       <div class="part title-part"></div>
       <div class="bar-main"><div class="bar-info"><span class="who"><span class="part lead"></span><span class="part stats-part"></span></span><span data-holds="badges"></span></div>
-        <div class="bar-actions"><span class="part details-part"></span><span data-holds="actions" id="${esc(domId(`${scope}/card.head`, subject.key))}" data-owned></span><span class="part own"></span></div></div>
+        <div class="bar-actions"><span class="part details-part"></span><span data-holds="actions" data-draw="icons" id="${esc(domId(`${scope}/card.head`, subject.key))}" data-owned></span><span class="part own"></span></div></div>
       <div class="bar-sub"><span class="part where-part"></span><span data-holds="lines"></span></div></div>
     <div class="tab-row bar-line" data-holds="tabs"></div>${cell ? '<span class="acts"></span>' : ''}</div>
   ${popoverHtml(`${pop}-details`, 'details', { align: 'end' }, 'bar-details')}${popoverHtml(`${pop}-left`, 'left running', { align: 'start' }, 'bar-left')}${cell ? menuHtml(`${pop}-pick`, 'bar-pick') : ''}
@@ -401,7 +407,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
       $('.own'),
       `${can(c, 'resume') ? verbHtml({ verb: 'resume', mark: 'data-resume', icon: ICON.resume, tip: verbHint('card', 'resume', c), tuck: 3, tone: 'primary' }) : ''}
     ${can(c, 'let-go') ? verbHtml({ verb: 'let-go', mark: `data-let-go${keyed('let-go')}`, icon: ICON.letGo, tip: offDutyTip(`let ${c.callsign} go: ${LET_GO_MEANS}`, 'let-go'), tuck: 2, tone: '' }) : ''}
-    ${can(c, 'send-home') ? verbHtml({ verb: 'send-home', mark: `data-send-home${keyed('send-home')}`, icon: ICON.sendHome, tip: offDutyTip(sendHomeTitle(c), 'send-home'), tuck: 4, tone: 'danger' }) : ''}
+    ${can(c, 'send-home') ? verbHtml({ verb: 'send-home', mark: `data-send-home${keyed('send-home')}`, icon: ICON.sendHome, tip: offDutyTip(sendHomeTitle(c), 'send-home'), tuck: 4, tone: '' }) : ''}
     ${scale !== 'cell' ? `${actsHtml()}<button class="icon-btn" id="${esc(verbId('home'))}" data-home aria-label="back to the skyline" ${keyedTip(board.keys, 'back to the skyline', 'home')}>${ICON.close}</button>` : ''}`,
     )
     morphPanel(details.body, detailsHtml(c))

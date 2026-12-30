@@ -11,7 +11,7 @@ const cards = ['ODIN-07', 'HUGIN-02', 'TYR-12'].map((callsign, i) => ({
 export const scene = {
   id: 'card-head',
   title: 'Worker heads and tabs',
-  about: 'A narrow head, a wide one and a crowded tab row. Each ⋯ opens the same menu on its own worker. Choose Brief to switch that worker alone.',
+  about: 'A narrow head, a wide one and a crowded tab row. What extensions add draws as icons, Review and Export naming one and Pin to sidebar none, so it keeps its label. Each ⋯ opens the same menu on its own worker. Choose Brief to switch that worker alone.',
   size: [1180, 550],
   css: '.worker { position: relative; display: flex; flex-direction: column; height: 170px; } .worker:not(:nth-child(2)) { width: 390px; }',
   html: () => cards.map(({ id }) => `<div class="worker" id="${id}"></div>`).join(''),
@@ -25,7 +25,8 @@ export const scene = {
     const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({
       floors: [{ id: 'lab', name: 'Lab', hub: '/lab', collections: [], cards }], keys: {}, adds: Object.fromEntries(cards.map(({ id }) => ['card:' + id, {
         actions: ['Review', 'Export', 'Pin to sidebar'].map((label) => ({ cap: 'lab', verb: 'lab/' + label, words: { label }, call: {} })),
-      }])), themes: {}, offeredThemes: {}, extensions: [], runtimes: {},
+      }])), themes: {}, offeredThemes: {}, runtimes: {},
+      extensions: [{ provides: 'lab', verbs: [{ name: 'lab/Review', words: { label: 'Review', icon: 'thread' } }, { name: 'lab/Export', words: { label: 'Export', icon: 'export' } }] }],
     }))
     const root = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id))
     const noop = () => {}
