@@ -543,7 +543,7 @@ export const PANE_FIT = `--fit-pad: var(--pane-pad, var(--sp-xl)); --fit-hair: m
  * The components every renderer draws the same way, by class: an attention class (`needs`, `ready`, `working`,
  * `quiet`, `broken`, and `offered`, a policy's slot waiting to be started, its text tone its own colour) sets `--c`, the text colour on it, `--on`, and its tone as text on paper, `--c-text`; a lamp,
  * pill, chip and meter read them, and so does an `.sbadge`, what an extension says of a link it claimed, after the link
- * (`subjectBadgeHtml`): a glyph lamp in its tone as text, in a message and in a document's frame alike, its words a label of the message. A chip is a count: its lamp and its number on nothing, muted at zero. A floor sign
+ * (`subjectBadgeHtml`): a glyph lamp in its tone as text, its words muted, in a document's frame; in a message the lamp alone (`subjectLampHtml`), its words a label of the message. A chip is a count: its lamp and its number on nothing, muted at zero. A floor sign
  * takes its project colour as `--p`, which fills its number and nothing else. A meter's `s` is a tick on its track.
  * Only `needs` fills or washes in red: a count of waits (`.chip.waits`), the one count that asks, keeps a ring, its lamp
  * in the loudest wait's attention; something new is drawn in `--accent`, a problem that waits on no one in `--broken-text`.
@@ -574,7 +574,8 @@ const COMPONENTS = `
 .working { --c: var(--working); --on: var(--on-working); --c-text: var(--working-text); }
 .quiet { --c: var(--quiet); --on: var(--on-quiet); --c-text: var(--muted); } .offered { --c: var(--offered); --on: var(--on-offered); --c-text: var(--offered); } .broken { --c: var(--broken); --on: var(--on-broken); --c-text: var(--broken-text); }
 .sbadge { color: var(--muted); font: var(--fs-s)/1.5 var(--ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sbadge::before { content: '●'; margin-inline: var(--sp-xs) 0; color: var(--c-text); font-size: 0.8em; }
+.sbadge::before { content: '●'; margin-inline: var(--sp-xs) 3px; color: var(--c-text); font-size: 0.8em; }
+.sbadge:empty::before { margin-inline-end: 0; }
 .lamp { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--c); }
 .needs .lamp, .lamp.needs { animation: blink 1.1s steps(2, jump-none) infinite; }
 @keyframes blink { 50% { opacity: .25; } }

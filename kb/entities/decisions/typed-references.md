@@ -21,6 +21,7 @@
     "hub/src/shared/references.ts#sourcesHtml",
     "hub/src/shared/references.ts#subjectBadgeHtml",
     "hub/src/shared/references.ts#subjectLabelHtml",
+    "hub/src/shared/references.ts#subjectLampHtml",
     "hub/src/messaging/subjects.ts#claimedIn",
     "hub/src/messaging/subjects.ts#claimOf",
     "hub/src/messaging/subjects.ts#subjectsNamed",
@@ -72,8 +73,9 @@ opening: a new kind of subject is one more reader, never a second mechanism.
   ([`claimedIn`](ref:hub/src/messaging/subjects.ts#claimedIn), [`claimOf`](ref:hub/src/messaging/subjects.ts#claimOf)),
   so a plain link becomes a subject with no writer change, old messages included. The extension's synchronous `views`
   names it and gives its badges from what it already holds, and being called tells it someone reads the subject now;
-  readers draw the first badge after the link as a lamp alone
-  ([`subjectBadgeHtml`](ref:hub/src/shared/references.ts#subjectBadgeHtml)), and its words as a label of the message,
+  readers draw the first badge after the link as a lamp and a word
+  ([`subjectBadgeHtml`](ref:hub/src/shared/references.ts#subjectBadgeHtml)), in a document's frame; in a message as a
+  lamp alone ([`subjectLampHtml`](ref:hub/src/shared/references.ts#subjectLampHtml)), and its words as a label of the message,
   the subject's name and the badge's label in its tone, derived as the message is drawn
   ([`subjectLabelHtml`](ref:hub/src/shared/references.ts#subjectLabelHtml)): where a subject stands reads at a glance
   beside the author, the line keeps its words, and nothing is stored, so the label follows the subject. pr-status's
