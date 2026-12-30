@@ -8,8 +8,9 @@ import { fail } from '../checks.js'
  * with those that have one, and an icon is no part of its item's name. Below them, a `<tower-menu-button>` around a button of the
  * page's own, "More…", opens a menu of its own: ↓ and ↑ open it on its first and last item, typing finds an item, a
  * checkbox item stays open, a radio item shows the check of the one chosen and says a choice as the menu's
- * `valuechange`, Escape gives focus back to the page's button. With hints hidden (`data-hints="hide"` on the root, as
- * `tower.prefs` writes it) an item draws no line under its label and still describes itself by it.
+ * `valuechange`, Escape gives focus back to the page's button. An item's hint describes it however the viewer reads
+ * hints (`data-hints` on the root, as `tower.prefs` writes it): by default in a tip beside the menu, level with the item
+ * a key highlights, with `lines` as a line under its label, with `hide` nowhere.
  */
 
 export const SUBJECTS = [
@@ -207,8 +208,24 @@ export const scene = {
         if (!seen.active?.startsWith(active)) fail(`focus should be on ${active}`, seen)
         return seen
       },
-      /** Hints hidden on the root, as `tower.prefs` hides them, or shown again. */
-      hideHints: (/** @type {boolean} */ on) => (on ? (doc.documentElement.dataset.hints = 'hide') : delete doc.documentElement.dataset.hints, true),
+      /** Where hints show, written on the root as `tower.prefs` writes it: `''` beside the menu, `lines` or `hide`. */
+      hints: (/** @type {string} */ mode) => (mode ? (doc.documentElement.dataset.hints = mode) : delete doc.documentElement.dataset.hints, true),
+      /**
+       * The tip beside "More…" shows `text`, after the menu's right edge, its top level with the highlighted item's,
+       * hidden from assistive tech; or, `text` null, no tip shows.
+       */
+      moreTip: (/** @type {string | null} */ text) => {
+        const tip = /** @type {HTMLElement | null} */ (more.querySelector('.menu-tip'))
+        const open = !!tip?.matches(':popover-open')
+        const item = moreContent()?.querySelector('[data-highlighted]')
+        const t = tip?.getBoundingClientRect()
+        const r = item?.getBoundingClientRect()
+        const c = moreContent()?.getBoundingClientRect()
+        const seen = { open, text: open ? tip?.textContent : null, left: t && c && Math.round(t.left - c.right), top: t && r && Math.round(t.top - r.top), hidden: tip?.getAttribute('aria-hidden') }
+        if (seen.text !== text) fail(text ? `the tip beside the menu should say "${text}"` : 'no tip should show', seen)
+        if (text && (seen.left === undefined || seen.left < 0 || seen.left > 12 || seen.top !== 0 || seen.hidden !== 'true')) fail('the tip should stand after the menu, level with the item, hidden from assistive tech', seen)
+        return seen
+      },
       /** "More…"'s Stats draws its hint under its label where `shown`, and is described by it either way. */
       moreHint: (/** @type {boolean} */ shown) => {
         const item = moreContent()?.querySelector('[value="open/stats"]')

@@ -275,8 +275,9 @@ export const PREF_SECTIONS: PrefSection[] = [
     title: 'Menus', aside: 'each ⋯ and right-click',
     settings: [
       { kind: 'choice', key: 'hints', label: 'Hints', choices: [
-        { value: '', label: 'Shown', means: 'a line under each action saying what it does or what it is about' },
-        { value: 'hide', label: 'Hidden', means: 'each action its words alone, for a shorter menu; a screen reader still reads the line' },
+        { value: '', label: 'Beside', means: 'what the action under the pointer or the keys does, beside the menu; on a touch screen, under each action' },
+        { value: 'lines', label: 'Under each row', means: 'a line under each action saying what it does or what it is about' },
+        { value: 'hide', label: 'Hidden', means: 'each action its words alone; a screen reader still reads what it does' },
       ] },
     ],
   },

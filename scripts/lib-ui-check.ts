@@ -6,7 +6,7 @@
  * (`custom`) by Enter alone; `<tower-trigger-menu>` opened by `@` at a word's start and not inside one, narrowed by
  * typing, chosen by Enter without its form hearing it, closed by Escape; `<tower-menu>` opened by a right-click on a `<tower-menu-area>` and by Enter on a
  * `<tower-menu-button>`, its submenu, its action, its focus coming back and its subject said again on an opening for
- * the same one, and one opened from a button of the page's own by ↓ and ↑, typing, a checkbox item keeping it open;
+ * the same one, and one opened from a button of the page's own by ↓ and ↑, typing, a checkbox item keeping it open, the hint of the item a key highlights in a tip beside it, as lines, or hidden;
  * `<tower-split>` stepped by its keys, its size written back and held as it narrows and widens, its grip naming its
  * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`);
  * a `<tower-menu>` inside a `<tower-dialog>`, one Escape closing the menu alone though its `openchange` bubbles
@@ -207,10 +207,12 @@ const MENU = (shots: (name: string) => Step[]): Step[] => {
   return [
     READY,
     m('start'),
+    m('hints', 'lines'),
     { rclick: rowPoint(1) },
     { wait: 500 },
     m('menuAt', SUBJECTS[1]!.id, rowPoint(1), 'Open'),
     m('iconsLined', ['Open', 'Message', 'Send home']),
+    m('hints', ''),
     { key: 'ArrowDown' },
     { key: 'ArrowDown' },
     { key: 'ArrowDown' },
@@ -258,12 +260,22 @@ const MENU = (shots: (name: string) => Step[]): Step[] => {
     { key: 'ArrowDown' },
     { wait: 500 },
     m('moreOpen', 'Stats'),
+    m('moreHint', false),
+    m('moreTip', '3 this week'),
     ...shots('more'),
+    { key: 'ArrowDown' },
+    { wait: 200 },
+    m('moreTip', null),
+    m('hints', 'lines'),
+    { key: 'ArrowUp' },
+    { wait: 200 },
     m('moreHint', true),
-    m('hideHints', true),
+    m('moreTip', null),
+    ...shots('more-hint-lines'),
+    m('hints', 'hide'),
     m('moreHint', false),
     ...shots('more-hidden-hints'),
-    m('hideHints', false),
+    m('hints', ''),
     { key: 'l' },
     { wait: 200 },
     m('moreOpen', 'Learning center'),

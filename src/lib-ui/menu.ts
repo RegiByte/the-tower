@@ -24,7 +24,7 @@ export const elements = {
       presentation: '`auto`: a sheet from the bottom of a small touch screen, a popover elsewhere; `sheet`: always a sheet.',
     },
     properties: {
-      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, shows as a muted line under its label, at most two lines (its backtick spans drawn as code), and describes it whole to a screen reader without naming it; a viewer who hides hints (`tower.prefs`' `hints`, `data-hints=\"hide\"` on the root) sees no line, and the screen reader still reads it. An item's or checkbox's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. Hints and icons are found by value, so items sharing a value share them.",
+      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, describes it whole to a screen reader without naming it, and shows where the viewer reads hints (`tower.prefs`' `hints`, `data-hints` on the root): by default, in a tip beside a popover menu level with the item highlighted, at once on a key and once the pointer rests; with `lines`, and in a sheet or on a touch screen, as a muted line under its label, at most two lines; with `hide`, nowhere. Its backtick spans are drawn as code. An item's or checkbox's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. Hints and icons are found by value, so items sharing a value share them.",
       open: 'Whether it is open.',
       api: "The SDK's menu controller.",
       openAt: '`openAt(payload, anchor)`: opens it for a subject at an element or a point (`{x, y}`), as a right-click on an area does; resolves once it closes.',
@@ -106,8 +106,11 @@ const hintSpans = (hint: string): { code: boolean; text: string }[] => {
   return spans.filter((span) => span.text)
 }
 
-/** The hint each line, or the icon each icon part, was last drawn from. */
+/** The hint each line or tip, or the icon each icon part, was last drawn from. */
 const drawnFrom = new WeakMap<Element, string>()
+
+/** The menu or submenu each hint tip was last shown above: a tip moving to another is shown again, to stand above it. */
+const tipOver = new WeakMap<Element, Element>()
 
 /** `items` as the SDK takes them: without their hints and icons. */
 const bare = (items: TowerMenuData): MenuData =>
@@ -118,6 +121,24 @@ const bare = (items: TowerMenuData): MenuData =>
     const { hint: _, icon: __, ...entry } = item
     return entry
   })
+
+type Box = { left: number; top: number; right: number; bottom: number }
+
+/** How long the pointer rests on a row before its hint shows beside the menu; a key shows it at once. */
+const TIP_REST_MS = 300
+/** Space between the tip and the menu, and the least between the tip and the viewport's edge. */
+const TIP_GAP = 6
+const TIP_MARGIN = 8
+
+/**
+ * Where the hint tip of the row at `row` stands by the menu at `menu`, for a tip `width` by `height` in a viewport
+ * `view`: after the menu's right edge, else before its left one, its top level with the row's, inside the viewport.
+ */
+const besideMenu = (menu: Box, row: Box, width: number, height: number, view: { width: number; height: number }) => {
+  const after = menu.right + TIP_GAP
+  const left = after + width <= view.width - TIP_MARGIN ? after : Math.max(TIP_MARGIN, menu.left - TIP_GAP - width)
+  return { left, top: Math.max(TIP_MARGIN, Math.min(row.top, view.height - TIP_MARGIN - height)) }
+}
 
 /** The id of the SDK menu inside a `<tower-menu>`: its triggers name it. */
 const innerId = (id: string) => `${id}--ui`
@@ -154,6 +175,8 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
   #extras = new Map<string, Extras>()
   /** The SDK renders items as the menu and its submenus open: each rendered item gets its hint and icon as it appears. */
   #rendered = new MutationObserver(() => this.#describe())
+  /** The row highlighted, by a key or under the pointer, moves the hint tip to it. */
+  #highlights = new MutationObserver(() => this.#follow())
 
   connectedCallback() {
     if (this.#inner) return
@@ -166,6 +189,16 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
     this.#inner = inner
     if (this.#items) inner.items = bare(this.#items)
     this.#rendered.observe(inner, { childList: true, subtree: true })
+    this.#highlights.observe(inner, { subtree: true, attributeFilter: ['data-highlighted'] })
+    inner.addEventListener('keydown', () => (this.#byKey = true), { capture: true })
+    inner.addEventListener('pointermove', () => this.#rest(), { capture: true })
+    inner.addEventListener('scroll', () => this.#tipShown && this.#follow(), { capture: true })
+    inner.addEventListener('openchange', (event) => {
+      const { value, event: cause } = (event as CustomEvent<{ value: boolean; event?: Event }>).detail
+      if (event.defaultPrevented) return
+      this.#byKey = cause?.type.startsWith('key') ?? false
+      if (!value) this.#hideTip()
+    })
     inner.addEventListener('payloadchange', () => (this.#announced = true))
     inner.addEventListener('openchange', (event) => this.#announce(event as CustomEvent<{ value: boolean; reason: string }>), { capture: true })
     relay(inner, this, ['payloadchange', 'action', 'openchange'])
@@ -240,6 +273,81 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
       drawnFrom.set(shown, hint)
       item.setAttribute('aria-describedby', shown.id)
     }
+    if (this.#tipShown) this.#follow()
+  }
+
+  /** The tip beside the menu that shows the highlighted row's hint, made the first time one shows. */
+  #tip?: HTMLElement
+  #tipShown = false
+  #tipRest?: ReturnType<typeof setTimeout>
+  /** Whether the highlight last moved by a key: the tip then shows at once, not after the pointer rests. */
+  #byKey = false
+
+  /**
+   * The row whose hint the tip shows, with the menu or submenu it is in: the deepest highlighted item with a hint, in a
+   * menu presented as a popover, while the viewer reads hints beside the menu (`data-hints` absent on the root) on a
+   * screen with hover. A sheet, a touch screen and the viewer's other choices draw the hint as the row's line.
+   */
+  #tipAt(): { row: HTMLElement; content: HTMLElement; hint: string } | undefined {
+    const doc = this.ownerDocument
+    if (doc.documentElement.dataset.hints || !doc.defaultView?.matchMedia('(hover: hover)').matches) return
+    const row = [...(this.#inner?.querySelectorAll<HTMLElement>(':is(ui-menu-item, ui-menu-checkbox-item, ui-menu-radio-item)[value][data-highlighted]') ?? [])].at(-1)
+    const content = row?.closest<HTMLElement>('[data-slot="menu-content"][data-presentation="popover"]')
+    const hint = row && this.#extras.get(row.getAttribute('value')!)?.hint
+    return row && content && hint ? { row, content, hint } : undefined
+  }
+
+  /** The tip follows the highlight: at once while it shows or after a key, else once the pointer rests. */
+  #follow() {
+    clearTimeout(this.#tipRest)
+    const at = this.#tipAt()
+    if (!at) return this.#hideTip()
+    if (this.#tipShown || this.#byKey) this.#showTip(at)
+    else this.#tipRest = setTimeout(() => this.#rested(), TIP_REST_MS)
+  }
+
+  /** The pointer has rested on a row: its hint shows, if the row still has one to show. */
+  #rested() {
+    this.#tipRest = undefined
+    const at = this.#tipAt()
+    if (at) this.#showTip(at)
+  }
+
+  /** The pointer moving over the menu, before a tip shows, waits for it to rest again. */
+  #rest() {
+    this.#byKey = false
+    if (!this.#tipShown && this.#tipRest !== undefined) this.#follow()
+  }
+
+  /**
+   * Shows the tip in the top layer above the menu that holds the row, level with the row. It is hidden from assistive
+   * technology: the row's description is its hint already.
+   */
+  #showTip({ row, content, hint }: { row: HTMLElement; content: HTMLElement; hint: string }) {
+    const tip = (this.#tip ??= Object.assign(this.ownerDocument.createElement('div'), { className: 'menu-tip', popover: 'manual' }))
+    if (!tip.isConnected) {
+      tip.setAttribute('aria-hidden', 'true')
+      this.append(tip)
+    }
+    if (drawnFrom.get(tip) !== hint) {
+      tip.replaceChildren(...hintSpans(hint).map((span) => (span.code ? Object.assign(document.createElement('code'), { textContent: span.text }) : span.text)))
+      drawnFrom.set(tip, hint)
+    }
+    if (tip.matches(':popover-open') && tipOver.get(tip) !== content) tip.hidePopover()
+    if (!tip.matches(':popover-open')) tip.showPopover()
+    tipOver.set(tip, content)
+    const view = this.ownerDocument.defaultView!
+    const at = besideMenu(content.getBoundingClientRect(), row.getBoundingClientRect(), tip.offsetWidth, tip.offsetHeight, { width: view.innerWidth, height: view.innerHeight })
+    tip.style.left = `${at.left}px`
+    tip.style.top = `${at.top}px`
+    this.#tipShown = true
+  }
+
+  #hideTip() {
+    clearTimeout(this.#tipRest)
+    this.#tipRest = undefined
+    this.#tipShown = false
+    if (this.#tip?.matches(':popover-open')) this.#tip.hidePopover()
   }
 
   /**

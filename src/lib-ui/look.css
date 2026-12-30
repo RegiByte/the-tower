@@ -171,6 +171,34 @@
     :root[data-hints="hide"] & {
       display: none;
     }
+
+    @media (hover: hover) {
+      :root:not([data-hints]) [data-presentation="popover"] & {
+        display: none;
+      }
+    }
+  }
+
+  tower-menu .menu-tip {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    max-width: min(20rem, calc(100vw - 16px));
+    margin: 0;
+    padding: var(--ui-spacing) calc(var(--ui-spacing) * 1.5);
+    border: 1px solid var(--ui-border);
+    border-radius: max(0px, var(--ui-radius) - var(--ui-spacing));
+    background: var(--ui-background);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-muted-foreground);
+    font: 400 calc(var(--ui-font-size) - 0.0625rem) / 1.35 var(--ui-font-sans);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+
+    & code {
+      font-family: var(--ui-font-mono);
+      font-size: 0.92em;
+    }
   }
 
   tower-menu [data-slot="menu-item-icon"] {
