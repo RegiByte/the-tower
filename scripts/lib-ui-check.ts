@@ -7,6 +7,7 @@
  * typing, chosen by Enter without its form hearing it, closed by Escape; `<tower-menu>` opened by a right-click on a `<tower-menu-area>` and by Enter on a
  * `<tower-menu-button>`, its submenu, its action, its focus coming back and its subject said again on an opening for
  * the same one, and one opened from a button of the page's own by ↓ and ↑, typing, a checkbox item keeping it open, the hint of the item a key highlights in a tip beside it, as lines, or hidden;
+ * an item's pin toggled by ⌥↩ with the menu open, said in a status and in the item's description;
  * `<tower-split>` stepped by its keys, its size written back and held as it narrows and widens, its grip naming its
  * sized pane; `<tower-dialog>` holding a frame, closed by an Escape pressed inside the frame (`passEscapeOut`);
  * a `<tower-menu>` inside a `<tower-dialog>`, one Escape closing the menu alone though its `openchange` bubbles
@@ -211,9 +212,17 @@ const MENU = (shots: (name: string) => Step[]): Step[] => {
     { rclick: rowPoint(1) },
     { wait: 500 },
     m('menuAt', SUBJECTS[1]!.id, rowPoint(1), 'Open'),
-    m('iconsLined', ['Open', 'Message', 'Send home']),
+    m('iconsLined', ['Open', 'Message', 'Export', 'Send home']),
     m('hints', ''),
     { key: 'ArrowDown' },
+    { key: 'Alt+Enter' },
+    { wait: 200 },
+    m('pinned', `${SUBJECTS[1]!.id}/message`, true),
+    { key: 'ArrowDown' },
+    { key: 'Alt+Enter' },
+    { wait: 200 },
+    m('pinned', `${SUBJECTS[1]!.id}/export`, false),
+    ...shots('pins'),
     { key: 'ArrowDown' },
     { key: 'ArrowDown' },
     { key: 'ArrowRight' },

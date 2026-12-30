@@ -377,7 +377,7 @@ export function contributionRegions({ board, layout, declared, seenAmong, markSe
           .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
           .filter((c) => !listed.has((c.getAttribute('aria-label') ?? c.textContent ?? '').trim().toLowerCase()))
           .sort((a, b) => Number(a.classList.contains('danger')) - Number(b.classList.contains('danger')))
-        const actionLine = (r: Ranked): AsideLine => ({ label: actionWords(board(), r.action).label, destructive: actionWords(board(), r.action).destructive, run: () => void runAddedAt(button, { subject: at.key, action: r.action }) })
+        const actionLine = (r: Ranked): AsideLine => ({ label: actionWords(board(), r.action).label, destructive: actionWords(board(), r.action).destructive, run: () => void runAddedAt(button, { subject: at.key, action: r.action }), pin: r.id })
         const proxy = (c: HTMLElement): AsideLine => ({ label: capitalized(c.getAttribute('aria-label') ?? c.textContent ?? ''), destructive: c.classList.contains('danger'), ...(c.getAttribute('aria-disabled') !== 'true' && { run: () => c.click() }) })
         const said = [
           ...tuckedNow.flatMap((t) => (t.t === 'badge' ? [badgeLabel(t.badge)] : [])),
@@ -397,9 +397,9 @@ export function contributionRegions({ board, layout, declared, seenAmong, markSe
         }
       }
       /**
-       * What can be pinned in the region: under Actions every action drawn, one per id; under Lines each extension's
-       * lines, one per capability, named by the line's text with its extension beside it, so a line never reads as that
-       * extension's action.
+       * What can be pinned in the region: every action drawn, one per id, from a pin on its row of the menu; under Lines
+       * each extension's lines, one per capability, named by the line's text with its extension beside it, so a line
+       * never reads as that extension's action. The region's own buttons are drawn already and have no pin.
        */
       const headPinning = (): Pinning => {
         const lines = holds.includes('lines') && at.kind === 'card' ? rankedLines(board(), (at.value as Card).id, undefined) : []
@@ -409,10 +409,8 @@ export function contributionRegions({ board, layout, declared, seenAmong, markSe
         return {
           region: id,
           label: 'Pin to the head',
-          groups: [
-            ...(actionPins.length ? [{ label: 'Actions', pins: pinChecks(id, actionPins) }] : []),
-            ...(linePins.length ? [{ label: 'Lines', pins: pinChecks(id, linePins) }] : []),
-          ],
+          groups: linePins.length ? [{ label: 'Lines', pins: pinChecks(id, linePins) }] : [],
+          rows: { to: 'the head', pins: pinChecks(id, actionPins) },
           screens: screensOf([id, ...(id in OWN_BUTTONS ? [OWN_BUTTONS[(id as keyof typeof OWN_BUTTONS)]] : [])]),
         }
       }

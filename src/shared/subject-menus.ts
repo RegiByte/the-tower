@@ -3,7 +3,7 @@ import type { Press } from './press.ts'
 import type { Subject } from './subjects.ts'
 import { glyphHtml, glyphOf } from './adds.ts'
 import { ICON } from './icons.ts'
-import { subjectMenu, type MenuLine, type MenuPick, type Opened, type SubjectMenu } from './subject-menu.ts'
+import { linePin, subjectMenu, type MenuLine, type MenuPick, type Opened, type SubjectMenu } from './subject-menu.ts'
 
 type Runners = { [T in MenuPick['t']]: (does: Extract<MenuPick, { t: T }>, press: Press) => void }
 
@@ -51,18 +51,35 @@ const menuPicks = ({ display, file, dir, unkeep, copy, pane, pick }: SubjectMenu
  */
 export type Beside = { first?: AsideGroup[], omit?: (line: MenuLine) => boolean, pinning?: Pinning }
 
-/** A line the page adds: `run` what picking it does; one without is said, not picked. */
-export type AsideLine = { label: string, destructive?: boolean, run?: () => void }
+/** A line the page adds: `run` what picking it does; one without is said, not picked. `pin`: the id its row pins by (`Pinning`'s `rows`). */
+export type AsideLine = { label: string, destructive?: boolean, run?: () => void, pin?: string }
 
 /** A named group of lines beside a subject. */
 export type AsideGroup = { label: string, lines: AsideLine[] }
 
 /**
  * The region drawn beside a subject that its menu pins into: its id, the words its submenu is named by, what can be
- * pinned there, in groups, each checked where the layout pins it, and the regions there whose buttons the viewer keeps
- * on screen or in the menu only (`screens`), each checked while on screen.
+ * pinned there that has no row of its own in the menu, in groups, each checked where the layout pins it, and the
+ * regions there whose buttons the viewer keeps on screen or in the menu only (`screens`), each checked while on screen.
+ * `rows`: what the menu's own rows pin there, each from a pin at its end, by the id the layout pins it by (`linePin`),
+ * and the words the region goes by (`the head`). @since 2.%NEXT:tower% for `rows`
  */
-export type Pinning = { region: string, label: string, groups: { label?: string, pins: { pin: string, label: string, checked: boolean }[] }[], screens: { region: string, label: string, on: boolean }[] }
+export type Pinning = {
+  region: string,
+  label: string,
+  groups: { label?: string, pins: { pin: string, label: string, checked: boolean }[] }[],
+  screens: { region: string, label: string, on: boolean }[],
+  rows?: { to: string, pins: { pin: string, checked: boolean }[] },
+}
+
+/** Each pin a row of the menu toggles, by its id, and the words of the region it pins into. */
+type RowPins = { to: string, pinned: Map<string, boolean> }
+
+/** A row's pin, where `rows` lets the row with `pin` pin into the region beside its subject. */
+const pinOf = (rows: RowPins | undefined, pin: string | undefined) => {
+  const pinned = rows && pin !== undefined ? rows.pinned.get(pin) : undefined
+  return pinned === undefined ? {} : { pin: { pinned, to: rows!.to } }
+}
 
 /** What a pin's checkbox in the menu is valued by, and a line the page adds: apart from every line's id. */
 const PIN = 'pin '
@@ -98,9 +115,9 @@ export const menuItemOf = (board: Board, l: MenuLine) => {
 /** Groups as the SDK's menu data: each under its name, a line between groups. */
 const separated = <G>(all: G[], item: (g: G) => object) => all.flatMap((g, n) => [...(n ? [{ type: 'separator' as const }] : []), item(g)])
 
-/** A subject's menu as the SDK's menu data, less the lines `omit` says, and the groups that leaves empty. */
-const itemsOf = (board: Board, m: SubjectMenu, omit: (line: MenuLine) => boolean) =>
-  separated(m.groups.map((g) => ({ ...g, lines: g.lines.filter((l) => 'lines' in l || !omit(l)) })).filter((g) => g.lines.length), (g) => ({ type: 'group' as const, label: g.label, items: g.lines.map((l) => ('lines' in l ? { type: 'submenu' as const, label: l.label, items: l.lines.map((sub) => menuItemOf(board, sub)) } : menuItemOf(board, l))) }))
+/** A subject's menu as the SDK's menu data, less the lines `omit` says, and the groups that leaves empty; each row `rows` pins carries its pin. */
+const itemsOf = (board: Board, m: SubjectMenu, omit: (line: MenuLine) => boolean, rows: RowPins | undefined) =>
+  separated(m.groups.map((g) => ({ ...g, lines: g.lines.filter((l) => 'lines' in l || !omit(l)) })).filter((g) => g.lines.length), (g) => ({ type: 'group' as const, label: g.label, items: g.lines.map((l) => ('lines' in l ? { type: 'submenu' as const, label: l.label, items: l.lines.map((sub) => menuItemOf(board, sub)) } : { ...menuItemOf(board, l), ...pinOf(rows, linePin(l)) })) }))
 
 /**
  * The submenu that pins a subject's lines into the region beside it, each checked where the layout pins it, and last
@@ -139,7 +156,7 @@ export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: Subje
   const { board, opened, origins, beside, pin, screen } = deps
   const runners = menuPicks(deps)
   const pick = (does: MenuPick, press: Press) => (runners[does.t] as (does: MenuPick, press: Press) => void)(does, press)
-  let filled: { key: string; lines: Map<string, MenuLine>; aside: AsideLine[]; pinning?: Pinning } = { key: '', lines: new Map(), aside: [] }
+  let filled: { key: string; lines: Map<string, MenuLine>; aside: AsideLine[]; pinning?: Pinning; rows?: RowPins } = { key: '', lines: new Map(), aside: [] }
 
   menu.addEventListener('payloadchange', (e) => {
     const [key, place] = (e as CustomEvent<{ value: string }>).detail.value.split(PLACED)
@@ -151,13 +168,15 @@ export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: Subje
     }
     const { first = [], omit = () => false, pinning } = beside(key, place, m)
     const aside = first.flatMap((g) => g.lines)
-    filled = { key, lines: linesOf(m), aside, pinning }
+    const rows = pinning?.rows && { to: pinning.rows.to, pinned: new Map(pinning.rows.pins.map((p) => [p.pin, p.checked])) }
+    filled = { key, lines: linesOf(m), aside, pinning, rows }
     const asideItems = separated(first, (g) => ({
       type: 'group' as const,
       label: g.label,
-      items: g.lines.map((l) => ({ value: `${ASIDE}${aside.indexOf(l)}`, label: l.label, ...(!l.run && { disabled: true }), ...(l.destructive && { destructive: true }) })),
+      items: g.lines.map((l) => ({ value: `${ASIDE}${aside.indexOf(l)}`, label: l.label, ...(!l.run && { disabled: true }), ...(l.destructive && { destructive: true }), ...pinOf(rows, l.pin) })),
     }))
-    menu.items = [...asideItems, ...(asideItems.length ? [{ type: 'separator' as const }] : []), ...itemsOf(board(), m, omit), ...(pinning ? [{ type: 'separator' as const }, pinsItem(pinning)] : [])]
+    const pins = pinning && pinsItem(pinning)
+    menu.items = [...asideItems, ...(asideItems.length ? [{ type: 'separator' as const }] : []), ...itemsOf(board(), m, omit, rows), ...(pins?.items.length ? [{ type: 'separator' as const }, pins] : [])]
   })
 
   const run = (e: Event) => {
@@ -167,6 +186,13 @@ export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: Subje
     if (line) pick(line.does, linePress(filled.key, line))
   }
   menu.addEventListener('action', run)
+  menu.addEventListener('pinchange', (e) => {
+    const { value, pinned } = (e as CustomEvent<{ value: string, pinned: boolean }>).detail
+    const id = value.startsWith(ASIDE) ? filled.aside[Number(value.slice(ASIDE.length))]?.pin : filled.lines.get(value) && linePin(filled.lines.get(value)!)
+    if (!filled.pinning || id === undefined || !filled.rows?.pinned.has(id)) return e.preventDefault()
+    filled.rows.pinned.set(id, pinned)
+    pin(filled.pinning.region, id, pinned)
+  })
   menu.addEventListener('checkedchange', (e) => {
     const { value, checked } = (e as CustomEvent<{ value: string, checked: boolean }>).detail
     if (filled.pinning && value.startsWith(PIN)) return pin(filled.pinning.region, value.slice(PIN.length), checked)

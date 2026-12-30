@@ -4715,6 +4715,9 @@
           "payloadchange": {
             "since": "2.15"
           },
+          "pinchange": {
+            "since": "2.%NEXT:tower%"
+          },
           "valuechange": {
             "since": "2.50"
           }
