@@ -88,6 +88,13 @@ the worker card and `tower agents`. Give one as it starts (the New worker dialog
 palette and the pickers find a worker by its title. The bundled Titles extension adds them
 ([extensions/titles](../extensions/titles/README.md)).
 
+Every worker starts with the same text beside your prompt: the tower's brief, what each extension on its floor adds
+to it, and the description of each skill it is given, all read in every request it makes. `tower launch` prints it for
+a new worker on the floor (`--floor <id>` for another), each part with its size and who adds it, so you can see what an
+extension you turn on costs every worker. `--hire` reads it as a hire's, and `--x '{"roles":{"role":"reviewer"}}'`
+with a spawn's fields, so a role's prompt shows as its own part. `GET /runtimes/claude/launch?project=<id>` (with
+`hire` and `x`) gives each part's text.
+
 ## Checking on a worker
 
 > "Check on HOLMES-42: why has it been working for an hour?"

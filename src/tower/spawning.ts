@@ -6,7 +6,7 @@ import { carriesOn, chainsOf, continues, heldBy, heldCallsigns, lineage, resumeN
 import { HIRED, type Session } from '../bridge/facts.ts'
 import { towerFact } from '../bridge/events.ts'
 import { hireSettled } from './hires.ts'
-import { askedFact, coreFacts, fieldFacts, forkFacts, resumesFact, mergeParts, restrictedFacts, unrestricted, parsedFields, placeable, promptedFacts, startedFromFacts, takenEnv, takenFlags, withFields, type Contribution, type Merged } from '../bridge/launch.ts'
+import { askedFact, coreFacts, fieldFacts, forkFacts, resumesFact, mergeParts, restrictedFacts, unrestricted, parsedFields, placeable, promptedFacts, startedFromFacts, takenEnv, takenFlags, withFields, claudeLaunchText, type Contribution, type Merged } from '../bridge/launch.ts'
 import { sessionFacts } from '../bridge/stores.ts'
 import { queue, serial } from '../queue.ts'
 import { thrownWords } from '../shared/thrown.ts'
@@ -15,7 +15,7 @@ import { callsignRefused, freshId, nameIn, typedCallsign } from '../shared/calls
 import { hireRefusal, workerNamed } from '../shared/crews.ts'
 import { viaAppServer } from '../shared/launch-codex.ts'
 import { LAUNCHER } from '../bridge/resources.ts'
-import { hostSpawn, newSessionId, restoredPrompt, TOWER_URL, worktreeBrief, type HostStart, type Launch, type Place, type SpawnLaunch } from '../shared/launch.ts'
+import { hostSpawn, newSessionId, restoredPrompt, TOWER_URL, worktreeBrief, type HostStart, type Launch, type LaunchText, type Place, type SpawnLaunch } from '../shared/launch.ts'
 import { resumeRequest, skillLinks, skillPrompt, spawnRequest } from '../shared/launches.ts'
 import { skillId, type Skill, type SkillCall } from '../shared/skills.ts'
 import { codexModelsFact } from '../codex.ts'
@@ -95,6 +95,13 @@ const commandRefused = (config: Config, runtime: Runtime, name: string | undefin
   if (names === undefined) return apiError('invalid', `command: runtimes.${runtime}.argv names only one command, so none can be given`)
   return names.includes(name) ? undefined : apiError('invalid', `command: names no command of runtimes.${runtime}.argv: they are ${names.join(', ')}`)
 }
+
+/** A capability's spawn fields as the facts its launch contributor reads over the new session's lineage, at `at`. */
+const fieldFactsOf = (fields: Map<string, Record<string, unknown>>, at: number, session: string) => (cap: string): SessionFact[] =>
+  Object.entries(fields.get(cap) ?? {}).map(([name, value]) => ({ name, value, at, session }))
+
+/** A launch contributor that failed: its extension's id and capability, and how. */
+type Failed = { id: string; cap: string; failure: { code: 'threw' | 'shape'; message: string } }
 
 /**
  * A spawn's extension fields by capability, and `facts`, what they and its `startedFrom` are logged as; who asked for it, whether it is their hire
@@ -379,10 +386,41 @@ export const spawnHandlers = ({
     `${runsAs(source) ?? source.header.id} was started restricted by ${caps.join(' and ')}, so its ${kind} must be restricted too: ${caps.map((cap) => unrestrictedWhy(cap, project)).join('; ')}. Bring ${caps.length > 1 ? 'them' : 'it'} back (\`tower extensions\` says what is wrong), or start a new session`
 
   /**
-   * The launch contributors of the floor's running extensions, in resolved order, merged for a launch of `kind`. One that
-   * throws or returns what the runtime can't place refuses the launch when `fields` holds its capability's (the user
-   * asked for what failed); otherwise its parts are dropped and it gets a `launch` problem. A conflict refuses the
-   * launch, and is a problem of every extension it names. `factsOf`: a capability's facts over the worker's lineage.
+   * What each launch contributor of the floor's running extensions gives a launch of `kind`, in resolved order, and each
+   * that failed: one that throws or returns what the runtime can't place refuses the launch when `fields` holds its
+   * capability's (the user asked for what failed). `factsOf`: a capability's facts over the worker's lineage.
+   */
+  const contributionsOf = async (
+    kind: LaunchRequest['kind'],
+    runtime: Runtime,
+    at: Pick<LaunchRequest, 'hire' | 'by' | 'project' | 'cwd' | 'model' | 'effort'>,
+    fields: Map<string, Record<string, unknown>>,
+    factsOf: (cap: string) => SessionFact[],
+  ): Promise<{ launchers: ReturnType<typeof holder.launchers>; contributions: Contribution[]; failed: Failed[] } | ApiError> => {
+    const launchers = holder.launchers(at.project)
+    const contributions: Contribution[] = []
+    const failed: Failed[] = []
+    for (const { id, cap, fields: declared, launch } of launchers) {
+      let failure: Failed['failure']
+      try {
+        const placed = withFields(kind, cap, declared, fields.get(cap), placeable(await launch({ kind, runtime, ...at, ...(fields.has(cap) && { fields: fields.get(cap) }), facts: factsOf(cap) })))
+        if (placed.ok) {
+          contributions.push({ cap, parts: placed.parts })
+          continue
+        }
+        failure = { code: 'shape', message: `returned a part ${runtime} can't place: ${placed.why}` }
+      } catch (err) {
+        failure = { code: 'threw', message: err instanceof UnsettledError ? `didn't settle within ${err.ms / 1000} s` : `threw: ${thrownWords(err)}` }
+      }
+      if (fields.has(cap)) return apiError('internal', `${cap}'s launch contributor ${failure.message}`)
+      failed.push({ id, cap, failure })
+    }
+    return { launchers, contributions, failed }
+  }
+
+  /**
+   * The launch contributors' parts merged for a launch of `kind` (`contributionsOf`). One that failed has its parts
+   * dropped and gets a `launch` problem. A conflict refuses the launch, and is a problem of every extension it names.
    * `command`: the config's `argv` the session runs, whose flags no contributor may pass.
    */
   const contribute = async (
@@ -393,27 +431,39 @@ export const spawnHandlers = ({
     factsOf: (cap: string) => SessionFact[],
     command: string[],
   ): Promise<Merged | ApiError> => {
-    const launchers = holder.launchers(at.project)
-    const contributions: Contribution[] = []
-    for (const { id, cap, fields: declared, launch } of launchers) {
-      let failed: { code: 'threw' | 'shape'; message: string }
-      try {
-        const placed = withFields(kind, cap, declared, fields.get(cap), placeable(await launch({ kind, runtime, ...at, ...(fields.has(cap) && { fields: fields.get(cap) }), facts: factsOf(cap) })))
-        if (placed.ok) {
-          contributions.push({ cap, parts: placed.parts })
-          continue
-        }
-        failed = { code: 'shape', message: `returned a part ${runtime} can't place: ${placed.why}` }
-      } catch (err) {
-        failed = { code: 'threw', message: err instanceof UnsettledError ? `didn't settle within ${err.ms / 1000} s` : `threw: ${thrownWords(err)}` }
-      }
-      if (fields.has(cap)) return apiError('internal', `${cap}'s launch contributor ${failed.message}`)
-      holder.problem(id, { lane: 'launch', level: 'error', ...failed, message: `on a ${kind} on ${at.project}, ${failed.message}: its parts were dropped`, at: Date.now() })
-    }
+    const asked = await contributionsOf(kind, runtime, at, fields, factsOf)
+    if ('t' in asked) return asked
+    const { launchers, contributions, failed } = asked
+    for (const { id, failure } of failed) holder.problem(id, { lane: 'launch', level: 'error', ...failure, message: `on a ${kind} on ${at.project}, ${failure.message}: its parts were dropped`, at: Date.now() })
     const merged = mergeParts(kind, runtime, contributions, { flags: takenFlags(runtime, command), env: takenEnv(readConfig().env) })
     if (merged.t === 'merged') return merged
     for (const cap of merged.caps) holder.problem(launchers.find((l) => l.cap === cap)!.id, { lane: 'launch', level: 'error', code: 'conflict', message: merged.message, at: Date.now() })
     return apiError('refused', merged.message)
+  }
+
+  /**
+   * The text a Claude worker spawned now on the floor would be launched with, by part (`LaunchText`): a spawn in the
+   * floor's main checkout with no prompt, the user's or a `hire`, with the spawn fields `x` gives, parsed as a spawn's
+   * are. Its launch contributors are asked as for that spawn, under the session id it would draw, and nothing is started
+   * or logged. A contributor that fails is named in `dropped`, unless the read gave its fields, and a conflict refuses as
+   * the spawn would.
+   */
+  const launchText = async (projectId: string, hire: boolean, x: Record<string, Record<string, unknown>>): Promise<LaunchText | ApiError> => {
+    const config = readConfig()
+    const project = config.projects[projectId]
+    if (!project) return apiError('not_found', `No project "${projectId}"`)
+    const lacking = unconfigured(config, 'claude')
+    if (lacking) return lacking
+    const given = spawnFields(projectId, x, undefined)
+    if ('t' in given) return given
+    const factsOf = fieldFactsOf(given.fields, Date.now(), unusedSessionId())
+    const asked = await contributionsOf('spawn', 'claude', { hire, project: projectId, cwd: project.hub }, given.fields, factsOf)
+    if ('t' in asked) return asked
+    const command = resolveCommand(config, 'claude', spawnCommand(config, projectId, 'claude', {}))
+    const merged = mergeParts('spawn', 'claude', asked.contributions, { flags: takenFlags('claude', command), env: takenEnv(config.env) })
+    if (merged.t === 'conflict') return apiError('refused', merged.message)
+    const dropped = asked.failed.map(({ cap, failure }) => ({ by: cap, message: failure.message }))
+    return claudeLaunchText(configuredUser(config), undefined, asked.contributions, skillsOn(projectId), dropped)
   }
 
   /**
@@ -427,8 +477,7 @@ export const spawnHandlers = ({
     if (lacking) return lacking
     const badCommand = commandRefused(config, runtime, launch.command)
     if (badCommand) return badCommand
-    const now = Date.now()
-    const factsOf = (cap: string) => Object.entries(spawn.fields.get(cap) ?? {}).map(([name, value]) => ({ name, value, at: now, session: at.id }))
+    const factsOf = fieldFactsOf(spawn.fields, Date.now(), at.id)
     const merged = await contribute('spawn', runtime, { hire: spawn.hire, ...(spawn.by && { by: spawn.by }), project: projectId, cwd: at.cwd, model: launch.model, effort: launch.effort }, spawn.fields, factsOf, resolveCommand(config, runtime, spawnCommand(config, projectId, runtime, launch)))
     if (merged.t === 'error') return merged
     const fields = Object.fromEntries([...new Set([...spawn.fields.keys(), ...merged.fields.keys()])].map((cap) => [cap, { ...merged.fields.get(cap), ...spawn.fields.get(cap) }]))
@@ -558,5 +607,5 @@ export const spawnHandlers = ({
     resume: ({ id, conversation, prompt }, caller) => resume(id, conversation, prompt, nestedIn(caller, 'tower/resume')),
   }
 
-  return { verbs, occupants }
+  return { verbs, occupants, launchText }
 }

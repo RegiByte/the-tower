@@ -452,6 +452,10 @@ export const httpServer = defineResource({
             ? failed('invalid', `${query.id} is a bundled extension's id, whose folder the config never replaces: preview yours under an id of its own, with provides: "${query.id}" to replace the bundled one`)
             : json(previewIn(readConfig(), query) satisfies Reads['extensions/preview']),
       }),
+      apiRead('runtimes/claude/launch', { path: /^\/runtimes\/claude\/launch$/, answer: async ({ query }) => {
+        const text = await dispatch.launchText(query.project, query.hire, query.x)
+        return isApiError(text) ? failed(text.code, text.message) : json(text satisfies Reads['runtimes/claude/launch'])
+      } }),
       apiRead('patterns', { path: /^\/patterns$/, answer: () => json(readPatterns() satisfies Reads['patterns']) }),
       apiRead('renderers', { path: /^\/renderers$/, answer: () => renderersRead() }),
       plain('page', { path: /^\/renderers\/(?<name>[\w-]+(?:\.[\w-]+)?)\/themes\.css$/, serve: ({ req, res, params, search }) => themesCss(req, res, params.name!, search) }),
