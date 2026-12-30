@@ -837,6 +837,7 @@ const menuAct = (act) => {
   if (on && act.startsWith('added:')) return void moving(() => place.closeSheet()).then(() => runAdded(on, act.slice('added:'.length))).catch((/** @type {Error} */ err) => toast(err.message))
   place.closeSheet()
   if (c && act === 'copy-id') void copyTelling(c.id, 'its id', toast)
+  if (c?.worktree?.branch && act === 'copy-branch') void copyTelling(c.worktree.branch, 'its branch', toast)
 }
 
 /**

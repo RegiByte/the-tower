@@ -12,7 +12,7 @@ import { esc } from '/lib/words.js'
 /**
  * @import { Board, Card, Subject } from '/lib/board.js'
  * @import { Layout, Region } from '/lib/layout.js'
- * @typedef {'copy-id' | 'interrupt' | 'send-home' | 'scheme' | 'wake' | 'dismiss' | `snooze:${string}` | `added:${string}`} MenuAct
+ * @typedef {'copy-id' | 'copy-branch' | 'interrupt' | 'send-home' | 'scheme' | 'wake' | 'dismiss' | `snooze:${string}` | `added:${string}`} MenuAct
  * @typedef {{ act: MenuAct, icon: string, label: string, line?: string, code?: boolean, destructive?: boolean }} MenuEntry `line` is drawn as code where `code`.
  */
 
@@ -34,8 +34,9 @@ export const addedMenu = (board, region, layout, s) =>
     }
   })
 
-/** What the menu on `c` offers of its own: its id to copy, Stop its turn and Send home while each is offered. @param {Card} c @returns {MenuEntry[]} */
+/** What the menu on `c` offers of its own: its branch and its id to copy, Stop its turn and Send home while each is offered. @param {Card} c @returns {MenuEntry[]} */
 export const workerMenu = (c) => [
+  ...(c.worktree?.branch ? [{ act: /** @type {const} */ ('copy-branch'), icon: ICON.branch, label: 'Copy its branch', line: c.worktree.branch, code: true }] : []),
   { act: 'copy-id', icon: ICON.copy, label: 'Copy its id', line: c.id, code: true },
   ...(callOf(c, 'interrupt') ? [{ act: /** @type {const} */ ('interrupt'), icon: ICON.stop, label: verbLabel('card', 'interrupt') }] : []),
   ...(callOf(c, 'send-home') ? [{ act: /** @type {const} */ ('send-home'), icon: ICON.sendHome, label: verbLabel('card', 'send-home'), destructive: true }] : []),
