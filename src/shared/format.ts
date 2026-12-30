@@ -37,6 +37,22 @@ export const plain = (text: string) => text.replace(/\*\*|`/g, '')
 export const modelName = (m?: string) => m?.replace(/^claude-([a-z]+)-(\d+)-(\d+).*$/, '$1 $2.$3') ?? ''
 /** A path's last part. */
 export const base = (p: string) => p.split('/').filter(Boolean).pop() ?? p
+/**
+ * Each of `paths`, in order, named by its last part, or, while another of them has the same last part, by as many of
+ * its last parts as tell the two apart: `index.html` and `notes.md` stay as they are, two `index.html` become
+ * `hazy-river/index.html` and `curly-wren/index.html`. The same path given twice gets the same name. @since 2.%NEXT:tower%
+ */
+export const distinctNames = (paths: readonly string[]): string[] => {
+  const parts = paths.map((p) => p.split('/').filter(Boolean))
+  const tail = (ps: readonly string[], n: number) => ps.slice(-n).join('/')
+  const byName = Map.groupBy(new Set(parts.map((ps) => ps.join('/'))), (p) => base(p))
+  return parts.map((ps) => {
+    const rivals = (byName.get(ps.at(-1) ?? '') ?? []).filter((p) => p !== ps.join('/')).map((p) => p.split('/'))
+    let n = 1
+    while (n < ps.length && rivals.some((r) => tail(r, n) === tail(ps, n))) n++
+    return tail(ps, n)
+  })
+}
 /** Text escaped for html, in an element or a quoted attribute. */
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 

@@ -17,7 +17,7 @@ import type { Hosted, HostDeps, ViewHost } from './view-host.ts'
 import { keyedTip } from './view-parts.ts'
 import { VIEWER_KEYS, WORKER_OPENS, type WorkerOpens } from './viewer.ts'
 import { offeredIn, ordered, paneShows, pickView, shownOf, type Pane, type RegionHandle, type TabWords, type View } from './views.ts'
-import { shownKey, shownTitle } from './worker-details.ts'
+import { shownKey, shownTitles } from './worker-details.ts'
 
 /** The worker tab row, showing controls, overflow forms and panels. @since 2.184 */
 export const tabRegionsCss = `
@@ -164,6 +164,8 @@ export function tabRegions(deps: TabRegionsDeps) {
     const panels = heldIn(host, 'views') ?? host
     for (const el of new Set([strip, panels])) (el.dataset.region = region.id), (el.dataset.subject = subject.key)
     let card = (subject.value as Card)
+    /** A showing's name among the worker's others: a file's folder joins its name while another has the same name. */
+    const shownTitle = (s: CardShown) => shownTitles(card.shown)(s)
     /** The tab picked here, where no location names one. */
     let picked: Pane | undefined
     /** The tab the location named while this worker was last on screen. */

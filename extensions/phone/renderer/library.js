@@ -2,7 +2,7 @@
  * The Library: what workers showed the user, each floor's shelf and its collections, each a row leading to its list or
  * its document; and the rows of one list, which give a document opened from it its neighbours in the list. Pure.
  */
-import { shelfKind, shelfSource, shownTitle } from '/lib/cards.js'
+import { shelfKind, shelfSource, shownTitles } from '/lib/cards.js'
 import { dateInName } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { base, esc, tagOf, when } from '/lib/words.js'
@@ -80,6 +80,7 @@ const collectionRow = (f, c) => {
 /** The Library screen. @param {Board} board @param {(project: string) => string} floorHtml */
 export const libraryHtml = (board, floorHtml) => {
   const shown = shownAll(board.floors.flatMap((f) => f.cards))
+  const titleOf = shownTitles(shown.map(({ s }) => s))
   const many = board.floors.length > 1
   const head = (/** @type {Floor} */ f, /** @type {string} */ what) => `<h2 class="group-h">${esc(what)}${many ? ` · ${esc(f.name)}` : ''}</h2>`
   const floors = board.floors
@@ -92,7 +93,7 @@ export const libraryHtml = (board, floorHtml) => {
   return `<div class="scroll" data-scroller>${
     shown.length
       ? `<h2 class="group-h">Shown to you <span class="count">${shown.length}</span></h2><div>${shown
-          .map(({ c, s, key }) => linkRow(key, docHash(key), ICON.shown, shownTitle(s), `shown by ${esc(c.callsign)} ${floorHtml(c.project)}`, `<span class="age">${esc(ago(s.at))}</span>`))
+          .map(({ c, s, key }) => linkRow(key, docHash(key), ICON.shown, titleOf(s), `shown by ${esc(c.callsign)} ${floorHtml(c.project)}`, `<span class="age">${esc(ago(s.at))}</span>`))
           .join('')}</div>`
       : ''
   }${floors || (shown.length ? '' : '<p class="empty">Nothing is shown, shelved or kept yet.</p>')}</div>`

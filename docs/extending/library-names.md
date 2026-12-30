@@ -222,6 +222,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `dismissing` | `/lib/cards.js` | The dismissed keys to store once `key` (a wait's or an ask's) is dismissed too: those that are over drop out. |
 | `displayed` | `/lib/layout.js` | Where display puts `subject` (§9 of the UI model): up its chain, itself first, to the nearest level whose main view hosts the level below as a tab, else the first level with a main view of its own; that view mounted on that level, the tab opened, on the subject it shows when it hosts it (`shows`). |
 | `DisplayOpts` | `/lib/view.js` | How `display` shows a subject: by `view` when given; `options`, handed to that view where a region over the page opens it (`board.dialog`), as it mounts or, when it is open already, to its `options` (`tower/settings` opens at `{ tab }`). |
+| `distinctNames` | `/lib/words.js` | Each of `paths`, in order, named by its last part, or, while another of them has the same last part, by as many of its last parts as tell the two apart: `index.html` and `notes.md` stay as they are, two `index.html` become `hazy-river/index.html` and `curly-wren/index.html`. |
 | `DocColumn` | `/lib/viewer.js` | Where a document's column sits within its frame. |
 | `DocSide` | `/lib/viewer.js` | The side of a document drawn by sections that its contents or its gutter sits on. |
 | `documentCss` | `/lib/design.js` | A rendered markdown document in a frame of its own (a shelf's file, a brief): the page links `/design.css` too. |
@@ -798,6 +799,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `shownSubject` | `/lib/board.js` | Something a worker showed, by the moment it showed it, handed with its card and floor: a file with its text's read path and its type by its name, an address (a url or a link) with itself as its body and `ADDRESS_TYPE` (@since 1.115). |
 | `shownTabHref` | `/lib/layout.js` | Where a showing opens in a browser tab of its own: a markdown file in the doc renderer, `/r/doc/`, drawn by `tower/document` on the showing's subject as the page draws it, the read that serves the file the location's one arg, for the tab to link it once the showing has left the board; anything else at its own address (`shownHref`). |
 | `shownTitle` | `/lib/cards.js` | What a worker showed, named: its own title, else the file's name or the page's host. |
+| `shownTitles` | `/lib/cards.js` | How a list of showings names each of them: as `shownTitle` does, but a file with no title of its own is named by its folder too while another such file in `list` has the same name (`distinctNames`). |
 | `showServerCall` | `/lib/cards.js` | The call that puts a running worker's server, at `port`, beside it: the `show` verb, named by its program. |
 | `sidebarSection` | `/lib/settings.js` | Each section of the sidebar open, folded or off on this screen, a choice marked `data-section-state` inside its row's `data-section-view` (`LayoutEntry.folded` and `hidden`). |
 | `Sky` | `/lib/design.js` | The colours of the sky at one time of day. |

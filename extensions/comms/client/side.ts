@@ -5,7 +5,7 @@ import { lampOf } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type TabWords, type ViewCtx, ICON, viewLayer } from '/lib/view.js'
-import { esc } from '/lib/words.js'
+import { distinctNames, esc } from '/lib/words.js'
 import { type MessageView, type Party, type Seen, WAITING, argsOf, documentWords, partnersOf, placeOf, placesOf, unreadIn } from './model.ts'
 
 const inbox = await clientOf<{
@@ -80,8 +80,8 @@ const MUTED = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="no
 
 const INBOX = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l2-6h8l2 6v4H2zM2 9h3.5l1 1.5h3l1-1.5H14"/></svg>'
 
-/** A place the column lists: its home, its words, how many of its messages wait on the user, and its latest messages, read while the Inbox keeps marks. */
-type Entry = { home: string; name: string; waits: number; party?: Party; latest?: number; recent?: MessageView[] }
+/** A place the column lists: its home, its words (a document's folder too while another listed has its name), how many of its messages wait on the user, and its latest messages, read while the Inbox keeps marks. */
+type Entry = { home: string; name: string; folder?: string; waits: number; party?: Party; latest?: number; recent?: MessageView[] }
 
 type Read = { waiting: number; channels: Entry[]; direct: Entry[]; documents: Entry[] }
 
@@ -144,7 +144,13 @@ const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[]): 
   const [listed, direct, docs] = await Promise.all([
     recent(channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name))),
     recent(partnersOf(inbox.messages, pending.messages, placeOf).map(({ party: p, latest }) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p, latest }))),
-    Promise.all(documents.map(async (h) => ({ home: h, name: documentWords(h)!.name, waits: waits.get(h) ?? 0, latest: seen ? await latestIn(tower, h) : undefined }))).then(recent),
+    Promise.all(
+      distinctNames(documents.map((h) => h.replace(/^(doc|path):/, ''))).map(async (named, i) => {
+        const home = documents[i]!
+        const cut = named.lastIndexOf('/')
+        return { home, name: named.slice(cut + 1), ...(cut > 0 && { folder: named.slice(0, cut) }), waits: waits.get(home) ?? 0, latest: seen ? await latestIn(tower, home) : undefined }
+      }),
+    ).then(recent),
   ])
   return { waiting: pending.messages.length, channels: listed, direct, documents: docs }
 }
@@ -197,7 +203,7 @@ export const mount: Mount = (host, ctx) => {
     const tally = e.waits ? `<span class="count">${e.waits}</span>` : muted ? `<span class="mute">${MUTED}</span>` : fresh ? `<span class="new" title="${esc(`${fresh} new`)}">${fresh}</span>` : ''
     const count = notes[e.home]
     const unsent = count ? `<span class="new">${esc(String(count))} unsent</span>` : ''
-    return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}${muted}"${muted && ' title="Muted"'} href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name"${tipOf(e.home)}>${esc(e.name)}${sub}</span>${unsent}${tally}</a>`
+    return `<a class="home${e.waits ? ' waits' : fresh ? ' unread' : ''}${muted}"${muted && ' title="Muted"'} href="${href(e.home)}" data-go="${esc(e.home)}"${e.home === open ? ' aria-current="page"' : ''}><span class="pre">${pre}</span><span class="name"${tipOf(e.home)}>${e.folder ? `<span class="sub">${esc(e.folder)}/</span>` : ''}${esc(e.name)}${sub}</span>${unsent}${tally}</a>`
   }
 
   const draw = () => {
@@ -219,7 +225,7 @@ export const mount: Mount = (host, ctx) => {
     const closableRow = (e: Entry, html: string, label: string) =>
       `<div class="closable">${html}${closable && e.latest !== undefined ? `<button class="close" data-close="${esc(e.home)}" data-through="${e.latest}" aria-label="${esc(label)}" title="Close: it comes back when a message arrives; its history stays, and what waits on you stays in Messages for you">${ICON.close}</button>` : ''}</div>`
     const directRow = (e: Entry) => closableRow(e, row(open, e, lamp(e.party!), offDuty(e.party!)), `Close the conversation with ${e.name}`)
-    const documentRow = (e: Entry) => closableRow(e, row(open, e, ICON.doc), `Close the discussion of ${e.name}`)
+    const documentRow = (e: Entry) => closableRow(e, row(open, e, ICON.doc), `Close the discussion of ${e.folder ? `${e.folder}/` : ''}${e.name}`)
     const newChannel = naming
       ? `<form class="home" data-new><span class="pre">#</span><input name="name" placeholder="new-channel" aria-label="New channel's name" pattern="[a-z0-9][a-z0-9-]*" autocomplete="off"></form>`
       : `<button class="home" data-naming><span class="pre">${ICON.plus}</span><span class="name sub">New channel</span></button>`
