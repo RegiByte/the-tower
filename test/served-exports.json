@@ -2435,6 +2435,9 @@
         "StreamFact": {
           "since": "2.0"
         },
+        "StreamOpens": {
+          "since": "2.%NEXT:tower%"
+        },
         "TidyEntry": {
           "since": "2.0"
         },

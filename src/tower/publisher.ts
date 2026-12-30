@@ -65,8 +65,8 @@ export const publisher = defineResource({
     let publishedBoard: Board | undefined
     /** When `published` was built, forgotten if a publish was skipped for lack of readers. */
     let builtAt: number | undefined
-    /** Board clients waiting for the next publish to be sent their first board, with the clients they join then. */
-    const starting = new Map<http.ServerResponse, { out: Writable; clients: Map<http.ServerResponse, Writable> }>()
+    /** Board clients waiting for the next publish to be sent their first board, with the clients they join then and what notes it sent. */
+    const starting = new Map<http.ServerResponse, { out: Writable; clients: Map<http.ServerResponse, Writable>; first: (text: string) => void }>()
     let waiting: PromiseWithResolvers<Board> | undefined
     const hasReaders = () => waiting !== undefined || boardClients.size > 0 || changeClients.size > 0 || starting.size > 0 || boardListeners.size > 0 || refreshListeners.size > 0
 
@@ -376,8 +376,9 @@ export const publisher = defineResource({
       waiting = undefined
       take(next)
       armHeard(next.board, startedAt)
-      for (const [res, { out, clients }] of starting) {
+      for (const [res, { out, clients, first }] of starting) {
         send(out, published)
+        first(published)
         clients.set(res, out)
       }
       starting.clear()
@@ -412,10 +413,10 @@ export const publisher = defineResource({
     type Viewer = { viewer: string; renderer?: string } | undefined
 
     /** A `/board` client: the whole board on every change. */
-    const streamBoard = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, boardClients)
+    const streamBoard = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, 'board', boardClients)
 
     /** A `/board/changes` client: the whole board, then each change from it. */
-    const streamChanges = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, changeClients)
+    const streamChanges = (req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer) => openBoardStream(req, res, viewer, 'changes', changeClients)
 
     /** Even a reader that accepts the pending debounce must not see a board left behind while nobody watched. */
     const available = () => builtAt !== undefined && Date.now() - builtAt < CLOCK_PUBLISH_MS
@@ -464,8 +465,9 @@ export const publisher = defineResource({
      * It is sent the published board while that is current, else the next publish's, within the debounce: clients that
      * connect together share one build, and none is a broadcast of its own.
      */
-    async function openBoardStream(req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer, clients: Map<http.ServerResponse, Writable>) {
+    async function openBoardStream(req: http.IncomingMessage, res: http.ServerResponse, viewer: Viewer, stream: 'board' | 'changes', clients: Map<http.ServerResponse, Writable>) {
       let gone = false
+      const first = perf.streams.opened(req, res, stream, viewer)
       const { release, read } = system.watchMachine()
       if (viewer !== undefined) changingViewers(() => streamsOf.set(res, viewer))
       req.on('close', () => {
@@ -486,10 +488,11 @@ export const publisher = defineResource({
       if (gone) return
       const out = eventStream(req, res)
       if (!current()) {
-        starting.set(res, { out, clients })
+        starting.set(res, { out, clients, first })
         return schedulePublish('client')
       }
       out.write(`data: ${published}\n\n`)
+      first(published)
       clients.set(res, out)
     }
 

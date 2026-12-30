@@ -852,6 +852,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `strandedOf` | `/lib/cards.js` | A floor's stranded workers, waiting to be resumed or let go, the first started first. |
 | `StreamFact` | `/lib/extension.js` | A fact at its moment, epoch ms, with its code. |
 | `StreamMsg` | `/lib/client.js` | What a watch hands its callback: a stream's messages, or the error that ended it. |
+| `StreamOpens` | `/lib/extension.js` | The board streams opened since the tower started, from GET /perf/streams. |
 | `SUBAGENT_FADE_MS` | `/lib/cards.js` | How long a subagent stays drawn once its loop ended a turn: it leaves, it isn't kept. |
 | `subagentTitle` | `/lib/cards.js` | A subagent on hover: its type, its task, its model, how long it ran once it ended, its tokens and how it ended. |
 | `Subject` | `/lib/board.js` | A subject of the board, anything extensions fold and contribute to and commands run on (decision `extensions`): its `kind`, its `key` on `board.adds`, the floor it is on, and `value`, what a fold is handed. |

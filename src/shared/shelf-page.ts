@@ -14,7 +14,7 @@ import type { LandingRead } from '../bridge/worktrees.ts'
 import type { Brief, ToolCall } from '../bridge/turns.ts'
 import type { SessionTimeline } from '../bridge/timeline.ts'
 import type { RepoChanges } from './repo-changes.ts'
-import type { API_VERSION, BoardSummary, MachineRead, ServerTimings, Call, ErrorCode, Replies, Verb, Verbs } from './api.ts'
+import type { API_VERSION, BoardSummary, MachineRead, ServerTimings, StreamOpens, Call, ErrorCode, Replies, Verb, Verbs } from './api.ts'
 import type { Scheme } from './design.ts'
 import type { ExtensionPreview, ExtensionView } from './extensions.ts'
 import type { Word } from './cli-words.ts'
@@ -61,6 +61,8 @@ export type Reads = MessagingReads & {
   'board/workers/<id>': WorkerContext
   /** Recent server timings in memory. @since 2.183 */
   perf: ServerTimings
+  /** The board streams opened since the tower started (`StreamOpens`). @since 2.%NEXT:tower% */
+  'perf/streams': StreamOpens
   /** The machine's memory and volumes, and every owner's memory and CPU, read fresh (`MachineRead`). @since 2.198 */
   machine: MachineRead
   /** Every job the jobs log holds, newest first, each in its state: `board.jobs` keeps only the recent ones. @since 1.149 */
