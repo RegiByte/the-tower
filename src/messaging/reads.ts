@@ -1,4 +1,5 @@
 /** What messaging's reads answer (decision `messaging-log`): messages as their lines, with names read now, never stored. */
+import type { Badge } from '../shared/extensions.ts'
 import type { Message, Ref } from './facts.ts'
 import type { Enriched } from './fold.ts'
 
@@ -25,7 +26,18 @@ export type DocumentInfo = { home: string; count: number; location: { t: 'hub' }
  * by RICK-15`, `in FRIDAY-84’s worktree`), why it is gone where it went away, and what a worker runs or reads to open it
  * (a `tower` command or a path). Derived when read, never stored. @since 2.193
  */
-export type SubjectView = { key: string; kind: string; name: string; where?: string; gone?: string; open?: string }
+export type SubjectView = {
+  key: string
+  kind: string
+  name: string
+  where?: string
+  gone?: string
+  open?: string
+  /** The URL in its words or sources that an extension's `links` claimed as this subject. @since 2.%NEXT:tower% */
+  link?: string
+  /** What the extension that owns its kind says of it now, its first badge drawn beside it. @since 2.%NEXT:tower% */
+  badges?: Badge[]
+}
 
 /** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions, its labels (since 2.134) in the order each word was first put on. */
 export type MessageView = Message & {

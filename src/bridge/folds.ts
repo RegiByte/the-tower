@@ -54,7 +54,7 @@ export type Folder = {
 }
 
 /** Where an own kind's subjects sit: `in` its owner's part at a card, a floor or the board, `list` the array there. */
-export type SubjectDecl = { in: 'board' | 'floor' | 'card'; list: string }
+export type SubjectDecl = { in: 'board' | 'floor' | 'card'; list: string; links?: string[] }
 
 /** A problem a fold found, by the id of the extension it counts against. */
 export type FoldProblem = { id: string; problem: Omit<ExtensionProblem, 'at' | 'count'> }

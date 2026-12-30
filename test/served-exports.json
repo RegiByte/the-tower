@@ -442,6 +442,7 @@
       "subjects",
       "subjects.*.description",
       "subjects.*.in",
+      "subjects.*.links",
       "subjects.*.list",
       "themes",
       "themes.*.*.file",
@@ -3956,6 +3957,10 @@
         },
         "sourcesHtml": {
           "since": "2.193",
+          "stability": "provisional"
+        },
+        "subjectBadgeHtml": {
+          "since": "2.%NEXT:tower%",
           "stability": "provisional"
         },
         "swatchHtml": {

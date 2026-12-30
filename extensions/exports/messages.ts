@@ -11,7 +11,7 @@ type View = {
   reactions?: { emoji: string; by: Party[] }[]
   labels?: { word: string; by: Party; at: string; ref?: Ref }[]
   documents?: { home: string; word: string }[]
-  subjects?: { key: string; name: string; where?: string; gone?: string }[]
+  subjects?: { key: string; kind: string; name: string; where?: string; gone?: string; link?: string; badges?: { label: string; hint?: string }[] }[]
 }
 type Page = { messages: View[]; names: Record<string, string> }
 type History = ReturnType<typeof history>
@@ -31,6 +31,12 @@ const source = (r: Ref, subjects: View['subjects'] = []) => {
   const name = view ? [view.name, place, view.where].filter(Boolean).join(', ') + (view.gone ? ' (gone: ' + view.gone + ')' : '') : key
   return [name + (r.quote ? ' “' + r.quote.replace(/\s*\n\s*/g, ' / ') + '”' : ''), key].join(' · ')
 }
+/** A link an extension claimed, as the CLI says it: its kind, its name and its first badge's words, that badge's hint's first line after. */
+const claimed = (s: NonNullable<View['subjects']>[number]) => {
+  const badge = s.badges?.[0]
+  const hint = badge?.hint?.split('\n')[0]
+  return s.kind.slice(s.kind.indexOf('.') + 1) + ': ' + [s.name, badge?.label].filter(Boolean).join(' ') + (hint ? ' · ' + hint : '')
+}
 const names = (people: Party[]) => people.map((p) => p.name).join(', ')
 
 const letter = (m: View, home: string, clock: Clock): Letter => ({
@@ -41,6 +47,7 @@ const letter = (m: View, home: string, clock: Clock): Letter => ({
     ...(m.addressed ? ['To ' + names(m.addressed)] : []),
     ...(m.reached.length ? ['Reached ' + names(m.reached)] : []),
     ...(m.refs ?? []).map((r) => 'Source: ' + source(r, m.subjects)),
+    ...(m.subjects ?? []).filter((s) => s.link !== undefined).map(claimed),
     ...(m.reactions ?? []).map((r) => r.emoji + ' ' + names(r.by)),
     ...(m.labels ?? []).map((l) => [l.word, l.by.name, clock.day(Date.parse(l.at)), l.ref && reference(l.ref)].filter(Boolean).join(' · ')),
   ],
