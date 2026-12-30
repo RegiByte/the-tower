@@ -156,7 +156,9 @@ unsent words go to whoever keeps them ([[extensions]]), and collections ask for 
 density follows its own width through a container query, so a grid cell and a narrow window look alike. Its parts
 are morphed on each board, so focus on a head button and a selection in its open details stay; its buttons' ids carry
 the mount's scope (`<scope>/verb:send-home`), since one worker's head can be mounted in a grid cell and kept in the
-main pane at once. The head button and the page’s Send home command use the shared flow ([[renderer-shared-modules]]) and select the arriving worker on Resume. Under the
+main pane at once. The head is a toolbar (design rule 15): its actions slot is marked `data-draw="icons"`, so what
+extensions add draws as each act's icon, the label and hint the tip, an act whose manifest names none as its label;
+of its own verbs only Resume shows its word, and Send home is a quiet icon. The head button and the page’s Send home command use the shared flow ([[renderer-shared-modules]]) and select the arriving worker on Resume. Under the
 head sits one tab row, the shared panels then the worker's showings ([[agent-show]]), drawn by the shared tabs fill in the form the layout
 picks among `card.panes`' (`scroll`, `wrap`, `menu`: [`tabsScroll`](ref:hub/src/shared/tab-regions.ts#tabsScroll),
 [`tabsWrap`](ref:hub/src/shared/tab-regions.ts#tabsWrap), [`tabsMenu`](ref:hub/src/shared/tab-regions.ts#tabsMenu)).
@@ -182,7 +184,7 @@ comes in the ranked order every renderer shares, and a region too full for it ov
 viewer and action handlers. Each region's holds are morphed ([`morphPanel`](ref:hub/src/shared/panel-kit.ts#morphPanel)), what is
 new to the viewer (the `fresh` dot and the description "new") and what is tucked (`data-tucked`) drawn into their html
 ([`regionActionHtml`](ref:hub/src/shared/contribution-regions.ts#regionActionHtml), over the button every renderer draws,
-[`addedButtonHtml`](ref:hub/src/shared/action-region.ts#addedButtonHtml)), each action by its id
+[`addedButtonHtml`](ref:hub/src/shared/action-region.ts#addedButtonHtml), or [`addedIconButtonHtml`](ref:hub/src/shared/action-region.ts#addedIconButtonHtml) in a slot marked for icons), each action by its id
 `<place>/act:<subject key>/<action id>#<n>`, its place the region's id under the nearest mount's `data-scope`
 (`v7/card.head`, or `card.row` outside any view) and `n` its number among the actions of the same id, so no id
 repeats in the document and a redraw keeps an action's focus, its dot and its busy mark. The `menu`
