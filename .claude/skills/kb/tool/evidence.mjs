@@ -124,8 +124,8 @@ export function hostRepo(kbRoot) {
 
 // The repo holding kb/ is read at HEAD, so a branch that changes code and its entities verifies as one unit;
 // HEAD must contain its base, or a stale branch would be checked instead of the described code. The base is
-// origin/<branch>, or the commit KB_BASE names: a run that takes minutes pins the one it started from, so a fetch
-// moving origin/<branch> meanwhile doesn't fail it.
+// origin/<branch>, or the commit KB_BASE names. npm run check sets it to the merge-base of HEAD and origin/<branch>,
+// which HEAD always contains, so the check never refuses a stale branch: tool:land rebases and checks again.
 function locateRepo(spec, host) {
   const own = host.github === spec.github.toLowerCase();
   const dir = own ? host.top : path.join(host.parent, spec.github.split("/")[1]);
