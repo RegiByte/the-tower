@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "A collection of documents is a list to search, titled by one read",
   "summary": "A collection's view and a markdown shelf entry list their files as a search box over rows of a title, a date and the first line, grouped by month where the rows are dated, each a row in the shared list (`mountItemList`). The titles and first lines come from one read per collection or shelf entry (`titles/…`), derived from the files on each read and never stored.",
