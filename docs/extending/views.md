@@ -256,6 +256,15 @@ sheet fitted to it on the phone, where it is otherwise the tall dialog (since 2.
 when its work is done. [`extensions/titles`](../../extensions/titles/) is a short one.
 [`extensions/guides`](../../extensions/guides/) is one to copy.
 
+**The glance region.** `board.glance` (since 2.%NEXT:tower%) holds one view at `glance` scale: a block whose height
+the view asking for it sets, showing the top of a subject as a picture, cut at the block's foot, with nothing in it to
+press, pick or read about. Messages asks for one at the top of a document's or an image's discussion,
+`kit.region(el, 'board.glance', subject)`, so the discussion shows what it is about. The core's views by type draw it:
+a markdown document's first screen faded at the cut, a page framed with a hard edge, an image fitted whole, text as
+written, a video's first frame. A view of yours lands there by declaring `"scales": ["glance"]` and reading
+`ctx.scale === 'glance'` to draw its subject's body alone: no head, toolbar, notes or regions of its own. The block is
+inert, so nothing in it takes a press or the focus; the view asking for it gives the way to the whole subject.
+
 **The sidebar's sections.** `board.sections` is a region of arity `all` at `list` scale: every view on the board it
 offers, each a section under a heading with its label and tally, in the layout's `order` less its `hidden`
 (`sectionViews` in `/lib/layout.js`). A view on the board lands there by declaring `"scales": ["list"]`. Its heading's

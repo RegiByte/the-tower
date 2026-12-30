@@ -62,4 +62,7 @@ function draw(el: HTMLElement, at: Body): Drawn | undefined {
   }
 }
 
-export const mount = typeView({ id: 'tower/html', rules: RULES, draw, restyled: false })
+/** The page's glance: the page framed, its top cut at the region's edge. */
+const glance = (el: HTMLElement, at: Body) => void (el.innerHTML = frameHtml(at))
+
+export const mount = typeView({ id: 'tower/html', rules: RULES, draw, glance, restyled: false })

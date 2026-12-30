@@ -145,7 +145,7 @@ and a framed document's section are the same thing.
 - Under each document view (markdown, text, html), `document.foot` holds one row view on the same subject, whose
   `found` says where each passage marked on the document is drawn now ([[passage-picks]]).
 - *Regions* ([[renderers-in-config]]): a renderer declares, in its `renderer.json`, places for one subject kind
-  (`board.main`, `card.panes`), each holding contributions or views at a scale (`chip`, `row`, `cell`, `pane`, `dialog`, `list`, `side`: a sidebar column, a rail surface's ([[rail]])), one at
+  (`board.main`, `card.panes`), each holding contributions or views at a scale (`chip`, `row`, `cell`, `pane`, `dialog`, `list`, `side`: a sidebar column, a rail surface's ([[rail]]), `glance`: the top of a subject as an inert picture, a block's height, as the views by type draw it ([`typeView`](ref:hub/src/shared/view-item.ts#typeView)) in `board.glance`), one at
   a time, as tabs, or all of them, each a section of its own ([[sidebar-regions]]). A view declares the regions inside it in its manifest's `regions`; one id has one meaning, and two
   extensions declaring it with other fields are both refused ([`resolve`](ref:hub/src/bridge/extensions.ts#resolve)).
 - *Views* ([`Manifest`](ref:hub/src/shared/extensions.ts#Manifest)'s `views`): a module's export `mount(host, ctx)`

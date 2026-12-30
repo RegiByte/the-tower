@@ -263,6 +263,42 @@ export type Sectioned = {
   opened?: (doc: Document) => void
 }
 
+/**
+ * A markdown document's article, written into its frame's `doc`: a block per section as `sectionsHtml` draws it, read
+ * beside `url`, with nothing in it that loads a document of its own (`contain`).
+ */
+const articleIn = (doc: Document, text: string, url: string): HTMLElement => {
+  const article = doc.createElement('article')
+  for (const html of sectionsHtml(text, url)) {
+    const section = doc.createElement('div')
+    section.innerHTML = html
+    contain(section)
+    article.append(section)
+  }
+  doc.body.append(article)
+  return article
+}
+
+/**
+ * A markdown document's glance: its article as `drawSections` draws it, in a frame where nothing runs, its links
+ * named as a reader sees them, in the default column (`VIEWER_DEFAULT`), faded at the cut.
+ */
+export function glanceSections(el: HTMLElement, at: Pick<Sectioned, 'tower' | 'kit' | 'text' | 'url' | 'title' | 'docCss'>): Drawn {
+  el.innerHTML = `<iframe title="${esc(at.title)}" sandbox="${DOCUMENT_SANDBOX}"></iframe><div class="glance-cut"></div>`
+  const frame = el.querySelector('iframe')!
+  let closed = false
+  frame.addEventListener('load', function bind() {
+    frame.removeEventListener('load', bind)
+    const doc = frame.contentDocument
+    if (closed || !doc) return
+    const article = articleIn(doc, at.text, at.url)
+    doc.head.append(Object.assign(doc.createElement('style'), { textContent: WIDTH_CSS(VIEWER_DEFAULT.docWidth, VIEWER_DEFAULT.docColumn) }))
+    void claimDrawnLinks(at.tower, article).catch((err: Error) => at.kit.toast(err.message))
+  })
+  frame.srcdoc = frameDoc(at.tower, at.docCss, '')
+  return { close: () => void (closed = true) }
+}
+
 /** The keys of `tower.store` a document's layout is drawn from. */
 const LAYOUT_KEYS = new Set<string>([VIEWER_KEYS.docContentsSide, VIEWER_KEYS.docGutterSide, VIEWER_KEYS.docColumn, VIEWER_KEYS.docWidth, VIEWER_KEYS.docContents])
 
@@ -535,15 +571,8 @@ export function drawSections(el: HTMLElement, at: Sectioned): Drawn {
     frame.removeEventListener('load', bind)
     const doc = frame.contentDocument
     if (closed || !doc) return
-    const article = doc.createElement('article')
-    anchors = sectionsHtml(text, url).map((html) => {
-      const section = doc.createElement('div')
-      section.innerHTML = html
-      contain(section)
-      article.append(section)
-      return section
-    })
-    doc.body.append(article)
+    const article = articleIn(doc, text, url)
+    anchors = [...article.children] as HTMLElement[]
     placed = [
       ...anchors.map((a) => ({ block: (a.firstElementChild as HTMLElement | null) ?? a, span: a })),
       ...subsections.map((sub) => {

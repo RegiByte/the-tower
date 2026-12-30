@@ -257,8 +257,8 @@ const served = (view: View, needs: KitMember[]): View => ({ ...view, module: `${
 /** The kinds the core's views by type draw: what a worker showed, a document by home, a file of its checkout and every collection's item. */
 const BY_TYPE_ON = ['shown', 'file', 'doc', 'item.*']
 
-/** A core view on what a worker showed and every collection's item that draws the media types it `accepts`. */
-const byType = (name: string, accepts: string[], words: Words): View => served({ ...core(`tower/${name}`, BY_TYPE_ON, ['pane'], words), accepts }, ['region', 'display', 'toast', 'confirm'])
+/** A core view on what a worker showed and every collection's item that draws the media types it `accepts`, in a pane and at a glance. */
+const byType = (name: string, accepts: string[], words: Words): View => served({ ...core(`tower/${name}`, BY_TYPE_ON, ['pane', 'glance'], words), accepts }, ['region', 'display', 'toast', 'confirm'])
 
 /** A core view drawn in a worker's tabs, on its card, handed the kinds in `shows`. */
 const pane = (name: string, shows: string[], words: Words, needs: KitMember[]): View => served({ ...core(`tower/${name}`, ['card'], ['pane'], words), ...(shows.length && { shows }) }, needs)

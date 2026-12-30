@@ -3,8 +3,8 @@ import { type CheckoutFile, fileSubject, linkedFile } from '/lib/board.js'
 import { relativeHref } from '/lib/markdown.js'
 import type { Kit } from '/lib/view.js'
 import { decoded, holdScroll, linkTo, type LinkTo, NO_HREF, scrollToFragment } from '../shared/view-frame.ts'
-import { type Body, documentText, type Drawn, typeView } from '../shared/view-item.ts'
-import { drawSections, SECTIONS_RULES } from '../shared/view-sections.ts'
+import { type Body, bodyText, documentText, type Drawn, typeView } from '../shared/view-item.ts'
+import { drawSections, glanceSections, SECTIONS_RULES } from '../shared/view-sections.ts'
 
 /**
  * `tower/document`, the markdown view, of a kept item or a showing: the document drawn by sections (`drawSections`),
@@ -52,4 +52,11 @@ async function draw(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
   })
 }
 
-export const mount = typeView({ id: 'tower/document', rules: SECTIONS_RULES, draw, restyled: true })
+/** The document's glance: its top, as it reads, read where it is served. */
+async function glance(el: HTMLElement, at: Body): Promise<Drawn | undefined> {
+  const text = await bodyText(el, at)
+  if (typeof text !== 'string') return undefined
+  return glanceSections(el, { ...at, text })
+}
+
+export const mount = typeView({ id: 'tower/document', rules: SECTIONS_RULES, draw, glance, restyled: true })
