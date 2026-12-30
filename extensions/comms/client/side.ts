@@ -25,8 +25,8 @@ const inbox = await clientOf<{
  * channels, the workers the user has direct messages with (the latest first) and the documents with mail, a follow,
  * their own posts or unsent notes, each a link to its place in `comms/home`, with how many of its messages wait on the user, else, while the
  * Inbox keeps how far the user read each place, how many are new to them. The open place is marked from the main
- * pane's location. A direct conversation the user closed leaves the list until a message past the close is written
- * there. Its tab is the rail's badge: how many messages wait on the user, else how many are new to them.
+ * pane's location. A direct conversation or a document the user closed leaves the list until a message past the close
+ * is written there. Its tab is the rail's badge: how many messages wait on the user, else how many are new to them.
  */
 
 const ID = 'comms/side'
@@ -63,15 +63,15 @@ const STYLE = `:where([data-view="${ID}"]) {
     font: 700 var(--fs-xs)/18px var(--ui); text-align: center; font-variant-numeric: tabular-nums; }
   & form.home { cursor: text; }
   & form.home input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; }
-  & .direct { position: relative; display: flex; align-items: center; }
-  & .direct .home { padding-right: 30px; }
-  & .direct .close { position: absolute; right: var(--sp-xs); display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0;
+  & .closable { position: relative; display: flex; align-items: center; }
+  & .closable .home { padding-right: 30px; }
+  & .closable .close { position: absolute; right: var(--sp-xs); display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0;
     border-radius: var(--radius-control); background: none; color: var(--muted); cursor: pointer; opacity: 0; }
-  & .direct .close .icon { width: 14px; height: 14px; }
-  & .direct:is(:hover, :focus-within) .close { opacity: 1; }
-  & .direct .close:hover { background: var(--panel-2); color: var(--ink); }
-  & .direct .close:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  @media (hover: none) { & .direct .close { opacity: 1; } }
+  & .closable .close .icon { width: 14px; height: 14px; }
+  & .closable:is(:hover, :focus-within) .close { opacity: 1; }
+  & .closable .close:hover { background: var(--panel-2); color: var(--ink); }
+  & .closable .close:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  @media (hover: none) { & .closable .close { opacity: 1; } }
   & .said { padding: 0 var(--sp-m); color: var(--ink); font-size: var(--fs-s); }
   & .failed { margin: var(--sp-l); color: var(--ink); }
 }`
@@ -122,7 +122,14 @@ const withRecent = (tower: Tower, entries: Entry[], seen: Seen): Promise<Entry[]
     }),
   )
 
-/** What the column lists; with what can be new in each place while the Inbox keeps marks (`seen`), so it can be counted. */
+/** The number of a place's newest message, none while it holds none. */
+const latestIn = async (tower: Tower, home: string): Promise<number | undefined> =>
+  (await tower.get(`messaging/history?home=${encodeURIComponent(home)}&limit=1` as 'messaging/history')).messages[0]?.n
+
+/**
+ * What the column lists; with what can be new in each place while the Inbox keeps marks (`seen`), so it can be
+ * counted, and each document's newest message, so it can be closed.
+ */
 const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[]): Promise<Read> => {
   const [pending, follows, channels, inbox] = await Promise.all([
     tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
@@ -137,7 +144,7 @@ const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[]): 
   const [listed, direct, docs] = await Promise.all([
     recent(channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name))),
     recent(partnersOf(inbox.messages, pending.messages, placeOf).map(({ party: p, latest }) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p, latest }))),
-    recent(documents.map((h) => ({ home: h, name: documentWords(h)!.name, waits: waits.get(h) ?? 0 }))),
+    Promise.all(documents.map(async (h) => ({ home: h, name: documentWords(h)!.name, waits: waits.get(h) ?? 0, latest: seen ? await latestIn(tower, h) : undefined }))).then(recent),
   ])
   return { waiting: pending.messages.length, channels: listed, direct, documents: docs }
 }
@@ -197,7 +204,6 @@ export const mount: Mount = (host, ctx) => {
     if (hidden) return
     if (shown.t !== 'read') return morph(list, shown.t === 'failed' ? `<p class="failed">${esc(shown.message)}</p>` : '')
     const { read } = shown
-    const { documents } = read
     const open = openHome() ?? (kit.location?.()?.view === HOME ? WAITING : undefined)
     const lamp = (p: Party) => {
       const card = workerCardOf(board, p.w)
@@ -205,10 +211,15 @@ export const mount: Mount = (host, ctx) => {
     }
     const offDuty = (p: Party) => ((workerCardOf(board, p.w)?.onDuty ?? p.onDuty) ? '' : ' <span class="sub">· off duty</span>')
     const direct = (e: Entry): Entry => ({ ...e, name: workerCardOf(board, e.party!.w)?.callsign ?? e.name })
-    const listed = read.direct.filter((e) => !inbox.isClosed(board, e.home, e.latest!)).map(direct)
+    const shut = (e: Entry) => e.latest !== undefined && inbox.isClosed(board, e.home, e.latest)
+    const listed = read.direct.filter((e) => !shut(e)).map(direct)
+    const documents = read.documents.filter((e) => !shut(e))
     const closable = !!inbox.homesSeenOn(board)
-    const directRow = (e: Entry) =>
-      `<div class="direct">${row(open, e, lamp(e.party!), offDuty(e.party!))}${closable ? `<button class="close" data-close="${esc(e.home)}" data-through="${e.latest}" aria-label="${esc(`Close the conversation with ${e.name}`)}" title="Close: it comes back when a message arrives; its history stays, and what waits on you stays in Messages for you">${ICON.close}</button>` : ''}</div>`
+    /** A row with a close beside it while the Inbox keeps marks and the place holds a message to close it through. */
+    const closableRow = (e: Entry, html: string, label: string) =>
+      `<div class="closable">${html}${closable && e.latest !== undefined ? `<button class="close" data-close="${esc(e.home)}" data-through="${e.latest}" aria-label="${esc(label)}" title="Close: it comes back when a message arrives; its history stays, and what waits on you stays in Messages for you">${ICON.close}</button>` : ''}</div>`
+    const directRow = (e: Entry) => closableRow(e, row(open, e, lamp(e.party!), offDuty(e.party!)), `Close the conversation with ${e.name}`)
+    const documentRow = (e: Entry) => closableRow(e, row(open, e, ICON.doc), `Close the discussion of ${e.name}`)
     const newChannel = naming
       ? `<form class="home" data-new><span class="pre">#</span><input name="name" placeholder="new-channel" aria-label="New channel's name" pattern="[a-z0-9][a-z0-9-]*" autocomplete="off"></form>`
       : `<button class="home" data-naming><span class="pre">${ICON.plus}</span><span class="name sub">New channel</span></button>`
@@ -217,7 +228,7 @@ export const mount: Mount = (host, ctx) => {
       `<div class="group">${row(open, { home: WAITING, name: 'Messages for you', waits: read.waiting }, INBOX)}</div>
       <div class="group"><h2>Channels</h2>${read.channels.map((e) => row(open, e, '#')).join('')}${newChannel}${said ? `<p class="said">${esc(said)}</p>` : ''}</div>
       ${listed.length ? `<div class="group"><h2>Direct messages</h2>${listed.map(directRow).join('')}</div>` : ''}
-      ${documents.length ? `<div class="group"><h2>Documents</h2>${documents.map((e) => row(open, e, ICON.doc)).join('')}</div>` : ''}`,
+      ${documents.length ? `<div class="group"><h2>Documents</h2>${documents.map(documentRow).join('')}</div>` : ''}`,
     )
     const made = opening && list.querySelector<HTMLAnchorElement>(`a[data-go="${CSS.escape(opening)}"]`)
     if (made) ((opening = undefined), made.click())

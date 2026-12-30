@@ -100,8 +100,9 @@ kinds of state.
   [`closeCall`](ref:hub/extensions/inbox/client/inbox.ts#closeCall)), folded into `homes.closed`, a number that never
   moves back. A list that names places leaves one out while its latest message is at or before that number
   ([`isClosed`](ref:hub/extensions/inbox/client/inbox.ts#isClosed)), so it comes back on the next message written
-  there, with no fact to reopen it. Its history and what waits there stay. Messages closes a direct conversation this
-  way; workers come and go, and a list of everyone the user ever wrote to grows without end.
+  there, with no fact to reopen it. Its history and what waits there stay. Messages closes a direct conversation or a
+  document this way; workers come and go, documents pile up, and a list of every place the user ever wrote in grows
+  without end.
 - **The derivation** ([`itemsOf`](ref:hub/extensions/inbox/inbox.ts#itemsOf)) is the board fold's: what needs the user
   is the core's ([`waitsOnYouOf`](ref:hub/src/shared/waits.ts#waitsOnYouOf), [[waiting-on-you]]), so the phone counts what
   the page counts: waits (`ask`, `failed`, key the wait's), then `stranded` workers on duty (key `stranded:<id>`), what
