@@ -295,7 +295,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     if (!notes.length) return void (root.innerHTML = '')
     if (!open) {
       root.innerHTML = `<div class="bar" role="group" aria-label="Notes on this document"><span aria-hidden="true">❝</span><span class="what">${plural(notes.length, 'note')}</span><span class="who">· ${
-        to.length ? `to ${esc(to.slice(0, SHOWN_TO).map(nameOfTo).join(', '))}${to.length > SHOWN_TO ? ` +${to.length - SHOWN_TO}` : ''}` : 'kept in its discussion'
+        to.length ? `to ${esc(to.slice(0, SHOWN_TO).map(nameOfTo).join(', '))}${to.length > SHOWN_TO ? ` +${to.length - SHOWN_TO}` : ''}` : 'for its discussion'
       }${value().gone ? ` · its file is gone: ${notes.length === 1 ? 'it can' : 'they can'} still be sent as you quoted ${notes.length === 1 ? 'it' : 'them'}` : ''}</span><button type="button" data-notes-open aria-expanded="false">⌃ Review</button><span class="grow"></span><button type="button" data-notes-send>${to.length ? `Send ${notes.length}` : 'Keep'}</button></div>`
       return
     }
@@ -402,7 +402,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
           hint: p.reasons.map((r) => REASONS[r]).filter(Boolean).join(', '),
           state: p.onDuty ? { lamp: 'quiet', word: 'on duty' } : { lamp: 'quiet', word: 'gone home' },
         })),
-        hint: participants.length ? undefined : 'No worker has shown this file. Notes kept in its discussion wait there for whoever you mention.',
+        hint: participants.length ? undefined : 'No worker has shown this file. Notes sent go to its discussion and wait there for whoever you mention.',
       }
       return places(query, ['worker', 'channel', 'thread'], context)
     }
