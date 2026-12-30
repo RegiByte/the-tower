@@ -398,8 +398,11 @@ export function goneFoot(kit: Pick<Kit, 'region'>, el: HTMLElement, of: Subject,
 export const sourceOf = ({ subject, file }: { subject: Subject; file?: string }): string | undefined =>
   subject.kind === 'doc' ? subject.key : subject.kind === 'shown' ? file : undefined
 
-/** The foot of a view drawing a document, under its frame: room for `document.foot`, none while it holds nothing. */
-export const FOOT_RULES = `& [data-document-foot] { flex: none; min-width: 0; }
+/**
+ * The foot of a view drawing a document, under its frame: room for `document.foot`, none while it holds nothing, a band
+ * of the view's own panel whatever colours the page above it brings.
+ */
+export const FOOT_RULES = `& [data-document-foot] { flex: none; min-width: 0; background: var(--panel); }
   & [data-document-foot]:empty { display: none; }
   & .document-gone { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   & .document-gone > .read-failed { flex: 1; }
