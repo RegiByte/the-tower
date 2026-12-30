@@ -51,7 +51,7 @@
     "board.dialog": { "hidden": ["tower/themes"] },
     "board.nav": { "order": ["tower/stats"], "views": 4 },
     "card.panes": { "hidden": ["tower/shown"] },
-    "card.head": { "lines": 1, "actions": 3 },
+    "card.head": { "lines": 1, "pinned": ["pins/pin", "pins/unpin", "reviews/hire", "exports/export"], "actions": 0 },
     "card.row": { "lines": 1, "badges": 2 },
     "shown.tab": { "pinned": ["out", "reveal", "edit"], "actions": 0 },
     "document.head": { "hidden": ["quote/notes"] }
