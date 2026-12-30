@@ -251,6 +251,10 @@ what its button runs, asking first for what can't be taken back. More in the gui
 
 ## A worker's brief
 
+A worker opens on its terminal while it runs, and on its Brief once it stops. **Settings › Layout › Workers open on**
+changes that for this browser: **Brief** opens every worker on its Brief, and **Last used** on the tab you last picked
+on any worker (a terminal only while the worker runs).
+
 A worker's **Brief** tab (⌃⇧2) reads its turns as one stream, in the rows Messages draws: your prompts, its hirer's
 brief, other workers' messages, its words, its tool calls folded to a line that says what failed, what it showed, and
 its answers, in every conversation it held (after each `/clear`, and across resumes), without scrolling its

@@ -113,7 +113,7 @@ export function regions(deps) {
 
   const rowsOfTabs = tabRegions({
     board, views, layout, declared, kit: deps.kit, unshown, runLine: deps.runLine,
-    hosting: () => hosting, onPrefs: (remeasure) => tower.prefs.on(remeasure),
+    hosting: () => hosting, store: tower.store, onPrefs: (remeasure) => tower.prefs.on(remeasure),
   })
   const hosting = viewHost({
     tower,

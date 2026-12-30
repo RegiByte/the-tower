@@ -994,10 +994,13 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `withWhole` | `/lib/brief.js` | A brief with the conversation `whole` read whole in place of its last turns. |
 | `withWholesRead` | `/lib/brief.js` | A brief as read again, with the conversations read whole joined to it (`joinedWholes`), those it no longer meets read whole again through `conversation` (`tower.conversation`) and drawn in place. |
 | `wordsOf` | `/lib/cards.js` | A filter's words, lower-cased. |
+| `WORKER_OPENS` | `/lib/viewer.js` | Each way a worker opens, in the order a setting lists them. |
 | `workerCardOf` | `/lib/board.js` | The worker a key (`workerKeyOf`) names on the board: its session on duty, else its latest. |
 | `workerIn` | `/lib/board.js` | The worker a checkout's thread opens on: the one on duty there, else the latest to have worked there. |
 | `workerKeyOf` | `/lib/board.js` | A worker's key across resumes: the first session of its lineage. |
 | `workerNamed` | `/lib/board.js` | A worker's current card by callsign: one on duty wins over past ones, and past ones by the latest start. |
+| `WorkerOpens` | `/lib/viewer.js` | The tab a worker opens on where nothing names one: its terminal (its brief once it no longer runs, or where it has no terminal to drive), its brief, or the tab the viewer last picked among a worker's own (`lastTab`). |
+| `workersBody` | `/lib/settings.js` | The tab a worker opens on when you go to it: its terminal, its Brief, or the tab last used. |
 | `workersIn` | `/lib/board.js` | Who a checkout is a desk of: its workers on duty, else the one there last, if the board still carries it. |
 | `WORKTREE_ASK` | `/lib/cards.js` | What a worktree verb asks before it runs, by the name of the worktree or kept branch; a verb absent asks nothing. |
 | `WORKTREE_DONE` | `/lib/cards.js` | What a worktree verb did, said before the name of the worktree or kept branch. |

@@ -75,7 +75,7 @@ export function viewHosting(deps: HostingDeps) {
       screen: () => {},
     })
     const common = { board, views: () => viewsOf(board()), layout: deps.layout, declared, kit: deps.declared().kit ?? [] }
-    const rows = tabRegions({ ...common, hosting: () => host, unshown: deps.unshown, onPrefs: (remeasure) => deps.tower.prefs.on(remeasure), runLine: menu.runLine })
+    const rows = tabRegions({ ...common, hosting: () => host, unshown: deps.unshown, store: deps.tower.store, onPrefs: (remeasure) => deps.tower.prefs.on(remeasure), runLine: menu.runLine })
     const host = viewHost({
       ...common,
       tower: deps.tower,

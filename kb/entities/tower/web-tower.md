@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "container",
   "name": "Tower page",
   "summary": "The tower page, the renderer / opens by default: projects as floors, sessions as terminals, shells docked as tabs, and each project's shelf.",
@@ -168,7 +168,12 @@ its tab's `aria-controls` names. The tablist owns its tabs from an empty element
 only tabs while the open shown tab's ⋯ and pins are drawn inside it. A row too narrow for the panes' tabs, as a
 grid cell with heads hidden is, cuts the panes' labels short rather than pushing the scroller out
 of the row.
-A worker that runs opens on its terminal and a stopped one on its Brief; a terminal that ends while its tab is open,
+A worker that runs opens on its terminal and a stopped one on its Brief, unless the viewer chose otherwise in Settings
+(Layout, Workers open on: `VIEWER_KEYS.workerOpens`, in `tower.store`): Brief opens every worker that has one on it,
+and Last used on the worker tab the viewer last picked (`lastTab`, written only while that is chosen), each where the
+worker opens on it, a terminal only while the worker drives. The shared tab row reads the choice
+([`tabRegions`](ref:hub/src/shared/tab-regions.ts#tabRegions), its `store`), so Tower 3D's desks follow it too, and
+opens no default tab before it is read. A terminal that ends while its tab is open,
 picked or not, gives way to the Brief, and pressing Terminal then shows the last screen.
 
 **Regions.** What extensions add to a region the page fills ([`contributionRegions`](ref:hub/src/shared/contribution-regions.ts#contributionRegions))

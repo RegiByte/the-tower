@@ -11,6 +11,7 @@ export {
   seenOf,
   /** @provisional */ VIEWER_DEFAULT,
   VIEWER_KEYS,
+  WORKER_OPENS,
 } from '../shared/viewer.ts'
 export {
   DISMISSED_KEY,
@@ -19,4 +20,5 @@ export type {
   DocColumn,
   DocSide,
   Viewer,
+  WorkerOpens,
 } from '../shared/viewer.ts'

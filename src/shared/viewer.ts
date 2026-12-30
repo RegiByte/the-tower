@@ -26,6 +26,15 @@ export type DocColumn = 'left' | 'center' | 'right'
 /** How wide a document reads: a column of a readable measure, placed by `DocColumn`, or the pane's full width. @since 2.73 */
 export type DocWidth = 'column' | 'full'
 
+/**
+ * The tab a worker opens on where nothing names one: its terminal (its brief once it no longer runs, or where it has no
+ * terminal to drive), its brief, or the tab the viewer last picked among a worker's own (`lastTab`). @since 2.%NEXT:tower%
+ */
+export type WorkerOpens = 'terminal' | 'brief' | 'last'
+
+/** Each way a worker opens, in the order a setting lists them. @since 2.%NEXT:tower% */
+export const WORKER_OPENS: readonly WorkerOpens[] = ['terminal', 'brief', 'last']
+
 /** How far back the Stats panel reads: today by hour, or the last 7 or 30 local days by day. */
 export type StatsRange = 'today' | 'week' | 'month'
 
@@ -63,6 +72,13 @@ export type Viewer = {
   docWidth: DocWidth
   /** Whether a document's contents show as a column beside it, where the pane leaves room for one. @since 2.53 */
   docContents: boolean
+  /** The tab a worker opens on where nothing names one. @since 2.%NEXT:tower% */
+  workerOpens: WorkerOpens
+  /**
+   * The view of the worker tab the viewer last picked, a showing's never, kept only while `workerOpens` is `last`;
+   * empty while none is. @since 2.%NEXT:tower%
+   */
+  lastTab: string
 }
 
 /** Where `tower.store` keeps each field of a viewer's record. */
@@ -83,10 +99,12 @@ export const VIEWER_KEYS = {
   docColumn: 'documents.column',
   docWidth: 'documents.width',
   docContents: 'documents.contents',
+  workerOpens: 'workers.opens',
+  lastTab: 'workers.last-tab',
 } as const satisfies { [K in keyof Viewer]: string }
 
 /** What a viewer's record says while they have kept nothing. */
-export const VIEWER_DEFAULT: Viewer = { dismissed: [], ring: 'once', briefMarkdown: 'rendered', diffLayout: 'unified', changesTree: false, crewsUnfolded: [], crewsOrder: [], statsRange: 'week', tips: true, tipsDismissed: [], seen: null, docContentsSide: 'left', docGutterSide: 'right', docColumn: 'left', docWidth: 'column', docContents: true }
+export const VIEWER_DEFAULT: Viewer = { dismissed: [], ring: 'once', briefMarkdown: 'rendered', diffLayout: 'unified', changesTree: false, crewsUnfolded: [], crewsOrder: [], statsRange: 'week', tips: true, tipsDismissed: [], seen: null, docContentsSide: 'left', docGutterSide: 'right', docColumn: 'left', docWidth: 'column', docContents: true, workerOpens: 'terminal', lastTab: '' }
 
 const isStrings = (kept: unknown) => Array.isArray(kept) && kept.every((x) => typeof x === 'string')
 
