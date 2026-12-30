@@ -40,7 +40,8 @@
  * replays as its fixture, and every surface check holds. Raising the runtime's tested range is then mechanical. Exit
  * 1: the report names each difference by scenario and event, to read. The report is printed and written to
  * `<root>/report.md`; the recordings stay in `<root>/recordings/`, never in the repo. Replacing a fixture and reading
- * the changelog stay human.
+ * the changelog stay human, and a frozen fixture (`test/frozen-fixtures.test.ts`) is never replaced: its scenario
+ * gets a new one.
  *
  * Each step of a scenario waits on what the session's log says, read from the file: never on a sleep or the board.
  * Each scenario runs in `<root>/scenarios/<scenario>`, kept across runs and seeded again on each, so Claude's folder

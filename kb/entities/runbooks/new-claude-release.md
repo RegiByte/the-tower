@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "runbook",
   "name": "New Claude release",
   "summary": "A Claude Code release outside the tested range: the board flags each worker on it and says so once, doctor names it, and the range moves only after `tool:claude-check` records the scenarios again on it and reads clean against the baseline and the fixtures.",
@@ -15,6 +15,7 @@
     "hub/src/shared/health.ts#untestedHtml",
     "hub/test/fixtures/",
     "hub/test/seating.test.ts",
+    "hub/test/frozen-fixtures.test.ts",
     "hub/scripts/runtime-check.ts",
     "hub/scripts/runtime-check.claude.ts#CLAUDE",
     "hub/scripts/runtime-check.ts#due",
@@ -128,7 +129,9 @@ sleep or the board. Compaction takes `autoCompactEnabled` in the directory's `.c
    that differs, is drift: fix the fold (`src/bridge/facts.ts`, `status.ts`, `conversation.ts`, `blocked.ts`)
    against the recording in `<root>/recordings/`, replace the fixture with it under the name the tests already
    use (its home path and host replaced, as every fixture's are), write its expectation by hand from what was
-   observed, `npm test`, then raise the range. A replaced fixture that
+   observed, `npm test`, then raise the range. A fixture [`frozen-fixtures.test.ts`](ref:hub/test/frozen-fixtures.test.ts)
+   names is never replaced: it is the proof that logs of the first releases still fold. The recording becomes a new
+   fixture beside it, which the scenario's `fixture` and the tests of the new behavior name. A replaced fixture that
    [`seating-frozen.json`](ref:hub/test/fixtures/seating-frozen.json) names fails the seats test, whose seats and
    galleries were frozen from the old recording ([`seating.test.ts`](ref:hub/test/seating.test.ts)): its cases there
    are updated in the same commit. A new key or event is read for whether the bridge should use it,
