@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "flow",
   "name": "Sitting at a desk in Tower 3D",
   "summary": "In Tower 3D you aim at a worker's desk and press E: the desk panel opens as a modal over the world, the session's real terminal opens on its terminal stream and claims the PTY size unless another terminal is open on the session, and every key you type reaches the host in order.",
@@ -130,7 +130,8 @@ sequenceDiagram
   still overrides Tower 3D's own `card.head` ([`withDeskFolded`](ref:hub/extensions/tower3d/renderer/src/views.ts#withDeskFolded)). A shell has no card: its
   own head and terminal stay.
 - **The open tab is the app's.** The tab row asks the app which tab is open and tells it what you pick (the `deskPane`
-  of [[tower3d-system]]): none named, the row opens the terminal while the worker drives, else the Brief, and turns
+  of [[tower3d-system]]): none named, the row opens the tab the viewer opens workers on (Settings, Layout, Workers open on, read by the
+  shared row from `tower.store`), by default the terminal while the worker drives, else the Brief, and turns
   to the Brief when the terminal stops driving. A tab asked for from elsewhere (a pending tab on arriving, a keymap
   pane, a note's lines, a showing, a replay) names its pane in the app at once and the row opens it once the card has
   mounted ([`TAB_ENTER`](ref:hub/extensions/tower3d/renderer/src/panels.ts#TAB_ENTER)). A note's lines, which the thread hands

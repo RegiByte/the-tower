@@ -63,6 +63,7 @@ export const scene = {
     const common = { board: () => board, views: () => viewsOf(board), layout: () => ({}), declared, kit }
     const rows = tabRegions({
       ...common, hosting: () => panels, unshown: () => closed, onPrefs: () => noop, runLine: menu.runLine,
+      store: { get: async () => undefined, set: noop, on: () => noop },
     })
     const host = viewHost({
       ...common, tower: /** @type {any} */ ({}),

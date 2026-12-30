@@ -24,6 +24,7 @@ import {
   soundBody,
   tipsBody,
   wirePrefs,
+  workersBody,
 } from '/lib/settings.js'
 import { morphPanel, viewCss, type Mount, type RegionHandle, type ViewCtx } from '/lib/view.js'
 import { readViewer, VIEWER_KEYS, type Viewer } from '/lib/viewer.js'
@@ -223,6 +224,15 @@ export const brief = sectionView(
     host.addEventListener('valuechange', (e) => {
       const markdown = chosen(e, 'data-brief-markdown')
       if (markdown) d().ctx.tower.store.set(VIEWER_KEYS.briefMarkdown, markdown.value)
+    }),
+)
+
+export const workers = sectionView(
+  ({ viewer }) => section('Workers open on', BROWSER, workersBody(viewer.workerOpens)),
+  (host, d) =>
+    host.addEventListener('valuechange', (e) => {
+      const opens = chosen(e, 'data-worker-opens')
+      if (opens) d().ctx.tower.store.set(VIEWER_KEYS.workerOpens, opens.value)
     }),
 )
 

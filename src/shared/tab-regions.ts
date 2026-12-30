@@ -15,6 +15,7 @@ import { menuPins, subjectMenu, type MenuPin } from './subject-menu.ts'
 import { parentOf, shownSubject, type Subject } from './subjects.ts'
 import type { Hosted, HostDeps, ViewHost } from './view-host.ts'
 import { keyedTip } from './view-parts.ts'
+import { VIEWER_KEYS, WORKER_OPENS, type WorkerOpens } from './viewer.ts'
 import { offeredIn, ordered, paneShows, pickView, shownOf, type Pane, type RegionHandle, type TabWords, type View } from './views.ts'
 import { shownKey, shownTitle } from './worker-details.ts'
 
@@ -114,6 +115,8 @@ export type PaneScope = { pane: () => { on: boolean; pane: Pane | undefined }; p
 
 /** A renderer's readers and handlers for the worker tab row. @since 2.184 */
 export type TabRegionsDeps = Pick<HostDeps, 'board' | 'views' | 'layout' | 'declared' | 'kit'> & {
+  /** The viewer's store (`tower.store`), where the tab a worker opens on is read (`VIEWER_KEYS.workerOpens`). @since 2.%NEXT:tower% */
+  store: Pick<HostDeps['tower']['store'], 'get' | 'set' | 'on'>
   hosting: () => Pick<ViewHost, 'tabWords' | 'mountView'>
   unshown: () => ReadonlySet<string>
   onPrefs: (remeasure: () => void) => () => void
@@ -209,8 +212,30 @@ export function tabRegions(deps: TabRegionsDeps) {
     /** The tab a pane names among `all`: a showing's by its subject alone, whatever view the pane names. */
     const named = (all: TabOf[], pane: Pane | undefined) => pane && all.find((t) => (t.showing ? t.subject.key === pane.subject : t.view.id === pane.view && (pane.subject === undefined || t.subject.key === pane.subject)))
 
-    /** The terminal while the worker drives (or has no brief), else its brief. */
-    const byDefault = (all: TabOf[]) => all.find((t) => t.view.id === (can(card, 'drive') || !can(card, 'brief') ? 'tower/terminal' : 'tower/brief')) ?? all[0]
+    /**
+     * The tab the viewer has a worker open on where nothing names one (`VIEWER_KEYS.workerOpens`), and the tab they last
+     * picked (`VIEWER_KEYS.lastTab`): none until read from the store, and no default tab opens before.
+     */
+    let opens: { on: WorkerOpens; last: string } | undefined
+    const readOpens = () =>
+      void Promise.all([deps.store.get(VIEWER_KEYS.workerOpens), deps.store.get(VIEWER_KEYS.lastTab)]).then(([on, last]) => {
+        if (!tabbed.has(self)) return
+        opens = { on: WORKER_OPENS.find((w) => w === on) ?? 'terminal', last: typeof last === 'string' ? last : '' }
+        draw()
+      })
+
+    /** Whether a worker opens on a tab of view `id`: its terminal only while it drives or has no brief, its brief while it has one. */
+    const opensOn = (id: string) => (id === 'tower/terminal' ? can(card, 'drive') || !can(card, 'brief') : id === 'tower/brief' ? can(card, 'brief') : true)
+
+    /**
+     * The tab the viewer opens workers on (`opens`), where the worker opens on it; else the terminal while the worker
+     * drives (or has no brief), else its brief.
+     */
+    const byDefault = (all: TabOf[]) => {
+      const want = opens?.on === 'last' ? opens.last : opens?.on === 'brief' ? 'tower/brief' : 'tower/terminal'
+      const fallback = can(card, 'drive') || !can(card, 'brief') ? 'tower/terminal' : 'tower/brief'
+      return (opensOn(want) ? all.find((t) => !t.showing && t.view.id === want) : undefined) ?? all.find((t) => t.view.id === fallback) ?? all[0]
+    }
 
     /** A tab's words: the view's own `tab` export's while mounted, else what it gave when listed. */
     const wordsOf = (t: TabOf): TabWords => mounted.get(t.key)?.hosted.tab() ?? t.words ?? {}
@@ -305,7 +330,7 @@ export function tabRegions(deps: TabRegionsDeps) {
       if (at && !at.on) return all.find((t) => t.key === open)
       const back = at && !at.pane ? named(all, seenPane) : undefined
       if (back) queueMicrotask(() => scope?.pane().on && !scope.pane().pane && pick(back))
-      return back ?? named(all, at ? at.pane : picked) ?? byDefault(all)
+      return back ?? named(all, at ? at.pane : picked) ?? (opens ? byDefault(all) : undefined)
     }
 
     /** A showing shown is the most recently shown; past `SHOWN_KEPT`, the least recently shown is closed. */
@@ -466,7 +491,7 @@ export function tabRegions(deps: TabRegionsDeps) {
       strip.append(owner, list, opens, listed, addsAt)
       listed.addEventListener('action', (e) => {
         const t = tabsOf().find((t) => itemKey(t) === (e as CustomEvent<{ value: string }>).detail.value)
-        if (t) (swapped = t.key), pick(t)
+        if (t) (swapped = t.key), chose(t)
       })
       /** The tab last picked from the menu. */
       let swapped: string | undefined
@@ -585,6 +610,12 @@ export function tabRegions(deps: TabRegionsDeps) {
       return { view: t.view.id, ...((t.showing || shows) && { subject: t.subject.key }), ...shows }
     }
 
+    /** Opens tab `t` as the viewer picked it, kept as the tab they last picked while workers open on that. */
+    function chose(t: TabOf) {
+      if (opens?.on === 'last' && !t.showing && t.view.id !== opens.last) deps.store.set(VIEWER_KEYS.lastTab, t.view.id)
+      pick(t)
+    }
+
     /** Opens the tab `key`: through the location for the main pane's worker. */
     function pick(t: TabOf) {
       const pane = paneOf(t)
@@ -624,7 +655,7 @@ export function tabRegions(deps: TabRegionsDeps) {
       if (target.closest('[data-unshow], [data-file-call], [data-added], .shown-adds, tower-menu-button')) return
       const key = (target.closest('[data-tab]') as HTMLElement | null)?.dataset.tab
       const t = key && tabsOf().find((t) => t.key === key)
-      if (t) pick(t), queueMicrotask(() => focusTerminalOf(t))
+      if (t) chose(t), queueMicrotask(() => focusTerminalOf(t))
     })
 
     /** Focuses tab `t`'s terminal, true when it has one: a microtask after `pick`, once its panel is open. */
@@ -645,7 +676,7 @@ export function tabRegions(deps: TabRegionsDeps) {
       e.preventDefault()
       to.focus()
       const t = tabsOf().find((t) => t.key === to.dataset.tab)
-      if (t) pick(t)
+      if (t) chose(t)
     })
 
     strip.addEventListener('scroll', (e) => e.target === scrollerOf() && markEdges((e.target as HTMLElement)), true)
@@ -665,6 +696,9 @@ export function tabRegions(deps: TabRegionsDeps) {
     document.fonts.addEventListener('loadingdone', remeasure)
 
     panels.addEventListener('tab', () => draw())
+
+    readOpens()
+    const offStore = deps.store.on((key) => (key === VIEWER_KEYS.workerOpens || key === VIEWER_KEYS.lastTab) && readOpens())
 
     const self = { draw }
     tabbed.add(self)
@@ -710,7 +744,7 @@ export function tabRegions(deps: TabRegionsDeps) {
       toPane(id) {
         const t = tabsOf().find((t) => t.view.id === id)
         if (!t) return false
-        pick(t)
+        chose(t)
         queueMicrotask(() => focusTerminalOf(t) || (strip.querySelector(`[role=tab][data-tab="${CSS.escape(t.key)}"]`) as HTMLElement | null)?.focus())
         return true
       },
@@ -722,6 +756,7 @@ export function tabRegions(deps: TabRegionsDeps) {
         tabbed.delete(self)
         resized.disconnect()
         offPrefs()
+        offStore()
         document.fonts.removeEventListener('loadingdone', remeasure)
         formNow.close()
         for (const key of [...mounted.keys()]) closeTab(key)

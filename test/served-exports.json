@@ -3406,6 +3406,10 @@
         },
         "wirePrefs": {
           "since": "2.0"
+        },
+        "workersBody": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
         }
       },
       "types": {
@@ -4136,6 +4140,9 @@
         "VIEWER_KEYS": {
           "since": "2.0"
         },
+        "WORKER_OPENS": {
+          "since": "2.%NEXT:tower%"
+        },
         "readViewer": {
           "since": "2.0"
         },
@@ -4162,6 +4169,9 @@
         },
         "Viewer": {
           "since": "2.0"
+        },
+        "WorkerOpens": {
+          "since": "2.%NEXT:tower%"
         }
       }
     },

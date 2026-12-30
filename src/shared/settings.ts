@@ -31,7 +31,7 @@
  */
 import type { SchemeChoice } from './shelf-page.ts'
 import { BRIEF_MARKDOWNS, BRIEF_MARKDOWN_LABEL, BRIEF_MARKDOWN_MEANS } from './brief.ts'
-import type { BriefMarkdown, DocSide } from './viewer.ts'
+import { WORKER_OPENS, type BriefMarkdown, type DocSide, type WorkerOpens } from './viewer.ts'
 import { esc } from './format.ts'
 import { type SOUNDS, REMIND_MS, RINGS, type Ring, type Sound } from './rings.ts'
 import { ICON } from './icons.ts'
@@ -134,6 +134,17 @@ export const markdownBody = (markdown: BriefMarkdown) =>
 
 /** How the brief draws prompts and answers, as a section of the popover (`markdownBody`). */
 export const markdownSection = (markdown: BriefMarkdown) => section('Brief', 'prompts and answers', markdownBody(markdown))
+
+const WORKER_OPENS_LABEL: Record<WorkerOpens, string> = { terminal: 'Terminal', brief: 'Brief', last: 'Last used' }
+const WORKER_OPENS_MEANS: Record<WorkerOpens, string> = {
+  terminal: 'its terminal while it runs, its Brief once it stops',
+  brief: 'its Brief, prompts and answers with the chat box under them',
+  last: 'the tab you last picked on any worker',
+}
+
+/** The tab a worker opens on when you go to it: its terminal, its Brief, or the tab last used. @since 2.%NEXT:tower% */
+export const workersBody = (opens: WorkerOpens) =>
+  choiceRow('Workers open on', 'worker-opens', opens, WORKER_OPENS.map((w) => ({ value: w, label: WORKER_OPENS_LABEL[w], means: WORKER_OPENS_MEANS[w] })))
 
 /** Whether Changes draws its file tree beside the diffs, the same choice as the Files button in its head. @since 2.47 */
 export const changesBody = (tree: boolean) =>
