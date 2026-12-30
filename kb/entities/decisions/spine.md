@@ -52,7 +52,8 @@ lifecycle inside a renderer; the spine covers resources with one inside the proc
   left at 1.90 for the quota extension's slot, [[probes]]), whose source is the running extensions' slots (their manifests' and those
   their folds give, the policies extension's among them), read from `core:extensions`, all called as
   `{t: 'tower', id: 'slot', of}`, `of` the slot's extension.
-- `core:perf` ([`perf`](ref:hub/src/tower/perf.ts#perf)): server timings shared by HTTP and the publisher while observed.
+- `core:perf` ([`perf`](ref:hub/src/tower/perf.ts#perf)): server timings shared by HTTP and the publisher while observed,
+  and the board-stream opens the publisher records always.
 - `core:publisher` ([`publisher`](ref:hub/src/tower/publisher.ts#publisher)): the board derived from the config and
   the system, its SSE clients and the minute's clock, and the listeners each changed board is handed to, frozen (the
   extensions' board triggers).
