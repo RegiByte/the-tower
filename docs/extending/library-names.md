@@ -312,7 +312,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `gistRepeatsHead` | `/lib/cards.js` | Whether a card's gist only repeats its head: the gist is its prompt, and the head that prompt's opening line, so the card leaves the gist out. |
 | `Glyph` | `/lib/layout.js` | A command's glyph: one of the core's icons by name (`ICON` of `/lib/view.js`), or an SVG its extension serves at `href`. |
 | `glyphHtml` | `/lib/layout.js` | A glyph as html: a core icon inline, an extension's SVG as a mask in the ink around it (`.glyph` of `/design.css`). |
-| `glyphOf` | `/lib/layout.js` | The glyph an action's words name: a command's, while its extension runs; none for a verb, or a command that names none. |
+| `glyphOf` | `/lib/layout.js` | The glyph an action's command or verb names in its manifest, while its extension runs; none when it names none. |
 | `goneBases` | `/lib/cards.js` | Per repo whose recorded base is gone on origin: what its absorbed check ran against instead. |
 | `goneHome` | `/lib/board.js` | A worker gone home from a crew: off duty, and nobody under it on duty, so drawing it holds no one up. |
 | `goneHomeLine` | `/lib/board.js` | How many of a crew went home, in words: `3 gone home`. |

@@ -632,9 +632,13 @@ const unguidedWords = (manifest: Manifest, guided: Guided | undefined): LoadProb
   return typed && !guided ? [warn('cli', 'it declares words and no guidance, so no worker learns they exist: add guidance, its brief saying when to use them', 'guidance')] : []
 }
 
-/** The commands and views whose icon names an SVG its client folder doesn't hold. */
+/** The commands, views and verbs whose icon names an SVG its client folder doesn't hold. */
 const iconProblems = (manifest: Manifest, client: ClientRead | undefined): LoadProblem[] =>
-  [...Object.entries(manifest.commands ?? {}).map(([name, c]) => [`commands.${name}`, c.words.icon] as const), ...Object.entries(manifest.views ?? {}).map(([name, v]) => [`views.${name}`, v.words.icon] as const)].flatMap(([at, icon]) => {
+  [
+    ...Object.entries(manifest.commands ?? {}).map(([name, c]) => [`commands.${name}`, c.words.icon] as const),
+    ...Object.entries(manifest.views ?? {}).map(([name, v]) => [`views.${name}`, v.words.icon] as const),
+    ...Object.entries(manifest.verbs ?? {}).map(([name, v]) => [`verbs.${name}`, v.words?.icon] as const),
+  ].flatMap(([at, icon]) => {
     if (!icon || !SVG_PATH.test(icon) || client?.svgs.includes(icon)) return []
     return [error('invalid', `${icon} is no SVG of its client folder: add the file, or name one of the core's icons`, `${at}.words.icon`)]
   })
