@@ -62,11 +62,13 @@ class TowerSplit extends HTMLElement {
   #group?: UiResizableElement
   #panels: HTMLElement[] = []
   #handle?: HTMLElement
-  #probe?: HTMLElement
+  #probes: HTMLElement[] = []
   #held: string | null = null
   #limits = { min: 0, max: 0 }
   #frame = 0
   #observer?: ResizeObserver
+  /** The group's content box as its last resize reported it: the space the two panes share, the grip taking none. */
+  #box = { width: 0, height: 0 }
 
   connectedCallback() {
     if (this.#group) return this.#observe()
@@ -79,17 +81,19 @@ class TowerSplit extends HTMLElement {
       return panel
     })
     const handle = document.createElement('ui-resizable-handle')
-    const probe = document.createElement('div')
-    probe.setAttribute('aria-hidden', 'true')
-    probe.style.cssText = PROBE_STYLE
+    const probes = ['min', 'max', 'size'].map(() => {
+      const probe = document.createElement('div')
+      probe.setAttribute('aria-hidden', 'true')
+      probe.style.cssText = PROBE_STYLE
+      return probe
+    })
     group.append(this.#panels[0], handle, this.#panels[1])
-    this.replaceChildren(group, probe)
+    this.replaceChildren(group, ...probes)
     this.#group = group
     this.#handle = handle
-    this.#probe = probe
+    this.#probes = probes
     this.#held = this.getAttribute('size')
     this.#sync()
-    this.#panels[this.#sizedIndex()].setAttribute('default-size', `${this.#want()}px`)
     group.addEventListener('layoutchange', this.#onChange)
     group.addEventListener('layoutcommit', this.#onCommit)
     handle.addEventListener('dblclick', this.#onReset)
@@ -110,9 +114,16 @@ class TowerSplit extends HTMLElement {
     this.#schedule()
   }
 
-  /** Its own resizes hold the sized pane's px, before the frame is painted. */
+  /**
+   * Its own resizes hold the sized pane's px, before the frame is painted, the first laying the panes out: read from the
+   * observer's entry, the group's size costs no layout of its own.
+   */
   #observe() {
-    this.#observer ??= new ResizeObserver(() => this.#apply())
+    this.#observer ??= new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      this.#box = { width, height }
+      this.#apply()
+    })
     this.#observer.observe(this.#group!)
   }
 
@@ -143,31 +154,25 @@ class TowerSplit extends HTMLElement {
     this.#panels.forEach((panel, i) => (panel.dataset.towerSplit = i === this.#sizedIndex() ? 'sized' : 'rest'))
   }
 
-  /** A CSS length in px along the split's axis, its `%` of the whole split. */
-  #px(length: string) {
-    const probe = this.#probe!
+  /** CSS lengths in px along the split's axis, their `%` of the whole split: all written, then all read, in one layout. */
+  #px(...lengths: string[]) {
     const axis = this.#vertical() ? 'height' : 'width'
-    probe.style[axis] = length
-    const px = probe.getBoundingClientRect()[axis]
-    probe.style[axis] = '0'
+    lengths.forEach((length, i) => (this.#probes[i].style[axis] = length))
+    const px = lengths.map((_, i) => this.#probes[i].getBoundingClientRect()[axis])
+    for (const probe of this.#probes) probe.style[axis] = '0'
     return px
   }
 
   /** The space the two panes share, the grip's own left out, as the SDK counts its percent. */
   #space() {
-    const axis = this.#vertical() ? 'height' : 'width'
-    return this.#panels.reduce((sum, panel) => sum + panel.getBoundingClientRect()[axis], 0)
+    return this.#box[this.#vertical() ? 'height' : 'width']
   }
 
-  #bounds() {
-    const min = this.#px(this.getAttribute('min') ?? '0px')
-    return { min, max: Math.max(min, this.#px(this.getAttribute('max') ?? '100%')) }
-  }
-
-  /** The px the sized pane should have now, within its bounds. */
-  #want() {
-    const { min, max } = this.#bounds()
-    return Math.min(max, Math.max(min, this.#px(this.#held ?? this.getAttribute('default-size') ?? '50%')))
+  /** The sized pane's bounds, and the px it should have now within them. */
+  #measure() {
+    const [min, most, size] = this.#px(this.getAttribute('min') ?? '0px', this.getAttribute('max') ?? '100%', this.#held ?? this.getAttribute('default-size') ?? '50%')
+    const max = Math.max(min, most)
+    return { min, max, want: Math.min(max, Math.max(min, size)) }
   }
 
   /**
@@ -180,7 +185,7 @@ class TowerSplit extends HTMLElement {
     const space = this.#space()
     if (!space || this.hasAttribute('disabled')) return
     const percent = (px: number) => String((px / space) * 100)
-    const { min, max } = this.#bounds()
+    const { min, max, want } = this.#measure()
     this.#limits = { min, max }
     const sized = this.#panels[this.#sizedIndex()]
     sized.setAttribute('min-size', percent(min))
@@ -188,7 +193,7 @@ class TowerSplit extends HTMLElement {
     const step = Number(this.getAttribute('step') ?? STEP_PX)
     group.setAttribute('step', percent(step))
     group.setAttribute('large-step', percent(step * LARGE_STEPS))
-    const share = (this.#want() / space) * 100
+    const share = (want / space) * 100
     queueMicrotask(() => {
       group.api.setLayout(this.#sizedIndex() === 0 ? [share, 100 - share] : [100 - share, share])
       this.#describe()
