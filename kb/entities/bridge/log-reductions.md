@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "library",
   "name": "Log reductions",
   "summary": "Pure functions over session logs and streams: status, facts, screens, conversations, briefs, resume chains, messages, leftovers and peer names, rate-limit readings, stats, and the board that gathers them for every renderer.",
@@ -20,6 +20,7 @@
     "hub/src/bridge/messages.ts#delivered",
     "hub/src/bridge/messages.ts#receipts",
     "hub/test/stats.test.ts",
+    "hub/test/frozen-fixtures.test.ts",
     "hub/src/bridge/screen.ts#snapshot",
     "hub/src/bridge/screen.ts#lastFrame",
     "hub/src/bridge/status.ts#withLiveness",
@@ -166,4 +167,7 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   [[extensions]]): the core's never reads them. Its shape, field by field, is the board schema
   (`src/shared/board.schema.json`, served at `GET /schema`).
 
-`npm test` replays the recorded sessions in `test/fixtures/*.jsonl` against hand-written expectations.
+`npm test` replays the recorded sessions in `test/fixtures/*.jsonl` against hand-written expectations. Since a log
+is never migrated ([[logs-are-facts]]), five of them recorded by the first releases are frozen
+([`frozen-fixtures.test.ts`](ref:hub/test/frozen-fixtures.test.ts)): held to their bytes and replayed to the facts
+they show, they prove today's folds still read the shapes those releases wrote, and are never regenerated.
