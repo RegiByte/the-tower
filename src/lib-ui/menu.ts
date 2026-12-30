@@ -24,7 +24,7 @@ export const elements = {
       presentation: '`auto`: a sheet from the bottom of a small touch screen, a popover elsewhere; `sheet`: always a sheet.',
     },
     properties: {
-      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, shows as a muted line under its label, at most two lines (its backtick spans drawn as code), and describes it whole to a screen reader without naming it; hints are found by value, so items sharing a value share one.",
+      items: "What it offers, as the SDK's `MenuData`: items (`{value, label}`), groups, separators, checkboxes, radio groups and submenus. Set it on `payloadchange`. An item's, checkbox's or radio item's `hint`, the tower's own, shows as a muted line under its label, at most two lines (its backtick spans drawn as code), and describes it whole to a screen reader without naming it. An item's, checkbox's or radio item's `icon`, the tower's own too, is the html of a mark drawn before its label (an `<svg>` of `ICON`), in a column every label of the menu lines up after, and is no part of its name or what typing finds it by. Hints and icons are found by value, so items sharing a value share them.",
       open: 'Whether it is open.',
       api: "The SDK's menu controller.",
       openAt: '`openAt(payload, anchor)`: opens it for a subject at an element or a point (`{x, y}`), as a right-click on an area does; resolves once it closes.',
@@ -61,24 +61,27 @@ export const elements = {
   },
 } satisfies Record<string, ElementContract>
 
-/** An item of a `<tower-menu>`. `value`: what `action` says as it is chosen; `hint`: a muted line under its label; `shortcut`: the chord shown beside it, which runs it; `destructive`: drawn as what can't be undone. */
-type MenuItem = { type?: 'item'; value: string; label: string; hint?: string; disabled?: boolean; keywords?: string[]; shortcut?: string; destructive?: boolean; closeOnSelect?: boolean }
+/** An item of a `<tower-menu>`. `value`: what `action` says as it is chosen; `hint`: a muted line under its label; `icon`: the html of a mark before it; `shortcut`: the chord shown beside it, which runs it; `destructive`: drawn as what can't be undone. */
+type MenuItem = { type?: 'item'; value: string; label: string; hint?: string; icon?: string; disabled?: boolean; keywords?: string[]; shortcut?: string; destructive?: boolean; closeOnSelect?: boolean }
 
 /** A box that says whether it is `checked`, `defaultChecked` where the page doesn't keep it. */
-type MenuCheckbox = { type: 'checkbox'; value: string; label: string; hint?: string; checked?: boolean; defaultChecked?: boolean; disabled?: boolean; closeOnSelect?: boolean }
+type MenuCheckbox = { type: 'checkbox'; value: string; label: string; hint?: string; icon?: string; checked?: boolean; defaultChecked?: boolean; disabled?: boolean; closeOnSelect?: boolean }
 
 /** Items one of which is chosen: `value`, or `defaultValue` where the page doesn't keep it. */
-type MenuRadioGroup = { type: 'radio-group'; name: string; label?: string; value?: string | null; defaultValue?: string | null; items: { value: string; label: string; hint?: string; disabled?: boolean }[] }
+type MenuRadioGroup = { type: 'radio-group'; name: string; label?: string; value?: string | null; defaultValue?: string | null; items: { value: string; label: string; hint?: string; icon?: string; disabled?: boolean }[] }
 
 /** What a `<tower-menu>` offers, in order: an item, a plain string for one whose value and label are the string, a separator, a checkbox, a radio group, and a group or a submenu of the same. */
 export type TowerMenuData = (string | MenuItem | { type: 'separator' } | MenuCheckbox | MenuRadioGroup | { type: 'group'; label?: string; items: TowerMenuData } | { type: 'submenu'; label: string; items: TowerMenuData; disabled?: boolean })[]
 
-/** The hint of each item of `items` that has one, by its value. */
-const hintsOf = (items: TowerMenuData, into = new Map<string, string>()): Map<string, string> => {
+/** What the tower draws on an item beside what the SDK does: its hint and its icon. */
+type Extras = { hint?: string; icon?: string }
+
+/** The hint and icon of each item of `items` that has either, by its value. */
+const extrasOf = (items: TowerMenuData, into = new Map<string, Extras>()): Map<string, Extras> => {
   for (const item of items) {
     if (typeof item === 'string') continue
-    if ('items' in item) hintsOf(item.items as TowerMenuData, into)
-    else if ('hint' in item && item.hint) into.set(item.value, item.hint)
+    if ('items' in item) extrasOf(item.items as TowerMenuData, into)
+    else if ('value' in item && (('hint' in item && item.hint) || ('icon' in item && item.icon))) into.set(item.value, { hint: item.hint || undefined, icon: item.icon || undefined })
   }
   return into
 }
@@ -103,16 +106,16 @@ const hintSpans = (hint: string): { code: boolean; text: string }[] => {
   return spans.filter((span) => span.text)
 }
 
-/** The hint each line was last drawn from. */
-const drawnHint = new WeakMap<Element, string>()
+/** The hint each line, or the icon each icon part, was last drawn from. */
+const drawnFrom = new WeakMap<Element, string>()
 
-/** `items` as the SDK takes them: without their hints. */
+/** `items` as the SDK takes them: without their hints and icons. */
 const bare = (items: TowerMenuData): MenuData =>
   items.map((item) => {
     if (typeof item === 'string') return item
     if ('items' in item) return { ...item, items: bare(item.items as TowerMenuData) } as MenuData[number]
-    if (!('hint' in item)) return item
-    const { hint: _, ...entry } = item
+    if (!('hint' in item) && !('icon' in item)) return item
+    const { hint: _, icon: __, ...entry } = item
     return entry
   })
 
@@ -148,8 +151,8 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
   static observedAttributes = ['modal', 'loop', 'presentation']
   #inner?: HTMLElementTagNameMap['ui-menu']
   #items?: TowerMenuData
-  #hints = new Map<string, string>()
-  /** The SDK renders items as the menu and its submenus open: each rendered item gets its hint as it appears. */
+  #extras = new Map<string, Extras>()
+  /** The SDK renders items as the menu and its submenus open: each rendered item gets its hint and icon as it appears. */
   #rendered = new MutationObserver(() => this.#describe())
 
   connectedCallback() {
@@ -210,7 +213,8 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
   }
 
   /**
-   * Each rendered item with a value shows its hint as a line under its label, and an item without one shows none. The
+   * Each rendered item with a value shows its icon before its label (`#iconOf`) and its hint as a line under it, and an
+   * item without either shows none. The
    * line is hidden from the item's name and is its description instead, whole while the line shows at most two lines.
    * Its backtick spans are drawn as `<code>`. Items are found by tag: the SDK marks a part's
    * `data-slot` after rendering it. The line's id encodes the value, which may hold the whitespace an id list splits on.
@@ -219,7 +223,8 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
   #describe() {
     for (const item of this.#inner?.querySelectorAll(':is(ui-menu-item, ui-menu-checkbox-item, ui-menu-radio-item)[value]') ?? []) {
       const value = item.getAttribute('value')!
-      const hint = this.#hints.get(value)
+      const { hint, icon } = this.#extras.get(value) ?? {}
+      this.#iconOf(item, icon)
       const line = item.querySelector(':scope > small')
       if (hint === undefined) {
         line?.remove()
@@ -227,14 +232,27 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
         continue
       }
       const id = `${this.id}--hint:${encodeURIComponent(value)}`
-      if (line && drawnHint.get(line) === hint && line.id === id) continue
+      if (line && drawnFrom.get(line) === hint && line.id === id) continue
       const shown = line ?? item.appendChild(document.createElement('small'))
       shown.id = id
       shown.setAttribute('aria-hidden', 'true')
       shown.replaceChildren(...hintSpans(hint).map((span) => (span.code ? Object.assign(document.createElement('code'), { textContent: span.text }) : span.text)))
-      drawnHint.set(shown, hint)
+      drawnFrom.set(shown, hint)
       item.setAttribute('aria-describedby', shown.id)
     }
+  }
+
+  /**
+   * An item's icon as the SDK's icon part, first in the item, which keeps it out of the item's name and typeahead and
+   * marks the menu `data-has-icons` so every label lines up; an item without one holds none.
+   */
+  #iconOf(item: Element, icon: string | undefined) {
+    const part = item.querySelector(':scope > ui-menu-item-icon')
+    if (icon === undefined) return part?.remove()
+    if (part && drawnFrom.get(part) === icon) return
+    const shown = part ?? item.insertBefore(document.createElement('ui-menu-item-icon'), item.firstChild)
+    shown.innerHTML = icon
+    drawnFrom.set(shown, icon)
   }
 
   #copy(inner: Element, name: string) {
@@ -255,7 +273,7 @@ class TowerMenu extends HTMLElement implements TowerMenuElement {
 
   set items(items: TowerMenuData) {
     this.#items = items
-    this.#hints = hintsOf(items)
+    this.#extras = extrasOf(items)
     if (this.#inner) this.#inner.items = bare(items)
     this.#describe()
   }

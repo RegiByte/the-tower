@@ -4,7 +4,8 @@ import { fail } from '../checks.js'
  * `<tower-menu>` over four subjects' rows redrawn through the morph every 100 ms once started: opened by a right-click on
  * a `<tower-menu-area>` and by Enter on a `<tower-menu-button>`, its submenu, its action, a checkbox item, its focus
  * coming back and its subject said again on an opening for the same one. The rows sit where `ROWS` says, so a driver's
- * right-click lands on one without reading the frame first. Below them, a `<tower-menu-button>` around a button of the
+ * right-click lands on one without reading the frame first. Its verbs show their icons, a verb without one lined up
+ * with those that have one, and an icon is no part of its item's name. Below them, a `<tower-menu-button>` around a button of the
  * page's own, "More…", opens a menu of its own: ↓ and ↑ open it on its first and last item, typing finds an item, a
  * checkbox item stays open, a radio item shows the check of the one chosen and says a choice as the menu's
  * `valuechange`, Escape gives focus back to the page's button.
@@ -35,16 +36,23 @@ const moreItems = (/** @type {string} */ density) => [
   { type: 'group', label: 'Pin to the row', items: [{ type: 'checkbox', value: 'pin/stats', label: 'Stats', checked: false }] },
 ]
 
-/** @type {Record<string, string[]>} */
-const VERBS = { floor: ['New worker', 'Tidy'], worker: ['Open', 'Message', 'Send home'], tab: ['Open', 'Close'] }
+/**
+ * Each kind's verbs, by label, each with the name of its icon where it has one, and a hint where it has one.
+ * @type {Record<string, { label: string, icon?: string, hint?: string }[]>}
+ */
+const VERBS = {
+  floor: [{ label: 'New worker', icon: 'plus' }, { label: 'Tidy' }],
+  worker: [{ label: 'Open', icon: 'shell' }, { label: 'Message', icon: 'thread', hint: 'Write to it in its thread.' }, { label: 'Send home', icon: 'sendHome' }],
+  tab: [{ label: 'Open' }, { label: 'Close' }],
+}
 
-const itemsOf = (/** @type {string} */ id) => {
+const itemsOf = (/** @type {string} */ id, /** @type {Record<string, string>} */ icons) => {
   const s = /** @type {(typeof SUBJECTS)[number]} */ (SUBJECTS.find((x) => x.id === id))
   return [
-    { type: 'group', label: s.name, items: VERBS[s.kind].map((v) => ({ value: `${id}/${v.toLowerCase()}`, label: v })) },
+    { type: 'group', label: s.name, items: VERBS[s.kind].map((v) => ({ value: `${id}/${v.label.toLowerCase()}`, label: v.label, ...(v.icon && { icon: icons[v.icon] }), ...(v.hint && { hint: v.hint }) })) },
     { type: 'separator' },
     { type: 'submenu', label: 'Kept', items: [{ value: `${id}/drafts`, label: 'Drafts' }, { value: `${id}/reviews`, label: 'Reviews' }] },
-    { type: 'checkbox', value: `${id}/open`, label: 'Open here', checked: true, closeOnSelect: true },
+    { type: 'checkbox', value: `${id}/open-here`, label: 'Open here', checked: true, closeOnSelect: true },
   ]
 }
 
@@ -66,6 +74,7 @@ export const scene = {
   async wire(doc, win) {
     const { subjectHtml, subjectMenuHtml } = await import('/lib/elements.js')
     const { morph } = await import('/lib/morph.js')
+    const { ICON } = await import('/lib/view.js')
     await import('/lib-ui/menu.js')
     await Promise.all(['tower-menu', 'ui-menu'].map((t) => customElements.whenDefined(t)))
     let tick = 0
@@ -94,7 +103,7 @@ export const scene = {
     more.addEventListener('valuechange', (e) => (moreLog.push(['value', detailOf(e).value]), (more.items = moreItems(detailOf(e).value))))
     const moreContent = () => more.querySelector('[data-slot="menu-content"]')
     const detailOf = (/** @type {Event} */ e) => /** @type {CustomEvent<{ value: any, reason?: string, checked?: boolean }>} */ (e).detail
-    root.addEventListener('payloadchange', (e) => (log.push(['payload', detailOf(e).value]), (menu.items = itemsOf(detailOf(e).value))))
+    root.addEventListener('payloadchange', (e) => (log.push(['payload', detailOf(e).value]), (menu.items = itemsOf(detailOf(e).value, ICON))))
     root.addEventListener('openchange', (e) => log.push([/** @type {Element} */ (e.target).localName, 'open', detailOf(e).value, detailOf(e).reason]))
     root.addEventListener('action', (e) => log.push(['action', detailOf(e).value]))
     root.addEventListener('checkedchange', (e) => log.push(['checked', detailOf(e).value, detailOf(e).checked]))
@@ -137,6 +146,34 @@ export const scene = {
       checked: (/** @type {string} */ value) => {
         const seen = { open: menu.open, last: log.filter((l) => l[0] === 'checked').at(-1) }
         if (seen.open || seen.last?.[1] !== value || seen.last?.[2] !== false) fail(`the menu didn't fire checkedchange for ${value} and close`, seen)
+        return seen
+      },
+      /**
+       * The open menu's items each show `icons`' icons first, `data-has-icons` on its content, every label starting at
+       * one x whether its item has an icon or not, the hint under the label, not the icon, and each item named by its
+       * words alone.
+       */
+      iconsLined: (/** @type {string[]} */ icons) => {
+        const list = content()
+        const items = [...(list?.querySelectorAll('[role^="menuitem"]') ?? [])].filter((i) => i.closest('[data-slot="menu-content"]') === list)
+        const words = (/** @type {Element} */ i) => [...i.childNodes].find((n) => n.nodeType === 3 && n.textContent?.trim())
+        const textX = (/** @type {Node | undefined} */ node) => {
+          if (!node) return null
+          const range = doc.createRange()
+          range.selectNodeContents(node)
+          return Math.round(range.getBoundingClientRect().x)
+        }
+        const seen = {
+          lined: list?.hasAttribute('data-has-icons'),
+          icons: items.filter((i) => i.querySelector(':scope > [data-slot="menu-item-icon"] svg')).map((i) => words(i)?.textContent?.trim()),
+          xs: [...new Set(items.map((i) => textX(words(i))).filter((x) => x !== null))],
+          hints: items.flatMap((i) => [...i.querySelectorAll(':scope > small')].map((h) => (textX(h.firstChild ?? undefined) ?? 0) - (textX(words(i)) ?? 0))),
+          hidden: items.every((i) => [...i.querySelectorAll('[data-slot="menu-item-icon"]')].every((p) => p.querySelector('svg')?.getAttribute('aria-hidden') === 'true')),
+        }
+        if (!seen.lined || JSON.stringify(seen.icons) !== JSON.stringify(icons)) fail(`only ${icons.join(', ')} should show icons`, seen)
+        if (seen.xs.length !== 1) fail('every label should start at one x', seen)
+        if (seen.hints.some((d) => d !== 0)) fail('a hint should start under its label', seen)
+        if (!seen.hidden) fail('an icon should be hidden from assistive tech', seen)
         return seen
       },
       focusButton: (/** @type {number} */ i) => (win.focus(), button(i).focus(), doc.activeElement?.getAttribute('aria-label')),

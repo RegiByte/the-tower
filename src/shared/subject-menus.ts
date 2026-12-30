@@ -1,6 +1,8 @@
 import type { Board } from '../bridge/board.ts'
 import type { Press } from './press.ts'
 import type { Subject } from './subjects.ts'
+import { glyphHtml, glyphOf } from './adds.ts'
+import { ICON } from './icons.ts'
 import { subjectMenu, type MenuLine, type MenuPick, type Opened, type SubjectMenu } from './subject-menu.ts'
 
 type Runners = { [T in MenuPick['t']]: (does: Extract<MenuPick, { t: T }>, press: Press) => void }
@@ -76,18 +78,29 @@ const PLACED = '\t'
  */
 export const placedKey = (key: string, place: string) => `${key}${PLACED}${place}`
 
-/** A line of `subjectMenu` as `<tower-menu>`'s data: a tick where it says what is open, its hint under its label. */
-const itemOf = (l: MenuLine) => ({
-  ...(l.open === undefined ? { value: l.id, label: l.label, ...(l.destructive && { destructive: true }) } : { type: 'checkbox' as const, value: l.id, label: l.label, checked: l.open, closeOnSelect: true }),
-  ...(l.hint && { hint: l.hint }),
-})
+/** A line's icon as html: an extension's action its manifest's glyph, any other line its own icon; none where it names none. */
+const iconHtml = (board: Board, l: MenuLine): string | undefined => {
+  if (l.does.t !== 'added') return l.icon && ICON[l.icon]
+  const glyph = glyphOf(board, l.does.action)
+  return glyph && glyphHtml(glyph)
+}
+
+/** A line of `subjectMenu` as `<tower-menu>`'s data: a tick where it says what is open, its icon before its label, its hint under it. @since 2.%NEXT:tower% */
+export const menuItemOf = (board: Board, l: MenuLine) => {
+  const icon = iconHtml(board, l)
+  return {
+    ...(l.open === undefined ? { value: l.id, label: l.label, ...(l.destructive && { destructive: true }) } : { type: 'checkbox' as const, value: l.id, label: l.label, checked: l.open, closeOnSelect: true }),
+    ...(l.hint && { hint: l.hint }),
+    ...(icon && { icon }),
+  }
+}
 
 /** Groups as the SDK's menu data: each under its name, a line between groups. */
 const separated = <G>(all: G[], item: (g: G) => object) => all.flatMap((g, n) => [...(n ? [{ type: 'separator' as const }] : []), item(g)])
 
 /** A subject's menu as the SDK's menu data, less the lines `omit` says, and the groups that leaves empty. */
-const itemsOf = (m: SubjectMenu, omit: (line: MenuLine) => boolean) =>
-  separated(m.groups.map((g) => ({ ...g, lines: g.lines.filter((l) => 'lines' in l || !omit(l)) })).filter((g) => g.lines.length), (g) => ({ type: 'group' as const, label: g.label, items: g.lines.map((l) => ('lines' in l ? { type: 'submenu' as const, label: l.label, items: l.lines.map(itemOf) } : itemOf(l))) }))
+const itemsOf = (board: Board, m: SubjectMenu, omit: (line: MenuLine) => boolean) =>
+  separated(m.groups.map((g) => ({ ...g, lines: g.lines.filter((l) => 'lines' in l || !omit(l)) })).filter((g) => g.lines.length), (g) => ({ type: 'group' as const, label: g.label, items: g.lines.map((l) => ('lines' in l ? { type: 'submenu' as const, label: l.label, items: l.lines.map((sub) => menuItemOf(board, sub)) } : menuItemOf(board, l))) }))
 
 /**
  * The submenu that pins a subject's lines into the region beside it, each checked where the layout pins it, and last
@@ -144,7 +157,7 @@ export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: Subje
       label: g.label,
       items: g.lines.map((l) => ({ value: `${ASIDE}${aside.indexOf(l)}`, label: l.label, ...(!l.run && { disabled: true }), ...(l.destructive && { destructive: true }) })),
     }))
-    menu.items = [...asideItems, ...(asideItems.length ? [{ type: 'separator' as const }] : []), ...itemsOf(m, omit), ...(pinning ? [{ type: 'separator' as const }, pinsItem(pinning)] : [])]
+    menu.items = [...asideItems, ...(asideItems.length ? [{ type: 'separator' as const }] : []), ...itemsOf(board(), m, omit), ...(pinning ? [{ type: 'separator' as const }, pinsItem(pinning)] : [])]
   })
 
   const run = (e: Event) => {

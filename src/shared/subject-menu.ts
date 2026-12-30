@@ -18,7 +18,8 @@ import { documentReference } from './document-key.ts'
 import { mediaTypeOf } from './media.ts'
 import { projectDirs, repoName, worktreePath } from './repos.ts'
 import { hashOf } from './views.ts'
-import type { IconName } from './icons.ts'
+import { originIconName, SHELF_ICON_NAME, type IconName } from './icons.ts'
+import { shelfKind } from './shelf-words.ts'
 import type { ActionPick, AddedPick, GoTarget, OpenPick } from './palette.ts'
 import type { Hold } from './regions.ts'
 import { type Subject, cardSubject, collectionSubject, floorSubject, itemSubject, shownSubject, subjectAt } from './subjects.ts'
@@ -113,26 +114,26 @@ const floorMenu = (board: Board, f: Floor, ctx: MenuContext): SubjectMenu => {
   const key = `floor:${f.id}`
   const verbs = f.actions.filter((a) => !UNLISTED_FLOOR.has(verbId('floor', a.verb))).map((a): MenuLine => {
     const words = VERB_WORDS[verbId('floor', a.verb)]
-    return { id: verbId('floor', a.verb), label: words.label, hint: words.hint, ...(words.destructive && { destructive: true as const }), does: { t: 'action', subject: 'floor', verb: a.verb, project: f.id } }
+    return { id: verbId('floor', a.verb), label: words.label, hint: words.hint, ...(words.destructive && { destructive: true as const }), ...iconOfVerb(verbId('floor', a.verb)), does: { t: 'action', subject: 'floor', verb: a.verb, project: f.id } }
   })
   const past = pastCount(f)
-  const archive: MenuLine[] = past ? [{ id: 'archive', label: 'Past workers', hint: past === 1 ? '1 worker and its conversations' : `${past} workers and their conversations`, open: isOpen(ctx, key, 'tower/archive'), does: { t: 'open', subject: key, view: 'tower/archive' } }] : []
+  const archive: MenuLine[] = past ? [{ id: 'archive', label: 'Past workers', hint: past === 1 ? '1 worker and its conversations' : `${past} workers and their conversations`, icon: 'archive', open: isOpen(ctx, key, 'tower/archive'), does: { t: 'open', subject: key, view: 'tower/archive' } }] : []
   const kept = f.collections.map((c): MenuLine => {
     const subject = `collection:${f.id}/${c.id}`
-    return { id: subject, label: c.label, hint: `${keptCount(c.items.length)}${c.description ? `: ${c.description}` : ''}`, open: isOpen(ctx, subject, COLLECTION_VIEW), does: { t: 'open', subject, view: COLLECTION_VIEW } }
+    return { id: subject, label: c.label, hint: `${keptCount(c.items.length)}${c.description ? `: ${c.description}` : ''}`, icon: 'collection', open: isOpen(ctx, subject, COLLECTION_VIEW), does: { t: 'open', subject, view: COLLECTION_VIEW } }
   })
   const shelf = (f.shelf ?? []).map((entry, n): MenuLine => {
     const subject = `shelf:${f.id}/${n}`
     const link = 'link' in entry
-    return { id: subject, label: entry.label, ...(link && { hint: entry.link }), ...(!link && { open: isOpen(ctx, subject) }), does: { t: 'go', target: { t: 'shelf', project: f.id, n } } }
+    return { id: subject, label: entry.label, icon: SHELF_ICON_NAME[shelfKind(entry)], ...(link && { hint: entry.link }), ...(!link && { open: isOpen(ctx, subject) }), does: { t: 'go', target: { t: 'shelf', project: f.id, n } } }
   })
   const repos = [f.hub, ...f.repos].map((dir): MenuSub => ({
     id: `dir:${dir}`,
     label: base(dir),
     lines: [
-      ...(can(f, 'shell') ? [{ id: `shell:${dir}`, label: VERB_WORDS['floor/shell'].label, hint: `A login shell in ${dir}.`, does: { t: 'dir', verb: 'shell', project: f.id, dir } } as const] : []),
-      ...(can(f, 'editor') ? [{ id: `editor:${dir}`, label: VERB_WORDS['floor/editor'].label, hint: `${dir} in a new window of your editor.`, does: { t: 'dir', verb: 'editor', project: f.id, dir } } as const] : []),
-      ...(ctx.origins[dir] ? [{ id: `origin:${dir}`, label: `Open on ${hostOf(ctx.origins[dir])}`, hint: ctx.origins[dir], does: { t: 'link', href: ctx.origins[dir] } } as const] : []),
+      ...(can(f, 'shell') ? [{ id: `shell:${dir}`, label: VERB_WORDS['floor/shell'].label, hint: `A login shell in ${dir}.`, icon: 'shell', does: { t: 'dir', verb: 'shell', project: f.id, dir } } as const] : []),
+      ...(can(f, 'editor') ? [{ id: `editor:${dir}`, label: VERB_WORDS['floor/editor'].label, hint: `${dir} in a new window of your editor.`, icon: 'editor', does: { t: 'dir', verb: 'editor', project: f.id, dir } } as const] : []),
+      ...(ctx.origins[dir] ? [{ id: `origin:${dir}`, label: `Open on ${hostOf(ctx.origins[dir])}`, hint: ctx.origins[dir], icon: originIconName(ctx.origins[dir]), does: { t: 'link', href: ctx.origins[dir] } } as const] : []),
     ],
   }))
   return {
@@ -153,6 +154,9 @@ const shownLine = (c: Card, s: CardShown, ctx: MenuContext): MenuLine => {
   return { id: subject, label: shownTitles(c.shown)(s), hint: s.target, open: isOpen(ctx, subject), does: { t: 'display', subject } }
 }
 
+/** A verb's icon as a line carries it, where its words name one. */
+const iconOfVerb = (id: VerbId): { icon?: IconName } => (VERB_WORDS[id].icon ? { icon: VERB_WORDS[id].icon } : {})
+
 /** Its processes are one line, `End 3 processes…`, which asks with them listed; none while it works (`listedCardActions`). */
 const cardMenu = (board: Board, c: Card, ctx: MenuContext): SubjectMenu => {
   const key = `card:${c.id}`
@@ -160,13 +164,14 @@ const cardMenu = (board: Board, c: Card, ctx: MenuContext): SubjectMenu => {
     const id = verbId('card', a.verb)
     const words = VERB_WORDS[id]
     const pane = PANE_OF[id]
-    return { id, label: a.verb === 'reap' ? reapLine(c) : words.label, hint: verbHint('card', a.verb, c), ...(words.destructive && { destructive: true as const }), ...(pane && { open: isOpen(ctx, key, pane) }), does: { t: 'action', subject: 'card', verb: a.verb, id: c.id } }
+    return { id, label: a.verb === 'reap' ? reapLine(c) : words.label, hint: verbHint('card', a.verb, c), ...(words.destructive && { destructive: true as const }), ...iconOfVerb(id), ...(pane && { open: isOpen(ctx, key, pane) }), does: { t: 'action', subject: 'card', verb: a.verb, id: c.id } }
   })
   const latest = c.conversations.at(-1)
   const earlier = c.conversations.filter((v) => v !== latest).flatMap((v) => v.actions.map((a): MenuLine => ({
     id: `${verbId('conversation', a.verb)}@${v.id}`,
     label: earlierLabel(a.verb, v),
     hint: verbHint('conversation', a.verb, c),
+    ...iconOfVerb(verbId('conversation', a.verb)),
     does: { t: 'action', subject: 'conversation', verb: a.verb, id: c.id, conversation: v.id },
   })))
   return {

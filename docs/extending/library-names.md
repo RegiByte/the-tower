@@ -508,6 +508,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `MenuContext` | `/lib/palette.js` | What the renderer adds to the board: what it has open, the web page of each dir's origin (`GET /origins`), and the viewer subjects its views hold by key (the page's bus, `held` @since 2.190), for a subject never on the board. |
 | `MenuGroup` | `/lib/palette.js` | A run of lines, named by `label`: the subject's verbs first, then what it holds. |
 | `menuHtml` | `/lib/elements.js` | A `<tower-menu>` of its own, with the id `id`, which its owner fills and opens with `openAt`. |
+| `menuItemOf` | `/lib/palette.js` | A line of `subjectMenu` as `<tower-menu>`'s data: a tick where it says what is open, its icon before its label, its hint under it. |
 | `MenuLine` | `/lib/palette.js` | One line: its `id`, unique in the menu; `open`, on what can be open, whether the renderer has it open (a tick), absent on a line that does something; `icon`, the face it is drawn with where it is pinned beside its subject, its label when it has none (`icon` @since 2.20). |
 | `MenuPick` | `/lib/palette.js` | What picking a line of a subject's menu does, tagged by `t`: a verb the board offers, an extension's action, a view opened or a place gone to, as the palette's entries do; or one of the menu's own. |
 | `MenuPin` | `/lib/palette.js` | A line a region can draw beside the menu's subject, by the id the layout pins it by. |
@@ -569,7 +570,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `openTools` | `/lib/brief.js` | The tool calls, runs of them and messages folded to a line a viewer opened in a drawn brief, by key. |
 | `ordered` | `/lib/layout.js` | `views` in a region's layout `order`, the rest after in their own. |
 | `orderMoving` | `/lib/board.js` | The viewer's `order` with the crew headed by the worker keyed `key` moved before the head keyed `before`, or to the end of its floor when `before` is unset: its floor's heads in their new order, then the keys `order` holds for workers on other floors still on the board. |
-| `originIcon` | `/lib/view.js` | A remote's icon: GitHub's mark for github.com, an outward arrow for any other host. |
+| `originIcon` | `/lib/view.js` | A remote's icon (`originIconName`). |
 | `otherScheme` | `/lib/design.js` | The scheme a toggle will draw given the one currently on screen. |
 | `Overflow` | `/lib/layout.js` | A form a full region is drawn in: the rest behind a menu, a count, wrapped, or scrolled. |
 | `overflowOf` | `/lib/layout.js` | The form `region` is drawn in under `entry`: the layout's when the region offers it, else its default. |

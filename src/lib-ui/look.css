@@ -169,6 +169,29 @@
     }
   }
 
+  tower-menu [data-slot="menu-item-icon"] {
+    display: flex;
+    flex: none;
+    color: var(--ui-muted-foreground);
+
+    & > * {
+      width: 1em;
+      height: 1em;
+    }
+
+    :is([data-highlighted], [data-destructive]) > & {
+      color: inherit;
+    }
+  }
+
+  tower-menu [data-has-icon] > small {
+    padding-inline-start: calc(var(--ui-font-size) + var(--ui-spacing) * 2);
+  }
+
+  tower-menu [data-has-icons] :is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-trigger"]):not([data-has-icon], [data-slot="menu-content"]:not([data-has-icons]) *) {
+    padding-inline-start: calc(var(--ui-spacing) * 3.5 + 1em);
+  }
+
   tower-menu [data-slot="menu-shortcut"] {
     margin-inline-start: auto;
     color: var(--ui-muted-foreground);
