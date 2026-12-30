@@ -11,7 +11,9 @@
  *
  * The text a new Claude worker is launched with (`GET /runtimes/claude/launch`) is held to `LAUNCH` exactly, by part,
  * for a floor of a tower alone running every bundled extension on its defaults: every worker reads it on every request,
- * and it grows a reasonable paragraph at a time. It has no timestamps, so it has no headroom either.
+ * and it grows a reasonable paragraph at a time. It has no timestamps, so it has no headroom either. Codex and opencode
+ * compose the same brief lines, contributor texts and skill descriptions with a few lines of their own, so Claude's
+ * measure moves for any change theirs would.
  */
 import assert from 'node:assert/strict'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -209,6 +211,6 @@ test('the text a new worker is launched with stays at its measure', async () => 
   assert.deepEqual(
     moved,
     [],
-    `The text a new Claude worker is launched with changed size:\n  ${moved.join('\n  ')}\nEvery worker reads it in every request. If the change is deliberate, set LAUNCH in test/budgets.test.ts to the new measure in this PR, and say why it grew; text a worker needs only for some tasks belongs in a skill, which it reads when the task calls for it.`,
+    `The text a new Claude worker is launched with changed size:\n  ${moved.join('\n  ')}\nEvery worker reads it in every request. If the change is deliberate, set LAUNCH in test/budgets.test.ts to the new measure in this PR, and say why it grew; text a worker needs only for some tasks belongs in a skill, which it reads when the task calls for it. \`tower launch --runtime codex\` shows the same change on Codex, whose instructions also list every skill.`,
   )
 })

@@ -13,6 +13,7 @@
     "hub/test/budgets.test.ts#ARCHIVED",
     "hub/test/budgets.test.ts#LAUNCH",
     "hub/src/bridge/launch.ts#claudeLaunchText",
+    "hub/src/bridge/launch.ts#codexLaunchText",
     "hub/scripts/page-boot.ts#BOOT_REQUESTS",
     "hub/scripts/tower-alone.ts#withTower",
     "hub/src/tower/perf.ts"
@@ -46,7 +47,12 @@ raises its budget in the same pull request, which says why.
   reasonable paragraph at a time, so each part is held to its measure exactly: it has no timestamps to absorb, and a
   shrink fails too, so the baseline follows a trim down. The failure names each part that moved, and says text needed
   only for some tasks belongs in a skill. It measures the bundled set: extensions a user adds are theirs to read with
-  `tower launch`.
+  `tower launch`. It measures Claude's alone: Codex's and opencode's reads
+  ([`codexLaunchText`](ref:hub/src/bridge/launch.ts#codexLaunchText)) compose the same brief lines, contributor texts
+  and skill descriptions around a few lines of their own (an opencode worker's brief differs by its line on reaching
+  another worker; Codex's adds a line on asking and the frame of its skills list, which names each skill's file), and
+  no bundled contributor's text varies by runtime, so Claude's measure moves for every change the others would. The
+  failure says `tower launch --runtime codex` shows the largest of the three.
 - Budgets sit about a quarter over what was measured, a `rest` about half, so timestamps and an extension's `slow`
   problem on a busy runner don't trip them, and a doubling does.
 - Timings stay for people to read: the perf extension ([`perf.ts`](ref:hub/src/tower/perf.ts)) and `tool:start`,
@@ -64,6 +70,9 @@ raises its budget in the same pull request, which says why.
   parts and what the board says of them, `extensions`, the fixture board's largest part.
 - *Launch text with headroom, like the board's*: it would let several paragraphs in before failing, and nothing in it
   moves between runs.
+- *Measuring Codex's and opencode's launch text too*: every brief or skill description edit would then move three
+  baselines for what one already catches, and the text only Codex has is a few constants in `launch-codex.ts`, whose
+  diff shows them. Codex's measure would also carry each skill's file path, which moves with where the checkout sits.
 - *Budgets measured on the real system*: its board is several times the fixtures', but it isn't reproducible in CI.
   Fixtures catch relative growth, which is what a gate needs.
 
