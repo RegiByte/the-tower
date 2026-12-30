@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "The command palette: a new way in to what exists, its entries and ranking shared",
   "summary": "⌘K opens a palette that goes to any worker, floor, shelf entry or kept item of a collection that asks for it, runs global commands, any verb the selected worker and the floors offer and anything extensions add to them, and finds what the tower can teach. Entries and their ranking are pure shared code (palette.ts), a verb's words come from verb-words.ts, and a pick runs the same handler as the button or key it stands for: the palette takes no arguments and opens no form of its own.",

@@ -155,7 +155,7 @@ test('the served modules keep every export renderers may import, until the API m
 })
 
 /** The subject kinds the renderers table has a row for, in its order. */
-const TABLE_KINDS = ['card', 'conversation', 'floor', 'shown', 'lines', 'said', 'section', 'subsection', 'passage', 'item.*', 'collection', 'shelf', 'limits', 'board']
+const TABLE_KINDS = ['card', 'composer', 'conversation', 'floor', 'shown', 'lines', 'said', 'section', 'subsection', 'passage', 'item.*', 'collection', 'shelf', 'limits', 'board']
 
 /** A shipped renderer's regions, from its source's `renderer.json`. */
 function regionsAt(dir: string): Region[] {

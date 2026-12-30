@@ -1448,6 +1448,7 @@ const spawning = wireSpawn(/** @type {HTMLDialogElement} */ ($('spawn')), {
   dismissed: () => answering()?.resolve(undefined),
   toast,
   upload: (name, data) => tower.call('upload', { name, data }).then((r) => r.path),
+  region: mainRegion.region,
 })
 
 /** @param {string} project @param {SpawnSource} [from] */

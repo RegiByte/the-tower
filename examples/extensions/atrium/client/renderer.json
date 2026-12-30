@@ -5,7 +5,8 @@
   "regions": [
     { "id": "card.head", "subject": "card", "holds": ["verbs", "commands"], "overflows": ["wrap"], "description": "the worker's header" },
     { "id": "card.panes", "subject": "card", "holds": ["views"], "scale": "pane", "arity": "tabs", "overflows": ["wrap"], "description": "the worker's tabs" },
-    { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief: what writes to the worker" }
+    { "id": "card.composer", "subject": "card", "holds": ["views"], "scale": "row", "arity": "one", "description": "at the foot of the worker's Brief: what writes to the worker" },
+    { "id": "composer.tools", "subject": "composer", "holds": ["views"], "scale": "chip", "arity": "all", "description": "beside Attach in each composer (a worker's chat, Messages, a document's notes, the new-worker form): tools that write into its draft, each a button" }
   ],
   "layout": { "card.panes": { "hidden": ["tower/shown"] } }
 }

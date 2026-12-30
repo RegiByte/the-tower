@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "library",
   "name": "The tower's elements (/lib-ui/)",
   "summary": "The tower-* custom elements a page or an extension's client draws as tags, served at /lib-ui/<module>.js: each builds the UI SDK's ui-* parts inside itself, so menus, comboboxes, the dialog, the drawer, the split, popovers, the toolbar and the collapsible get the SDK's keyboard, focus, placement and dismissal while views keep drawing html as strings through the morph; the markdown editor stands on an engine of its own, CodeMirror, bundled the same way.",
@@ -354,6 +354,9 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
   the button's `title`. Messages supplies the local object URL. The Brief reads `upload/<name>` by the basename
   of the temporary path (API 2.176), so a restored draft can preview the image without storing its bytes twice.
   The read accepts only completed image files in the user's private upload directory, excluding links.
+  Beside Attach sit its tools, the `composer.tools` region every host mounts on its draft through `composerTools`; a
+  tool hands text back with `insertText`, and the composer makes the edit in the draft the tool was started in, never
+  the one focused when it arrives ([[composer-tools]]).
 - **Suggestions at the caret.** `<tower-trigger-menu>` goes around a page's own `<textarea>` or `<input>` and moves it
   into the SDK's trigger menu as it is put in the page. Its `char` typed where a word starts opens a list at the caret,
   its `items` (each a label, a quieter hint and keywords) narrowed as the viewer types. A field with several triggers

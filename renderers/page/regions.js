@@ -544,6 +544,8 @@ export function regions(deps) {
     tabsAt,
     rows,
     slots: hosting.slots,
+    /** A region inside what the page draws itself: the new-worker form's prompt's tools (`composer.tools`). */
+    region: hosting.region,
     sections,
     entries,
     /** @param {string} id @param {HTMLElement} beside */

@@ -1,7 +1,7 @@
 import '/lib-ui/dialog.js'
 import '/lib-ui/menu.js'
 import { ask, noticer } from '/lib/chrome.js'
-import { viewDialog, pressOf, type CommandKit, type Pane } from '/lib/view.js'
+import { viewDialog, pressOf, type CommandKit, type Pane, type ViewHost } from '/lib/view.js'
 import { $ } from './dom.ts'
 import { findCard, subjectAt } from '/lib/board.js'
 import { busOf, offeredIn, runActionOn, runAdded, viewsOf, declaredLayout, layoutOf, offeredIds, usableConfigLayout, type Layout } from '/lib/layout.js'
@@ -168,6 +168,8 @@ export function startViews(started: ViewsDeps) {
     reader,
     foot,
     layoutNow,
+    /** A region inside what the renderer draws itself, the new-worker form's prompt's tools among them (`composer.tools`). */
+    region: (...args: Parameters<ViewHost['region']>) => hosting.host().region(...args),
     kit,
     dialog,
     markSeen,

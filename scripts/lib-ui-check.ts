@@ -1238,6 +1238,9 @@ const COMPOSER = (): Step[] => [
   act('composer', 'focusStart'),
   { key: 'Meta+Enter' },
   act('composer', 'checkStart'),
+  act('composer', 'focusTool'),
+  { key: 'Enter' },
+  act('composer', 'checkTool'),
 ]
 
 const PICKER = (): Step[] => [

@@ -1,11 +1,11 @@
-import '/lib-ui/composer.js'
+import { composerTools } from '/lib-ui/composer.js'
 import '/lib-ui/picker.js'
 import { type Board, type Card, passageSubject, type Subject } from '/lib/board.js'
 import type { PickOption, PickResults } from '/lib/elements.js'
 import { pickable } from '/lib/elements.js'
 import { mentionsIn } from '/lib/markdown.js'
 import { offerMentions } from '/lib/mentions.js'
-import { type Found, type Mount, viewCss } from '/lib/view.js'
+import { type Found, type Mount, type RegionHandle, viewCss } from '/lib/view.js'
 import { esc, plural } from '/lib/words.js'
 import { type Doc, editNote, joined, messageOf, type Note, notesOf, removeNotes, said, stateOf, touches, whereOf } from './notes.js'
 
@@ -280,8 +280,15 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
       <button type="button" class="icon-btn x" tabindex="-1" data-note-remove="${esc(n.id)}" aria-label="Remove note ${i + 1}">✕</button></li>`
   }
 
+  /**
+   * What extensions put beside the composer's Attach (`composer.tools`), while it is drawn. Its message is kept only in
+   * the page while the composer is open, so a tool's words arriving after it folds have nowhere to go.
+   */
+  let tools: RegionHandle | undefined
+
   function draw() {
     if (closed) return
+    if (outcome || !notes.length || !open || !root.querySelector('tower-composer')) (tools?.close(), (tools = undefined))
     host.hidden = !notes.length && !outcome
     if (outcome) return drawOutcome()
     if (!notes.length) return void (root.innerHTML = '')
@@ -303,10 +310,11 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     }
     const focusedList = root.querySelector('ol.notes') === document.activeElement || root.querySelector('ol.notes')?.contains(document.activeElement)
     root.innerHTML = `<tower-composer data-owned="children" chars="@ #" label="${esc(sendLabel())}" placeholder="Add a message (optional)" aria-label="Notes on this document">${toHtml()}<ol class="notes" slot="items" role="listbox" tabindex="0" aria-label="Notes" aria-activedescendant="note-${esc(notes[active]?.id ?? '')}">${notes.map(noteHtml).join('')}</ol><div class="reach" slot="hint">${reachHtml()}</div></tower-composer>`
-    const next = root.querySelector<HTMLElement & { items: readonly unknown[]; box: HTMLTextAreaElement }>('tower-composer')!
+    const next = root.querySelector('tower-composer')!
     next.items = notes
     next.box.value = message
     next.box.addEventListener('input', () => ((message = next.box.value), void reachNow()))
+    tools = composerTools(next, kit, { t: 'open', key: `quote:${source}` }, of.key)
     offerMentions(next.querySelector('tower-trigger-menu')!, {
       tower,
       board: () => board,
@@ -577,6 +585,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     },
     close() {
       closed = true
+      tools?.close()
       held.set(source, { open, to, toTouched, message })
       unstored()
       for (const key of published.values()) (kit.bus.mark(key, 'quote', undefined), kit.bus.clear(key))

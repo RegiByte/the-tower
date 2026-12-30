@@ -194,7 +194,7 @@ only by the page that picked them. The Changes ask the kit for `lines.acts`, a r
 a command `on: ["lines"]` runs on them, and a view `on: ["lines"]` is drawn there (`reviews/composer`). A view done with
 the lines dispatches a bubbling `done` event on its host, and the Changes let the pick go. Lines can be picked while
 the worker's checkout is live and something is offered on them. The viewer kinds (`lines`, `file`, `said`, `section`,
-`subsection`, `passage`, `message`, `settings`) are ones a view, a command or a region may be on; a fold on one is refused, since
+`subsection`, `passage`, `message`, `composer`, `settings`) are ones a view, a command or a region may be on; a fold on one is refused, since
 the board never carries the subject to fold. A command's `limits` take no fold either: the board carries them, with no
 place for an extension's part.
 
@@ -211,6 +211,30 @@ keeps no room for it. Whether the worker takes a prompt is the card's `prompt` v
 call is `submit/at-prompt`, which says why it refused ([The API](api.md#the-api)). A draft kept across reloads goes in
 `tower.store`, by card. The bundled [`chat`](../../extensions/chat/) is the one to read: a text box that sends with the
 shared `tower-composer` shortcut and says each refusal under it, keeping the text.
+
+**A composer's tools.** Every composer the tower draws (a worker's chat, Messages' box and thread reply, a document's
+notes, the new-worker form's prompt, on the page, the phone and Tower 3D) asks the kit for `composer.tools` (since
+2.%NEXT:tower%), a region of arity `all` at `chip` scale beside its Attach, on a `composer` subject: a view there is a
+tool of that composer, drawn as a button (a dictation, a snippet picker). The subject (`composerSubject` in
+`/lib/board.js`) names the draft the composer writes, `value.draft`, and what it writes to, `value.to`, its parent (a
+card's, a thread's, a direct conversation's or a floor's key). A tool never touches the text box: it hands what it
+wrote to `insertText(subject, text)` of `/lib-ui/composer.js`, with the subject it was started on, captured as it
+starts, not the one an `update` hands it later. The composer owns the edit:
+
+- the text goes into the draft it was started in, never into whichever composer has the focus now;
+- a composer open on that draft takes it at its caret, set apart by a space from a word on either side, after any text
+  being composed, as the user's own edit (Undo takes it back) where it can take the focus without taking it from
+  anything else, and it tells its host through `input`, which keeps the draft;
+- its composer closed, a `kept` draft (`value.draft.t`) grows at the end of what `tower.store` keeps under its key;
+  an `open` one, which lives only while its composer does (the new-worker form, a document's notes), refuses with
+  `code` `draft_closed`, and the tool keeps the words to offer some other way.
+
+So a tool's work may end after its view closed, the user having moved on: it keeps its promise and calls `insertText`
+all the same, and its result reaches the right draft. `insertText` answers where the text went, `caret` or `kept`.
+A composer of your own takes tools with `composerTools(composer, kit, draft, to)` of `/lib-ui/composer.js`, once its
+kept draft is back in the box, and closes the handle as the composer goes; a `kept` draft's key is the `tower.store`
+key it is kept under, its value the draft's text or an object holding it as `text`, which a view's `ctx.state` keeps
+under `view.<id>.<key>`.
 
 **The dialog region.** `board.dialog` holds one view on the board at `dialog` scale: a modal over the page, which goes
 on behind it. Declare `"scales": ["dialog", "pane"]`: a renderer that draws no dialog offers the view at `pane` in its
@@ -316,6 +340,8 @@ The viewer subjects, each made by its function in `/lib/board.js`:
 - `said` (`saidSubject`): a prompt, an answer, a step of a turn or what it failed with (`error`, since 2.83) in the Brief, keyed
   `said:<session>:<conversation>:<startedAt>:<side>`. The Brief asks the kit for `said.acts` beside each copy button,
   where anything is offered on `said`, and takes `show(said)`, scrolling to it.
+- `composer` (`composerSubject`, since 2.%NEXT:tower%): a composer and the draft it writes, keyed
+  `composer:<draft key>`, a child of what it writes to: what a view in its `composer.tools` is on (A composer's tools, above).
 - `message` (`messageSubject`, since 2.190): a message of the tower's messaging as Messages draws it, keyed
   `message:<n>`, its markdown as `body`, a child of its thread. Messages publishes each one it draws on the page's bus,
   and its subject menu offers the commands on `message` after Copy as Markdown.

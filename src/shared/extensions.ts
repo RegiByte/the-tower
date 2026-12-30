@@ -942,11 +942,11 @@ const MediaTypes = z.array(z.string().regex(/^[a-z]+\/([a-z0-9][a-z0-9.+-]*|\*)$
 /**
  * A viewer subject's kind, which only a renderer page holds (a file of a worker's checkout, lines picked in its
  * Changes, a brief's prompt or answer, a document's section or sub-section, text picked in a document, a tab of the settings dialog,
- * a renderer the tower serves, framed on the page's stage)
+ * a renderer the tower serves, framed on the page's stage, a composer and the draft it writes)
  * or one command's limits, which the board carries with no place for a fold's part: views, commands and regions are on
  * one, and no fold is.
  */
-const ViewerKind = z.union([since(z.literal('file')), since(z.literal('lines')), since(z.enum(['said', 'section'])), since(z.literal('passage')), sinceAt('2.47')(z.literal('settings')), sinceAt('2.73')(z.literal('subsection')), sinceAt('2.84')(z.literal('limits')), sinceAt('2.114')(z.literal('renderer')), sinceAt('2.161')(z.literal('doc')), sinceAt('2.162')(z.literal('document')), sinceAt('2.175')(z.enum(['thread', 'direct'])), sinceAt('2.190')(z.literal('message'))])
+const ViewerKind = z.union([since(z.literal('file')), since(z.literal('lines')), since(z.enum(['said', 'section'])), since(z.literal('passage')), sinceAt('2.47')(z.literal('settings')), sinceAt('2.73')(z.literal('subsection')), sinceAt('2.84')(z.literal('limits')), sinceAt('2.114')(z.literal('renderer')), sinceAt('2.161')(z.literal('doc')), sinceAt('2.162')(z.literal('document')), sinceAt('2.175')(z.enum(['thread', 'direct'])), sinceAt('2.190')(z.literal('message')), sinceAt('2.%NEXT:tower%')(z.literal('composer'))])
 /** A kind a view or a command is on: a board subject's or a viewer subject's. */
 const OnKind = z.union([SubjectKind, z.literal('item.*'), ViewerKind])
 const Kinds = z.array(OnKind).min(1)
