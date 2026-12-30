@@ -1,7 +1,7 @@
 /** The machine outside the logs: the host's live sessions, the terms daemon's shells, the jobs daemon's jobs, processes, git remotes, and the editor. */
 import { execFile, execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, statSync, type Stats, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, statfsSync, statSync, type Stats, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -10,6 +10,8 @@ import { CliError } from './cli-error.ts'
 import type { DaemonCheckout } from './checkouts.ts'
 import { servedCode } from './served-code.ts'
 import { run as runGit } from './git.ts'
+import { footprints, type Daemons, type Footprint } from './bridge/footprints.ts'
+import type { Memory } from './bridge/memory.ts'
 import { parseListening, parseProcesses, registrationFile, resources, sessionClaudes, type Peer, type Process, type Resource } from './bridge/resources.ts'
 import { connectHost, connectJobs, connectTerms } from './shared/client.ts'
 import { withoutParentSession } from './shared/env.ts'
@@ -131,7 +133,7 @@ const runsHost = ({ command }: Process) =>
 type ProcessScan = { procs: Process[]; hosts: Set<number> }
 
 export const scanProcesses = async (): Promise<ProcessScan> => {
-  const procs = parseProcesses(...(await Promise.all([run('ps', ['-A', '-ww', '-o', 'pid=,ppid=,command=']), run('ps', ['-A', '-ww', platform().psEnvironment, '-o', 'pid=,command='])])))
+  const procs = parseProcesses(...(await Promise.all([run('ps', ['-A', '-ww', '-o', 'pid=,ppid=,rss=,%cpu=,command=']), run('ps', ['-A', '-ww', platform().psEnvironment, '-o', 'pid=,command='])])))
   return { procs, hosts: new Set(procs.filter(runsHost).map((proc) => proc.pid)) }
 }
 
@@ -161,6 +163,45 @@ export const peersIn = ({ procs, hosts }: ProcessScan): Peer[] =>
     const name = registeredName(registrationFile(claude, os.homedir()))
     return name === undefined ? [] : [{ session: claude.session, name }]
   })
+
+/**
+ * This system's daemons among the processes, by the pid `tower up` wrote for each, while that pid still runs the
+ * daemon's script: pids are reused.
+ */
+const daemonsIn = (paths: SystemPaths, procs: Process[]): Daemons => {
+  const byPid = new Map(procs.map((proc) => [proc.pid, proc]))
+  const scripts = [['host', paths.hostPid, HOST_SCRIPT], ['terms', paths.termsPid, TERMS_SCRIPT], ['jobs', paths.jobsPid, JOBS_SCRIPT], ['tower', paths.towerPid, TOWER_SCRIPT]] as const
+  return new Map(
+    scripts.flatMap(([name, file, script]) => {
+      if (!existsSync(file)) return []
+      const pid = Number(readFileSync(file, 'utf8'))
+      return byPid.get(pid)?.command.includes(script) ? [[pid, name] as const] : []
+    }),
+  )
+}
+
+/** A volume by the dirs on it, in bytes: what is free to the user and its size. */
+export type Volume = { dirs: string[]; free: number; size: number }
+
+/** The volumes the dirs are on, each once, in the order of the first dir on each; a dir that is gone is left out. */
+export const volumesOf = (dirs: string[]): Volume[] => {
+  const on = Map.groupBy(
+    dirs.filter((dir) => existsSync(dir)),
+    (dir) => statSync(dir).dev,
+  )
+  return [...on.values()].map((group) => {
+    const { bavail, blocks, bsize } = statfsSync(group[0]!)
+    return { dirs: group, free: bavail * bsize, size: blocks * bsize }
+  })
+}
+
+/** The machine as one read finds it: its memory, the volumes of `dirs`, and whose its processes' memory and CPU are. */
+export type MachineReading = { memory: Memory; volumes: Volume[]; footprints: Footprint[]; processes: number }
+
+export const readMachine = async (paths: SystemPaths, dirs: string[]): Promise<MachineReading> => {
+  const [{ procs }, memory] = await Promise.all([scanProcesses(), platform().memory()])
+  return { memory, volumes: volumesOf(dirs), footprints: footprints(procs, daemonsIn(paths, procs)), processes: procs.length }
+}
 
 /** Sends each process SIGTERM and returns the ones signalled: a process that exited since it was listed is skipped. */
 export const reap = (doomed: Resource[]): Resource[] =>
@@ -274,6 +315,7 @@ const socketHolder = (socket: string) => async (): Promise<Holder> => ((await an
 
 const TOWER_SCRIPT = 'src/tower/server.ts'
 export const JOBS_SCRIPT = 'src/jobs/main.ts'
+const TERMS_SCRIPT = 'src/terms/main.ts'
 
 /** The pid listening on a loopback TCP port; lsof exits 1 when none does. */
 const listenerOn = async (port: number): Promise<number | undefined> => {
@@ -309,7 +351,7 @@ const towerHolder = (paths: SystemPaths, port: number) => async (): Promise<Hold
 /** The processes that outlive every renderer, then the tower on `port` (`towerPort`): in the order they come up. */
 export const daemons = (paths: SystemPaths, port: number): Daemon[] => [
   { name: 'host', script: HOST_SCRIPT, config: paths.config, log: paths.hostLog, pid: paths.hostPid, where: paths.control, holder: socketHolder(paths.control) },
-  { name: 'terms', script: 'src/terms/main.ts', config: paths.config, log: paths.termsLog, pid: paths.termsPid, where: paths.terms, holder: socketHolder(paths.terms) },
+  { name: 'terms', script: TERMS_SCRIPT, config: paths.config, log: paths.termsLog, pid: paths.termsPid, where: paths.terms, holder: socketHolder(paths.terms) },
   { name: 'jobs', script: JOBS_SCRIPT, config: paths.config, log: paths.jobsLog, pid: paths.jobsPid, where: paths.jobsSocket, holder: socketHolder(paths.jobsSocket) },
   { name: 'tower', script: TOWER_SCRIPT, config: paths.config, log: paths.towerLog, pid: paths.towerPid, where: `http://127.0.0.1:${port}`, holder: towerHolder(paths, port) },
 ]

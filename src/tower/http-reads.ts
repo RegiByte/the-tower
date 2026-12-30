@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import path from 'node:path'
 import type { z } from 'zod'
 import { accountsOf } from '../bridge/rate-limits.ts'
 import { bucketStart, outsideIn, stats, weeklyBudget, weeklyRead, type Stats, type WeeklyBudget } from '../bridge/stats.ts'
@@ -10,7 +11,7 @@ import type { Session } from '../bridge/facts.ts'
 import { placedOn } from '../bridge/board.ts'
 import { changesIn, goneChangesIn } from '../changes.ts'
 import { readLanded } from '../landed.ts'
-import { originUrl } from '../machine.ts'
+import { originUrl, readMachine } from '../machine.ts'
 import type { QUERIES } from '../shared/api.ts'
 import { pace } from '../shared/limits.ts'
 import { briefConfig, callsignsOf, outsideProject, projectDirs, sessionDirs, worktreeName, type SessionLog } from '../shared/model.ts'
@@ -152,5 +153,14 @@ export const sessionReads = ({ paths, readConfig, servedNow, system, publisher: 
     return json(Object.fromEntries(urls.filter(([, url]) => url)))
   }
 
-  return { archive, conversations, conversation, toolCall, timeline, changes, summaryRead, landingRead, statsRead, origins }
+  /** The machine read now, each session this tower holds named by its callsign. */
+  async function machine(): Promise<ReadReply> {
+    const config = readConfig()
+    const { memory, volumes, footprints, processes } = await readMachine(paths, [path.dirname(paths.config), ...new Set(Object.values(config.projects).flatMap(projectDirs))])
+    const callsign = callsignsOf(config)
+    const owners = footprints.map((f) => (f.t === 'session' && system.session(f.session) ? { ...f, callsign: callsign(f.session) } : f))
+    return json({ memory, volumes, owners, processes } satisfies Reads['machine'])
+  }
+
+  return { archive, conversations, conversation, toolCall, timeline, changes, summaryRead, landingRead, statsRead, origins, machine }
 }

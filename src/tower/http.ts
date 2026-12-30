@@ -164,7 +164,7 @@ export const httpServer = defineResource({
       '/frame-picks.js': [FRAME_PICKS, 'text/javascript'],
     }
 
-    const { archive, conversations, conversation, toolCall, timeline, changes, summaryRead, landingRead, statsRead, origins } = sessionReads({ paths, readConfig, servedNow, system, publisher: { currentBoard, archivedCards }, extensions })
+    const { archive, conversations, conversation, toolCall, timeline, changes, summaryRead, landingRead, statsRead, origins, machine } = sessionReads({ paths, readConfig, servedNow, system, publisher: { currentBoard, archivedCards }, extensions })
 
     /** The ids the jobs daemon holds; `undefined` while it doesn't run. */
     const heldIds = () => {
@@ -404,6 +404,7 @@ export const httpServer = defineResource({
         read: "GET /board/changes is SSE: its first event is /board's envelope with the whole `board`, and so is any event that starts the chain again (after the tower could not build a board, or once a client that fell behind has caught up); every other is `{v, served, change}`, the board before it with `change` applied, its shape in src/shared/board-patch.ts. Takes /board's `viewer` and `renderer`.",
       }, { path: /^\/board\/changes$/, serve: ({ req, res, search }) => boardStream(req, res, search, streamChanges) }),
       apiRead('perf', { path: /^\/perf$/, answer: () => json(perf.read()) }),
+      apiRead('machine', { path: /^\/machine$/, answer: () => machine() }),
       apiRead('board/workers', { path: /^\/board\/workers$/, answer: async () => json(workerDirectory(await observedBoard()) satisfies Reads['board/workers']) }),
       apiRead('board/workers/<id>', {
         path: /^\/board\/workers\/(?<id>[^/]+)$/,

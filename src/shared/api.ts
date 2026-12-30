@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.197'
+export const API_STAMP = '2.%NEXT:tower%'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -871,8 +871,35 @@ const PERF = z.object({
 /** Recent server timings from GET /perf. @since 2.183 */
 export type ServerTimings = z.infer<typeof PERF>
 
+const use = {
+  rss: z.number().describe('Resident memory in bytes, summed over the processes.'),
+  cpu: z.number().describe('CPU in percent of one core, summed: 250 is two and a half cores.'),
+  procs: z.number(),
+}
+const MACHINE = z.object({
+  memory: z.object({
+    total: z.number(),
+    used: z.number().describe("In use as the system counts it: on macOS wired, the compressor's and the apps' own pages, on Linux the total less what is available."),
+    swap: z.number(),
+    level: z.enum(['normal', 'warn', 'critical', 'unknown']).describe("The kernel's own level of memory pressure; `unknown` on Linux without pressure stall information."),
+  }).describe('In bytes.'),
+  volumes: z.array(z.object({
+    dirs: z.array(z.string()).describe("The system root and each floor's dirs on the volume, the root first."),
+    free: z.number().describe('Bytes free to the user.'),
+    size: z.number(),
+  })),
+  owners: z.array(z.discriminatedUnion('t', [
+    z.object({ t: z.literal('session'), session: z.string(), callsign: z.string().optional().describe("Absent for a session this tower doesn't hold: another system's, such as an old sandbox's."), ...use }),
+    z.object({ t: z.enum(['jobs', 'shells', 'tower', 'rest']), ...use }),
+  ])).describe("Heaviest in memory first. A session's own Claude, what it started, and what a tool started for it (its sandbox) are its; `jobs` the jobs daemon's jobs, `shells` the terms daemon's, `tower` the tower's own daemons, `rest` everything else on the machine. A page shared by several processes counts in each, and what the compressor holds in none: the sum ranks owners and is no measure of memory in use."),
+  processes: z.number(),
+}).describe("The machine now: its memory, the volumes of the system root and the floors' dirs, and every owner's memory and CPU. Read fresh on each request, and costs nothing while nobody reads it. @since 2.%NEXT:tower%")
+
+/** The machine's memory, volumes and owners from GET /machine. @since 2.%NEXT:tower% */
+export type MachineRead = z.infer<typeof MACHINE>
+
 /** The reads whose reply the API declares as a schema, served at `/schema` as the read's `reply`. */
-export const READ_REPLIES = { perf: PERF, 'board/summary': BOARD_SUMMARY }
+export const READ_REPLIES = { perf: PERF, machine: MACHINE, 'board/summary': BOARD_SUMMARY }
 
 const page = {
   before: z.coerce.number().int().positive().optional().describe('Only messages before this number, the latest of them.'),

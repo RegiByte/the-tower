@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "library",
   "name": "Live system",
   "summary": "watchSystem: every session log folded and tailed, every stream an extension folds kept current, every collection's items and review threads (the policies extension's runs and approvals among the streams), the host's live set, the terms daemon's shells, the jobs log and the jobs daemon's jobs, leftover processes, the peer names of running Claudes and every project dir's git, read as it changes, with an onChange for renderers.",
@@ -121,7 +121,8 @@ the fold can't read keeps the last read, and the tower's log says why ([[jobs]])
 `ps` scan, are read every 5 s, and `repos()` as git changes, only while someone [`observe`s](ref:hub/src/system.ts#watchSystem);
 the first observer after none waits for a fresh read. A board client of the tower observes while it holds the board, a
 worker directory read, reap or Tidy for its request ([`openBoardStream`](ref:hub/src/tower/publisher.ts#openBoardStream),
-[`observedBoard`](ref:hub/src/tower/publisher.ts#observedBoard)). With no observer the tower runs no `ps`, `lsof` or git, and watches no repo.
+[`observedBoard`](ref:hub/src/tower/publisher.ts#observedBoard)). With no observer the tower runs no `ps`, `lsof` or git, and watches no repo. The scan's `ps` also reads each process's memory and CPU, which `GET /machine` reads fresh for its own request and
+credits to their owners ([[worker-resources]]).
 
 `repos()` is every project dir's git ([`watchRepos`](ref:hub/src/repo-watch.ts#watchRepos)), read on a worker thread
 ([`repo-reader.ts`](ref:hub/src/repo-reader.ts)) so its spawns never hold the tower's event loop: worktrees, kept

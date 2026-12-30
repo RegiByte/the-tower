@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Scrub the parent session from every child env",
   "summary": "Every environment passed to a child PTY or a daemon drops the variables a parent Claude session sets and the parent managed session's id, so what is started from inside a session is neither a child session nor that session's leftover; a PTY the tower draws also drops the terminal its daemon was started from.",
@@ -31,7 +31,9 @@ parent's messaging socket and token.
 `CLAUDE_CODE_SESSION*`, `CLAUDE_CODE_CHILD*`, `CLAUDE_CODE_MESSAGING*` prefixes; other `CLAUDE_CODE_*` stay, as they
 can be user config. It also drops a parent managed session's `TOWER_SESSION_ID` and `TOWER_HOOKS_SOCKET`: every
 process carrying a session's id is that session's [[leftover]], so a terms daemon started by `tower up` from inside a
-session would make its shells (and itself) that session's to reap. `TOWER_CONFIG` stays: it chooses the system.
+session would make its shells (and itself) that session's to reap. `TOWER_CONFIG` stays: it chooses the system, and
+so does `TOWER_FOR_SESSION`, which credits a sandbox's memory and CPU to the worker that started it and makes nothing
+its leftover ([[worker-resources]]).
 
 The daemons `tower up` starts are scrubbed ([`startDetached`](ref:hub/src/machine.ts#startDetached)), so what they
 run inherits a clean environment. What starts a session or runs the user's commands scrubs again, for a daemon started

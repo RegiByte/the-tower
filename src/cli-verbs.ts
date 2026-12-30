@@ -164,6 +164,11 @@ export const CLI_VERBS = {
     usage: 'let-go <CALLSIGN>',
     help: "take a stranded worker (stopped, killed or lost) off duty, still resumable (its card's `let-go`)",
   },
+  machine: {
+    of: 'worker',
+    usage: 'machine',
+    help: "the machine now: memory in use and swap, the kernel's memory pressure, free space on the volumes of the system root and the floors, and whose memory and CPU the processes are (each worker, its sandbox included; jobs, shells, the tower, the rest), heaviest first. Read it before hiring on a busy machine",
+  },
   api: { of: 'worker', usage: 'api [name]', help: "the API's verbs and reads, one line each, or one in full as JSON Schema" },
   launch: {
     of: 'worker',
