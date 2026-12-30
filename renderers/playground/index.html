@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/design.css">
 <style>
   @layer tower.page {
-    body { margin: 0; padding: var(--sp-l); background: var(--wall); color: var(--ink); font: var(--fs-s)/1.4 var(--ui); }
+    body { margin: 0; padding: var(--sp-l) clamp(var(--sp-l), 8vw, 8rem); background: var(--wall); color: var(--ink); font: var(--fs-s)/1.4 var(--ui); }
     header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-m); margin-bottom: var(--sp-l); }
     header h1 { margin: 0; color: var(--heading); font: var(--display-weight) var(--fs-l)/1.2 var(--display); }
     header .mode { color: var(--muted); }
