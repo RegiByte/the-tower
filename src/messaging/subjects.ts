@@ -81,20 +81,29 @@ const linksOf = (m: Pick<Message, 'text' | 'refs'>): string[] => {
   return [...new Set(hrefs)]
 }
 
+/** Each of `hrefs` a claim takes, with the subject key it reads as, in the order given. */
+const claimedAmong = (hrefs: readonly string[], claims: readonly Claim[]): Claimed[] =>
+  claims.length ? hrefs.flatMap((link) => {
+    const key = claimedKey(link, claims)
+    return key === undefined ? [] : [{ key, link }]
+  }) : []
+
+/** A URL a claim takes, and the subject key it reads as. */
+type Claimed = { key: string; link: string }
+
 /** The URLs in a message that a claim takes, by the subject key each reads as: the first URL of a subject when several name it. */
 export const claimedIn = (m: Pick<Message, 'text' | 'refs'>, claims: readonly Claim[]): Map<string, string> => {
   const found = new Map<string, string>()
-  if (!claims.length) return found
-  for (const href of linksOf(m)) {
-    const key = claimedKey(href, claims)
-    if (key !== undefined && !found.has(key)) found.set(key, href)
-  }
+  for (const { key, link } of claimedAmong(linksOf(m), claims)) if (!found.has(key)) found.set(key, link)
   return found
 }
 
 /** The subject keys a message names, inline and as sources, each subject once in the order first named. */
-export const subjectKeysOf = (m: Pick<Message, 'text' | 'refs'>): SubjectKey[] => {
-  const keys = [...inlineKeysIn(m.text), ...(m.refs ?? []).flatMap((r) => (r.t === 'subject' ? [r.id] : r.t === 'message' ? [`message:${r.m}`] : []))]
+export const subjectKeysOf = (m: Pick<Message, 'text' | 'refs'>): SubjectKey[] =>
+  keysRead([...inlineKeysIn(m.text), ...(m.refs ?? []).flatMap((r) => (r.t === 'subject' ? [r.id] : r.t === 'message' ? [`message:${r.m}`] : []))])
+
+/** Subject keys as written, each read, those that don't read left out, each subject once in the order first named. */
+const keysRead = (keys: readonly string[]): SubjectKey[] => {
   const seen = new Set<string>()
   return keys.flatMap((key) => {
     const read = subjectKey(key)
@@ -191,25 +200,34 @@ export const subjectViewOf = (read: SubjectKey, reads: SubjectReads): SubjectVie
 }
 
 /**
- * The subjects the URLs a claim takes name, each asked of its kind's `views` once per kind: its name and badges as
- * the extension says, else the URL without its scheme, so a reader draws at least the link.
+ * The subjects the URLs a claim takes name, one per URL, each kind's `views` asked once for its keys: its name and
+ * badges as the extension says, else the URL without its scheme, so a reader draws at least the link.
  */
-const claimedViews = (claimed: Map<string, string>, reads: SubjectReads): SubjectView[] => {
-  const byKind = Map.groupBy(claimed.keys(), (key) => key.slice(0, key.indexOf(':')))
-  return [...byKind].flatMap(([kind, keys]) => {
-    const said = reads.views(kind, keys) ?? {}
-    return keys.map((key) => {
-      const link = claimed.get(key)!
+const claimedViews = (claimed: readonly Claimed[], reads: SubjectReads): SubjectView[] => {
+  const byKind = Map.groupBy(claimed, ({ key }) => key.slice(0, key.indexOf(':')))
+  return [...byKind].flatMap(([kind, found]) => {
+    const said = reads.views(kind, [...new Set(found.map(({ key }) => key))]) ?? {}
+    return found.map(({ key, link }) => {
       const { name, badges } = said[key] ?? {}
       return { key, kind, name: name ?? link.replace(/^https:\/\//, ''), link, ...(badges?.length && { badges }) }
     })
   })
 }
 
-/** Every subject a message names, as it is now, and every URL in it a claim takes; none when it names none. */
-export const subjectViews = (m: Pick<Message, 'text' | 'refs'>, reads: SubjectReads): SubjectView[] => {
-  const named = subjectKeysOf(m).flatMap((read) => subjectViewOf(read, reads) ?? [])
-  const claimed = claimedIn(m, reads.claims())
-  for (const view of named) claimed.delete(view.key)
-  return [...named, ...claimedViews(claimed, reads)]
+/** The subjects keys name, as they are now, then those of the claimed URLs no key names already. */
+const viewsNamed = (keys: readonly SubjectKey[], claimed: readonly Claimed[], reads: SubjectReads): SubjectView[] => {
+  const named = keys.flatMap((read) => subjectViewOf(read, reads) ?? [])
+  const keyed = new Set(named.map((view) => view.key))
+  return [...named, ...claimedViews(claimed.filter(({ key }) => !keyed.has(key)), reads)]
 }
+
+/** Every subject a message names, as it is now, and every URL in it a claim takes; none when it names none. */
+export const subjectViews = (m: Pick<Message, 'text' | 'refs'>, reads: SubjectReads): SubjectView[] =>
+  viewsNamed(subjectKeysOf(m), [...claimedIn(m, reads.claims())].map(([key, link]) => ({ key, link })), reads)
+
+/**
+ * The subjects of something drawn outside a message, a document a worker showed or a shelf keeps: each of `keys` as
+ * it is now, and each of `links` a claim takes, one view per URL, so every link a reader drew can be named and badged.
+ */
+export const subjectsNamed = (keys: readonly string[], links: readonly string[], reads: SubjectReads): SubjectView[] =>
+  viewsNamed(keysRead(keys), claimedAmong([...new Set(links)], reads.claims()), reads)
