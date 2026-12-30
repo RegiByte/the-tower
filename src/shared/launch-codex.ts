@@ -12,9 +12,9 @@ import { createHash } from 'node:crypto'
 import { APP_SERVER_VERB } from './codex.ts'
 import {
   flagName, hostStart, instructionsOf, MAIL_REACHING_LINE, promptOf, towerBrief, worktreeLine,
-  type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start,
+  type HostStart, type Place, type ResumeLaunch, type SpawnLaunch, type Start, type WorktreeBrief,
 } from './launch.ts'
-import { SKILL_FILE, skillId } from './skills.ts'
+import { SKILL_FILE, skillId, type Skill } from './skills.ts'
 
 /** The events the tower hears, in the order Codex declares them. */
 export const CODEX_HOOK_EVENTS = [
@@ -75,24 +75,33 @@ const ASKING_LINE =
   "or end your turn with the question. Never ask with `request_user_input_async`: a question still open " +
   'when your turn ends is dropped.'
 
+/** The tower's brief as a Codex worker reads it. */
+export const codexBrief = (user: string | undefined): string => towerBrief(user, 'coding agent', MAIL_REACHING_LINE, ASKING_LINE)
+
+/** A skill's entry in `codexSkillsBlock`: one line, its id, description and file. */
+export const codexSkillEntry = (s: Skill): string => `- ${skillId(s)}: ${s.description.replace(/\s+/g, ' ')} (file: ${s.dir}/${SKILL_FILE})`
+
 /**
  * The session's skills, listed the way Codex lists its own: Codex loads skills only from folders it scans, so the model is
- * told each one's file and reads it when its description matches or a prompt names it. An entry is one line.
+ * told each one's file and reads it when its description matches or a prompt names it.
  */
-const skillsBlock = ({ skills }: Place) =>
+export const codexSkillsBlock = (skills: Skill[]): string =>
   [
     '<skills_instructions>',
     "## The tower's skills",
     'Each is a SKILL.md to read and follow when its description matches the task or a prompt names it. A path it gives is from the folder it is in.',
-    ...skills.map((s) => `- ${skillId(s)}: ${s.description.replace(/\s+/g, ' ')} (file: ${s.dir}/${SKILL_FILE})`),
+    ...skills.map(codexSkillEntry),
     '</skills_instructions>',
   ].join('\n')
 
-/** The tower's brief, the worktree line, what contributors add, and the skills: Codex reads them on every request. */
-const instructionsArgs = (s: Start, place: Place) => [
-  '-c',
-  `developer_instructions=${toml(instructionsOf([towerBrief(s.user, 'coding agent', MAIL_REACHING_LINE, ASKING_LINE), ...(s.worktree ? [worktreeLine(s.worktree)] : [])], [...s.contributed.systemPrompt, skillsBlock(place)]))}`,
-]
+/**
+ * Codex's developer instructions: the tower's brief, its worktree line, what launch contributors add (`Contributed`),
+ * and the skills. Codex reads them on every request.
+ */
+export const codexInstructions = (user: string | undefined, worktree: WorktreeBrief | undefined, added: string[], skills: Skill[]): string =>
+  instructionsOf([codexBrief(user), ...(worktree ? [worktreeLine(worktree)] : [])], [...added, codexSkillsBlock(skills)])
+
+const instructionsArgs = (s: Start, place: Place) => ['-c', `developer_instructions=${toml(codexInstructions(s.user, s.worktree, s.contributed.systemPrompt, place.skills))}`]
 
 /** Codex names a model's effort in its config, not by a flag. */
 const modelArgs = (model: string | undefined, effort: string | undefined): string[] => [

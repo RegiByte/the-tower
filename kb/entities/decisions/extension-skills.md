@@ -16,7 +16,7 @@
     "hub/src/shared/launches.ts#skillPrompt",
     "hub/src/shared/launch.ts#claudeSkillLinks",
     "hub/src/shared/launch-opencode.ts#opencodeSkillLinks",
-    "hub/src/shared/launch-codex.ts#skillsBlock",
+    "hub/src/shared/launch-codex.ts#codexSkillsBlock",
     "hub/src/tower/spawning.ts#startingOn",
     "hub/src/extension-check.ts#checkFolder",
     "hub/examples/extensions/handoff/extension.json"
@@ -45,7 +45,7 @@ names a skill has to be true wherever it is read, so the name is the tower's to 
   names a skill by its folder alone, so each link is called by the full name
   ([`opencodeSkillLinks`](ref:hub/src/shared/launch-opencode.ts#opencodeSkillLinks)). Codex scans only its own
   folders, so it is told each name, description and file
-  ([`skillsBlock`](ref:hub/src/shared/launch-codex.ts#skillsBlock)).
+  ([`codexSkillsBlock`](ref:hub/src/shared/launch-codex.ts#codexSkillsBlock)).
 - *The links* ([`linkedSkills`](ref:hub/src/skills.ts#linkedSkills)) are a cache, `cache/skills/<hash>/`, named by the
   hash of what they link. A tree is built aside and renamed into place whole, and never changed: sessions starting at
   once share it, and a skill added or dropped makes another while running sessions keep theirs.
