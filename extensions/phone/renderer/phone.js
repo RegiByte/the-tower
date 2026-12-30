@@ -402,8 +402,10 @@ const snoozedLine = (c) => {
  * callsign, status and floor.
  * @param {Card} c @param {import('/lib/cards.js').Head | undefined} head
  */
-const workerTitleHtml = (c, head) =>
-  `<span class="title"><b>${swatchHtml(hueOf(board(), c))}${esc(head ? drawnTitle(board(), c, head) : c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')}${snoozedLine(c)} · ${floorHtml(c.project)}</small></span>`
+const workerTitleHtml = (c, head) => {
+  const title = head && drawnTitle(board(), c, head)
+  return `<span class="title"><b${head && title !== head.title ? ` aria-label="${esc(head.title)}"` : ''}>${swatchHtml(hueOf(board(), c))}${esc(title ?? c.callsign)}</b><small class="${esc(lampOf(c))}"><span class="lamp"></span>${head ? `${esc(c.callsign)} · ` : ''}${esc(c.onDuty ? statusWord(c) : 'gone home')}${snoozedLine(c)} · ${floorHtml(c.project)}</small></span>`
+}
 
 /** The ⋯ of a tab's screen, which opens the phone's own menu. */
 const MORE = `<button class="more" type="button" data-menu="" aria-label="More">${ICON.more}</button>`

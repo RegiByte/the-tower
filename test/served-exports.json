@@ -1501,6 +1501,9 @@
         "current": {
           "since": "2.0"
         },
+        "cutWhole": {
+          "since": "2.%NEXT:tower%"
+        },
         "detailsOf": {
           "since": "2.0"
         },

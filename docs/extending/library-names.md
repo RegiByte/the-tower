@@ -193,6 +193,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `cronProblem` | `/lib/time.js` | Why a cron isn't one the tower can say in words, or nothing when it is. |
 | `current` | `/lib/cards.js` | The conversation a resume continues: the latest one Claude saved. |
 | `cutLine` | `/lib/spawn.js` | A cut's worktree in words, as a spawn's reply tells it. |
+| `cutWhole` | `/lib/cards.js` | `text` cut to at most `max` characters on a whole word, ending in "…" when it was cut. |
 | `DaemonVerb` | `/lib/cards.js` | A verb that needs a daemon running (`whyNot` says why it can't run now). |
 | `dateInName` | `/lib/view.js` | A date written in a file's name (`2026-12-04-notes.md`), as local midnight: what a dated log was written for. |
 | `dayHeading` | `/lib/words.js` | A moment's day as a heading says it: `Today`, `Yesterday`, else its weekday and date. |

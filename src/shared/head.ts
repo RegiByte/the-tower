@@ -22,8 +22,8 @@ const STYLING: [RegExp, string][] = [
   [/(^|\W)[*_]([^*_\s][^*_]*?)[*_](?=\W|$)/g, '$1$2'],
 ]
 
-/** `text` cut to at most `max` characters on a whole word, ending in "…" when it was cut. */
-const cutWhole = (text: string, max: number): string => {
+/** `text` cut to at most `max` characters on a whole word, ending in "…" when it was cut. @since 2.%NEXT:tower% */
+export const cutWhole = (text: string, max: number): string => {
   if (text.length <= max) return text
   const cut = text.slice(0, max - 1)
   const space = cut.lastIndexOf(' ')
