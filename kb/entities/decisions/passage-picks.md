@@ -3,7 +3,7 @@
   "reviewed": "2026-12-29",
   "type": "decision",
   "name": "Text picked in a shown document is a passage subject, read from the page and acted on over the frame",
-  "summary": "A selection in a markdown document drawn by sections, a text file drawn as written (a showing, a kept item, a shelf file), or a shown html page that reports it through /frame-picks.js, becomes a passage subject once it stops changing: the page reads the frame's selection on each animation frame, since nothing in the frame is heard, and a shared machine (src/shared/picks.ts) says when it settles. The passage carries its words, its sections and its source lines (read from comments sectionsHtml writes before each block), is lit by a CSS highlight, and the page draws what acts on it (passage.acts) in a popover opened at it, the tower page as a toolbar whose view opens on a press. The bundled quote extension's composer adds a note on it, and its notes view in document.foot sends a document's notes as one message in its discussion.",
+  "summary": "A selection in a markdown document drawn by sections, a text file drawn as written (a showing, a kept item, a shelf file), a shown html page that reports it through /frame-picks.js, a message in Messages or a prompt or answer in the Brief, becomes a passage subject once it stops changing: the page reads the frame's selection on each animation frame, since nothing in the frame is heard, and a shared machine (src/shared/picks.ts) says when it settles. The passage carries its words, its sections and its source lines (read from comments sectionsHtml writes before each block), is lit by a CSS highlight, and the page draws what acts on it (passage.acts) in a popover opened at it, the tower page as a toolbar whose view opens on a press. The bundled quote extension's composer adds a note on it, and its notes view in document.foot sends a document's notes as one message in its discussion; on a prompt or answer in the Brief it quotes the passage into the worker's chat box.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-11-05",
@@ -50,7 +50,10 @@
     "hub/src/shared/view-marks.ts#drawnText",
     "hub/src/shared/view-marks.ts#Found",
     "hub/src/shared/view-marks.ts#documentFoot",
-    "hub/src/shared/views.ts#Mark"
+    "hub/src/shared/views.ts#Mark",
+    "hub/src/views/brief.ts#mount",
+    "hub/extensions/chat/client/input.js#mount",
+    "hub/extensions/chat/README.md"
   ],
   "links": [
     { "to": "markdown-safe", "verb": "follows", "carries": "nothing of the renderer's in the frame, nothing heard there" },
@@ -208,6 +211,16 @@ sentence the user picked.
   passage, `[this passage of m<n>, lines a–b](tower:message:<n>#La-b)` ([[typed-references]]), the passage quoted, the
   user's words), answering the message quoted, so its author hears back (on the user's own message, the latest one waiting on them there, else the message quoted),
   and clearing every one waiting on the user there, as Messages' own reply does: a note on a message is a reply, the quote its anchor.
+- *Picks in the Brief* ([`tower/brief`](ref:hub/src/views/brief.ts#mount)). The Brief draws its prompts and answers in
+  the page, so it picks with `pageSource` too: a range inside one prompt's or answer's words is a passage of its `said`
+  subject, which carries the worker's card, and a range across two is no pick. Its markdown carries no source marks,
+  so a Brief passage has no lines. The `quote` composer on a passage of `said:<key>` quotes it into the worker's chat
+  box rather than keeping a note: it dispatches `chat:quote` on the page's document with the card and the passage under
+  `>`, and the box drawn for that worker (the `chat` extension's [`input`](ref:hub/extensions/chat/client/input.js#mount))
+  puts it at its caret and answers in the event, as `quote:doc` is answered. The act lives in `quote` because a note answers where the
+  passage came from (a document's discussion, a message's thread, a worker's chat box), so the toolbar holds one act
+  where a second, offered on every passage by kind alone, would sit dead on documents and messages; the insertion lives
+  in `chat` because only the box knows its caret, its draft and its markers.
 - `tool:webkit` took a `--drag` ([`webkit.ts`](ref:hub/scripts/webkit.ts)), real AppKit mouse events, to check a
   selection in WebKit, where it matters.
 

@@ -8,8 +8,10 @@ import { aboutMessage, addNote, docOf, MAX_QUOTE, noteOf, sendNotes } from './no
  * `quote/composer`: a note on a passage picked in a document, added to the document's notes with ⌘↩ and sent with
  * nothing: the notes wait in the document's foot (`quote/notes`) until the user sends them, as one message in the
  * document's discussion. ⇧⌘↩ adds the note and sends them all. On a passage of a message (`message:<n>`) the note is a
- * reply in the message's thread, sent with ⌘↩, the passage quoted at its top. Once added, sent or cancelled, the view
- * says it is `done` (a bubbling event on its host), and the page lets the pick go.
+ * reply in the message's thread, sent with ⌘↩, the passage quoted at its top. On a passage of a prompt or an answer in
+ * a worker's Brief (`said:<key>`), the note is the worker's own chat box: the passage goes into it as a quote at its
+ * caret (`quoteToWorker`), and the box takes the words. Once added, sent, quoted or cancelled, the view says it is
+ * `done` (a bubbling event on its host), and the page lets the pick go.
  */
 
 const ID = 'quote/composer'
@@ -63,6 +65,22 @@ const drafts = new Map<string, string>()
 /** The note box's adding chords: ⌘↩ adds, ⇧⌘↩ adds and sends. */
 const adds = (e: KeyboardEvent) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.isComposing
 
+/** Whether a passage is of a prompt or an answer drawn in a worker's Brief. */
+const inBrief = (of: string) => of.startsWith('said:')
+
+/** A passage as a markdown quote, each line of it under `>`. */
+const quoteOf = (words: string) => words.split('\n').map((line) => `> ${line}`.trimEnd()).join('\n')
+
+/**
+ * Asks the chat box of worker `card` drawn on this page to take `text` at its caret (`chat:quote`, answered in the
+ * event as it is dispatched): whether one took it.
+ */
+const quoteToWorker = (card: string, text: string): boolean => {
+  const ask = new CustomEvent<{ card: string; text: string; taken?: boolean }>('chat:quote', { detail: { card, text } })
+  document.dispatchEvent(ask)
+  return ask.detail.taken === true
+}
+
 /** The message a passage is in, by its number, for a passage of a message. */
 const messageIn = (of: string): number | undefined => (of.startsWith('message:') ? Number(of.slice('message:'.length)) : undefined)
 
@@ -70,6 +88,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
   let board = first
   let passage = subject.value as Passage
   const message = messageIn(passage.of)
+  const brief = inBrief(passage.of)
 
   host.innerHTML = `<style>${STYLE}</style><div class="body"></div>`
   const body = host.querySelector<HTMLElement>('.body')!
@@ -79,7 +98,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
 
   /** Why the passage can't be noted here, or none. */
   const whyNot = () => {
-    if (message === undefined && !docOf(passage.of)) return 'Notes are kept for a document drawn with its foot: open it in the tower page to note it.'
+    if (message === undefined && !brief && !docOf(passage.of)) return 'Notes are kept for a document drawn with its foot: open it in the tower page to note it.'
     if (passage.quote.length > MAX_QUOTE) return `The passage is ${passage.quote.length} characters, past ${MAX_QUOTE}: pick less, or note a shorter part of it.`
     return undefined
   }
@@ -96,7 +115,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
    * copied; the user clicks into it, or opens it by the keymap's note command, which focuses it.
    */
   function draw() {
-    const why = whyNot()
+    const why = whyNot() ?? (brief ? 'No chat box here takes a quote: turn the chat extension on to write to the worker from its Brief.' : undefined)
     if (why) {
       body.innerHTML = `<div class="why">${esc(why)}</div><div class="actions"><button data-note-cancel>Close</button></div>`
       return
@@ -159,13 +178,14 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     if (target.closest('[data-note-cancel]')) cancel()
   })
 
-  draw()
+  if (brief && !whyNot() && quoteToWorker(passage.card!, quoteOf(passage.quote))) queueMicrotask(done)
+  else draw()
 
   return {
     update(next, now) {
       board = next
       passage = now.value as Passage
-      draw()
+      if (!brief) draw()
     },
     close() {},
   }

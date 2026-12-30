@@ -28,6 +28,11 @@ thread, and a terminal reads its words and its key. The lines are left out where
 waiting on you in the thread, else the message quoted), and
 clears every message waiting on you in the thread, as a reply from Messages does.
 
+**Quote, over a passage of the worker's Brief.** Pick words in a prompt or an answer in a worker's Brief and press
+Note: the passage goes into the worker's chat box at its caret, each line under `>`, on lines of its own, and the
+caret waits under it for what you write about it. The box takes the focus, and nothing is sent until you send it there.
+With the chat box off, the toolbar says no box takes a quote.
+
 **The notes, at the document's foot.** Each noted passage stays lit, its number in the margin (numbers on one line
 merge, "1–3"). A one-line bar at the foot says how many notes wait and who they go to, with Send. Review opens it into
 a composer: the To on top, the notes, an optional message, and a line saying who the send reaches.
@@ -65,6 +70,10 @@ Why refuse instead of clamping to zero?
 A passage of code (any file but `.md`, `.markdown`, `.txt` and `.html`) is quoted in a fence longer than any run of
 backticks in it, named by the file's extension. A passage past 4,000 characters is refused.
 
+### The phone
+
+Note on a passage of a markdown document or of the worker's Brief, as on the page.
+
 ### Tower 3D and The Week
 
 Nothing: they draw no `passage.acts` or `document.foot` region.
@@ -74,10 +83,11 @@ Nothing: they draw no `passage.acts` or `document.foot` region.
 The core draws the file, reads the frame's selection and turns a settled pick into a `passage` subject: `src/shared/picks.ts`,
 `src/shared/view-passages.ts`, and where a pick is in each view (`view-sections.ts` with the source-line marks of
 `sectionsHtml`, `src/views/text.ts`, and `/frame-picks.js` for an html page); Messages reads the page's own selection in
-its lists (`pageSource`). This extension is two views: `quote/composer` on that
+its lists (`pageSource`), and so does the Brief in its prompts and answers. This extension is two views: `quote/composer` on that
 subject at `row` scale, and `quote/notes` on the `document` in `document.foot`, which marks each noted passage on the
 bus and reads where the document finds it (`found`). The two are bundled apart and speak through `quote:doc` and
-`quote:send` events on the page's document. Another extension can act on passages too, with a command or a view
+`quote:send` events on the page's document. A passage of the Brief (`said:<key>`) goes to the chat box through the
+`chat:quote` event, which the box answers ([chat](../chat/README.md#taking-a-quote)). Another extension can act on passages too, with a command or a view
 `on: ["passage"]`.
 
 ## Document notes contract with Messages
