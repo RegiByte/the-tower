@@ -130,3 +130,31 @@ test('landing: a verdict carries past a reviewed bump main already holds when th
   git('rebase', '-q', main)
   assert.equal(carriesTo(main, git('rev-parse', 'HEAD'))(review), 'same')
 })
+
+test('landing: a verdict carries past an API_STAMP main already holds, and not past another change to the API file', (t) => {
+  const repo = mkdtempSync(join(tmpdir(), 'land-'))
+  const cwd = process.cwd()
+  t.after(() => { process.chdir(cwd); rmSync(repo, { recursive: true, force: true }) })
+  process.chdir(repo)
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' }).trim()
+  const pending = `2.%NEXT${':'}tower%`
+  const api = (stamp: string, rest = 'export const other = 1') => `import { readStamps } from './versions.ts'\n\nexport const API_STAMP = '${stamp}'\n\n${rest}\n`
+  const commit = (files: Record<string, string>) => {
+    for (const [file, text] of Object.entries(files)) { writeFileSync(file, text); git('add', file) }
+    git('commit', '-qm', Object.keys(files).join(' '))
+    return git('rev-parse', 'HEAD')
+  }
+  git('init', '-q', '-b', 'main')
+  execFileSync('mkdir', ['-p', 'src/shared'])
+  commit({ 'src/shared/api.ts': api('2.195') })
+  git('switch', '-qc', 'pr')
+  const review = commit({ 'src/shared/api.ts': api(pending), feature: 'one\n' })
+  git('switch', '-q', 'main')
+  const main = commit({ 'src/shared/api.ts': api(pending), sibling: 'two\n' })
+  git('switch', '-q', 'pr')
+  git('rebase', '-q', main)
+  const rebased = git('rev-parse', 'HEAD')
+  assert.equal(git('diff', '--name-only', `${main}..${rebased}`), 'feature')
+  assert.equal(carriesTo(main, rebased)(review), 'same')
+  assert.equal(carriesTo(main, commit({ 'src/shared/api.ts': api(pending, 'export const other = 2') }))(review), 'changed')
+})
