@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-30",
   "type": "decision",
   "name": "Watching: a turn that ends with something set to wake it",
   "summary": "A session whose turn ends while a background task it started still runs, or a cron (a /loop, a ScheduleWakeup, a CronCreate) is pending, is watching, read from that Stop's background_tasks and session_crons; it is done only when nothing but the user can wake it. Watching waits on nobody.",
