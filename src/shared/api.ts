@@ -873,7 +873,7 @@ export type ServerTimings = z.infer<typeof PERF>
 
 const use = {
   rss: z.number().describe('Resident memory in bytes, summed over the processes.'),
-  cpu: z.number().describe('CPU in percent of one core, summed: 250 is two and a half cores.'),
+  cpu: z.number().describe("CPU in percent of one core, summed: 250 is two and a half cores. As `ps` gives it: on macOS a decaying average over about the last minute, on Linux and WSL each process's CPU time over its whole life."),
   procs: z.number(),
 }
 const MACHINE = z.object({

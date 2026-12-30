@@ -7,7 +7,8 @@
  */
 
 /**
- * `rss`: resident memory in bytes. `cpu`: percent of one core, `ps`'s own average over the last moments.
+ * `rss`: resident memory in bytes. `cpu`: percent of one core as `ps` gives it: on macOS a decaying average over about
+ * the last minute, on Linux and WSL the process's CPU time over its whole life, so an old process busy once reads busy.
  * `configDir`: the `CLAUDE_CONFIG_DIR` in the process's environment, where Claude Code keeps its account's files.
  * `launcher`: the process is the tower's launcher in front of a session's runtime (`LAUNCHER`).
  * `credit`: the session its footprint counts for (`CREDIT`), which makes it none of that session's leftovers.
