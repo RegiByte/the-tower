@@ -19,6 +19,7 @@ import { continuations, keptChains, lineage, namer, resumedBy, threads, type Cha
 import { accountsOf, commandLimits, type ExtraUsage, type LimitFacts, type LimitsFrom } from './rate-limits.ts'
 import { killedByHost, killedOutside, type CrewEdge, type Exemption, type RateLimit, type Session, type Shown, type StartedFrom, type SubagentRun } from './facts.ts'
 import type { Peer, Resource } from './resources.ts'
+import type { Pressure } from './pressure.ts'
 import { bucketStart, keptToday, nextBucket, type Today } from './stats.ts'
 import { isOutcome, withLiveness, type Ask, type Status } from './status.ts'
 import type { AskKind, MidTurn } from './events.ts'
@@ -632,6 +633,15 @@ export type Board = {
   adds: Record<string, Adds>
   /** What extensions' folds ask of the user, oldest first: in the attention order beside `waiting`. @since 1.84 */
   asks: BoardAsk[]
+  /**
+   * The machine while it is short of memory or disk, absent while it isn't, so an ordinary day costs no bytes: `tight`
+   * or `severe`, `why` (the kernel's memory pressure level, or a volume the tower writes to running out of room, `disk`
+   * naming it), `since` the episode's start (a notice dismissed for it stays dismissed until the next), and `heaviest`,
+   * the three sessions using the most memory, their megabytes rounded to 100. It changes when the level does, or when
+   * the heaviest, their rounded megabytes or a short volume's free gigabytes change; CPU never raises it. The numbers are `GET /machine`'s.
+   * @since 2.%NEXT:tower%
+   */
+  machine?: Pressure
   /** Each extension's own part of the board, by capability, as its board fold made it. @since 1.84 */
   x?: Record<string, unknown>
   /** Today so far, every project's: it moves with the facts the board moves with, so it is as of the last change. */
@@ -1466,6 +1476,8 @@ export type SystemView = {
   marks: Marks
   /** The messages pending for the user, as messaging holds them now; none while its log is closed. */
   mail: PendingMail[]
+  /** The machine short of memory or disk, as the last scan found it; `undefined` while it isn't. */
+  pressure: Pressure | undefined
   now: number
 }
 
@@ -1585,6 +1597,7 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
     extensions,
     adds: absentAdds(config, stores),
     asks: [],
+    ...(view.pressure && { machine: view.pressure }),
     today: todayOf(sessions, accounts[0], now),
     hostUp: host !== undefined,
     hostOutdated: host !== undefined && host.protocol !== HOST_PROTOCOL,

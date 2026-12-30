@@ -215,6 +215,10 @@
           },
           "description": "What extensions' folds ask of the user, oldest first: in the attention order beside `waiting`."
         },
+        "machine": {
+          "$ref": "#/definitions/Pressure",
+          "description": "The machine while it is short of memory or disk, absent while it isn't, so an ordinary day costs no bytes: `tight` or `severe`, `why` (the kernel's memory pressure level, or a volume the tower writes to running out of room, `disk` naming it), `since` the episode's start (a notice dismissed for it stays dismissed until the next), and `heaviest`, the three sessions using the most memory, their megabytes rounded to 100. It changes when the level does, or when the heaviest, their rounded megabytes or a short volume's free gigabytes change; CPU never raises it. The numbers are `GET /machine`'s."
+        },
         "x": {
           "type": "object",
           "additionalProperties": {},
@@ -4882,6 +4886,75 @@
       ],
       "additionalProperties": false,
       "description": "Where going to an ask leads, when that is a view and not the ask's subject: a view by its id, and the core subject's key to open it on, the board with none. A viewer already there is at the ask, so the next one waiting moves past it."
+    },
+    "Pressure": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "$ref": "#/definitions/PressureLevel"
+        },
+        "why": {
+          "type": "string",
+          "enum": [
+            "memory",
+            "disk"
+          ]
+        },
+        "disk": {
+          "type": "object",
+          "properties": {
+            "dir": {
+              "type": "string"
+            },
+            "freeGb": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "dir",
+            "freeGb"
+          ],
+          "additionalProperties": false,
+          "description": "The volume that is short, when `why` is disk."
+        },
+        "since": {
+          "type": "number"
+        },
+        "heaviest": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "string"
+              },
+              "mb": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "session",
+              "mb"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "level",
+        "why",
+        "since",
+        "heaviest"
+      ],
+      "additionalProperties": false,
+      "description": "The machine while it is under pressure, absent while it isn't. `since`: when this episode began, kept while the level stays above normal, so a notice dismissed for it stays dismissed until the next. `heaviest`: the sessions using the most memory, their megabytes rounded to 100 so the board doesn't move with each scan's small change."
+    },
+    "PressureLevel": {
+      "type": "string",
+      "enum": [
+        "tight",
+        "severe"
+      ]
     },
     "Today": {
       "type": "object",

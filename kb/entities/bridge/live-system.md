@@ -122,7 +122,8 @@ the fold can't read keeps the last read, and the tower's log says why ([[jobs]])
 the first observer after none waits for a fresh read. A board client of the tower observes while it holds the board, a
 worker directory read, reap or Tidy for its request ([`openBoardStream`](ref:hub/src/tower/publisher.ts#openBoardStream),
 [`observedBoard`](ref:hub/src/tower/publisher.ts#observedBoard)). With no observer the tower runs no `ps`, `lsof` or git, and watches no repo. The scan's `ps` also reads each process's memory and CPU, which `GET /machine` reads fresh for its own request and
-credits to their owners ([[worker-resources]]).
+credits to their owners; with the same scan `pressure()` reads the kernel's memory level and the volumes' free space
+and keeps the machine's pressure, which needs the one before it ([[worker-resources]]).
 
 `repos()` is every project dir's git ([`watchRepos`](ref:hub/src/repo-watch.ts#watchRepos)), read on a worker thread
 ([`repo-reader.ts`](ref:hub/src/repo-reader.ts)) so its spawns never hold the tower's event loop: worktrees, kept

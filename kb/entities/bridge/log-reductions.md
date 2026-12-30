@@ -161,7 +161,9 @@ never a runtime's raw fields ([[runtime-normalizers]]):
   [`runtimeDefaults`](ref:hub/src/bridge/defaults.ts#runtimeDefaults); one value for the machine, Claude's per-project
   precedence not modelled), each card's `runtime` (its header's, Claude's for a log from before runtimes were logged),
   whether the host is outdated, the rate limits per `runtimes.claude.argv` command
-  ([`accountLimits`](ref:hub/src/bridge/rate-limits.ts#accountLimits), [[probes]]), `today` ([[stats]]) and shells.
+  ([`accountLimits`](ref:hub/src/bridge/rate-limits.ts#accountLimits), [[probes]]), `today` ([[stats]]), shells, and
+  `machine` while the machine is short of memory or disk, absent otherwise
+  ([`pressureOf`](ref:hub/src/bridge/pressure.ts#pressureOf), [[worker-resources]]).
   The core's board is built first; then each running extension's folds put its part at a subject's `x`, its
   contributions at `board.adds` and its asks at `board.asks` ([`foldBoard`](ref:hub/src/bridge/folds.ts#foldBoard),
   [[extensions]]): the core's never reads them. Its shape, field by field, is the board schema

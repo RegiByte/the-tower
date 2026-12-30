@@ -211,6 +211,7 @@ export const publisher = defineResource({
         viewers: viewersNow(),
         marks: marks.state() as Marks,
         mail: mailOf(),
+        pressure: system.pressure(),
         now: Date.now(),
       }
     }

@@ -18,7 +18,10 @@
     "hub/src/machine.ts#volumesOf",
     "hub/src/tower/http-reads.ts#sessionReads",
     "hub/src/directory.ts#machineLines",
-    "hub/scripts/sandbox.ts"
+    "hub/scripts/sandbox.ts",
+    "hub/src/bridge/pressure.ts#pressureOf",
+    "hub/src/bridge/board.ts#Board",
+    "hub/src/system.ts#watchSystem"
   ]
 }
 ---
@@ -48,6 +51,17 @@ reads all three fresh for `GET /machine` ([`sessionReads`](ref:hub/src/tower/htt
 each session the tower holds by its callsign; `tower machine` prints it
 ([`machineLines`](ref:hub/src/directory.ts#machineLines)). Nothing runs while nobody asks ([[unused-costs-nothing]]).
 
+**Pressure on the board.** While the machine is watched, the same 5 s scan reads the memory level and the volumes'
+free space, and [`pressureOf`](ref:hub/src/bridge/pressure.ts#pressureOf) turns them, with the pressure before, into
+`board.machine` ([`Board`](ref:hub/src/bridge/board.ts#Board)): absent while the machine has room, so an ordinary day
+costs the board nothing, else `tight` or `severe`, why (`memory` or `disk`, naming the volume), `since` the episode's
+start, and the three heaviest sessions the tower holds, in megabytes rounded to 100. Memory follows the kernel's own
+level (warn is tight, critical severe), which is already slow to change. A volume is tight under 20 GB free and severe
+under 5 GB, and leaves each only over 25 GB and 8 GB, so one sitting at the line doesn't flap. A percentage of the
+volume is no measure: a large disk at 10% free has room for weeks. `since` holds while the level stays above normal, so
+a notice dismissed for an episode stays dismissed until the next. The pressure is the one piece of state here: it needs
+the reading before it, and it lives in memory, gone with the tower. `GET /machine` gives it as it would be read now.
+
 Resident memory counts a page shared by several processes in each and leaves out what the compressor holds, so the
 owners' sum is no measure of memory in use: it ranks owners, and the read says so. The rest and the tower are named
 apart so a reading never blames a worker for what a browser or the tower itself holds.
@@ -59,4 +73,4 @@ board would rebuild and push for every client every 5 s; the numbers belong in a
 physical footprint: it samples for a second. Raising anything on CPU: busy is not pressure.
 
 **Impact.** A worker or the user can see at once which worker, job or app holds the machine, and a coordinator can
-look before hiring. No host change and no board change.
+look before hiring. No host change; the board grows by one field, there only while it matters.

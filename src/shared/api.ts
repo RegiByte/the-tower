@@ -893,6 +893,13 @@ const MACHINE = z.object({
     z.object({ t: z.enum(['jobs', 'shells', 'tower', 'rest']), ...use }),
   ])).describe("Heaviest in memory first. A session's own Claude, what it started, and what a tool started for it (its sandbox) are its; `jobs` the jobs daemon's jobs, `shells` the terms daemon's, `tower` the tower's own daemons, `rest` everything else on the machine. A page shared by several processes counts in each, and what the compressor holds in none: the sum ranks owners and is no measure of memory in use."),
   processes: z.number(),
+  pressure: z.object({
+    level: z.enum(['tight', 'severe']),
+    why: z.enum(['memory', 'disk']),
+    disk: z.object({ dir: z.string(), freeGb: z.number() }).optional(),
+    since: z.number(),
+    heaviest: z.array(z.object({ session: z.string(), mb: z.number() })),
+  }).nullable().describe("`board.machine` as this read finds it, null while the machine has room. @since 2.%NEXT:tower%"),
 }).describe("The machine now: its memory, the volumes of the system root and the floors' dirs, and every owner's memory and CPU. Read fresh on each request, and costs nothing while nobody reads it. @since 2.%NEXT:tower%")
 
 /** The machine's memory, volumes and owners from GET /machine. @since 2.%NEXT:tower% */

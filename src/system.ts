@@ -17,7 +17,9 @@ import type { Peer, Resource } from './bridge/resources.ts'
 import type { FirstRead, RepoRead } from './bridge/worktrees.ts'
 import { scanCollections } from './collections.ts'
 import { ReaderStopped, watchRepos, type ReaderAsk, type RepoReader } from './repo-watch.ts'
-import { heldJobs, hostLive, peersIn, resourcesIn, scanProcesses, termsShells } from './machine.ts'
+import { footprintsIn, heldJobs, hostLive, peersIn, resourcesIn, scanProcesses, termsShells, volumesOf } from './machine.ts'
+import { platform } from './platform.ts'
+import { pressureOf, type Pressure } from './bridge/pressure.ts'
 import { ConfigError, projectDirs, type CollectionItem, type Config } from './shared/model.ts'
 import { projectsStreamsPath, systemStreamsPath } from './shared/paths.ts'
 import type { SystemPaths } from './shared/model.ts'
@@ -221,6 +223,8 @@ export type System = {
   /** `undefined` while no host is running. */
   live: () => HostLive | undefined
   running: () => Resource[]
+  /** The machine short of memory or disk, read with the processes; `undefined` while it isn't (`pressureOf`). */
+  pressure: () => Pressure | undefined
   /** The Claude session names of sessions whose Claude is running, read with the processes. */
   peers: () => Peer[]
   /** `undefined` while no terms daemon is running. */
@@ -282,6 +286,7 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
   let live: HostLive | undefined
   let running: Resource[] = []
   let peers: Peer[] = []
+  let pressure: Pressure | undefined
   let shells: Shell[] | undefined
   let jobs: JobRecord[] = []
   let jobFiles = new Map<string, HeldFacts>()
@@ -469,9 +474,11 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
   })
 
   const refreshRunning = serially(loggedRead('processes', async () => {
-    const scan = await scanProcesses()
-    const next = { running: await resourcesIn(scan), peers: peersIn(scan) }
-    keepChanged({ running, peers }, next, (kept) => ({ running, peers } = kept))
+    const [scan, memory] = await Promise.all([scanProcesses(), platform().memory()])
+    const volumes = volumesOf([path.dirname(paths.config), ...(configDirs() ?? [])]).map((v) => ({ dir: v.dirs[0]!, free: v.free }))
+    const memories = footprintsIn(paths, scan).flatMap((f) => (f.t === 'session' && sessions.has(f.session) ? [{ session: f.session, rss: f.rss }] : []))
+    const next = { running: await resourcesIn(scan), peers: peersIn(scan), pressure: pressureOf({ memory: memory.level, volumes, sessions: memories }, pressure, Date.now()) }
+    keepChanged({ running, peers, pressure }, next, (kept) => ({ running, peers, pressure } = kept))
   }))
 
   /**
@@ -635,6 +642,7 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
     streamMonths: () => streamMonths,
     live: () => live,
     running: () => running,
+    pressure: () => pressure,
     peers: () => peers,
     shells: () => shells,
     jobs: () => jobs,
