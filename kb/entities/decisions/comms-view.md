@@ -37,11 +37,16 @@
   answers. Its button opens the discussion and shows unsent notes beside the count, from Quote’s
   per-home counts in the viewer’s store; the dialog's toggle shows the same cue. Messages lists those documents
   and the ones the user wrote in, even without a follow or pending mail. Each cue says what waits, a quote mark and
-  `1 note`, never a bare `unsent` that reads as the composer's draft. The notes live in the document's view, not in its
-  discussion, so a document's discussion in the main pane says above its composer how many are not sent yet, with a
-  button that opens the document beside the discussion, where Quote's foot lists them
-  ([`unsentNotesHtml`](ref:hub/extensions/comms/client/home.ts#unsentNotesHtml)). Inside that dialog the foot says it
-  and the line is not drawn. Authorship comes from the user’s
+  `1 note`, never a bare `unsent` that reads as the composer's draft.
+- A document's or an image's discussion in the main pane shows what it is about at its top, under its head
+  ([`subjectBlock`](ref:hub/extensions/comms/client/subject-block.ts#subjectBlock)): a glance of it, the region
+  `board.glance` ([[ui-model]]), the top of it drawn by the view its type picks, cut to a third of the pane and inert,
+  which a press opens; then a foot line: Open the document (the document beside its discussion, full screen on the
+  phone), how many of its notes are not sent yet (the notes live in the document's view, where Quote's foot lists
+  them), and Fold. Fold shrinks the block to its foot, kept per document in the view's state; a pane under 520 px tall
+  shows it folded until the viewer chooses. A gone document has its foot alone, its notes still said. In that
+  discussion a thread's head leaves out its way to the document, as a channel's thread does; elsewhere it keeps it.
+  Inside the document's dialog the document is beside the discussion, so no block is drawn. Authorship comes from the user’s
   sent messages and live posts and replies. Every listed document contributes to unread counts in the
   column and on the rail, subject to the same mute and pending rules as other homes.
 - In Messages a passage in a details block with a plain summary and a single quote or code block starts
