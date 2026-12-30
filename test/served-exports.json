@@ -4009,6 +4009,10 @@
           "since": "2.%NEXT:tower%",
           "stability": "provisional"
         },
+        "subjectLampHtml": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "swatchHtml": {
           "since": "2.193"
         },

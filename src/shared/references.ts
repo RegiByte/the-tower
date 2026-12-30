@@ -115,7 +115,7 @@ export const linkSubjects = (html: string, subjects: readonly SubjectView[] | un
   if (!html.includes('data-subject-ref') && !subjects?.some((s) => s.link !== undefined)) return html
   const template = document.createElement('template')
   template.innerHTML = html
-  claimLinksIn(template.content, subjects)
+  claimLinksIn(template.content, subjects, subjectLampHtml)
   for (const span of template.content.querySelectorAll<HTMLElement>('span[data-subject-ref]')) {
     const found = viewOf(span.dataset.subjectRef!, subjects)
     if (!found) {
@@ -139,11 +139,20 @@ export const linkSubjects = (html: string, subjects: readonly SubjectView[] | un
 
 /**
  * What the extension owning a claimed link's kind says of it, after the link: its first badge as a lamp in the badge's
- * tone as text on paper, so the lamp holds 3:1 in every theme; its label is the message's (`subjectLabelHtml`), and no
- * longer drawn here (since 2.%NEXT:tower%). The lamp is a glyph, not a box, so no line breaks between it and the link it
- * follows. Hidden from assistive technology: the link's name says the label. @since 2.196
+ * tone as text on paper, so the lamp holds 3:1 in every theme, and its label in quiet words. The lamp is a glyph, not a
+ * box, so no line breaks between it and the link it follows. Hidden from assistive technology: the link's name says
+ * the label. @since 2.196
  */
 export const subjectBadgeHtml = (view: Pick<SubjectView, 'badges'>) => {
+  const badge = view.badges?.[0]
+  return badge ? `<span class="sbadge ${esc(badge.tone ?? 'quiet')}" aria-hidden="true">${esc(badge.label)}</span>` : ''
+}
+
+/**
+ * The lamp of `subjectBadgeHtml` alone, for a link in a message, whose labels say the badge's words
+ * (`subjectLabelHtml`). @since 2.%NEXT:tower%
+ */
+export const subjectLampHtml = (view: Pick<SubjectView, 'badges'>) => {
   const badge = view.badges?.[0]
   return badge ? `<span class="sbadge ${esc(badge.tone ?? 'quiet')}" aria-hidden="true"></span>` : ''
 }
@@ -166,22 +175,22 @@ export const subjectLabelHtml = (view: SubjectView & { link: string; badges: [Ba
  * A link a message's words make that an extension claimed: named as the extension names it when its words were the
  * bare URL, its first badge drawn after it, and that badge's words in its accessible name and the badge's hint in its tip.
  */
-const claimLink = (a: HTMLAnchorElement, view: SubjectView) => {
+const claimLink = (a: HTMLAnchorElement, view: SubjectView, after: (view: SubjectView) => string) => {
   if (a.textContent?.trim() === view.link) a.textContent = view.name
   const badge = view.badges?.[0]
   if (!badge) return
   a.setAttribute('aria-label', `${a.textContent}, ${badge.label}`)
   if (badge.hint) a.dataset.tip = badge.hint
-  a.insertAdjacentHTML('afterend', subjectBadgeHtml(view))
+  a.insertAdjacentHTML('afterend', after(view))
 }
 
-/** Each link drawn in `root` that a subject's `link` names, as `claimLink` draws a claimed one: those links. */
-const claimLinksIn = (root: ParentNode, subjects: readonly SubjectView[] | undefined): HTMLAnchorElement[] => {
+/** Each link drawn in `root` that a subject's `link` names, as `claimLink` draws a claimed one, `after` it: those links. */
+const claimLinksIn = (root: ParentNode, subjects: readonly SubjectView[] | undefined, after: (view: SubjectView) => string): HTMLAnchorElement[] => {
   const claimed = subjects?.filter((s) => s.link !== undefined) ?? []
   if (!claimed.length) return []
   return [...root.querySelectorAll<HTMLAnchorElement>('a[href]')].filter((a) => {
     const view = claimed.find((s) => s.link === a.getAttribute('href'))
-    if (view) claimLink(a, view)
+    if (view) claimLink(a, view, after)
     return view !== undefined
   })
 }
@@ -209,7 +218,7 @@ const batchesOf = (links: readonly string[]): string[][] =>
 export const claimDrawnLinks = async (tower: Pick<Tower, 'get'>, root: ParentNode) => {
   const links = [...new Set([...root.querySelectorAll('a[href^="https://"]')].map((a) => a.getAttribute('href')!))]
   const answers = await Promise.all(batchesOf(links).map((batch) => tower.get(`messaging/subjects?links=${encodeURIComponent(batch.join('\n'))}` as 'messaging/subjects')))
-  for (const a of claimLinksIn(root, answers.flatMap((a) => a.subjects))) {
+  for (const a of claimLinksIn(root, answers.flatMap((a) => a.subjects), subjectBadgeHtml)) {
     if (a.dataset.tip === undefined) continue
     a.title = a.dataset.tip
     delete a.dataset.tip
@@ -242,7 +251,7 @@ const sourceHtml = (ref: Ref, subjects: readonly SubjectView[] | undefined, link
     const badge = view?.badges?.[0]
     const name = esc(view?.name ?? ref.href.replace(/^https?:\/\//, ''))
     if (view && safeHref(ref.href))
-      return `<li class="src"><a class="src-open" href="${esc(ref.href)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(badge?.hint ?? ref.href)}"${badge ? ` aria-label="${esc(`${view.name}, ${badge.label}`)}"` : ''}>${ICON.globe}<span>${name}</span></a>${subjectBadgeHtml(view)}</li>`
+      return `<li class="src"><a class="src-open" href="${esc(ref.href)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(badge?.hint ?? ref.href)}"${badge ? ` aria-label="${esc(`${view.name}, ${badge.label}`)}"` : ''}>${ICON.globe}<span>${name}</span></a>${subjectLampHtml(view)}</li>`
     return safeHref(ref.href) ? `<li class="src"><a class="src-open" href="${esc(ref.href)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(ref.href)}">${ICON.globe}<span>${name}</span></a></li>` : `<li class="src">${name}</li>`
   }
   const key = ref.t === 'message' ? `message:${ref.m}` : ref.id

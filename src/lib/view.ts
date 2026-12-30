@@ -188,6 +188,7 @@ export {
   /** @provisional */ sourcesHtml,
   /** @provisional */ subjectBadgeHtml,
   /** @provisional */ subjectLabelHtml,
+  /** @provisional */ subjectLampHtml,
   /** @provisional */ labelledSubjects,
   /** @provisional */ threadHome,
 } from '../shared/references.ts'
