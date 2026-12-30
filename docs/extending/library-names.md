@@ -576,6 +576,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `openingLine` | `/lib/cards.js` | The opening line of a prompt: its first non-empty line with its heading marks and markdown removed, cut at `OPENING_CHARS`. |
 | `openItemOf` | `/lib/view.js` | The id of the item of `collection` on the floor `project` that a location is on, if it is on one. |
 | `openTools` | `/lib/brief.js` | The tool calls, runs of them and messages folded to a line a viewer opened in a drawn brief, by key. |
+| `optedBadges` | `/lib/layout.js` | The badges folds add beside `subject` that the opt-in region `region` draws: those of the extensions whose fold on its kind names the region in its `optsInto`, ranked as `rankedBadges` ranks them. |
 | `ordered` | `/lib/layout.js` | `views` in a region's layout `order`, the rest after in their own. |
 | `orderMoving` | `/lib/board.js` | The viewer's `order` with the crew headed by the worker keyed `key` moved before the head keyed `before`, or to the end of its floor when `before` is unset: its floor's heads in their new order, then the keys `order` holds for workers on other floors still on the board. |
 | `originIcon` | `/lib/view.js` | A remote's icon (`originIconName`). |

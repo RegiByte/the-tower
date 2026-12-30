@@ -213,6 +213,8 @@ export type ExtensionView = {
   skills?: string[]
   /** Additions by subject, including projected contributions. @since 2.156 */
   adds?: Record<string, Add[]>
+  /** The opt-in regions its folds ask their contributions be drawn in, by subject kind (`Region.optIn`). @since 2.%NEXT:tower% */
+  optsInto?: Record<string, string[]>
   /** The events it listens for. @since 2.156 */
   triggers?: string[]
   /** Collections it keeps. @since 2.156 */
@@ -1154,6 +1156,13 @@ const FoldSpec = z.strictObject({
   ),
   x: since(Schema.optional().describe("Its own part's JSON Schema, at subject.x.<capability>: on a card, a floor, the board, or an item of a collection it declares.")),
   adds: since(z.array(z.enum(ADDS)).refine((adds) => new Set(adds).size === adds.length, { message: 'each add once' }).optional().describe('What it contributes beside its part.')),
+  optsInto: sinceAt('2.%NEXT:tower%')(
+    z
+      .array(z.string().regex(REGION_ID))
+      .min(1)
+      .optional()
+      .describe("The opt-in regions it asks its badges be drawn in, by id: a region declared opt-in draws only the contributions of the folds that name it here, as Messages' card.author, beside a worker's name where it wrote, does."),
+  ),
 })
 const Command = z.strictObject({
   module: since(Path.describe('Its module, below the client folder: served at /x/<capability>/<module>.')),
@@ -1231,7 +1240,7 @@ const RegionDecl = z.strictObject({
   arity: since(z.enum(['one', 'tabs']).optional()),
   description: since(z.string().min(1).optional()),
   label: sinceAt('2.25')(z.string().min(1).optional().describe("What the viewer calls the buttons drawn here when they choose to keep them on screen or in the menu only.")),
-  optIn: sinceAt('2.35')(z.boolean().optional().describe('Offers only the views that ask for it in their optsInto.')),
+  optIn: sinceAt('2.35')(z.boolean().optional().describe('Offers only the views that ask for it in their optsInto, and (since 2.%NEXT:tower%) draws only the badges of the folds that ask for it in theirs.')),
   layout: since(
     z
       .strictObject({

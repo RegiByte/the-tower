@@ -89,6 +89,15 @@ export const rankedActions = (actions: Added<Action>[], entry: LayoutEntry | und
 export const rankedBadges = (board: Board, subject: Subject): Added<Badge>[] =>
   (board.adds[subject.key]?.badges ?? []).toSorted((a, b) => SEVERITY.indexOf(toneOf(a)) - SEVERITY.indexOf(toneOf(b)))
 
+/**
+ * The badges folds add beside `subject` that the opt-in region `region` draws: those of the extensions whose fold on
+ * its kind names the region in its `optsInto`, ranked as `rankedBadges` ranks them. @since 2.%NEXT:tower%
+ */
+export const optedBadges = (board: Board, subject: Subject, region: string): Added<Badge>[] => {
+  const opted = new Set(board.extensions.filter((e) => e.optsInto?.[subject.kind]?.includes(region)).map((e) => e.provides))
+  return rankedBadges(board, subject).filter((b) => opted.has(b.cap))
+}
+
 /** A card's exemptions as badges: drawn with its identity and never tucked, so no lifted limit goes unseen. @since 1.138 */
 export const exemptionsOf = (board: Board, subject: Subject): Added<Badge>[] =>
   subject.kind === 'card' ? ((subject.value as Card).exempt ?? []).map((e) => ({ label: 'exempt', tone: 'offered' as const, hint: exemptionWords(e), cap: e.by })) : []

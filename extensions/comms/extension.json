@@ -20,6 +20,7 @@
       "on": ["board"],
       "scales": ["pane"],
       "needs": ["region", "display", "toast", "bus"],
+      "regions": ["card.author"],
       "words": { "label": "Messages", "hint": "Messages for you, channels, documents and direct messages with workers" }
     },
     "discussion": {
@@ -39,6 +40,9 @@
       "optsInto": ["board.rail"],
       "words": { "label": "Messages", "hint": "Messages for you, channels, direct messages with workers and documents", "icon": "thread" }
     }
+  },
+  "regions": {
+    "card.author": { "subject": "card", "holds": ["badges"], "optIn": true, "description": "beside a worker's name and time where it wrote a message: the badges of the folds that ask for it in their optsInto, less those marked usual" }
   },
   "commands": {
     "discuss-section": {

@@ -55,7 +55,8 @@ Its keys are those a `Renderer` of `/lib/board.js` carries, each region a `Regio
 
 - `regions`: each place it draws for one subject kind, `<kind>.<place>`, with what it `holds`; `tower extensions
   check` and the table under [Extensions](extensions.md#extensions) are read from them. A region holding views may
-  offer only the views that ask for it (`optIn`), and a view or a command may leave one (`optsOut`:
+  offer only the views that ask for it (`optIn`), a region holding badges only the badges of the folds that ask for it
+  (since 2.%NEXT:tower%: `optedBadges`), and a view or a command may leave one (`optsOut`:
   [Views](views.md#views)); its `overflows` are
   [When a region is full](regions.md#when-a-region-is-full).
   Give each place a `short` heading beside its `description`. Mark a region that opens views on any subject

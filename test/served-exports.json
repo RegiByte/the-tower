@@ -358,6 +358,7 @@
       "facts.*.writable",
       "folds",
       "folds.*.adds",
+      "folds.*.optsInto",
       "folds.*.project",
       "folds.*.project.lines",
       "folds.*.project.lines.from",
@@ -2808,6 +2809,10 @@
         },
         "openable": {
           "since": "2.0",
+          "stability": "provisional"
+        },
+        "optedBadges": {
+          "since": "2.%NEXT:tower%",
           "stability": "provisional"
         },
         "ordered": {
