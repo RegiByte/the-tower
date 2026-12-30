@@ -24,6 +24,6 @@ contribution, and the extension's part `card.x.titles = { title }`, which anothe
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `length` | 60 | The longest title Set title… takes, in characters, from 20 to 200, per floor too. The Title field on hire takes up to 200, the fact's own ceiling, since a spawn field's schema is fixed in the manifest. Every surface ends a title that doesn't fit its room in … and keeps it whole in the tip and the accessible name. |
+| `length` | 60 | The longest title Set title… takes and every surface draws, in characters, from 20 to 200, per floor too. The Title field on hire takes up to 200, the fact's own ceiling, since a spawn field's schema is fixed in the manifest, and a worker with no title shows its first prompt's line: either is drawn cut at `length` on a whole word, ending in …, by the library's `drawnTitle`. A surface with less room cuts it sooner. The whole title stays in the tip, the accessible name and `tower agents`. |
 
 Turn it off with `extensions.titles.off`: the Title field and Set title… go, and cards show the first prompt's line.

@@ -1,5 +1,5 @@
 import { type Board, callOf, can, type Card, type Floor, noLongerOffered, offeredCall, sentHome, type Subject } from '/lib/board.js'
-import { asksYou, BLOCKED_TEXT, headName, headOf, headTip, HUE_CSS, hueOf, washes, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, pluginUnloadedFlagHtml, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
+import { asksYou, BLOCKED_TEXT, drawnTitle, headName, headOf, headTip, HUE_CSS, hueOf, washes, type DaemonVerb, detailsOf, gistLine, lampOf, LET_GO_MEANS, letGoAsk, letGoneLine, offDutyVerb, reachesServers, reapAsk, resumesRow, SERVERS_UNREACHED, serverUrl, showServerCall, statusName, statusTitle, pluginUnloadedFlagHtml, untestedFlagHtml, verbHint, verbLabel, whereParts, whyNot } from '/lib/cards.js'
 import { hueProperties, actsHtml as viewActsHtml, type ViewAct, sendHome, ICON, copyTelling, keyedTip, morphPanel, type Mount, pressOf, pressing, viewLayer, withIcons } from '/lib/view.js'
 import { domId } from '/lib/morph.js'
 import { keysHint, keyshortcuts } from '/lib/keys.js'
@@ -384,7 +384,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
     drawHue()
     morphPanel(
       $('.title-part'),
-      titled ? `<span class="head-title" role="heading" aria-level="2" aria-label="${esc(headName(titled, c.callsign))}" data-tip="${esc(headTip(titled, (id) => board.floors.flatMap((f) => f.cards).find((w) => w.id === id)?.callsign))}">${swatch}${esc(titled.title)}</span>` : '',
+      titled ? `<span class="head-title" role="heading" aria-level="2" aria-label="${esc(headName(titled, c.callsign))}" data-tip="${esc(headTip(titled, (id) => board.floors.flatMap((f) => f.cards).find((w) => w.id === id)?.callsign))}">${swatch}${esc(drawnTitle(board, c, titled))}</span>` : '',
     )
     morphPanel(
       $('.lead'),

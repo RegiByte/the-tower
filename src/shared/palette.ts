@@ -9,7 +9,7 @@ import type { Capability } from './capabilities.ts'
 import { findCard } from './crews.ts'
 import { actionWords, addedActions, unboundCommands } from './adds.ts'
 import { gistLine } from './status-words.ts'
-import { gistRepeatsHead, headOf } from './head.ts'
+import { drawnTitle, gistRepeatsHead, headOf } from './head.ts'
 import { listedCardActions, reapLine } from './tidy.ts'
 import { heededWaits, type Heed } from './waits.ts'
 import type { Action, Added, Words } from './extensions.ts'
@@ -276,7 +276,7 @@ const workerEntry = (board: Board, f: Floor, c: Card): Entry => {
     id: `worker:${c.id}`,
     group: 'Workers',
     label: c.callsign,
-    hint: [title, f.name, gistRepeatsHead(c, head) ? undefined : gistLine(c)].filter(Boolean).join(' · '),
+    hint: [head && drawnTitle(board, c, head), f.name, gistRepeatsHead(c, head) ? undefined : gistLine(c)].filter(Boolean).join(' · '),
     keywords: [title, gistLine(c), f.name, c.worktree?.name].filter((k): k is string => !!k),
     card: c.id,
     project: f.id,

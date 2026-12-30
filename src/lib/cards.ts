@@ -6,12 +6,15 @@ export {
   /** @provisional */ nameIn,
 } from '../shared/callsign.ts'
 export {
+  drawnTitle,
   gistRepeatsHead,
   headName,
   headOf,
   headSource,
   headTip,
   openingLine,
+  TITLE_CHARS,
+  titleChars,
 } from '../shared/head.ts'
 export type {
   Head,

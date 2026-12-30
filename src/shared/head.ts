@@ -3,10 +3,14 @@
  * title contribution when one is set, else the opening line of the worker's first prompt, which the core derives.
  */
 import type { Board, Card } from '../bridge/board.ts'
+import { floorSettingsOf } from './extensions.ts'
 import { gistOf } from './status-words.ts'
 
 /** The longest opening line the core derives, in characters: a title fact's ceiling. */
 export const OPENING_CHARS = 200
+
+/** The longest title a surface draws, in characters, on a floor where the titles extension's `length` says none. @since 2.%NEXT:tower% */
+export const TITLE_CHARS = 60
 
 /** Heading marks, a quote's mark, a list's bullet or a slash command's slash before a line's text. */
 const LEADING_MARKS = /^(?:#{1,6}\s+|>\s*|[-*+]\s+|\/(?=[a-z]))/i
@@ -60,6 +64,20 @@ export const headSource = (head: Head, nameOf: (session: string) => string | und
   if (head.by === undefined) return 'its title'
   return head.by === 'user' ? 'title set by you' : `title set by ${nameOf(head.by) ?? 'a worker'}`
 }
+
+/**
+ * The longest title a surface draws on `floor`, in characters: the titles extension's `length`, the same that Set
+ * title… takes, else `TITLE_CHARS`. @since 2.%NEXT:tower%
+ */
+export const titleChars = (board: Pick<Board, 'extensions'>, floor: string): number =>
+  (floorSettingsOf(board, 'titles', floor) as { length?: number } | undefined)?.length ?? TITLE_CHARS
+
+/**
+ * A head's title as every surface draws it: cut at `titleChars` on a whole word, ending in "…", whether it was set or
+ * derived. The board keeps it whole, and so do its tip (`headTip`), its accessible name (`headName`) and the verbs.
+ * @since 2.%NEXT:tower%
+ */
+export const drawnTitle = (board: Pick<Board, 'extensions'>, card: Pick<Card, 'project'>, head: Head): string => cutWhole(head.title, titleChars(board, card.project))
 
 /** A head's tip: the whole title, then where it came from. @since 2.193 */
 export const headTip = (head: Head, nameOf: (session: string) => string | undefined): string => `${head.title}\n${headSource(head, nameOf)}`

@@ -1413,6 +1413,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "TITLE_CHARS": {
+          "since": "2.%NEXT:tower%"
+        },
         "UNRESUMABLE_NAME": {
           "since": "2.0"
         },
@@ -1512,6 +1515,9 @@
         },
         "dismissing": {
           "since": "2.0"
+        },
+        "drawnTitle": {
+          "since": "2.%NEXT:tower%"
         },
         "editedRowAction": {
           "since": "2.183"
@@ -1847,6 +1853,9 @@
         },
         "tidyRows": {
           "since": "2.0"
+        },
+        "titleChars": {
+          "since": "2.%NEXT:tower%"
         },
         "toolHtml": {
           "since": "2.183"

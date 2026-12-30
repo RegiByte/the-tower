@@ -22,7 +22,7 @@
  */
 import { type Board, type Card, cardSubject, workerCardOf } from '/lib/board.js'
 import { answerCss, answerIn, answerKind, type AnswerForm } from '/lib/answer.js'
-import { archivedWorker, archivesSettled, gistLineHtml, gistOf, gistRepeatsHead, type Head, headOf, HUE_CSS, hueOf, lampOf, pairLineOf, type PastReads, pastReadsOf, placeParts, statusName } from '/lib/cards.js'
+import { archivedWorker, archivesSettled, drawnTitle, gistLineHtml, gistOf, gistRepeatsHead, type Head, headOf, HUE_CSS, hueOf, lampOf, pairLineOf, type PastReads, pastReadsOf, placeParts, statusName } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
 import { badgeHtml, rankedBadges } from '/lib/layout.js'
 import type { Tower } from '/lib/client.js'
@@ -101,12 +101,14 @@ const towerOf = () => (globalThis as unknown as { tower?: Tower }).tower
 const floorOf = (board: Board, card: Card) => board.floors.find((f) => f.id === card.project)
 
 /**
- * The worker's title, whole, over its callsign, a button that copies it, and what state it is in. A worker with no title
- * leads with its callsign. Its hue (`hueOf`) is a square before whichever leads.
+ * The worker's title as every surface draws it (`drawnTitle`), whole in its tip, over its callsign, a button that copies
+ * it, and what state it is in. A worker with no title leads with its callsign. Its hue (`hueOf`) is a square before
+ * whichever leads.
  */
 const headHtml = (board: Board, card: Card, head: Head | undefined, lamp: string, state: string) => {
   const swatch = swatchHtml(hueOf(board, card))
-  return `${head ? `<p class="wc-title" role="heading" aria-level="2">${swatch}${esc(head.title)}</p>` : ''}<div class="wc-head${head ? ' titled' : ''}"><span class="wc-name">${head ? '' : swatch}<button type="button" class="wc-call" aria-label="Copy callsign ${esc(card.callsign)}">${esc(card.callsign)}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span><span class="wc-state ${lamp}"><span class="lamp"></span>${esc(state)}</span></div>`
+  const title = head && drawnTitle(board, card, head)
+  return `${head ? `<p class="wc-title" role="heading" aria-level="2"${title !== head.title ? ` aria-label="${esc(head.title)}" data-tip="${esc(head.title)}"` : ''}>${swatch}${esc(title ?? '')}</p>` : ''}<div class="wc-head${head ? ' titled' : ''}"><span class="wc-name">${head ? '' : swatch}<button type="button" class="wc-call" aria-label="Copy callsign ${esc(card.callsign)}">${esc(card.callsign)}</button><span class="tower-copy-status" role="status" data-owned="children"></span></span><span class="wc-state ${lamp}"><span class="lamp"></span>${esc(state)}</span></div>`
 }
 
 const badgesHtml = (board: Board, card: Card) => {
