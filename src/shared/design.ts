@@ -236,10 +236,17 @@ export const hueOn = (hue: string, surfaces: readonly string[]): string => fitOn
 export const TEXT_CONTRAST = 4.5
 
 /**
- * A hue as text drawn over every surface in `surfaces`, at `TEXT_CONTRAST` on each: a worker's title in its colour.
- * @since 2.%NEXT:tower%
+ * What a worker's title in its colour is fitted to over its card's surfaces: `TEXT_CONTRAST` and headroom for what is
+ * laid over those surfaces without being fitted to: a needs-you fill, up to 14% red when selected, which costs a bundled
+ * theme's titles up to 0.16, and a wash, up to 0.08. `tool:contrast` measures the titles on the needs-you fills.
  */
-export const hueTextOn = (hue: string, surfaces: readonly string[]): string => fitOnEvery(hexOfHue(hue), surfaces, TEXT_CONTRAST)
+const TITLE_CONTRAST = TEXT_CONTRAST + 0.3
+
+/**
+ * A hue as text drawn over every surface in `surfaces`, at `TEXT_CONTRAST` on each and on what lies over them: a worker's
+ * title in its colour. @since 2.%NEXT:tower%
+ */
+export const hueTextOn = (hue: string, surfaces: readonly string[]): string => fitOnEvery(hexOfHue(hue), surfaces, TITLE_CONTRAST)
 
 const fitOnEvery = (hex: string, surfaces: readonly string[], min: number): string => surfaces.reduce((colour, surface) => fitColour(colour, surface, min), hex)
 
