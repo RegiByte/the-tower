@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { mock, test } from 'node:test'
 import { deserialize } from 'node:v8'
@@ -9,11 +8,14 @@ import { FOLD, foldLog, sourceHash, sourcesOf, writeCheckpoint, type Checkpoint 
 import { gzipSync } from 'node:zlib'
 import { factEvents, screenEvents, readLog } from '../src/tail.ts'
 import { fixture } from './replay.ts'
+import { scratchDir } from './scratch.ts'
+
+const SCRATCH = scratchDir('tower-checkpoints-')
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures')
 const names = readdirSync(FIXTURES).filter((file) => file.endsWith('.jsonl') && file !== 'probe-quota.jsonl').map((file) => file.slice(0, -'.jsonl'.length))
 const logPath = (name: string) => path.join(FIXTURES, `${name}.jsonl`)
-const freshCache = () => mkdtempSync(path.join(os.tmpdir(), 'tower-checkpoints-'))
+const freshCache = () => mkdtempSync(path.join(SCRATCH, 'cache-'))
 
 const checkpointFile = (cache: string, id: string) => path.join(cache, 'facts', `${id}.v8`)
 

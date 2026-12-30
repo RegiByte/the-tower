@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
-import os from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { parseProcesses, registrationFile, sessionClaudes } from '../src/bridge/resources.ts'
 import { registeredName } from '../src/machine.ts'
+import { scratchDir } from './scratch.ts'
 
 test("a session's Claude is registered in its own config dir, or ~/.claude without one", () => {
   const procs = parseProcesses(
@@ -20,7 +20,7 @@ test("a session's Claude is registered in its own config dir, or ~/.claude witho
 })
 
 test('a registration names its Claude; a missing, broken or relative one names no one', () => {
-  const sessions = path.join(mkdtempSync(path.join(os.tmpdir(), 'claude-regs-')), 'sessions')
+  const sessions = path.join(scratchDir('claude-regs-'), 'sessions')
   mkdirSync(sessions)
   writeFileSync(path.join(sessions, '10.json'), JSON.stringify({ pid: 10, name: 'one' }))
   writeFileSync(path.join(sessions, '11.json'), '{')

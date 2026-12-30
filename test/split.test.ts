@@ -7,7 +7,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -22,6 +21,9 @@ import { keptWholeLogs, oldScreens, unsplitLogs, type LogFile } from '../src/bri
 import { mergeLog, readScreen, screenHeadOf, splitLog, splitRuleOf } from '../src/split.ts'
 import { eventsIn, factEvents, logBytes, logSize, readLog, screenEvents, screenPartOf, turnEvents } from '../src/tail.ts'
 import { fixture } from './replay.ts'
+import { scratchDir } from './scratch.ts'
+
+const SCRATCH = scratchDir('tower-split-')
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures')
 const GOLDEN = path.join(FIXTURES, 'split-rule.json')
@@ -100,7 +102,7 @@ test('codex: a state escape cut across two output lines after the first prompt s
 })
 
 test('the screen of an archive read with its screen part is the screen of the whole log; a screen part of another size is not read', () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'tower-split-'))
+  const dir = mkdtempSync(path.join(SCRATCH, 'archive-'))
   const name = 'codex-basic'
   const plain = bytesOf(name)
   const { facts, screen } = splitLog(fixture(name).header, plain)
@@ -117,7 +119,7 @@ test('the screen of an archive read with its screen part is the screen of the wh
 
 /** A system root of its own holding the fixture's log, plain, as the host left it. */
 const rootWith = (name: string) => {
-  const paths = systemPaths(path.join(mkdtempSync(path.join(os.tmpdir(), 'tower-split-root-')), 'config.json'))
+  const paths = systemPaths(path.join(mkdtempSync(path.join(SCRATCH, 'root-')), 'config.json'))
   mkdirSync(paths.sessions, { recursive: true })
   const { id } = fixture(name).header
   copyFileSync(path.join(FIXTURES, `${name}.jsonl`), sessionLogPath(paths, id))
@@ -128,14 +130,14 @@ for (const name of names) {
   test(`${name}: Tidy archives the log in two, and every reader reads the pair as it read the plain log`, async () => {
     const { paths, id } = rootWith(name)
     const plain = sessionLogPath(paths, id)
-    const folded = foldLog(mkdtempSync(path.join(os.tmpdir(), 'tower-split-cache-')), plain)
+    const folded = foldLog(mkdtempSync(path.join(SCRATCH, 'cache-')), plain)
     const screen = readLog(plain, screenEvents)
     assert.deepEqual(await archiveLog(paths, id), {})
     const archive = `${plain}.gz`
     assert.deepEqual(readdirSync(paths.sessions).toSorted(), [path.basename(archive), path.basename(screenPartOf(archive))].toSorted())
     assert.equal(checkpointFor(paths.cache, folded!.session.header, logSize(archive))?.offset, logSize(archive), "the facts part's checkpoint reaches its end")
     assert.deepEqual(foldLog(paths.cache, archive)?.session, folded?.session)
-    assert.deepEqual(foldLog(mkdtempSync(path.join(os.tmpdir(), 'tower-split-cache-')), archive)?.session, folded?.session)
+    assert.deepEqual(foldLog(mkdtempSync(path.join(SCRATCH, 'cache-')), archive)?.session, folded?.session)
     assert.deepEqual(readScreen(archive).log, screen.log)
   })
 }
@@ -167,7 +169,7 @@ const archivedWhole = (name: string) => {
 /** Every reader's read of an archive: its session folded from the checkpoint it has and from none, its screen, and the merge of its parts. */
 const readsOfArchive = (paths: ReturnType<typeof systemPaths>, archive: string) => ({
   session: foldLog(paths.cache, archive)?.session,
-  cold: foldLog(mkdtempSync(path.join(os.tmpdir(), 'tower-split-cache-')), archive)?.session,
+  cold: foldLog(mkdtempSync(path.join(SCRATCH, 'cache-')), archive)?.session,
   screen: readScreen(archive).log,
 })
 
