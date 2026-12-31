@@ -27,9 +27,9 @@ or home they follow, as a `mail` item (since 2.%NEXT:inbox%).
 
 The user's messages are messaging's, not the board's, so no board part holds them: a renderer reads what waits for the
 user (`GET /messaging/pending?worker=@user`, again on each fact `tower.messaging` hands it), makes them items with
-`mailItemsOf(messages, cards, threadKinds(board), names)` and joins them with `withMail(inboxOf(board), mail)`, among
-what needs the user. A mail item opens the subject its place is the home of (a review round opens its checkout's
-review, `reviews.thread:…`), else its author's card. A message at a document's discussion still opens its author's
+`mailItemsOf(messages, board, names)` and joins them with `withMail(inboxOf(board), mail)`, among what needs the user.
+A mail item opens the subject its place is the home of while the board holds it (`heldSubjectHome` of `/lib/board.js`:
+a review round opens its checkout's review, `reviews.thread:…`), else its author's card. A message at a document's discussion still opens its author's
 card. Done on one acknowledges the message in messaging; the Inbox keeps no mark of it.
 
 ### The marks
