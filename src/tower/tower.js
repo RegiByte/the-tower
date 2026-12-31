@@ -5,7 +5,8 @@
  *
  * and the page gets `window.tower`:
  *
- *   tower.subscribe((board, self) => draw(board))   called now (once the tower answers) and on every change, once for the
+ *   tower.subscribe((board, self) => draw(board))   called with the board held, before `subscribe` returns, or with the
+ *                                                   first once the tower answers, then on every change, once for the
  *                                                   changes that arrive together (a resumed stream's); returns unsubscribe
  *   tower.onBoardError((err) => show(err.message))  called now and whenever the tower can't build the board, with an Error whose
  *                                                   `code` is config (until the user fixes the config) or internal; the next
