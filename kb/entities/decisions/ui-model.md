@@ -355,7 +355,7 @@ and a framed document's section are the same thing.
   `accepts` fits most specifically (`text/markdown` before `text/*`), then the most specific of the rest, then a
   fallback. So an extension's view takes a type no core view accepts by being installed, and any other only through the
   order or the user's pick: `tower/text` accepts `text/*`, so `text/csv` is the core's until a layout or a pick says
-  otherwise. "Open with", a group in the menu of a document, a showing and a kept item
+  otherwise. "Open with", a group in the menu of a document, a showing, a kept item and a checkout file the view that opens it publishes
   ([`openWithChoices`](ref:hub/src/shared/views.ts#openWithChoices)), lists every view on the subject's kind that draws its
   type at `pane` scale, and a pick writes `openWith.<type>` with one config edit read against the board
   ([`openWithCall`](ref:hub/src/shared/subject-menu.ts#openWithCall)); its first line, "As the tower picks", ticked while
