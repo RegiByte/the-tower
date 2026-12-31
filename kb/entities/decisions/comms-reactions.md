@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Messages reaction picker",
   "summary": "The picker derives recent emoji from the user’s reaction facts across devices.",

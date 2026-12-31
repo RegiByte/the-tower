@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "The tower writes the config through four checked verbs, per key, compare-and-set",
   "summary": "config/add, config/append, config/set and config/remove each make one edit of the config file through one pure core, edited; set and remove take was, the value the caller read at the key, and apply only while the key still holds it, deep-equal, so an edit conflicts only with a change at its own key. An edit is refused when it would bring the config any new problem tower config check names, a warning included. The file is written whole beside its real path and the verb has the tower read it again itself; GET /config reads it. The verbs live in the core, every flow built on them in extensions.",

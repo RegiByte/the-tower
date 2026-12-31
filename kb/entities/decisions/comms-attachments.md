@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Messages attachments as paths",
   "summary": "A lasting collection holds attachments so every reader can use ordinary Markdown paths.",

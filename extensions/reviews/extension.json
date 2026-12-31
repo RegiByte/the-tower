@@ -1,10 +1,10 @@
 {
   "id": "reviews",
-  "version": "2.6",
+  "version": "2.%NEXT:reviews%",
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
-    "tower": "2.204"
+    "tower": "2.%NEXT:tower%"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
@@ -109,7 +109,8 @@
     "thread": {
       "description": "A checkout's review thread, keyed by its checkout.",
       "in": "floor",
-      "list": "threads"
+      "list": "threads",
+      "threads": true
     }
   },
   "folds": {

@@ -458,6 +458,7 @@
       "subjects.*.in",
       "subjects.*.links",
       "subjects.*.list",
+      "subjects.*.threads",
       "themes",
       "themes.*.*.file",
       "themes.*.*.title",
@@ -875,6 +876,12 @@
         "isBadKey": {
           "since": "2.193"
         },
+        "isSharedHome": {
+          "since": "2.%NEXT:tower%"
+        },
+        "isSubjectHome": {
+          "since": "2.%NEXT:tower%"
+        },
         "itemKey": {
           "since": "2.0"
         },
@@ -985,6 +992,9 @@
         },
         "textOf": {
           "since": "2.0"
+        },
+        "threadKinds": {
+          "since": "2.%NEXT:tower%"
         },
         "threadSubject": {
           "since": "2.175"

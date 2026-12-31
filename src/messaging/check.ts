@@ -5,7 +5,9 @@
 import type { Fact, Message, Ref } from './facts.ts'
 import { isWorkerInbox, placeIn, type State } from './fold.ts'
 import { messageLabel, placeOf, USER } from './keys.ts'
-import { isBadKey, subjectKey } from '../shared/subject-keys.ts'
+import { documentReference } from '../shared/document-key.ts'
+import { isSubjectHome } from '../shared/homes.ts'
+import { isBadKey, subjectKey, type SubjectKey } from '../shared/subject-keys.ts'
 import { inlineKeysIn } from './subjects.ts'
 
 type RefusalCode = 'unknown' | 'malformed' | 'not-root' | 'not-worker' | 'never-reached' | 'name-taken' | 'inactive' | 'not-yours' | 'not-home'
@@ -14,9 +16,9 @@ export type Refusal = { code: RefusalCode; message: string }
 
 /**
  * What the writer asks of the system beyond the log: the worker a key names (its lineage's first session), `undefined`
- * when it names no session at all.
+ * when it names no session at all, and the own kinds whose subjects are homes now (`threadKinds`).
  */
-export type World = { workerOf: (key: string) => string | undefined }
+export type World = { workerOf: (key: string) => string | undefined; threadKinds: () => ReadonlySet<string> }
 
 const refusal = (code: RefusalCode, message: string): Refusal => ({ code, message })
 
@@ -31,13 +33,67 @@ export const notWorker = (world: World, key: string): Refusal | undefined => {
   return undefined
 }
 
-/** A home a thread can open at: a channel that exists, the user's or a worker's inbox, a document or a path. */
+/** A session's worker's inbox, as a refusal names it: by its home when the session is known. */
+const inboxOfSession = (world: World, session: string) => {
+  const w = world.workerOf(session)
+  return w === undefined ? 'its worker\'s inbox, `tower m send @<CALLSIGN>`' : `its worker's inbox, inbox:${w}`
+}
+
+/** Where the talk about a subject of the tower's own kind lives, said as the fix for a post at its key. */
+const homeOfCoreKind = (world: World, read: SubjectKey): string => {
+  const rest = read.subject.slice(read.kind.length + 1)
+  switch (read.kind) {
+    case 'card':
+      return `a card's talk is ${inboxOfSession(world, rest)}`
+    case 'shown':
+      return `a showing's talk is ${inboxOfSession(world, rest.slice(0, rest.indexOf('/')))}, or the document's own discussion at its path`
+    case 'conversation':
+      return "a conversation's talk is its worker's inbox, `tower m send @<CALLSIGN>`"
+    case 'direct':
+      return `direct messages are the worker's inbox: post at inbox:${rest}`
+    case 'doc-copy':
+      return `a copy's talk is its document's, one for every checkout: post at ${documentReference(read.subject)!.home}`
+    case 'file':
+    case 'lines':
+      return "a worker's file is talked about at its document: post at the file's path, and quote lines with `--quote`"
+    case 'message':
+      return `a message's talk is its thread: reply to m${rest}`
+  }
+  if (read.kind.startsWith('item.')) return "a kept item's talk is its file's discussion: post at its path (`tower kept` names it)"
+  return `${CHANNEL_TALK[read.kind] ?? `a ${read.kind}'s`} talk is a channel: post at one (\`tower m channels\` lists them), linking it in the words`
+}
+
+/** The tower's own kinds whose talk is a channel's, as a refusal names their subjects. */
+const CHANNEL_TALK: Record<string, string> = {
+  board: "the board's",
+  limits: "a command's limits'",
+  floor: "a floor's",
+  collection: "a collection's",
+  shelf: "a shelf entry's",
+  settings: "a settings tab's",
+  renderer: "a renderer's",
+}
+
+/** Why a key no place of messaging names isn't a subject home, with where to post instead. */
+const subjectRefusal = (world: World, home: string): Refusal => {
+  const read = subjectKey(home)
+  if (isBadKey(read)) return refusal('not-home', `${home} is no home: post at a channel, an inbox, a document, a path or an extension's subject that holds threads`)
+  if (!read.kind.includes('.') || read.kind.startsWith('item.')) return refusal('not-home', `${home} is no home: ${homeOfCoreKind(world, read)}`)
+  if (read.place !== undefined) return refusal('not-home', `${home} is no home: a subject home is the subject whole, so post at ${read.subject} and link the place in the words`)
+  return refusal('not-home', `${home} is no home: no running extension declares threads on ${read.kind}. Post at a channel, linking it in the words as [its name](tower:${home})`)
+}
+
+/**
+ * A home a thread can open at: a channel that exists, the user's or a worker's inbox, a document, a path, or a subject
+ * home, a subject of a running extension's own kind that declares `threads` (@since 2.%NEXT:tower%).
+ */
 const notHome = (state: State, world: World, home: string): Refusal | undefined => {
   const place = placeOf(home)
   if (place.t === 'channel') return state.channels.has(place.channel) ? undefined : refusal('unknown', `${home} is no channel: list them for its number`)
   if (place.t === 'inbox') return notWorker(world, place.owner)
   if (place.t === 'doc' || place.t === 'path') return undefined
-  return refusal('not-home', `${home} is no home: post at a channel, an inbox, a document or a path`)
+  if (place.t === 'thread') return refusal('not-home', `${home} is no home: a thread is answered, so reply to m${place.root}`)
+  return isSubjectHome(home, world.threadKinds()) ? undefined : subjectRefusal(world, home)
 }
 
 /**

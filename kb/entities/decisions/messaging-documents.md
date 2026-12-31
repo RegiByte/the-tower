@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Messaging homes, document copies and participants",
   "summary": "A document has one discussion across checkouts while a link can identify a particular copy.",
@@ -10,6 +10,9 @@
   "refs": [
     "hub/src/messaging/keys.ts#placeOf",
     "hub/src/messaging/check.ts#followRefusal",
+    "hub/src/messaging/check.ts#notHome",
+    "hub/src/shared/homes.ts#isSharedHome",
+    "hub/src/shared/homes.ts#threadKinds",
     "hub/src/messaging/documents.ts#documentHome",
     "hub/src/messaging/document-reads.ts#documentReader",
     "hub/src/messaging/document-reads.ts#documentParticipants",
@@ -19,7 +22,17 @@
 ---
 - *Homes.* `channel:<n>`, `inbox:user`, `inbox:<worker key>`, `doc:<floor>/<repo>/<path>` for a file in any checkout
   of a floor's repo, else `path:<absolute path>` with symlinks left unresolved
-  ([`documentHome`](ref:hub/src/messaging/documents.ts#documentHome), [`placeOf`](ref:hub/src/messaging/keys.ts#placeOf)).
+  ([`documentHome`](ref:hub/src/messaging/documents.ts#documentHome), [`placeOf`](ref:hub/src/messaging/keys.ts#placeOf)),
+  and a *subject home*: the key of a subject whose own kind (`<cap>.<kind>`) a running extension declares `"threads":
+  true` on, whole, with no `#place` ([`notHome`](ref:hub/src/messaging/check.ts#notHome),
+  [`threadKinds`](ref:hub/src/shared/homes.ts#threadKinds)). Only extension kinds declare it, `reviews.thread` the
+  first; whether the subject still exists is never asked, and the fold never reads declarations, so an extension
+  turned off refuses new posts and follows there while its threads stay and read. The tower's own kinds hold no
+  threads, since one thing named by alias keys (`file:`, `doc-copy:`, `lines:` for one document) would split its
+  talk: a post at one is refused with the home its talk has, a card's its worker's inbox. A thread opened at a subject
+  home makes no author follow; following it is anyone's choice. Every reader names it by the subject's `SubjectView`
+  name. The writer, the Inbox and Messages share the rule of which homes every reader shares
+  ([`isSharedHome`](ref:hub/src/shared/homes.ts#isSharedHome)), served in `/lib/board.js`.
   A file is matched on its real folder plus its basename first, so a symlinked checkout (macOS's `/tmp`) matches while a
   tracked symlink inside a checkout stays that checkout's document across worktrees, then on its own real path, so a
   symlink from outside into a checkout reaches its `doc:` home. A follow

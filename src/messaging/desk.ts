@@ -19,6 +19,7 @@ import { configuredUser, userName, type Config, type SystemPaths } from '../shar
 import { documentReference } from '../shared/document-key.ts'
 import { realPath } from '../shared/real-path.ts'
 import { REF_SCHEME } from '../shared/subject-keys.ts'
+import { threadKinds } from '../shared/homes.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import { check, notWorker, type World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
@@ -165,7 +166,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     for (let before = continued.get(s); before; before = continued.get(s)) s = before
     return s.header.id
   }
-  const world: World = { workerOf }
+  const world: World = { workerOf, threadKinds: () => threadKinds(deps.board()) }
 
   /** The writer, once open; why not otherwise, as the API answers it. */
   const writer = (): Answer<Writer> => {
@@ -282,8 +283,8 @@ export const messagingDesk = (deps: DeskDeps) => {
     return apiError('refused', `${name.toUpperCase()} names several workers${holders.some((c) => c.onDuty) ? ' on duty' : ''}: ${listed}. Name the one you mean by its worker key, as listed, in place of the callsign`)
   }
 
-  /** A home or follow target as a person names it (`Names`), read now. */
-  const nameOf = (state: State, key: string): string => {
+  /** A home or follow target as a person names it (`Names`), read now: a subject home by its subject's name. */
+  const nameOf = (state: State, key: string, subjectName: (key: string) => string): string => {
     const place = placeOf(key)
     switch (place.t) {
       case 'channel':
@@ -297,12 +298,19 @@ export const messagingDesk = (deps: DeskDeps) => {
       case 'path':
         return key.slice('path:'.length)
       case 'subject':
-        return key
+        return subjectName(key)
     }
   }
 
+  /** A subject's name as its view gives it, its key for a kind nothing running declares; the board read once if at all. */
+  const subjectNamer = (state: State) => {
+    let reads: SubjectReads | undefined
+    return (key: string) => subjectsNamed([key], [], (reads ??= subjectReads(state)))[0]?.name ?? key
+  }
+
   const namesOf = (state: State, keys: string[]): Names => {
-    return Object.fromEntries([...new Set(keys)].map((key) => [key, nameOf(state, key)]))
+    const subjectName = subjectNamer(state)
+    return Object.fromEntries([...new Set(keys)].map((key) => [key, nameOf(state, key, subjectName)]))
   }
 
   /** The follow targets among a message's reasons for reaching someone: `follow <key>`. */
@@ -444,7 +452,7 @@ export const messagingDesk = (deps: DeskDeps) => {
   const followAnswer = (got: Answer<{ fact: Fact; state: State }>) => {
     if (isError(got)) return got
     const { n, on } = got.fact as FollowFact | UnfollowFact
-    return { t: 'written' as const, n, on, name: nameOf(got.state, on) }
+    return { t: 'written' as const, n, on, name: namesOf(got.state, [on])[on]! }
   }
 
   const verbs = {

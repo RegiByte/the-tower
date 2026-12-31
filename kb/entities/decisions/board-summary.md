@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "The board as a summary is a read",
   "summary": "GET /board/summary answers the live board once as plain JSON cut down to how the system stands: the tower's health and wait counts, and each floor (or the one ?project names) with its git and collection counts and compact cards, every string a worker's turn writes clipped, so its size follows the number of cards and never what one of them said. Its reply is declared as a schema, served at /schema as the read's reply.",

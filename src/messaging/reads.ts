@@ -64,8 +64,8 @@ export type MessageView = Message & {
 
 /**
  * The homes and follow targets a read mentions, each by its key, as a person names them: `#releases`, `@HOLMES-42`,
- * `@user`, `./kb/x.md` (a document by its path in its repo), an absolute path, `thread m412`; a subject's key as it is.
- * @since 2.109
+ * `@user`, `./kb/x.md` (a document by its path in its repo), an absolute path, `thread m412`; a subject home by the name
+ * its `SubjectView` gives (@since 2.%NEXT:tower%), its key for a kind nothing running declares. @since 2.109
  */
 export type Names = Record<string, string>
 

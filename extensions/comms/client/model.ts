@@ -83,9 +83,6 @@ export const documentWords = (home: string): { name: string; where: string } | u
   return { name: path.at(-1)!, where: `${floor} · ${path.join('/')}` }
 }
 
-/** Whether the user can follow a home: a channel, a document or a path; never an inbox or the direct messages. */
-export const followable = (home: string) => /^(channel|doc|path):/.test(home)
-
 export const atOf = (m: MessageView) => Date.parse(m.at)
 
 /** A thread as a home lists it: its root, and its replies in order. */

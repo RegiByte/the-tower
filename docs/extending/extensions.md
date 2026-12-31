@@ -380,6 +380,16 @@ A markdown document a worker showed or a shelf keeps draws its links the same wa
 drew, which calls `views` as a message read does and answers one subject per claimed URL, and `claimDrawnLinks`
 (`/lib/view.js`) names and badges them in place, in the page, the phone and Tower 3D alike.
 
+**Threads at its subjects** (since 2.%NEXT:tower%). An own kind that declares `"threads": true`
+(`"thread": { "in": "floor", "list": "threads", "threads": true }`) makes each of its keys a home of messaging, as a
+channel is: `tower m send reviews.thread:floor:<project>/<project>/<checkout>` opens a thread there, anyone may follow
+it, and the Inbox and Messages treat it as a home every reader shares. Only a running extension's declaration counts,
+so turning the extension off refuses new posts and follows there while its threads stay in the log and read. A key
+with a `#place` is no home, and whether the subject still exists is never asked. Every reader names the home by its
+`SubjectView`, the name a message's subjects carry. The tower's own kinds hold no threads: a post at a card's key is
+refused with its worker's inbox as the fix. `isSubjectHome`, `isSharedHome` and `threadKinds` in `/lib/board.js` are
+the rule the writer applies, for a client to read the same way.
+
 `client` names a folder served at `/x/<cap>/`, with CORS; a `<name>.ts` there is served bundled as `<name>.js`, with
 its own modules and packages, and what it imports from the tower's `src/` loaded from the URL the tower serves it at,
 so it shares one instance with the page. An import of the library (`/lib/…`), of `/tower.js` or of an extension's

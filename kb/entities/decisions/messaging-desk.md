@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "The messaging desk and live API",
   "summary": "The desk resolves callers and names against the live system and serves durable facts to every client.",

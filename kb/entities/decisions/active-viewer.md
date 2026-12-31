@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "The active viewer: the page the user acted on last, said by the pages, held in the tower's memory",
   "summary": "A renderer page names itself and its renderer on its board stream (GET /board?viewer=<id>&renderer=<name>) and calls viewer/active when the user acts on it; the board's viewers.active is the viewer acted on last among those whose stream is open, viewers.last the same per renderer, so one page across every machine reading the tower does what only one should, such as speaking. A page also says the worker it has selected (viewer/selected, tower.select), the board's viewers.selected by viewer, so another renderer can act on the worker the user is on. The tower holds it all in memory, never logs it, and forgets a viewer when its last stream closes.",

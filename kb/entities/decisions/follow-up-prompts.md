@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "A follow-up typed while a worker works goes into its runtime's own queue, checked against the composer",
   "summary": "submit/follow-up types a prompt into a working worker's composer only when it holds nothing the tower didn't write, and the runtime does what it does with Enter mid-turn, declared once in its reader as midTurn: Claude Code and opencode queue it until the turn's next step, Codex steers it into the running turn, a runtime declaring none is refused. At its prompt it sends as submit/at-prompt, closing the race with a turn's end. The tower keeps no queue: card.queued is derived from the log, by id where the runtime names its queue (opencode), inferred at the next tool result or the turn opened on it where it doesn't (Claude).",

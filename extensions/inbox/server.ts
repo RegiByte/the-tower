@@ -7,7 +7,7 @@
  * extension holds a pin on it, or on the document it showed.
  */
 import type { Board, Card } from '/lib/board.js'
-import { cardsOf, workerKeyOf } from '/lib/board.js'
+import { cardsOf, isSharedHome, threadKinds, workerKeyOf } from '/lib/board.js'
 import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/lib/extension.js'
 import { plural } from '/lib/words.js'
 import { snoozeSaid } from '/lib/cards.js'
@@ -90,13 +90,13 @@ const baseline = async (ctx: Parameters<Start>[0]) => {
 }
 
 /**
- * Why `home` names no place of messaging, as `messaging/history` takes one: a channel, a document's or a path's home,
- * or `@<worker key>` for the direct messages with a worker. None when it does.
+ * Why `home` names no place of messaging, as `messaging/history` takes one: a home every reader shares (a channel, a
+ * document, a path or a subject home), or `@<worker key>` for the direct messages with a worker. None when it does.
  */
-const placeProblem = (home: string) =>
-  /^(channel:\d+|doc:.+|path:.+|@.+)$/.test(home)
+const placeProblem = (home: string, board: Board) =>
+  /^@./.test(home) || isSharedHome(home, threadKinds(board))
     ? undefined
-    : apiError('invalid', `${home} is no place of messaging: name it as \`tower m log\` gives homes (channel:2, doc:…, path:…) or @<worker key> for the direct messages with a worker; \`tower m channels\` gives a channel's key`)
+    : apiError('invalid', `${home} is no place of messaging: name it as \`tower m log\` gives homes (channel:2, doc:…, path:…, an extension's subject that holds threads) or @<worker key> for the direct messages with a worker; \`tower m channels\` gives a channel's key`)
 
 /** The number of messaging's last fact, or why messaging can't say now. */
 const lastFact = async (c: CallCtx): Promise<number | ApiErrorValue> => {
@@ -127,7 +127,7 @@ const start: Start = (ctx) => {
         return { said: `${card.callsign} is seen up to ${plural(turns, 'turn')}` }
       },
       'seen-home': async ({ home, through }: { home: string; through: number }, c: CallCtx) => {
-        const wrong = placeProblem(home)
+        const wrong = placeProblem(home, c.board())
         if (wrong) return wrong
         const last = await lastFact(c)
         if (isError(last)) return last
@@ -137,14 +137,14 @@ const start: Start = (ctx) => {
         return { said: `${home} is seen up to m${through}` }
       },
       mute: async ({ home }: { home: string }, c: CallCtx) => {
-        const wrong = placeProblem(home)
+        const wrong = placeProblem(home, c.board())
         if (wrong) return wrong
         if (marks().homes?.muted.includes(home)) return { said: `${home} was already muted` }
         await c.streams.append(MARKS, {}, 'm', { home })
         return { said: `${home} is muted: nothing there is new to the user, and what reaches them there still waits` }
       },
       close: async ({ home, through }: { home: string; through: number }, c: CallCtx) => {
-        const wrong = placeProblem(home)
+        const wrong = placeProblem(home, c.board())
         if (wrong) return wrong
         const last = await lastFact(c)
         if (isError(last)) return last
