@@ -135,6 +135,10 @@ tower-dialog.image-preview {
   & .reading .comms.failed > .detail { display: none; }
   & .reading .comms:not(.failed):has(.detail) > :is(.head, .pane:not(.detail)) { display: none; }
 }
+:where([data-view="comms/thread"]) {
+  display: flex; flex-direction: column; min-height: 0; height: 100%;
+  & > [data-view="${ID}"] { flex: 1; }
+}
 :where([data-view="${ID}"]) {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
   ${SUBJECT_CSS}
@@ -142,6 +146,13 @@ tower-dialog.image-preview {
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; container: comms / inline-size; }
   & .comms > :not(.head) { grid-row: 2; }
   & .detail .head .back { display: none; }
+  & .comms.alone .detail { grid-row: 1 / -1; border-inline-start: 0; }
+  & .comms.alone.failed > .detail { display: none; }
+  & .comms.alone:not(.failed) > :is(.head, .pane:not(.detail)) { display: none; }
+  & .comms.alone .detail .head :is(.back, .close) { display: none !important; }
+  & .comms.alone .detail .head h2 { display: flex !important; }
+  & .comms.alone .detail .head .about.here { display: block !important; }
+  & > .gone { margin: auto; padding: var(--sp-xl); color: var(--muted); text-align: center; }
   @container comms (max-width: 639px) {
     & .comms:not(.failed):has(.detail) > .head, & .comms:not(.failed) tower-split :is(ui-resizable-handle, ui-resizable-panel:first-of-type) { display: none !important; }
     & .comms:not(.failed) tower-split ui-resizable-panel:last-of-type { flex: 1 1 100% !important; }
@@ -587,7 +598,7 @@ const historyOf = (tower: Tower, home: string) => tower.get(`messaging/history?h
  * Reads everything the place draws, in two rounds at most: whatever the place's args name, together, then what only
  * its answers name (the home a thread opened over what waits is in, a channel named `#name`).
  */
-const readPlace = async (tower: Tower, place: Place, preview: Preview | undefined): Promise<Shown> => {
+const readPlace = async (tower: Tower, place: Place, preview: Preview | undefined, oneThread: boolean): Promise<Shown> => {
   /** Nothing, for a channel the place names that doesn't exist: said below as no channel, not as a failed read. */
   const noChannel = (err: Error & { code?: string }) => {
     if (err.code === 'not_found' && (isChannel(place.home) || place.home.startsWith('#'))) return undefined
@@ -595,12 +606,11 @@ const readPlace = async (tower: Tower, place: Place, preview: Preview | undefine
   }
   try {
     const feed = place.home === WAITING
-    const image = preview?.t === 'image'
     const [pending, follows, opened, history, followers, directory, documents] = await Promise.all([
       tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
       tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
       place.open === undefined ? undefined : tower.get(`messaging/thread/${place.open}?limit=${PAGE}` as 'messaging/thread/<m>'),
-      feed || image ? undefined : historyOf(tower, place.home).catch(noChannel),
+      feed || oneThread ? undefined : historyOf(tower, place.home).catch(noChannel),
       feed ? undefined : followersOn(tower, place.home).catch(noChannel),
       tower.get('messaging/channels'),
       place.home.startsWith('doc:') && !preview ? tower.get(`messaging/documents?names=${q(place.home)}` as 'messaging/documents') : undefined,
@@ -608,10 +618,11 @@ const readPlace = async (tower: Tower, place: Place, preview: Preview | undefine
     const waitingOn = new Map(pending.messages.map((m) => [m.n, m.reasons]))
     const open = opened && { ...threadsOf(opened.messages)[0], where: named(opened.names, opened.home) }
     const base = { channels: directory.channels, follows: new Set(follows.follows.map((f) => f.on)), pending: waitingOn, ...(open && { open }) }
-    if (image && opened) {
+    if (oneThread && open) {
       const threadMentions = mentionPlaceOf(opened.home, followers!, opened.messages)
-      return { t: 'read', read: { ...base, threadMentions, title: preview.name, rows: [], latest: 0, waiting: [], here: [] } }
+      return { t: 'read', read: { ...base, threadMentions, title: preview?.t === 'image' ? preview.name : open.where, rows: [], latest: 0, waiting: [], here: [] } }
     }
+    if (oneThread) return { t: 'failed', message: `No thread m${place.open} in the tower's messages.` }
     if (feed) {
       const waiting = pending.messages.toReversed().map((m) => ({ m, reasons: m.reasons, where: m.home === `inbox:${USER}` ? 'Direct message' : named(pending.names, m.home) }))
       const threadMentions =
@@ -644,6 +655,12 @@ const SETTLE_MS = 120
 
 type Preview = { t: 'document'; doc: DocumentLink } | { t: 'image'; src: string; name: string; message: number }
 type Inside = { preview: Preview; show(target: Preview, place: Place): void }
+
+/**
+ * Where Messages is drawn: its own place in the main pane (`page`); a document's or an image's discussion, in the
+ * dialog beside what it previews (`dialog`); or one thread alone, as the view a region on a thread offers (`thread`).
+ */
+type Frame = { t: 'page' } | { t: 'dialog'; inside: Inside } | { t: 'thread' }
 
 /** Goes on with a document's discussion at its home, its composer started on `section` when one is named. */
 type Discussing = (section?: string) => void
@@ -860,7 +877,7 @@ export const discussion = (ctx: ViewCtx) => {
       const next = document.createElement('div')
       next.dataset.view = ID
       pane.replaceChildren(next)
-      mounting = messages(next, { ...ctx, board, args: argsOf(to) }, { preview, show: navigate }).then((mounted) => {
+      mounting = messages(next, { ...ctx, board, args: argsOf(to) }, { t: 'dialog', inside: { preview, show: navigate } }).then((mounted) => {
         if (!next.isConnected) return mounted.close()
         current = mounted
         mounted.update(board, ctx.subject)
@@ -950,12 +967,69 @@ export const discussSection = ({ target, kit }: { target: Subject; kit: Pick<Vie
   go(heading ?? title)
 }
 
-export const mount: Mount = (host, ctx) => messages(host, ctx, undefined)
+export const mount: Mount = (host, ctx) => messages(host, ctx, { t: 'page' })
 
-const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefined): Promise<Awaited<ReturnType<Mount>>> => {
+/**
+ * The thread a region on `thread` holds (a whiteboard frame), drawn and answered as Messages draws its open thread: the
+ * same messages, reply box, reactions and folds, and the same draft as that thread's in Messages. Its words reach the
+ * log only through messaging's verbs. A root the log doesn't hold says so, and another thread handed in `update` is
+ * drawn in its place.
+ * @since 1.%NEXT:comms%
+ */
+export const thread: Mount = async (host, ctx) => {
+  let at = ctx.subject!
+  let board = ctx.board
+  let drawn: Awaited<ReturnType<Mount>> | undefined
+  let mounting = Promise.resolve()
+  const draw = (subject: Subject) => {
+    const root = (subject.value as { root: number }).root
+    drawn?.close()
+    drawn = undefined
+    const inner = document.createElement('div')
+    inner.dataset.view = ID
+    host.replaceChildren(inner)
+    mounting = ctx.tower.get(`messaging/thread/${root}?limit=1` as 'messaging/thread/<m>').then(
+      async (t) => {
+        const mounted = await messages(inner, { ...ctx, board, subject, args: argsOf({ home: t.home, open: root }) }, { t: 'thread' })
+        if (!inner.isConnected) return mounted.close()
+        drawn = mounted
+        mounted.update(board, subject)
+      },
+      (err: Error & { code?: string }) => {
+        if (err.code !== 'not_found') return ctx.kit.toast(err.message)
+        inner.innerHTML = `<style>${viewLayer(STYLE)}</style><p class="gone">No thread m${root} in the tower's messages: it may have been written on another tower.</p>`
+      },
+    )
+  }
+  draw(at)
+  await mounting
+  return {
+    update(next, subject) {
+      board = next
+      if (subject && subject.key !== at.key) return draw((at = subject))
+      drawn?.update(next, subject)
+    },
+    visible(on) {
+      drawn?.visible?.(on)
+    },
+    close() {
+      drawn?.close()
+      drawn = undefined
+    },
+  }
+}
+
+const messages = async (host: HTMLElement, ctx: ViewCtx, frame: Frame): Promise<Awaited<ReturnType<Mount>>> => {
 
   const { tower, kit } = ctx
   const place = placeOf(ctx.args)
+  const inside = frame.t === 'dialog' ? frame.inside : undefined
+  /** It reads and draws only the thread open, its head and list left out: an image's discussion, and a thread alone. */
+  const oneThread = frame.t === 'thread' || inside?.preview.t === 'image'
+  /** It is the main pane's own place, which shows a document or a subject above its list and keeps the split's size. */
+  const ownPlace = frame.t === 'page'
+  /** It draws one thread of a place, so a link to that place goes to Messages rather than staying here. */
+  const partOfPlace = frame.t === 'thread'
   let board = ctx.board
   let shown: Shown = { t: 'reading' }
   const feed = place.home === WAITING
@@ -973,7 +1047,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   /** What extensions put beside each composer's Attach (`composer.tools`), each mounted once its draft is restored. */
   const tools: RegionHandle[] = []
   const split = place.open !== undefined
-  const saved = split && !inside ? await tower.store.get(splitKey) : undefined
+  const saved = split && ownPlace ? await tower.store.get(splitKey) : undefined
   const owner = inside ? undefined : discussion(ctx)
   const show = inside?.show ?? owner!.show
   const size = typeof saved === 'number' ? ` size="${saved}px"` : ''
@@ -981,13 +1055,13 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
    * A document's discussion in the main pane shows the document at its top (`subjectBlock`): inside the document's
    * dialog, the document is beside it.
    */
-  const subjectHome = !inside && place.home.startsWith('doc:') ? place.home : undefined
+  const subjectHome = ownPlace && place.home.startsWith('doc:') ? place.home : undefined
   /** A subject's home (a review's) shows a glance of its subject at its top, drawn by the view its kind offers there. */
-  const glanced = !inside && isSubjectHome(place.home, threadKinds(board))
-  const listPane = `<section class="pane">${subjectHome ? '<div class="subject-slot"></div>' : ''}${glanced ? '<div class="home-glance"></div>' : ''}<div class="msgs" data-list></div>${feed || inside?.preview.t === 'image' ? '' : composerHtml('home', 'Message')}</section>`
+  const glanced = ownPlace && isSubjectHome(place.home, threadKinds(board))
+  const listPane = `<section class="pane">${subjectHome ? '<div class="subject-slot"></div>' : ''}${glanced ? '<div class="home-glance"></div>' : ''}<div class="msgs" data-list></div>${feed || oneThread ? '' : composerHtml('home', 'Message')}</section>`
   const detailPane = `<section class="pane detail"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>`
   host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss + badgeCss)}</style>
-  <div class="comms"><header class="head" data-head></header>${inside && split ? listPane + detailPane : split ? `<tower-split step="0" label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-menu id="${touchMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-menu id="${documentMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
+  <div class="comms${partOfPlace ? ' alone' : ''}"><header class="head" data-head></header>${!ownPlace && split ? listPane + detailPane : split ? `<tower-split step="0" label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-menu id="${touchMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-menu id="${documentMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
   const splitter = host.querySelector('tower-split')
   splitter?.addEventListener('sizecommit', (event) => {
     if (event.target === splitter) tower.store.set(splitKey, (event as CustomEvent<{ value: number | null }>).detail.value)
@@ -1209,7 +1283,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   let again = false
   const reread = (): Promise<void> => {
     if (reading) return ((again = true), reading)
-    reading = readPlace(tower, place, inside?.preview)
+    reading = readPlace(tower, place, inside?.preview, oneThread)
       .then((next) => {
         reading = undefined
         if (closed || !host.isConnected) return
@@ -1582,7 +1656,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
         e.preventDefault()
         return inside.show(inside.preview, goes)
       }
-      const here = goes.home === place.home && goes.open === place.open
+      const here = !partOfPlace && goes.home === place.home && goes.open === place.open
       if (here || !kit.href) e.preventDefault()
       if (here && goes.at !== undefined) return arrive(goes.at)
       if (here) return void host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
