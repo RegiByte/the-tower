@@ -137,19 +137,21 @@ doesn't; Claude also copies as you select unless its `copyOnSelect` setting is o
 
 ## Reviews before anything merges
 
-Every checkout (a worktree, or the main checkout) has a **review thread**: a markdown thread where you, the worker
-and its reviewers discuss the work before it lands.
+Every checkout (a worktree, or the main checkout) has a **review**: a messaging thread at the checkout's review home
+where you, the worker and its reviewers discuss the work before it lands, one round per generation of work.
 
 - From the tower page, open a worker's **Changes** tab, select lines and leave a note on them; the **Reviews** tab
-  shows the thread.
+  shows the current round with its glance (who reviews it, whether it can land, its findings), and its box writes a
+  note, a finding (bug, risk, nit) or a verdict (ship, fix first, rethink). Messages shows the same review under
+  Subjects.
 - **Review** on a worker hires a reviewer: a worker in a fork of that checkout (uncommitted work included) that
   reviews once against the worker's goal and leaves notes on the thread.
 - A worker can ask for one itself: "when you're done, get yourself reviewed" makes it run
   `tower x reviews review <its callsign> --tell`, then answer each note.
 - A worker reports to its lead (whoever it reports to now: its crew lead, otherwise whoever hired it) once it has
   answered the notes, and its reviewer tells that lead the verdict, so a coordinator hears the review loop close without you relaying it.
-- A note that is dealt with can be **resolved**, from the Reviews tab or `tower x reviews resolve`; the thread stays
-  append-only. `tower x reviews` lists the rest of its words, and [extensions/reviews](../extensions/reviews/README.md)
+- A note that is dealt with can be **resolved**, from the Reviews tab or `tower x reviews resolve`; it folds to one
+  line, and the round stays append-only. `tower x reviews` lists the rest of its words, and [extensions/reviews](../extensions/reviews/README.md)
   says how it works.
 
 ## Keeping things for later
