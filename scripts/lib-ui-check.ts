@@ -66,12 +66,7 @@
  * without reading the page first.
  */
 import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
-import { createServer } from 'node:http'
 import path from 'node:path'
-import { fontFile } from '../src/packages.ts'
-import { designCss, fonts } from '../src/shared/design.ts'
-import { clientModule, servedModule } from '../src/tower/served.ts'
 import { rowPoint, SUBJECTS } from '../renderers/playground/scenes/menu.js'
 import { POINTS } from '../renderers/playground/scenes/popover.js'
 import { POINTS as CARD_POINTS } from '../renderers/playground/scenes/worker-card.js'
@@ -80,7 +75,8 @@ import { POINTS as CHOICE_POINTS } from '../renderers/playground/scenes/choice.j
 import { POINTS as LISTBOX_POINTS } from '../renderers/playground/scenes/listbox.js'
 import { POINTS as ZOOM_POINTS } from '../renderers/playground/scenes/zoom.js'
 import { withPage } from './drive.ts'
-import { freePort, sleep } from '../src/headless.ts'
+import { servePlayground } from './playground-serve.ts'
+import { sleep } from '../src/headless.ts'
 
 const ENGINES = ['chrome', 'webkit'] as const
 type Engine = (typeof ENGINES)[number]
@@ -109,8 +105,6 @@ const grab = (from: [number, number]): Step[] => [{ hover: from }, { wait: 200 }
 /** The mouse moved from `from` to `to` in ten steps. */
 const glide = (from: [number, number], to: [number, number]): Step[] =>
   Array.from({ length: 10 }, (_, i): Step => ({ hover: [from[0] + ((to[0] - from[0]) * (i + 1)) / 10, from[1] + ((to[1] - from[1]) * (i + 1)) / 10] }))
-
-const PLAYGROUND = path.join(import.meta.dirname, '..', 'renderers', 'playground')
 
 /** A scene drawn alone in the default look, its frame over the whole window. */
 const sceneUrl = (base: string, scene: string) => `${base}?alone&bare&scene=${scene}&scheme=light`
@@ -1340,33 +1334,6 @@ const VIEWPORT = (shots: (name: string) => Step[]): Step[] => {
 
 const RUNS = { viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'popover-sheet': POPOVER_SHEET, 'worker-card': WORKER_CARD, 'card-head': CARD_HEAD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
 
-/** Serves the playground, the design and every module it reaches. */
-async function serve() {
-  const server = createServer(async (req, res) => {
-    const url = (req.url ?? '/').split('?')[0]!
-    try {
-      const own = path.join(PLAYGROUND, url === '/' ? 'index.html' : url)
-      if (own.startsWith(PLAYGROUND + path.sep) && existsSync(own) && statSync(own).isFile())
-        return res.writeHead(200, { 'content-type': own.endsWith('.html') ? 'text/html' : 'text/javascript' }).end(readFileSync(own))
-      if (url === '/design.css') return res.writeHead(200, { 'content-type': 'text/css' }).end(designCss())
-      const font = fonts.find((f) => url === `/fonts/${f.file}`)
-      if (font) return res.writeHead(200, { 'content-type': 'font/woff2' }).end(readFileSync(fontFile(font)))
-      if (url === '/x/comms/home.js' || url === '/x/inbox/inbox.js') {
-        const [, , extension, file] = url.split('/')
-        return res.writeHead(200, { 'content-type': 'text/javascript' }).end(await clientModule(path.resolve('extensions', extension!, 'client', file!.replace('.js', '.ts'))))
-      }
-      const module = servedModule(url)
-      if (!module) return res.writeHead(404).end()
-      res.writeHead(200, { 'content-type': 'text/javascript' }).end(await module)
-    } catch (err) {
-      res.writeHead(500).end(String(err))
-    }
-  })
-  const port = await freePort()
-  await new Promise<void>((r) => server.listen(port, '127.0.0.1', r))
-  return { url: `http://127.0.0.1:${port}/`, close: () => server.close() }
-}
-
 /**
  * Runs the steps in headless Chrome, a failed check throwing. The page says it is on a Mac wherever Chrome runs, as the
  * tower only runs on one: the chords pressed are the Mac's, ⌘ for CodeMirror's Mod.
@@ -1423,10 +1390,10 @@ async function inWebKit(url: string, steps: Step[]) {
 
 async function main() {
   const [engine, flag, dir] = process.argv.slice(2) as [Engine | 'serve', string | undefined, string | undefined]
-  if (engine === 'serve') return console.log(`${(await serve()).url}?alone`)
+  if (engine === 'serve') return console.log(`${(await servePlayground()).url}?alone`)
   if (!ENGINES.includes(engine) || (flag && (flag !== '--shots' || !dir))) throw new Error(`usage: tsx scripts/lib-ui-check.ts ${ENGINES.join('|')} [--shots <dir>]`)
   const shots = (name: string): Step[] => (dir ? [{ shot: path.resolve(dir, `${engine}-${name}.png`) }] : [])
-  const served = await serve()
+  const served = await servePlayground()
   try {
     for (const [scene, steps] of Object.entries(RUNS)) await (engine === 'chrome' ? inChrome : inWebKit)(sceneUrl(served.url, scene), steps(shots))
     console.log(`\n${engine}: every check passed`)
