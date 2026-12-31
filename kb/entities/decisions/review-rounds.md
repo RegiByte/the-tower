@@ -65,7 +65,7 @@ is only what messaging can't know: which messages count for landing, and who the
   one it sits on; anyone else's the checkout's HEAD); `reviews/verdict` writes `{verdict, heads}`. `fieldOf` counts a field
   only when the message's `via` ends in the verb that writes it, so a hand post, a raw `x.reviews` or a `ship` label
   counts for nothing, and messaging's schema refuses a raw `via`. `resolved` is the one label: anyone's settles a
-  finding, a mark from outside the author's side withdraws a hold, and nothing but a later verdict withdraws a ship.
+  finding, a mark from outside the author's side withdraws a hold (the user's hold only the user's own mark), and nothing but a later verdict withdraws a ship.
 - *The author's side.* Every worker whose card worked in the checkout since the generation began, on duty or gone home,
   plus the round's author (`sideOf`). Its verdicts never count, so a successor can't ship work it took over. The user's
   verdict counts only as a hold.
