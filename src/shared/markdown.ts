@@ -291,7 +291,7 @@ const UNPROSE = new Set(['code', 'codespan', 'link', 'image', 'mention', 'br'])
  * A message's prose as `markdownMentions` draws it: each run of words a reader sees as one text, outside code spans,
  * fences, links and mentions, each formatted span (`**m412**`) and each table cell a run of its own. What a reader links
  * in the words (`m412`, `#releases`) is read from these runs, the page's drawing and the tower's reads alike, so the two
- * agree. @since 2.%NEXT:tower%
+ * agree. @since 2.206
  */
 export const proseOf = (text: string): string[] => {
   const runs: string[] = []

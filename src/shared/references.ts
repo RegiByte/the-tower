@@ -24,7 +24,7 @@ export const messageReferences = (text: string) => text.matchAll(/(?<![\p{L}\p{N
  * The message numbers and channel names a message's words name where a reader links them: `m412` and `#releases` in its
  * prose (`proseOf`), outside code, fences and links, each once in the order first written. A reader links one only when
  * it names a message or a channel there is. One definition for the page's links and the tower's reads of what points at
- * a message or a channel. @since 2.%NEXT:tower%
+ * a message or a channel. @since 2.206
  */
 export const referencedIn = (text: string): { messages: number[]; channels: string[] } => {
   if (!/#|m[1-9]/.test(text)) return { messages: [], channels: [] }
@@ -38,7 +38,7 @@ export const referencedIn = (text: string): { messages: number[]; channels: stri
 /**
  * `links` for the words of one message: each opens only a message or channel `referencedIn` reads in `text`, so what a
  * reader draws as a link is what the tower's reads count as a mention. Pass it to `linkReferences` for that text.
- * @since 2.%NEXT:tower%
+ * @since 2.206
  */
 export const linksIn = (text: string, links: RefLinks): RefLinks => {
   const { messages, channels } = referencedIn(text)

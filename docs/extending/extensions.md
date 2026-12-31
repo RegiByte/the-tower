@@ -380,7 +380,7 @@ A markdown document a worker showed or a shelf keeps draws its links the same wa
 drew, which calls `views` as a message read does and answers one subject per claimed URL, and `claimDrawnLinks`
 (`/lib/view.js`) names and badges them in place, in the page, the phone and Tower 3D alike.
 
-**Threads at its subjects** (since 2.%NEXT:tower%). An own kind that declares `"threads": true`
+**Threads at its subjects** (since 2.206). An own kind that declares `"threads": true`
 (`"thread": { "in": "floor", "list": "threads", "threads": true }`) makes each of its keys a home of messaging, as a
 channel is: `tower m send reviews.thread:floor:<project>/<project>/<checkout>` opens a thread there, anyone may follow
 it, and the Inbox and Messages treat it as a home every reader shares. Only a running extension's declaration counts,

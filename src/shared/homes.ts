@@ -9,10 +9,10 @@ import { placeOf } from '../messaging/keys.ts'
 import type { ExtensionSubject } from './extensions.ts'
 import { isBadKey, SESSION, subjectKey } from './subject-keys.ts'
 
-/** The own kinds, `<cap>.<kind>`, whose subjects are homes, each with where its subjects sit (`in`). @since 2.%NEXT:tower% */
+/** The own kinds, `<cap>.<kind>`, whose subjects are homes, each with where its subjects sit (`in`). @since 2.206 */
 export type ThreadKinds = ReadonlyMap<string, ExtensionSubject['in']>
 
-/** The own kinds whose subjects are homes: each started extension's that declares `threads`. @since 2.%NEXT:tower% */
+/** The own kinds whose subjects are homes: each started extension's that declares `threads`. @since 2.206 */
 export const threadKinds = (board: Pick<Board, 'extensions'>): ThreadKinds =>
   new Map(board.extensions.flatMap((e) => (e.state === 'started' ? e.subjects.filter((s) => s.threads).map((s) => [s.kind, s.in] as const) : [])))
 
@@ -29,7 +29,7 @@ export const homeForm = (kind: string, at: ExtensionSubject['in']): string =>
 
 /**
  * Whether `key` is a subject home: a key of one of `kinds` that reads, naming its subject whole, with no `#place`,
- * in its kind's form: where its subjects sit, then its entry. Its shape is asked, never whether it exists. @since 2.%NEXT:tower%
+ * in its kind's form: where its subjects sit, then its entry. Its shape is asked, never whether it exists. @since 2.206
  */
 export const isSubjectHome = (key: string, kinds: ThreadKinds): boolean => {
   const read = subjectKey(key)
@@ -40,7 +40,7 @@ export const isSubjectHome = (key: string, kinds: ThreadKinds): boolean => {
 
 /**
  * Whether `home` is shared by every reader, so anyone can follow it and mark it seen: a channel, a document, a path or
- * a subject home of `kinds`; never an inbox, a thread or the direct messages with a worker. @since 2.%NEXT:tower%
+ * a subject home of `kinds`; never an inbox, a thread or the direct messages with a worker. @since 2.206
  */
 export const isSharedHome = (home: string, kinds: ThreadKinds): boolean => {
   const { t } = placeOf(home)
