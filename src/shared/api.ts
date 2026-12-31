@@ -1263,7 +1263,6 @@ const hooks = {
     payload: z.object({ project: id, name: worktreeName, author: z.string(), tips: z.array(recordedTip), kept: z.array(z.string()).describe('Each branch kept instead of deleted, with why.') }),
     answer: discardRecorded,
     combine: 'report',
-    absent: { label: 'Nothing filed', hint: 'No record or thread is filed once a worktree is discarded.' },
     field: 'done',
     description: "Raised by worktree/discard once its worktrees are removed and its branches deleted: a failed answer is reported in the reply's `done.<cap>`.",
     since: '1.94',
