@@ -111,6 +111,158 @@
           }
         }
       }
+    },
+    "message.verbs.hire": {
+      "type": "object",
+      "required": [
+        "hired"
+      ],
+      "properties": {
+        "hired": {
+          "type": "object",
+          "required": [
+            "reviewer",
+            "of",
+            "worktree"
+          ],
+          "properties": {
+            "reviewer": {
+              "type": "string"
+            },
+            "of": {
+              "type": "string"
+            },
+            "worktree": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "message.verbs.note": {
+      "type": "object",
+      "required": [
+        "finding",
+        "heads"
+      ],
+      "properties": {
+        "finding": {
+          "enum": [
+            "bug",
+            "risk",
+            "nit"
+          ]
+        },
+        "heads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "repo",
+              "sha"
+            ],
+            "properties": {
+              "repo": {
+                "type": "string"
+              },
+              "sha": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "message.verbs.verdict": {
+      "type": "object",
+      "required": [
+        "verdict",
+        "heads"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "ship",
+            "fix first",
+            "rethink"
+          ]
+        },
+        "heads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "repo",
+              "sha"
+            ],
+            "properties": {
+              "repo": {
+                "type": "string"
+              },
+              "sha": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "message.verbs.review": {
+      "type": "object",
+      "required": [
+        "hired"
+      ],
+      "properties": {
+        "hired": {
+          "type": "object",
+          "required": [
+            "reviewer",
+            "of",
+            "worktree"
+          ],
+          "properties": {
+            "reviewer": {
+              "type": "string"
+            },
+            "of": {
+              "type": "string"
+            },
+            "worktree": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "message.answers.tower/discard.record": {
+      "type": "object",
+      "required": [
+        "discarded"
+      ],
+      "properties": {
+        "discarded": {
+          "const": true
+        }
+      }
+    },
+    "message.triggers.board": {
+      "type": "object",
+      "required": [
+        "moved",
+        "of",
+        "thread"
+      ],
+      "properties": {
+        "moved": {
+          "type": "string"
+        },
+        "of": {
+          "type": "string"
+        },
+        "thread": {
+          "type": "string"
+        }
+      }
     }
   }
 }

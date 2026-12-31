@@ -156,6 +156,12 @@
     "x.card.of",
     "x.card.tell",
     "x.card.note",
-    "x.floor.homes"
+    "x.floor.homes",
+    "message.verbs.hire",
+    "message.verbs.note",
+    "message.verbs.verdict",
+    "message.verbs.review",
+    "message.answers.tower/discard.record",
+    "message.triggers.board"
   ]
 }

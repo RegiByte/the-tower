@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { capabilityOf, type Manifest } from '../shared/extensions.ts'
+import { capabilityOf, messageShapes, type Manifest } from '../shared/extensions.ts'
 
 /** A declared shape's JSON Schema, as a manifest writes it. */
 type Shape = Record<string, unknown>
@@ -23,7 +23,9 @@ export const xProperties = (manifest: Manifest): { at: string; property: string;
 /**
  * The shapes of the data a manifest declares it writes, by contract name: each stream fact,
  * `streams.<stream>.<code>`; each session fact, `facts.<name>`; each spawn field, `spawn.<field>`; and each top-level
- * property of the `x` its folds make, `x.<kind>.<property>`, the names `tower extensions freeze` writes in its contract.
+ * property of the `x` its folds make, `x.<kind>.<property>`; and each message block a place of it writes, `message.<at>`,
+ * `at` as a message's `as` records it (`message.verbs.verdict`, `message.start`): the names `tower extensions freeze`
+ * writes in its contract.
  * What a reader needs to label, type and draw its data without knowing it. Each shape is served alone, so one that
  * refers to its manifest's root (`$ref: "#/$defs/…"`) can't be resolved by a reader.
  */
@@ -33,6 +35,7 @@ export const shapesOf = (manifest: Manifest): Record<string, Shape> =>
     ...Object.entries(manifest.facts ?? {}).map(([name, f]) => [`facts.${name}`, f.schema]),
     ...Object.entries(manifest.spawn?.fields ?? {}).map(([name, f]) => [`spawn.${name}`, f.schema]),
     ...xProperties(manifest).flatMap(({ at, property, schema }) => (schema ? [[`x.${at}.${property}`, schema]] : [])),
+    ...messageShapes(manifest).map(([at, shape]) => [`message.${at}`, shape]),
   ])
 
 /** A value as JSON with every object's keys sorted, so two equal shapes give the same text whatever order they were written in. */

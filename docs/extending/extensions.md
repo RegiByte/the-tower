@@ -256,7 +256,10 @@ object, adding, changing or dropping a block, wrote it: the post then runs as th
 the whole post refused, said on the link's extension too. A link passes `x` on as it was given; data of its own
 about a message is published keyed by the message. So a reader of `x.<capability>` reads data its capability wrote, in a shape it declared, and a verb that
 declares a note's shape can't write a verdict's. The message records the place as `as`; one written before the rule
-has none, and a reader that trusted such a block by its `via` keeps that check for it.
+has none, and a reader that trusted such a block by its `via` keeps that check for it. Each place's shape is served at
+`/schema` as `<capability>/message.<at>` (`reviews/message.verbs.verdict`, `<capability>/message.start` for the root's)
+and frozen in the contract like a stream's facts: a place's name is as permanent as a stream's, since the messages
+stored name it, and a block written at a place its manifest no longer declares reads as ignored.
 
 To catch up after time offline, keep the last `n` you read in a stream of your own and read `messaging/facts` past it
 on `ctx.every`: `through` is your next cursor, the home filter (`home: 'channel:'`) narrowing the facts and not the
@@ -457,9 +460,9 @@ floor: a subject keyed in two floors' maps of one capability shows a row from ea
 the board's changes then carry the one entry that moved.
 
 `@` is most of what a field map weighs on the board. Measured with 3 contributors of 5,000 entries each on one floor,
-every field from a stamped line: the first board is 2.59 MB with `@` and 936 KB without it, about 230 KB and 65 KB on
-the wire, since the tower gzips the board stream. A field's change is a patch of about 350 B with `@` and 270 B without.
-At a few hundred subjects a floor, the cost is small: 300 subjects with 3 contributors make about 150 KB raw, about 15 KB on the wire.
+every field from a stamped line: the first board is 2.59 MB with `@` and 936 KB without it. The tower gzips the board
+stream, which brings the maps to roughly 230 KB and 65 KB. A field's change is a patch of about 350 B with `@` and 270 B without.
+At a few hundred subjects a floor, the cost is small: 300 subjects with 3 contributors make about 150 KB raw, roughly 15 KB gzipped.
 
 `fieldsOf(board, shapes)` in `/lib/board.js` reads every field, `fieldsAt` one subject's, as
 `{ subject, capability, member, label, schema, value, writer?, at? }`. `shapes` is what `shapesLoader(tower.get)`
