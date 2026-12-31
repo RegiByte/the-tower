@@ -477,7 +477,20 @@ export type Caller = {
   of?: string
   via: 'http' | 'cli' | 'ctx' | 'loop' | (string & {})
   within: string[]
+  /**
+   * The extension code that makes the call, set by the tower where it runs that code and never taken from a request:
+   * the call of a verb's handler is its own extension's, whoever called the verb. Absent for a call no extension's code
+   * made. @since 2.%NEXT:tower%
+   */
+  as?: Boundary
 }
+
+/**
+ * Where an extension's code runs, as the tower runs it: `cap` the capability it provides, `at` the manifest's place of
+ * what runs (`verbs.<name>`, `reads.<path>`, `answers.<hook>`, `around.<target>`, `triggers.board`, `slots.<name>`), or
+ * `start` for code outside them, which `start` and what it registers run. @since 2.%NEXT:tower%
+ */
+export type Boundary = { cap: string; at: string }
 
 /**
  * What a launch contributor is asked about: a spawn, a resume, or a fork (a resume as a new worker). `runtime`: the
@@ -895,7 +908,7 @@ export const CTX_SINCE: {
     runtime: SINCE,
     commands: SINCE,
   },
-  call: { caller: { t: SINCE, id: SINCE, of: '2.107', via: SINCE, within: SINCE }, cards: SINCE, card: '2.188', cardsSince: '2.188' },
+  call: { caller: { t: SINCE, id: SINCE, of: '2.107', via: SINCE, within: SINCE, as: '2.%NEXT:tower%' }, cards: SINCE, card: '2.188', cardsSince: '2.188' },
   fold: { now: SINCE, settings: SINCE, board: SINCE, callsignOf: SINCE, cards: '2.75', card: '2.188', cardsSince: '2.188', own: { streams: SINCE, collections: SINCE, facts: SINCE } },
   launch: { settings: SINCE, read: SINCE, collections: { list: SINCE, read: SINCE } },
 }

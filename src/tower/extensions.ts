@@ -532,10 +532,13 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
     holder.problem(a.id, { lane, level: 'warn', code: 'deprecated', message, at: Date.now() })
   }
 
+  /** `caller` for a call its code makes at `at` of its manifest (`verbs.<name>`, `start`): the tower's, never a request's. */
+  const runAt = (caller: Caller, at: string): Caller => ({ ...caller, as: { cap: a.provides, at } })
+
   /** The capability's jobs: always its own, whoever a handler answers, and nested in the caller's `within`. */
-  const jobsOf = (within: string[]): StartCtx['jobs'] => {
+  const jobsOf = (within: string[], at: string): StartCtx['jobs'] => {
     const job = async (verb: 'job/start' | 'job/cancel', input: unknown) => {
-      const answer = await dispatch.call(`tower/${verb}`, input, { t: 'extension', id: a.provides, via: 'ctx', within })
+      const answer = await dispatch.call(`tower/${verb}`, input, runAt({ t: 'extension', id: a.provides, via: 'ctx', within }, at))
       if (isApiError(answer)) throw Object.assign(new Error(answer.message), { code: answer.code })
       return answer
     }
@@ -592,8 +595,8 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
       const [{ argv, env }] = runtimeCommands(config.read(), runtime)
       return { argv, env }
     },
-    ...callsOf({ t: 'extension', id: a.provides, via: 'ctx', within: [] }),
-    jobs: jobsOf([]),
+    ...callsOf(runAt({ t: 'extension', id: a.provides, via: 'ctx', within: [] }, 'start')),
+    jobs: jobsOf([], 'start'),
     ...stores.ctx,
   }
   /** The ctx a handler of `qualified` gets: its caller, and calls made one step deeper. */
@@ -604,7 +607,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
     const once = () => (reads ??= publisher.cardsAt(Date.now()))
     return { card: (session: string) => once().card(session), cardsSince: (at: number) => once().cardsSince(at) }
   }
-  const handlerCtx = (caller: Caller, qualified: string): CallCtx => ({ ...ctx, caller, cards, ...cardReadsOnce(), ...callsOf(nestedIn(caller, qualified)), jobs: jobsOf(nestedIn(caller, qualified).within) })
+  const handlerCtx = (caller: Caller, qualified: string, at: string): CallCtx => ({ ...ctx, caller, cards, ...cardReadsOnce(), ...callsOf(runAt(nestedIn(caller, qualified), at)), jobs: jobsOf(nestedIn(caller, qualified).within, at) })
   /** The calls its handlers are answering: a halt lets them end before it halts what they use. */
   const answering = new Set<Promise<unknown>>()
   const tracked = (handle: () => unknown): Promise<unknown> => {
@@ -643,7 +646,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
             const now = config.read()
             return new Set(Object.keys(now.projects).filter((project) => offOn(now, project, a.chain)))
           },
-          call: callsOf(boardCaller(a.provides)).call,
+          call: callsOf(runAt(boardCaller(a.provides), 'triggers.board')).call,
           problem: (problem) => holder.problem(a.id, { ...problem, lane: 'trigger', at: Date.now(), path: 'triggers.board' }),
         }),
       )
@@ -668,11 +671,12 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
             () => {},
           )),
       }),
-      verb: (name, input, caller) => tracked(() => started.verbs![name](input, handlerCtx(caller, `${a.provides}/${name}`))),
-      read: (name, req, caller) => tracked(() => started.reads![name](req, handlerCtx(caller, `${a.provides}/${name}`))),
-      link: (target, input, next, caller) => tracked(() => started.around![target](input, next, handlerCtx(caller, target))),
-      answer: (hook, payload, caller) => tracked(() => started.answers![hook](payload, handlerCtx(caller, hook))),
-      slot: async (name, slot, caller) => void (await tracked(() => started.slots![name](slot, { ...ctx, caller, cards, ...cardReadsOnce(), ...callsOf(caller) }))),
+      verb: (name, input, caller) => tracked(() => started.verbs![name](input, handlerCtx(caller, `${a.provides}/${name}`, `verbs.${name}`))),
+      read: (name, req, caller) => tracked(() => started.reads![name](req, handlerCtx(caller, `${a.provides}/${name}`, `reads.${name}`))),
+      link: (target, input, next, caller) => tracked(() => started.around![target](input, next, handlerCtx(caller, target, `around.${target}`))),
+      answer: (hook, payload, caller) => tracked(() => started.answers![hook](payload, handlerCtx(caller, hook, `answers.${hook}`))),
+      slot: async (name, slot, caller) =>
+        void (await tracked(() => started.slots![name](slot, { ...ctx, caller, cards, ...cardReadsOnce(), ...callsOf(runAt(caller, `slots.${name}`)), jobs: jobsOf(caller.within, `slots.${name}`) }))),
       halt: async () => {
         instance.halting = true
         controller.abort()

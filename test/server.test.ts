@@ -1284,12 +1284,12 @@ test("server: a writable fact's door logs the value and its writer for the write
   assert.deepEqual(await linesOn((l) => l.length === 0), [])
 })
 
-test("server: an extension's verb is called for the caller the CLI's headers claim, its own calls one step deeper", async () => {
+test("server: an extension's verb is called for the caller the CLI's headers claim, its own calls one step deeper and made as its code there", async () => {
   const asWorker = await post('pulse/ping', { project: 'lab', times: 2 }, { 'tower-session': SESSION, 'tower-client': 'cli' })
   assert.equal(asWorker.status, 200, asWorker.body)
-  assert.deepEqual(JSON.parse(asWorker.body), { project: 'lab', chimed: { rang: 4, caller: { t: 'worker', id: SESSION, via: 'cli', within: ['pulse/ping'] }, trail: ['pulse', 'chime'] } })
+  assert.deepEqual(JSON.parse(asWorker.body), { project: 'lab', chimed: { rang: 4, caller: { t: 'worker', id: SESSION, via: 'cli', within: ['pulse/ping'], as: { cap: 'pulse', at: 'verbs.ping' } }, trail: ['pulse', 'chime'] } })
   const asUser = JSON.parse((await post('pulse/ping', { project: 'lab' })).body)
-  assert.deepEqual(asUser.chimed, { rang: 2, caller: { t: 'user', via: 'http', within: ['pulse/ping'] }, trail: ['pulse', 'chime'] })
+  assert.deepEqual(asUser.chimed, { rang: 2, caller: { t: 'user', via: 'http', within: ['pulse/ping'], as: { cap: 'pulse', at: 'verbs.ping' } }, trail: ['pulse', 'chime'] })
   assert.equal(errorCode(await post('pulse/ping', { times: 1 })), 'invalid')
   assert.equal(errorCode(await post('pulse/ping', { project: 'nowhere' })), 'not_found')
   assert.equal(errorCode(await post('pulse/nothing', {})), 'not_found')
