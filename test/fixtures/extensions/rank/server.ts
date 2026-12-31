@@ -7,10 +7,9 @@ type Rank = { priority: number; note?: string; at: number; writer?: string }
 type Ranks = Record<string, Rank>
 
 const step = (ranks: Ranks, line: StreamFact): Ranks => {
-  const [at, , fact] = line
-  const writer = (line as readonly unknown[])[3]
+  const [at, , fact, writer] = line
   const { subject, priority, note } = fact as { subject: string; priority: number; note?: string }
-  return { ...ranks, [subject]: { priority, ...(note !== undefined && { note }), at, ...(typeof writer === 'string' && { writer }) } }
+  return { ...ranks, [subject]: { priority, ...(note !== undefined && { note }), at, ...(writer !== undefined && { writer }) } }
 }
 
 /** Each rank as an entry of the fields map, with its provenance where the line named its writer. */
