@@ -234,7 +234,8 @@ every item (`tower/collection`), its folder in Finder and the editor once it hol
 ([`keptFolder`](ref:hub/src/shared/items.ts#keptFolder): the first write makes it), and extensions' actions on the collection. A
 document (`doc:` by its home, `doc-copy:` in a worktree) has a menu too: the document in a browser tab (markdown in
 `/r/doc/`, anything else at its read), its file in Finder and the editor where the board holds its floor's dir, and
-extensions' actions. A document drawn alone, in the main pane, has a head with its name and that ⋯
+extensions' actions. A document, a showing and a kept item whose type two views draw add an "Open with" group, its write run
+through the menu's `call` ([[ui-model]]). A document drawn alone, in the main pane, has a head with its name and that ⋯
 ([`docHeadHtml`](ref:hub/src/shared/view-item.ts#docHeadHtml)), drawn through the kit's `menuButton`, which the page
 lends as `subjectButtonHtml`; Messages' dialog hides that head, since its own bar draws the same ⋯ ([[comms-view]]). A
 message (`message:<n>`) has a menu too, though the board never holds one: Messages publishes each message it draws on
