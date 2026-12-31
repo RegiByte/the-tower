@@ -437,12 +437,22 @@ const start: Start = (ctx) => {
       for (const { sha } of named.filter((h) => h.repo === head.repo && h.sha !== head.sha)) {
         if (present.has(sha)) continue
         present.set(sha, (await c.run(['git', 'cat-file', '-e', `${sha}^{commit}`], { cwd: dir })).exit === 0)
-        behind.set(sha, present.get(sha)! && (await c.run(['git', 'merge-base', '--is-ancestor', sha, head.sha], { cwd: dir })).exit === 0)
+        behind.set(sha, present.get(sha)! && (await c.run(['git', 'merge-base', '--is-ancestor', sha, head.sha], { cwd: dir })).exit === 0 && (await plainSince(c, dir, sha, head.sha)))
       }
       const git = { present: (sha: string) => sha === head.sha || present.get(sha) === true, behind: (sha: string) => behind.get(sha) === true }
       repos.push({ repo: head.repo, head: head.sha, problems: glanceProblems({ root: current.root, messages: current.messages }, side, head, git) })
     }
     return { checkout: round.checkout, root: current.root, repos }
+  }
+
+  /**
+   * Whether every commit from `held` to `head` is a plain one, neither a merge nor empty: a series a landing can compare
+   * patch by patch, so new commits on top of a held head are new work to it.
+   */
+  const plainSince = async (c: CallCtx, dir: string, held: string, head: string): Promise<boolean> => {
+    const count = async (...args: string[]) => Number((await c.run(['git', 'rev-list', '--count', ...args], { cwd: dir })).stdout.trim())
+    const all = await count(`${held}..${head}`)
+    return all > 0 && (await count('--no-merges', `${held}..${head}`, '--', '.')) === all
   }
 
   /** A checkout's round as a worker reads it. */
