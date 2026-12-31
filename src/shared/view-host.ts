@@ -497,8 +497,9 @@ export function viewHost(deps: HostDeps) {
    * A region holding one view on its subject, the one the layout picks among those it offers, picked again on every
    * update and mounted again when the pick changes. What `host` held when the region was asked for is its fallback when
    * it holds an element or text past whitespace: left as it is, at any scale, while no view is offered, set aside whole
-   * from the moment one is picked, put back as it was when none is again, and left in the host as the region closes. A view offered that fails says so in its place. Without a
-   * fallback, a row with none to draw is hidden, as a row beside contributions is: a pane with none says so.
+   * from the moment one is picked, put back as it was when none is again, and left in the host as the region closes. A
+   * view offered that fails says so in its place. Without a fallback, a row with none to draw is hidden, as a row beside
+   * contributions is: a pane with none says so.
    */
   function one(host: HTMLElement, region: Region, subject: Subject, options: Record<string, Record<string, unknown>>): RegionHandle {
     host.dataset.region = region.id
