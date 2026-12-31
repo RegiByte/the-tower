@@ -9,6 +9,7 @@
   "date": "2026-12-29",
   "refs": [
     "hub/scripts/tells.ts",
+    "hub/scripts/playground-check.ts",
     "hub/.github/workflows/ci.yml",
     "hub/AGENTS.md"
   ]
@@ -40,6 +41,11 @@ The tells today:
   doc behind. The declaration under both then carries a doc written for something else, and the declaration
   it was written for has none. Review threads caught it more often than any other slip a machine can find. A
   block that stands alone (`@typedef`, `@callback`, `@import`) may sit above another.
+
+The same reasoning holds for a slip no reviewer saw: a playground scene whose fixture fell behind what its view
+reads drew an error, unseen, since `tool:lib-ui` opens only the scenes its steps drive and CI lets it fail.
+[`test:playground`](ref:hub/scripts/playground-check.ts), a blocking step of CI's `boots` job, opens every
+scene and fails naming each one that can't draw.
 
 ## Alternatives considered
 
