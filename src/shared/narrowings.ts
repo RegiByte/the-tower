@@ -90,15 +90,14 @@ const valueNarrowings = (before: Schema, after: Schema, at: string): Narrowing[]
   return [...(dropped.length ? [{ at, words: `no longer takes ${dropped.map(shown).join(', ')}` }] : []), ...takesOnly]
 }
 
-/** Every way `after` takes less than `before`, at `at` and below it. */
-export const narrowings = (before: Schema, after: Schema, at = ''): Narrowing[] => {
+/** Where `after`'s own shape takes less than `before`'s: its types, patterns and bounds, its required members, its members, items and map values. */
+const shapeNarrowings = (before: Schema, after: Schema, at: string): Narrowing[] => {
   const members = (isObject(before.properties) ? before.properties : {}) as Record<string, unknown>
   const now = (isObject(after.properties) ? after.properties : {}) as Record<string, unknown>
   const wasRequired = new Set(Array.isArray(before.required) ? before.required : [])
   const required = (Array.isArray(after.required) ? after.required : []).filter((name) => !wasRequired.has(name))
   return [
     ...scalarNarrowings(before, after, at),
-    ...valueNarrowings(before, after, at),
     ...required.map((name): Narrowing => ({ at: below(at, String(name)), words: 'is newly required' })),
     ...Object.entries(members).flatMap(([name, schema]): Narrowing[] => {
       const later = now[name]
@@ -108,4 +107,18 @@ export const narrowings = (before: Schema, after: Schema, at = ''): Narrowing[] 
     ...(isObject(before.items) && isObject(after.items) ? narrowings(before.items, after.items, `${at}[]`) : []),
     ...(isObject(before.additionalProperties) && isObject(after.additionalProperties) ? narrowings(before.additionalProperties, after.additionalProperties, `${at}{}`) : []),
   ]
+}
+
+/**
+ * Every way `after` takes less than `before`, at `at` and below it. A later schema that grows by branches (`anyOf` or
+ * `oneOf`, one value growing to one or many) where the earlier had none takes what it took when one branch, with the
+ * rest of the later schema, takes less in no way: otherwise the branch that loses least is said.
+ */
+export const narrowings = (before: Schema, after: Schema, at = ''): Narrowing[] => {
+  const branches = branchesOf(after).filter(isObject)
+  const { anyOf: _, oneOf: __, ...rest } = after
+  const shaped = branches.length && !branchesOf(before).length
+    ? branches.map((branch) => shapeNarrowings(before, { ...rest, ...branch }, at)).reduce((least, each) => (each.length < least.length ? each : least))
+    : shapeNarrowings(before, after, at)
+  return [...valueNarrowings(before, after, at), ...shaped]
 }
