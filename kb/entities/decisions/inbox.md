@@ -25,6 +25,7 @@
     "hub/extensions/inbox/client/inbox.ts#closeCall",
     "hub/extensions/inbox/client/inbox.ts#isClosed",
     "hub/extensions/inbox/inbox.ts#mailItemsOf",
+    "hub/extensions/inbox/inbox.ts#mailSubjectOf",
     "hub/extensions/inbox/inbox.ts#withMail",
     "hub/extensions/phone/renderer/inbox.js",
     "hub/src/shared/extensions.ts#BUNDLED"
@@ -113,7 +114,8 @@ kinds of state.
 - **The user's messages** are messaging's: the board carries what is pending for the user as `board.mail` (each one's
   first line, [[waiting-on-you]]), and the phone counts them from it. `messaging/pending` for `@user` reads the whole:
   [`mailItemsOf`](ref:hub/extensions/inbox/inbox.ts#mailItemsOf) makes each a `mail` item (key `mail:<m>`, its
-  author, its words, opening its author's card), and [`withMail`](ref:hub/extensions/inbox/inbox.ts#withMail) puts them
+  author, its words, its place by messaging's name for it, opening the subject that place is the home of, a
+  checkout's review for a round's note, else its author's card), and [`withMail`](ref:hub/extensions/inbox/inbox.ts#withMail) puts them
   among what needs the user, after the asks and stranded workers. The `list` read joins them itself, and says so when
   messaging can't answer; a renderer reads the pending read and reads it again on each fact of `tower.messaging`. The
   phone's Inbox draws them in Messages' own view instead, under what needs the user, and only counts them. Done on one acknowledges it in messaging (`messaging/ack`, the user's call alone: a worker's would clear its own copy of a message that reached it too), which keeps

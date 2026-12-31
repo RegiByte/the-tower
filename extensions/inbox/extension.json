@@ -549,7 +549,6 @@
                     "stranded",
                     "answer",
                     "shown",
-                    "note",
                     "mail"
                   ]
                 },
@@ -574,10 +573,6 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "n": {
-                  "type": "integer",
-                  "minimum": 1
-                },
                 "author": {
                   "type": "string"
                 },
@@ -587,6 +582,10 @@
                 },
                 "text": {
                   "type": "string"
+                },
+                "where": {
+                  "type": "string",
+                  "description": "A mail item's place as messaging names it: a channel, a document, the user's inbox, a subject home by its subject's name (a checkout's review). @since 2.%NEXT:inbox%"
                 }
               }
             }
