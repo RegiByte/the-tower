@@ -86,6 +86,8 @@ class TowerFields extends HTMLElement implements TowerFieldsElement {
   #fields: readonly Field[] = []
   #board?: Board
   #drawn = 0
+  /** What it drew last, so a board that changes none of its fields leaves its DOM, and a selection in it, alone. */
+  #html = ''
   #off?: () => void
 
   get fields() {
@@ -129,7 +131,8 @@ class TowerFields extends HTMLElement implements TowerFieldsElement {
     this.#fields = fields
     if (fields.length) this.#internals.states.delete('empty')
     else this.#internals.states.add('empty')
-    this.innerHTML = fields.length ? fieldsHtml(fields) : ''
+    const html = fields.length ? fieldsHtml(fields) : ''
+    if (html !== this.#html) this.innerHTML = this.#html = html
   }
 }
 
