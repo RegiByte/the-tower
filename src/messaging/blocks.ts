@@ -17,8 +17,10 @@ export const MESSAGE_SHAPES = readStamps('2.%NEXT:tower%')
 /** The extension providing a capability, as the tower runs it now. */
 export type Provider = { id: string; manifest: Manifest }
 
-/** What the rule makes of one block: a refusal, or a warning for its writer's extension while the write goes through. */
-export type Ruling = { t: 'refused'; error: ApiError } | { t: 'warned'; id: string; path: string; message: string }
+/** What the rule makes of one block: a refusal (`link`: the link whose change of `x` it was), or a warning for its writer's extension while the write goes through. */
+export type Ruling =
+  | { t: 'refused'; error: ApiError; link?: { cap: string; path: string } }
+  | { t: 'warned'; id: string; path: string; message: string }
 
 /** Where a place's `message` is declared in a manifest: the root's for `start`. */
 const declaredAt = (at: string) => (at === 'start' ? 'message' : `${at}.message`)
@@ -55,6 +57,10 @@ export const blockRulings = (x: Record<string, unknown>, as: Boundary | undefine
   Object.entries(x).flatMap(([cap, block]): Ruling[] => {
     const provider = providerOf(cap)
     if (as?.cap !== cap) {
+      if (as?.at.startsWith('around.')) {
+        const message = `Only the code of ${cap} writes x.${cap}, and this message comes from the code at ${as.at} of ${as.cap}: a link writes no block of another capability, in a message it passes on or one it posts, and a message holds one capability's block, so publish your own data about it keyed by the message`
+        return [{ t: 'refused', error: apiError('refused', message), link: { cap: as.cap, path: as.at } }]
+      }
       const from = as ? `, and this message comes from the code at ${as.at} of ${as.cap}` : ''
       return [{ t: 'refused', error: apiError('refused', `Only the code of ${cap} writes x.${cap}${from}: leave x.${cap} out${writingVerbs(cap, provider)}`) }]
     }
