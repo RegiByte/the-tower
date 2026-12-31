@@ -361,7 +361,10 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   ([`extensionProblemsHtml`](ref:hub/src/shared/extensions-panel.ts#extensionProblemsHtml)): errors, then warnings,
   each with its fix, its notes folded under their count, kept at their level; the core's view `tower/extensions` holds
   it in a renderer's main pane. Registries' `home`, which replaces that view while registries runs, draws the same
-  problems list through the same function.
+  problems list through the same function, and under an extension's head what its toggle would do to the others
+  ([`toggleLine`](ref:hub/src/shared/extensions-panel.ts#toggleLine), from `extensions/preview/toggle`): those that
+  stop, those that run without it, and, turned on, why it would not start itself. The core panel has no toggle and
+  says no such line.
 - **Stores.** A manifest declares `collections`, `streams` and session `facts`, each named by its capability: a
   collection `<cap>` or `<cap>.<name>`, a stream at `streams/{system|projects/<p>}/<cap>.<name>/`, a fact
   `tower.x.<cap>.<name>`. An owned collection declares five doors, each a read (of its owner's or the core's) to read

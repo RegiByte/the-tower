@@ -69,7 +69,7 @@ checkout. To learn whether a folder would load before adding it, without running
 entry as JSON, laid over the entry its id has now) and answers its state and problems, and each extension already there whose state it would change. To learn what turning
 an extension off or on would do, bundled or your own, `GET /extensions/preview/toggle?id=<id>&off=<true|false>` answers
 the same way for its config entry with only `off` changed: what requires it stops, and what wants it runs without it,
-with an `unmet` note. The Extensions panel asks it for the extension you have open, and a worker or a hand editing the
+with an `unmet` note. Registries' Extensions view asks it for the extension you have open, and a worker or a hand editing the
 config can ask it too.
 
 ```json

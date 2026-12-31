@@ -1,4 +1,5 @@
 import { scene as cardHead } from './scenes/card-head.js'
+import { scene as extensionProblems } from './scenes/extension-problems.js'
 import { scene as picker } from './scenes/picker.js'
 import { scene as composer } from './scenes/composer.js'
 import { scene as discussions } from './scenes/discussions.js'
@@ -63,4 +64,4 @@ import { scene as viewport } from './scenes/viewport.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, popoverSheet, workerCard, fields, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, glance, marks, discussions, reviewRound, references, mentionLinks, shelf, shown, slots, fallback, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, briefLong, fit, framePress, escapeOut, menuInDialog, viewport]
+export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, popoverSheet, workerCard, fields, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, glance, marks, discussions, reviewRound, references, mentionLinks, shelf, shown, slots, extensionProblems, fallback, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, briefLong, fit, framePress, escapeOut, menuInDialog, viewport]
