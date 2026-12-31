@@ -1,6 +1,6 @@
 {
   "id": "reviews",
-  "version": "2.7",
+  "version": "2.%NEXT:reviews%",
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
