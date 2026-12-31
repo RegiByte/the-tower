@@ -32,7 +32,7 @@ export type Tree = Map<string, string>
 export type Released = Record<string, string>
 
 export const RECORD = 'src/shared/released.ts'
-const API_FILE = 'src/shared/api.ts'
+export const API_FILE = 'src/shared/api.ts'
 const SERVED = 'test/served-exports.json'
 const BOARD_SCHEMA = 'src/shared/board.schema.json'
 const MANIFEST = /^(?:extensions|examples\/extensions)\/[^/]+\/extension\.json$/

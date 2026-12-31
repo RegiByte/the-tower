@@ -123,6 +123,11 @@ their sessions; an update has to tell them what it asks of them, and never end t
      written after the host started (its control socket's modification time, set when it was made, [`changedSince`](ref:hub/src/machine.ts#changedSince)),
      it names the files and says to restart the host when no session is mid-turn.
 
+  No file a release rewrites (`src/shared/released.ts`, `src/shared/api.ts`, any file holding a pending stamp) may be
+  in the host's, terms' or jobs' import graph, or every release would read that daemon as stale: `npm test` walks each
+  graph with the same esbuild read ([`importsOf`](ref:hub/src/machine.ts#importsOf)) and names the import chain
+  ([`daemon-sources.test.ts`](ref:hub/test/daemon-sources.test.ts)).
+
 **Alternatives considered.**
 - The notes in `CHANGELOG.md`, an entry per release: the file grows without end, and an entry needs a commit of its own
   before the tag. A tag's message names exactly the release it is on, and `git fetch --tags` brings it.
