@@ -721,6 +721,7 @@
                 "homes": [
                   {
                     "key": "lab/main",
+                    "id": "lab/main",
                     "checkout": "main",
                     "state": {
                       "is": "live"
@@ -740,6 +741,7 @@
                   },
                   {
                     "key": "lab/old-flags",
+                    "id": "lab/old-flags",
                     "checkout": "old-flags",
                     "state": {
                       "is": "live"
@@ -759,6 +761,7 @@
                   },
                   {
                     "key": "lab/readme",
+                    "id": "lab/readme",
                     "checkout": "readme",
                     "state": {
                       "is": "live"
@@ -778,6 +781,7 @@
                   },
                   {
                     "key": "lab/retry-budget",
+                    "id": "lab/retry-budget",
                     "checkout": "retry-budget",
                     "state": {
                       "is": "live"
@@ -1751,6 +1755,7 @@
                 "homes": [
                   {
                     "key": "lab/main",
+                    "id": "lab/main",
                     "checkout": "main",
                     "state": {
                       "is": "live"
@@ -1770,6 +1775,7 @@
                   },
                   {
                     "key": "lab/old-flags",
+                    "id": "lab/old-flags",
                     "checkout": "old-flags",
                     "state": {
                       "is": "live"
@@ -1789,6 +1795,7 @@
                   },
                   {
                     "key": "lab/readme",
+                    "id": "lab/readme",
                     "checkout": "readme",
                     "state": {
                       "is": "live"
@@ -1808,6 +1815,7 @@
                   },
                   {
                     "key": "lab/retry-budget",
+                    "id": "lab/retry-budget",
                     "checkout": "retry-budget",
                     "state": {
                       "is": "live"
@@ -2800,6 +2808,7 @@
                 "homes": [
                   {
                     "key": "lab/main",
+                    "id": "lab/main",
                     "checkout": "main",
                     "state": {
                       "is": "live"
@@ -2819,6 +2828,7 @@
                   },
                   {
                     "key": "lab/old-flags",
+                    "id": "lab/old-flags",
                     "checkout": "old-flags",
                     "state": {
                       "is": "live"
@@ -2838,6 +2848,7 @@
                   },
                   {
                     "key": "lab/readme",
+                    "id": "lab/readme",
                     "checkout": "readme",
                     "state": {
                       "is": "live"
@@ -2857,6 +2868,7 @@
                   },
                   {
                     "key": "lab/retry-budget",
+                    "id": "lab/retry-budget",
                     "checkout": "retry-budget",
                     "state": {
                       "is": "live"

@@ -559,7 +559,7 @@ test('review homes: one per checkout git knows on its floor, what waits on each 
   const [tower, lab] = floors(0, true)
   assert.deepEqual([tower.cards[0].checkout, cardPart(tower.cards[0], tower, undefined, 2).unseen, cardPart(tower.cards[0], tower, undefined, 0).unseen], ['main', 2, undefined])
   const note = ['reviews/append', { project: 'tower', checkout: 'main' }]
-  assert.deepEqual(floorHomes(tower), [{ key: 'tower/main', checkout: 'main', state: { is: 'live' }, actions: [{ verb: 'note', call: note }] }])
+  assert.deepEqual(floorHomes(tower), [{ key: 'tower/main', id: 'tower/main', checkout: 'main', state: { is: 'live' }, actions: [{ verb: 'note', call: note }] }])
   assert.deepEqual(floorHomes(lab).map((h) => [h.key, h.state, verbsOf(h)]), [['lab/main', { is: 'live' }, ['note']], ['lab/odin-42', { is: 'landed' }, []]], 'every checkout git knows has a review home, a note offered while its work is live')
   assert.deepEqual(floorHomes(floors(0, false)[1]).map((h) => [h.checkout, h.state, verbsOf(h)]), [['main', { is: 'live' }, ['note']], ['odin-42', { is: 'live' }, ['note']]])
   assert.ok(verbsOf(lab).includes('tidy'))
