@@ -3,7 +3,7 @@
   "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Work that never landed is discarded deliberately, its tips noted first",
-  "summary": "worktree/discard throws away an at-risk worktree as the board showed it (each repo's head and count of uncommitted files, refused once either moved): the floor's recovery record, the answers to tower/discard.record, names each repo's branch and tip (uncommitted files committed on top, on no branch) and its unpushed commits (the reviews extension, when on, as a note on the checkout's review thread); then it removes the worktree with force, deletes its branches and raises tower/discard.done (reviews files the thread). Refused where nothing answers the hook; offered only on at-risk worktrees, on floors where a running extension answers it.",
+  "summary": "worktree/discard throws away an at-risk worktree as the board showed it (each repo's head and count of uncommitted files, refused once either moved): the floor's recovery record, the answers to tower/discard.record, names each repo's branch and tip (uncommitted files committed on top, on no branch) and its unpushed commits (the reviews extension, when on, as a note in the checkout's review round); then it removes the worktree with force, deletes its branches and raises tower/discard.done. Refused where nothing answers the hook; offered only on at-risk worktrees, on floors where a running extension answers it.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-09",
@@ -27,7 +27,7 @@ would be removed by hand in a shell, with `--force` and `git branch -D`, leaving
 
 **Why.** Discarding is a real decision the user makes about work, so it is a verb every renderer and worker can
 reach ([[agents-have-every-capability]]), and it leaves a fact where the work's history already lives: its review
-thread ([[review-threads]]).
+round ([[review-rounds]]).
 
 **How.**
 - The board offers `discard` on `at-risk` worktrees only, never `live`, `lost`, `unread` or `carried`, and only on a floor
@@ -45,20 +45,20 @@ thread ([[review-threads]]).
   `dirty` and `unpushed`) for the floor's recovery record: no answer at all, or one that fails, refuses the discard
   before anything is removed, and the answers come back in the reply's `x`, by capability, each naming the `item`
   its record is in when it is one ([[extensions]]). On a floor where reviews is on, the reviews extension's answer
-  ([`start`](ref:hub/extensions/reviews/server.ts#start)) appends
-  [`discardNote`](ref:hub/extensions/reviews/filing.ts#discardNote) to the thread through `reviews/append`, for the
+  ([`start`](ref:hub/extensions/reviews/server.ts#start)) writes
+  [`discardNote`](ref:hub/extensions/reviews/filing.ts#discardNote) in the checkout's review round, as the
   discard's caller (each repo's branch, full tip, unpushed commits, and `git branch <name> <tip>`). Then
   [`discard`](ref:hub/src/worktrees.ts#discard) removes each
   worktree with `--force` and deletes its branch while it is still at the head the read judged, and only one the
   tower cut (one that moved since, or one checked out there by hand, is kept, named in the reply's `kept`; the note
   says which it keeps). Once all is removed the core raises `tower/discard.done` (`{project, name, author, tips,
-  kept}`, `reported` in the reply's `done`), and the reviews answer files the thread as Tidy files a landed one, so a
-  discard refused anywhere before (by an answer, or by git) leaves the thread live. The reply names each tip and each record
-  ([`discardedLine`](ref:hub/src/shared/worktree-words.ts#discardedLine)); the filed thread is named only in the
+  kept}`, `reported` in the reply's `done`), and the reviews answer files nothing: its recovery note, written in the checkout's review round at
+  `tower/discard.record` and marked `x.reviews.discarded`, ends that round ([[review-rounds]]). The reply names each tip and each record
+  ([`discardedLine`](ref:hub/src/shared/worktree-words.ts#discardedLine)); the round is named only in the
   reviews answer, under `done`. A failed answer leaves its `code` and `message` in `done.<capability>`. The reply
   schema checks that shape first because every field of a successful record is optional.
-- Answers are independent: one that answered before another refused keeps what it recorded (the reviews note, on a
-  live thread, naming tips that are still on their branches), as a sequence keeps what is done. A guard that would
+- Answers are independent: one that answered before another refused keeps what it recorded (the reviews note, in the
+  round, naming tips that are still on their branches), as a sequence keeps what is done. A guard that would
   stop a discard wraps `tower/worktree/discard` or the hook with `around`, outside every answer.
 - Renderers draw it as a destructive press, asked first with
   [`discardAsk`](ref:hub/src/shared/worktree-words.ts#discardAsk), naming what goes ([[press-feedback]]).
