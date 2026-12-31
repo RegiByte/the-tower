@@ -140,7 +140,6 @@ export type RoundProblem =
   | { t: 'unanswered'; m: number; by: string; severity: 'bug' | 'risk' }
   | { t: 'open'; m: number; by: string; line: string }
 
-/** A verdict as the rule reads it. */
 /** A verdict as the rule reads it; `ignored`, who marked a hold `resolved` without withdrawing it. */
 type Ruled = { m: RoundMessage; verdict: Verdict; heads: Head[]; ignored?: string }
 
