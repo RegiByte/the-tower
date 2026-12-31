@@ -785,3 +785,16 @@ test("a stream another implementation wrote to folds as the reader's own facts a
   const warned = resolved(closed(TOWER)).accepted.get('closed')!.problems
   assert.deepEqual(warned.map((p) => [p.level, p.code, p.path]), [['warn', 'invalid', 'streams.log.facts.a.schema.properties.at.anyOf.0']])
 })
+
+test("a session fact's and a spawn field's schema are open as a stream fact's: closed, warned below the tower that opened them and refused from it, a plain value never", () => {
+  const closedObject = { type: 'object', properties: { who: { type: 'string' } }, additionalProperties: false }
+  const closed = (tower: string) => [
+    ext('closed', { requires: { tower }, facts: { pick: { schema: closedObject }, count: { schema: { type: 'integer' } } }, spawn: { fields: { role: { schema: { type: 'array', items: closedObject }, words: { label: 'Role' } } } } }),
+  ]
+  const at = [['invalid', 'facts.pick.schema'], ['invalid', 'spawn.fields.role.schema.items']]
+  const refused = resolve(closed(API_VERSION), config({ extensions: added(closed(API_VERSION)) }), API_VERSION).refused.get('closed')!.problems
+  assert.deepEqual(refused.map((p) => [p.level, p.code, p.path]), at.map((a) => ['error', ...a]))
+  assert.match(refused[1].message, /^a spawn field's schema is open/)
+  const warned = resolved(closed(TOWER)).accepted.get('closed')!.problems
+  assert.deepEqual(warned.map((p) => [p.level, p.code, p.path]), at.map((a) => ['warn', ...a]))
+})

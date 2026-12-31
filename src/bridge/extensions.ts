@@ -853,6 +853,9 @@ const storeSchemas = (manifest: Manifest): { schemas: StoreSchemas; problems: Lo
 /** The tower version stream fact schemas are open from: what a manifest must require to be refused a closed one. */
 const OPEN_FACTS = readStamps('2.208')
 
+/** The tower version session fact and spawn field schemas are open from, as `OPEN_FACTS` is for stream facts. */
+const OPEN_SESSION_FACTS = readStamps('2.%NEXT:tower%')
+
 /** Whether `version` is `since` or later, at any major. */
 const reaches = (version: string, since: string): boolean => {
   const [vm, vn] = versionOf(version)
@@ -860,27 +863,37 @@ const reaches = (version: string, since: string): boolean => {
   return vm > sm || (vm === sm && vn >= sn)
 }
 
-/**
- * How a closed stream fact schema counts for a manifest requiring tower `required`: refused once it requires the version
- * the rule arrived in or a later one, warned below it, so a manifest written before the rule keeps running and is told
- * the fix.
- */
-const closedFactProblem = (required: string) => (at: string): LoadProblem => {
-  const fix = "a stream fact's schema is open, since every implementation of its capability reads the stream: drop this object's additionalProperties (or unevaluatedProperties) false, and keep any strictness in the fold"
-  return reaches(required, OPEN_FACTS) ? error('invalid', fix, at) : warn('invalid', `${fix}. A manifest requiring tower ${OPEN_FACTS} or later is refused for it`, at)
-}
+const OPENING = "drop this object's additionalProperties (or unevaluatedProperties) false, and keep any strictness in the fold"
 
 /**
- * Each place a stream fact's schema closes an object to keys it doesn't name: a stream is its capability's, read by
- * every implementation of it, so a fact one writes with a field another doesn't name must still hold to the other's
- * schema.
+ * How a closed fact schema counts for a manifest requiring tower `required`: refused once it requires `since`, the
+ * version the rule arrived in for that place, or a later one, warned below it, so a manifest written before the rule
+ * keeps running and is told the fix.
  */
-const closedFacts = (manifest: Manifest): LoadProblem[] =>
-  Object.entries(manifest.streams ?? {}).flatMap(([name, s]) =>
-    Object.entries(s.facts).flatMap(([code, f]) =>
-      closedAt(f.schema).map((closed) => closedFactProblem(manifest.requires.tower)(`streams.${name}.facts.${code}.schema${closed ? `.${closed}` : ''}`)),
-    ),
-  )
+const closedFactProblem = (required: string, since: string, why: string) => (at: string): LoadProblem => {
+  const fix = `${why}: ${OPENING}`
+  return reaches(required, since) ? error('invalid', fix, at) : warn('invalid', `${fix}. A manifest requiring tower ${since} or later is refused for it`, at)
+}
+
+/** Each place below `schema` that closes an object, as a problem at `at` and the path into it. */
+const closedIn = (schema: unknown, at: string, problem: (at: string) => LoadProblem): LoadProblem[] => closedAt(schema).map((closed) => problem(`${at}${closed ? `.${closed}` : ''}`))
+
+/**
+ * Each place a fact's schema closes an object to keys it doesn't name: a stream's facts, a session's facts and the
+ * spawn fields logged as them are their capability's, read by every implementation of it, so a fact one writes with a
+ * field another doesn't name must still hold to the other's schema.
+ */
+const closedFacts = (manifest: Manifest): LoadProblem[] => {
+  const required = manifest.requires.tower
+  const stream = closedFactProblem(required, OPEN_FACTS, "a stream fact's schema is open, since every implementation of its capability reads the stream")
+  const session = closedFactProblem(required, OPEN_SESSION_FACTS, "a session fact's schema is open, since every implementation of its capability reads the session's facts")
+  const field = closedFactProblem(required, OPEN_SESSION_FACTS, "a spawn field's schema is open, since its value is logged as a session fact every implementation of its capability reads")
+  return [
+    ...Object.entries(manifest.streams ?? {}).flatMap(([name, s]) => Object.entries(s.facts).flatMap(([code, f]) => closedIn(f.schema, `streams.${name}.facts.${code}.schema`, stream))),
+    ...Object.entries(manifest.facts ?? {}).flatMap(([name, f]) => closedIn(f!.schema, `facts.${name}.schema`, session)),
+    ...Object.entries(manifest.spawn?.fields ?? {}).flatMap(([name, f]) => closedIn(f.schema, `spawn.fields.${name}.schema`, field)),
+  ]
+}
 
 /** The JSON Schema at a dotted path of properties below `schema`, `undefined` where none is declared. */
 const schemaAt = (schema: Record<string, unknown> | undefined, at: string[]): Record<string, unknown> | undefined =>

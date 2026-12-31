@@ -297,7 +297,11 @@ keys it names (`additionalProperties` or `unevaluatedProperties` false) is `inva
 fact another implementation writes with one more field would be read past whole: an error that refuses the extension
 once its `requires.tower` reaches that version, and a warning naming the same fix below it. A reader that
 wants strictness keeps it in its fold. zod's `toJSONSchema` writes `additionalProperties: false` for a `z.object`: write
-a fact's schema from `z.looseObject`, or drop the key. A member an appended fact holds that its schema doesn't name
+a fact's schema from `z.looseObject`, or drop the key. A session fact's schema (`facts.<name>.schema`) and a spawn
+field's (`spawn.fields.<name>.schema`, whose value is logged as a session fact) are open by the same rule, for the same
+reason (since 2.%NEXT:tower%): a closed object there is `invalid` once `requires.tower` reaches that version, and a
+warning below it. A plain value, such as a string or a number, is no object and is never closed; widening one (one value to
+one or many, by `anyOf`) is how a field grows. A member an appended fact holds that its schema doesn't name
 is written, and said once until the extension restarts, as a note naming the members of its first such fact (`contract`, at that code's schema, since 2.%NEXT:tower%): declare it, so its type is
 fixed by the first implementation to name it, before another writes it as something else.
 
