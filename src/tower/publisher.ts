@@ -569,8 +569,10 @@ export const publisher = defineResource({
     const onBoard = subscribe(boardListeners)
     /** The board now and after every debounced refresh, even when only facts outside the board changed. */
     const onRefresh = subscribe(refreshListeners)
+    /** Publishes the board again after the debounce, so the refresh listeners hear the system as it is then. */
+    const refresh = () => schedulePublish('clock')
 
-    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, viewerActive, viewerSelected, dismiss, seenOf, see, snooze, snoozeOf, wake, mailFrom, stop }
+    return { board: boardOf, currentBoard, observedBoard, latestBoard, everyCard, liveCards, cardsAt, archivedCards, streamBoard, streamChanges, onBoard, onRefresh, refresh, viewerActive, viewerSelected, dismiss, seenOf, see, snooze, snoozeOf, wake, mailFrom, stop }
   },
   halt: ({ stop }) => stop(),
 })

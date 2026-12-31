@@ -1,7 +1,9 @@
 /**
- * The wake engine: after each message written and each board, it logs a `tower.wake` in the session of every worker
- * that is due one (`wakeDue`), through the host, as the tower logs its other facts (decision `messaging-wakes`). The
- * session's tower mod or plugin then takes the notice from `GET /messaging/notice`.
+ * The wake engine: after each board, it logs a `tower.wake` in the session of every worker that is due one
+ * (`wakeDue`), through the host, as the tower logs its other facts (decision `messaging-wakes`). Each message written
+ * publishes a board, and so does the wake clock, so the cards it reads are the board's: a config the tower can't take
+ * leaves no board and wakes no one, and the board says why. The session's tower mod or plugin then takes the notice
+ * from `GET /messaging/notice`.
  */
 import { defineResource } from 'braided'
 import type { Card } from '../bridge/board.ts'
@@ -62,7 +64,7 @@ export const wakes = defineResource({
       )
     }
 
-    const clock = wakeClock(() => run(publisher.liveCards(Date.now())))
+    const clock = wakeClock(publisher.refresh)
 
     const run = (cards: Card[]) => {
       const state = messaging.state()
@@ -86,12 +88,10 @@ export const wakes = defineResource({
     }
 
     const offBoard = publisher.onRefresh((board) => run(cardsOf(board)))
-    const offMessages = messaging.onChange(() => run(publisher.liveCards(Date.now())))
     return {
       stop: () => {
         clock.dispatch({ type: 'stop' })
         offBoard()
-        offMessages()
       },
     }
   },

@@ -2713,3 +2713,21 @@ test("server: review mail names the recipient's lead, the one a crew move put it
   assert.match(notes.text, new RegExp(`report to ${AUTHOR}, your lead:`))
   assert.deepEqual((await mailed(`**ship** ${'a'.repeat(40)}`)).names, [card.callsign, AUTHOR].sort(), 'a send carrying its verdict copies its lead, never its hirer')
 })
+
+test('server: a message written while the config is one the tower cannot take wakes no one, the board says the config, and the tower stays up', async () => {
+  const good = readFileSync(CONFIG, 'utf8')
+  try {
+    writeFileSync(CONFIG, JSON.stringify({ argv: ['x'], projects: {} }))
+    await settled(
+      async () => (firstEvent('/board') as Promise<BoardMsg>),
+      (msg) => 'error' in msg && msg.error.code === 'config',
+    )
+    await command('messaging/channel', { name: 'config-held', about: 'Written while the config is one the tower cannot take.' })
+    const msg = (await firstEvent('/board')) as BoardMsg
+    assert.ok('error' in msg && msg.error.message.includes(`${CONFIG}: argv moved to runtimes.claude.argv in 2.0`), JSON.stringify(msg))
+  } finally {
+    writeFileSync(CONFIG, good)
+  }
+  await boardWhere((b) => b.floors.length > 0)
+  assert.equal(tower.exitCode, null)
+})

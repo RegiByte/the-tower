@@ -58,12 +58,15 @@ speak in the tower's or the user's voice. The decision to wake is the tower's, a
 named in the worker's log before it lands ([[worker-prompts]]).
 
 **How.**
-- *The engine* ([`core:wakes`](ref:hub/src/tower/wakes.ts#wakes)) runs after each fact the writer writes, by any
-  path (the writer's `onWrite`), and each debounced publisher refresh. Even an identical board can hide a
+- *The engine* ([`core:wakes`](ref:hub/src/tower/wakes.ts#wakes)) runs on each debounced publisher refresh, and
+  reads the board's cards. Each fact the writer writes, by any path, publishes a board (the desk's `onChange`, which
+  the publisher hears for the user's mail), and so does the wake clock's tick (`refresh`), so the engine never builds
+  cards of its own outside the board: a config the tower can't take leaves no board, wakes no one until it is mended,
+  and is said on the board, never a crash in a listener nothing answers. Even an identical board can hide a
   config edit or a notice taken while new mail arrived, so refresh listeners run after deduplication too.
-  After a fact it reads the live workers' cards as they are now
+  The notice route reads the live workers' cards as they are now
   ([`liveCards`](ref:hub/src/tower/publisher.ts#publisher)), built from the cards the board can hold, not every card in
-  history; the notice route reads the same, kept until the system changes, since a notice is held back on the exact
+  history, kept until the system changes, since a notice is held back on the exact
   status (`booting`, `blocked`, `needs_input`), which the debounced board may not show yet.
   For each running worker whose session takes notices ([`takesNotices`](ref:hub/src/messaging/wakes.ts#takesNotices),
   read from its header: Claude and opencode, [`WAKES_ON`](ref:hub/src/messaging/wakes.ts#WAKES_ON), and a Codex that
