@@ -481,7 +481,7 @@ export type BoardMail = {
   at: number
   author: { w: string; name: string }
   text: string
-  /** The home of its thread, where it was written: a channel, an inbox, a document, a subject's home (a checkout's review). @since 2.%NEXT:tower% */
+  /** The home of its thread, where it was written: a channel, an inbox, a document, a subject's home (a checkout's review). @since 2.207 */
   home: string
 }
 
@@ -591,7 +591,7 @@ export type Board = {
    * The messages each worker on the board still has in the tower's messaging, counted by the home of their thread (a
    * channel's, an inbox's, a document's, a subject's key), by worker key (`workerKeyOf`): a worker with none is left
    * out, and so is the user, whose are `mail`. A card's badge for its mail at one home is that home's count, the same on
-   * every renderer. @since 2.%NEXT:tower%
+   * every renderer. @since 2.207
    */
   pending: Record<string, Record<string, number>>
   /**

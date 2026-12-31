@@ -25,13 +25,13 @@ export type AppendInput = { project: string; checkout: string; author: string; r
 /** What `reviews/append` answers: the thread's item and the message's number. */
 export type Appended = { t: 'appended'; id: string; n: number; modifiedAt: number }
 
-/** The messaging home of a checkout's review: its subject's key, `reviews.thread:floor:<project>/<project>/<checkout>`. @since 3.%NEXT:reviews% */
+/** The messaging home of a checkout's review: its subject's key, `reviews.thread:floor:<project>/<project>/<checkout>`. @since 3.0 */
 export const reviewHome = (project: string, checkout: string) => `reviews.thread:floor:${project}/${project}/${checkout}`
 
-/** The checkout a review home is about, its key's last segment. @since 3.%NEXT:reviews% */
+/** The checkout a review home is about, its key's last segment. @since 3.0 */
 export const checkoutOfHome = (key: string): string => key.slice(key.lastIndexOf('/') + 1)
 
-/** How every reader names a review home: its checkout, then what it is. @since 3.%NEXT:reviews% */
+/** How every reader names a review home: its checkout, then what it is. @since 3.0 */
 export const reviewHomeName = (key: string) => `${checkoutOfHome(key)} · review`
 
 /** The file name of a checkout's thread from before review rounds, in the collection. */

@@ -9,7 +9,7 @@ import { REVIEWS } from './reviews.ts'
 /** A card's reviews part: whose checkout's review it is on, how that work stands, what waits on it there, and its note while it is live. `undefined` where reviews is off. */
 export const cardReviews = (c: Card): CardPart | undefined => c.x?.[REVIEWS] as CardPart | undefined
 
-/** A floor's review homes, one per checkout git knows, by name; none where reviews is off. @since 3.%NEXT:reviews% */
+/** A floor's review homes, one per checkout git knows, by name; none where reviews is off. @since 3.0 */
 export const floorHomesOf = (f: Floor): ReviewHome[] => (f.x?.[REVIEWS] as FloorPart | undefined)?.homes ?? []
 
 /** Whether a floor keeps reviews: the reviews extension is on there. */

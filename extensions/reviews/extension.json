@@ -1,6 +1,6 @@
 {
   "id": "reviews",
-  "version": "3.%NEXT:reviews%",
+  "version": "3.0",
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
@@ -31,7 +31,7 @@
       }
     },
     "tell": {
-      "description": "This reviewer delivers its notes to its author: without it, they go to whoever hired it. @since 3.%NEXT:reviews%",
+      "description": "This reviewer delivers its notes to its author: without it, they go to whoever hired it. @since 3.0",
       "schema": { "const": true }
     }
   },
@@ -154,7 +154,7 @@
           },
           "tell": {
             "const": true,
-            "description": "A reviewer that delivers its notes to its author as it writes them: without it, they go to whoever hired it. @since 3.%NEXT:reviews%"
+            "description": "A reviewer that delivers its notes to its author as it writes them: without it, they go to whoever hired it. @since 3.0"
           },
           "note": {
             "type": "array",
@@ -189,7 +189,7 @@
         "properties": {
           "homes": {
             "type": "array",
-            "description": "The review home of every checkout git knows (main, each worktree, each kept branch), by name: the floor's reviews.thread subjects. @since 3.%NEXT:reviews%",
+            "description": "The review home of every checkout git knows (main, each worktree, each kept branch), by name: the floor's reviews.thread subjects. @since 3.0",
             "items": {
               "type": "object",
               "required": ["key", "id", "checkout", "state", "actions"],
@@ -383,7 +383,7 @@
               "type": "string",
               "pattern": "^[nm]?[1-9][0-9]*$"
             },
-            "description": "What it resolves as typed: messages of the round, `m14512` or `14512`, for a caller that gives no `notes`. @since 3.%NEXT:reviews%"
+            "description": "What it resolves as typed: messages of the round, `m14512` or `14512`, for a caller that gives no `notes`. @since 3.0"
           }
         },
         "required": [
@@ -396,11 +396,11 @@
         "required": ["t", "n", "said"],
         "additionalProperties": false,
         "properties": {
-          "t": { "enum": ["appended", "written"], "description": "`written` in the review round (since 3.%NEXT:reviews%); `appended` came from a thread file, which nothing writes anymore." },
+          "t": { "enum": ["appended", "written"], "description": "`written` in the review round (since 3.0); `appended` came from a thread file, which nothing writes anymore." },
           "n": { "type": "integer", "description": "The message's number in the messaging log, `m<n>`." },
           "id": { "type": "string", "description": "Not answered since review rounds: a thread file's item, when one was appended." },
           "modifiedAt": { "type": "integer", "minimum": 0, "description": "Not answered since review rounds: when a thread file changed, when one was appended." },
-          "root": { "type": "integer", "description": "The round's root, `m<root>`, when written. @since 3.%NEXT:reviews%" },
+          "root": { "type": "integer", "description": "The round's root, `m<root>`, when written. @since 3.0" },
           "reached": {
             "type": "array",
             "items": {
@@ -408,13 +408,13 @@
               "required": ["w", "name", "onDuty", "live"],
               "properties": { "w": { "type": "string" }, "name": { "type": "string" }, "onDuty": { "type": "boolean" }, "live": { "type": "boolean" } }
             },
-            "description": "Who it reached, as `messaging/post` answers, when written. @since 3.%NEXT:reviews%"
+            "description": "Who it reached, as `messaging/post` answers, when written. @since 3.0"
           },
           "said": { "type": "string" }
         },
         "description": "The reply saying why, when words were given, else the last message labelled."
       },
-      "description": "Mark messages of the checkout's current review round `resolved` (since 3.%NEXT:reviews%): the label on each, set as the caller, after a reply to the first saying why when words are given, each label pointing at it. Anyone's mark settles a finding; a mark from outside the author's side withdraws a hold (the user's hold only the user's own, or a ship of new commits since it); a ship is withdrawn only by a later verdict.",
+      "description": "Mark messages of the checkout's current review round `resolved` (since 3.0): the label on each, set as the caller, after a reply to the first saying why when words are given, each label pointing at it. Anyone's mark settles a finding; a mark from outside the author's side withdraws a hold (the user's hold only the user's own, or a ship of new commits since it); a ship is withdrawn only by a later verdict.",
       "words": {
         "label": "Resolve",
         "hint": "mark the note resolved on its thread"
@@ -559,11 +559,11 @@
           "re": {
             "type": "string",
             "pattern": "^[nm]?[1-9][0-9]*$",
-            "description": "What it answers: a message of the current round, `m14512` or `14512`; its root when left out. @since 3.%NEXT:reviews%"
+            "description": "What it answers: a message of the current round, `m14512` or `14512`; its root when left out. @since 3.0"
           },
           "finding": {
             "enum": ["bug", "risk", "nit"],
-            "description": "On a review round, what it finds, written as the message's `x.reviews.finding`: a `bug` or a `risk` waits for an answer from the author's side, a `nit` never holds the work. Its `heads` are what the writer read, per repo: the commit a reviewer's fork started from (under its `Snapshot of …` commit, the one that sits on), anyone else's the checkout as it is now. @since 3.%NEXT:reviews%"
+            "description": "On a review round, what it finds, written as the message's `x.reviews.finding`: a `bug` or a `risk` waits for an answer from the author's side, a `nit` never holds the work. Its `heads` are what the writer read, per repo: the commit a reviewer's fork started from (under its `Snapshot of …` commit, the one that sits on), anyone else's the checkout as it is now. @since 3.0"
           },
           "at": {
             "type": "array",
@@ -583,11 +583,11 @@
         "required": ["t", "n", "said"],
         "additionalProperties": false,
         "properties": {
-          "t": { "enum": ["appended", "written"], "description": "`written` in the review round (since 3.%NEXT:reviews%); `appended` came from a thread file, which nothing writes anymore." },
+          "t": { "enum": ["appended", "written"], "description": "`written` in the review round (since 3.0); `appended` came from a thread file, which nothing writes anymore." },
           "n": { "type": "integer", "description": "The message's number in the messaging log, `m<n>`." },
           "id": { "type": "string", "description": "Not answered since review rounds: a thread file's item, when one was appended." },
           "modifiedAt": { "type": "integer", "minimum": 0, "description": "Not answered since review rounds: when a thread file changed, when one was appended." },
-          "root": { "type": "integer", "description": "The round's root, `m<root>`, when written. @since 3.%NEXT:reviews%" },
+          "root": { "type": "integer", "description": "The round's root, `m<root>`, when written. @since 3.0" },
           "reached": {
             "type": "array",
             "items": {
@@ -595,13 +595,13 @@
               "required": ["w", "name", "onDuty", "live"],
               "properties": { "w": { "type": "string" }, "name": { "type": "string" }, "onDuty": { "type": "boolean" }, "live": { "type": "boolean" } }
             },
-            "description": "Who it reached, as `messaging/post` answers, when written. @since 3.%NEXT:reviews%"
+            "description": "Who it reached, as `messaging/post` answers, when written. @since 3.0"
           },
           "said": { "type": "string" }
         },
         "description": "The message written."
       },
-      "description": "A note signed by the calling worker or the user, quoting each anchor's lines from the checkout's files itself, on the checkout's review round (since 3.%NEXT:reviews%): a reply in its current round, or the root of a new one, with the author's card as its source, and the checkout's thread file from before rounds when it has one. Addressed to the author's side on duty (else the round's author); from a reviewer hired without `tell`, to whoever hired it; from the author's side, to nobody, its answers reaching each note's writer as replies. Each anchor is a `lines:` source naming the author's copy by its worker key. A finding is the message's `x.reviews.finding`, with the checkout's head in each repo.",
+      "description": "A note signed by the calling worker or the user, quoting each anchor's lines from the checkout's files itself, on the checkout's review round (since 3.0): a reply in its current round, or the root of a new one, with the author's card as its source, and the checkout's thread file from before rounds when it has one. Addressed to the author's side on duty (else the round's author); from a reviewer hired without `tell`, to whoever hired it; from the author's side, to nobody, its answers reaching each note's writer as replies. Each anchor is a `lines:` source naming the author's copy by its worker key. A finding is the message's `x.reviews.finding`, with the checkout's head in each repo.",
       "cli": {
         "stdin": "body",
         "print": "said",
@@ -651,7 +651,7 @@
                 "said": { "type": "string" }
               }
             },
-      "description": "Give a verdict on a checkout's work, signed by the calling worker or the user: on its review round, a message carrying `x.reviews: {verdict, heads}`, which only this verb writes, so the landing rule counts it through the message's `via`; addressed as a note is. The latest verdict from outside the author's side that applies to a head decides it; the user's counts only as a hold. A reviewer's verdict on its author's checkout settles the crew edge its hire gave it. @since 3.%NEXT:reviews%",
+      "description": "Give a verdict on a checkout's work, signed by the calling worker or the user: on its review round, a message carrying `x.reviews: {verdict, heads}`, which only this verb writes, so the landing rule counts it through the message's `via`; addressed as a note is. The latest verdict from outside the author's side that applies to a head decides it; the user's counts only as a hold. A reviewer's verdict on its author's checkout settles the crew edge its hire gave it. @since 3.0",
       "cli": {
         "positional": ["verdict", "heads"],
         "stdin": "body",
@@ -717,7 +717,7 @@
           }
         }
       },
-      "description": "Forward to a worker the notes of a checkout's current review round it hasn't had (since 3.%NEXT:reviews%): one reply in the round, signed by the caller, addressed to the worker and each `cc`, carrying those notes as message refs. It waits in the worker's pending, and the tower's notice wakes it, never typing into its composer. A reviewer receives the notes on its author's checkout. When the notes include the caller's own verdict, the worker's lead is addressed too.",
+      "description": "Forward to a worker the notes of a checkout's current review round it hasn't had (since 3.0): one reply in the round, signed by the caller, addressed to the worker and each `cc`, carrying those notes as message refs. It waits in the worker's pending, and the tower's notice wakes it, never typing into its composer. A reviewer receives the notes on its author's checkout. When the notes include the caller's own verdict, the worker's lead is addressed too.",
       "cli": {
         "positional": [
           "to"
@@ -870,7 +870,7 @@
     },
     "landing/<project>": {
       "scope": "project",
-      "description": "How the checkout's current review round stands for landing, per repo, as a view can judge it: each repo's head and the problems `glanceProblems` (`/x/reviews/rounds.js`) finds there. A ship counts only on the exact head, a finding on any head the repository holds holds, the user's hold holds the head it names and lets go of one descending from it (new commits on top), as a landing does, and is `undecided` on a rebased or diverged head, and a verdict on another head of the repo since the latest ship on this one is `undecided`: tool:land, which compares patches, decides those. So an empty `problems` means a landing would take the head; the reverse need not hold. No repos when the checkout has no round, and none for a worktree's repo holding no commit of its own. No checkout named, the caller's: a reviewer's is its author's. @since 3.%NEXT:reviews%",
+      "description": "How the checkout's current review round stands for landing, per repo, as a view can judge it: each repo's head and the problems `glanceProblems` (`/x/reviews/rounds.js`) finds there. A ship counts only on the exact head, a finding on any head the repository holds holds, the user's hold holds the head it names and lets go of one descending from it (new commits on top), as a landing does, and is `undecided` on a rebased or diverged head, and a verdict on another head of the repo since the latest ship on this one is `undecided`: tool:land, which compares patches, decides those. So an empty `problems` means a landing would take the head; the reverse need not hold. No repos when the checkout has no round, and none for a worktree's repo holding no commit of its own. No checkout named, the caller's: a reviewer's is its author's. @since 3.0",
       "query": {
         "type": "object",
         "additionalProperties": false,
@@ -900,7 +900,7 @@
     },
     "fields": {
       "scope": "system",
-      "description": "The review fields of messages as words, for a reader to show beside them, as `tower x reviews thread` says them: a finding (`finding risk`), a verdict with the heads it read and why it doesn't count when it doesn't, or that a field no reviews verb wrote counts for nothing. By message number; a message not at a review home, or with no field, has none. A message of the current round is judged by its round's author's side, one of an earlier round by that round's author alone. @since 3.%NEXT:reviews%",
+      "description": "The review fields of messages as words, for a reader to show beside them, as `tower x reviews thread` says them: a finding (`finding risk`), a verdict with the heads it read and why it doesn't count when it doesn't, or that a field no reviews verb wrote counts for nothing. By message number; a message not at a review home, or with no field, has none. A message of the current round is judged by its round's author's side, one of an earlier round by that round's author alone. @since 3.0",
       "query": {
         "type": "object",
         "additionalProperties": false,
@@ -919,7 +919,7 @@
     },
     "round/<project>": {
       "scope": "project",
-      "description": "A checkout's review as it stands, for a lander or a renderer to read: its home, when its current generation of work began (`start`, its branch's creation, epoch ms) while git still says, every round at the home by its root (a root a reviews verb opened, as its `via` says), oldest first, with how many replies it holds and `ended: \"discarded\"` once a discard's recovery note closed it, and the current round (the first root posted since `start`, the first of all without one: a later root at the home is no round the rule reads) with its author, the author's side (every worker in the checkout since `start`, on duty or not) and its messages as `messaging/history` gives them. `file`: the checkout still has a live thread file from before review rounds, which no landing reads. No checkout named, the caller's: a reviewer's is its author's. @since 3.%NEXT:reviews%",
+      "description": "A checkout's review as it stands, for a lander or a renderer to read: its home, when its current generation of work began (`start`, its branch's creation, epoch ms) while git still says, every round at the home by its root (a root a reviews verb opened, as its `via` says), oldest first, with how many replies it holds and `ended: \"discarded\"` once a discard's recovery note closed it, and the current round (the first root posted since `start`, the first of all without one: a later root at the home is no round the rule reads) with its author, the author's side (every worker in the checkout since `start`, on duty or not) and its messages as `messaging/history` gives them. `file`: the checkout still has a live thread file from before review rounds, which no landing reads. No checkout named, the caller's: a reviewer's is its author's. @since 3.0",
       "query": {
         "type": "object",
         "additionalProperties": false,

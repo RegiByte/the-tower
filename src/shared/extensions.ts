@@ -815,7 +815,7 @@ export type Started = {
    * Per subject kind of its own whose manifest claims `links`, what a read of messages says of each key named:
    * synchronous, answered from what it already holds, never a call out. Being called is how it learns that someone
    * reads those subjects now. @since 2.196. Also per kind with a `list`: a key it names is drawn by that name over its
-   * board entry's, and never as gone when the board holds no entry for it (since 2.%NEXT:tower%).
+   * board entry's, and never as gone when the board holds no entry for it (since 2.207).
    */
   views?: Record<string, SubjectViews>
   /** A link per verb or hook its manifest's `around` names. @since 1.85 */

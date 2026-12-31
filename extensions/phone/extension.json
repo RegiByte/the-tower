@@ -6,9 +6,9 @@
   "requires": { "tower": "2.203" },
   "wants": {
     "guides": "1.0",
-    "inbox": "2.%NEXT:inbox%",
+    "inbox": "2.0",
     "comms": "1.8",
-    "reviews": "3.%NEXT:reviews%"
+    "reviews": "3.0"
   },
   "items": { "guides": "guides" },
   "renderers": {

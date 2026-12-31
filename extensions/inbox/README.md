@@ -23,7 +23,7 @@ list item by item), `at` (epoch ms) and `subject`, the subject opening it shows:
 
 `needsYou(item)` tells the two apart. The phone draws it as its Inbox tab. A review note is a message at its checkout's
 review home, so it reaches the user as any thread's message does: addressed to them, a reply to them, or in a thread
-or home they follow, as a `mail` item (since 2.%NEXT:inbox%).
+or home they follow, as a `mail` item (since 2.0).
 
 The user's messages are messaging's, not the board's, so no board part holds them: a renderer reads what waits for the
 user (`GET /messaging/pending?worker=@user`, again on each fact `tower.messaging` hands it), makes them items with
