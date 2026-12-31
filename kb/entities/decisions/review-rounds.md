@@ -66,7 +66,10 @@ is only what messaging can't know: which messages count for landing, and who the
   heads what the writer read per repo (the commit a reviewer's fork started from, as its cut recorded it in `towerFork`, under its `Snapshot of …` commit the
   one it sits on; anyone else's the checkout's HEAD); `reviews/verdict` writes `{verdict, heads}`. `fieldOf` counts a field
   only when the message's `via` ends in the verb that writes it, so a hand post, a raw `x.reviews` or a `ship` label
-  counts for nothing, and messaging's schema refuses a raw `via`. `resolved` is the one label: anyone's settles a
+  counts for nothing, and messaging's schema refuses a raw `via`. Since the message write rule, messaging itself refuses
+  `x.reviews` from anything but reviews' own code, and each writing verb, the discard answer and the board trigger
+  declare their block's shape in the manifest ([[message-blocks]]); `fieldOf` keeps its `via` check for the messages
+  written before it. `resolved` is the one label: anyone's settles a
   finding, a mark from outside the author's side withdraws a hold (the user's hold only the user's own mark, or a ship of new commits since it: the user's
   hold names the heads it held and holds every head within them, whatever ship comes after), and nothing but a later verdict withdraws a ship.
 - *The author's side.* Every worker whose card worked in the checkout since the generation began, on duty or gone home,
