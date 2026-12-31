@@ -2514,14 +2514,16 @@ test("server: messaging posts at a channel and an inbox, a worker's reply clears
   assert.equal(errorCode(await post('messaging/channel', { name: 'releases', about: 'again' })), 'refused')
   const preview = async (query: Record<string, string>, headers: http.OutgoingHttpHeaders = {}): Promise<Reads['messaging/reach']> =>
     JSON.parse((await request('/messaging/reach?' + new URLSearchParams(query), { headers })).body)
-  const before = (await get('/messaging/facts')).body
+  // The tower retires a session that ends after the log began: one an earlier test started may exit at any point here.
+  const callersFacts = async () => JSON.parse((await get('/messaging/facts')).body).facts.filter((f: { by: string }) => f.by !== 'tower')
+  const before = await callersFacts()
   const recipients = await preview({ home: '#releases', to: SESSION, mentions: SESSION })
   assert.equal(recipients.mentions[0].worker.w, SESSION)
   const typo = await preview({ home: SESSION, mentions: AUTHOR + '0' })
   assert.equal(typo.unknown[0].closest, AUTHOR)
   assert.deepEqual(typo.reached.map((p) => [p.w, p.reasons]), [[SESSION, ['to']]])
   assert.equal(errorCode(await get('/messaging/reach?home=%23releases&to=user,%20')), 'invalid')
-  assert.equal((await get('/messaging/facts')).body, before)
+  assert.deepEqual(await callersFacts(), before, 'a preview writes nothing')
   const hold = await command('messaging/post', { home: '#releases', text: 'Hold the release.', to: [SESSION] })
   assert.deepEqual(recipients.reached, hold.reached.map((p) => ({ ...p, reasons: ['to'] })))
   assert.deepEqual(hold.reached.map((p) => p.w), [SESSION])
