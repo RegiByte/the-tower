@@ -269,20 +269,27 @@ export const landingProblemText = (p: RoundProblem): string => {
   }
 }
 
+/**
+ * What a glance asks of git that needs no notion of one change: whether the repository holds a commit, and whether a
+ * commit is a strict ancestor of the head being judged (`git merge-base --is-ancestor`).
+ */
+export type GlanceGit = { present: (sha: string) => boolean; behind: (sha: string) => boolean }
+
 /** Why a glance can't call a head ready, a landing's reasons and the verdicts it can't judge without the project's git. */
 export type GlanceProblem = RoundProblem | { t: 'undecided'; m: number; by: string; verdict: Verdict; sha: string }
 
 /**
  * The landing rule as a view can judge it with no notion of one change: a ship counts only on the exact head, and a
- * finding, or the user's hold, on any head the repository holds holds. Every counted verdict on another head of the repo since the latest
+ * finding on any head the repository holds holds, and the user's hold holds every head but one that descends from the
+ * held commit (new commits on top of it); a rebased or diverged head stays held. Every counted verdict on another head of the repo since the latest
  * ship on this one is `undecided`, so a glance never says ready where a landing, which compares patches, might refuse.
  * `present` says whether the repository holds a commit.
  */
-export const glanceProblems = (round: Round, side: string[], head: Head, present: (sha: string) => boolean): GlanceProblem[] => {
+export const glanceProblems = (round: Round, side: string[], head: Head, { present, behind }: GlanceGit): GlanceProblem[] => {
   const judge: Judge = {
     carries: (sha) => (sha === head.sha ? 'same' : present(sha) ? 'changed' : 'missing'),
     holds: (sha) => (present(sha) ? 'holds' : 'missing'),
-    within: (sha) => (present(sha) ? 'within' : 'missing'),
+    within: (sha) => (!present(sha) ? 'missing' : sha !== head.sha && behind(sha) ? 'beyond' : 'within'),
   }
   const problems: GlanceProblem[] = landingProblems(round, side, head, judge)
   const verdicts = countedVerdicts(round, new Set(side))
