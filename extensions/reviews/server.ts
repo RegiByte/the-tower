@@ -96,7 +96,7 @@ const movedMail = ({ reviewer, of, lead }: { reviewer: Card; of: string; lead: C
     input: {
       home: workerKeyOf(lead),
       to: [workerKeyOf(reviewer)],
-      text: `${reviewer.callsign} moved to ${lead.callsign}'s crew before its verdict on ${of}'s work in checkout ${thread} (its author went home, or someone moved it), so ${reviewer.callsign} now reports to ${lead.callsign}. ${reviewer.callsign}: finish the review, then send it with \`tower x reviews send ${of} --cc ${lead.callsign}\`. The notes are on its thread: \`tower x reviews thread ${thread}\`.`,
+      text: `${reviewer.callsign} moved to ${lead.callsign}'s crew before its verdict on ${of}'s work in checkout ${thread} (its author went home, or someone moved it), so ${reviewer.callsign} now reports to ${lead.callsign}. ${reviewer.callsign}: finish the review, then send it with \`tower x reviews send ${of} --on ${thread} --cc ${lead.callsign}\`. The notes are on its thread: \`tower x reviews thread ${thread}\`.`,
       x: { [CAP]: { moved: reviewer.id, of, thread } },
     },
   }

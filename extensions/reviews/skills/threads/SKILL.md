@@ -18,7 +18,7 @@ A checkout's review is a messaging thread at its home, `reviews.thread:floor:<pr
    It takes `tower hire`'s launch options too: `--model <m>`, `--effort <e>`, `--runtime <id>`, `--callsign <C>`, `--command <name>`, and other extensions' spawn fields as JSON, `--x '{"roles": {"role": "reviewer"}}'`. What it is cut from and starts on are its own: `--cut`, `--cwd`, `--prompt` and `--project` are refused. `tower x reviews review --help` lists them.
 4. Carry on or end your turn: the notes reach you as mail, and the tower tells you when it is waiting (`tower m pending`). Don't wait in a loop.
 
-When your pull request comes from another checkout's branch (you took over a lane in a worktree of your own), its review is that checkout's: add `--on <that checkout>` to `review`, so the reviewer reads your fork, writes on that round and settles there with its verdict, and note there with `--on` too.
+When your pull request comes from another checkout's branch (you took over a lane in a worktree of your own), its review is that checkout's: add `--on <that checkout>` to `review`, so the reviewer reads your fork, writes on that round and settles there with its verdict, and note there with `--on` too. That round's author's side is the workers of that checkout, which you are not: an answer of yours doesn't settle a finding there, so after answering one mark it with `tower x reviews resolve m<n> --on <that checkout>`, and never give a verdict there, since one from outside the side counts as a review.
 
 To have another worker's work reviewed, name its callsign instead; leave out `--tell` to have the notes come to you first, then pass them on with `tower x reviews send <CALLSIGN>`. To review a worker's work yourself, use the `reviews:review` skill.
 
