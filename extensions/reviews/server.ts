@@ -430,14 +430,17 @@ const start: Start = (ctx) => {
     const heads = await checkoutHeads(c, floor, round.checkout)
     const named = current.messages.flatMap((m) => fieldOf(m)?.heads ?? [])
     const repos = []
-    const idle = new Set((floor.worktrees.find((w) => w.name === round.checkout)?.repos ?? []).filter((r) => 'own' in r && r.own === 0).map((r) => r.path))
+    const trees = floor.worktrees.find((w) => w.name === round.checkout)?.repos ?? []
+    const idle = new Set(trees.filter((r) => 'own' in r && r.own === 0).map((r) => r.path))
+    const baseOf = (dir: string) => trees.flatMap((r) => (r.path === dir && 'base' in r && typeof r.base === 'string' ? [r.base] : []))[0]
     for (const { dir, ...head } of heads.filter((h) => !idle.has(h.dir))) {
       const present = new Map<string, boolean>()
       const behind = new Map<string, boolean>()
+      const base = baseOf(dir)
       for (const { sha } of named.filter((h) => h.repo === head.repo && h.sha !== head.sha)) {
         if (present.has(sha)) continue
         present.set(sha, (await c.run(['git', 'cat-file', '-e', `${sha}^{commit}`], { cwd: dir })).exit === 0)
-        behind.set(sha, present.get(sha)! && (await c.run(['git', 'merge-base', '--is-ancestor', sha, head.sha], { cwd: dir })).exit === 0 && (await plainSince(c, dir, sha, head.sha)))
+        behind.set(sha, present.get(sha)! && (await c.run(['git', 'merge-base', '--is-ancestor', sha, head.sha], { cwd: dir })).exit === 0 && base !== undefined && (await plainSince(c, dir, base, sha)) && (await plainSince(c, dir, sha, head.sha)))
       }
       const git = { present: (sha: string) => sha === head.sha || present.get(sha) === true, behind: (sha: string) => behind.get(sha) === true }
       repos.push({ repo: head.repo, head: head.sha, problems: glanceProblems({ root: current.root, messages: current.messages }, side, head, git) })
@@ -446,13 +449,13 @@ const start: Start = (ctx) => {
   }
 
   /**
-   * Whether every commit from `held` to `head` is a plain one, neither a merge nor empty: a series a landing can compare
-   * patch by patch, so new commits on top of a held head are new work to it.
+   * Whether every commit from `from` to `to` is a plain one, neither a merge nor empty: a series a landing can compare
+   * patch by patch. The landing read asks it of the held commit's series from the worktree's base and of the commits on
+   * top of it, so it calls new work only what a landing would.
    */
-  const plainSince = async (c: CallCtx, dir: string, held: string, head: string): Promise<boolean> => {
+  const plainSince = async (c: CallCtx, dir: string, from: string, to: string): Promise<boolean> => {
     const count = async (...args: string[]) => Number((await c.run(['git', 'rev-list', '--count', ...args], { cwd: dir })).stdout.trim())
-    const all = await count(`${held}..${head}`)
-    return all > 0 && (await count('--no-merges', `${held}..${head}`, '--', '.')) === all
+    return (await count(`${from}..${to}`)) === (await count('--no-merges', `${from}..${to}`, '--', '.'))
   }
 
   /** A checkout's round as a worker reads it. */
