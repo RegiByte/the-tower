@@ -3,7 +3,7 @@
   "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Every collection has a tray; an unsent prompt is kept as a draft",
-  "summary": "Every collection a floor declares is browsable in a renderer: one tray per collection listing its items by title, tag, keeper and age, and an item read as its type (markdown as unvetted words, html framed with no API, an image shown, text as written), with delete asked first. Drafts, review threads and policies keep their own places on the same rows, threads Tidy filed are reachable under the threads tray, and a prompt typed into the new-worker form that closes without starting is kept as a draft.",
+  "summary": "Every collection a floor declares is browsable in a renderer: one tray per collection listing its items by title, tag, keeper and age, and an item read as its type (markdown as unvetted words, html framed with no API, an image shown, text as written), with delete asked first. Drafts, review threads and policies keep their own places on the same rows, old review threads are plain kept files, and a prompt typed into the new-worker form that closes without starting is kept as a draft.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-10-08",
@@ -15,7 +15,6 @@
     "hub/src/shared/items.ts#itemKind",
     "hub/src/shared/items.ts#keptTitles",
     "hub/src/shared/items.ts#deleteAsk",
-    "hub/extensions/reviews/client/reviews.ts#landedThreads",
     "hub/extensions/drafts/client/drafts.ts#keepUnsent",
     "hub/extensions/tower3d/renderer/src/kept.ts#keptText",
     "hub/extensions/tower3d/renderer/src/panels.ts#openKept",
@@ -58,12 +57,9 @@ and reads items alike ([[renderer-is-disposable]]).
   and each open thread's `thread:<key>`, so a row or a tray button holding the keyboard's focus keeps it while items
   arrive, leave or reorder.
 - Drafts keep their own tray on the shared rows (`drafts/tray`), with a way to make one, where the floor's `drafts`
-  collection is the drafts extension's (a plain one of that name is drawn by `tower/tray`); review threads keep theirs
-  (`reviews/tray`): each open thread opened in the Reviews tab of the worker in its checkout, on duty or not (where the
-  work happened, with its brief), else, where no worker is on the board, as the checkout's `reviews.thread` subject
-  (`reviews/checkout-thread`), with the threads Tidy filed in a fold below
-  ([`landedThreads`](ref:hub/extensions/reviews/client/reviews.ts#landedThreads), read off the board's `reviews`
-  items), each opened in its view by type; policies keep a count that opens their own panel (`policies/tray`).
+  collection is the drafts extension's (a plain one of that name is drawn by `tower/tray`); the `reviews`
+  collection, thread files from before review rounds, is a plain one drawn by `tower/tray`, each file opened as a
+  document; policies keep a count that opens their own panel (`policies/tray`).
 - A prompt in the new-worker form that closes without starting is handed to the extensions that keep unsent words
   (`tower/spawn.unsent`, [[extensions]]), by the shared dialog's machine,
   [`spawnHandlers`](ref:hub/src/shared/spawn.ts#spawnHandlers). Drafts keeps it: a new draft, or the draft the form was

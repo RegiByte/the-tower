@@ -65,17 +65,17 @@ function fixturePlot(): Promise<Blob> {
 
 /**
  * The tower a fixture page reads through, with the live one's interface: what the fixture holds it answers (a worker's
- * Changes and where its thread's anchors stand, the floors' origins as none, the review threads', drafts' and games'
- * texts, each board's archive and its workers' conversations), `store` is kept in the page, its streams never open,
- * every video it shows is the same test pattern and every image the same plot, a conversation, tool call or landing
- * read is refused, no key reaches a session, and nothing is written anywhere. Every member is named, so one the API
+ * Changes, the floors' origins as none, the drafts' and games' texts, each board's archive and its workers'
+ * conversations), `store` is kept in the page, its streams never open, every video it shows is the same test pattern
+ * and every image the same plot, a conversation, tool call or review read is refused, no key reaches a session, and
+ * nothing is written anywhere. Every member is named, so one the API
  * adds is a type error here until it is decided.
  */
 export function fixtureTower({ fixture, clients }: { fixture: Fixture; clients: Pick<Clients, 'DRAFTS'> }): Tower {
   const live = window.tower
   const { file } = fixture
   const film = bytesOf(FILM_FILE).then((bytes) => new Blob([bytes], { type: 'video/webm' }))
-  const texts: Record<string, Record<string, string>> = { reviews: file.threads, [clients.DRAFTS]: file.drafts, [GAMES]: file.games }
+  const texts: Record<string, Record<string, string>> = { [clients.DRAFTS]: file.drafts, [GAMES]: file.games }
   const missing: Record<string, string> = { [clients.DRAFTS]: 'draft', [GAMES]: 'game' }
 
   const get = (path: string): Promise<unknown> => {
@@ -83,8 +83,6 @@ export function fixtureTower({ fixture, clients }: { fixture: Fixture; clients: 
     if (path === 'origins') return Promise.resolve({})
     const changes = /^changes\/([^?]+)/.exec(path)?.[1]
     if (changes !== undefined) return Promise.resolve(file.changes[changes] ?? [])
-    const card = /^reviews\/anchors\/[^?]+\?card=([^&]+)$/.exec(path)?.[1]
-    if (card !== undefined) return Promise.resolve({ states: file.anchors[decodeURIComponent(card)] ?? {} })
     return answersNo(path)
   }
 
@@ -94,7 +92,6 @@ export function fixtureTower({ fixture, clients }: { fixture: Fixture; clients: 
     const id = decodeURIComponent(encoded)
     const found = texts[collection]?.[`${project}/${id}`]
     if (found !== undefined) return Promise.resolve(found)
-    if (collection === 'reviews') return answersNo(path)
     return notFound(`No ${missing[collection] ?? 'item'} "${id}"`)
   }
 

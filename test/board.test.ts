@@ -4,7 +4,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { foldLog } from '../src/checkpoints.ts'
 import { factsOf } from '../src/bridge/facts.ts'
-import { allCards, board, boardOf, cardReads, heardMovesAt, homeSince, onBoard, placedOn, presentBuild, presentCards, unresumableAt, type Card, type Floor } from '../src/bridge/board.ts'
+import { allCards, board, boardOf, cardReads, heardMovesAt, homeSince, onBoard, placedOn, presentBuild, presentCards, unresumableAt, type Card } from '../src/bridge/board.ts'
 import { bucketStart } from '../src/bridge/stats.ts'
 import { heldBy, resumeName } from '../src/bridge/chains.ts'
 import { CALLSIGNS, callsigns } from '../src/shared/callsign.ts'
@@ -15,7 +15,7 @@ import type { BranchRead, RepoRead, TreeRead } from '../src/bridge/worktrees.ts'
 import { HOST_PROTOCOL, type HostLive } from '../src/shared/protocol.ts'
 import { tagOf } from '../src/shared/tags.ts'
 import { CARRY_ON } from '../src/shared/launch.ts'
-import { cardPart, floorHomes, floorThreads, type ThreadFile } from '../extensions/reviews/threads.ts'
+import { cardPart, floorHomes } from '../extensions/reviews/threads.ts'
 import { fixture } from './replay.ts'
 import { keptRead, reposOf, repoRead, treeRead } from './repos.ts'
 import { viewOf } from './view.ts'
@@ -550,43 +550,29 @@ test('a card says it compacts while Claude compacts, by /compact or inside a tur
   assert.equal(at('compact-manual-outside-org', 10).compacting, true)
 })
 
-test('review threads: each checkout’s on its floor, what each worker hasn’t seen, and whether its work has landed', () => {
+test('review homes: one per checkout git knows on its floor, what waits on each worker there, and whether its work has landed', () => {
   const log = fixture('tool-turn')
-  const me = callsign(log.header.id)
-  const message = (author: string, n: number) => ({ author, at: '2026-10-06 15:00', n, anchors: [], body: 'x' })
-  const files: Record<string, ThreadFile[]> = {
-    tower: [{ id: 'main.md', thread: { checkout: 'main', messages: [message('user', 1), message(me, 2), message('user', 3), message('user', 4)] } }],
-    lab: [{ id: 'odin-42.md', thread: { checkout: 'odin-42', messages: [message('user', 1)] } }],
-  }
   const tree = (absorbed: boolean) => treeRead('/lab', 'odin-42', { unpushed: 1, absorbed })
   const repos = (dirty: number, absorbed: boolean) =>
     reposOf(repoRead('/hub', { main: { dirty, ahead: 0 } }), repoRead('/lab', { trees: [tree(absorbed)] }))
   const floors = (dirty: number, absorbed: boolean) => board(viewOf(CONFIG, { sessions: [{ header: log.header, facts: factsOf(log) }], host: hostWith(), repos: repos(dirty, absorbed) })).floors
-  const threadsOn = (f: Floor) => floorThreads(f, files[f.id])
   const [tower, lab] = floors(0, true)
-  assert.deepEqual([tower.cards[0].checkout, cardPart(tower.cards[0], tower, files.tower, undefined, 0).unseen], ['main', 2])
+  assert.deepEqual([tower.cards[0].checkout, cardPart(tower.cards[0], tower, undefined, 2).unseen, cardPart(tower.cards[0], tower, undefined, 0).unseen], ['main', 2, undefined])
   const note = ['reviews/append', { project: 'tower', checkout: 'main' }]
-  assert.deepEqual(threadsOn(tower), [{
-    key: 'tower/main', checkout: 'main', id: 'main.md', tag: tagOf('main.md'), messages: 4, last: { author: 'user', at: '2026-10-06 15:00', n: 4 }, landed: true, resolved: [],
-    state: { is: 'live' }, actions: [{ verb: 'note', call: note }],
-  }])
-  assert.deepEqual(threadsOn(lab).map((t) => [t.checkout, t.landed, t.state, verbsOf(t)]), [['odin-42', true, { is: 'landed' }, []]])
-  assert.deepEqual(floorHomes(lab, threadsOn(lab)).map((h) => [h.key, h.state, verbsOf(h), 'tag' in h]), [['lab/main', { is: 'live' }, ['note'], false], ['lab/odin-42', { is: 'landed' }, [], true]], 'every checkout git knows has a review home, its thread where it has a file')
-  assert.deepEqual(threadsOn(floors(0, false)[1]).map((t) => [t.state, verbsOf(t)]), [[{ is: 'live' }, ['note']]])
+  assert.deepEqual(floorHomes(tower), [{ key: 'tower/main', checkout: 'main', state: { is: 'live' }, actions: [{ verb: 'note', call: note }] }])
+  assert.deepEqual(floorHomes(lab).map((h) => [h.key, h.state, verbsOf(h)]), [['lab/main', { is: 'live' }, ['note']], ['lab/odin-42', { is: 'landed' }, []]], 'every checkout git knows has a review home, a note offered while its work is live')
+  assert.deepEqual(floorHomes(floors(0, false)[1]).map((h) => [h.checkout, h.state, verbsOf(h)]), [['main', { is: 'live' }, ['note']], ['odin-42', { is: 'live' }, ['note']]])
   assert.ok(verbsOf(lab).includes('tidy'))
-  const [dirtyTower, unmergedLab] = floors(1, false)
-  assert.deepEqual([threadsOn(dirtyTower)[0].landed, threadsOn(unmergedLab)[0].landed], [false, false])
   assert.deepEqual(tower.main, { dirty: 0, ahead: 0, changed: 0, inUse: false }, 'the floor says where its main checkouts stand')
 })
 
-test('a card says where its checkout’s work stands, and its thread’s, offering a note on it only while that work goes on', () => {
+test('a card says where its checkout’s work stands, and its review’s, offering a note on it only while that work goes on', () => {
   const log = homed(fixture('tool-turn'))
   const tree: TreeRead = treeRead('/hub', 'odin-42', { unpushed: 1, absorbed: true, against: 'origin/main' })
   const reads = (trees: TreeRead[], kept: BranchRead[] = []) => reposOf(repoRead('/hub', { trees, kept }))
-  const filed = (at: string): ThreadFile => ({ id: `odin-42@${at}.md`, thread: { checkout: 'odin-42', messages: [] } })
-  const cardOf = (session: SessionLog, repos: Map<string, RepoRead>, files: ThreadFile[] = [], host = hostWith()) => {
+  const cardOf = (session: SessionLog, repos: Map<string, RepoRead>, pending = 0, host = hostWith()) => {
     const floor = board(viewOf(CONFIG, { sessions: [{ header: session.header, facts: factsOf(session) }], host, repos })).floors[0]
-    return { ...floor.cards[0], part: cardPart(floor.cards[0], floor, files, undefined, 0) }
+    return { ...floor.cards[0], part: cardPart(floor.cards[0], floor, undefined, pending) }
   }
   const said = (c: ReturnType<typeof cardOf>) => [c.checkoutState, c.part.threadState, c.part.note !== undefined]
   const inTree = homed(log, tree.path)
@@ -598,10 +584,9 @@ test('a card says where its checkout’s work stands, and its thread’s, offeri
   assert.deepEqual(cardOf(inTree, reads([{ ...tree, own: 2 }])).checkoutState, { is: 'landed', on: 'origin/main' })
   assert.deepEqual(cardOf(inTree, reads([{ ...tree, own: 0 }])).checkoutState, { is: 'landed', on: 'origin/main', empty: true })
   assert.deepEqual(cardOf(inTree, reads([{ ...tree, against: 'origin/tower/first', into: 'origin/main' }])).checkoutState, { is: 'landed', on: 'origin/main' }, 'a stacked lane absorbed into origin’s default says it landed there')
-  const thread: ThreadFile = { id: 'odin-42.md', thread: { checkout: 'odin-42', messages: [{ author: 'user', at: '2026-10-06 15:00', n: 1, anchors: [], body: 'x' }] } }
-  assert.deepEqual([cardOf(inTree, reads([{ ...tree, absorbed: false }]), [thread]).part.unseen, cardOf(inTree, reads([tree]), [thread]).part.unseen], [1, undefined])
+  assert.deepEqual([cardOf(inTree, reads([{ ...tree, absorbed: false }]), 1).part.unseen, cardOf(inTree, reads([tree]), 1).part.unseen], [1, undefined], 'what waits on a worker counts only while its work is live')
   const running = { ...inTree, events: inTree.events.filter((e) => e[1] !== 'x') }
-  assert.deepEqual(said(cardOf(running, reads([tree]), [], hostWith(running.header.id))), [{ is: 'live' }, { is: 'live' }, true])
+  assert.deepEqual(said(cardOf(running, reads([tree]), 0, hostWith(running.header.id))), [{ is: 'live' }, { is: 'live' }, true])
   assert.deepEqual(said(cardOf(running, reads([tree]))), [{ is: 'live' }, { is: 'live' }, true])
   assert.deepEqual(said(cardOf(inTree, reads([{ ...tree, present: false }]))), [{ is: 'gone' }, { is: 'gone' }, false])
   assert.deepEqual(said(cardOf(inTree, reads([]))), [{ is: 'gone' }, { is: 'gone' }, false])
@@ -609,11 +594,6 @@ test('a card says where its checkout’s work stands, and its thread’s, offeri
   assert.deepEqual(cardOf(inTree, reads([], [branch(true)])).checkoutState, { is: 'landed', on: 'origin/main' })
   assert.deepEqual(cardOf(inTree, reads([], [branch(false)])).checkoutState, { is: 'gone' })
   assert.deepEqual(cardOf(inTree, reads([], [{ ...branch(true), own: 0 }])).checkoutState, { is: 'landed', on: 'origin/main', empty: true })
-  const later = filed('2099-01-01-0000')
-  const landedLater = { is: 'landed', filed: { id: later.id, tag: tagOf(later.id), at: '2099-01-01 00:00' } }
-  const withFiled = cardOf(inTree, reads([]), [filed('2000-01-01-0000'), later])
-  assert.deepEqual([withFiled.checkoutState, withFiled.part.threadState, withFiled.part.filed], [{ is: 'gone' }, landedLater, landedLater.filed], 'the core says gone; the thread Tidy filed after it began says landed')
-  assert.deepEqual(cardOf(inTree, reads([]), [filed('2000-01-01-0000')]).part.threadState, { is: 'gone' })
 })
 
 test('a watching worker is quiet and waits on nobody; the turn that ends done waits on you', () => {

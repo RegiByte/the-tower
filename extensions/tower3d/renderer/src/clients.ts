@@ -18,7 +18,7 @@ export async function startClients() {
     clientOf<Reviews>('/x/reviews/reviews.js', { reviewerOf: () => undefined }),
     clientOf<Panel>('/x/reviews/panel.js', {
       cardReviews: () => undefined,
-      floorThreadsOf: () => [],
+      floorHomesOf: () => [],
       keepsThreads: () => false,
       threadCheckout: (c) => c.checkout,
     }),

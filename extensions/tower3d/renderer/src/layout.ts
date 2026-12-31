@@ -1,6 +1,6 @@
 import type { draftsOf } from '../../../drafts/client/drafts.ts'
-import type { floorThreadsOf, keepsThreads } from '../../../reviews/client/panel.ts'
-import type { FloorThread } from '../../../reviews/threads.ts'
+import type { floorHomesOf, keepsThreads } from '../../../reviews/client/panel.ts'
+import type { ReviewHome } from '../../../reviews/threads.ts'
 import { defaultLimits, type CommandLimits } from '/lib/board.js'
 import type { Board, Card, Floor, GalleryShowing, Shell, Wait } from './api.ts'
 import { onDuty, shelfKind } from './cards.ts'
@@ -164,10 +164,10 @@ export type PictureSlot = GalleryShowing & { x: number; y: number; w: number; h:
 export type WallSlot = { minX: number; maxX: number; z: number; face: number; height: number; gallery: { x: number; width: number }; pictures: PictureSlot[] }
 
 /**
- * A floor's pigeonhole, when it keeps review threads: its center against the control room's outer wall (facing +x), and
- * its slots, a checkout's thread each, the latest written first, as many as fit; `more` counts the rest.
+ * A floor's pigeonhole, when it keeps reviews: its center against the control room's outer wall (facing +x), and its
+ * slots, the review home of each checkout whose work is live, by name, as many as fit; `more` counts the rest.
  */
-export type PigeonholeSlot = { x: number; z: number; threads: FloorThread[]; more: number }
+export type PigeonholeSlot = { x: number; z: number; homes: ReviewHome[]; more: number }
 
 /** A game's cabinet against the game room's front wall, facing into the room (-z): its center on the floor, and who kept it. */
 type CabinetSlot = { id: string; tag: string; modifiedAt: number; keptBy: string | undefined; x: number; z: number }
@@ -186,7 +186,7 @@ export type Level =
  * What the plan reads beside the board: the extensions' reads, and what Tower 3D derives from each floor's history
  * (`historyOf`): every seated worker's seat (`seatsOf`) and each floor's gallery by project (`galleryOf`).
  */
-type FloorReads = { draftsOf: typeof draftsOf; keepsThreads: typeof keepsThreads; floorThreadsOf: typeof floorThreadsOf; seats: Seats; galleries: Map<string, GalleryShowing[]> }
+type FloorReads = { draftsOf: typeof draftsOf; keepsThreads: typeof keepsThreads; floorHomesOf: typeof floorHomesOf; seats: Seats; galleries: Map<string, GalleryShowing[]> }
 
 export type Plan = {
   width: number
@@ -495,15 +495,13 @@ function arcadeSignFor(floor: Floor, rooms: Room[]): ArcadeSignSlot | undefined 
 /** A pigeonhole's slots, columns by rows, each a cell this wide and high. */
 export const PIGEONHOLE = { columns: 4, rows: 3, cell: 0.44, height: 0.36, depth: 0.32, bottom: 0.4 }
 
-const lastAt = (t: FloorThread) => t.last?.at ?? ''
-
 /** A floor's pigeonhole beside the nook, on the game room's outer wall between its back and its door. */
-function pigeonholeFor(floor: Floor, rooms: Room[], { keepsThreads, floorThreadsOf }: FloorReads): PigeonholeSlot | undefined {
+function pigeonholeFor(floor: Floor, rooms: Room[], { keepsThreads, floorHomesOf }: FloorReads): PigeonholeSlot | undefined {
   if (!keepsThreads(floor)) return undefined
   const game = roomOf(rooms, 'game')
   const fit = PIGEONHOLE.columns * PIGEONHOLE.rows
-  const threads = floorThreadsOf(floor).toSorted((a, b) => lastAt(b).localeCompare(lastAt(a)) || a.checkout.localeCompare(b.checkout))
-  return { x: game.box.maxX + PIGEONHOLE.depth / 2, z: (game.box.minZ + game.door.z - ROOM_DOOR / 2) / 2, threads: threads.slice(0, fit), more: Math.max(0, threads.length - fit) }
+  const homes = floorHomesOf(floor).filter((h) => h.state.is === 'live')
+  return { x: game.box.maxX + PIGEONHOLE.depth / 2, z: (game.box.minZ + game.door.z - ROOM_DOOR / 2) / 2, homes: homes.slice(0, fit), more: Math.max(0, homes.length - fit) }
 }
 
 /** The workstation standing at a meeting place: its seat (its chair, at `SEAT_OFFSET` behind the desk's centre) on the place. */

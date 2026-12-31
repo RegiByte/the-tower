@@ -76,7 +76,7 @@ export function startPanels(started: PanelsDeps) {
   const { now: simNow } = started.sim
   const { tower } = started
   const { port } = started
-  const { AUTOSAVE_MS, DRAFTS, discard: discardDraft, discardItem, restore: restoreDraft, draftItem, draftsOf, edit, follow, keepsApart, leave, newDraft, openDraft, readDraft, save, sendable, settle, titleOf, floorThreadsOf, threadCheckout } = started.clients
+  const { AUTOSAVE_MS, DRAFTS, discard: discardDraft, discardItem, restore: restoreDraft, draftItem, draftsOf, edit, follow, keepsApart, leave, newDraft, openDraft, readDraft, save, sendable, settle, titleOf, floorHomesOf, threadCheckout } = started.clients
   const { camera, scene } = started.stage
   const { keptText, keptTitle } = started.titles
   const { archivedOf, archiveFailure, archiveOf, drawersAt, rereadArchive } = started.archive
@@ -782,7 +782,7 @@ export function startPanels(started: PanelsDeps) {
     },
     drawer: (a) => openSide({ kind: 'drawer', project: a.project, n: a.n }),
     thread(a, verb) {
-      const t = floorThreadsOf(floorOf(a.project)).find((t) => t.checkout === a.checkout)
+      const t = floorHomesOf(floorOf(a.project)).find((t) => t.checkout === a.checkout)
       if (verb === 'send' && t) return void sendNotes(a.checkout, sendTarget(floorOf(a.project), a.checkout, undefined))
       openThread(a.project, a.checkout)
     },
@@ -1213,7 +1213,7 @@ export function startPanels(started: PanelsDeps) {
       port.dispatch({ type: 'pend', pending: { tab: { id: worker.id, tab: 'reviews' } } })
       return goDesk(worker.id)
     }
-    if (!floorThreadsOf(floorOf(project)).some((t) => t.checkout === checkout)) return
+    if (!floorHomesOf(floorOf(project)).some((t) => t.checkout === checkout)) return
     go({ kind: 'thread', project, checkout })
   }
 
@@ -1221,7 +1221,7 @@ export function startPanels(started: PanelsDeps) {
   function threadEntered(panel: Extract<Panel, { kind: 'thread' }>, from: Panel | undefined) {
     readerEntered(panel, from)
     const { project, checkout } = panel
-    const t = floorThreadsOf(floorOf(project)).find((t) => t.checkout === checkout)!
+    const t = floorHomesOf(floorOf(project)).find((t) => t.checkout === checkout)!
     reader.open($('doc-body'), threadSubjectKey(project, t.key))
   }
 

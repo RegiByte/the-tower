@@ -1740,24 +1740,6 @@
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
                 }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
-                }
               }
             ],
             "regions": []
@@ -1857,12 +1839,10 @@
       "archive": []
     }
   ],
-  "threads": {},
   "drafts": {},
   "games": {
     "arcade/20261004T140000.000Z.html": "<!doctype html><title>Catch the Tower Cat</title><p>Catch the Tower Cat</p>",
     "arcade/20261004T140100.000Z.html": "<!doctype html><title>Merge Conflict Tetris</title><p>Merge Conflict Tetris</p>"
   },
-  "changes": {},
-  "anchors": {}
+  "changes": {}
 }

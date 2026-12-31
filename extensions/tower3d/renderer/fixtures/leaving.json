@@ -118,19 +118,6 @@
             ],
             "collections": [
               {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": [
-                  {
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "size": 76,
-                    "modifiedAt": 1791126000000
-                  }
-                ]
-              },
-              {
                 "id": "games",
                 "label": "Games",
                 "dir": "/system/collections/leave/games",
@@ -372,46 +359,10 @@
             },
             "x": {
               "reviews": {
-                "threads": [
-                  {
-                    "key": "leave/old-flags",
-                    "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
-                    "state": {
-                      "is": "live"
-                    },
-                    "actions": [
-                      {
-                        "verb": "note",
-                        "call": [
-                          "reviews/append",
-                          {
-                            "project": "leave",
-                            "checkout": "old-flags"
-                          }
-                        ]
-                      }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
-                  }
-                ],
                 "homes": [
                   {
                     "key": "leave/old-flags",
                     "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
                     "state": {
                       "is": "live"
                     },
@@ -426,12 +377,7 @@
                           }
                         ]
                       }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
+                    ]
                   }
                 ]
               }
@@ -574,24 +520,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -992,12 +920,6 @@
             "shelf": [],
             "collections": [
               {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": []
-              },
-              {
                 "id": "games",
                 "label": "Games",
                 "dir": "/system/collections/leave/games",
@@ -1118,7 +1040,6 @@
             },
             "x": {
               "reviews": {
-                "threads": [],
                 "homes": []
               }
             },
@@ -1260,24 +1181,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -1493,19 +1396,6 @@
               }
             ],
             "collections": [
-              {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": [
-                  {
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "size": 76,
-                    "modifiedAt": 1791126000000
-                  }
-                ]
-              },
               {
                 "id": "games",
                 "label": "Games",
@@ -1748,46 +1638,10 @@
             },
             "x": {
               "reviews": {
-                "threads": [
-                  {
-                    "key": "leave/old-flags",
-                    "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
-                    "state": {
-                      "is": "live"
-                    },
-                    "actions": [
-                      {
-                        "verb": "note",
-                        "call": [
-                          "reviews/append",
-                          {
-                            "project": "leave",
-                            "checkout": "old-flags"
-                          }
-                        ]
-                      }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
-                  }
-                ],
                 "homes": [
                   {
                     "key": "leave/old-flags",
                     "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
                     "state": {
                       "is": "live"
                     },
@@ -1802,12 +1656,7 @@
                           }
                         ]
                       }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
+                    ]
                   }
                 ]
               }
@@ -1950,24 +1799,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -2368,12 +2199,6 @@
             "shelf": [],
             "collections": [
               {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": []
-              },
-              {
                 "id": "games",
                 "label": "Games",
                 "dir": "/system/collections/leave/games",
@@ -2494,7 +2319,6 @@
             },
             "x": {
               "reviews": {
-                "threads": [],
                 "homes": []
               }
             },
@@ -2636,24 +2460,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -2869,19 +2675,6 @@
               }
             ],
             "collections": [
-              {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": [
-                  {
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "size": 76,
-                    "modifiedAt": 1791126000000
-                  }
-                ]
-              },
               {
                 "id": "games",
                 "label": "Games",
@@ -3124,46 +2917,10 @@
             },
             "x": {
               "reviews": {
-                "threads": [
-                  {
-                    "key": "leave/old-flags",
-                    "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
-                    "state": {
-                      "is": "live"
-                    },
-                    "actions": [
-                      {
-                        "verb": "note",
-                        "call": [
-                          "reviews/append",
-                          {
-                            "project": "leave",
-                            "checkout": "old-flags"
-                          }
-                        ]
-                      }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
-                  }
-                ],
                 "homes": [
                   {
                     "key": "leave/old-flags",
                     "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
                     "state": {
                       "is": "live"
                     },
@@ -3178,12 +2935,7 @@
                           }
                         ]
                       }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
+                    ]
                   }
                 ]
               }
@@ -3326,24 +3078,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -3744,12 +3478,6 @@
             "shelf": [],
             "collections": [
               {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": []
-              },
-              {
                 "id": "games",
                 "label": "Games",
                 "dir": "/system/collections/leave/games",
@@ -3870,7 +3598,6 @@
             },
             "x": {
               "reviews": {
-                "threads": [],
                 "homes": []
               }
             },
@@ -4012,24 +3739,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -4245,19 +3954,6 @@
               }
             ],
             "collections": [
-              {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": [
-                  {
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "size": 76,
-                    "modifiedAt": 1791126000000
-                  }
-                ]
-              },
               {
                 "id": "games",
                 "label": "Games",
@@ -4500,46 +4196,10 @@
             },
             "x": {
               "reviews": {
-                "threads": [
-                  {
-                    "key": "leave/old-flags",
-                    "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
-                    "state": {
-                      "is": "live"
-                    },
-                    "actions": [
-                      {
-                        "verb": "note",
-                        "call": [
-                          "reviews/append",
-                          {
-                            "project": "leave",
-                            "checkout": "old-flags"
-                          }
-                        ]
-                      }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
-                  }
-                ],
                 "homes": [
                   {
                     "key": "leave/old-flags",
                     "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
                     "state": {
                       "is": "live"
                     },
@@ -4554,12 +4214,7 @@
                           }
                         ]
                       }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
+                    ]
                   }
                 ]
               }
@@ -4702,24 +4357,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -5120,12 +4757,6 @@
             "shelf": [],
             "collections": [
               {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": []
-              },
-              {
                 "id": "games",
                 "label": "Games",
                 "dir": "/system/collections/leave/games",
@@ -5246,7 +4877,6 @@
             },
             "x": {
               "reviews": {
-                "threads": [],
                 "homes": []
               }
             },
@@ -5388,24 +5018,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -5621,19 +5233,6 @@
               }
             ],
             "collections": [
-              {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": [
-                  {
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "size": 76,
-                    "modifiedAt": 1791126000000
-                  }
-                ]
-              },
               {
                 "id": "games",
                 "label": "Games",
@@ -5876,46 +5475,10 @@
             },
             "x": {
               "reviews": {
-                "threads": [
-                  {
-                    "key": "leave/old-flags",
-                    "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
-                    "state": {
-                      "is": "live"
-                    },
-                    "actions": [
-                      {
-                        "verb": "note",
-                        "call": [
-                          "reviews/append",
-                          {
-                            "project": "leave",
-                            "checkout": "old-flags"
-                          }
-                        ]
-                      }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
-                  }
-                ],
                 "homes": [
                   {
                     "key": "leave/old-flags",
                     "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
                     "state": {
                       "is": "live"
                     },
@@ -5930,12 +5493,7 @@
                           }
                         ]
                       }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
+                    ]
                   }
                 ]
               }
@@ -6078,24 +5636,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -6496,12 +6036,6 @@
             "shelf": [],
             "collections": [
               {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": []
-              },
-              {
                 "id": "games",
                 "label": "Games",
                 "dir": "/system/collections/leave/games",
@@ -6622,7 +6156,6 @@
             },
             "x": {
               "reviews": {
-                "threads": [],
                 "homes": []
               }
             },
@@ -6764,24 +6297,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -6997,19 +6512,6 @@
               }
             ],
             "collections": [
-              {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": [
-                  {
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "size": 76,
-                    "modifiedAt": 1791126000000
-                  }
-                ]
-              },
               {
                 "id": "games",
                 "label": "Games",
@@ -7252,46 +6754,10 @@
             },
             "x": {
               "reviews": {
-                "threads": [
-                  {
-                    "key": "leave/old-flags",
-                    "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
-                    "state": {
-                      "is": "live"
-                    },
-                    "actions": [
-                      {
-                        "verb": "note",
-                        "call": [
-                          "reviews/append",
-                          {
-                            "project": "leave",
-                            "checkout": "old-flags"
-                          }
-                        ]
-                      }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
-                  }
-                ],
                 "homes": [
                   {
                     "key": "leave/old-flags",
                     "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
                     "state": {
                       "is": "live"
                     },
@@ -7306,12 +6772,7 @@
                           }
                         ]
                       }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
+                    ]
                   }
                 ]
               }
@@ -7454,24 +6915,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -7872,12 +7315,6 @@
             "shelf": [],
             "collections": [
               {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": []
-              },
-              {
                 "id": "games",
                 "label": "Games",
                 "dir": "/system/collections/leave/games",
@@ -7998,7 +7435,6 @@
             },
             "x": {
               "reviews": {
-                "threads": [],
                 "homes": []
               }
             },
@@ -8140,24 +7576,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -8373,19 +7791,6 @@
               }
             ],
             "collections": [
-              {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": [
-                  {
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "size": 76,
-                    "modifiedAt": 1791126000000
-                  }
-                ]
-              },
               {
                 "id": "games",
                 "label": "Games",
@@ -8628,46 +8033,10 @@
             },
             "x": {
               "reviews": {
-                "threads": [
-                  {
-                    "key": "leave/old-flags",
-                    "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
-                    "state": {
-                      "is": "live"
-                    },
-                    "actions": [
-                      {
-                        "verb": "note",
-                        "call": [
-                          "reviews/append",
-                          {
-                            "project": "leave",
-                            "checkout": "old-flags"
-                          }
-                        ]
-                      }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
-                  }
-                ],
                 "homes": [
                   {
                     "key": "leave/old-flags",
                     "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
                     "state": {
                       "is": "live"
                     },
@@ -8682,12 +8051,7 @@
                           }
                         ]
                       }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
+                    ]
                   }
                 ]
               }
@@ -8830,24 +8194,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -9248,12 +8594,6 @@
             "shelf": [],
             "collections": [
               {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": []
-              },
-              {
                 "id": "games",
                 "label": "Games",
                 "dir": "/system/collections/leave/games",
@@ -9374,7 +8714,6 @@
             },
             "x": {
               "reviews": {
-                "threads": [],
                 "homes": []
               }
             },
@@ -9516,24 +8855,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -9749,19 +9070,6 @@
               }
             ],
             "collections": [
-              {
-                "id": "reviews",
-                "label": "Reviews",
-                "dir": "/system/collections/leave/reviews",
-                "items": [
-                  {
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "size": 76,
-                    "modifiedAt": 1791126000000
-                  }
-                ]
-              },
               {
                 "id": "games",
                 "label": "Games",
@@ -10004,46 +9312,10 @@
             },
             "x": {
               "reviews": {
-                "threads": [
-                  {
-                    "key": "leave/old-flags",
-                    "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
-                    "state": {
-                      "is": "live"
-                    },
-                    "actions": [
-                      {
-                        "verb": "note",
-                        "call": [
-                          "reviews/append",
-                          {
-                            "project": "leave",
-                            "checkout": "old-flags"
-                          }
-                        ]
-                      }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
-                  }
-                ],
                 "homes": [
                   {
                     "key": "leave/old-flags",
                     "checkout": "old-flags",
-                    "id": "old-flags.md",
-                    "tag": "little-walnut",
-                    "messages": 1,
-                    "landed": false,
-                    "resolved": [],
                     "state": {
                       "is": "live"
                     },
@@ -10058,12 +9330,7 @@
                           }
                         ]
                       }
-                    ],
-                    "last": {
-                      "author": "user",
-                      "at": "2026-10-04 14:40",
-                      "n": 1
-                    }
+                    ]
                   }
                 ]
               }
@@ -10206,24 +9473,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -10513,13 +9762,9 @@
       ]
     }
   ],
-  "threads": {
-    "leave/old-flags.md": "# old-flags\n\n## user · 2026-10-04 14:40 · n1\nWho still reads the old flags?\n"
-  },
   "drafts": {},
   "games": {
     "leave/20261004T140000.000Z.html": "<!doctype html><title>Last Orbit</title><p>Last Orbit</p>"
   },
-  "changes": {},
-  "anchors": {}
+  "changes": {}
 }

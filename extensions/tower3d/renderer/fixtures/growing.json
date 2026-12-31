@@ -654,24 +654,6 @@
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
                 }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
-                }
               }
             ],
             "regions": []
@@ -1519,24 +1501,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -2579,24 +2543,6 @@
                 "words": {
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
-                }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
                 }
               }
             ],
@@ -3623,24 +3569,6 @@
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
                 }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
-                }
               }
             ],
             "regions": []
@@ -4586,24 +4514,6 @@
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
                 }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
-                }
               }
             ],
             "regions": []
@@ -4784,9 +4694,7 @@
       ]
     }
   ],
-  "threads": {},
   "drafts": {},
   "games": {},
-  "changes": {},
-  "anchors": {}
+  "changes": {}
 }

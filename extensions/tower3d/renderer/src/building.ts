@@ -110,7 +110,7 @@ export function startWorld(started: WorldDeps) {
   const { tower } = started
   const { isScreenTexture, keepScreens, replayTexture, screenPathOf, screenTexture, monitorOf } = started.screens
   const { isPosterTexture, keepPosters, pictured, posterOf } = started.pictures
-  const { draftItem, draftsOf, cardReviews, floorThreadsOf, keepsThreads: floorKeepsThreads, reviewerOf } = started.clients
+  const { draftItem, draftsOf, cardReviews, floorHomesOf, keepsThreads: floorKeepsThreads, reviewerOf } = started.clients
   const { camera, scene } = started.stage
   const { noteTitle, pruneNoteTitles, pruneKeptTitles, gameTitle, pruneGameTitles } = started.titles
   const { readArchives, drawersAt } = started.archive
@@ -309,7 +309,7 @@ export function startWorld(started: WorldDeps) {
   function planOf({ board, archived, at }: Building): Plan {
     if (planned?.board === board && planned.archived === archived && planned.at === at) return planned.plan
     const prefabs = loaded().kit.prefabs
-    const reads = { draftsOf, keepsThreads: floorKeepsThreads, floorThreadsOf, ...historyReads(board, archived) }
+    const reads = { draftsOf, keepsThreads: floorKeepsThreads, floorHomesOf, ...historyReads(board, archived) }
     const p = furnish(plan(board, at, (author) => besideOf(slotsAt(loaded().kit, author, wallNow())), meetingKit(prefabs), (room) => standingIn(room, prefabs), reads), prefabs, tintsOf(board), new Date(at).getMonth())
     planned = { board, archived, at, plan: p }
     return p

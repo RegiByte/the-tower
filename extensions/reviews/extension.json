@@ -18,18 +18,8 @@
   "collections": {
     "reviews": {
       "label": "Reviews",
-      "description": "Review threads from before review rounds, one file per checkout, kept as they were: a checkout's review is now a round at its review home.",
-      "order": 2,
-      "owned": true,
-      "doors": {
-        "list": "reviews/history/<project>",
-        "read": "tower/collection/<project>/<collection>/<item>",
-        "create": "reviews/append",
-        "edit": "reviews/resolve",
-        "delete": {
-          "none": "a thread file from before review rounds is kept as it was, never deleted"
-        }
-      }
+      "description": "Review threads from before review rounds, one markdown file per checkout, kept as they were and read as documents: a checkout's review is now a round at its review home.",
+      "order": 2
     }
   },
   "facts": {
@@ -114,17 +104,6 @@
         "label": "Note",
         "hint": "a note on these lines, on the review thread of the worker's checkout"
       }
-    },
-    "tray": {
-      "module": "tray.js",
-      "export": "mount",
-      "on": ["collection.reviews"],
-      "scales": ["row"],
-      "needs": ["display"],
-      "words": {
-        "label": "Review threads",
-        "hint": "the floor's review threads by checkout, and those filed once their work landed"
-      }
     }
   },
   "subjects": {
@@ -146,7 +125,7 @@
         "properties": {
           "thread": {
             "type": "string",
-            "description": "The checkout its review thread is about: a reviewer's is its author's."
+            "description": "The checkout its review is about: a reviewer's is its author's."
           },
           "threadState": {
             "type": "object",
@@ -162,32 +141,12 @@
                 ]
               }
             },
-            "description": "Where the work its thread is about stands, with its thread file from before review rounds, filed once that work landed."
+            "description": "Where the work its review is about stands."
           },
           "unseen": {
             "type": "integer",
             "minimum": 0,
-            "description": "The notes on its thread it hasn't seen (after its own last one), while its thread's work is live."
-          },
-          "filed": {
-            "type": "object",
-            "required": [
-              "id",
-              "tag",
-              "at"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "tag": {
-                "type": "string"
-              },
-              "at": {
-                "type": "string"
-              }
-            },
-            "description": "The thread file from before review rounds filed once the work in its own checkout landed."
+            "description": "Its messages waiting at that checkout's review home (`board.pending`), while that work is live and some wait."
           },
           "of": {
             "type": "string",
@@ -213,13 +172,12 @@
             ],
             "minItems": 2,
             "maxItems": 2,
-            "description": "The call that adds a note to its thread while that work is live: the renderer adds the author and what the note says."
+            "description": "The call that adds a note to its review while that work is live: the renderer adds the author and what the note says."
           }
         }
       },
       "adds": [
         "actions",
-        "marks",
         "badges"
       ],
       "optsInto": ["card.author"]
@@ -227,74 +185,20 @@
     "floor": {
       "x": {
         "type": "object",
-        "required": [
-          "threads",
-          "homes"
-        ],
+        "required": ["homes"],
         "properties": {
           "homes": {
             "type": "array",
-            "description": "The review home of every checkout git knows (main, each worktree, each kept branch) or a thread file names, by name, as its entry in `threads` where it has a thread file: the floor's reviews.thread subjects. @since 3.%NEXT:reviews%",
+            "description": "The review home of every checkout git knows (main, each worktree, each kept branch), by name: the floor's reviews.thread subjects. @since 3.%NEXT:reviews%",
             "items": {
               "type": "object",
               "required": ["key", "checkout", "state", "actions"],
+              "additionalProperties": false,
               "properties": {
                 "key": { "type": "string", "description": "<project>/<checkout>: its subject is reviews.thread:floor:<project>/<project>/<checkout>." },
                 "checkout": { "type": "string" },
-                "state": { "type": "object", "required": ["is"] }
-              }
-            }
-          },
-          "threads": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "key",
-                "checkout",
-                "id",
-                "tag",
-                "messages",
-                "landed",
-                "state",
-                "actions",
-                "resolved"
-              ],
-              "properties": {
-                "key": {
-                  "type": "string",
-                  "description": "<project>/<checkout>: its subject is reviews.thread:floor:<project>/<project>/<checkout>."
-                },
-                "checkout": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "tag": {
-                  "type": "string"
-                },
-                "messages": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "landed": {
-                  "type": "boolean"
-                },
-                "state": {
-                  "type": "object",
-                  "required": [
-                    "is"
-                  ]
-                },
-                "resolved": {
-                  "type": "array",
-                  "items": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0
-                  },
-                  "description": "Its resolved notes, by number, in order."
-                }
+                "state": { "type": "object", "required": ["is"] },
+                "actions": { "type": "array" }
               }
             }
           }
@@ -963,83 +867,6 @@
         }
       }
     },
-    "history/<project>": {
-      "scope": "project",
-      "reply": {
-        "type": "object",
-        "required": [
-          "threads",
-          "authors"
-        ],
-        "properties": {
-          "threads": {
-            "type": "array"
-          },
-          "authors": {
-            "type": "object"
-          }
-        }
-      },
-      "description": "The project's review thread files from before review rounds, live and landed (filed once their work landed), oldest first, and what each author wrote in them."
-    },
-    "said/<project>": {
-      "scope": "project",
-      "description": "What a checkout's thread file from before review rounds says, read as `reader`: its text, the notes new to the reader, the lines printed after the text (or in its place while it has none), and with `sender`, the prompt Send types into the reader.",
-      "query": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "checkout",
-          "reader"
-        ],
-        "properties": {
-          "checkout": {
-            "type": "string",
-            "description": "A worktree's name, or `main`."
-          },
-          "reader": {
-            "type": "string",
-            "description": "Whose view: a callsign, or the user's name."
-          },
-          "sender": {
-            "type": "string",
-            "description": "Who sends the notes to the reader: a callsign, or `the user`."
-          },
-          "hirer": {
-            "type": "string",
-            "description": "The callsign of the worker that hired the reader: Send tells it to report there."
-          }
-        }
-      },
-      "reply": {
-        "type": "object",
-        "required": [
-          "unseen",
-          "lines"
-        ],
-        "properties": {
-          "text": {
-            "type": "string"
-          },
-          "unseen": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            }
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "send": {
-            "type": "string",
-            "description": "The pointer Send mails, given when `sender` is named. Deprecated since 2.3 and removed at the next major: nothing types it any more, so call `reviews/send`, which mails it."
-          }
-        }
-      }
-    },
     "landing/<project>": {
       "scope": "project",
       "description": "How the checkout's current review round stands for landing, per repo, as a view can judge it: each repo's head and the problems `glanceProblems` (`/x/reviews/rounds.js`) finds there. A ship counts only on the exact head, a finding on any head the repository holds holds, the user's hold holds the head it names and lets go of one descending from it (new commits on top), as a landing does, and is `undecided` on a rebased or diverged head, and a verdict on another head of the repo since the latest ship on this one is `undecided`: tool:land, which compares patches, decides those. So an empty `problems` means a landing would take the head; the reverse need not hold. No repos when the checkout has no round, and none for a worktree's repo holding no commit of its own. No checkout named, the caller's: a reviewer's is its author's. @since 3.%NEXT:reviews%",
@@ -1156,7 +983,6 @@
     }
   },
   "answers": {
-    "tower/discard.done": {},
     "tower/discard.record": {}
   },
   "triggers": {

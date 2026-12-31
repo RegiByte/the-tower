@@ -1991,24 +1991,6 @@
                   "label": "Note",
                   "hint": "a note on these lines, on the review thread of the worker's checkout"
                 }
-              },
-              {
-                "id": "reviews/tray",
-                "module": "tray.js",
-                "export": "mount",
-                "on": [
-                  "collection.reviews"
-                ],
-                "scales": [
-                  "row"
-                ],
-                "needs": [
-                  "display"
-                ],
-                "words": {
-                  "label": "Review threads",
-                  "hint": "the floor's review threads by checkout, and those filed once their work landed"
-                }
               }
             ],
             "regions": []
@@ -2192,7 +2174,6 @@
       "archive": []
     }
   ],
-  "threads": {},
   "drafts": {
     "alpha/20261004T150000.000Z.md": "Add a retry budget to the scheduler\n\nCap retries per minute, not per job.",
     "alpha/20261004T150100.000Z.md": "# Review the migration plan\n\nRead kb/flows/migration.md and list what it leaves out.",
@@ -2204,6 +2185,5 @@
     "alpha/20261004T140100.000Z.html": "<!doctype html><title>Merge Conflict Tetris</title><p>Merge Conflict Tetris</p>",
     "alpha/20261004T140200.000Z.html": "<!doctype html><p>a game without a title</p>"
   },
-  "changes": {},
-  "anchors": {}
+  "changes": {}
 }

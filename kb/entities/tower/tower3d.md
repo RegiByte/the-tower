@@ -159,9 +159,10 @@ collection, [[collection-trays]]); the floor's shells on a bench. Under the deck
 bookcase, TV or poster per entry ([[shelf-items]]), and the game room, on a floor keeping games, the arcade
 ([[arcade]]). In the nook by the archive stand the filing cabinet, the floor's archive by day ([[logbook]],
 [`readArchives`](ref:hub/extensions/tower3d/renderer/src/archive.ts#readArchives)) and the Running board. A floor keeping
-review threads has a pigeonhole holding them on the game room's outer wall, between its back and its door
+reviews has a pigeonhole on the game room's outer wall, between its back and its door, a slot per review home of a
+checkout whose work is live, a sheet in it per message waiting on the worker on duty there
 ([`pigeonholeFor`](ref:hub/extensions/tower3d/renderer/src/layout.ts#pigeonholeFor),
-[`buildPigeonhole`](ref:hub/extensions/tower3d/renderer/src/pigeonhole.ts#buildPigeonhole), [[review-threads]]). A [[reviewer]] sits beside its author with a notebook, and notes new to a worker lie on its
+[`buildPigeonhole`](ref:hub/extensions/tower3d/renderer/src/pigeonhole.ts#buildPigeonhole), [[review-rounds]]). A [[reviewer]] sits beside its author with a notebook, and notes new to a worker lie on its
 desk.
 
 The desk head runs extension verbs and commands. It uses the shared `seenMarker` on focus and on a press. A command can open a dialog over the desk, as Export does

@@ -17,7 +17,7 @@ export type Act =
   | { kind: 'binder'; id: string }
   /** A drawer of a floor's filing cabinet, by its place from the top: a day of its archive. */
   | { kind: 'drawer'; project: string; n: number }
-  /** A checkout's slot in its floor's pigeonhole: its review thread. */
+  /** A checkout's slot in its floor's pigeonhole: its review. */
   | { kind: 'thread'; project: string; checkout: string }
   /** A free workstation; the open one is where the floor's next worker sits, lit while the floor can spawn. */
   | { kind: 'station'; project: string; n: number; open: boolean }
@@ -134,9 +134,9 @@ const floorOf = (board: Board, project: string) => board.floors.find((f) => f.id
 
 /**
  * What an act's offers read beyond the board and the scene: the extensions' words (a draft, a worker's review notes,
- * a floor's threads) and the drawers its archive's latest read fills.
+ * a floor's review homes) and the drawers its archive's latest read fills.
  */
-type OfferReads = Pick<Clients, 'draftItem' | 'cardReviews' | 'floorThreadsOf' | 'keepsThreads' | 'threadCheckout'> & Pick<Archive, 'drawersAt'>
+type OfferReads = Pick<Clients, 'draftItem' | 'cardReviews' | 'floorHomesOf' | 'keepsThreads' | 'threadCheckout'> & Pick<Archive, 'drawersAt'>
 
 /** Whether a floor keeps review threads. */
 export const keepsThreads = (board: Board, project: string, reads: Pick<OfferReads, 'keepsThreads'>) => {
@@ -223,12 +223,12 @@ const OFFERS: ByKind<Offer[], [Board, Scene, OfferReads]> = {
   },
   thread(a, board, _, reads) {
     const f = floorOf(board, a.project)
-    const t = (f ? reads.floorThreadsOf(f) : []).find((t) => t.checkout === a.checkout)
+    const t = (f ? reads.floorHomesOf(f) : []).find((t) => t.checkout === a.checkout)
     if (!t) return []
     const to = sendTarget(f!, a.checkout, undefined)
     const unseen = to && reads.cardReviews(to)?.unseen
     return [
-      { verb: 'thread', label: `read the thread of ${a.checkout}: ${notes(t.messages)}` },
+      { verb: 'thread', label: `read the review of ${a.checkout}` },
       ...(to && unseen ? [{ verb: 'send' as const, label: `send ${notes(unseen)} new to ${to.callsign}` }] : []),
     ]
   },

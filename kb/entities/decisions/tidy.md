@@ -3,7 +3,7 @@
   "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Tidy: one list of what can go, computed, applied as shown",
-  "summary": "Each floor's Tidy is a plan computed in the bridge: removable worktrees, absorbed kept branches, the processes of sessions no longer running, hired workers done with their purpose (hirer gone, quiet, work landed), old logs and stream months to archive, and archives to split in two, with what extensions' floor folds add (the reviews extension's landed threads); a worker the user started is never offered. Its call carries the plan; POST /tidy applies exactly that list, or any part of it (each row of the list is its own call), and is refused once any of it no longer qualifies. A worker working with no word from Claude for 20 min is stuck: flagged on its card, never killed.",
+  "summary": "Each floor's Tidy is a plan computed in the bridge: removable worktrees, absorbed kept branches, the processes of sessions no longer running, hired workers done with their purpose (hirer gone, quiet, work landed), old logs and stream months to archive, and archives to split in two, with what extensions' floor folds add; a worker the user started is never offered. Its call carries the plan; POST /tidy applies exactly that list, or any part of it (each row of the list is its own call), and is refused once any of it no longer qualifies. A worker working with no word from Claude for 20 min is stuck: flagged on its card, never killed.",
   "in": "bridge",
   "status": "accepted",
   "date": "2026-10-07",
@@ -93,8 +93,7 @@ Ending a worker is not undoable the way a removed worktree is recut: the user se
   kill that fails, a guard), is left and named in the reply's `skipped`, and the rest goes on, so a reply always says
   everything that was done. A branch that moved since git's read is kept the same way ([[tower-cuts-worktrees]]).
 - *Extensions' entries.* A floor fold contributes tidy entries (`board.adds['floor:<p>'].tidy`, `{key, label, hint,
-  does?, kind?}`), the reviews extension one per thread whose work landed, filed by its answer as
-  `<checkout>@<stamp>.md` ([[review-threads]]);
+  does?, kind?}`); no bundled extension lists any since review rounds file nothing ([[review-rounds]]);
   the plan carries the confirmed ones as `x: {[cap]: keys}`, checked against the adds with the rest, and after the
   core's parts each capability's answer to `tower/tidy.apply` applies its keys, reported in the reply's `x.<cap>`
   ([[extensions]]). Once the folds ran, [`foldBoard`](ref:hub/src/bridge/folds.ts#foldBoard) gives each floor with
@@ -107,8 +106,8 @@ Ending a worker is not undoable the way a removed worktree is recut: the user se
 - Any part of the plan is a plan: [`tidyRows`](ref:hub/src/shared/tidy.ts#tidyRows) gives each row the call that
   applies only it (one worker, one process, one worktree, one branch, one extension entry; the old logs as one row), applied
   and refused by the same checks as the whole.
-- Threads are no part of the core's plan: `floor.tidy` lists none, and the call's `plan` and its reply name landed
-  threads only under `x.reviews`.
+- An extension's entries are no part of the core's plan: `floor.tidy` lists none, and the call's `plan` and its reply
+  name them only under `x.<cap>`.
 - *Never in bulk*: a [[carried]] copy may hold less than the branch did (the lander dropped a hunk), so a worktree
   landed edited is never in the plan and `tidy` refuses it.
   [`editedRows`](ref:hub/src/shared/worktree-words.ts#editedRows) lists each such worktree and kept branch with its own
