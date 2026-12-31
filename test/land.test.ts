@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { branchOf, carriesTo, checkoutOf, checkoutsOfBranch, threadless, type Pull } from '../scripts/land.ts'
+import { branchOf, carriesTo, checkoutOf, checkoutsOfBranch, type Pull } from '../scripts/land.ts'
 
 const head = 'a'.repeat(40)
 
@@ -23,7 +23,6 @@ test('landing: a branch reads the thread of the checkout that wrote it, and refu
   assert.equal(checkoutOf('plucky-tulip', []), 'plucky-tulip')
   assert.throws(() => checkoutOf('wave-2-cleanup', []), /no review thread under wave-2-cleanup or wave-2 or wave/)
   assert.throws(() => checkoutOf('odin-42-topic', ['odin-42', 'odin']), /could belong to the review threads of odin-42, odin/)
-  assert.ok(threadless('odin-42', 'No notes on checkout odin-42 yet. `tower x reviews note` writes the first.'))
 })
 
 test('landing: a verdict carries to a rebase that keeps every patch, and not past a changed one', (t) => {

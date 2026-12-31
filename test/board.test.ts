@@ -564,7 +564,7 @@ test('review threads: each checkout’s on its floor, what each worker hasn’t 
   const floors = (dirty: number, absorbed: boolean) => board(viewOf(CONFIG, { sessions: [{ header: log.header, facts: factsOf(log) }], host: hostWith(), repos: repos(dirty, absorbed) })).floors
   const threadsOn = (f: Floor) => floorThreads(f, files[f.id])
   const [tower, lab] = floors(0, true)
-  assert.deepEqual([tower.cards[0].checkout, cardPart(tower.cards[0], tower, files.tower, undefined).unseen], ['main', 2])
+  assert.deepEqual([tower.cards[0].checkout, cardPart(tower.cards[0], tower, files.tower, undefined, 0).unseen], ['main', 2])
   const note = ['reviews/append', { project: 'tower', checkout: 'main' }]
   assert.deepEqual(threadsOn(tower), [{
     key: 'tower/main', checkout: 'main', id: 'main.md', tag: tagOf('main.md'), messages: 4, last: { author: 'user', at: '2026-10-06 15:00', n: 4 }, landed: true, resolved: [],
@@ -585,7 +585,7 @@ test('a card says where its checkout’s work stands, and its thread’s, offeri
   const filed = (at: string): ThreadFile => ({ id: `odin-42@${at}.md`, thread: { checkout: 'odin-42', messages: [] } })
   const cardOf = (session: SessionLog, repos: Map<string, RepoRead>, files: ThreadFile[] = [], host = hostWith()) => {
     const floor = board(viewOf(CONFIG, { sessions: [{ header: session.header, facts: factsOf(session) }], host, repos })).floors[0]
-    return { ...floor.cards[0], part: cardPart(floor.cards[0], floor, files, undefined) }
+    return { ...floor.cards[0], part: cardPart(floor.cards[0], floor, files, undefined, 0) }
   }
   const said = (c: ReturnType<typeof cardOf>) => [c.checkoutState, c.part.threadState, c.part.note !== undefined]
   const inTree = homed(log, tree.path)

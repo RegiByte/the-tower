@@ -42,7 +42,16 @@ export type ThreadState = Exclude<CheckoutState, LandedState> | (LandedState & {
  * live; the renderer adds the author and what the note says. `of`: the callsign whose work it reviews, when it is a
  * reviewer.
  */
-export type CardPart = { thread: string; threadState: ThreadState; unseen?: number; filed?: FiledThread; note?: NoteCall; of?: string }
+export type CardPart = {
+  thread: string
+  threadState: ThreadState
+  unseen?: number
+  filed?: FiledThread
+  note?: NoteCall
+  of?: string
+  /** A reviewer hired to deliver its notes to its author (`--tell`): without it, its notes go to whoever hired it. @since 2.%NEXT:reviews% */
+  tell?: true
+}
 
 /** The reviews part of a floor: the thread of each checkout that has one, in id order. */
 export type FloorPart = { threads: FloorThread[] }
@@ -92,8 +101,11 @@ const stateSince = (checkout: string, read: CheckoutsRead, files: { id: string }
   return recorded.is === 'landed' ? { ...recorded, filed } : recorded
 }
 
-/** A card's reviews part on its floor; `review` names the author and checkout when the worker is a reviewer. */
-export const cardPart = (card: Card, floor: Floor, files: ThreadFile[], review: { of: string; thread: string } | undefined): CardPart => {
+/**
+ * A card's reviews part on its floor; `review` names the author and checkout when the worker is a reviewer. `pending`:
+ * the worker's messages still waiting at its thread's review home (`board.pending`), counted among its unseen notes.
+ */
+export const cardPart = (card: Card, floor: Floor, files: ThreadFile[], review: { of: string; thread: string; tell: boolean } | undefined, pending: number): CardPart => {
   const read = checkoutsOf(floor)
   const since = stamp(new Date(card.startedAt))
   const own = stateSince(card.checkout, read, files, since)
@@ -105,10 +117,11 @@ export const cardPart = (card: Card, floor: Floor, files: ThreadFile[], review: 
   return {
     thread,
     threadState,
-    ...(live && file && { unseen: unseenBy(file.thread, card.callsign).length }),
+    ...(live && (file || pending) && { unseen: (file ? unseenBy(file.thread, card.callsign).length : 0) + pending }),
     ...(filed && { filed }),
     ...(live && { note: ['reviews/append', { project: card.project, checkout: thread }] satisfies NoteCall }),
     ...(review && { of: review.of }),
+    ...(review?.tell && { tell: true as const }),
   }
 }
 

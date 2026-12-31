@@ -5,8 +5,9 @@
  * LAND_PROJECT names the tower floor (default the-tower).
  * For a trusted tower/<checkout> branch on origin targeting main, or tower/<checkout>-<topic>
  * for one of several PRs from a checkout, read on that checkout's thread. Runs its code.
- * Checks the review thread by the reviews extension's landing rule (`landingProblems`),
- * which this project adopts as its policy, before and after the rebase. Rebases detached
+ * Checks the checkout's review round, read as JSON, by the reviews extension's landing rule
+ * (`landingProblems` in its `client/rounds.ts`), which this project adopts as its policy,
+ * before and after the rebase. Rebases detached
  * (the author can have the branch checked out), regenerates (the kb's front matter layout
  * included), checks, pushes with a lease, waits up to 30 minutes for CI and rebase-merges
  * the checked commit. No deploy, restart, tag or release.
@@ -19,9 +20,12 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { landingProblems, landingProblemText, parseThread, type Carries, type LandingProblem } from '../extensions/reviews/client/reviews.ts'
+import type { Carries } from '../extensions/reviews/client/reviews.ts'
+import { landingProblems as roundLandingProblems, landingProblemText as roundProblemText, type Head, type Holds, type Judge } from '../extensions/reviews/client/rounds.ts'
+import type { RoundRead } from '../extensions/reviews/round-reads.ts'
 import { withoutParentSession } from '../src/shared/env.ts'
 import { WORKTREE_NAME } from '../src/shared/model.ts'
+import { repoName } from '../src/shared/repos.ts'
 
 const env = withoutParentSession(process.env)
 function read(command: string, ...args: string[]): string {
@@ -86,21 +90,37 @@ export function checkoutOf(branch: string, threaded: string[]) {
   return branch
 }
 
-export const threadless = (checkout: string, text: string) => text.startsWith(`No notes on checkout ${checkout} yet.`)
+const project = () => process.env.LAND_PROJECT ?? 'the-tower'
 
-const reviewThread = (checkout: string) => read('tower', 'x', 'reviews', 'thread', checkout, '--project', process.env.LAND_PROJECT ?? 'the-tower')
+/** A checkout's review as the reviews extension's `round` read answers it: its rounds, and whether it still has a thread file. */
+export type Review = RoundRead & { file: boolean }
 
-/** What the reviews extension's landing rule says of `head` on the checkout's thread, `text` as `thread` prints it. */
-export function reviewProblems(checkout: string, head: string, text: string, carries: Carries): LandingProblem[] {
-  if (threadless(checkout, text)) return []
-  const thread = parseThread(text)
-  if (thread.checkout !== checkout || !thread.messages.length) throw new Error(`Could not read review thread for ${checkout}`)
-  return landingProblems(thread, head, carries)
+const reviewOf = (checkout: string): Review => JSON.parse(read('tower', 'x', 'reviews', 'round', checkout, '--project', project()))
+
+/** Whether anyone wrote on a checkout's review: a round at its home, or a thread file. */
+export const reviewedAtAll = (review: Review) => review.roots.length > 0 || review.file
+
+/** The repo of the checkout this runs in, as reviews name repos: its main checkout's folder. */
+const thisRepo = () => repoName(git('rev-parse', '--show-toplevel'))
+
+/**
+ * Why `head` doesn't land yet on the checkout's review, each problem in words: on its current round, the reviews
+ * extension's landing rule for this repo's head. None for a checkout nobody wrote on. Refused, as work whose review
+ * can't be told: a checkout whose home holds rounds but none since its branch was created, and one whose only review is
+ * a thread file from before rounds, whose verdicts no landing reads.
+ */
+export function reviewRefusals(review: Review, head: Head, judge: Judge): string[] {
+  if (review.current) return roundLandingProblems({ root: review.current.root, messages: review.current.messages }, review.current.side.map(s => s.w), head, judge).map(roundProblemText)
+  if (review.roots.length)
+    throw new Error(`The review home of ${review.checkout} holds rounds (${review.roots.map(r => `m${r.m} by ${r.by}`).join(', ')}), but none since its branch was created${review.start === undefined ? '' : ` at ${new Date(review.start).toISOString()}`}: they are an earlier generation's, so this work is unreviewed or its notes can't be told apart. Write a note to open this generation's round (\`tower x reviews note --on ${review.checkout}\`), then review it.`)
+  if (review.file)
+    throw new Error(`The review of ${review.checkout} is a thread file from before review rounds, which no landing reads: its work needs a round and a ship there. Open one with a note (\`tower x reviews note --on ${review.checkout}\`, linking the old thread: \`tower x reviews thread\` names it), and have a reviewer ship the head.`)
+  return []
 }
 
-function reviewed(checkout: string, head: string, text: string, carries: Carries) {
-  const problems = reviewProblems(checkout, head, text, carries)
-  if (problems.length) throw new Error([`The review on ${checkout} does not take ${head} yet:`, ...problems.map(p => landingProblemText(p, checkout))].join('\n'))
+function reviewed(checkout: string, head: string, judge: Judge) {
+  const refusals = reviewRefusals(reviewOf(checkout), { repo: thisRepo(), sha: head }, judge)
+  if (refusals.length) throw new Error([`The review on ${checkout} does not take ${head} yet:`, ...refusals].join('\n'))
 }
 
 const generated = ['test/served-exports.json', 'src/shared/board.schema.json']
@@ -243,11 +263,27 @@ function patchIds(commits: string[]) {
  * main that already holds some of them keeps the verdict.
  */
 export function carriesTo(base: string, head: string): Carries {
-  const series = (commit: string) => patchIds(git('rev-list', '--cherry-pick', '--right-only', `${base}...${commit}`).split('\n').filter(Boolean))?.join(' ')
-  const target = series(head)
-  const holds = (commit: string) => spawnSync('git', ['cat-file', '-e', `${commit}^{commit}`], { env, stdio: 'ignore' }).status === 0
-  return commit => !holds(commit) ? 'missing' : target !== undefined && series(commit) === target ? 'same' : 'changed'
+  const target = seriesOf(base, head)?.join(' ')
+  return commit => !inRepo(commit) ? 'missing' : target !== undefined && seriesOf(base, commit)?.join(' ') === target ? 'same' : 'changed'
 }
+
+/** A commit's own patches, in order, as `carriesTo` compares them; `undefined` for a merge or an empty commit among them. */
+const seriesOf = (base: string, commit: string) => patchIds(git('rev-list', '--cherry-pick', '--right-only', `${base}...${commit}`).split('\n').filter(Boolean))
+
+const inRepo = (commit: string) => spawnSync('git', ['cat-file', '-e', `${commit}^{commit}`], { env, stdio: 'ignore' }).status === 0
+
+/**
+ * Whether `head` holds the change a commit names, on this project's notion of one change: every patch of the commit's
+ * own since its merge-base with `base` is among `head`'s, compared as `carriesTo` compares them. What a finding written
+ * against that commit holds back: a pull request of the same checkout whose head lacks those patches isn't held by it.
+ */
+export function holdsTo(base: string, head: string): Holds {
+  const target = new Set(seriesOf(base, head) ?? [])
+  return commit => !inRepo(commit) ? 'missing' : (seriesOf(base, commit) ?? [undefined]).every(id => id !== undefined && target.has(id)) ? 'holds' : 'other'
+}
+
+/** What the landing rule asks git of `head`, landing on `base`. */
+export const judgeOf = (base: string, head: string): Judge => ({ carries: carriesTo(base, head), holds: holdsTo(base, head) })
 
 function regenerate(base: string) {
   clean()
@@ -305,12 +341,12 @@ async function land(number: string) {
   clean()
   const pr = pull(number)
   const branch = branchOf(pr)
-  const checkout = checkoutOf(branch, checkoutsOfBranch(branch).filter(c => !threadless(c, reviewThread(c))))
+  const checkout = checkoutOf(branch, checkoutsOfBranch(branch).filter(c => reviewedAtAll(reviewOf(c))))
   const ref = 'refs/heads/' + pr.headRefName
   run('git', 'fetch', 'origin', 'main', pr.headRefName)
   const base = sha('origin/main')
   if (sha('origin/' + pr.headRefName) !== pr.headRefOid) throw new Error('PR changed during fetch')
-  reviewed(checkout, pr.headRefOid, reviewThread(checkout), carriesTo(base, pr.headRefOid))
+  reviewed(checkout, pr.headRefOid, judgeOf(base, pr.headRefOid))
   const push = ['push', `--force-with-lease=${ref}:${pr.headRefOid}`, 'origin', 'HEAD:' + ref]
   console.log('After resolving and checking manually: git', ...push)
   run('git', 'switch', '--detach', pr.headRefOid)
@@ -319,13 +355,14 @@ async function land(number: string) {
     rebase(base)
     regenerate(base)
     const head = sha('HEAD')
-    const beforePush = reviewThread(checkout)
-    reviewed(checkout, pr.headRefOid, beforePush, carriesTo(base, pr.headRefOid))
+    const beforePush = reviewOf(checkout)
+    const refused = reviewRefusals(beforePush, { repo: thisRepo(), sha: pr.headRefOid }, judgeOf(base, pr.headRefOid))
+    if (refused.length) throw new Error([`The review on ${checkout} does not take ${pr.headRefOid} yet:`, ...refused].join('\n'))
     // A resolved conflict or a regeneration commit changes the patches, so the pushed head needs a verdict of its own.
-    const carries = carriesTo(base, head)
-    const pending = reviewProblems(checkout, head, beforePush, carries)
+    const judge = judgeOf(base, head)
+    const pending = reviewRefusals(beforePush, { repo: thisRepo(), sha: head }, judge)
     if (pending.length)
-      console.log([`Before merge, the review must take the pushed head ${head}:`, ...pending.map(p => landingProblemText(p, checkout))].join('\n'))
+      console.log([`Before merge, the review must take the pushed head ${head}:`, ...pending].join('\n'))
     progress = 'Push attempted. Verify the remote ref before retrying.'
     run('git', ...push)
     progress = `Pushed ${head} to origin/${pr.headRefName}.`
@@ -334,7 +371,7 @@ async function land(number: string) {
     if (branchOf(latest) !== branch || latest.headRefOid !== head) throw new Error('PR changed before merge')
     run('git', 'fetch', 'origin', 'main')
     if (sha('origin/main') !== base) throw new Error('main advanced during landing. Switch back and rerun.')
-    reviewed(checkout, head, reviewThread(checkout), carries)
+    reviewed(checkout, head, judge)
     run('gh', 'pr', 'merge', number, '--rebase', '--match-head-commit', head)
     if (pull(number).state !== 'MERGED') throw new Error(`${pr.url} did not report MERGED`)
     console.log('Merged', pr.url)

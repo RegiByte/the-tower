@@ -14,23 +14,27 @@ import { type Board, type Card, type CheckoutTip, type Floor, workerKeyOf, worke
 import type { RepoChanges } from '/lib/changes.js'
 import { type ApiError, type CallCtx, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type Start, type TriggerCall, apiError, isApiError } from '/lib/extension.js'
 import { threadMarks } from './client/anchors.ts'
-import { anchorStates, appended, bodyProblem, givesVerdict, landedThreadId, nextNumber, parseThread, resolutionBody, resolveProblem, REVIEWS, reviewerOf, reviewHomeName, rulingOf, sendText, THE_USER, stamp, threadCheckoutOf, threadId, unseenBy, type Anchor, type AppendInput, type Appended, type ReviewThread } from './client/reviews.ts'
-import { discardNote, tidyEntries } from './filing.ts'
+import { anchorState, parseThread, REVIEWS, reviewerOf, reviewHome, reviewHomeName, sendText, THE_USER, threadCheckoutOf, threadId, unseenBy, type Anchor, type AppendInput, type ReviewThread, type Verdict } from './client/reviews.ts'
+import { discardNote } from './filing.ts'
 import { anchorLine, parseAnchor, quotedAnchor } from './quoting.ts'
+import { checkoutDirs, MAIN_CHECKOUT, repoName } from '/lib/files.js'
 import { cardPart, floorThreads, reviewHistory, threadFileOf, type CardPart, type FloorPart, type ThreadFile } from './threads.ts'
+import { addressees, anchorOfRef, linesKey, RESOLVED, USER, type Finding, type Head } from './client/rounds.ts'
+import { roundOf, sideOf, type RoundRead, type SideMember } from './round-reads.ts'
+import { roundText } from './round-text.ts'
 
 type Caller = CallCtx['caller']
 
 type ResolveInput = { project: string; checkout?: string; on?: string; author?: string; notes?: number[]; resolves?: string[]; body?: string }
 
-type NoteInput = { project: string; on?: string; re?: string; at?: string[]; body?: string }
+type NoteInput = { project: string; on?: string; re?: string; at?: string[]; finding?: Finding; body?: string }
+
+type VerdictInput = { project: string; on?: string; re?: string; verdict: Verdict; heads?: string[]; body?: string }
 
 type SendInput = { to: string; on?: string; cc?: string[] }
 
 /** Who a message reached, as `messaging/post` answers. */
 type Reached = { w: string; name: string; onDuty: boolean; live: boolean }
-
-type Posted = { t: 'written'; n: number; reached: Reached[] }
 
 /** How a send's mail reached each party, for its answer: those off duty or not running read it once they are back. */
 const reachedLine = (reached: Reached[]) => {
@@ -65,9 +69,6 @@ const authorOf = (card: Card, of: string, { card: cardOf, cards }: FoldCtx): Car
   while (author?.continuedBy) author = cardOf(author.continuedBy.id)
   return author
 }
-
-/** A note that closes a review: its first line a verdict alone, as a landing reads one. */
-const closesReview = (body: string) => rulingOf({ anchors: [], body: body.trim() }) !== undefined
 
 /**
  * A reviewer moved before its verdict between two boards: a new crew edge, logged by `crew/move`, naming another worker
@@ -162,8 +163,14 @@ const pinnedRefusal = (given: Pinned & Pick<Launch, 'x'>): ApiError | undefined 
 
 type Spawned = { t: 'spawned'; id: string; cut: { name: string } }
 
-/** A note's number as a worker types it, `3` or `n3`. */
-const noteNumber = (typed: string) => Number(typed.replace(/^n/, ''))
+/** A message's number as a worker types it, `14512` or `m14512`. */
+const messageNumber = (typed: string) => Number(typed.replace(/^m/, ''))
+
+/** What a message of a round was written as: posted or replied, with who it reached. */
+type Written = { t: 'written'; n: number; reached: Reached[] }
+
+/** A head as a verdict is given it: `<sha>`, or `<repo>:<sha>`, every SHA in full. */
+const HEAD = /^(?:([^:\s]+):)?([0-9a-f]{40})$/
 
 /** What a reviewer starts on: this extension's skill, on the callsign of the worker it reviews. With `tell`, it sends its notes to that worker when done. */
 const reviewerSkill = (callsign: string, tell: boolean) => ({ name: `${CAP}:review`, args: `${callsign}${tell ? ' tell' : ''}` })
@@ -188,37 +195,24 @@ const filesOf = (items: { id: string; parsed: unknown }[]): ThreadFile[] => {
 }
 
 const start: Start = (ctx) => {
-  /** The appends in flight, by thread: each is read, numbered and written after the one before it. */
-  let queue: Promise<unknown> = Promise.resolve()
-
   const files = (project: string) => filesOf(ctx.own.collections(project, REVIEWS))
 
   /** The thread's file as it is now, `undefined` while nobody wrote on it. */
   const textOf = async (project: string, id: string) => (ctx.collections.list(project, REVIEWS).some((i) => i.id === id) ? ctx.collections.read(project, REVIEWS, id) : undefined)
 
-  /** A message on a checkout's thread, numbered one past the last, made on the first one. */
-  const append = async ({ project, checkout, author, re, anchors, body }: AppendInput) => {
-    if (!body.trim() && !anchors.length) return apiError('invalid', 'A note needs a body or an anchor')
-    const problem = bodyProblem(body) ?? anchors.flatMap((a) => (a.from > a.to ? [`${a.repo}:${a.path}: line ${a.from} comes after ${a.to}`] : []))[0]
-    if (problem) return apiError('invalid', problem)
-    const id = threadId(checkout)
-    const text = await textOf(project, id)
-    const thread = parseThread(text ?? '')
-    if (re !== undefined && !thread.messages.some((m) => m.n === re)) return apiError('not_found', `The thread of ${checkout} holds no n${re}`)
-    const n = nextNumber(thread)
-    const item = await ctx.collections.put(project, REVIEWS, id, appended(text, checkout, { author, at: stamp(new Date()), n, re, anchors, body: body.trim() }))
-    return { t: 'appended' as const, id, n, modifiedAt: item.modifiedAt }
-  }
-
-  /** Where each anchor of a card's thread stands among its worker's changes against its default branch. */
-  const anchors = async (project: string, { card: id }: AnchorsQuery) => {
-    const card = floorOf(ctx.board(), project)?.cards.find((c) => c.id === id)
-    if (!card) return apiError('not_found', `${project} has no worker ${id} on the board`)
+  /** Where each anchor of a card's round stands among its worker's changes against its default branch, by `<m>|<i>`. */
+  const anchors = async (project: string, { card: id }: AnchorsQuery, c: CallCtx) => {
+    const floor = floorOf(ctx.board(), project)
+    const card = floor?.cards.find((c) => c.id === id)
+    if (!floor || !card) return apiError('not_found', `${project} has no worker ${id} on the board`)
     const part = card.x?.[CAP] as CardPart | undefined
     if (!part) return apiError('not_found', `reviews is off on ${project}`)
-    const file = threadFileOf(part, files(project))
-    if (!file) return { states: {} }
-    return { states: anchorStates(file.thread, (await ctx.read('tower/changes/<id>', { id })) as RepoChanges[]) }
+    const round = await roundOf(c, floor, part.thread)
+    if (isApiError(round)) return round
+    const messages = round.current?.messages ?? []
+    if (!messages.some((m) => m.refs?.some((r) => anchorOfRef(r)))) return { states: {} }
+    const changes = (await ctx.read('tower/changes/<id>', { id })) as RepoChanges[]
+    return { states: Object.fromEntries(messages.flatMap((m) => (m.refs ?? []).flatMap((r) => anchorOfRef(r) ?? []).map((a, i) => [`${m.n}|${i}`, anchorState(a, changes)]))) }
   }
 
   /** The worker a call is made as, on the board; `undefined` for a call no worker made. */
@@ -244,7 +238,7 @@ const start: Start = (ctx) => {
       project: author.project,
       cut: { from: author.checkout },
       skill: reviewerSkill(author.callsign, tell === true),
-      x: { ...launch.x, [CAP]: { of: author.callsign } },
+      x: { ...launch.x, [CAP]: { of: author.callsign, ...(tell && { tell: true }) } },
       ...(by !== undefined && { by, hire: true }),
     })) as Spawned | ApiError
     return isApiError(reply) ? reply : { reply, author }
@@ -266,14 +260,137 @@ const start: Start = (ctx) => {
     }
   }
 
-  /** A checkout's thread as a worker reads it: the file, what is new to it, and how its anchors are named. */
-  const threadWords = async (project: string, named: string | undefined, caller: Caller) => {
-    const card = callerCard(caller)
-    const checkout = named ?? (card && defaultThread(card))
-    if (checkout === undefined) return apiError('invalid', 'Only a worker has a thread of its own: name a checkout')
-    if (isApiError(checkout)) return checkout
-    const { text, lines } = await said(project, { checkout, reader: card?.callsign ?? 'the user' })
-    return { said: [...(text === undefined ? [] : [text.trimEnd(), '']), ...lines, anchorLine(floorOf(ctx.board(), project)!, checkout)].join('\n') }
+  /** Who writes, by worker key: the calling worker's, or the user's. */
+  const writerOf = (card: Card | undefined) => (card ? workerKeyOf(card) : USER)
+
+  /**
+   * Who a message on a round goes to, as it is written: none from the author's side, whose answers reach each note's
+   * writer as replies; from a reviewer hired without `tell`, whoever hired it (a worker, or the user), who passes the notes
+   * on with `send`; from anyone else, the author's side on duty, else the round's author (`addressees`).
+   */
+  const audienceOf = (c: CallCtx, card: Card | undefined, writer: string, side: SideMember[], author: string | undefined): string[] => {
+    if (side.some((s) => s.w === writer)) return []
+    if (card && ofCard(card) && !(card.x?.[CAP] as CardPart | undefined)?.tell) {
+      const hirer = card.hiredBy && c.card(card.hiredBy.session)
+      return [hirer ? workerKeyOf(hirer) : USER]
+    }
+    return addressees(writer, side, author)
+  }
+
+  /**
+   * A message on a checkout's round, written as the caller: a reply in its current round, to `re` or else to its root,
+   * or the root of a new round, about the worker in the checkout (the writer when it is one, else the one on duty there),
+   * whose card it names as its source. Addressed by `audienceOf`, or to `to` when given. `anchors` are quoted from the
+   * author's copy by the author's worker key.
+   */
+  const writeRound = async (
+    c: CallCtx,
+    floor: Floor,
+    round: RoundRead,
+    card: Card | undefined,
+    note: { re?: number; anchors: Anchor[]; x?: Record<string, unknown>; refs?: { t: 'message'; m: number }[]; to?: string[]; text: string },
+  ): Promise<(Written & { root: number }) | ApiError> => {
+    const writer = writerOf(card)
+    const current = round.current
+    if (!current && note.re !== undefined) return apiError('not_found', `Checkout ${round.checkout} has no review round yet, so m${note.re} is none of its notes: leave --re out to open one`)
+    const side = current?.side ?? sideOf(c.cardsSince(round.start ?? 0), floor.id, round.checkout, undefined, () => undefined)
+    const author = current ? current.author : (side.find((s) => s.w === writer) ?? side.find((s) => s.onDuty) ?? side[0])?.w
+    if (note.anchors.length && author === undefined) return apiError('refused', `Nobody worked in checkout ${round.checkout}, so there is no author's copy to quote: leave --at out`)
+    const refs = [
+      ...note.anchors.map((a) => ({ t: 'subject' as const, id: linesKey(author!, a), ...(a.quote && { quote: a.quote.lines.join('\n') }) })),
+      ...(note.refs ?? []),
+    ]
+    const to = note.to ?? audienceOf(c, card, writer, side, author)
+    const carried = { text: note.text, ...(to.length && { to }), ...(note.x && { x: note.x }) }
+    if (current) {
+      const re = note.re ?? current.root
+      if (!current.messages.some((m) => m.n === re)) return apiError('not_found', `m${re} is no message of the current review round of checkout ${round.checkout}, m${current.root}: \`tower x reviews thread ${round.checkout}\` lists its messages`)
+      const reply = (await c.call('messaging/reply', { re, ...carried, ...(refs.length && { refs }) })) as Written | ApiError
+      return isApiError(reply) ? reply : { ...reply, root: current.root }
+    }
+    const sources = [...(author === undefined ? [] : [{ t: 'subject' as const, id: `card:${author}` }]), ...refs]
+    const post = (await c.call('messaging/post', { home: round.home, ...carried, ...(sources.length && { refs: sources }) })) as Written | ApiError
+    return isApiError(post) ? post : { ...post, root: post.n }
+  }
+
+  /** What a write on a round says: its message, the round, and who it reached. */
+  const roundSaid = (what: string, checkout: string, done: Written & { root: number }) =>
+    `${what} m${done.n} in the review round m${done.root} of checkout ${checkout}${done.reached.length ? `, reaching ${done.reached.map((r) => r.name).join(', ')}` : ''}.${reachedLine(done.reached)}`
+
+  /** The commits a verdict names, each `<sha>` or `<repo>:<sha>`, by the floor's repo whose git holds it. */
+  const headsOf = async (c: CallCtx, floor: Floor, typed: string[]): Promise<Head[] | ApiError> => {
+    const dirs = checkoutDirs(floor, MAIN_CHECKOUT)
+    const heads: Head[] = []
+    for (const word of typed) {
+      const [, repo, sha] = HEAD.exec(word) ?? []
+      if (sha === undefined) return apiError('invalid', `"${word}" names no commit: give each head as its full SHA, or <repo>:<full SHA>`)
+      const holds: string[] = []
+      for (const dir of dirs.filter((d) => repo === undefined || repoName(d) === repo)) {
+        if ((await c.run(['git', 'cat-file', '-e', `${sha}^{commit}`], { cwd: dir })).exit === 0) holds.push(repoName(dir))
+      }
+      if (holds.length !== 1)
+        return apiError(holds.length ? 'invalid' : 'not_found', holds.length ? `${sha} is in ${holds.join(' and ')}: name it as <repo>:${sha}` : `No repo of ${floor.id}${repo ? ` named ${repo}` : ''} holds ${sha}: its repos are ${dirs.map(repoName).join(', ')}`)
+      if (heads.some((h) => h.repo === holds[0])) return apiError('invalid', `A verdict names one head per repo: ${holds[0]} is named twice`)
+      heads.push({ repo: holds[0], sha })
+    }
+    return heads
+  }
+
+  /** The commit each repo of a checkout is at now, the head a finding written on it is against. */
+  const checkoutHeads = async (c: CallCtx, floor: Floor, checkout: string): Promise<Head[]> => {
+    const heads: Head[] = []
+    for (const dir of checkoutDirs(floor, checkout)) {
+      const at = await c.run(['git', 'rev-parse', '--verify', '-q', 'HEAD^{commit}'], { cwd: dir }).catch(() => undefined)
+      if (at?.exit === 0) heads.push({ repo: repoName(dir), sha: at.stdout.trim() })
+    }
+    return heads
+  }
+
+  /**
+   * A reviewer's verdict on its author's checkout settles the crew edge its hire gave it: it stayed to finish the review
+   * when its author went home, and reports to its lead from now on.
+   */
+  const settleReviewer = async (card: Card, checkout: string, call: CallCtx['call']): Promise<ApiError | undefined> => {
+    if (!card.crew?.stays || !ofCard(card) || checkout !== defaultThread(card) || !card.reportsTo) return undefined
+    const settled = await call('tower/crew/move', { id: card.id, to: card.reportsTo, by: card.id })
+    return isApiError(settled) ? settled : undefined
+  }
+
+  /**
+   * Marks messages of a checkout's current round `resolved`, as the caller: each must be one of the round's. With
+   * words, they are written first as a reply to the first, and each mark points at that reply.
+   */
+  const resolveOnRound = async (c: CallCtx, round: RoundRead, typed: string[], body: string | undefined) => {
+    const current = round.current!
+    const ms = typed.map(messageNumber)
+    const stray = ms.find((m) => !current.messages.some((x) => x.n === m))
+    if (stray !== undefined) return apiError('not_found', `m${stray} is no message of the current review round of checkout ${round.checkout}, m${current.root}: \`tower x reviews thread ${round.checkout}\` lists its messages`)
+    let answer: number | undefined
+    if (body?.trim()) {
+      const said = (await c.call('messaging/reply', { re: ms[0], text: body.trim() })) as Written | ApiError
+      if (isApiError(said)) return said
+      answer = said.n
+    }
+    for (const m of ms) {
+      const labelled = await c.call('messaging/label', { m, word: RESOLVED, ...(answer !== undefined && { ref: { t: 'message', m: answer } }) })
+      if (isApiError(labelled)) return labelled
+    }
+    return { t: 'written', n: answer ?? ms.at(-1)!, root: current.root, reached: [], said: `Marked ${ms.map((m) => `m${m}`).join(', ')} resolved in the review round m${current.root} of checkout ${round.checkout}${answer === undefined ? '' : `, with m${answer} saying why`}.` }
+  }
+
+  /** A checkout's round as a worker reads it. */
+  const roundWords = (round: RoundRead, floor: Floor) => ({ said: [roundText(round), anchorLine(floor, round.checkout)].join('\n') })
+
+  /** The checkout a call names, or the caller's own thread: a reviewer's is its author's. */
+  const checkoutFor = (named: string | undefined, card: Card | undefined): string | ApiError =>
+    named ?? (card ? defaultThread(card) : apiError('invalid', 'The user names the checkout: --on <checkout>'))
+
+  /** The checkout's round, read for a verb that writes on it. */
+  const roundFor = async (c: CallCtx, project: string, checkout: string) => {
+    const floor = floorOf(ctx.board(), project)
+    if (!floor) return apiError('not_found', `No floor ${project}`)
+    const round = await roundOf(c, floor, checkout)
+    return isApiError(round) ? round : { floor, round }
   }
 
   return {
@@ -289,9 +406,10 @@ const start: Start = (ctx) => {
         if (of) {
           const thread = card.worktree?.from ?? authorOf(card, of, ctx)?.checkout
           if (thread === undefined) return { lines: [missingAuthor(of)] }
-          review = { of, thread }
+          review = { of, thread, tell: own.facts?.some((f) => f.name === 'tell' && f.value === true) === true }
         }
-        const x = cardPart(card, floor, files, review)
+        const thread = review?.thread ?? card.checkout
+        const x = cardPart(card, floor, files, review, board.pending?.[workerKeyOf(card)]?.[reviewHome(card.project, thread)] ?? 0)
         const file = threadFileOf(x, files)
         return {
           x,
@@ -300,10 +418,7 @@ const start: Start = (ctx) => {
           ...(file && { marks: threadMarks(file.thread) }),
         }
       },
-      floor: (floor: Floor, { own }): Part => {
-        const threads = floorThreads(floor, filesOf(own.collections[REVIEWS] ?? []))
-        return { x: { threads } satisfies FloorPart, tidy: tidyEntries(threads) }
-      },
+      floor: (floor: Floor, { own }): Part => ({ x: { threads: floorThreads(floor, filesOf(own.collections[REVIEWS] ?? [])) } satisfies FloorPart }),
     },
     launch,
     board: (prev: Board, next: Board): TriggerCall[] => movedReviewers(prev, next).map(movedMail),
@@ -323,113 +438,115 @@ const start: Start = (ctx) => {
         const reviewer = cards().find((c) => c.id === reply.id)!
         return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}. ${tell ? `It mails its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}` }
       },
-      append: (input: AppendInput) => {
-        const appending = queue.then(() => append(input))
-        queue = appending.catch(() => undefined)
-        return appending
+      append: async (input: AppendInput, c: CallCtx) => {
+        if (!input.body.trim()) return apiError('invalid', 'A note on a review round needs words')
+        const got = await roundFor(c, input.project, input.checkout)
+        if (isApiError(got)) return got
+        const done = await writeRound(c, got.floor, got.round, callerCard(c.caller), { anchors: input.anchors, ...(input.re !== undefined && { re: input.re }), text: input.body.trim() })
+        return isApiError(done) ? done : { t: 'appended' as const, id: got.round.home, n: done.n, modifiedAt: Date.now() }
       },
-      note: async ({ project, on, re: typed, at = [], body = '' }: NoteInput, { call, caller }: CallCtx) => {
-        const re = typed === undefined ? undefined : noteNumber(typed)
-        const card = callerCard(caller)
-        if (!card) return apiError('refused', 'A note is signed by the worker that writes it: this call comes from no worker. `reviews/append` takes its author')
+      note: async ({ project, on, re: typed, at = [], finding, body = '' }: NoteInput, c: CallCtx) => {
+        const card = callerCard(c.caller)
+        if (!card && c.caller.t !== 'user') return apiError('refused', 'A note is signed by the worker or the user that writes it: this call comes from neither')
         if (!body.trim()) return apiError('invalid', 'A note needs its body on stdin or as --body "Your note"')
-        const checkout = on ?? defaultThread(card)
+        const checkout = checkoutFor(on, card)
         if (isApiError(checkout)) return checkout
-        const floor = floorOf(ctx.board(), project)!
+        const got = await roundFor(c, project, checkout)
+        if (isApiError(got)) return got
         const anchors: Anchor[] = []
         for (const text of at) {
           const anchor = parseAnchor(text)
-          if (!anchor) return apiError('invalid', `"${text}" is no anchor. ${anchorLine(floor, checkout)}`)
-          const quoted = quotedAnchor(floor, card.worktree?.from === checkout ? card.checkout : checkout, anchor)
+          if (!anchor) return apiError('invalid', `"${text}" is no anchor. ${anchorLine(got.floor, checkout)}`)
+          const quoted = quotedAnchor(got.floor, card?.worktree?.from === checkout ? card.checkout : checkout, anchor)
           if (isApiError(quoted)) return quoted
           anchors.push(quoted)
         }
-        const noted = (await call('reviews/append', { project, checkout, author: card.callsign, re, anchors, body })) as Appended | ApiError
-        if (isApiError(noted)) return noted
-        if (card.crew?.stays && ofCard(card) && checkout === defaultThread(card) && closesReview(body) && card.reportsTo) {
-          const settled = await call('tower/crew/move', { id: card.id, to: card.reportsTo, by: card.id })
-          if (isApiError(settled)) return { ...settled, message: `Noted as n${noted.n}, but your verdict didn't settle your crew edge: ${settled.message}` }
-        }
-        return { ...noted, said: `Noted as n${noted.n} on the thread of checkout ${checkout}${re ? `, answering n${re}` : ''}: ${fileLine(project, noted.id)}` }
+        const x = finding && { [CAP]: { finding, heads: await checkoutHeads(c, got.floor, checkout) } }
+        const done = await writeRound(c, got.floor, got.round, card, { re: typed === undefined ? undefined : messageNumber(typed), anchors, ...(x && { x }), text: body.trim() })
+        if (isApiError(done)) return done
+        return { t: 'written', n: done.n, root: done.root, reached: done.reached, said: roundSaid(finding ? `Noted a ${finding} as` : 'Noted as', checkout, done) }
       },
-      send: async ({ to, on, cc = [] }: SendInput, { call, caller, cards }: CallCtx) => {
-        const sender = callerCard(caller)
-        if (!sender && caller.t !== 'user') return apiError('refused', 'A send is signed by the worker or the user that sends it: this call comes from neither')
-        const target = workerOf(sender?.project, to, cards())
+      verdict: async ({ project, on, re: typed, verdict, heads: typedHeads = [], body = '' }: VerdictInput, c: CallCtx) => {
+        const card = callerCard(c.caller)
+        if (!card && c.caller.t !== 'user') return apiError('refused', 'A verdict is signed by the worker or the user that gives it: this call comes from neither')
+        const checkout = checkoutFor(on, card)
+        if (isApiError(checkout)) return checkout
+        const floor = floorOf(ctx.board(), project)!
+        const heads = await headsOf(c, floor, typedHeads)
+        if (isApiError(heads)) return heads
+        if (verdict === 'ship' && !heads.length) return apiError('invalid', `A ship names every commit it read, one per repo: \`tower x reviews verdict ship <full SHA> …\` (\`git rev-parse HEAD\` in each repo of the work)`)
+        const round = await roundOf(c, floor, checkout)
+        if (isApiError(round)) return round
+        const text = [`**${verdict}**${heads.length ? ` ${heads.map((h) => `${h.repo} ${h.sha}`).join(', ')}` : ''}`, ...(body.trim() ? ['', body.trim()] : [])].join('\n')
+        const done = await writeRound(c, floor, round, card, { re: typed === undefined ? undefined : messageNumber(typed), anchors: [], x: { [CAP]: { verdict, heads } }, text })
+        if (isApiError(done)) return done
+        const said = roundSaid(`Gave ${verdict} as`, checkout, done)
+        const settled = card && (await settleReviewer(card, checkout, c.call))
+        if (settled && isApiError(settled)) return { ...settled, message: `${said} But your verdict didn't settle your crew edge: ${settled.message}` }
+        return { t: 'written', n: done.n, root: done.root, reached: done.reached, said }
+      },
+      send: async ({ to, on, cc = [] }: SendInput, c: CallCtx) => {
+        const sender = callerCard(c.caller)
+        if (!sender && c.caller.t !== 'user') return apiError('refused', 'A send is signed by the worker or the user that sends it: this call comes from neither')
+        const target = workerOf(sender?.project, to, c.cards())
         if (!target) return apiError('not_found', `No worker is called ${to.toUpperCase()}: \`tower agents --all\` lists who is on duty`)
         const floor = floorOf(ctx.board(), target.project)
         if (!floor?.x?.[CAP]) return apiError('refused', `reviews is off on ${target.project}`)
-        // Cross-floor lookup can return a core card without its folded review thread.
-        const recipient = floor.cards.find((c) => c.id === target.id)
-        const checkout = on ?? (recipient ? defaultThread(recipient) : apiError('not_found', `${target.callsign} is off the board: name the thread with --on <checkout>`))
+        const recipient = floor.cards.find((x) => x.id === target.id)
+        const checkout = on ?? (recipient ? defaultThread(recipient) : apiError('not_found', `${target.callsign} is off the board: name the checkout with --on <checkout>`))
         if (isApiError(checkout)) return checkout
+        const round = await roundOf(c, floor, checkout)
+        if (isApiError(round)) return round
+        if (!round.current) return apiError('not_found', `Checkout ${checkout} has no review round to send`)
+        const key = workerKeyOf(target)
+        const notes = round.current.messages.filter((m) => m.w !== key && !(m.to ?? []).includes(key))
+        if (!notes.length) return apiError('not_found', `Every note of checkout ${checkout}'s review round m${round.current.root} reached ${target.callsign} already`)
         const signer = sender?.callsign ?? THE_USER
-        const lead = target.reportsTo === undefined ? undefined : cards().find((c) => c.id === target.reportsTo)?.callsign
-        const { text, unseen, send } = await said(target.project, { checkout, reader: target.callsign, sender: signer, lead })
-        if (text === undefined) return apiError('not_found', `Checkout ${checkout} has no notes to send`)
-        // The author reports to its lead once it has answered: the lead hears of a review only when one closes.
-        const copied = lead && lead !== signer && !cc.includes(lead) && givesVerdict(parseThread(text), unseen, signer) ? [...cc, lead] : cc
-        const posted = (await call('messaging/post', {
-          home: workerKeyOf(target),
-          text: send!,
-          ...(copied.length && { to: copied.map((c) => `@${c}`) }),
-          x: { [CAP]: { checkout, notes: unseen } },
-        })) as Posted | ApiError
-        if (isApiError(posted)) return posted
-        const others = posted.reached.filter((r) => r.w !== workerKeyOf(target)).map((r) => r.name)
-        return {
-          n: posted.n,
-          reached: posted.reached,
-          said: `Mailed ${target.callsign}${others.length ? `, copying ${others.join(', ')},` : ''} m${posted.n}, pointing to ${unseen.length ? unseen.map((n) => `n${n}`).join(', ') : 'the thread'} on checkout ${checkout}.${reachedLine(posted.reached)}`,
-        }
+        const lead = target.reportsTo === undefined ? undefined : c.cards().find((x) => x.id === target.reportsTo)
+        const verdictIn = notes.some((m) => m.w === writerOf(sender) && (m.x?.[CAP] as { verdict?: string } | undefined)?.verdict !== undefined)
+        const copied = [...cc.map((name) => workerOf(target.project, name, c.cards())), ...(lead && lead.callsign !== signer && verdictIn ? [lead] : [])].filter((x): x is Card => x !== undefined)
+        const text = `Review notes from ${signer} on checkout ${checkout}: ${notes.map((m) => `m${m.n}`).join(', ')}. Read them with \`tower x reviews thread ${checkout}\`, act on them, and answer each with \`tower x reviews note --on ${checkout} --re m<n>\`.${lead ? ` Once you have answered them, report to ${lead.callsign}, your lead: what changed and whether the work is ready.` : ''}`
+        const done = await writeRound(c, floor, round, sender, { anchors: [], refs: notes.map((m) => ({ t: 'message', m: m.n })), to: [...new Set([key, ...copied.map(workerKeyOf)])], text })
+        if (isApiError(done)) return done
+        return { n: done.n, reached: done.reached, said: roundSaid(`Sent ${target.callsign} ${notes.map((m) => `m${m.n}`).join(', ')} with`, checkout, done) }
       },
-      resolve: async ({ project, checkout: named, on, author: signed, notes: given, resolves, body }: ResolveInput, { call, caller }: CallCtx) => {
-        const notes = given ?? resolves?.map(noteNumber)
-        if (!notes) return apiError('invalid', 'resolve names the notes it resolves: tower x reviews resolve 3 4')
-        const card = callerCard(caller)
-        const checkout = named ?? on ?? (card && defaultThread(card))
+      resolve: async ({ project, checkout: named, on, resolves, notes, body }: ResolveInput, c: CallCtx) => {
+        const typed = resolves ?? notes?.map(String)
+        if (!typed) return apiError('invalid', 'resolve names the messages it resolves: tower x reviews resolve m14512 m14515')
+        const checkout = checkoutFor(named ?? on, callerCard(c.caller))
         if (isApiError(checkout)) return checkout
-        const author = signed ?? card?.callsign
-        if (checkout === undefined || author === undefined) return apiError('invalid', 'This call comes from no worker: name the checkout and the author')
-        const text = await textOf(project, threadId(checkout))
-        if (text === undefined) return apiError('not_found', `${checkout} has no review thread on ${project}`)
-        const problem = resolveProblem(parseThread(text), notes)
-        if (problem) return apiError('invalid', problem)
-        const noted = (await call('reviews/append', { project, checkout, author, anchors: [], body: resolutionBody(notes, body) })) as Appended | ApiError
-        if (isApiError(noted)) return noted
-        return { ...noted, said: `Resolved ${notes.map((k) => `n${k}`).join(', ')} with n${noted.n} on the thread of checkout ${checkout}: ${fileLine(project, noted.id)}` }
+        const got = await roundFor(c, project, checkout)
+        if (isApiError(got)) return got
+        if (!got.round.current) return apiError('not_found', `Checkout ${checkout} has no review round on ${project}`)
+        return resolveOnRound(c, got.round, typed, body)
       },
     },
     answers: {
-      'tower/tidy.apply': async ({ project, keys }: { project: string; keys: string[] }) => {
-        const at = new Date()
-        const done: string[] = []
-        const skipped: string[] = []
-        for (const checkout of keys) {
-          try {
-            await ctx.collections.rename(project, REVIEWS, threadId(checkout), landedThreadId(checkout, at))
-            done.push(checkout)
-          } catch (err) {
-            skipped.push(`${checkout}: ${(err as Error).message}`)
-          }
-        }
-        return { done, skipped }
-      },
-      'tower/discard.record': async ({ project, name, author, tips }: { project: string; name: string; author: string; tips: CheckoutTip[] }, { call }: CallCtx) => {
-        const noted = (await call('reviews/append', { project, checkout: name, author, anchors: [], body: discardNote(name, tips) })) as Appended | ApiError
-        if (isApiError(noted)) return { ...noted, message: `the discard of "${name}" wasn't noted on its thread: ${noted.message}` }
-        return { note: `noted as n${noted.n} on ${noted.id}`, item: { collection: REVIEWS, id: noted.id } }
-      },
-      'tower/discard.done': async ({ project, name }: { project: string; name: string }) => {
-        const filed = await ctx.collections.rename(project, REVIEWS, threadId(name), landedThreadId(name, new Date()))
-        return { note: `filed as ${filed.id}`, item: { collection: REVIEWS, id: filed.id } }
+      'tower/discard.done': ({ project, name }: { project: string; name: string }) => ({ note: `its review stays at ${reviewHome(project, name)}: a round ends with its checkout, and nothing is filed` }),
+      'tower/discard.record': async ({ project, name, tips }: { project: string; name: string; tips: CheckoutTip[] }, c: CallCtx) => {
+        const got = await roundFor(c, project, name)
+        if (isApiError(got)) return { ...got, message: `the discard of "${name}" wasn't noted on its review: ${got.message}` }
+        const done = await writeRound(c, got.floor, got.round, callerCard(c.caller), { anchors: [], text: discardNote(name, tips) })
+        if (isApiError(done)) return { ...done, message: `the discard of "${name}" wasn't noted on its review round: ${done.message}` }
+        return { note: `noted as m${done.n} in the review round m${done.root}` }
       },
     },
     reads: {
       'history/<project>': ({ params }: { params: Record<string, string> }) => reviewHistory(files(params.project)),
-      'thread/<project>': ({ params, query }: { params: Record<string, string>; query: { checkout?: string } }, { caller }: CallCtx) => threadWords(params.project, query.checkout, caller),
+      'thread/<project>': async ({ params, query }: { params: Record<string, string>; query: { checkout?: string } }, c: CallCtx) => {
+        const checkout = checkoutFor(query.checkout, callerCard(c.caller))
+        if (isApiError(checkout)) return checkout
+        const got = await roundFor(c, params.project, checkout)
+        return isApiError(got) ? got : roundWords(got.round, got.floor)
+      },
       'said/<project>': ({ params, query }: { params: Record<string, string>; query: SaidQuery }) => said(params.project, query),
-      'anchors/<project>': ({ params, query }: { params: Record<string, string>; query: AnchorsQuery }) => anchors(params.project, query),
+      'anchors/<project>': ({ params, query }: { params: Record<string, string>; query: AnchorsQuery }, c: CallCtx) => anchors(params.project, query, c),
+      'round/<project>': async ({ params, query }: { params: Record<string, string>; query: { checkout?: string } }, c: CallCtx) => {
+        const checkout = checkoutFor(query.checkout, callerCard(c.caller))
+        if (isApiError(checkout)) return checkout
+        const got = await roundFor(c, params.project, checkout)
+        return isApiError(got) ? got : { ...got.round, file: ctx.collections.list(params.project, REVIEWS).some((i) => i.id === threadId(checkout)) }
+      },
     },
   }
 }

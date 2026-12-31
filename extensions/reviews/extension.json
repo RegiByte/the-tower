@@ -39,6 +39,10 @@
         "type": "string",
         "pattern": "^[A-Z][A-Z0-9]*-\\d+$"
       }
+    },
+    "tell": {
+      "description": "This reviewer delivers its notes to its author: without it, they go to whoever hired it. @since 2.%NEXT:reviews%",
+      "schema": { "const": true }
     }
   },
   "spawn": {
@@ -52,6 +56,14 @@
         "words": {
           "label": "Reviews",
           "hint": "The worker whose work this one reviews"
+        },
+        "form": false
+      },
+      "tell": {
+        "schema": { "const": true },
+        "words": {
+          "label": "Tells its author",
+          "hint": "The reviewer's notes go to its author as it writes them, not to whoever hired it"
         },
         "form": false
       }
@@ -171,6 +183,10 @@
             "type": "string",
             "description": "The callsign of the worker whose work this one reviews."
           },
+          "tell": {
+            "const": true,
+            "description": "A reviewer that delivers its notes to its author as it writes them: without it, they go to whoever hired it. @since 2.%NEXT:reviews%"
+          },
           "note": {
             "type": "array",
             "prefixItems": [
@@ -259,10 +275,7 @@
             }
           }
         }
-      },
-      "adds": [
-        "tidy"
-      ]
+      }
     }
   },
   "verbs": {
@@ -439,9 +452,9 @@
             "minItems": 1,
             "items": {
               "type": "string",
-              "pattern": "^n?[1-9][0-9]*$"
+              "pattern": "^[nm]?[1-9][0-9]*$"
             },
-            "description": "The notes it resolves as they are typed, `3` or `n3`, for a caller that gives no `notes`."
+            "description": "What it resolves as typed: on a review round, its messages, `m14512` (since 2.%NEXT:reviews%); on a thread file, its notes, `3` or `n3`, for a caller that gives no `notes`."
           }
         },
         "required": [
@@ -451,38 +464,28 @@
       },
       "reply": {
         "type": "object",
+        "required": ["t", "n", "said"],
+        "additionalProperties": false,
         "properties": {
-          "t": {
-            "type": "string",
-            "const": "appended"
+          "t": { "enum": ["appended", "written"], "description": "`appended` to a thread file, `written` in a review round (since 2.%NEXT:reviews%)." },
+          "n": { "type": "integer", "description": "A thread file's note number, or the message's number in the messaging log, `m<n>`." },
+          "id": { "type": "string", "description": "The thread file's item, when appended." },
+          "modifiedAt": { "type": "integer", "minimum": 0, "description": "When the thread file changed, when appended." },
+          "root": { "type": "integer", "description": "The round's root, `m<root>`, when written. @since 2.%NEXT:reviews%" },
+          "reached": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["w", "name", "onDuty", "live"],
+              "properties": { "w": { "type": "string" }, "name": { "type": "string" }, "onDuty": { "type": "boolean" }, "live": { "type": "boolean" } }
+            },
+            "description": "Who it reached, as `messaging/post` answers, when written. @since 2.%NEXT:reviews%"
           },
-          "id": {
-            "type": "string"
-          },
-          "n": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "modifiedAt": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "said": {
-            "type": "string"
-          }
+          "said": { "type": "string" }
         },
-        "required": [
-          "t",
-          "id",
-          "n",
-          "modifiedAt",
-          "said"
-        ],
-        "additionalProperties": false
+        "description": "On a thread file, the resolution appended; on a review round, the last label or the reply saying why."
       },
-      "description": "Mark notes of the checkout's thread resolved by appending a note, numbered like any other, whose body opens `**Resolved:** n3, n4`: append-only, and read as a plain note wherever resolving is unknown.",
+      "description": "Mark notes of the checkout's review resolved. On its review round (since 2.%NEXT:reviews%): the label `resolved` on each message, set as the caller, after a reply to the first saying why when words are given, each label pointing at it. A non-author's mark withdraws a hold; anyone's settles a finding; a ship is withdrawn only by a later verdict. On a thread file: a note appended, numbered like any other, whose body opens `**Resolved:** n3, n4`.",
       "words": {
         "label": "Resolve",
         "hint": "mark the note resolved on its thread"
@@ -493,7 +496,7 @@
         ],
         "stdin": "body",
         "print": "said",
-        "usage": "resolve <k> … [--on <checkout>]"
+        "usage": "resolve <m<n> or k> … [--on <checkout>]"
       }
     },
     "hire": {
@@ -626,8 +629,12 @@
           },
           "re": {
             "type": "string",
-            "pattern": "^n?[1-9][0-9]*$",
-            "description": "The note it answers: `3` or `n3`."
+            "pattern": "^[nm]?[1-9][0-9]*$",
+            "description": "What it answers: on a review round, a message of it, `m14512` or `14512`, its root when left out (since 2.%NEXT:reviews%); on a thread file, a note, `3` or `n3`."
+          },
+          "finding": {
+            "enum": ["bug", "risk", "nit"],
+            "description": "On a review round, what it finds, written as the message's `x.reviews.finding`: a `bug` or a `risk` waits for an answer from the author's side, a `nit` never holds the work. @since 2.%NEXT:reviews%"
           },
           "at": {
             "type": "array",
@@ -644,42 +651,83 @@
       },
       "reply": {
         "type": "object",
+        "required": ["t", "n", "said"],
+        "additionalProperties": false,
         "properties": {
-          "t": {
-            "type": "string",
-            "const": "appended"
+          "t": { "enum": ["appended", "written"], "description": "`appended` to a thread file, `written` in a review round (since 2.%NEXT:reviews%)." },
+          "n": { "type": "integer", "description": "A thread file's note number, or the message's number in the messaging log, `m<n>`." },
+          "id": { "type": "string", "description": "The thread file's item, when appended." },
+          "modifiedAt": { "type": "integer", "minimum": 0, "description": "When the thread file changed, when appended." },
+          "root": { "type": "integer", "description": "The round's root, `m<root>`, when written. @since 2.%NEXT:reviews%" },
+          "reached": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["w", "name", "onDuty", "live"],
+              "properties": { "w": { "type": "string" }, "name": { "type": "string" }, "onDuty": { "type": "boolean" }, "live": { "type": "boolean" } }
+            },
+            "description": "Who it reached, as `messaging/post` answers, when written. @since 2.%NEXT:reviews%"
           },
-          "id": {
-            "type": "string"
-          },
-          "n": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "modifiedAt": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "said": {
-            "type": "string"
-          }
+          "said": { "type": "string" }
         },
-        "required": [
-          "t",
-          "id",
-          "n",
-          "modifiedAt",
-          "said"
-        ],
-        "additionalProperties": false
+        "description": "On a thread file, the note appended; on a review round, the message written."
       },
-      "description": "Append a note signed by the calling worker, the text form of `append`: it quotes each anchor's lines from the checkout's files itself.",
+      "description": "A note signed by the calling worker or the user, quoting each anchor's lines from the checkout's files itself. On a checkout's review round (since 2.%NEXT:reviews%): a reply in its current round, or the root of a new one, with the author's card as its source; addressed to the author's side on duty, and answering a note reaches its writer. Each anchor is a `lines:` source naming the author's copy by its worker key. On a checkout whose review is still its thread file and has no round: appended to the file, as `append`.",
       "cli": {
         "stdin": "body",
         "print": "said",
-        "usage": "note [--on <checkout>] [--re <k>] [--at <repo>:<path>:<from>-<to> …] <<'EOF' … EOF"
+        "usage": "note [--on <checkout>] [--re m<n>] [--finding bug|risk|nit] [--at <repo>:<path>:<from>-<to> …] <<'EOF' … EOF"
+      }
+    },
+    "verdict": {
+      "scope": "project",
+      "input": {
+        "type": "object",
+        "required": ["project", "verdict"],
+        "additionalProperties": false,
+        "properties": {
+          "project": { "type": "string", "minLength": 1 },
+          "verdict": { "enum": ["ship", "fix first", "rethink"], "description": "What to do with the work: `ship` it, `fix first`, or `rethink` it." },
+          "heads": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^([^:\\s]+:)?[0-9a-f]{40}$" },
+            "description": "Every commit it read, one per repo, each its full SHA (the repo whose git holds it is found) or `<repo>:<SHA>`. A ship names at least one; a hold naming none holds every head of the checkout."
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "description": "The checkout's name, as `note` takes it. Left out, the caller's: a reviewer's is its author's."
+          },
+          "re": { "type": "string", "pattern": "^m?[1-9][0-9]*$", "description": "The message of the round it answers, its root when left out." },
+          "body": { "type": "string", "description": "What it checked and ran, under the verdict's line." }
+        }
+      },
+      "reply": {
+              "type": "object",
+              "required": ["t", "n", "root", "reached", "said"],
+              "additionalProperties": false,
+              "properties": {
+                "t": { "const": "written" },
+                "n": { "type": "integer", "description": "The message's number in the messaging log, `m<n>`." },
+                "root": { "type": "integer", "description": "The round's root, `m<root>`." },
+                "reached": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["w", "name", "onDuty", "live"],
+                    "properties": { "w": { "type": "string" }, "name": { "type": "string" }, "onDuty": { "type": "boolean" }, "live": { "type": "boolean" } }
+                  },
+                  "description": "Who it reached, as `messaging/post` answers."
+                },
+                "said": { "type": "string" }
+              }
+            },
+      "description": "Give a verdict on a checkout's work, signed by the calling worker or the user: on its review round, a message carrying `x.reviews: {verdict, heads}`, which only this verb writes, so the landing rule counts it through the message's `via`; addressed to the author's side as a note is. The latest verdict from outside the author's side that applies to a head decides it; the user's counts only as a hold. On a checkout whose review is still its thread file: a closing note, `**<verdict>** <SHA>`. A reviewer's verdict on its author's checkout settles the crew edge its hire gave it. @since 2.%NEXT:reviews%",
+      "cli": {
+        "positional": ["verdict", "heads"],
+        "stdin": "body",
+        "print": "said",
+        "usage": "verdict <ship|fix first|rethink> [<full SHA> | <repo>:<full SHA>] … [--on <checkout>] [<<'EOF' … EOF]"
       }
     },
     "send": {
@@ -968,6 +1016,30 @@
         }
       }
     },
+    "round/<project>": {
+      "scope": "project",
+      "description": "A checkout's review as it stands, for a lander or a renderer to read: its home, when its current generation of work began (`start`, its branch's creation, epoch ms) while git still says, every round at the home by its root, oldest first, and the current round (the newest root posted since `start`, the newest of all without one) with its author, the author's side (every worker in the checkout since `start`, on duty or not) and its messages as `messaging/history` gives them. `file`: the checkout still has a live thread file. No checkout named, the caller's: a reviewer's is its author's. @since 2.%NEXT:reviews%",
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "checkout": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "The checkout's name: a worktree's name, or `main`." }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": ["checkout", "home", "roots", "file"],
+        "properties": {
+          "checkout": { "type": "string" },
+          "home": { "type": "string" },
+          "start": { "type": "number" },
+          "roots": { "type": "array", "items": { "type": "object", "required": ["m", "at", "by"] } },
+          "current": { "type": "object", "required": ["root", "side", "messages"] },
+          "file": { "type": "boolean" }
+        }
+      },
+      "cli": { "word": "round", "positional": ["checkout"] }
+    },
     "thread/<project>": {
       "scope": "project",
       "description": "A checkout's thread as the caller reads it: its file, the notes new to the caller, and how its anchors are named. No checkout named, the caller's: a reviewer's is its author's.",
@@ -1004,8 +1076,7 @@
   },
   "answers": {
     "tower/discard.done": {},
-    "tower/discard.record": {},
-    "tower/tidy.apply": {}
+    "tower/discard.record": {}
   },
   "triggers": {
     "board": {}
