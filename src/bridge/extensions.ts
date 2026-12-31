@@ -10,7 +10,7 @@ import { FIELDS_MARK, PROVENANCE } from '../shared/fields.ts'
 import { isBadKey, keyOf, subjectKey } from '../shared/subject-keys.ts'
 import { offeredSettings } from '../shared/settings-offered.ts'
 import { closedAt, zodOf } from '../shared/json-schema.ts'
-import { narrowings } from '../shared/narrowings.ts'
+import { CLOSES, narrowings } from '../shared/narrowings.ts'
 import { readStamps } from '../shared/versions.ts'
 import path from 'node:path'
 import { z } from 'zod'
@@ -122,6 +122,13 @@ export const parseShapes = (text: string): Shapes | string => {
 }
 
 /**
+ * How a stored shape narrows an earlier one, but for a fact's object it closes: `closedFacts` says each closed object of
+ * a stream fact, a session fact and a spawn field on its own, so it isn't said twice.
+ */
+const shapeNarrowings = (name: string, was: Record<string, unknown>, schema: Record<string, unknown>) =>
+  narrowings(was, schema).filter((n) => !(n.words.startsWith(CLOSES) && /^(streams|facts|spawn)\./.test(name)))
+
+/**
  * The shapes `tower extensions freeze` writes beside the contract: each stored shape's schema as the manifest declares
  * it, except where `held`, frozen before at the same major, takes values it no longer does: there the earlier schema
  * stays, since a value's type is fixed when it is first declared. `narrowed` names each kept.
@@ -134,7 +141,7 @@ export const frozenShapes = (manifest: Manifest, held: Shapes | undefined): { sh
   const schemas = Object.fromEntries(
     Object.entries(shapesOf(manifest)).map(([name, schema]) => {
       const was = before[name]
-      const lost = was ? narrowings(was, schema) : []
+      const lost = was ? shapeNarrowings(name, was, schema) : []
       if (!projected.has(name)) narrowed.push(...lost.map((n) => `${n.at ? `${name}.${n.at}` : name} ${n.words}`))
       return [name, lost.length ? was : schema]
     }),
@@ -152,7 +159,7 @@ const narrowedShapes = (manifest: Manifest, shapes: Shapes, whose: string): Load
   return Object.entries(shapesOf(manifest)).flatMap(([name, schema]) => {
     if (projected.has(name)) return []
     const was = shapes.schemas[name]
-    const lost = was ? narrowings(was, schema) : []
+    const lost = was ? shapeNarrowings(name, was, schema) : []
     return lost.length
       ? [warn('contract', `${name} takes less than ${whose} froze at ${shapes.provides} ${shapes.major}.x: ${lost.map((n) => `${n.at || 'the value'} ${n.words}`).join('; ')}. What was written to it before may no longer be read: widen it back, or write the narrower shape under a new name`, shapePath(name))]
       : []
