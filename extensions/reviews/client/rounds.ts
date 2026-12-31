@@ -136,27 +136,30 @@ export const addressees = (writer: string, side: { w: string; onDuty: boolean }[
 /** Why a head doesn't land yet, each naming what is missing and who can act. */
 export type RoundProblem =
   | { t: 'no-ship'; repo: string; head: string; side: string[]; last?: { m: number; by: string; sha: string }; missing: { m: number; sha: string }[] }
-  | { t: 'held'; m: number; by: string; verdict: Exclude<Verdict, 'ship'> }
+  | { t: 'held'; m: number; by: string; verdict: Exclude<Verdict, 'ship'>; user?: true; ignored?: string }
   | { t: 'unanswered'; m: number; by: string; severity: 'bug' | 'risk' }
   | { t: 'open'; m: number; by: string; line: string }
 
 /** A verdict as the rule reads it. */
-type Ruled = { m: RoundMessage; verdict: Verdict; heads: Head[] }
+/** A verdict as the rule reads it; `ignored`, who marked a hold `resolved` without withdrawing it. */
+type Ruled = { m: RoundMessage; verdict: Verdict; heads: Head[]; ignored?: string }
 
 const firstLine = (m: RoundMessage) => m.text.split('\n', 1)[0]
 
 /**
  * The verdicts that count, oldest first: those from outside the author's side and from no extension, a ship only from
- * a worker and naming a head, a hold only while nobody outside the side has marked it `resolved`.
+ * a worker and naming a head, a hold until a `resolved` mark withdraws it. The user's hold is withdrawn only by the
+ * user's own mark, since nobody else may take back the user's word; a worker's, by a mark from anyone outside the side.
  */
 const countedVerdicts = (round: Round, inside: Set<string>): Ruled[] =>
   round.messages.flatMap((m): Ruled[] => {
     const field = fieldOf(m)
     if (!field || !('verdict' in field) || inside.has(m.w) || m.w.startsWith('x:')) return []
     if (field.verdict === 'ship' && (m.w === USER || !field.heads.length)) return []
-    const resolution = resolvedBy(m)
-    if (field.verdict !== 'ship' && resolution && !inside.has(resolution.by.w)) return []
-    return [{ m, verdict: field.verdict, heads: field.heads }]
+    const resolution = field.verdict === 'ship' ? undefined : resolvedBy(m)
+    const withdraws = resolution && (m.w === USER ? resolution.by.w === USER : !inside.has(resolution.by.w))
+    if (withdraws) return []
+    return [{ m, verdict: field.verdict, heads: field.heads, ...(resolution && { ignored: resolution.by.name }) }]
   })
 
 /**
@@ -182,7 +185,8 @@ const unsettled = (round: Round): RoundProblem[] => {
  * side wrote, every message must be resolved. Otherwise the latest verdict from outside that side that applies to the
  * repo must be a ship: one naming this repo's head, or a head `carries` says holds the same change, or a hold that
  * names no head. A worker's verdict counts either way; the user's counts only as a hold, never as a ship; an
- * extension's never. A hold stops counting once someone outside the author's side marks it `resolved`; a ship is
+ * extension's never. A hold stops counting once someone outside the author's side marks it `resolved`, the user's hold only once the
+ * user does; a ship is
  * withdrawn only by a later verdict. Every `bug` or `risk` written from outside the side against a head this one holds
  * (or against no head) needs a reply from inside it or a `resolved` mark from anyone. Nits never hold.
  */
@@ -204,7 +208,10 @@ export const landingProblems = (round: Round, side: string[], head: Head, { carr
     return [{ t: 'unanswered', m: m.n, by: m.author.name, severity: field.finding }]
   })
   if (latest?.verdict === 'ship') return findings
-  if (latest) return [{ t: 'held', m: latest.m.n, by: latest.m.author.name, verdict: latest.verdict as Exclude<Verdict, 'ship'> }, ...findings]
+  if (latest) {
+    const held: RoundProblem = { t: 'held', m: latest.m.n, by: latest.m.author.name, verdict: latest.verdict as Exclude<Verdict, 'ship'>, ...(latest.m.w === USER && { user: true as const }), ...(latest.ignored && { ignored: latest.ignored }) }
+    return [held, ...findings]
+  }
   const ships = verdicts.filter((v) => v.verdict === 'ship' && named(v))
   const last = ships.at(-1)
   return [
@@ -229,7 +236,7 @@ export const landingProblemText = (p: RoundProblem): string => {
         ...p.missing.map((m) => `m${m.m} names ${m.sha} in ${p.repo}, which this clone does not hold: fetch it, or ask for a ship of ${p.head}.`),
       ].join('\n')
     case 'held':
-      return `Held by ${p.verdict} m${p.m} (${p.by}) on this change: a later ship from a reviewer, or its \`resolved\` mark by someone outside the author's side, clears it. Once the fixes are in, answering it (\`tower x reviews note --re m${p.m}\`) reaches its writer for a re-check; a reviewer no longer on duty needs a fresh review.`
+      return `Held by ${p.verdict} m${p.m} (${p.by}) on this change: a later ship from a reviewer, or its \`resolved\` mark by ${p.user ? 'the user' : "someone outside the author's side"}, clears it.${p.ignored ? ` Its \`resolved\` mark by ${p.ignored} doesn't withdraw it: ${p.user ? "only the user takes back the user's hold" : "the author's side can't clear a reviewer's hold"}.` : ''} Once the fixes are in, answering it (\`tower x reviews note --re m${p.m}\`) reaches its writer for a re-check; a reviewer no longer on duty needs a fresh review.`
     case 'unanswered':
       return `m${p.m} ${p.severity} by ${p.by} has no answer from the author's side: \`tower x reviews note --re m${p.m}\`, or mark it resolved (\`tower x reviews resolve m${p.m}\`).`
     case 'open':
