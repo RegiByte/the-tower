@@ -240,6 +240,16 @@ const start: Start = (ctx) => {
     return isApiError(reply) ? reply : { reply, author }
   }
 
+  /**
+   * What a hire says of the reviewers of `author` already on duty, besides `hired`: a second, independent review is
+   * what it started, and re-checking fix-ups is a send to one of them.
+   */
+  const alsoReviewing = (author: Card, hired: string): string => {
+    const others = (floorOf(ctx.board(), author.project)?.cards ?? []).filter((c) => c.onDuty && c.id !== hired && reviewerOf(c) === author.callsign).map((c) => c.callsign)
+    if (!others.length) return ''
+    return ` ${others.join(', ')} ${others.length > 1 ? 'review' : 'reviews'} ${author.callsign}'s work already, so this is a second, independent review. To have a reviewer re-check commits made after its verdict, send it back instead: \`tower x reviews send ${others[0]}\`.`
+  }
+
   /** Who writes, by worker key: the calling worker's, or the user's. */
   const writerOf = (card: Card | undefined) => (card ? workerKeyOf(card) : USER)
 
@@ -498,7 +508,7 @@ const start: Start = (ctx) => {
         const { reply, author } = hired
         const reviewer = cards().find((c) => c.id === reply.id)!
         const elsewhere = on !== undefined && on !== author.checkout ? ` It writes on checkout ${on}'s review.` : ''
-        return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}.${elsewhere} ${tell ? `It mails its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}` }
+        return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}.${elsewhere} ${tell ? `It mails its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}${alsoReviewing(author, reply.id)}` }
       },
       append: async (input: AppendInput, c: CallCtx) => {
         if (!input.body.trim()) return apiError('invalid', 'A note on a review round needs words')
