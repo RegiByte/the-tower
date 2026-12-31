@@ -50,32 +50,38 @@ const fieldMaps = (shapes: Record<string, FieldSchema>) =>
  * `fieldColumn` names it. @since 2.%NEXT:tower%
  */
 export const fieldsOf = (board: FieldsBoard, shapes: Record<string, FieldSchema>): Field[] =>
-  fieldMaps(shapes).flatMap(({ capability, in: holder, property, members }) => {
-    const parts = holder === 'board' ? [board] : board.floors
-    return parts.flatMap((part) => {
-      const map = (part.x?.[capability] as Record<string, unknown> | undefined)?.[property]
-      if (!isObject(map)) return []
-      return Object.entries(map).flatMap(([subject, entry]) => {
-        if (!isObject(entry)) return []
-        const provenance = isObject(entry[PROVENANCE]) ? (entry[PROVENANCE] as Record<string, Provenance | undefined>) : {}
-        return Object.entries(members).flatMap(([member, schema]): Field[] => {
-          if (member === PROVENANCE || entry[member] === undefined) return []
-          const by = provenance[member]
-          const label = typeof schema.title === 'string' && schema.title ? schema.title : member
-          return [{ subject, capability, member, label, schema, value: entry[member], ...(by && { writer: by.writer, at: by.at }) }]
-        })
-      })
-    })
-  })
+  fieldMaps(shapes).flatMap((held) => mapsOf(board, held).flatMap((map) => Object.entries(map).flatMap(([subject, entry]) => entryFields(held, subject, entry))))
 
 /**
  * The fields of one subject, as `fieldsOf` reads them, its key read in any spelling `subjectKey` takes: a map holds
- * each key as its subject's key is written (`keyOf`). @since 2.%NEXT:tower%
+ * each key as its subject's key is written (`keyOf`). Each marked map is read at that key alone. @since 2.%NEXT:tower%
  */
 export const fieldsAt = (board: FieldsBoard, shapes: Record<string, FieldSchema>, subject: string): Field[] => {
   const read = subjectKey(subject)
   const key = isBadKey(read) ? subject : keyOf(read.subject, read.place)
-  return fieldsOf(board, shapes).filter((f) => f.subject === key)
+  return fieldMaps(shapes).flatMap((held) => mapsOf(board, held).flatMap((map) => (Object.hasOwn(map, key) ? entryFields(held, key, map[key]) : [])))
+}
+
+/** A marked map as a shape describes it. */
+type FieldMap = ReturnType<typeof fieldMaps>[number]
+
+/** Each map a marked shape names on the board: the board's own, or each floor's. */
+const mapsOf = (board: FieldsBoard, { capability, in: holder, property }: FieldMap): Record<string, unknown>[] =>
+  (holder === 'board' ? [board] : board.floors).flatMap((part) => {
+    const map = (part.x?.[capability] as Record<string, unknown> | undefined)?.[property]
+    return isObject(map) ? [map] : []
+  })
+
+/** One entry's fields: one per member it holds, with its provenance where the entry records it. */
+const entryFields = ({ capability, members }: FieldMap, subject: string, entry: unknown): Field[] => {
+  if (!isObject(entry)) return []
+  const provenance = isObject(entry[PROVENANCE]) ? (entry[PROVENANCE] as Record<string, Provenance | undefined>) : {}
+  return Object.entries(members).flatMap(([member, schema]): Field[] => {
+    if (member === PROVENANCE || entry[member] === undefined) return []
+    const by = provenance[member]
+    const label = typeof schema.title === 'string' && schema.title ? schema.title : member
+    return [{ subject, capability, member, label, schema, value: entry[member], ...(by && { writer: by.writer, at: by.at }) }]
+  })
 }
 
 /** A field's column, its label qualified by its capability: `Priority · triage`. @since 2.%NEXT:tower% */
@@ -91,7 +97,8 @@ type ShapesReply = { provides: string; shapesFingerprint?: string; shapes: Recor
  * A loader of the shapes the board's running extensions declare, through `get` (`tower.get`): each call gives every
  * running capability's shapes, merged as `/schema`'s `shapes` holds them, and fetches only those whose
  * `shapesFingerprint` moved since it last did, so restarting one extension refetches that one alone. A capability
- * whose shapes can't be fetched is left out until a later call fetches them; the others are given all the same. @since 2.%NEXT:tower%
+ * whose shapes can't be fetched is left out until a later call fetches them, said on the console; the others are
+ * given all the same. @since 2.%NEXT:tower%
  */
 export const shapesLoader = (get: (path: string) => Promise<unknown>): ((board: { extensions: readonly ShapedExtension[] }) => Promise<Record<string, FieldSchema>>) => {
   const held = new Map<string, { fingerprint: string; shapes: Record<string, FieldSchema> }>()
@@ -108,7 +115,9 @@ export const shapesLoader = (get: (path: string) => Promise<unknown>): ((board: 
   }
   return async ({ extensions }) => {
     const running = extensions.filter((e): e is ShapedExtension & { shapesFingerprint: string } => e.state === 'started' && e.shapesFingerprint !== undefined)
-    await Promise.allSettled(running.filter((e) => held.get(e.provides)?.fingerprint !== e.shapesFingerprint).map((e) => fetch(e.provides, e.shapesFingerprint)))
+    const moved = running.filter((e) => held.get(e.provides)?.fingerprint !== e.shapesFingerprint)
+    const settled = await Promise.allSettled(moved.map((e) => fetch(e.provides, e.shapesFingerprint)))
+    settled.forEach((r, n) => r.status === 'rejected' && console.error(`the shapes of ${moved[n]!.provides} can't be read, so its fields aren't drawn:`, r.reason))
     return Object.assign({}, ...running.flatMap((e) => (held.get(e.provides)?.fingerprint === e.shapesFingerprint ? [held.get(e.provides)!.shapes] : [])))
   }
 }
