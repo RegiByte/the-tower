@@ -488,9 +488,12 @@ export type Caller = {
 /**
  * Where an extension's code runs, as the tower runs it: `cap` the capability it provides, `at` the manifest's place of
  * what runs (`verbs.<name>`, `reads.<path>`, `answers.<hook>`, `around.<target>`, `triggers.board`, `slots.<name>`), or
- * `start` for code outside them, which `start` and what it registers run. @since 2.%NEXT:tower%
+ * `start` for code outside them, which `start` and what it registers run. `writer`: the implementation that runs it,
+ * `<extension id>@<version>`, so a message an extension wrote still says whose it was once another implementation
+ * replaces it; a message written before it carries none, its writer unknown. The rule reads only `cap` and `at`.
+ * @since 2.%NEXT:tower%
  */
-export type Boundary = { cap: string; at: string }
+export type Boundary = { cap: string; at: string; writer?: string }
 
 /**
  * What a launch contributor is asked about: a spawn, a resume, or a fork (a resume as a new worker). `runtime`: the

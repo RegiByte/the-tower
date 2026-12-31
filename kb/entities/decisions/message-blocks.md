@@ -59,7 +59,9 @@ it is written, as stream facts, fold `x` and session facts already are.
   block: a link adding its block beside another's, or rewriting it, has the post refused, also recorded as a problem
   on the link's extension. A third party's data about a message belongs in its own fields, keyed by the message.
 - *The record.* A message an extension's code wrote records `as` ([`PostFact`](ref:hub/src/messaging/facts.ts#PostFact)),
-  beside `via`, whose meaning is unchanged: what was written is checked against the shape declared at `as`. A message
+  beside `via`, whose meaning is unchanged: what was written is checked against the shape declared at `as`. `as`
+  also names the implementation that wrote it, `writer` (`<extension id>@<version>`), so a block still says whose it
+  was once another implementation of the capability replaces it; the rule never reads it. A message
   from before the rule has no `as`, and still reads as a message; a reader that trusted its block by `via`, as
   reviews' `fieldOf` does, keeps that check.
 - *The read.* [`messageBlock`](ref:hub/src/messaging/blocks.ts#messageBlock) is the one rule for typed use of a
