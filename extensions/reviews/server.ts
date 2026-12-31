@@ -571,7 +571,7 @@ const start: Start = (ctx) => {
         const copied = [...cc.map((name) => workerOf(target.project, name, c.cards())), ...(lead && lead.callsign !== signer && verdictIn ? [lead] : [])].filter((x): x is Card => x !== undefined)
         const listed = notes.map((m) => `m${m.n}`).join(', ')
         const text = ofCard(target)
-          ? `${signer} sends you back to checkout ${checkout}, pointing to ${listed}. Read them with \`tower x reviews thread ${checkout}\`, re-check the commits since your verdict, and give a verdict on the new head (\`tower x reviews verdict <ship|fix first|rethink> <full SHA> --on ${checkout}\`).`
+          ? `${signer} sends you back to checkout ${checkout}, pointing to ${listed}. Read them with \`tower x reviews thread ${checkout}\`, re-check the commits since your verdict, and give a verdict on the new head as a reply to this mail, so it reaches ${signer}: \`tower x reviews verdict <ship|fix first|rethink> <full SHA> --on ${checkout} --re m<this mail's number>\`.`
           : `Review notes from ${signer} on checkout ${checkout}: ${listed}. Read them with \`tower x reviews thread ${checkout}\`, act on them, and answer each with \`tower x reviews note --on ${checkout} --re m<n>\`.${lead ? ` Once you have answered them, report to ${lead.callsign}, your lead: what changed and whether the work is ready.` : ''}`
         const re = (notes.findLast((m) => m.w === writerOf(sender)) ?? notes.at(-1)!).n
         const done = await writeRound(c, floor, round, sender, { re, anchors: [], refs: notes.map((m) => ({ t: 'message', m: m.n })), to: [...new Set([key, ...copied.map(workerKeyOf)])], text })
