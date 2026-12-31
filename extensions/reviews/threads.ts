@@ -3,7 +3,6 @@
  * `checkoutState`): nothing about a thread is stored but its file.
  */
 import { type Card, type CheckoutState, type CheckoutsRead, type Floor, type LandedState, checkoutLanded, checkoutState, landedByRecord } from '/lib/board.js'
-import { MAIN_CHECKOUT } from '/lib/files.js'
 import { tagOf } from '/lib/words.js'
 import { checkoutOfId, landedOfId, resolvedIn, stamp, threadId, unseenBy, verdictOf, type Message, type ReviewThread, type Verdict } from './client/reviews.ts'
 
@@ -54,7 +53,7 @@ export type CardPart = {
   tell?: true
 }
 
-/** The reviews part of a floor: the review home of each checkout, by name. */
+/** The reviews part of a floor: the thread of each checkout that has one, in id order. */
 export type FloorPart = { threads: FloorThread[] }
 
 /** What a floor's checkouts are read from, as the core's board holds them. */
@@ -132,36 +131,31 @@ export const threadFileOf = (part: CardPart, files: ThreadFile[]): ThreadFile | 
   return fileById(files, filed?.id ?? threadId(part.thread))
 }
 
-/** The checkouts of a floor git knows: `main`, each worktree and each kept branch, by name. */
-const checkoutNames = (floor: Floor): string[] => [MAIN_CHECKOUT, ...floor.worktrees.map((w) => w.name), ...floor.branches.map((b) => b.name)]
-
-/**
- * A floor's review homes, one per checkout, by name: each checkout git knows and each live thread file's
- * (`<checkout>.md`), a file's counts read from it.
- */
+/** A floor's threads: each live thread file's (`<checkout>.md`), in id order. */
 export const floorThreads = (floor: Floor, files: ThreadFile[]): FloorThread[] => {
   const read = checkoutsOf(floor)
-  const byCheckout = new Map(files.flatMap((f): [string, ThreadFile][] => {
-    const checkout = checkoutOfId(f.id)
-    return checkout === undefined ? [] : [[checkout, f]]
-  }))
-  return [...new Set([...checkoutNames(floor), ...byCheckout.keys()])].sort().map((checkout) => {
-    const file = byCheckout.get(checkout)
-    const last = file?.thread.messages.at(-1)
-    const state = checkoutState(checkout, read)
-    return {
-      key: `${floor.id}/${checkout}`,
-      checkout,
-      id: file?.id ?? threadId(checkout),
-      tag: file ? tagOf(file.id) : '',
-      messages: file?.thread.messages.length ?? 0,
-      ...(last && { last: { author: last.author, at: last.at, n: last.n } }),
-      landed: checkoutLanded(checkout, read),
-      resolved: file ? [...resolvedIn(file.thread).keys()].sort((a, b) => a - b) : [],
-      state,
-      ...noteOffers(floor.id, checkout, state.is === 'live'),
-    }
-  })
+  return files
+    .toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .flatMap(({ id, thread }) => {
+      const checkout = checkoutOfId(id)
+      if (checkout === undefined) return []
+      const last = thread.messages.at(-1)
+      const state = checkoutState(checkout, read)
+      return [
+        {
+          key: `${floor.id}/${checkout}`,
+          checkout,
+          id,
+          tag: tagOf(id),
+          messages: thread.messages.length,
+          ...(last && { last: { author: last.author, at: last.at, n: last.n } }),
+          landed: checkoutLanded(checkout, read),
+          resolved: [...resolvedIn(thread).keys()].sort((a, b) => a - b),
+          state,
+          ...noteOffers(floor.id, checkout, state.is === 'live'),
+        },
+      ]
+    })
 }
 
 /** A thread as history: `landed`, when Tidy filed it (a message heading's time); none while its work is unlanded. */
