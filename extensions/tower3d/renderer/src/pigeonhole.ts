@@ -19,17 +19,25 @@ const SHEETS = 6
 
 export type Pigeonhole = { group: THREE.Group; key: string }
 
-/** What a slot says and how: its checkout, the worker on duty there, and how many of its review's messages wait on that worker. */
-const slotsOf = (level: FloorLevel, slot: PigeonholeSlot, cardReviews: Clients['cardReviews']) =>
-  slot.homes.map((h) => {
+/**
+ * What the slots say and how, as many as the rack holds: each its checkout, the worker on duty there, and how many of
+ * its review's messages wait on that worker; the reviews with messages waiting first, then by name. `more`: the live
+ * reviews left out.
+ */
+const slotsOf = (level: FloorLevel, slot: PigeonholeSlot, cardReviews: Clients['cardReviews']) => {
+  const all = slot.homes.map((h) => {
     const worker = workerIn(level.floor, h.checkout)
     const onDuty = worker?.onDuty ? worker : undefined
     return { checkout: h.checkout, worker: onDuty?.callsign, unseen: onDuty ? (cardReviews(onDuty)?.unseen ?? 0) : 0 }
   })
+  const fit = PIGEONHOLE.columns * PIGEONHOLE.rows
+  const shown = [...all.filter((t) => t.unseen > 0), ...all.filter((t) => t.unseen === 0)].slice(0, fit)
+  return { shown, more: all.length - shown.length }
+}
 
 /** What the rack shows: rebuilt only when this changes. */
 export const pigeonholeKey = (level: FloorLevel, cardReviews: Clients['cardReviews']) =>
-  level.pigeonhole ? JSON.stringify([level.pigeonhole.x, level.pigeonhole.z, level.y, tintOf(level.floor), level.pigeonhole.more, slotsOf(level, level.pigeonhole, cardReviews)]) : ''
+  level.pigeonhole ? JSON.stringify([level.pigeonhole.x, level.pigeonhole.z, level.y, tintOf(level.floor), slotsOf(level, level.pigeonhole, cardReviews)]) : ''
 
 /**
  * A floor's pigeonhole on the control room's outer wall: a wooden rack, a slot per review home of a checkout whose work
@@ -68,11 +76,12 @@ export function buildPigeonhole(level: FloorLevel, slot: PigeonholeSlot, cardRev
   g.letterSpacing = '0px'
   g.font = `700 ${m(0.075)}px ${type.ui}`
   g.textAlign = 'right'
-  const total = slot.homes.length + slot.more
-  g.fillText(total ? `${total} checkout${total === 1 ? '' : 's'}${slot.more ? ` · ${slot.more} more in Messages` : ''}` : 'no live work', W - m(0.1), m((HEADER - 0.04) / 2))
+  const { shown, more } = slotsOf(level, slot, cardReviews)
+  const total = slot.homes.length
+  g.fillText(total ? `${total} checkout${total === 1 ? '' : 's'}${more ? ` · ${more} more in Messages` : ''}` : 'no live work', W - m(0.1), m((HEADER - 0.04) / 2))
   g.textAlign = 'left'
 
-  slotsOf(level, slot, cardReviews).forEach((t, i) => {
+  shown.forEach((t, i) => {
     const col = i % columns
     const row = Math.floor(i / columns)
     const x = -width / 2 + (col + 0.5) * cell
