@@ -115,8 +115,11 @@ export const carriedOf = (marks: Mark[], commits: number): Carried | undefined =
   return pairs && { commits, edited: pairs.length }
 }
 
-/** The commits its branch gained since it was cut (its reflog's first entry); `undefined` once git no longer says. */
-type Cut = { own?: number }
+/**
+ * `own`: the commits its branch gained since it was cut (its reflog's first entry); `createdAt`: when that branch was
+ * created, in epoch ms (@since 2.%NEXT:tower%). Each `undefined` once git no longer says.
+ */
+type Cut = { own?: number; createdAt?: number }
 
 /** What git said when it couldn't read a checkout, in place of what the checkout holds. */
 type Unread = { unread: string }
