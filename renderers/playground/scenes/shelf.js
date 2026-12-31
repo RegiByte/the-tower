@@ -112,6 +112,7 @@ export const scene = {
     /** Which of the list and the document are on screen. */
     const showing = () => ({ list: shown(at('.shelf-files')), doc: shown(at('.shelf-doc')) })
 
+    await host.settled()
     return {
       /** The files by month, the first picked: a column beside the document when wide, the list alone when narrow. */
       ready: async () => {

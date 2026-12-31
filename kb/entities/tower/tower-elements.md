@@ -428,7 +428,9 @@ request as the `lib-ui` job, allowed to fail so it warns without blocking a merg
 Every scene, those `tool:lib-ui` never opens included, must draw: [`test:playground`](ref:hub/scripts/playground-check.ts)
 opens the whole grid alone in headless Chrome, as the `boots` job's blocking step, and fails naming each scene whose
 frames `playground.ready()` names, that threw, or that show a view that couldn't draw, so a fixture that falls behind
-what its view reads fails CI.
+what its view reads fails CI. A scene that hosts views awaits its view host's `settled()` (every view it mounted,
+inner regions' included, mounted or failed) before its wire answers, so `ready()` resolves once each frame has drawn
+and the check reads the frames then, with no quiet window to time.
 
 The SDK's own docs and skill ship in `node_modules` at the pinned version (AGENTS.md says where); their rules on
 tests, JSDoc and agent-readiness yield to PRINCIPLES.md. Not yet tried: a touch device's long press, VoiceOver, the

@@ -136,6 +136,7 @@ export const scene = {
     }
     const rowsIn = (/** @type {string} */ tab) => [...tabs().panel(tab).querySelectorAll('[data-setting-row]')].map((r) => /** @type {HTMLElement} */ (r).dataset.settingRow)
 
+    await host.settled()
     return {
       /** The dialog drawn, on the tab its options name, its sections mounted. */
       ready: async () => {

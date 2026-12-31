@@ -64,6 +64,7 @@ export const scene = {
       })
     draw()
 
+    await host.settled()
     return {
       /** A view under each worker, each on its own. */
       ready: async () => {

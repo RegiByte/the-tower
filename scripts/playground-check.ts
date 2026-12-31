@@ -7,9 +7,8 @@
  * claims fails the run too. A scene's fixture falling behind what its view reads is the slip it catches; what a scene's
  * steps check is `tool:lib-ui`'s.
  *
- * A scene's views are imported and mounted after it wires, so the frames are read once the page has gone quiet: no
- * request to the server unanswered, none sent and no failure new for `QUIET_MS`. A page that doesn't go quiet within
- * `SETTLE_MS` fails the run, so a slow machine fails it rather than reading the frames early.
+ * A scene that hosts views waits for its view host's `settled()` before its wire answers, so once `ready()` resolves
+ * every view in every frame has mounted or failed, and the frames are read then.
  *
  *   npm run test:playground
  *
@@ -17,12 +16,9 @@
  * (a sandbox's `/r/playground/`).
  */
 import { servePlayground } from './playground-serve.ts'
-import { type Page, sleep, withPage } from '../src/headless.ts'
+import { withPage } from '../src/headless.ts'
 
 const READY_MS = 60_000
-/** How long the page must stay quiet before its frames are read, and how long it has to get there. */
-const QUIET_MS = 1_500
-const SETTLE_MS = 30_000
 
 type Failure = { scene: string; frame: string; error: string }
 
@@ -37,23 +33,7 @@ const IN_FRAMES = `[
   ...playground.errors().map(({ scene, theme, scheme, error }) => ({ scene, frame: theme + ', ' + scheme, error })),
 ]`
 
-/**
- * Waits until nothing has changed for `QUIET_MS`: the server answered every request, and the page sent none and showed
- * no failure new. False when that never happened within `SETTLE_MS`.
- */
-async function quiet(page: Page, open: () => number): Promise<boolean> {
-  const look = async () => `${open()} ${page.requests.length} ${page.errors.length} ${((await page.eval(IN_FRAMES)) as unknown[]).length}`
-  let last = await look()
-  let since = Date.now()
-  for (const end = Date.now() + SETTLE_MS; Date.now() < end; await sleep(250)) {
-    const now = await look()
-    if (now !== last || open() > 0) (last = now), (since = Date.now())
-    else if (Date.now() - since >= QUIET_MS) return true
-  }
-  return false
-}
-
-async function failures(url: string, open: () => number): Promise<{ frames: number; failures: Failure[] }> {
+async function failures(url: string): Promise<{ frames: number; failures: Failure[] }> {
   return withPage(url, { width: 1280, height: 800, platform: 'MacIntel' }, async (page) => {
     if ((await page.eval('typeof playground')) === 'undefined') return { frames: 0, failures: [{ scene: 'the playground', frame: 'the page', error: `the playground didn't start\n${page.errors.join('\n')}` }] }
     let timer: NodeJS.Timeout | undefined
@@ -62,9 +42,7 @@ async function failures(url: string, open: () => number): Promise<{ frames: numb
       const match = LABEL.exec(line)
       return match ? { scene: match[1]!, frame: match[2]!, error: match[3]! } : { scene: 'the playground', frame: 'the page', error: line }
     })
-    const settled = await quiet(page, open)
-    const restless: Failure[] = settled ? [] : [{ scene: 'the playground', frame: 'the page', error: `the page didn't go quiet for ${QUIET_MS / 1000} s within ${SETTLE_MS / 1000} s, so its views may not have drawn yet` }]
-    const framed = [...unready, ...restless, ...((await page.eval(IN_FRAMES)) as Failure[])]
+    const framed = [...unready, ...((await page.eval(IN_FRAMES)) as Failure[])]
     const claimed = (text: string) => framed.some((f) => text.includes(f.error.split(" couldn't draw: ").at(-1)!))
     const unclaimed = page.errors.filter((text) => !claimed(text)).map((error): Failure => ({ scene: 'the playground', frame: 'the page', error }))
     return { frames: (await page.eval('playground.cells().length')) as number, failures: [...framed, ...unclaimed] }
@@ -85,7 +63,7 @@ async function main() {
   const served = await servePlayground()
   const started = Date.now()
   try {
-    const { frames, failures: found } = await failures(`${served.url}?alone`, served.open)
+    const { frames, failures: found } = await failures(`${served.url}?alone`)
     const seconds = ((Date.now() - started) / 1000).toFixed(1)
     const lines = report(found)
     for (const line of lines) console.log(line)

@@ -75,6 +75,7 @@ export const scene = {
     const items = () => /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.item, .tile')])
     const titles = () => [...root.querySelectorAll('.item b')].map((b) => b.textContent)
 
+    await host.settled()
     return {
       /** Three rows, the plan once at its latest, newest first, with the plan's first line from its headline. */
       ready: async () => {

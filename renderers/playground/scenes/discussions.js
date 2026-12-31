@@ -70,6 +70,7 @@ export const scene = {
         const again = () => (look() ? done(look()) : Date.now() - at > 2000 ? failed(new Error(`${what} never came`)) : setTimeout(again, 30))
         again()
       })
+    await glances.settled()
     return {
       /**
        * plan.md's discussion shows the document at its top: its glance drawn by tower/document, inert, then Open the
