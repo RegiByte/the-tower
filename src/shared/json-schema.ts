@@ -63,6 +63,17 @@ export const zodOfProperty = (schema: Record<string, unknown>, key: string): z.Z
   return root instanceof z.ZodObject && key in root.shape ? (root.shape[key] as z.ZodType) : `the schema has no property ${key}`
 }
 
+/** Whether a schema says something of the values it takes: `{}` and `true` take every value (zod writes `{}` for a loose object's rest). */
+const saysAnything = (schema: unknown): boolean => schema === false || (isObject(schema) && Object.keys(schema).length > 0)
+
+/** The member names an object's schema declares: its own `properties`, and those of its `allOf`, `anyOf` and `oneOf` branches. */
+const declaredMembers = (schema: Record<string, unknown>): Record<string, unknown> =>
+  Object.assign(
+    {},
+    ...[schema.allOf, schema.anyOf, schema.oneOf].flatMap((branches) => (Array.isArray(branches) ? branches.flatMap((b) => (isObject(b) && isObject(b.properties) ? [b.properties] : [])) : [])),
+    isObject(schema.properties) ? schema.properties : {},
+  )
+
 /**
  * Where `value` holds a member `schema` doesn't declare, as paths (`priority`, `steps[].owner`): below an object whose
  * schema names its `properties` and gives no schema for the rest (`additionalProperties`, `patternProperties`), and
@@ -72,7 +83,7 @@ export const undeclaredIn = (schema: unknown, value: unknown, at = ''): string[]
   if (!isObject(schema)) return []
   const below = (key: string) => (at ? `${at}.${key}` : key)
   if (Array.isArray(value)) return isObject(schema.items) ? [...new Set(value.flatMap((v) => undeclaredIn(schema.items, v, `${at}[]`)))] : []
-  if (!isObject(value) || !isObject(schema.properties) || isObject(schema.additionalProperties) || schema.patternProperties !== undefined) return []
-  const declared = schema.properties
+  if (!isObject(value) || !isObject(schema.properties) || saysAnything(schema.additionalProperties) || schema.patternProperties !== undefined) return []
+  const declared = declaredMembers(schema)
   return Object.entries(value).flatMap(([key, v]) => (Object.hasOwn(declared, key) ? undeclaredIn(declared[key], v, below(key)) : [below(key)]))
 }

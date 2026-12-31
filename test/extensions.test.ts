@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { undeclaredIn } from '../src/shared/json-schema.ts'
@@ -598,6 +599,9 @@ test("the members a fact holds that its schema doesn't name are found below decl
   assert.deepEqual(undeclaredIn(schema, fact), ['priority', 'steps[].owner', 'steps[].due'])
   assert.deepEqual(undeclaredIn(schema, { key: 'a2' }), [])
   assert.deepEqual(undeclaredIn({ type: 'object' }, { anything: 1 }), [])
+  const loose = z.toJSONSchema(z.looseObject({ key: z.string(), steps: z.array(z.looseObject({ t: z.string() })) }))
+  assert.deepEqual(undeclaredIn(loose, { key: 'a', extra: 1, steps: [{ t: 'x', owner: 'y' }] }), ['extra', 'steps[].owner'])
+  assert.deepEqual(undeclaredIn({ type: 'object', properties: { a: {} }, allOf: [{ properties: { b: {} } }], anyOf: [{ properties: { c: {} } }] }, { a: 1, b: 2, c: 3, d: 4 }), ['d'])
 })
 
 test("items into a collection of a capability it wants are a note while that capability doesn't run, and a warning when it runs without the collection", () => {
