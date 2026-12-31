@@ -2851,6 +2851,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "openWithChoices": {
+          "since": "2.%NEXT:tower%"
+        },
         "openable": {
           "since": "2.0",
           "stability": "provisional"
@@ -2874,6 +2877,9 @@
         "pickView": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "pickedFor": {
+          "since": "2.%NEXT:tower%"
         },
         "placedEntries": {
           "since": "2.35",
@@ -3010,6 +3016,9 @@
         },
         "LayoutEntry": {
           "since": "2.0"
+        },
+        "OpenWith": {
+          "since": "2.%NEXT:tower%"
         },
         "Overflow": {
           "since": "2.0",
@@ -3304,6 +3313,9 @@
           "since": "2.20",
           "stability": "provisional"
         },
+        "openWithCall": {
+          "since": "2.%NEXT:tower%"
+        },
         "paletteEntries": {
           "since": "2.0",
           "stability": "provisional"
@@ -3365,6 +3377,9 @@
         "MenuSub": {
           "since": "2.16",
           "stability": "provisional"
+        },
+        "OpenWithPick": {
+          "since": "2.%NEXT:tower%"
         },
         "Openable": {
           "since": "2.0",

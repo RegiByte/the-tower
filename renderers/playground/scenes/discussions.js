@@ -30,7 +30,7 @@ export const scene = {
         return { home, messages, names: {}, channels: [channel], last: 0, follows: [], followers: [] }
       },
     }
-    const board = { extensions: [], floors: [], collections: [], adds: {}, themes: {}, offeredThemes: {} }
+    const board = { extensions: [], floors: [], collections: [], adds: {}, themes: {}, offeredThemes: {}, openWith: {} }
     const { viewHost } = await import('/lib/view.js')
     const { busOf, viewsOf } = await import('/lib/layout.js')
     const glances = viewHost({

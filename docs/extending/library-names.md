@@ -586,6 +586,10 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `openingLine` | `/lib/cards.js` | The opening line of a prompt: its first non-empty line with its heading marks and markdown removed, cut at `OPENING_CHARS`. |
 | `openItemOf` | `/lib/view.js` | The id of the item of `collection` on the floor `project` that a location is on, if it is on one. |
 | `openTools` | `/lib/brief.js` | The tool calls, runs of them and messages folded to a line a viewer opened in a drawn brief, by key. |
+| `OpenWith` | `/lib/layout.js` | A choice "Open with…" offers on a subject bearing a type: `view`, a view on its kind that accepts the type at `pane` scale; `picked`, whether it is the user's pick for the type; `fallback`, whether the tower picks it while the user has picked none. |
+| `openWithCall` | `/lib/palette.js` | The config write an "Open with" pick makes, against the board it was picked on: `config/add` of the first pick for its type, `config/set` of another while the key still holds the one read, `config/remove` of the user's pick to leave the tower's; none when there is nothing to change. |
+| `openWithChoices` | `/lib/layout.js` | What "Open with…" offers on `subject`: every view on its kind that draws its type at `pane` scale, on its floor, in `viewsOf` order; none for a subject bearing no type, or with fewer than two to choose between. |
+| `OpenWithPick` | `/lib/palette.js` | Files of `type` opened in `view` from now on, on every renderer: the config's `openWith.<type>` written; `view` undefined removes the user's pick, leaving the tower's. |
 | `optedBadges` | `/lib/layout.js` | The badges folds add beside `subject` that the opt-in region `region` draws: those of the extensions whose fold on its kind names the region in its `optsInto`, ranked as `rankedBadges` ranks them. |
 | `ordered` | `/lib/layout.js` | `views` in a region's layout `order`, the rest after in their own. |
 | `orderMoving` | `/lib/board.js` | The viewer's `order` with the crew headed by the worker keyed `key` moved before the head keyed `before`, or to the end of its floor when `before` is unset: its floor's heads in their new order, then the keys `order` holds for workers on other floors still on the board. |
@@ -630,6 +634,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `pickable` | `/lib/elements.js` | Search results for tower-picker. |
 | `picked` | `/lib/changes.js` | The pick after a click on a line number (`data-pick`): extended within its hunk, dropped when its one line is clicked again. |
 | `Picked` | `/lib/view.js` | What a pick says of itself: all of a passage but whose and where the file is, which the subject drawn says. |
+| `pickedFor` | `/lib/layout.js` | The view the user picked to open files of `type` in (`board.openWith`), among `views`: none while they picked none, or `views` lacks it. |
 | `PickGroup` | `/lib/elements.js` | One named group in display order, with an optional explanation even when empty. |
 | `PickOption` | `/lib/elements.js` | A picker row. |
 | `pickPassages` | `/lib/view.js` | Follows what `source` says is picked in `frame`, a framed file or an element of the page, as passages of the subject the source names, with what acts on the one held (`passage.acts`) in a `<tower-popover>` appended to `host` and opened in the top layer at the passage: over its first line, where it starts, or under it where there is no room above. |

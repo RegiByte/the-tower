@@ -94,7 +94,7 @@ export const scene = {
       keys: DEFAULT_KEYS,
       adds: {},
       themes: {},
-      offeredThemes: {},
+      offeredThemes: {}, openWith: {},
       extensions: [
         {
           id: 'fixture', provides: 'fixture', version: '1.0.0', title: 'Fixture', bundled: false, state: 'started', problems: [],

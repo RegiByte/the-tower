@@ -349,11 +349,17 @@ and a framed document's section are the same thing.
   out only its own regions:
   the tower drops its layout of a region any renderer declares as it resolves
   ([`withRendererLayouts`](ref:hub/src/bridge/extensions.ts#withRendererLayouts)).
-- *Picking a view* ([`pickView`](ref:hub/src/shared/views.ts#pickView)): for a typed subject, the first in the layout's
-  order that accepts it, then the view of the extension declaring the subject's collection, then the core view whose
+- *Picking a view* ([`pickView`](ref:hub/src/shared/views.ts#pickView)): for a typed subject, the view the user
+  picked for that type, the config's `openWith` carried on the board ([`pickedFor`](ref:hub/src/shared/views.ts#pickedFor)),
+  where the region offers it and it accepts the type; then the first in the layout's order that accepts it, then the view of the extension declaring the subject's collection, then the core view whose
   `accepts` fits most specifically (`text/markdown` before `text/*`), then the most specific of the rest, then a
   fallback. So an extension's view takes a type no core view accepts by being installed, and any other only through the
-  order: `tower/text` accepts `text/*`, so `text/csv` is the core's until a layout says otherwise.
+  order or the user's pick: `tower/text` accepts `text/*`, so `text/csv` is the core's until a layout or a pick says
+  otherwise. "Open with", a group in the menu of a document, a showing and a kept item
+  ([`openWithChoices`](ref:hub/src/shared/views.ts#openWithChoices)), lists every view on the subject's kind that draws its
+  type at `pane` scale, and a pick writes `openWith.<type>` with one config edit read against the board
+  ([`openWithCall`](ref:hub/src/shared/subject-menu.ts#openWithCall)); picking the tower's own removes the key. One map
+  for the whole tower, so a pick reaches every region and renderer; a pick that can't apply in a region is passed over.
   [`coreViewOf`](ref:hub/src/shared/views.ts#coreViewOf) is the core's view for a type alone. A subject bearing no type (a
   floor, a collection) is drawn by the order's first, then the view of the extension declaring its collection when
   that view is on its exact kind (`collection.<id>`), then the first offered, the core's first. So the untyped

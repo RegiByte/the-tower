@@ -81,6 +81,8 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   `shown.head`, each holding verbs and commands ([`menu.js`](ref:hub/extensions/phone/renderer/menu.js)): every action
   an extension offers there, as the layout ranks it, its glyph and hint, above the phone's own entries; a press runs it
   as a button of the page does, a destructive one once confirmed, a command with what the phone lends it.
+  A document's ⋯ sheet (a showing, a kept item, a file: any document screen with something to offer) leads with "Open
+  with", the same choices and config write as the page's menu (`openWithMenu`), ticked on the view its type opens in.
 - *A view over the screen.* Its `board.dialog` region is a tall sheet from the screen's foot, titled as the page's
   dialog is (`dialogLabel`): display with a view the region offers on the subject, or on one it is of, opens it there,
   as an extension's command opens its own place on screen (the exports picker). Its height follows the visual viewport,

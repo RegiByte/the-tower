@@ -65,7 +65,7 @@ export const scene = {
       keys: {},
       adds: {},
       themes: {},
-      offeredThemes: {},
+      offeredThemes: {}, openWith: {},
       extensions: [],
     }))
     const bus = busOf()

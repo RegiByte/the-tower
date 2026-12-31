@@ -6,7 +6,7 @@ import { KIT_MEMBERS, type Region } from '../src/shared/regions.ts'
 import { ADDRESS_TYPE, fileSubject, linesAt, linesSubject, shownSubject, subjectAt, type Subject } from '../src/shared/subjects.ts'
 import { CORE_VIEWS, coreViewOf, declaredLayout, displayed, hashOf, layoutOf, locationOf, offeredIn, pickView, shownOf, viewOn, type Location, type Placing, type View } from '../src/shared/views.ts'
 
-const board = { floors: [{ id: 'p', cards: [{ id: 'w1', shown: [{ kind: 'file', at: 100, target: 'a.md' }, { kind: 'file', at: 200, target: 'a.md' }] }] }] } as unknown as Board
+const board = { openWith: {}, floors: [{ id: 'p', cards: [{ id: 'w1', shown: [{ kind: 'file', at: 100, target: 'a.md' }, { kind: 'file', at: 200, target: 'a.md' }] }] }] } as unknown as Board
 
 test('views: a location is written by the grammar and read back, every key and arg one segment, ; only before the pane', () => {
   const locations: Location[] = [
@@ -55,7 +55,7 @@ test("views: a worker's short form names its card and tab, a showing by its targ
 })
 
 test('views: an item is drawn by the view accepting its type most specifically, the owner first, the fallback last', () => {
-  const board = { floors: [{ id: 'p', collections: [{ id: 'drafts', by: 'drafts' }, { id: 'notes' }] }] } as unknown as Board
+  const board = { openWith: {}, floors: [{ id: 'p', collections: [{ id: 'drafts', by: 'drafts' }, { id: 'notes' }] }] } as unknown as Board
   const editor: View = { id: 'drafts/editor', cap: 'drafts', on: ['item.drafts'], accepts: ['text/markdown'], scales: ['pane'], words: { label: 'Draft' } }
   const wide: View = { id: 'x/any', cap: 'x', on: ['item.*'], accepts: ['text/*'], scales: ['pane'], words: { label: 'Any' } }
   const offered = [...CORE_VIEWS, editor, wide]
@@ -74,7 +74,7 @@ test('views: an item is drawn by the view accepting its type most specifically, 
 })
 
 test('views: a file of a checkout is drawn by the views by type, a view for a type first in the order takes it over', () => {
-  const board = { floors: [{ id: 'p', collections: [] }] } as unknown as Board
+  const board = { openWith: {}, floors: [{ id: 'p', collections: [] }] } as unknown as Board
   const code: View = { id: 'files/code', cap: 'files', on: ['file'], accepts: ['text/plain'], scales: ['pane'], words: { label: 'Code' } }
   const pick = (path: string, type: string, order?: string[]) => {
     const at = fileSubject({ card: 'w1', project: 'p', repo: 'r', path, file: `/r/${path}`, text: `files/raw/${path}`, type })
@@ -90,7 +90,7 @@ test('views: a file of a checkout is drawn by the views by type, a view for a ty
 })
 
 test("views: a worker's showing is drawn by the views by type, an address by tower/link; a user's view for a type takes it over by the order", () => {
-  const board = { floors: [{ id: 'p', collections: [] }] } as unknown as Board
+  const board = { openWith: {}, floors: [{ id: 'p', collections: [] }] } as unknown as Board
   const card = { id: 'w1', project: 'p' } as unknown as Card
   const mine: View = { id: 'mine/markdown', cap: 'mine', on: ['shown'], accepts: ['text/markdown'], scales: ['pane'], words: { label: 'Mine' } }
   const wasm: View = { id: 'mine/wasm', cap: 'mine', on: ['shown'], accepts: ['application/wasm'], scales: ['pane'], words: { label: 'Wasm' } }
@@ -125,7 +125,7 @@ test('views: a view on collection.<id> is on that one collection, as one on item
 
 test("views: a floor's trays offer views at row only, the collection's owner's on that one collection first, tower/tray the rest", () => {
   const collection = (id: string, by?: string) => ({ id, label: id, dir: `/c/${id}`, items: [], ...(by && { by }) })
-  const board = { floors: [{ id: 'p', cards: [], collections: [collection('drafts', 'drafts'), collection('games')] }], extensions: [] } as unknown as Board
+  const board = { openWith: {}, floors: [{ id: 'p', cards: [], collections: [collection('drafts', 'drafts'), collection('games')] }], extensions: [] } as unknown as Board
   const tray: View = { id: 'drafts/tray', cap: 'drafts', on: ['collection.drafts'], scales: ['row'], words: { label: 'Drafts' } }
   const editor: View = { id: 'drafts/editor', cap: 'drafts', on: ['item.drafts', 'collection.drafts'], accepts: ['text/markdown'], scales: ['pane'], words: { label: 'Draft' } }
   const views = [...CORE_VIEWS, editor, tray]
@@ -169,7 +169,7 @@ test('views: a view and a command are hidden in the regions they opt out of, unt
 
 test('views: display places a card on its worker view, its children in its tabs, and a view showing cards on the floor', () => {
   const card = { id: 'w1', project: 'p', conversations: [{ id: 'c1' }], shown: [{ kind: 'file', at: 100, target: 'a.md' }, { kind: 'url', at: 200, target: 'http://localhost:5173/' }, { kind: 'file', at: 300, target: 'notes.txt' }] }
-  const board = { floors: [{ id: 'p', cards: [card], collections: [] }], extensions: [] } as unknown as Board
+  const board = { openWith: {}, floors: [{ id: 'p', cards: [card], collections: [] }], extensions: [] } as unknown as Board
   const grid: View = { id: 'grid/grid', cap: 'grid', on: ['floor', 'board'], shows: ['card'], scales: ['pane'], words: { label: 'Grid' } }
   const main: Region = { id: 'board.main', subject: 'board', holds: ['views'], scale: 'pane', arity: 'one' }
   const panes: Region = { id: 'card.panes', subject: 'card', holds: ['views'], scale: 'pane', arity: 'tabs' }

@@ -544,9 +544,36 @@ const fit = (accepts: string[] | undefined, type: string) => (accepts?.includes(
 /** The view among `views` whose `accepts` fits `type` most specifically, the first in order among equals. */
 const bestFit = (views: View[], type: string) => [...views].sort((a, b) => fit(b.accepts, type) - fit(a.accepts, type))[0]
 
+/** The view the user picked to open files of `type` in (`board.openWith`), among `views`: none while they picked none, or `views` lacks it. @since 2.%NEXT:tower% */
+export const pickedFor = (board: Board, views: View[], type: string): View | undefined => {
+  const id = board.openWith[type]
+  return id === undefined ? undefined : views.find((v) => v.id === id)
+}
+
+/**
+ * A choice "Open with…" offers on a subject bearing a type: `view`, a view on its kind that accepts the type at `pane`
+ * scale; `picked`, whether it is the user's pick for the type; `fallback`, whether the tower picks it while the user
+ * has picked none. @since 2.%NEXT:tower%
+ */
+export type OpenWith = { view: View; picked: boolean; fallback: boolean }
+
+/**
+ * What "Open with…" offers on `subject`: every view on its kind that draws its type at `pane` scale, on its floor, in
+ * `viewsOf` order; none for a subject bearing no type, or with fewer than two to choose between. @since 2.%NEXT:tower%
+ */
+export const openWithChoices = (board: Board, views: View[], subject: Subject): OpenWith[] => {
+  const type = (subject.value as Text).type
+  if (type === undefined) return []
+  const drawing = views.filter((v) => viewOn(v.on, subject) && v.scales.includes('pane') && fit(v.accepts, type) && !(subject.project !== undefined && v.off?.includes(subject.project)))
+  if (drawing.length < 2) return []
+  const fallback = pickView({ ...board, openWith: {} }, drawing, undefined, subject)
+  return drawing.map((view) => ({ view, picked: board.openWith[type] === view.id, fallback: view === fallback }))
+}
+
 /**
  * The view that draws `subject` among those a region offers (`offered`, in `viewsOf` order), by `order`, the region's
- * layout order. A subject bearing a type: the first in order that accepts it; else the view of the extension declaring
+ * layout order. A subject bearing a type: the view the user picked for that type (`pickedFor`), when the region offers
+ * it and it accepts the type; else the first in order that accepts it; else the view of the extension declaring
  * the subject's collection, on that exact kind; else the core view accepting it most specifically; else the most specific `accepts`; else
  * a fallback, a view accepting nothing. One bearing none (a floor, a collection): the first in order; the owner's on its exact kind (`exactKind`); the first.
  */
@@ -558,6 +585,7 @@ export const pickView = (board: Board, offered: View[], order: string[] | undefi
   if (type === undefined) return firstIn(offered) ?? owned ?? offered[0]
   const accepting = offered.filter((v) => fit(v.accepts, type))
   return (
+    pickedFor(board, accepting, type) ??
     firstIn(accepting) ??
     (owned && fit(owned.accepts, type) ? owned : undefined) ??
     bestFit(accepting.filter((v) => v.cap === 'tower'), type) ??

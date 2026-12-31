@@ -45,7 +45,7 @@ export const scene = {
     const { mount } = await import('/x/reviews/thread.js')
     const card = { id: 'beowulf', callsign: 'BEOWULF-07', project: 'lab', checkout: 'beowulf-07', lineage: [{ id: 'beowulf' }], x: { reviews: { thread: 'beowulf-07', threadState: { is: 'live' } } } }
     const board = {
-      extensions: [], collections: [], adds: {}, themes: {}, offeredThemes: {}, pending: {}, cards: [card],
+      extensions: [], collections: [], adds: {}, themes: {}, offeredThemes: {}, openWith: {}, pending: {}, cards: [card],
       floors: [{ id: 'lab', worktrees: [{ name: 'beowulf-07', repos: [{ dir: '/lab', branch: 'tower/beowulf-07', head: HEAD }] }], branches: [], cards: [card] }],
     }
     /** @type {{ verb: string, body: unknown }[]} */

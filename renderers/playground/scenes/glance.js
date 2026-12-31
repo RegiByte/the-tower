@@ -49,7 +49,7 @@ export const scene = {
     const { viewHost } = await import('/lib/view.js')
     const { busOf, viewsOf } = await import('/lib/layout.js')
     const { DEFAULT_KEYS } = await import('/lib/keys.js')
-    const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({ floors: [], keys: DEFAULT_KEYS, adds: {}, themes: {}, offeredThemes: {}, extensions: [] }))
+    const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({ floors: [], keys: DEFAULT_KEYS, adds: {}, themes: {}, offeredThemes: {}, openWith: {}, extensions: [] }))
     const memory = memoryTower(doc.documentElement.dataset.scheme ?? 'light')
     const tower = { ...memory, text: async (/** @type {string} */ read) => (read === 'fixture/plan.md' ? MARKDOWN : read === 'fixture/tides.txt' ? TEXT : fail('the glance read something the scene serves no text for', { read })) }
     const kit = { toast: () => {}, notice: () => ({ say() {}, close() {} }), confirm: async () => true, display: () => {}, run: async () => true, bus: busOf() }

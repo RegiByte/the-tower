@@ -93,6 +93,7 @@ its floor's preferred one.
 | `retention.finishedDays` | How many whole days after a worker you started (not a hire, which reports to its hirer) went home (exited, or was sent or let go) an answer of it you haven't seen stays under Finished, on every device and in the Inbox, which forgets what such a worker showed after the same days. A worker on duty in a standing `done` wait shows as finished however long ago it answered. Since 2.194. | 3 |
 | `keys` | Chords that replace the keymap's defaults, by command id: see [Keys](#keys). | the defaults |
 | `extensions` | The extensions the tower runs beside the bundled ones, and the bundled ones' overrides, by id: see [Extensions](#extensions). | the bundled ones |
+| `openWith` | The view a file opens in, by its exact media type, ahead of the one the tower picks: `{"text/markdown": "mdp/preview"}`. Every region of every renderer tries it first, where the region offers that view and it accepts the type; a pick that can't apply there (its extension off, the view at no scale the region draws) is passed over, and the tower picks as it would with none. "Open with" in a document's menu, on the page, the phone and Tower 3D, writes it, and picking the tower's own view removes the key. A worker sets one with `tower config set --key-json '["openWith","text/markdown"]' '"mdp/preview"' --was <the view read>` (`config add` for a first one); the board carries it as `openWith`. Since 2.%NEXT:tower%. | none |
 
 ### A renderer's layout
 

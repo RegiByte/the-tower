@@ -622,6 +622,7 @@ const subjectMenu = subjectMenus(/** @type {HTMLElement & { items: unknown }} */
   pane: (id, view) => goTo({ view: WORKER, subject: `card:${id}`, pane: { view } }),
   file: (does) => void told(tower.run([does.verb, { path: does.path }])),
   copy: (does) => void copyTelling(does.text, does.what, toast),
+  call: (write, press) => void told(pressingAs(press, () => tower.run(write))),
   unkeep: async (does, press) => {
     const c = floorOf(does.project)?.collections.find((d) => d.id === does.collection)
     const item = c?.items.find((i) => i.id === does.id)

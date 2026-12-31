@@ -35,7 +35,7 @@ const floor = {
   ],
 } as unknown as Floor
 
-const board = { floors: [floor], extensions: [], adds: {} } as unknown as Board
+const board = { floors: [floor], extensions: [], adds: {}, openWith: {} } as unknown as Board
 
 const nothingOpen: MenuContext = { open: [], origins: {} }
 

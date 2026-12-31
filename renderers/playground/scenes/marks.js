@@ -51,7 +51,7 @@ export const scene = {
 
     const shown = { kind: 'file', target: '/lab/notes.md', session: 'scene-1', at: 1, title: 'notes.md' }
     const card = { id: 'scene-1', project: 'lab', shown: [shown] }
-    const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({ floors: [{ id: 'lab', cards: [card] }], adds: {}, themes: {}, offeredThemes: {}, extensions: [] }))
+    const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({ floors: [{ id: 'lab', cards: [card] }], adds: {}, themes: {}, offeredThemes: {}, openWith: {}, extensions: [] }))
     const bus = busOf()
     /** What the view said back on the document subject, last. @type {Record<string, { times: number, lines?: number[] }>} */
     let found = {}
