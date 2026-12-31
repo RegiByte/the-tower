@@ -131,7 +131,7 @@
     "thread": {
       "description": "A checkout's review thread, keyed by its checkout.",
       "in": "floor",
-      "list": "threads",
+      "list": "homes",
       "threads": true
     }
   },
@@ -228,9 +228,23 @@
       "x": {
         "type": "object",
         "required": [
-          "threads"
+          "threads",
+          "homes"
         ],
         "properties": {
+          "homes": {
+            "type": "array",
+            "description": "The review home of every checkout git knows (main, each worktree, each kept branch) or a thread file names, by name, as its entry in `threads` where it has a thread file: the floor's reviews.thread subjects. @since 2.%NEXT:reviews%",
+            "items": {
+              "type": "object",
+              "required": ["key", "checkout", "state", "actions"],
+              "properties": {
+                "key": { "type": "string", "description": "<project>/<checkout>: its subject is reviews.thread:floor:<project>/<project>/<checkout>." },
+                "checkout": { "type": "string" },
+                "state": { "type": "object", "required": ["is"] }
+              }
+            }
+          },
           "threads": {
             "type": "array",
             "items": {

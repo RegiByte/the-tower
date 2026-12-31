@@ -834,6 +834,95 @@
                       "n": 1
                     }
                   }
+                ],
+                "homes": [
+                  {
+                    "key": "lab/retry-budget",
+                    "checkout": "retry-budget",
+                    "id": "retry-budget.md",
+                    "tag": "slow-octopus",
+                    "messages": 5,
+                    "landed": false,
+                    "resolved": [],
+                    "state": {
+                      "is": "live"
+                    },
+                    "actions": [
+                      {
+                        "verb": "note",
+                        "call": [
+                          "reviews/append",
+                          {
+                            "project": "lab",
+                            "checkout": "retry-budget"
+                          }
+                        ]
+                      }
+                    ],
+                    "last": {
+                      "author": "FREYR-79",
+                      "at": "2026-10-04 14:55",
+                      "n": 5
+                    }
+                  },
+                  {
+                    "key": "lab/readme",
+                    "checkout": "readme",
+                    "id": "readme.md",
+                    "tag": "early-fox",
+                    "messages": 2,
+                    "landed": false,
+                    "resolved": [],
+                    "state": {
+                      "is": "live"
+                    },
+                    "actions": [
+                      {
+                        "verb": "note",
+                        "call": [
+                          "reviews/append",
+                          {
+                            "project": "lab",
+                            "checkout": "readme"
+                          }
+                        ]
+                      }
+                    ],
+                    "last": {
+                      "author": "RAGNAR-12",
+                      "at": "2026-10-04 13:20",
+                      "n": 2
+                    }
+                  },
+                  {
+                    "key": "lab/old-flags",
+                    "checkout": "old-flags",
+                    "id": "old-flags.md",
+                    "tag": "little-walnut",
+                    "messages": 1,
+                    "landed": false,
+                    "resolved": [],
+                    "state": {
+                      "is": "live"
+                    },
+                    "actions": [
+                      {
+                        "verb": "note",
+                        "call": [
+                          "reviews/append",
+                          {
+                            "project": "lab",
+                            "checkout": "old-flags"
+                          }
+                        ]
+                      }
+                    ],
+                    "last": {
+                      "author": "user",
+                      "at": "2026-10-04 11:40",
+                      "n": 1
+                    }
+                  }
                 ]
               }
             },
@@ -913,7 +1002,7 @@
               {
                 "kind": "reviews.thread",
                 "in": "floor",
-                "list": "threads"
+                "list": "homes"
               }
             ],
             "views": [
@@ -1980,6 +2069,95 @@
                       "n": 1
                     }
                   }
+                ],
+                "homes": [
+                  {
+                    "key": "lab/retry-budget",
+                    "checkout": "retry-budget",
+                    "id": "retry-budget.md",
+                    "tag": "slow-octopus",
+                    "messages": 5,
+                    "landed": false,
+                    "resolved": [],
+                    "state": {
+                      "is": "live"
+                    },
+                    "actions": [
+                      {
+                        "verb": "note",
+                        "call": [
+                          "reviews/append",
+                          {
+                            "project": "lab",
+                            "checkout": "retry-budget"
+                          }
+                        ]
+                      }
+                    ],
+                    "last": {
+                      "author": "FREYR-79",
+                      "at": "2026-10-04 14:55",
+                      "n": 5
+                    }
+                  },
+                  {
+                    "key": "lab/readme",
+                    "checkout": "readme",
+                    "id": "readme.md",
+                    "tag": "early-fox",
+                    "messages": 2,
+                    "landed": false,
+                    "resolved": [],
+                    "state": {
+                      "is": "live"
+                    },
+                    "actions": [
+                      {
+                        "verb": "note",
+                        "call": [
+                          "reviews/append",
+                          {
+                            "project": "lab",
+                            "checkout": "readme"
+                          }
+                        ]
+                      }
+                    ],
+                    "last": {
+                      "author": "RAGNAR-12",
+                      "at": "2026-10-04 13:20",
+                      "n": 2
+                    }
+                  },
+                  {
+                    "key": "lab/old-flags",
+                    "checkout": "old-flags",
+                    "id": "old-flags.md",
+                    "tag": "little-walnut",
+                    "messages": 1,
+                    "landed": false,
+                    "resolved": [],
+                    "state": {
+                      "is": "live"
+                    },
+                    "actions": [
+                      {
+                        "verb": "note",
+                        "call": [
+                          "reviews/append",
+                          {
+                            "project": "lab",
+                            "checkout": "old-flags"
+                          }
+                        ]
+                      }
+                    ],
+                    "last": {
+                      "author": "user",
+                      "at": "2026-10-04 11:40",
+                      "n": 1
+                    }
+                  }
                 ]
               }
             },
@@ -2059,7 +2237,7 @@
               {
                 "kind": "reviews.thread",
                 "in": "floor",
-                "list": "threads"
+                "list": "homes"
               }
             ],
             "views": [
@@ -3144,6 +3322,95 @@
                       "n": 1
                     }
                   }
+                ],
+                "homes": [
+                  {
+                    "key": "lab/retry-budget",
+                    "checkout": "retry-budget",
+                    "id": "retry-budget.md",
+                    "tag": "slow-octopus",
+                    "messages": 5,
+                    "landed": false,
+                    "resolved": [],
+                    "state": {
+                      "is": "live"
+                    },
+                    "actions": [
+                      {
+                        "verb": "note",
+                        "call": [
+                          "reviews/append",
+                          {
+                            "project": "lab",
+                            "checkout": "retry-budget"
+                          }
+                        ]
+                      }
+                    ],
+                    "last": {
+                      "author": "FREYR-79",
+                      "at": "2026-10-04 14:55",
+                      "n": 5
+                    }
+                  },
+                  {
+                    "key": "lab/readme",
+                    "checkout": "readme",
+                    "id": "readme.md",
+                    "tag": "early-fox",
+                    "messages": 2,
+                    "landed": false,
+                    "resolved": [],
+                    "state": {
+                      "is": "live"
+                    },
+                    "actions": [
+                      {
+                        "verb": "note",
+                        "call": [
+                          "reviews/append",
+                          {
+                            "project": "lab",
+                            "checkout": "readme"
+                          }
+                        ]
+                      }
+                    ],
+                    "last": {
+                      "author": "RAGNAR-12",
+                      "at": "2026-10-04 13:20",
+                      "n": 2
+                    }
+                  },
+                  {
+                    "key": "lab/old-flags",
+                    "checkout": "old-flags",
+                    "id": "old-flags.md",
+                    "tag": "little-walnut",
+                    "messages": 1,
+                    "landed": false,
+                    "resolved": [],
+                    "state": {
+                      "is": "live"
+                    },
+                    "actions": [
+                      {
+                        "verb": "note",
+                        "call": [
+                          "reviews/append",
+                          {
+                            "project": "lab",
+                            "checkout": "old-flags"
+                          }
+                        ]
+                      }
+                    ],
+                    "last": {
+                      "author": "user",
+                      "at": "2026-10-04 11:40",
+                      "n": 1
+                    }
+                  }
                 ]
               }
             },
@@ -3223,7 +3490,7 @@
               {
                 "kind": "reviews.thread",
                 "in": "floor",
-                "list": "threads"
+                "list": "homes"
               }
             ],
             "views": [
