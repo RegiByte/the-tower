@@ -17,6 +17,7 @@
     "hub/extensions/reviews/server.ts#ofCard",
     "hub/extensions/reviews/server.ts#pinnedRefusal",
     "hub/extensions/reviews/server.ts#readsFork",
+    "hub/extensions/reviews/server.ts#alsoReviewing",
     "hub/extensions/reviews/server.ts#settleReviewer",
     "hub/extensions/reviews/extension.json",
     "hub/src/bridge/board.ts#withReports",
@@ -116,7 +117,10 @@ and how its findings reach the author.
   the author's (`git range-diff` skips a rebased commit whose patch is unchanged), then posts a verdict on the new head
   (the `reviews:review` skill's *Sent back*). The rule doesn't change: every patch that lands was read by a reviewer, the
   earlier ones in its first verdict and the fix-ups in its re-check. A reviewer gone home means a fresh review: a new
-  fork from a new snapshot.
+  fork from a new snapshot. Running `review` again while a reviewer is on duty still hires, since a second,
+  independent review (another model or runtime) is a real ask. Its answer names the reviewers of that worker already
+  on duty and the `send` that would have them re-check instead
+  ([`alsoReviewing`](ref:hub/extensions/reviews/server.ts#alsoReviewing)), and the threads skill gives both paths.
 - *A review outlives its author.* The launch contributor gives the reviewer's crew edge `stays` ([[crews]]), so when its
   author is sent home, by the user, by its hirer or by itself, before the verdict, `send-home` moves the reviewer up to
   the author's own lead instead of ending it, and its notes still land in the author's round. Authors hand off mid-review, and
