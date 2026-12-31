@@ -242,7 +242,9 @@ cursor. Derive what you already did from the log, not your cursor: your own mess
 **Stores** are declared in the manifest and named by the capability. `collections` join the floors the extension is
 on, or with `"scope": "system"` are one tower-wide collection that `ctx.collections` reaches with the project
 `_tower`. One on floors may ask for `"palette": true`, its items listed in a renderer's palette by title, and an `order`,
-where its tray sorts among the floor's (both since 2.85). One marked `owned` declares its five `doors`, each a verb or read of its own manifest, not deprecated, a read
+where its tray sorts among the floor's (both since 2.85). A collection the config already keeps may be declared too, its
+items then parsed by the extension's `parse`: an asks board is an asks extension that declares the floor's `asks` and
+parses each ask into fields, its items read in place, never copied. One marked `owned` declares its five `doors`, each a verb or read of its own manifest, not deprecated, a read
 of the core's such as `tower/board`, or `{ "none": "<why the domain has no such act>" }`; the generic writes
 (`collection/*`, `tower keep`) are refused there, naming its create door. `streams` live at
 `streams/{system|projects/<p>}/<cap>.<name>/`, written only by the extension. `facts` are session facts logged as
@@ -258,6 +260,11 @@ own manifest's schema for their code. The rest are read past, never edited, and 
 `read-past` problem: a note at `streams.<name>` for a code its manifest doesn't declare, and a warning at
 `streams.<name>.facts.<code>`, with the first place that fails, for a fact off that code's schema. So a major that narrows a code's schema reads past its own older
 facts: keep the old code readable with a schema at least as wide, or write the narrower shape under a new code.
+A stream's name is permanent, as the tower's own renamed streams are: a capability's facts stay in the stream they
+were first written to, and a new stream holds only new codes. A version that writes its old kind of fact to a new
+stream leaves it where every other implementation still reads the old one and finds nothing new (`tower extensions
+replay` says it as a stream the reader declares none of): a task that moves is a new code, `moved`, in the stream that
+holds the tasks.
 For the same reason a fact's schema is open (since 2.208): one that closes an object anywhere in it to the
 keys it names (`additionalProperties` or `unevaluatedProperties` false) is `invalid` at that object's path, since a
 fact another implementation writes with one more field would be read past whole: an error that refuses the extension
