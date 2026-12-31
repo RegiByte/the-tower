@@ -1,22 +1,20 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { API_FILE, RECORD } from '../scripts/stamps.ts'
 import { daemons, importsOf } from '../src/machine.ts'
 import { systemPaths } from '../src/shared/paths.ts'
-import { PENDING } from '../src/shared/versions.ts'
 
 /**
  * `tower update` reads the host, terms and jobs daemons as stale when a file their code is built from was written after
  * they started (`changedSince`), and restarting one ends every session, shell or running job. A file every release
- * rewrites (its record, the API's version, any file holding a pending stamp) in a daemon's import graph would read it
- * as stale after every release, so none may be there.
+ * rewrites (its record, and the API's version) in a daemon's import graph would read it as stale after every release,
+ * so neither may be there.
  */
 
 const REPO = path.join(import.meta.dirname, '..')
 
-const movedByRelease = (file: string): boolean => file === RECORD || file === API_FILE || new RegExp(PENDING.source).test(readFileSync(path.join(REPO, file), 'utf8'))
+const movedByRelease = (file: string): boolean => file === RECORD || file === API_FILE
 
 /** The imports that lead from `from` to `to`, the first found breadth first. */
 const chainTo = (graph: Record<string, string[]>, from: string, to: string): string[] => {
