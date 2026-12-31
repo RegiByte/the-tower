@@ -30,10 +30,11 @@ export type CardPart = {
 }
 
 /**
- * A checkout's review home on the board, its `reviews.thread` subject: `key`, `<project>/<checkout>`; where its work
- * stands; and `note` offered while that work is live. @since 3.%NEXT:reviews%
+ * A checkout's review home on the board, its `reviews.thread` subject: `key`, `<project>/<checkout>`, and `id` the
+ * same, by which the board diffs the list item by item; where its work stands; and `note` offered while that work is
+ * live. @since 3.%NEXT:reviews%
  */
-export type ReviewHome = { key: string; checkout: string; state: CheckoutState } & NoteOffers
+export type ReviewHome = { key: string; id: string; checkout: string; state: CheckoutState } & NoteOffers
 
 /** The reviews part of a floor: the review home of every checkout git knows, by name, its subjects. @since 3.%NEXT:reviews% */
 export type FloorPart = { homes: ReviewHome[] }
@@ -67,6 +68,7 @@ export const floorHomes = (floor: Floor): ReviewHome[] => {
   const read = checkoutsOf(floor)
   return [...new Set(checkoutNames(floor))].sort().map((checkout) => {
     const state = checkoutState(checkout, read)
-    return { key: `${floor.id}/${checkout}`, checkout, state, ...noteOffers(floor.id, checkout, state.is === 'live') }
+    const key = `${floor.id}/${checkout}`
+    return { key, id: key, checkout, state, ...noteOffers(floor.id, checkout, state.is === 'live') }
   })
 }

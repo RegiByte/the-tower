@@ -192,10 +192,11 @@
             "description": "The review home of every checkout git knows (main, each worktree, each kept branch), by name: the floor's reviews.thread subjects. @since 3.%NEXT:reviews%",
             "items": {
               "type": "object",
-              "required": ["key", "checkout", "state", "actions"],
+              "required": ["key", "id", "checkout", "state", "actions"],
               "additionalProperties": false,
               "properties": {
                 "key": { "type": "string", "description": "<project>/<checkout>: its subject is reviews.thread:floor:<project>/<project>/<checkout>." },
+                "id": { "type": "string", "description": "The same as `key`, by which the board diffs the list item by item." },
                 "checkout": { "type": "string" },
                 "state": { "type": "object", "required": ["is"] },
                 "actions": { "type": "array" }
