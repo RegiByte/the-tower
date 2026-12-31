@@ -456,7 +456,7 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
  * path copied, "Open with" and extensions' actions. A menu never offers what a click
  * on its subject does already. Ticks (`open`) for what `ctx.open` holds.
  * Each line's id is its own in the menu, and a menu that would hold two alike throws. Undefined for a key the board
- * doesn't hold, or of another kind.
+ * doesn't hold, or of another kind, and for a held file with nothing to offer.
  */
 export const subjectMenu = (board: Board, key: string, ctx: MenuContext): SubjectMenu | undefined => {
   const at = key.indexOf(':')
@@ -496,6 +496,7 @@ export const subjectMenu = (board: Board, key: string, ctx: MenuContext): Subjec
   }
   const held = ctx.held?.(key)
   if (held?.kind === 'message') return unique(key, messageMenu(board, held))
-  if (held?.kind === 'file') return unique(key, fileMenu(board, held))
-  return undefined
+  if (held?.kind !== 'file') return undefined
+  const m = fileMenu(board, held)
+  return m.groups.length ? unique(key, m) : undefined
 }
