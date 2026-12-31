@@ -4,7 +4,7 @@
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
-    "tower": "2.206"
+    "tower": "2.%NEXT:tower%"
   },
   "wants": { "guides": "1.0" },
   "items": { "guides": "guides" },
@@ -441,6 +441,7 @@
       }
     },
     "hire": {
+      "message": { "type": "object", "required": ["hired"], "properties": { "hired": { "type": "object", "required": ["reviewer", "of", "worktree"], "properties": { "reviewer": { "type": "string" }, "of": { "type": "string" }, "worktree": { "type": "string" } } } } },
       "scope": "project",
       "input": {
         "type": "object",
@@ -555,6 +556,7 @@
       }
     },
     "note": {
+      "message": { "type": "object", "required": ["finding", "heads"], "properties": { "finding": { "enum": ["bug", "risk", "nit"] }, "heads": { "type": "array", "items": { "type": "object", "required": ["repo", "sha"], "properties": { "repo": { "type": "string" }, "sha": { "type": "string" } } } } } },
       "scope": "project",
       "input": {
         "type": "object",
@@ -626,6 +628,7 @@
       }
     },
     "verdict": {
+      "message": { "type": "object", "required": ["verdict", "heads"], "properties": { "verdict": { "enum": ["ship", "fix first", "rethink"] }, "heads": { "type": "array", "items": { "type": "object", "required": ["repo", "sha"], "properties": { "repo": { "type": "string" }, "sha": { "type": "string" } } } } } },
       "scope": "project",
       "input": {
         "type": "object",
@@ -744,6 +747,7 @@
       }
     },
     "review": {
+      "message": { "type": "object", "required": ["hired"], "properties": { "hired": { "type": "object", "required": ["reviewer", "of", "worktree"], "properties": { "reviewer": { "type": "string" }, "of": { "type": "string" }, "worktree": { "type": "string" } } } } },
       "scope": "system",
       "input": {
         "type": "object",
@@ -1006,9 +1010,9 @@
     }
   },
   "answers": {
-    "tower/discard.record": {}
+    "tower/discard.record": { "message": { "type": "object", "required": ["discarded"], "properties": { "discarded": { "const": true } } } }
   },
   "triggers": {
-    "board": {}
+    "board": { "message": { "type": "object", "required": ["moved", "of", "thread"], "properties": { "moved": { "type": "string" }, "of": { "type": "string" }, "thread": { "type": "string" } } } }
   }
 }
