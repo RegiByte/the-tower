@@ -16,6 +16,8 @@ export type MessageView = {
   n: number
   at: string
   t: 'post' | 'reply'
+  /** The message a reply answers. */
+  re?: number
   text: string
   root: number
   home: string

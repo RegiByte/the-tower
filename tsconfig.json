@@ -16,7 +16,8 @@
     "allowJs": true,
     "paths": {
       "/lib/*.js": ["./src/lib/*.ts"],
-      "/lib-ui/*.js": ["./src/lib-ui/*.ts"]
+      "/lib-ui/*.js": ["./src/lib-ui/*.ts"],
+      "/x/comms/*.js": ["./extensions/comms/client/*.ts"]
     }
   },
   "include": [

@@ -95,6 +95,10 @@ export const referenceCss = `
   & .src details[open] summary { font-style: normal; }
   & .src details[open] .cut, & .src details:not([open]) .whole { display: none; }
   & .src blockquote { margin: 2px 0 4px; padding-inline-start: var(--sp-s); border-inline-start: 2px solid var(--line); color: var(--muted); font: var(--fs-s)/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  & .src-lines { flex-basis: 100%; margin: 2px 0 4px; padding: var(--sp-xs) var(--sp-s); border-radius: var(--radius-control); background: var(--sunk); color: var(--ink);
+    font: var(--fs-s)/1.5 var(--mono); overflow-x: auto; }
+  & .src-lines span { display: block; white-space: pre; }
+  & .src-lines span::before { content: attr(data-line); display: inline-block; min-width: 3ch; margin-inline-end: var(--sp-m); color: var(--muted); text-align: end; user-select: none; }
   @media (hover: none) {
     & .src, & .src-open, & .src summary { min-height: 44px; }
     & .src summary { display: flex; align-items: center; }
@@ -269,6 +273,10 @@ const sourceName = (key: string, found: ReturnType<typeof viewOf>, links: RefLin
   return `<${tag} class="src-open" ${attrs} aria-label="${esc(words)}" data-tip="${esc(words)}">${kindIcon(read.kind)}<span>${esc(view.name)}</span></${tag}>`
 }
 
+/** Quoted lines of a file (a `lines:` source), drawn whole as code, each with its number in the file. */
+const linesQuote = (name: string, from: number, quote: string) =>
+  `<pre class="src-lines" aria-label="${esc(`Lines quoted from ${name}`)}">${quote.split('\n').map((line, i) => `<span data-line="${from + i}">${esc(line)}</span>`).join('')}</pre>`
+
 /** A source's quote, folded under its cut words and opened in place to the whole of it. */
 const quoteFold = (name: string, quote: string) =>
   `<details data-owned="attributes"><summary aria-label="${esc(`Quoted from ${name}`)}"><span class="cut">${esc(cutQuote(quote))}</span><span class="whole">Hide the quote</span></summary><blockquote>${esc(quote)}</blockquote></details>`
@@ -288,13 +296,16 @@ const sourceHtml = (ref: Ref, subjects: readonly SubjectView[] | undefined, link
   const place = (!isBadKey(read) && placeWords(read)) || (ref.t === 'subject' ? ref.where : undefined)
   const where = place || found?.view.where
   const gone = found?.view.gone ? '<span class="gone-word">gone</span>' : ''
-  return `<li class="src">${sourceName(key, found, links)}${where ? `<span class="src-where">${esc(where)}</span>` : ''}${gone}${ref.quote ? quoteFold(found?.view.name ?? key, ref.quote) : ''}</li>`
+  const from = !isBadKey(read) && read.kind === 'lines' ? /#(\d+)-\d+$/.exec(key)?.[1] : undefined
+  const quote = !ref.quote ? '' : from ? linesQuote(found?.view.name ?? key, Number(from), ref.quote) : quoteFold(found?.view.name ?? key, ref.quote)
+  return `<li class="src">${sourceName(key, found, links)}${where ? `<span class="src-where">${esc(where)}</span>` : ''}${gone}${quote}</li>`
 }
 
 /**
  * A message's sources, what it was written from, as a quiet row under its words: each by its kind's icon and name,
  * its place, else where it is (the whole of both in its tip and accessible name), and the words it quotes folded under
- * their cut first line. Named "Sources" for assistive technology, with no heading drawn. None for a message with no sources. @since 2.193
+ * their cut first line, or, for lines of a file (since 2.%NEXT:tower%), drawn whole as code with each line's number. Named
+ * "Sources" for assistive technology, with no heading drawn. None for a message with no sources. @since 2.193
  */
 export const sourcesHtml = (refs: readonly Ref[] | undefined, subjects: readonly SubjectView[] | undefined, links: RefLinks) =>
   refs?.length ? `<ul class="sources" aria-label="Sources">${refs.map((ref) => sourceHtml(ref, subjects, links)).join('')}</ul>` : ''
