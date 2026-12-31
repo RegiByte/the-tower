@@ -443,7 +443,7 @@ type (`value.type`, `mediaTypeOf` in `/lib/files.js`). The core's (`tower/docume
 `tower/video`, `tower/pdf` (since 2.81), `tower/text`, the fallback `tower/file`, and `tower/link` for an address on `shown`) are on `item.*`,
 `shown` and `file`; `viewsOf` lists what each accepts. `pickView` decides among the views a region offers. So a view for
 a type no core view takes draws it by being installed. One for a type the core draws is never picked by being
-installed: the user picks it with "Open with" in the document's menu, which writes the config's `openWith` (since
+installed: the user picks it with "Open with" in the menu of a document, a showing, a kept item or a checkout file, which writes the config's `openWith` (since
 2.%NEXT:tower%), and `pickView` tries that pick first in every region of every renderer (`pickedFor`), where the
 region offers the view; `openWithChoices` of `/lib/layout.js` lists the views a menu offers, and `openWithCall` of
 `/lib/palette.js` the config write a pick makes. A layout can also take a type over for one region, in the main pane
@@ -468,7 +468,10 @@ view that finds a file hands it to a region on `file` it declares, and the layou
 open it, which `tower/document` scrolls to. `linkedFile(from, href)` resolves a relative link to another file of the
 repo. Display walks up to its card, whose tabs hand it to a view that `shows: ["file"]`, as the files example's
 explorer does; the location names the file in its pane, so the link is an address a reload reads again. What the pick
-passes over is offered as "Open <label>" (`openable`).
+passes over is offered as "Open <label>" (`openable`). A view that publishes the file it has open on the page's bus
+(`kit.bus`) gives it a subject menu (since 2.%NEXT:tower%), the ⋯ its `menuButton` draws on the file's key: its file in
+Finder and the editor and its path copied, where it has a `file`; "Open with", where two views draw its type; then the
+commands on `file`. A key nobody publishes has no menu.
 
 **Locations.** Where a renderer is (`Location` in `/lib/view.js`) is written in its URL by one grammar, which `hashOf`
 and `locationOf(hash, board)` in `/lib/layout.js` write and read: `#v/grid/grid/floor%3Alab`. `locationOf` also reads a

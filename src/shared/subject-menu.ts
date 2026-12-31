@@ -23,7 +23,7 @@ import { originIconName, SHELF_ICON_NAME, type IconName } from './icons.ts'
 import { shelfKind } from './shelf-words.ts'
 import type { ActionPick, AddedPick, GoTarget, OpenPick } from './palette.ts'
 import type { Hold } from './regions.ts'
-import { type Subject, cardSubject, collectionSubject, floorSubject, itemSubject, shownSubject, subjectAt } from './subjects.ts'
+import { type CheckoutFile, type Subject, cardSubject, collectionSubject, floorSubject, itemSubject, shownSubject, subjectAt } from './subjects.ts'
 import { earlierLabel, UNLISTED_VERBS, VERB_WORDS, verbHint, verbId, type VerbId } from './verb-words.ts'
 
 /** Showing the subject a key names, in the view the renderer picks for it. */
@@ -241,11 +241,17 @@ const workerLine = (c: Card): MenuLine[] => {
 /** A file's full path onto the clipboard, a line of every menu on a file. */
 const copyPathLine = (path: string): MenuLine => ({ id: 'copy-path', label: 'Copy path', hint: path, icon: 'copy', does: { t: 'copy', text: path, what: 'the path' } })
 
+/** A file on disk revealed in Finder. */
+const revealLine = (path: string): MenuLine => ({ id: 'reveal', label: 'Reveal in Finder', hint: path, icon: 'finder', does: { t: 'file', verb: 'reveal', path } })
+
+/** A file on disk opened in the user's editor. */
+const editLine = (path: string): MenuLine => ({ id: 'edit', label: 'Open in your editor', hint: path, icon: 'editor', does: { t: 'file', verb: 'edit', path } })
+
 /** A showing's own lines, by id: a browser tab, a file's Finder, editor and path, and its worker's tab. */
 const SHOWN_LINES = {
   out: (c: Card, s: CardShown): MenuLine[] => [{ id: 'out', label: 'Open in a browser tab', hint: s.target, icon: 'remote', does: { t: 'link', href: shownTabHref(c, s) } }],
-  reveal: (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [{ id: 'reveal', label: 'Reveal in Finder', hint: s.target, icon: 'finder', does: { t: 'file', verb: 'reveal', path: s.target } }] : []),
-  edit: (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [{ id: 'edit', label: 'Open in your editor', hint: s.target, icon: 'editor', does: { t: 'file', verb: 'edit', path: s.target } }] : []),
+  reveal: (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [revealLine(s.target)] : []),
+  edit: (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [editLine(s.target)] : []),
   'copy-path': (_: Card, s: CardShown): MenuLine[] => (s.kind === 'file' ? [copyPathLine(s.target)] : []),
   worker: (c: Card): MenuLine[] => workerLine(c),
 } satisfies Record<string, (c: Card, s: CardShown) => MenuLine[]>
@@ -386,6 +392,24 @@ const messageMenu = (board: Board, subject: Subject): SubjectMenu => {
   }
 }
 
+/**
+ * A checkout file's menu, which the view that holds it draws already: its file in Finder and the editor and its path
+ * onto the clipboard where it has one (`file`), the views that can open its type ("Open with"), then extensions' actions
+ * on it. A file is a viewer subject, so the menu is drawn from what the view that draws it holds.
+ */
+const fileMenu = (board: Board, subject: Subject): SubjectMenu => {
+  const { path, file } = subject.value as CheckoutFile
+  const name = base(path)
+  return {
+    title: name,
+    groups: groups(
+      { label: name, lines: file ? [revealLine(file), editLine(file), copyPathLine(file)] : [] },
+      openWithGroup(board, subject),
+      { label: 'Extensions', lines: addedLines(board, subject) },
+    ),
+  }
+}
+
 /** Every line of `m`, its submenus' included. */
 const linesOf = (m: SubjectMenu): MenuLine[] => m.groups.flatMap((g) => g.lines.flatMap((l) => ('lines' in l ? l.lines : [l])))
 
@@ -427,7 +451,9 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
  * conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions'
  * actions; a kept item its file, a browser tab, deleting it and extensions' actions; a collection every item, its
  * folder and extensions' actions; a document a browser tab, its file and extensions' actions; a message the renderer
- * holds (`message:<n>`, `ctx.held`, @since 2.190) its markdown copied and extensions' actions. A menu never offers what a click
+ * holds (`message:<n>`, `ctx.held`, @since 2.190) its markdown copied and extensions' actions; a checkout file the
+ * renderer holds (`file:<card>/<repo>/<path>`, `ctx.held`, @since 2.%NEXT:tower%) its file in Finder and the editor, its
+ * path copied, "Open with" and extensions' actions. A menu never offers what a click
  * on its subject does already. Ticks (`open`) for what `ctx.open` holds.
  * Each line's id is its own in the menu, and a menu that would hold two alike throws. Undefined for a key the board
  * doesn't hold, or of another kind.
@@ -470,5 +496,6 @@ export const subjectMenu = (board: Board, key: string, ctx: MenuContext): Subjec
   }
   const held = ctx.held?.(key)
   if (held?.kind === 'message') return unique(key, messageMenu(board, held))
+  if (held?.kind === 'file') return unique(key, fileMenu(board, held))
   return undefined
 }
