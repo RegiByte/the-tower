@@ -52,7 +52,7 @@
     "hub/src/shared/markdown.ts#fenceText",
     "hub/src/shared/highlight.ts#fenceLang",
     "hub/src/shared/highlight.ts#highlightCss",
-    "hub/extensions/reviews/client/panel.ts#reviewsHtml",
+    "hub/extensions/reviews/client/thread.ts#mount",
     "hub/src/shared/model.ts#briefConfig",
     "hub/src/tower/http-reads.ts#conversations",
     "hub/src/directory.ts#threadLines",
@@ -308,8 +308,8 @@ renderer can draw the brief alike, inline.
   ([[renderer-is-disposable]]). Rendered, it is `markdownHtml` with highlighted fences
   ([`fenceLang`](ref:hub/src/shared/highlight.ts#fenceLang), [`fenceText`](ref:hub/src/shared/markdown.ts#fenceText),
   [`markdownCss`](ref:hub/src/shared/markdown.ts#markdownCss), [`highlightCss`](ref:hub/src/shared/highlight.ts#highlightCss));
-  a review note's body is drawn the same way in the shared Reviews panel
-  ([`reviewsHtml`](ref:hub/extensions/reviews/client/panel.ts#reviewsHtml)).
+  a review message's body is drawn the same way in the review view
+  ([`mount`](ref:hub/extensions/reviews/client/thread.ts#mount)).
 - *Inline in every renderer.* The tower page draws it in its Brief pane, Tower 3D at its desks with the same Brief and
   in its reader's [Logbook](ref:hub/extensions/tower3d/renderer/src/ui.ts#logbookBriefHtml) ([[logbook]]), and `tower agent` prints the current
   session's conversations in full ([`threadLines`](ref:hub/src/directory.ts#threadLines)) and one line per earlier

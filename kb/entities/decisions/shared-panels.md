@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Shared panels: one Changes, one Stats and one Extensions for every renderer",
   "summary": "The Changes, Stats and Extensions panels are pure views gathered in one module, `panels.ts`, the Reviews and Policies panels their extensions' own, gathered from a module per concern (view model in, html out), with the logic of picking lines, one stylesheet and a data-attribute protocol each renderer wires; renderers keep their own state and wiring.",
@@ -11,8 +11,7 @@
     "hub/src/shared/panels.ts",
     "hub/src/shared/changes-panel.ts#markedChangesHtml",
     "hub/src/shared/changes-panel.ts#changesPanelHtml",
-    "hub/extensions/reviews/client/panel.ts#reviewsHtml",
-    "hub/extensions/reviews/client/panel.ts#threadViewOf",
+    "hub/extensions/reviews/client/thread.ts#mount",
     "hub/src/shared/stats-panel.ts#statsHtml",
     "hub/src/shared/stats-panel.ts#statsQuery",
     "hub/src/shared/panel-kit.ts#drawPanel",
@@ -24,7 +23,6 @@
     "hub/src/shared/changes-panel.ts#keepingViewedFileTop",
     "hub/src/shared/file-acts.ts#fileCall",
     "hub/src/shared/panels-css.ts#panelsCss",
-    "hub/extensions/reviews/client/panel-css.ts#reviewsPanelCss",
     "hub/extensions/policies/client/panel-css.ts#policiesPanelCss",
     "hub/src/shared/highlight.ts#highlightCss",
     "hub/src/shared/changes-panel.ts#rowCode",
@@ -56,11 +54,9 @@ are the same view in every renderer; only where they sit, their state and a few 
   ([`statsHtml`](ref:hub/src/shared/stats-panel.ts#statsHtml) over a `/stats` read, ranges asked by
   [`statsQuery`](ref:hub/src/shared/stats-panel.ts#statsQuery), [[stats]]) and Extensions
   ([`extensionsPanelHtml`](ref:hub/src/shared/extensions-panel.ts#extensionsPanelHtml) over `board.extensions`, held in a
-  main pane by the core view `tower/extensions`, [[extensions]]). The Reviews and Policies panels are their
-  extensions' alone: `/x/reviews/panel.js`
-  ([`reviewsHtml`](ref:hub/extensions/reviews/client/panel.ts#reviewsHtml) over `x.reviews`, [[review-threads]], whose
-  view model [`threadViewOf`](ref:hub/extensions/reviews/client/panel.ts#threadViewOf) builds) and
-  `/x/policies/panel.js` ([[policies]]). Each takes a view model and reads nothing global. The logic of rows, picks,
+  main pane by the core view `tower/extensions`, [[extensions]]). The review view and the Policies panel are their
+  extensions' alone: `/x/reviews/thread.js` ([`mount`](ref:hub/extensions/reviews/client/thread.ts#mount), drawing a
+  round with comms' thread drawing, [[review-views]]) and `/x/policies/panel.js` ([[policies]]). Each takes a view model and reads nothing global. The logic of rows, picks,
   anchors and marks lives beside them as pure functions. The tower page mounts Stats as the core `tower/stats` view and, in the core `tower/changes`
   view ([`mount`](ref:hub/src/views/changes.ts#mount)), Changes; Tower 3D draws Stats, mounts `tower/card` at its desk, whose tabs
   are `tower/changes` and `reviews/thread` among the rest, and the reviews extension's `reviews/checkout-thread` view in its reader, on a
@@ -99,10 +95,8 @@ are the same view in every renderer; only where they sit, their state and a few 
 - *One stylesheet* ([`panelsCss`](ref:hub/src/shared/panels-css.ts#panelsCss)), scoped under the core views' own roots
   (`.changes-panel`, `.stats-panel`). Each renderer adds it as a `<style>`, in the design's cascade layer through `componentsLayer` as a view
   that draws a panel does too ([[cascade-layers]]), and sizes the element the panel is drawn in.
-  An extension's panel keeps its own look beside it: the Reviews panel's
-  ([`reviewsPanelCss`](ref:hub/extensions/reviews/client/panel-css.ts#reviewsPanelCss), its quotes coloured by
-  [`highlightCss`](ref:hub/src/shared/highlight.ts#highlightCss) under its own root) and the Policies panel's
-  ([`policiesPanelCss`](ref:hub/extensions/policies/client/panel-css.ts#policiesPanelCss)), so replacing either
+  An extension's panel keeps its own look beside it, as the Policies panel's
+  ([`policiesPanelCss`](ref:hub/extensions/policies/client/panel-css.ts#policiesPanelCss)) does, so replacing the
   extension takes its look with it. It also lays out a worker's tab row,
   its showings kept in place across redraws by [`keepShownTabs`](ref:hub/src/shared/panel-kit.ts#keepShownTabs).
 - *A read that failed says so.* Each view takes `failed`, drawn while nothing is read:

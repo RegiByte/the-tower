@@ -10,7 +10,7 @@ import { CAT_CARDS, catName, HELD, KEY, type Act, type CatNames, type Offer } fr
 import type { Board, Brief, Card, Floor, GalleryShowing, KeptBy, SessionRef, Shell, Wait } from './api.ts'
 import { verbLabel } from '/lib/cards.js'
 import { chordLabel, keysLabel, MOVE_COMMAND } from '/lib/keys.js'
-import { badgeHtml, badgesOf, reachesServers, SERVERS_UNREACHED, serverUrl, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, shownHref, base, callOf, can, cardsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, pictureOf, rendererUrl, risky, shelfKind, shelfPaths, shelfSource, onDisk, keptBranchHtml, landingButtonHtml, needsCount, type WaitsOnYou, editedRowAction, heldButtonHtml, toolHtml, fillOf, mainUnreadHtml, commandName, esc, findCard, gistLine, gistLineHtml, gistOf, gistRepeatsHead, headOf, drawnTitle, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, keptWholeLine, tidyLine, tidyRows, tidyRowHtml, landedRow, KILL_COST, type DaemonVerb, weekElapsed, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, resumeAllAsk, strandedOf, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf } from './cards.ts'
+import { badgeHtml, badgesOf, reachesServers, SERVERS_UNREACHED, serverUrl, conversationSubject, type Subject, ATTENTION_MEANS, ATTENTION_NAME, HOST_ATTENTION, HOST_MEANS, HOST_NAME, ON_DUTY_MEANS, hostState, LIMITS_STALE_MS, extraUsageAmounts, extraUsageLine, limitsFromTitle, WORKTREE_STATE_NAME, WORKTREE_VERB_NAME, ago, when, shownHref, base, callOf, can, cardsOf, goneBases, pastCount, pastCrews, pastMatching, pastSize, type PastCrew, pictureOf, rendererUrl, risky, shelfKind, shelfPaths, shelfSource, onDisk, keptBranchHtml, landingButtonHtml, needsCount, type WaitsOnYou, editedRowAction, heldButtonHtml, toolHtml, fillOf, mainUnreadHtml, commandName, esc, findCard, gistLine, gistLineHtml, gistOf, gistRepeatsHead, headOf, drawnTitle, lampOf, leftoversOf, loudest, modelName, paceLine, plain, resetLine, resetWhen, shownTitle, span, statusName, statusTitle, addedTidyOf, keptWholeLine, tidyLine, tidyRows, tidyRowHtml, landedRow, KILL_COST, type DaemonVerb, weekElapsed, worktreeBranch, worktreeRisk, UNRESUMABLE_NAME, UNRESUMABLE_TITLE, resumeAllAsk, strandedOf, killShellAsk, tidyRowAsk, tidyAllAsk, shellPlaces, type ShellPlace, WORKTREE_ASK, carriedLine, discardAsk, editedRows, type EditedRow, pairLineOf, workerIn } from './cards.ts'
 import { waitingAt, type Level, type Plan } from './layout.ts'
 import type { Titles } from './titles.ts'
 import type { Clients } from './clients.ts'
@@ -20,7 +20,7 @@ import { isImage, isMarkdown, isVideo, type Shown } from './showing.ts'
 import { LOBBY_BAND } from './sign.ts'
 
 /** What the prompt reads beyond the board to name the aimed thing: the extensions' words, the archive's drawers, the titles. */
-type PromptReads = Pick<Clients, 'draftItem' | 'draftsOf' | 'cardReviews' | 'floorThreadsOf' | 'reviewerOf'> & Pick<Archive, 'drawersAt'> & Pick<Titles, 'noteTitle' | 'gameTitle'>
+type PromptReads = Pick<Clients, 'draftItem' | 'draftsOf' | 'cardReviews' | 'floorHomesOf' | 'reviewerOf'> & Pick<Archive, 'drawersAt'> & Pick<Titles, 'noteTitle' | 'gameTitle'>
 
 /** A worker's model, effort, context, cost, folder and pair, as its card's meta line says them. */
 const metaOf = (c: Card, reviewerOf: Clients['reviewerOf']) =>
@@ -123,7 +123,7 @@ const leftHtml = (c: Card) => {
 
 /** What you're looking at: its name and state. */
 function aimedHead(act: Act, board: Board, cats: CatNames, galleries: GalleryShowing[], reads: PromptReads, now: number) {
-  const { draftItem, draftsOf, cardReviews, floorThreadsOf, reviewerOf, drawersAt, noteTitle, gameTitle } = reads
+  const { draftItem, draftsOf, cardReviews, floorHomesOf, reviewerOf, drawersAt, noteTitle, gameTitle } = reads
   if (act.kind === 'desk' || act.kind === 'tile') {
     const c = findCard(board, act.id)
     if (!c) return ''
@@ -155,11 +155,12 @@ function aimedHead(act: Act, board: Board, cats: CatNames, galleries: GallerySho
   }
   if (act.kind === 'thread') {
     const f = board.floors.find((f) => f.id === act.project)
-    const t = (f ? floorThreadsOf(f) : []).find((t) => t.checkout === act.checkout)
-    if (!f || !t) return ''
-    const last = t.last ? ` · last ${esc(t.last.author)}, ${esc(t.last.at.slice(11))}` : ''
-    return `<div class="head"><span class="call">${esc(t.checkout)}</span><span class="meta">${esc(t.tag)}</span></div>
-      <div class="meta">${t.messages} note${t.messages === 1 ? '' : 's'}${last}${t.landed ? ' · landed: tidy files it' : ''}</div>`
+    const h = (f ? floorHomesOf(f) : []).find((h) => h.checkout === act.checkout)
+    if (!f || !h) return ''
+    const worker = workerIn(f, h.checkout)
+    const unseen = worker?.onDuty ? (cardReviews(worker)?.unseen ?? 0) : 0
+    return `<div class="head"><span class="call">${esc(h.checkout)}</span><span class="meta">review</span></div>
+      <div class="meta">${worker?.onDuty ? `${esc(worker.callsign)}${unseen ? ` · ${unseen} new to it` : ''}` : 'nobody on duty'}</div>`
   }
   if (act.kind === 'shown') {
     const c = findCard(board, act.id)

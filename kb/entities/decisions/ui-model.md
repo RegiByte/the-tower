@@ -84,7 +84,6 @@
     "hub/examples/extensions/files/client/explorer.js",
     "hub/test/views.test.ts",
     "hub/docs/extending/views.md",
-    "hub/extensions/reviews/client/anchors.ts#threadMarks",
     "hub/extensions/reviews/client/composer.ts#mount",
     "hub/extensions/reviews/server.ts",
     "hub/src/shared/adds.ts#marksOf",
@@ -117,7 +116,6 @@
     "hub/src/views/tray.ts#mount",
     "hub/src/shared/items.ts#mountKeptTray",
     "hub/extensions/drafts/client/tray.ts#mount",
-    "hub/extensions/reviews/client/tray.ts#mount",
     "hub/extensions/policies/client/tray.ts#mount",
     "hub/examples/extensions/tabline/extension.json",
     "hub/src/shared/regions.ts#CLI_REGIONS",
@@ -200,9 +198,8 @@ and a framed document's section are the same thing.
   A layout naming the retired `tower/shown` names no view.
 - *Changes and reviews* meet through data, each reading only its own. Lines of a worker's changes are a `lines` viewer
   subject ([`linesSubject`](ref:hub/src/shared/subjects.ts#linesSubject)), which only the page that picked them holds.
-  The reviews extension folds `marks` on each card, one per anchor of its thread
-  ([`threadMarks`](ref:hub/extensions/reviews/client/anchors.ts#threadMarks)), which Changes draws on their lines as any
-  extension's ([`marksOf`](ref:hub/src/shared/adds.ts#marksOf)). Under picked lines Changes fills `lines.acts`, a region
+  Changes marks the lines any message quotes, read from messaging's refs ([[changes-view]]), and draws an extension's
+  marks on their lines as any other's ([`marksOf`](ref:hub/src/shared/adds.ts#marksOf)). Under picked lines Changes fills `lines.acts`, a region
   holding commands and one view at `row` scale, where the reviews extension's
   [`reviews/composer`](ref:hub/extensions/reviews/client/composer.ts#mount) writes a note and, done, says so with a
   bubbling `done` event that lets the pick go. A note's anchor is `kit.display` of its lines, which opens Changes at
@@ -394,9 +391,8 @@ and a framed document's section are the same thing.
   pane, the exports picker, is `["dialog"]` alone. The phone draws the region as a tall sheet from the screen's foot
   ([[phone]]).
   [`tower/tray`](ref:hub/src/views/tray.ts#mount) draws any collection
-  ([`mountKeptTray`](ref:hub/src/shared/items.ts#mountKeptTray)); the drafts, reviews and policies extensions draw
+  ([`mountKeptTray`](ref:hub/src/shared/items.ts#mountKeptTray)); the drafts and policies extensions draw
   their own ([`drafts/tray`](ref:hub/extensions/drafts/client/tray.ts#mount),
-  [`reviews/tray`](ref:hub/extensions/reviews/client/tray.ts#mount),
   [`policies/tray`](ref:hub/extensions/policies/client/tray.ts#mount)), picked by the owner rule with no layout line,
   each marking what the main pane has open through `kit.location`.
 - *Locations* ([`hashOf`](ref:hub/src/shared/views.ts#hashOf), [`locationOf`](ref:hub/src/shared/views.ts#locationOf)):

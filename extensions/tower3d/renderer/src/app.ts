@@ -548,8 +548,8 @@ type AppReads = {
   archivedAt: (board: Board) => Archived
   /** A floor's filing cabinet's drawers, as its archive's latest read holds them; `undefined` until one lands. */
   drawersAt: (project: string) => Drawer[] | undefined
-  /** A floor's review threads, by checkout and the key their subject is named by. */
-  threadsOf: (f: Floor) => { checkout: string; key: string }[]
+  /** A floor's review homes, by checkout and the key their subject is named by. */
+  homesOf: (f: Floor) => { checkout: string; key: string }[]
   /** Whether a floor keeps drafts: the drafts extension is on there. */
   keepsDrafts: (f: Floor) => boolean
   /** Whether `held` is still among its floor's drafts on `board`. */
@@ -579,7 +579,7 @@ function subjectLeft(panel: Panel | undefined, board: Board, plan: Plan, reads: 
     }
     case 'thread': {
       const f = floor(panel.project)
-      const t = f && reads.threadsOf(f).find((t) => t.checkout === panel.checkout)
+      const t = f && reads.homesOf(f).find((t) => t.checkout === panel.checkout)
       return !t || !subjectAt(board, threadSubjectKey(panel.project, t.key))
     }
     default: return false

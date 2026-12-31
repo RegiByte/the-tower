@@ -26,11 +26,9 @@
     {
       "name": "sidebar", "open": "#$WORKER_1", "size": "1180x800",
       "steps": [
-        { "until": "section.floor .sess", "text": "reviews" },
-        { "click": "section.floor .tray", "text": "thread" },
-        { "until": "section.floor .thread-row" }
+        { "until": "section.floor .sess", "text": "reviews" }
       ],
-      "crop": ["section.floor .sessions", "section.floor .trays"], "pad": 4
+      "crop": "section.floor .sessions", "pad": 4
     }
   ],
   "text": [{ "name": "thread", "run": "tower x reviews thread" }]

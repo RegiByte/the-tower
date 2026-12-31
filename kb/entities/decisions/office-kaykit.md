@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "KayKit in Tower 3D: one measured path, scenes as data",
   "summary": "The KayKit playground measures the bundle into a catalog, turns it into Tower meters by norms and draws scene documents (models, prefabs, theme) through one path that a CLI drives headless; Tower 3D places every KayKit model through that same path: desk dressing per board, and each level's zones composed as checkable prefabs and placed from the plan.",

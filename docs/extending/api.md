@@ -137,7 +137,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
   `/stats` (`Stats` in `/lib/stats.js`), `/changes/<id>`, `/conversations/<id>`, `/timeline/<id>`,
   `/archive/<project>` (the floor's cards the board leaves out, the board's `Card` shape), `/collection/…`,
   `/titles/…`, `/thumbnail/<id>/<path>`, `/landing`, `/origins`, `/patterns`, `/extensions`, and the extensions' reads
-  (`/reviews/history/<project>`, `/policies/runs/<project>`). `/thumbnail` draws only on macOS and answers
+  (`/reviews/round/<project>`, `/policies/runs/<project>`). `/thumbnail` draws only on macOS and answers
   `unavailable` elsewhere: draw the type label, or read `/shown/<id><path>`. `/shown/<id><path>` answers
   `refused`, saying why, for a file the tower won't serve though a showing names it: no regular file (a FIFO, a
   device, a folder), a shown file whose path now leads elsewhere through a link, or an image a markdown report pulls in whose links lead out
