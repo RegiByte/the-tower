@@ -570,11 +570,12 @@ test('review threads: each checkout’s on its floor, what each worker hasn’t 
     key: 'tower/main', checkout: 'main', id: 'main.md', tag: tagOf('main.md'), messages: 4, last: { author: 'user', at: '2026-10-06 15:00', n: 4 }, landed: true, resolved: [],
     state: { is: 'live' }, actions: [{ verb: 'note', call: note }],
   }])
-  assert.deepEqual(threadsOn(lab).map((t) => [t.checkout, t.landed, t.state, verbsOf(t)]), [['odin-42', true, { is: 'landed' }, []]])
-  assert.deepEqual(threadsOn(floors(0, false)[1]).map((t) => [t.state, verbsOf(t)]), [[{ is: 'live' }, ['note']]])
+  assert.deepEqual(threadsOn(lab).map((t) => [t.checkout, t.messages, t.landed, t.state, verbsOf(t)]), [['main', 0, true, { is: 'live' }, ['note']], ['odin-42', 1, true, { is: 'landed' }, []]], 'every checkout git knows has a home, with a thread file or not')
+  const odin = (f: Floor) => threadsOn(f).find((t) => t.checkout === 'odin-42')!
+  assert.deepEqual([odin(floors(0, false)[1])].map((t) => [t.state, verbsOf(t)]), [[{ is: 'live' }, ['note']]])
   assert.ok(verbsOf(lab).includes('tidy'))
   const [dirtyTower, unmergedLab] = floors(1, false)
-  assert.deepEqual([threadsOn(dirtyTower)[0].landed, threadsOn(unmergedLab)[0].landed], [false, false])
+  assert.deepEqual([threadsOn(dirtyTower)[0].landed, odin(unmergedLab).landed], [false, false])
   assert.deepEqual(tower.main, { dirty: 0, ahead: 0, changed: 0, inUse: false }, 'the floor says where its main checkouts stand')
 })
 
