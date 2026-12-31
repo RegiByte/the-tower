@@ -8,4 +8,5 @@ export {
   extensionsListHtml,
   extensionsPanelHtml,
   extensionsSummary,
+  toggleLine,
 } from '../shared/extensions-panel.ts'

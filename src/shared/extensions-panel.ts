@@ -10,7 +10,7 @@
  *                           names its element
  */
 import type { Attention } from '../bridge/life.ts'
-import type { ExtensionProblem, ExtensionView } from './extensions.ts'
+import type { ExtensionPreview, ExtensionProblem, ExtensionView } from './extensions.ts'
 import { EXTENSION_ATTENTION, PROBLEM_FIX, problemLine, stateName } from './extension-words.ts'
 import { domId } from './dom-id.ts'
 import { esc, plural } from './format.ts'
@@ -64,6 +64,30 @@ export const extensionProblemsHtml = (problems: readonly ExtensionProblem[]): st
   return `<div class="extension-problems">${loud.length ? `<ul class="problems">${loud.map(problemHtml).join('')}</ul>` : ''}${
     notes.length ? `<details class="notes"><summary>${plural(notes.length, 'note')}</summary><ul class="problems">${notes.map(problemHtml).join('')}</ul></details>` : ''
   }</div>`
+}
+
+/** Names in a sentence: `Exports, Phone and Tower 3D`. */
+const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+
+/**
+ * What turning an extension off (`off`) or on would do, in a sentence, from `extensions/preview/toggle`'s answer: the
+ * others that stop or start, those that keep running without it or with it, and, turned on, why it would not start
+ * itself. `titleOf` names an extension by id. Undefined when it changes no other extension and would start.
+ * @since 2.%NEXT:tower%
+ */
+export const toggleLine = (preview: ExtensionPreview, off: boolean, titleOf: (id: string) => string): string | undefined => {
+  const named = (keep: (a: ExtensionPreview['affected'][number]) => boolean) => preview.affected.filter(keep).map((a) => titleOf(a.id))
+  const starts = !off && preview.state === 'accepted'
+  const stops = named((a) => a.was === 'accepted' && a.state !== 'accepted')
+  const started = named((a) => a.was !== 'accepted' && a.state === 'accepted')
+  const along = off || starts ? named((a) => a.was === 'accepted' && a.state === 'accepted') : []
+  const refusal = off || starts ? undefined : preview.problems.find((p) => p.level === 'error')
+  const moves = [...(stops.length ? [`stops ${listed(stops)}`] : []), ...(started.length ? [`starts ${listed(started)}`] : [])]
+  const alongWords = along.length ? `${listed(along)} ${along.length === 1 ? 'runs' : 'run'} ${off ? 'without' : 'with'} it` : ''
+  const turning = off ? 'Turning it off' : 'Turning it on'
+  const effect = moves.length ? `${turning} ${moves.join(' and ')}${alongWords ? `, and ${alongWords}` : ''}.` : alongWords ? `${turning}: ${alongWords}.` : ''
+  const own = refusal ? `It would not start: ${refusal.message}.` : ''
+  return [effect, own].filter(Boolean).join(' ') || undefined
 }
 
 /** A problem in a line, inside a button: phrasing content only. */

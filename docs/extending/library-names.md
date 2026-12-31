@@ -968,6 +968,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `titleIn` | `/lib/words.js` | A markdown or text item's first line, an html item's `<title>`: what the user would call it. |
 | `toaster` | `/lib/chrome.js` | Turns `stack`, an empty element of the page, into its toasts, answering the function that shows one. |
 | `toastsCss` | `/lib/chrome.js` | The stack's look, from the design's tokens. |
+| `toggleLine` | `/lib/extensions-panel.js` | What turning an extension off (`off`) or on would do, in a sentence, from `extensions/preview/toggle`'s answer: the others that stop or start, those that keep running without it or with it, and, turned on, why it would not start itself. |
 | `toolbarButtonHtml` | `/lib/elements.js` | The page's own `button` html made a button of a `<tower-toolbar>`. |
 | `toolbarHtml` | `/lib/elements.js` | A `<tower-toolbar>` named `label`: put its buttons in its `body` once it is in the page, each through `toolbarButtonHtml`. |
 | `toolCallHtml` | `/lib/brief.js` | A tool call read (`tool/<id>/<call>`): each field of its input as given, the check it met, and how it ended. |

@@ -6,7 +6,7 @@ import { menuHtml, tabsHtml } from '/lib/elements.js'
 import { fenceText, markdownCss, markdownHtml } from '/lib/markdown.js'
 import { morph } from '/lib/morph.js'
 import { settingWrite } from '/lib/settings.js'
-import { extensionProblemsHtml } from '/lib/extensions-panel.js'
+import { extensionProblemsHtml, toggleLine } from '/lib/extensions-panel.js'
 import { type Mount, ICON, copyTelling, extensionProblemsCss, pressing, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { catalogsNow, onCatalogs, syncCatalogs } from './catalogs.ts'
@@ -139,6 +139,9 @@ type Readme = { t: 'reading' } | { t: 'read'; html: string; title?: string; miss
 /** A report as the view holds it. */
 type Report = { t: 'reading' } | { t: 'read'; text: string } | { t: 'failed'; message: string }
 
+/** What its toggle would do to the other extensions: `line` undefined when it changes none. */
+type Toggle = { t: 'reading' } | { t: 'read'; line?: string } | { t: 'failed'; message: string }
+
 const PROJECT_WIDE = '_tower'
 
 export const mount: Mount = (host, ctx) => {
@@ -146,6 +149,7 @@ export const mount: Mount = (host, ctx) => {
   let board = ctx.board
   const readmes = new Map<string, Readme>()
   const reports = new Map<string, Report>()
+  const toggles = new Map<string, Toggle>()
   let busy: string | undefined
   let said: { key: string; text: string } | undefined
   host.innerHTML = `<style>${viewLayer(`${STYLE}:where([data-view="${ID}"]) { ${extensionProblemsCss} }`)}</style><div class="xh-frame" data-frame></div><tower-dialog size="fit" data-owned="children"></tower-dialog>`
@@ -552,6 +556,35 @@ export const mount: Mount = (host, ctx) => {
     return { t: 'reading' }
   }
 
+  /**
+   * What turning the extension `id` off (`off`) or on would do to the others, read once per state of every extension:
+   * asked only for the extension open here, since each ask resolves the whole set twice.
+   */
+  const toggleOf = (id: string, off: boolean): Toggle => {
+    const at = JSON.stringify([id, off, board.extensions.map((e) => [e.id, e.state])])
+    const held = toggles.get(at)
+    if (held) return held
+    toggles.clear()
+    toggles.set(at, { t: 'reading' })
+    ;(tower.get(`extensions/preview/toggle?${new URLSearchParams({ id, off: String(off) })}` as never) as Promise<Parameters<typeof toggleLine>[0]>).then(
+      (preview) => (toggles.set(at, { t: 'read', line: toggleLine(preview, off, titleOf) }), draw()),
+      (err: Error) => (toggles.set(at, { t: 'failed', message: err.message }), draw()),
+    )
+    return { t: 'reading' }
+  }
+
+  const titleOf = (id: string) => board.extensions.find((e) => e.id === id)?.title ?? id
+
+  /** The line saying what its toggle would do to the other extensions, once read; nothing while reading or when it changes none. */
+  const toggleLineOf = (part: Part, p: Placed): string => {
+    const { primary, beside, more } = pressesOf(part, p.row)
+    const turn = [primary, beside, ...more].find((x) => x?.id === 'off' || x?.id === 'on')
+    if (!turn) return ''
+    const read = toggleOf(p.row.id, turn.id === 'off')
+    if (read.t === 'failed') return line({ icon: 'warn', tone: 'warn' }, `Couldn\u2019t read what turning it ${turn.id} would change: ${esc(read.message)}`)
+    return read.t === 'read' && read.line ? line(MARKS.off, esc(read.line), 'xh-toggle') : ''
+  }
+
   const reportOf = (item: string): Report => {
     const held = reports.get(item)
     if (held) return held
@@ -634,7 +667,7 @@ export const mount: Mount = (host, ctx) => {
   const descriptionOf = (row: Row) => (row.t === 'builtIn' ? undefined : row.offer?.entry.description)
 
   const extensionPane = (part: Part, p: Placed, tab: Tab) =>
-    `${headHtml(part, p)}<div class="xh-body">${descriptionOf(p.row) ? `<p class="xh-desc">${esc(descriptionOf(p.row))}</p>` : ''}<div class="xh-lines">${linesOf(part, p)}</div>${p.row.t === 'offered' ? '' : extensionProblemsHtml(p.row.ext?.problems ?? [])}${tabsHtml(
+    `${headHtml(part, p)}<div class="xh-body">${descriptionOf(p.row) ? `<p class="xh-desc">${esc(descriptionOf(p.row))}</p>` : ''}<div class="xh-lines">${linesOf(part, p)}${toggleLineOf(part, p)}</div>${p.row.t === 'offered' ? '' : extensionProblemsHtml(p.row.ext?.problems ?? [])}${tabsHtml(
       `${ctx.scope}/tabs`,
       `${p.row.title}`,
       TABS.map((t) => ({ value: t, label: TAB_LABEL[t] })),
