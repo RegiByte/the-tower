@@ -15,8 +15,10 @@
  *                       while the tower can't build it (`config` until the config is fixed)
  *   GET  /schema        every verb's input and reply and every hook's payload and answer, the core's and each running extension's,
  *                       every read, the error and an extension's manifest, as JSON Schema (src/shared/api.ts, src/shared/extensions.ts),
- *                       and every core verb's flow, its stages open, wrapped or sealed (src/shared/flows.ts), and where the `tower` command
- *                       draws contributions (`cli.regions`, src/shared/regions.ts)
+ *                       and every core verb's flow, its stages open, wrapped or sealed (src/shared/flows.ts), where the `tower` command
+ *                       draws contributions (`cli.regions`, src/shared/regions.ts), and the shapes of the data each running extension
+ *                       declares it writes, `shapes`, by `<cap>/<contract name>` (src/bridge/shapes.ts)
+ *   GET  /schema/shapes/<cap> one running capability's shapes and their fingerprint, as its board.extensions entry carries it
  *   GET  /extensions    {extensions, topology, chains, answers, composites, launchers}: every extension the tower found, as the board shows them, the tower's
  *                       resources as braided orders them, with their graph as Mermaid text, the chain around each verb or hook, each hook's
  *                       answerers, what the core's composites call and the launch contributors (src/tower/extensions.ts)
@@ -110,6 +112,7 @@ import boardSchema from '../shared/board.schema.json' with { type: 'json' }
 import { exemptionsBy } from '../shared/crews.ts'
 import { esc } from '../shared/format.ts'
 import { jobsNow } from '../bridge/jobs.ts'
+import { servedShapes, shapesFingerprint, shapesOf } from '../bridge/shapes.ts'
 import { BUNDLED, MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
 import { previewIn } from '../extensions.ts'
 import { ConfigError, towerHosts, type Config, type Runtime } from '../shared/model.ts'
@@ -447,6 +450,7 @@ export const httpServer = defineResource({
       apiRead('messaging/notice', { path: /^\/messaging\/notice$/, answer: ({ caller }) => json(messaging.reads['messaging/notice'](caller)) }),
       streamRead({ description: 'The screen, terminal, shell, job, version and messaging streams on one connection; POST /mux/watch {mux, key, path} adds one, /mux/unwatch {mux, key} drops it.' }, { path: /^\/mux$/, serve: ({ req, res }) => openMux(req, res) }),
       plain('schema', { path: /^\/schema$/, serve: ({ res }): void => void res.writeHead(200, { 'content-type': 'application/json' }).end(apiSchema()) }),
+      apiRead('schema/shapes/<cap>', { path: /^\/schema\/shapes\/(?<cap>[a-z][a-z0-9-]*)$/, answer: ({ params }) => shapesRead(params.cap!) }),
       apiRead('origins', { path: /^\/origins$/, answer: () => origins() }),
       apiRead('config', { path: /^\/config$/, answer: () => json(readConfigFile(paths.config) satisfies Reads['config']) }),
       apiRead('extensions', {
@@ -594,12 +598,21 @@ export const httpServer = defineResource({
           ...coreHooks,
           ...Object.fromEntries(accepted.flatMap((a) => Object.entries(a.manifest.hooks ?? {}).map(([name, hook]) => [`${a.provides}/${name}`, hook]))),
         },
+        shapes: Object.assign({}, ...accepted.map((a) => servedShapes(a.manifest))),
         flows: FLOWS,
         streams,
         error,
         extension: MANIFEST_SCHEMA,
         cli: { regions: CLI_REGIONS },
       }))
+    }
+
+    /** The shapes a running capability declares, as `/schema` serves them, and their fingerprint; `not_found` for a capability nothing provides. */
+    const shapesRead = (cap: string): ReadReply => {
+      const a = extensions.accepted().find((a) => a.provides === cap)
+      if (!a) return failed('not_found', `No running extension provides ${cap}: \`tower extensions\` lists those that do`)
+      const shapes = shapesOf(a.manifest)
+      return json({ provides: cap, ...(Object.keys(shapes).length && { shapesFingerprint: shapesFingerprint(shapes) }), shapes: servedShapes(a.manifest) } satisfies Reads['schema/shapes/<cap>'])
     }
 
     type ServedReads = Extract<(typeof READS)[number], ApiRoute>['read']

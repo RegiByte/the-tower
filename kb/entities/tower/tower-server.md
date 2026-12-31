@@ -16,6 +16,7 @@
     "hub/src/tower/http.ts#READS",
     "hub/src/tower/http.ts#describeReads",
     "hub/src/tower/http.ts#describeStreams",
+    "hub/src/tower/http.ts#shapesRead",
     "hub/src/tower/http-streams.ts#versionStream",
     "hub/src/tower/http-streams.ts#shownPageVersions",
     "hub/src/page-versions.ts#followPage",
@@ -196,7 +197,9 @@ headers, so a client would send its next request on a connection the stream stil
 entry naming a read the API doesn't declare and a declared read with no entry. Reads answer their failures as the same `{t: 'error', code, message}` ([[renderer-api-contract]]).
 [`/schema`](ref:hub/src/tower/http.ts#apiSchema) serves every verb's input and reply, every entry of `READS` as a read
 (its path with named params, its kind, its query's schema, and its reply's where the API declares one in
-`READ_REPLIES`), and the error, as JSON
+`READ_REPLIES`), the shapes of the data each running extension declares it writes, `shapes`, by `<cap>/<contract name>`
+([`servedShapes`](ref:hub/src/bridge/shapes.ts#servedShapes), one capability's with its fingerprint at
+`/schema/shapes/<cap>`, [[extension-system]]), and the error, as JSON
 Schema, derived by [`describeReads`](ref:hub/src/tower/http.ts#describeReads) from the entries themselves, the streams described on their `READS` entries (`/board`, `/mux`) beside `terminal/<id>`, which only `/mux` reaches, and the `board` stream's message as the JSON Schema generated from `BoardMsg` ([[renderer-api-contract]]); `/board` sends `{v, served, board}`, or `{v, served, error}` while the board can't be built ([[board-errors]]), `served` the code the tower started on ([[stale-page]]). A handler
 that throws answers `config` for a [`ConfigError`](ref:hub/src/shared/model.ts#ConfigError), else `internal`
 ([`errorOf`](ref:hub/src/tower/answers.ts#errorOf)), and goes to the log.
