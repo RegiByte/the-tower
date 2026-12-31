@@ -37,7 +37,8 @@
     "hub/src/shared/changes-reads.ts#readChanges"
   ],
   "links": [
-    { "to": "tower-server", "verb": "uses", "carries": "GET /changes/<id>?scope: each of the session's repos with its commits since its base, and its files and hunks as the scope shows them" }
+    { "to": "tower-server", "verb": "uses", "carries": "GET /changes/<id>?scope: each of the session's repos with its commits since its base, and its files and hunks as the scope shows them" },
+    { "to": "messaging-refs", "verb": "uses", "carries": "what points at each changed file by each of the checkout's workers: the lines messages quote, marked" }
   ]
 }
 ---
@@ -105,9 +106,13 @@ request, never kept:
 
 Every renderer draws it through the shared Changes panel ([[shared-panels]]): the tower page as `tower/changes`
 ([`mount`](ref:hub/src/views/changes.ts#mount)), a tab beside Terminal and Brief, Tower 3D at a desk. Lines are marked
-by what extensions add to the card (`marks`, the reviews extension's notes), and its line numbers pick lines, a
+by what extensions add to the card (`marks`) and by every message that quotes them: while the view is seen, one
+`messaging/refs` call asks for each changed file by each worker that worked in the checkout (`file:<worker>/<repo>/<path>`,
+under which a worker's `lines:` keys count), again when the files change or a message naming such lines is written, and
+each `lines:` source or inline link marks its range, "noted in m412 by <author>". A review note's anchor is such a
+source, and so is any other message quoting the lines. Its line numbers pick lines, a
 `lines` subject, under which the renderer draws what acts on them (`lines.acts`: a review's note box, [[ui-model]]).
-Lines are pickable where something acts on them. The view reads the worker's diff and nothing else: where a review
+Lines are pickable where something acts on them. Beside the diff the view reads only what points at its lines: where a review
 note's quote stands among the changes is the reviews extension's own read ([[review-threads]]). Each file opens in
 Finder or the editor ([[open-files]]).
 
