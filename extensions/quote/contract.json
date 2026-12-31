@@ -4,6 +4,24 @@
   "names": [
     "client.composer.js#MAX_QUOTE",
     "client.composer.js#mount",
-    "client.foot.js#mount"
+    "client.foot.js#mount",
+    "client.notes.js#MAX_QUOTE",
+    "client.notes.js#UNSENT",
+    "client.notes.js#aboutMessage",
+    "client.notes.js#addNote",
+    "client.notes.js#docOf",
+    "client.notes.js#editNote",
+    "client.notes.js#joined",
+    "client.notes.js#messageOf",
+    "client.notes.js#noteOf",
+    "client.notes.js#notesOf",
+    "client.notes.js#quoted",
+    "client.notes.js#removeNotes",
+    "client.notes.js#said",
+    "client.notes.js#sendNotes",
+    "client.notes.js#stateOf",
+    "client.notes.js#summaryOf",
+    "client.notes.js#touches",
+    "client.notes.js#whereOf"
   ]
 }
