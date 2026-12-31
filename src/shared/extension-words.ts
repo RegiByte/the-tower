@@ -35,7 +35,7 @@ export const PROBLEM_FIX: Record<ProblemCode, string> = {
   paused: 'make its board trigger ask for fewer calls: a call that changes the board triggers it again',
   contract: 'put back what its contract.json lists, or move its major and say what to use instead in its CHANGELOG.md',
   cli: 'make its cli name fields its schemas declare, of the type each key takes, and give every word a name of its own',
-  'read-past': "nothing, when another implementation of its capability wrote them; when it wrote them itself, widen the code's schema to read them again",
+  'read-past': "nothing, when another implementation of its capability wrote them; when it wrote them itself, declare the code again or widen its schema to read them again",
 }
 
 /** An extension in a short line: `Pulse 1.0 · running`, its errors counted. */
