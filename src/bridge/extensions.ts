@@ -47,7 +47,7 @@ export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: str
 export type ClientRead = { exports: Record<string, string[]>; imports: Record<string, string[]>; unreadable: Record<string, string>; svgs: string[] }
 
 /** What `contract.json` holds: the names of a capability's contract at a major, which leave only when the major moves. */
-type Contract = { provides: string; major: number; names: string[] }
+export type Contract = { provides: string; major: number; names: string[] }
 
 const ContractFile = z.strictObject({ provides: z.string(), major: z.int().nonnegative(), names: z.array(z.string()) })
 
