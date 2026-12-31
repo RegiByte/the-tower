@@ -27,10 +27,10 @@ const membersOf = (manifest: Manifest, name: string, code: string): string[] => 
 
 /**
  * Everything `reader` doesn't see of `streams`, its capability's stream folders (`<cap>.<stream>`) with their facts in
- * order, naming as `other` the writer stamp whose facts' members it is held to: a top-level member it declares that no
- * fact `other` wrote of that code holds.
+ * order, held to `other`'s facts: a top-level member it declares that `other` doesn't declare at that code and no fact
+ * `other` wrote of it holds, a rename.
  */
-export const unseenBy = (reader: Reader, other: string, streams: ReadonlyMap<string, readonly StreamFact[]>): Unseen[] => {
+export const unseenBy = (reader: Reader, other: Reader, streams: ReadonlyMap<string, readonly StreamFact[]>): Unseen[] => {
   const cap = capabilityOf(reader.manifest)
   const tally = new Map<string, Unseen>()
   const count = (u: Omit<Unseen, 'count'>) => {
@@ -53,7 +53,7 @@ export const unseenBy = (reader: Reader, other: string, streams: ReadonlyMap<str
       else if (own.t === 'off') count({ ...where, why: `reads it past, off its schema (${own.issues[0].path.join('.') || 'value'}: ${own.issues[0].message})` })
       else {
         for (const member of undeclaredIn(declared.facts[code].schema, own.value)) count({ ...where, why: `doesn't declare ${member}` })
-        if (writer === other) {
+        if (writer === other.stamp) {
           const seen = heldByOther.get(code) ?? { members: new Set<string>(), count: 0, firstAt: at }
           for (const key of Object.keys(own.value as object)) seen.members.add(key)
           heldByOther.set(code, { ...seen, count: seen.count + 1 })
@@ -62,7 +62,8 @@ export const unseenBy = (reader: Reader, other: string, streams: ReadonlyMap<str
     }
     for (const [code, { members, count: held, firstAt }] of heldByOther)
       for (const member of membersOf(reader.manifest, name, code))
-        if (!members.has(member)) tally.set(JSON.stringify([stream, code, other, member]), { stream, code, writer: other, firstAt, count: held, why: `declares ${member}, which none of ${other}'s facts holds` })
+        if (!members.has(member) && !membersOf(other.manifest, name, code).includes(member))
+          tally.set(JSON.stringify([stream, code, other.stamp, member]), { stream, code, writer: other.stamp, firstAt, count: held, why: `declares ${member}, which ${other.stamp} doesn't declare and none of its facts holds` })
   }
   return [...tally.values()]
 }
