@@ -31,10 +31,13 @@ for (const root of ['extensions', ...(process.env.TOWER_COMMONS ? [process.env.T
         assert.deepEqual(where('reviews/thread'), ['card.panes'])
         assert.deepEqual(where('reviews/checkout-thread'), ['board.main'])
       }
+      // No bundled renderer declares a region on a thread, and the view opts out of board.main: a user's whiteboard holds it.
+      const unplaced = dir.name === 'comms' ? ['comms/thread'] : []
+      if (dir.name === 'comms') assert.deepEqual(where('comms/thread'), [])
       if (dir.name === 'tower3d') assert.deepEqual(rows.flatMap((r) => r.renderers), ['tower3d'])
       if (dir.name === 'phone') assert.deepEqual(rows.filter((r) => r.renderers.length).map((r) => r.region.id), ['board.screen'])
       if (dir.name === 'guides') assert.ok(!rows.some((r) => r.region.id === 'board.sign' && r.commands.some((c) => c.name === 'open')))
-      for (const v of e.views) assert.ok(rows.some((r) => r.views.includes(v)), v.id)
+      for (const v of e.views.filter((v) => !unplaced.includes(v.id))) assert.ok(rows.some((r) => r.views.includes(v)), v.id)
       for (const c of e.commands) assert.ok(rows.some((r) => r.commands.includes(c)), c.name)
       for (const a of Object.values(e.adds ?? {}).flat()) if (a !== 'slots') assert.ok(rows.some((r) => r.adds.includes(a)), a)
       for (const s of e.offeredSettings ?? []) assert.ok(rows.some((r) => r.settings.includes(s)), s.key)
