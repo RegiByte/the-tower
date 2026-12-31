@@ -82,6 +82,8 @@ opening: a new kind of subject is one more reader, never a second mechanism.
   pull requests are the first.
   A kind that only claims links declares no `list`, since the board holds none of its subjects: a `tower:` key of
   it is named and badged by its `views` too ([`subjectViewOf`](ref:hub/src/messaging/subjects.ts#subjectViewOf)).
+  A kind with a `list` may answer `views` as well: a key they name is drawn by that name over its board entry's, and
+  never as gone when the board holds no entry, as a review home whose checkout has no thread file.
 - *Subjects outside a message.* A document a worker showed or a shelf keeps links the same things, with no message read
   to name them. One read, `messaging/subjects`, takes subject keys and URLs and answers what a message read would
   ([`subjectsNamed`](ref:hub/src/messaging/subjects.ts#subjectsNamed), the same resolver and claims), one view per

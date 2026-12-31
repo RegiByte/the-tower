@@ -374,7 +374,9 @@ lamp and its label (`subjectBadgeHtml`), and `tower m read` prints it as `↳ <k
 left out of the answer, or a view that throws (a `threw` problem at `subjects.<kind>`), draws the link as written.
 Such a kind needs no `list` (since 2.198): without one the board holds none of its subjects, nothing of it
 is folded and `subjectAt` finds none, and a `tower:` key of it is named and badged by its `views` as a link is. A kind
-may declare both, and one that declares neither is refused when its manifest is read.
+may declare both, and one that declares neither is refused when its manifest is read. A kind with a `list` may answer
+`views` too (since 2.%NEXT:tower%): a key it names is drawn by that name and its badges over the board entry's, and
+not as gone when the board holds no entry for it, as a review home with no thread file of its own.
 A markdown document a worker showed or a shelf keeps draws its links the same way: once per draw, its frame asks
 `GET /messaging/subjects?links=…` (URLs, and `keys=` for subject keys, each newline-separated) for the web links it
 drew, which calls `views` as a message read does and answers one subject per claimed URL, and `claimDrawnLinks`
