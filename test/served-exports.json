@@ -777,6 +777,12 @@
     "/lib/board.js": {
       "runtime": "generic",
       "values": {
+        "FIELDS_MARK": {
+          "since": "2.%NEXT:tower%"
+        },
+        "PROVENANCE": {
+          "since": "2.%NEXT:tower%"
+        },
         "REF_SCHEME": {
           "since": "2.193"
         },
@@ -846,6 +852,15 @@
         "dutyOrderIn": {
           "since": "2.0",
           "stability": "provisional"
+        },
+        "fieldColumn": {
+          "since": "2.%NEXT:tower%"
+        },
+        "fieldsAt": {
+          "since": "2.%NEXT:tower%"
+        },
+        "fieldsOf": {
+          "since": "2.%NEXT:tower%"
         },
         "fileSubject": {
           "since": "2.0"
@@ -980,6 +995,9 @@
           "since": "2.47",
           "stability": "provisional"
         },
+        "shapesLoader": {
+          "since": "2.%NEXT:tower%"
+        },
         "shownSubject": {
           "since": "2.0",
           "stability": "provisional"
@@ -1078,6 +1096,12 @@
         "Draft": {
           "since": "2.201"
         },
+        "Field": {
+          "since": "2.%NEXT:tower%"
+        },
+        "FieldSchema": {
+          "since": "2.%NEXT:tower%"
+        },
         "FinishedWait": {
           "since": "2.194"
         },
@@ -1119,6 +1143,9 @@
         },
         "Passage": {
           "since": "2.0"
+        },
+        "Provenance": {
+          "since": "2.%NEXT:tower%"
         },
         "RateLimit": {
           "since": "2.0"

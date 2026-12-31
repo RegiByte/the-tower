@@ -19,6 +19,7 @@
  *                       draws contributions (`cli.regions`, src/shared/regions.ts), and the shapes of the data each running extension
  *                       declares it writes, `shapes`, by `<cap>/<contract name>` (src/bridge/shapes.ts)
  *   GET  /schema/shapes/<cap> one running capability's shapes and their fingerprint, as its board.extensions entry carries it
+ *   GET  /fields        every field the board holds, ?subject=<key> one subject's, as fieldsOf reads them on every surface (src/shared/fields.ts)
  *   GET  /extensions    {extensions, topology, chains, answers, composites, launchers}: every extension the tower found, as the board shows them, the tower's
  *                       resources as braided orders them, with their graph as Mermaid text, the chain around each verb or hook, each hook's
  *                       answerers, what the core's composites call and the launch contributors (src/tower/extensions.ts)
@@ -113,6 +114,7 @@ import { exemptionsBy } from '../shared/crews.ts'
 import { esc } from '../shared/format.ts'
 import { jobsNow } from '../bridge/jobs.ts'
 import { servedShapes, shapesFingerprint, shapesOf } from '../bridge/shapes.ts'
+import { fieldsAt, fieldsOf } from '../shared/fields.ts'
 import { BUNDLED, MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
 import { previewIn } from '../extensions.ts'
 import { ConfigError, towerHosts, type Config, type Runtime } from '../shared/model.ts'
@@ -450,6 +452,7 @@ export const httpServer = defineResource({
       apiRead('messaging/notice', { path: /^\/messaging\/notice$/, answer: ({ caller }) => json(messaging.reads['messaging/notice'](caller)) }),
       streamRead({ description: 'The screen, terminal, shell, job, version and messaging streams on one connection; POST /mux/watch {mux, key, path} adds one, /mux/unwatch {mux, key} drops it.' }, { path: /^\/mux$/, serve: ({ req, res }) => openMux(req, res) }),
       plain('schema', { path: /^\/schema$/, serve: ({ res }): void => void res.writeHead(200, { 'content-type': 'application/json' }).end(apiSchema()) }),
+      apiRead('fields', { path: /^\/fields$/, answer: async ({ query }) => fieldsRead(await currentBoard(), query.subject) }),
       apiRead('schema/shapes/<cap>', { path: /^\/schema\/shapes\/(?<cap>[a-z][a-z0-9-]*)$/, answer: ({ params }) => shapesRead(params.cap!) }),
       apiRead('origins', { path: /^\/origins$/, answer: () => origins() }),
       apiRead('config', { path: /^\/config$/, answer: () => json(readConfigFile(paths.config) satisfies Reads['config']) }),
@@ -613,6 +616,12 @@ export const httpServer = defineResource({
       if (!a) return failed('not_found', `No running extension provides ${cap}: \`tower extensions\` lists those that do`)
       const shapes = shapesOf(a.manifest)
       return json({ provides: cap, ...(Object.keys(shapes).length && { shapesFingerprint: shapesFingerprint(shapes) }), shapes: servedShapes(a.manifest) } satisfies Reads['schema/shapes/<cap>'])
+    }
+
+    /** The board's fields, or one subject's, read by the running extensions' shapes as every surface reads them. */
+    const fieldsRead = (board: Awaited<ReturnType<typeof currentBoard>>, subject: string | undefined): ReadReply => {
+      const shapes = Object.assign({}, ...extensions.accepted().map((a) => servedShapes(a.manifest)))
+      return json((subject === undefined ? fieldsOf(board, shapes) : fieldsAt(board, shapes, subject)) satisfies Reads['fields'])
     }
 
     type ServedReads = Extract<(typeof READS)[number], ApiRoute>['read']

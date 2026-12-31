@@ -388,10 +388,39 @@ running extension, the JSON Schema of each stream fact (`<cap>/streams.<stream>.
 (`<cap>/x.<kind>.<property>`, a projection's facts included), each named as `tower extensions freeze` names it in the
 contract. A kind may hold dots (`item.asks`), so a reader splits such a name on the kinds it knows (`card`, `floor`,
 `board`, `item.<collection>`), never at a dot. Each shape is served alone: one that refers to its manifest's root
-(`$ref`) can't be resolved. Each entry of `board.extensions` carries `shapesFingerprint`, which moves when any of its shapes does, and
+(`$ref`) can't be resolved. Each entry of `board.extensions` carries `shapesFingerprint`, which moves when any of its
+shapes does, and
 `GET /schema/shapes/<cap>` gives one capability's: a reader keeps what it fetched by capability and fingerprint, and
 refetches only the capability whose fingerprint moved, so restarting one extension never makes a reader drop
 another's.
+
+**Fields** (since 2.%NEXT:tower%) are one extension's data about subjects it may not own, a priority on another's
+task, read by renderers and workers that know neither. The contributor keeps them in its own floor or board part, never
+in the owner's entries: a top-level property of its fold's `x` marked `"x-tower-fields": true` is an object keyed by
+subject key, each entry's members the fields, typed and labelled (`title`) by the entry's schema.
+
+```json
+"folds": { "floor": { "x": { "type": "object", "properties": { "ranks": {
+  "type": "object", "x-tower-fields": true,
+  "additionalProperties": { "type": "object", "properties": { "priority": { "type": "integer", "title": "Priority" } } }
+} } } } }
+```
+
+Its fold publishes `{ "ranks": { "tasks.task:floor:lab/T-12": { "priority": 1, "@": { "priority": { "writer": "rank@1.0", "at": 1767225600000 } } } } }`.
+`@` is each entry's provenance: for each field, the writer the stream line it took names and that line's time, so a
+screen can say who set a value after its writer is replaced or gone. A value the fold computes names its own
+capability, at the time of the latest fact it read. Leave a field out of `@` when the line names no writer: it reads as
+"writer unknown". The loader refuses a marked map anywhere but a floor or the board, one that isn't an object of open
+object entries, and a field named `@`. A fold whose map holds a key that isn't a subject key, or a provenance of
+another shape, fails its part on that floor as any other bad shape does. Keep a map an object, never an array of rows:
+the board's changes then carry the one entry that moved.
+
+`fieldsOf(board, shapes)` in `/lib/board.js` reads every field, `fieldsAt` one subject's, as
+`{ subject, capability, member, label, schema, value, writer?, at? }`. `shapes` is what `shapesLoader(tower.get)`
+gives for the board, which refetches only the capability whose fingerprint moved. Fields of two capabilities are never
+merged, even under one name: draw a column as `fieldColumn` names it, `Priority · triage`. Workers read the same
+through `GET /fields?subject=<key>` and `tower fields [subject]`. A fold that depends on a contributor reads its part
+directly, through `requires` or `wants`, as it reads any part.
 
 **Links a message makes** (since 2.196) can be an extension's subjects. An own kind that declares `links`,
 URLs with `:name` segments (`"pr": { "in": "board", "links": ["https://github.com/:owner/:repo/pull/:n"] }`),

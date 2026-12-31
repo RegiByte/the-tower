@@ -21,6 +21,19 @@ export {
   settingsOf,
 } from '../shared/extensions.ts'
 export {
+  fieldColumn,
+  fieldsAt,
+  fieldsOf,
+  FIELDS_MARK,
+  PROVENANCE,
+  shapesLoader,
+} from '../shared/fields.ts'
+export type {
+  Field,
+  FieldSchema,
+  Provenance,
+} from '../shared/fields.ts'
+export {
   defaultLimits,
   limitsOf,
 } from '../shared/command-limits.ts'

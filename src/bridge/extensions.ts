@@ -6,6 +6,8 @@
  */
 import { contributionsOf, previewContributions } from './contributions.ts'
 import { shapesOf, xProperties } from './shapes.ts'
+import { FIELDS_MARK, PROVENANCE } from '../shared/fields.ts'
+import { isBadKey, subjectKey } from '../shared/subject-keys.ts'
 import { offeredSettings } from '../shared/settings-offered.ts'
 import { closedAt, zodOf } from '../shared/json-schema.ts'
 import { narrowings } from '../shared/narrowings.ts'
@@ -431,6 +433,7 @@ const CORE_READS: string[] = Object.keys({
   config: true,
   patterns: true,
   'schema/shapes/<cap>': true,
+  fields: true,
   'shelf/<project>/<n>': true,
   'shelf/<project>/<n>/<file>': true,
   'upload/<name>': true,
@@ -672,6 +675,41 @@ const listsKeyed = (schema: Record<string, unknown> | undefined, list: string): 
   return array?.type === 'array' && Object.hasOwn(array.items?.properties ?? {}, 'key') && Array.isArray(array.items?.required) && array.items.required.includes('key')
 }
 
+/** The top-level properties of a fold's `x` its schema marks as fields maps, each with its schema. */
+const fieldsMarked = (x: Record<string, unknown> | undefined): [string, Record<string, unknown>][] =>
+  Object.entries((x?.properties as Record<string, Record<string, unknown>> | undefined) ?? {}).filter(([, schema]) => schema?.[FIELDS_MARK] === true)
+
+/** Why a property marked as fields can't be one: it sits on a floor or the board, maps subject keys to objects whose properties are the fields, and names none `@`. */
+const fieldsProblems = (kind: string, schema: Record<string, unknown>): string[] => {
+  if (kind !== 'floor' && kind !== 'board') return [`fields are a floor's or the board's, where every renderer finds them: move this map to folds.floor.x or folds.board.x`]
+  const entry = schema.additionalProperties as Record<string, unknown> | undefined
+  if (schema.type !== 'object' || typeof entry !== 'object' || entry === null || typeof entry.properties !== 'object' || entry.properties === null) {
+    return ['a fields map is an object keyed by subject key: type "object", with additionalProperties an object schema whose properties are the fields']
+  }
+  if (entry.additionalProperties === false || entry.unevaluatedProperties === false) return [`an entry of a fields map stays open, since each may hold its provenance at ${PROVENANCE}: drop additionalProperties false`]
+  return Object.hasOwn(entry.properties, PROVENANCE) ? [`${PROVENANCE} is reserved for each entry's provenance, { "<field>": { writer, at } }, which the tower checks: name the field otherwise`] : []
+}
+
+/** An entry's provenance as a fields map holds it: who wrote each field and when. */
+const ProvenanceShape = z.record(z.string(), z.strictObject({ writer: z.string().min(1), at: z.number() }))
+
+/** A fold's `x` schema that also holds each fields map's keys to subject keys and its entries' provenance to its shape. */
+const withFields = (x: z.ZodType, properties: string[]): z.ZodType =>
+  x.superRefine((value, ctx) => {
+    for (const property of properties) {
+      const map = (value as Record<string, unknown> | undefined)?.[property]
+      if (typeof map !== 'object' || map === null) continue
+      for (const [key, entry] of Object.entries(map)) {
+        const read = subjectKey(key)
+        if (isBadKey(read)) ctx.addIssue({ code: 'custom', path: [property, key], message: `a fields map's keys are subject keys: ${read.message}, ${read.fix}` })
+        const provenance = (entry as Record<string, unknown> | null)?.[PROVENANCE]
+        if (provenance === undefined) continue
+        const checked = ProvenanceShape.safeParse(provenance)
+        if (!checked.success) ctx.addIssue({ code: 'custom', path: [property, key, PROVENANCE], message: `provenance is { "<field>": { writer: "<id>@<version>", at: <epoch ms> } }: ${checked.error.issues[0]!.message}` })
+      }
+    }
+  })
+
 /**
  * Its folds with their `x` schemas as zod, or each rule they break: an own kind is `<provides>.<kind>` and declared in
  * `subjects`, another's is of a capability it requires or wants; a subject's `list` is an array of keyed entries in the
@@ -713,9 +751,12 @@ export const compileFolds = (manifest: Manifest, provides: string): { folds: Map
       folds.set(kind, { ...(zod && { x: zod }), adds: Object.keys(spec.project) as Add[], projected: projectedFold(spec.project, zod) })
       continue
     }
+    const marked = fieldsMarked(spec.x)
+    const wrongFields = marked.flatMap(([property, schema]) => fieldsProblems(kind, schema).map((why) => error('invalid', why, `${at}.x.properties.${property}`)))
+    problems.push(...wrongFields)
     const x = spec.x && zodOf(spec.x)
     if (typeof x === 'string') problems.push(error('invalid', `no JSON Schema the tower reads: ${x}`, `${at}.x`))
-    else folds.set(kind, { ...(x && { x }), adds })
+    else folds.set(kind, { ...(x && { x: marked.length && !wrongFields.length ? withFields(x, marked.map(([property]) => property)) : x }), adds })
   }
   for (const [kind, subject] of Object.entries(manifest.subjects ?? {})) {
     if (subject.list !== undefined && !listsKeyed(manifest.folds?.[subject.in]?.x, subject.list)) {

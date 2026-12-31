@@ -1029,6 +1029,11 @@ export const QUERIES = {
   }).describe('A document in the main checkout or a current worktree.'),
   'board/workers': z.object({}).describe("Each floor's crews and how to reach them. @since 2.183"),
   'board/workers/<id>': z.object({}).describe("One session's working context, or `not_found` when absent from the board. @since 2.183"),
+  fields: z
+    .object({ subject: z.string().min(1).optional().describe("Only this subject's fields, by its key: `tasks.task:floor:lab/T-12`.") })
+    .describe(
+      "Every field the board holds: each value a running extension publishes about a subject in a map its fold's x marks with `x-tower-fields`, with its capability, member, label, schema and, when its contributor recorded it, who wrote it and when (`Field` in `/lib/board.js`), as `fieldsOf` reads them on every surface. @since 2.%NEXT:tower%",
+    ),
   'board/summary': z
     .object({ project: id.optional().describe('Only this floor, `not_found` when the board has none of its id.') })
     .describe('The board as a summary: the health, and each floor with its counts and compact cards (@since 2.103).'),
