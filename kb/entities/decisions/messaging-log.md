@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Messaging: a platform beside the core, its own log, one writer",
   "summary": "Messages between workers, the user and extensions are facts in the tower's own messaging log, messaging/YYYY-MM.jsonl, one counter n over the whole log as its order and every message's id, written by the tower alone in one synchronous step (check, next state, append, fsync, commit) and folded from the log alone into an index of who each message reached and still has; it is a platform in src/messaging beside the core, not an extension, because extensions speak through it.",
@@ -77,7 +77,8 @@ seams.
   ([[typed-references]]); a follow names a root ("m415 is a reply: follow its
   thread, m3"); `to` and an inbox's owner are worker keys, not later sessions; an ack names only what reached its
   author, an ack of one already cleared doing nothing; channel names are unique; an unfollow or unreact names
-  something active; the user doesn't post or reply in a worker's inbox.
+  something active; the user doesn't post or reply in a worker's inbox; a post or follow names a home, a subject home
+  only of a kind a running extension declares threads on ([[messaging-documents]]).
 - *What is never a fact:* pending, threads, follows as a list, seen, delivery, wakes. All are folded. A wake is a
   fact of the woken worker's session log, not of this one ([[messaging-wakes]]).
 

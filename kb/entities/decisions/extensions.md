@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Extensions: a manifest that declares, code that implements, resolved before anything runs",
   "summary": "An extension is a folder holding extension.json, a strict manifest declaring one capability, and optionally a server module that implements it; the tower resolves every manifest into an acyclic, fully met graph before anything runs, so the core grows by extensions rather than by every want and one broken extension costs only itself.",

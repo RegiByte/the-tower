@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "A turn is interrupted by its runtime's keys, answered once the log shows it ended",
   "summary": "interrupt presses the runtime's interrupt keys, declared per runtime in its reader table (Esc on Claude and Codex, Esc twice on opencode), only while the worker works with nothing asked, a worker's interrupt named first as tower.keys; it answers once the fold reads the main loop back at its prompt, else not_taken, and refuses not_working where no turn runs or a dialog would take the keys. tower interrupt is its CLI word.",

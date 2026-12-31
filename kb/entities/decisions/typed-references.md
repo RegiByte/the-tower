@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Typed references: one subject key, inline and as sources",
   "summary": "A message points at things in two placements, inline in its words as `[label](tower:<key>)` for what the reader should look at and as sources in its `refs` for what it was written from, both by one subject-key grammar (`<kind>:<rest>[#<place>]`) with one parse, one check in the writer and one resolver in the reads; every reader degrades to the label, and a subject that went away keeps its label and quote and says it is gone.",

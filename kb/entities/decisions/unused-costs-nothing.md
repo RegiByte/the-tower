@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "A feature nobody uses costs nothing",
   "summary": "An extension turned off starts no code and contributes nothing, and work done for a view runs only while a client watches it, so the tower's cost at rest is what is in use, not everything it can do.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Not a framework: grow through the contribution points that exist",
   "summary": "A new capability rides a contribution point the manifest already has before it gets a registration system of its own, and a new abstraction arrives with the concrete case that needs it, so the tower's pieces don't add up to a framework nobody chose.",

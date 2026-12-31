@@ -22,7 +22,7 @@ const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'messaging')
 const S = '20261221-080102-a1b2'
 const M = '20261221-081500-c3d4'
 const M2 = '20261222-090000-e5f6'
-const world: World = { workerOf: (key) => ({ [S]: S, [M]: M, [M2]: M })[key] }
+const world: World = { workerOf: (key) => ({ [S]: S, [M]: M, [M2]: M })[key], threadKinds: () => new Set(['reviews.thread']) }
 
 const fixtureFacts = (name: string): Fact[] =>
   readFileSync(path.join(FIXTURES, name), 'utf8').split('\n').filter(Boolean).map(parseFact)
@@ -159,6 +159,29 @@ test('the writer refuses what the log can’t take, and takes an ack of what rea
   assert.equal(check(state, { ...stamp, t: 'ack', by: M, w: M, ids: [5] }, world), undefined)
   assert.equal(check(state, { ...stamp, t: 'post', by: S, w: S, home: `inbox:${M2}`, text: 'hi' }, world)?.code, 'not-worker')
   assert.equal(check(state, { ...stamp, t: 'post', by: 'user', w: 'user', home: `inbox:${M}`, text: 'hi' }, world)?.code, 'not-yours')
+})
+
+test("a subject home is an own kind a running extension declares threads on, whole; the tower's own kinds are refused with their talk's home", () => {
+  const state = fold(asLines(fixtureFacts('m078.jsonl')))
+  const stamp = { n: 12, at: '2026-12-21T12:00:00.000Z', by: S, w: S }
+  const review = 'reviews.thread:floor:lab/lab/odin-42'
+  const posted = (home: string) => check(state, { ...stamp, t: 'post', home, text: 'hi' }, world)
+  const followed = (on: string) => check(state, { ...stamp, t: 'follow', on }, world)
+  assert.equal(posted(review), undefined)
+  assert.equal(followed(review), undefined)
+  assert.equal(authorFollow(state, { ...stamp, t: 'post', home: review, text: 'hi' } as Fact & { t: 'post' }), undefined)
+  const refused = (r: ReturnType<typeof check>) => [r?.code, r?.message]
+  assert.deepEqual(refused(posted(`${review}#risks`)), ['not-home', `${review}#risks is no home: a subject home is the subject whole, so post at ${review} and link the place in the words`])
+  assert.deepEqual(refused(posted('pr-status.pr:board/github.com/acme/widgets/412')), [
+    'not-home',
+    'pr-status.pr:board/github.com/acme/widgets/412 is no home: no running extension declares threads on pr-status.pr. Post at a channel, linking it in the words as [its name](tower:pr-status.pr:board/github.com/acme/widgets/412)',
+  ])
+  assert.deepEqual(refused(followed(`card:${M2}`)), ['not-home', `card:${M2} is no home: a card's talk is its worker's inbox, inbox:${M}`])
+  assert.deepEqual(refused(posted('doc-copy:rich-30/lab/lab/notes/plan.md')), ['not-home', "doc-copy:rich-30/lab/lab/notes/plan.md is no home: a copy's talk is its document's, one for every checkout: post at doc:lab/lab/notes/plan.md"])
+  assert.equal(posted('floor:lab')?.message, 'floor:lab is no home: a floor\'s talk is a channel: post at one (`tower m channels` lists them), linking it in the words')
+  assert.equal(posted('thread:5')?.message, 'thread:5 is no home: a thread is answered, so reply to m5')
+  const off: World = { ...world, threadKinds: () => new Set() }
+  assert.equal(check(state, { ...stamp, t: 'post', home: review, text: 'hi' }, off)?.code, 'not-home')
 })
 
 test('M005: a line torn by power loss is cut at open, its reply and acks gone together, and the resend gets its n', () => {

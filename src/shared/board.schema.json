@@ -4106,6 +4106,10 @@
         },
         "list": {
           "type": "string"
+        },
+        "threads": {
+          "type": "boolean",
+          "const": true
         }
       },
       "required": [
@@ -4113,7 +4117,7 @@
         "in"
       ],
       "additionalProperties": false,
-      "description": "One of an extension's own subject kinds as the board shows it: `kind`, qualified (`reviews.thread`), its entries the keyed ones at `list` in its own part of each subject of kind `in`. A kind that only claims links has no `list` (@since 2.198): the board holds none of its subjects."
+      "description": "One of an extension's own subject kinds as the board shows it: `kind`, qualified (`reviews.thread`), its entries the keyed ones at `list` in its own part of each subject of kind `in`. A kind that only claims links has no `list` (@since 2.198): the board holds none of its subjects. `threads`: its manifest declares that messaging threads open at its subjects' keys (@since 2.%NEXT:tower%)."
     },
     "ExtensionViewEntry": {
       "type": "object",

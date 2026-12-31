@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "A waiting worker is answered by keys its screen confirms",
   "summary": "ask/answer and ask/trust answer a worker's dialog (a permission, questions, a plan, the trust screen) by the keys its user would press, each chosen from its screen read again, and press the key that sends the answer only once the screen shows it picked and the worker still waits on that call; what a runtime draws and which keys it takes are a table beside its normalizer.",

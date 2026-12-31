@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Wakes: a fact in the worker's own log, taken as one fixed notice",
   "summary": "When messages arrive for a running worker on Claude, opencode, or a Codex behind its own app-server (runtimes.codex.appServer), the tower logs tower.wake {through} in its session through the host immediately for the first mail and then once per cooldown, with user mail bypassing the delay, at most one outstanding per worker, none from the user's stop until the user's next prompt and none while it starts or waits on the user; the session's mod, plugin or Codex wrapper reads GET /messaging/notice, which gives one fixed notice that quotes no message only while the worker still has mail no notice covers, and posts tower.noticed {through, wake}. The fold reads both beside tower.letGo, so a wake never moves heardAt; a notice covers its mail once the turn it entered ends unstopped, the user's stop undoes it and a refused one covers until the next prompt, so stopped mail wakes the worker after the user's next prompt.",

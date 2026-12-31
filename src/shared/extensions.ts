@@ -147,9 +147,10 @@ export type ExtensionFact = { name: string; description?: string; writable?: Wri
 /**
  * One of an extension's own subject kinds as the board shows it: `kind`, qualified (`reviews.thread`), its entries the
  * keyed ones at `list` in its own part of each subject of kind `in`. A kind that only claims links has no `list`
- * (@since 2.198): the board holds none of its subjects.
+ * (@since 2.198): the board holds none of its subjects. `threads`: its manifest declares that messaging threads open at
+its subjects' keys (@since 2.%NEXT:tower%).
  */
-export type ExtensionSubject = { kind: string; in: 'board' | 'floor' | 'card'; list?: string }
+export type ExtensionSubject = { kind: string; in: 'board' | 'floor' | 'card'; list?: string; threads?: true }
 
 /** One of an extension's slots as the board shows it: `slots.ts` says its rule in words and finds its next slot. */
 export type ExtensionSlot = { name: string; scope: Scope; when: When }
@@ -1136,6 +1137,12 @@ const SubjectDecl = z.strictObject({
       .min(1)
       .optional()
       .describe('URLs it claims as its subjects, wherever a message links one: `https://github.com/:owner/:repo/pull/:n` reads as `<cap>.<kind>:<in>/github.com/<owner>/<repo>/<n>`.'),
+  ),
+  threads: sinceAt('2.%NEXT:tower%')(
+    z
+      .boolean()
+      .optional()
+      .describe("Whether messaging threads open at its subjects' keys, as at a channel's: `tower m send <cap>.<kind>:<key>` posts there, and anyone may follow it. A kind that leaves it out is talked about elsewhere, linked from the words."),
   ),
 })
   .refine((s) => s.list !== undefined || s.links !== undefined, { message: 'a subject kind declares the list its subjects sit in, the links it claims, or both' })
