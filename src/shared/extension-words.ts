@@ -20,7 +20,7 @@ export const PROBLEM_FIX: Record<ProblemCode, string> = {
   mismatch: 'make start return only what its manifest declares',
   'too-new': 'tower update',
   'too-old': "read the tower's release notes for extensions at this major, then raise requires.tower",
-  unmet: 'add an extension that provides what it requires, or turn it off: extensions.<id>.off',
+  unmet: 'add or update the extension that provides what it requires or names, or turn this one off: extensions.<id>.off',
   cycle: 'drop one requires or wants of the cycle, or one before or after of a chain',
   conflict: 'turn all providers but one off: extensions.<id>.off',
   skipped: 'fix what it requires first',
