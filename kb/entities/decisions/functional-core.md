@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Functional core, imperative shell: pure functions over tagged plain data",
   "summary": "The tower's logic is pure functions over plain data, its messages, events and effects plain objects tagged by a t; I/O and mutable state sit at the edges, named and isolated, and a class only extends a native type (an Error carrying a code or a fix, a custom element's HTMLElement) or a base a library requires.",
