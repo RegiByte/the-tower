@@ -87,10 +87,22 @@ const isRefused = (err: { cause?: { code?: string } }) => err.cause?.code === 'E
 
 const noTower = (err: { cause?: { code?: string }; message: string }) => new CliError(`No tower answers at ${towerAt()} (${err.cause?.code ?? err.message})`, 'the user starts it with `tower up`')
 
+/** A fetch the operating system refused before it left: a sandbox around this command (Codex's, by default) forbids the connection. */
+const isSandboxed = (err: { cause?: { code?: string } }) => err.cause?.code === 'EPERM'
+
+const sandboxRefused = () =>
+  new CliError(
+    `A sandbox around this command refused its connection to the tower at ${towerAt()} (EPERM): the tower may well be running`,
+    'run the command outside the sandbox (an escalated run). On Codex, a command that is `tower …` alone runs outside it by `prefix_rule(pattern=["tower"], decision="allow")` in ~/.codex/rules/default.rules; a `tower` another program starts still runs inside it',
+  )
+
+/** Why no tower took a request: a sandbox's refusal, or nothing there to answer. */
+const unreachable = (err: { cause?: { code?: string }; message: string }) => (isSandboxed(err) ? sandboxRefused() : noTower(err))
+
 /** A GET of the tower's `route` as this worker; a request `signal` ended is its own error, not a tower that isn't there. */
 const towerFetch = (route: string, signal: AbortSignal | undefined): Promise<Response> =>
   fetch(`${towerAt()}${route}`, { headers: callerHeaders(me), signal }).catch((err) => {
-    throw signal?.aborted ? err : noTower(err)
+    throw signal?.aborted ? err : unreachable(err)
   })
 
 const towerGet = (route: string): Promise<Response> => towerFetch(route, undefined)
@@ -99,7 +111,7 @@ const towerGet = (route: string): Promise<Response> => towerFetch(route, undefin
 export const wordOwners = async (): Promise<WordOwner[] | undefined> => {
   const res = await fetch(`${towerAt()}/extensions`, { headers: callerHeaders(me) }).catch((err) => {
     if (isRefused(err)) return undefined
-    throw noTower(err)
+    throw unreachable(err)
   })
   return res?.ok ? ((await res.json()) as Reads['extensions']).extensions : undefined
 }
@@ -487,7 +499,7 @@ type Failure = { t: 'error'; code: string; message: string }
 /** POSTs are taken only from the tower's own origin. */
 const ask = async <T>(verb: string, body: unknown): Promise<T | Failure> => {
   const res = await fetch(`${towerAt()}/${verb}`, { method: 'POST', headers: { origin: towerAt(), 'content-type': 'application/json', ...callerHeaders(me) }, body: JSON.stringify(body) }).catch((err) => {
-    throw isRefused(err) ? noTower(err) : err
+    throw isRefused(err) || isSandboxed(err) ? unreachable(err) : err
   })
   return (await res.json()) as T | Failure
 }
