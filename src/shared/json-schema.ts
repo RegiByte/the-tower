@@ -22,15 +22,29 @@ const describedEnums = (schema: unknown): unknown => {
   return { ...rest, enum: oneOf.map((o) => (o as { const: Scalar }).const) }
 }
 
+/** The keywords whose value is a map of names to schemas: its keys are names, never keywords. */
+const SCHEMA_MAPS: ReadonlySet<string> = new Set(['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas'])
+
+/** The keywords whose value is a schema, or a list of schemas. */
+const SCHEMA_KEYWORDS: ReadonlySet<string> = new Set(['items', 'prefixItems', 'additionalProperties', 'unevaluatedProperties', 'additionalItems', 'unevaluatedItems', 'contains', 'propertyNames', 'if', 'then', 'else', 'allOf', 'anyOf', 'oneOf'])
+
 /**
  * Where `schema` closes an object to keys it doesn't name (`additionalProperties` or `unevaluatedProperties` false), as
- * paths from its root (`properties.check.anyOf.0`), the root itself `''`. The keywords that hold data are not walked.
+ * paths from its root (`properties.check.anyOf.0`), the root itself `''`. Only the keywords that hold schemas are
+ * walked: under `not` a closed object opens, and data keywords hold no schema.
  */
 export const closedAt = (schema: unknown, at = ''): string[] => {
-  if (Array.isArray(schema)) return schema.flatMap((s, i) => closedAt(s, at ? `${at}.${i}` : String(i)))
   if (!isObject(schema)) return []
+  const below = (key: string) => (at ? `${at}.${key}` : key)
+  const within = (value: unknown, path: string): string[] => (Array.isArray(value) ? value.flatMap((s, i) => closedAt(s, `${path}.${i}`)) : closedAt(value, path))
   const here = schema.additionalProperties === false || schema.unevaluatedProperties === false ? [at] : []
-  return [...here, ...Object.entries(schema).flatMap(([key, value]) => (DATA_KEYWORDS.has(key) ? [] : closedAt(value, at ? `${at}.${key}` : key)))]
+  return [
+    ...here,
+    ...Object.entries(schema).flatMap(([key, value]) => {
+      if (SCHEMA_MAPS.has(key) && isObject(value)) return Object.entries(value).flatMap(([name, s]) => closedAt(s, `${below(key)}.${name}`))
+      return SCHEMA_KEYWORDS.has(key) ? within(value, below(key)) : []
+    }),
+  ]
 }
 
 /** A JSON Schema of a manifest (its settings, a view's options, a verb's body) as zod, or why it is none. */

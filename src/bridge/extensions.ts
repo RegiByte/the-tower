@@ -728,12 +728,22 @@ const storeSchemas = (manifest: Manifest): { schemas: StoreSchemas; problems: Lo
 /** The tower version stream fact schemas are open from: what a manifest must require to be refused a closed one. */
 const OPEN_FACTS = readStamps('2.%NEXT:tower%')
 
+/** Whether `version` is `since` or later, at any major. */
+const reaches = (version: string, since: string): boolean => {
+  const [vm, vn] = versionOf(version)
+  const [sm, sn] = versionOf(since)
+  return vm > sm || (vm === sm && vn >= sn)
+}
+
 /**
  * How a closed stream fact schema counts for a manifest requiring tower `required`: refused once it requires the version
- * the rule arrived in, warned below it, so a manifest written before the rule keeps running and is told the fix.
+ * the rule arrived in or a later one, warned below it, so a manifest written before the rule keeps running and is told
+ * the fix.
  */
-const closedFactProblem = (required: string) => (at: string): LoadProblem =>
-  (meets(required, OPEN_FACTS) ? error : warn)('invalid', "a stream fact's schema is open, since every implementation of its capability reads the stream: drop this object's additionalProperties (or unevaluatedProperties) false, and keep any strictness in the fold", at)
+const closedFactProblem = (required: string) => (at: string): LoadProblem => {
+  const fix = "a stream fact's schema is open, since every implementation of its capability reads the stream: drop this object's additionalProperties (or unevaluatedProperties) false, and keep any strictness in the fold"
+  return reaches(required, OPEN_FACTS) ? error('invalid', fix, at) : warn('invalid', `${fix}. A manifest requiring tower ${OPEN_FACTS} or later is refused for it`, at)
+}
 
 /**
  * Each place a stream fact's schema closes an object to keys it doesn't name: a stream is its capability's, read by
