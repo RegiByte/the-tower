@@ -32,7 +32,7 @@
   one clears the message from the setter's pending, as a reaction does, and reaches nobody, since nobody labels a
   message they haven't seen. Messages draws a message's labels in the shape of its author's badges, beside them,
   after a derived one for each link an extension claimed and badges, and a label set on that same subject is drawn
-  once, as the derived one ([`labelsHtml`](ref:hub/extensions/comms/client/home.ts#labelsHtml)).
+  once, as the derived one ([`labelsHtml`](ref:hub/extensions/comms/client/thread.ts#labelsHtml)).
   Labels set as facts are for what someone did; a label an extension would derive from its own facts and change as
   they move (a pull request's CI) is not written here, since that would copy another log's state into this one. It
   would be a contribution to the message, drawn in the same badge shape, and needs a point of contribution for
