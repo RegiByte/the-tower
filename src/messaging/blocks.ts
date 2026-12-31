@@ -83,28 +83,46 @@ export type Block =
   | { t: 'unchecked'; block: unknown; via?: string[] }
   | { t: 'ignored'; why: 'elsewhere' | 'not-running' | 'undeclared' | 'off-shape' }
 
-/** The block `x.<cap>` of `message` for typed use, by `Block`'s rule, or `undefined` when it carries none; `providerOf` names the extension that provides a capability. */
-export const messageBlock = (message: { x?: Record<string, unknown>; as?: Boundary; via?: string[] }, cap: string, providerOf: (cap: string) => Provider | undefined): Block | undefined => {
+/** A place's message shape as a reader judges blocks by it, compiled, or why there is none to judge by. */
+export type SchemaAt = (cap: string, at: string) => z.ZodType | 'not-running' | 'undeclared'
+
+/**
+ * The shapes the extensions `providerOf` names declare, compiled once per place for as long as the returned function
+ * is kept: one per read, so a manifest that changes is read again by the next. @since 2.%NEXT:tower%
+ */
+export const schemasOf = (providerOf: (cap: string) => Provider | undefined): SchemaAt => {
+  const compiled = new Map<string, ReturnType<SchemaAt>>()
+  return (cap, at) => {
+    const key = `${cap}\0${at}`
+    if (!compiled.has(key)) {
+      const provider = providerOf(cap)
+      const shape = provider && messageShapeAt(provider.manifest, at)
+      const schema = shape && zodOf(shape)
+      compiled.set(key, !provider ? 'not-running' : !schema || typeof schema === 'string' ? 'undeclared' : schema)
+    }
+    return compiled.get(key)!
+  }
+}
+
+/** The block `x.<cap>` of `message` for typed use, by `Block`'s rule, or `undefined` when it carries none, judged by the shapes `schemaAt` gives. @since 2.%NEXT:tower% */
+export const messageBlock = (message: { x?: Record<string, unknown>; as?: Boundary; via?: string[] }, cap: string, schemaAt: SchemaAt): Block | undefined => {
   if (!message.x || !Object.hasOwn(message.x, cap)) return undefined
   const block = message.x[cap]
   if (!message.as) return { t: 'unchecked', block, ...(message.via && { via: message.via }) }
   if (message.as.cap !== cap) return { t: 'ignored', why: 'elsewhere' }
-  const provider = providerOf(cap)
-  if (!provider) return { t: 'ignored', why: 'not-running' }
-  const shape = messageShapeAt(provider.manifest, message.as.at)
-  const schema = shape && zodOf(shape)
-  if (!schema || typeof schema === 'string') return { t: 'ignored', why: 'undeclared' }
+  const schema = schemaAt(cap, message.as.at)
+  if (typeof schema === 'string') return { t: 'ignored', why: schema }
   return schema.safeParse(block).success ? { t: 'checked', block } : { t: 'ignored', why: 'off-shape' }
 }
 
 /** A message's ruling on one of its blocks as a read serves it, beside the block in `x`: `Block` without the block. @since 2.%NEXT:tower% */
 export type BlockView = { t: 'checked' } | { t: 'unchecked' } | { t: 'ignored'; why: Extract<Block, { t: 'ignored' }>['why'] }
 
-/** The rulings on each block of `message`'s `x`, by capability, as `messageBlock` makes them: none when it carries no `x`. */
-export const blockViews = (message: Parameters<typeof messageBlock>[0], providerOf: (cap: string) => Provider | undefined): Record<string, BlockView> | undefined => {
+/** The rulings on each block of `message`'s `x`, by capability, as `messageBlock` makes them by `schemaAt`: none when it carries no `x`. */
+export const blockViews = (message: Parameters<typeof messageBlock>[0], schemaAt: SchemaAt): Record<string, BlockView> | undefined => {
   if (!message.x) return undefined
   const views = Object.keys(message.x).flatMap((cap): [string, BlockView][] => {
-    const block = messageBlock(message, cap, providerOf)
+    const block = messageBlock(message, cap, schemaAt)
     return block ? [[cap, block.t === 'ignored' ? block : { t: block.t }]] : []
   })
   return views.length ? Object.fromEntries(views) : undefined
