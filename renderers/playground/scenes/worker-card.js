@@ -89,7 +89,7 @@ const ADDS = {
   },
 }
 
-const BOARD = { floors: [{ id: 'the-tower', name: 'the-tower', hub: '/work/the-tower', context: { budget: 40 }, cards: [ODIN, HUGIN], archived: 2 }], archiveAt: 1, runtimes: { claude: { label: 'Claude Code' }, codex: { label: 'Codex' } }, waiting: [WAIT], finished: [], dismissed: [], asks: [], limits: [], keys: {}, adds: ADDS, themes: {}, offeredThemes: {}, extensions: [] }
+const BOARD = { floors: [{ id: 'the-tower', name: 'the-tower', hub: '/work/the-tower', context: { budget: 40 }, cards: [ODIN, HUGIN], archived: 2 }], archiveAt: 1, runtimes: { claude: { label: 'Claude Code' }, codex: { label: 'Codex' } }, waiting: [WAIT], finished: [], dismissed: [], asks: [], limits: [], keys: {}, adds: ADDS, themes: {}, offeredThemes: {}, openWith: {}, extensions: [] }
 
 /** A tower kept in memory, as far as the card reads it: the board, and the calls it makes, recorded. */
 const memoryTower = () => {

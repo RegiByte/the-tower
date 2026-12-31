@@ -440,9 +440,12 @@ place, keeping its tab, scroll and terminal.
 type (`value.type`, `mediaTypeOf` in `/lib/files.js`). The core's (`tower/document`, `tower/html`, `tower/image`,
 `tower/video`, `tower/pdf` (since 2.81), `tower/text`, the fallback `tower/file`, and `tower/link` for an address on `shown`) are on `item.*`,
 `shown` and `file`; `viewsOf` lists what each accepts. `pickView` decides among the views a region offers. So a view for
-a type no core view takes draws it by being installed, and one for a type the core draws takes it over through the
-layout, in the main pane for items and in the worker's tabs for showings, the region's whole list since `order` also
-places its tabs:
+a type no core view takes draws it by being installed. One for a type the core draws is never picked by being
+installed: the user picks it with "Open with" in the document's menu, which writes the config's `openWith` (since
+2.%NEXT:tower%), and `pickView` tries that pick first in every region of every renderer (`pickedFor`), where the
+region offers the view; `openWithChoices` of `/lib/layout.js` lists the views a menu offers, and `openWithCall` of
+`/lib/palette.js` the config write a pick makes. A layout can also take a type over for one region, in the main pane
+for items and in the worker's tabs for showings, the region's whole list since `order` also places its tabs:
 
 ```json
 "renderers": { "page": { "layout": {

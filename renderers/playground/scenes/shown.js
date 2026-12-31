@@ -48,7 +48,7 @@ export const scene = {
     const { cardSubject } = await import('/lib/board.js')
 
     const card = { id: 'c1', callsign: 'HOLMES-42', project: 'lab', shown: SHOWN }
-    const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({ floors: [{ id: 'lab', name: 'lab', hub: '/lab', cards: [card] }], keys: {}, adds: {}, themes: {}, offeredThemes: {}, extensions: [] }))
+    const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({ floors: [{ id: 'lab', name: 'lab', hub: '/lab', cards: [card] }], keys: {}, adds: {}, themes: {}, offeredThemes: {}, openWith: {}, extensions: [] }))
     /** @type {string[]} */
     const displayed = []
     const kit = { display: (/** @type {import('/lib/board.js').Subject} */ s) => void displayed.push(s.key) }

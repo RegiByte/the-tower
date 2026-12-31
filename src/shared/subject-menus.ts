@@ -3,7 +3,8 @@ import type { Press } from './press.ts'
 import type { Subject } from './subjects.ts'
 import { glyphHtml, glyphOf } from './adds.ts'
 import { ICON } from './icons.ts'
-import { linePin, subjectMenu, type MenuLine, type MenuPick, type Opened, type SubjectMenu } from './subject-menu.ts'
+import type { Call } from './api.ts'
+import { linePin, openWithCall, subjectMenu, type MenuLine, type MenuPick, type Opened, type SubjectMenu } from './subject-menu.ts'
 
 type Runners = { [T in MenuPick['t']]: (does: Extract<MenuPick, { t: T }>, press: Press) => void }
 
@@ -19,6 +20,8 @@ export type SubjectMenusDeps = {
   unkeep: Runners['unkeep']
   /** Puts words on the clipboard, saying how it went. @since 2.190 */
   copy: Runners['copy']
+  /** Runs a verb a line calls as the press `press`, saying what the tower refused: an "Open with" pick's config write. @since 2.%NEXT:tower% */
+  call: (call: Call, press: Press) => void
   pane: (id: string, view: 'tower/terminal' | 'tower/brief') => void
   pick: (does: Extract<MenuPick, { t: 'action' | 'added' | 'open' | 'go' }>, press: Press) => void
   beside: (key: string, place: string | undefined, menu: SubjectMenu) => Beside
@@ -29,13 +32,17 @@ export type SubjectMenusDeps = {
 }
 
 /** A worker's terminal and brief open on that worker, whichever is selected. */
-const menuPicks = ({ display, file, dir, unkeep, copy, pane, pick }: SubjectMenusDeps): Runners => ({
+const menuPicks = ({ board, display, file, dir, unkeep, copy, call, pane, pick }: SubjectMenusDeps): Runners => ({
   display: (does) => display(does.subject),
   link: (does) => void window.open(does.href, '_blank', 'noreferrer'),
   file,
   dir,
   unkeep,
   copy,
+  'open-with': (does, press) => {
+    const write = openWithCall(board(), does)
+    if (write) call(write, press)
+  },
   action: (does, press) =>
     does.subject === 'card' && (does.verb === 'drive' || does.verb === 'brief')
       ? pane(does.id, does.verb === 'drive' ? 'tower/terminal' : 'tower/brief')

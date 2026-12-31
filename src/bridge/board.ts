@@ -1,5 +1,5 @@
 import { addedKeys, type AddedDefaults, type DroppedKey, type Keys } from '../shared/keymap.ts'
-import { MAIN_CHECKOUT, floorOf, inProject, sessionDirs, projectDirs, worktreeName, worktreesConfig, hiringConfig, userName, configuredKeys, callsignsOf, commandNames, projectPreferredCommand, runtimeOf, isRuntime, configuredRuntimes, RUNTIMES, type Runtime, type CollectionItem, type Config, type FloorShelfEntry, type HiringConfig, type Project } from '../shared/model.ts'
+import { MAIN_CHECKOUT, floorOf, inProject, sessionDirs, projectDirs, worktreeName, worktreesConfig, hiringConfig, userName, openWithOf, configuredKeys, callsignsOf, commandNames, projectPreferredCommand, runtimeOf, isRuntime, configuredRuntimes, RUNTIMES, type Runtime, type CollectionItem, type Config, type FloorShelfEntry, type HiringConfig, type Project } from '../shared/model.ts'
 import { launchOf } from '../shared/launch.ts'
 import { openingLine } from '../shared/head.ts'
 import { tagOf } from '../shared/tags.ts'
@@ -610,6 +610,13 @@ export type Board = {
   snoozed: SnoozedWorker[]
   /** How many days after a worker went home its unseen answer stays finished: the config's `retention.finishedDays`, `FINISHED_DAYS` when left out. @since 2.194 */
   finishedDays: number
+  /**
+   * The view a file of each media type opens in, by its exact type, as the user picked it: the config's `openWith`, `{}`
+   * when it names none. `pickView` of `/lib/layout.js` tries it first in every region of every renderer, where the region
+   * offers that view and it accepts the type; else it picks as it would with none. "Open with…" in a document's menu
+   * writes it. @since 2.%NEXT:tower%
+   */
+  openWith: Record<string, string>
   /**
    * The latest change to any archived card (epoch ms; 0 with none archived): a renderer holding a floor's archive reads
    * it again when this or the floor's `archived` moves.
@@ -1614,6 +1621,7 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
     finished,
     snoozed: snoozedOf(cards.filter((c) => kept(c) && Object.hasOwn(config.projects, c.project)), view.marks, now),
     finishedDays: config.retention?.finishedDays ?? FINISHED_DAYS,
+    openWith: openWithOf(config),
     dismissed: [],
     mail: boardMail(view.mail, cards, userName(config)),
     pending: workersPending(view.pending, cards.filter(kept)),

@@ -4,6 +4,7 @@
  * open. A renderer draws it in its own menu and runs a line's `does` through the same handlers as its buttons; nothing
  * here runs anything.
  */
+import type { Call } from './api.ts'
 import type { Board, Card, CardShown, Floor, FloorCollection, FloorItem } from '../bridge/board.ts'
 import { actionId, heldActions, actionWords, addedActions } from './adds.ts'
 import { shownTabHref } from './shown-tab.ts'
@@ -17,7 +18,7 @@ import { PANES } from './keymap.ts'
 import { documentReference } from './document-key.ts'
 import { mediaTypeOf } from './media.ts'
 import { projectDirs, repoName, worktreePath } from './repos.ts'
-import { hashOf } from './views.ts'
+import { hashOf, openWithChoices, viewsOf } from './views.ts'
 import { originIconName, SHELF_ICON_NAME, type IconName } from './icons.ts'
 import { shelfKind } from './shelf-words.ts'
 import type { ActionPick, AddedPick, GoTarget, OpenPick } from './palette.ts'
@@ -43,6 +44,12 @@ export type UnkeepPick = { t: 'unkeep'; project: string; collection: string; id:
  */
 export type CopyPick = { t: 'copy'; text: string; what: string }
 
+/**
+ * Files of `type` opened in `view` from now on, on every renderer: the config's `openWith.<type>` written; `view`
+ * undefined removes the user's pick, leaving the tower's. @since 2.%NEXT:tower%
+ */
+export type OpenWithPick = { t: 'open-with'; type: string; view: string | undefined }
+
 /** A page of the web, opened beside the renderer. */
 export type LinkPick = { t: 'link'; href: string }
 
@@ -53,7 +60,7 @@ export type GoPick = { t: 'go'; target: GoTarget }
  * What picking a line of a subject's menu does, tagged by `t`: a verb the board offers, an extension's action, a view
  * opened or a place gone to, as the palette's entries do; or one of the menu's own.
  */
-export type MenuPick = ActionPick | AddedPick | OpenPick | GoPick | DisplayPick | DirPick | FilePick | LinkPick | UnkeepPick | CopyPick
+export type MenuPick = ActionPick | AddedPick | OpenPick | GoPick | DisplayPick | DirPick | FilePick | LinkPick | UnkeepPick | CopyPick | OpenWithPick
 
 /**
  * One line: its `id`, unique in the menu; `open`, on what can be open, whether the renderer has it open (a tick),
@@ -106,6 +113,41 @@ const addedLines = (board: Board, subject: Subject): MenuLine[] =>
 
 /** The groups that have lines. */
 const groups = (...all: MenuGroup[]): MenuGroup[] => all.filter((g) => g.lines.length)
+
+/**
+ * "Open with": a line for each view that draws the subject's type (`openWithChoices`), ticked on the one its files open
+ * in, the user's pick or else the tower's. Picking the tower's own removes the user's pick, so the config holds only
+ * what the user chose. Empty with fewer than two views to choose between.
+ */
+const openWithGroup = (board: Board, subject: Subject): MenuGroup => {
+  const choices = openWithChoices(board, viewsOf(board), subject)
+  const type = (subject.value as { type?: string }).type as string
+  const picked = choices.some((c) => c.picked)
+  return {
+    label: 'Open with',
+    lines: choices.map(({ view, picked: mine, fallback }) => ({
+      id: `open-with:${view.id}`,
+      label: view.words.label,
+      hint: fallback ? `${view.words.hint ?? view.id} · the tower's pick for ${type}` : (view.words.hint ?? view.id),
+      open: picked ? mine : fallback,
+      does: { t: 'open-with' as const, type, view: fallback ? undefined : view.id },
+    })),
+  }
+}
+
+/**
+ * The config write an "Open with" pick makes, against the board it was picked on: `config/add` of the first pick for
+ * its type, `config/set` of another while the key still holds the one read, `config/remove` of the user's pick to
+ * leave the tower's; none when there is nothing to change. A key changed since (`changed`, `exists`) is refused by
+ * the tower and nothing is written. @since 2.%NEXT:tower%
+ */
+export const openWithCall = (board: Board, does: OpenWithPick): Call<'config/add' | 'config/set' | 'config/remove'> | undefined => {
+  const key = ['openWith', does.type]
+  const was = board.openWith[does.type]
+  if (does.view === undefined) return was === undefined ? undefined : ['config/remove', { key, was }]
+  if (was === does.view) return undefined
+  return was === undefined ? ['config/add', { key, value: does.view }] : ['config/set', { key, value: does.view, was }]
+}
 
 /** How many items a collection keeps, as its line's hint says it: `none kept yet`, `1 kept`, `3 kept`. */
 const keptCount = (n: number) => (n ? `${n} kept` : 'none kept yet')
@@ -215,6 +257,7 @@ const shownMenu = (board: Board, c: Card, s: CardShown): SubjectMenu => ({
   title: shownTitle(s),
   groups: groups(
     { label: shownTitle(s), lines: Object.values(SHOWN_LINES).flatMap((line) => line(c, s)) },
+    openWithGroup(board, shownSubject(c, s)),
     { label: 'Extensions', lines: addedLines(board, shownSubject(c, s)) },
   ),
 })
@@ -243,6 +286,7 @@ const itemMenu = (board: Board, project: string, c: FloorCollection, item: Floor
           ...(deletable(c, item) ? [{ id: 'unkeep', label: 'Delete…', hint: `The file is deleted for good from ${c.label}.`, destructive: true, does: { t: 'unkeep', project, collection: c.id, id: item.id } } as const] : []),
         ],
       },
+      openWithGroup(board, itemSubject(project, c.id, item)),
       { label: 'Extensions', lines: addedLines(board, itemSubject(project, c.id, item)) },
     ),
   }
@@ -317,6 +361,7 @@ const documentMenu = (board: Board, key: string, subject: Subject, checkout: str
             : []),
         ],
       },
+      openWithGroup(board, subject),
       { label: 'Extensions', lines: addedLines(board, subject) },
     ),
   }

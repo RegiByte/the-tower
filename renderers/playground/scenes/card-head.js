@@ -30,7 +30,7 @@ export const scene = {
     const board = /** @type {import('/lib/board.js').Board} */ (/** @type {unknown} */ ({
       floors: [{ id: 'lab', name: 'Lab', hub: '/lab', collections: [], cards }], keys: {}, adds: Object.fromEntries(cards.map(({ id }) => ['card:' + id, {
         actions: ['Review', 'Export', 'Pin to sidebar'].map((label) => ({ cap: 'lab', verb: 'lab/' + label, words: { label }, call: {} })),
-      }])), themes: {}, offeredThemes: {}, runtimes: {},
+      }])), themes: {}, offeredThemes: {}, openWith: {}, runtimes: {},
       extensions: [{ provides: 'lab', commands: [], verbs: [{ name: 'lab/Review', words: { label: 'Review', icon: 'thread' } }, { name: 'lab/Export', words: { label: 'Export', icon: 'export' } }] }],
     }))
     const root = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id))
@@ -49,7 +49,7 @@ export const scene = {
     const tabs = (/** @type {string} */ id) => rows.at(root(id))
     const menu = subjectMenus(/** @type {HTMLElement & {items:unknown}} */ (root(SUBJECT_MENU)), {
       board: () => board, opened: () => cards.flatMap(({ id }) => tabs(id)?.tabs().at ?? []),
-      origins: () => ({}), beside: (_, place, menu) => place ? regions.beside(place, menu) : {}, display: noop, file: noop, dir: noop, unkeep: noop, copy: noop, pick: noop, pin: noop, screen: noop,
+      origins: () => ({}), beside: (_, place, menu) => place ? regions.beside(place, menu) : {}, display: noop, file: noop, dir: noop, unkeep: noop, copy: noop, call: noop, pick: noop, pin: noop, screen: noop,
       pane: (id, view) => tabs(id)?.toPane(view),
     })
     const closed = new Set()

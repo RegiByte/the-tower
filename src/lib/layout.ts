@@ -58,9 +58,11 @@ export {
   /** @provisional */ locationOf,
   /** @provisional */ offeredIn,
   /** @provisional */ openable,
+  openWithChoices,
   /** @provisional */ dialogLabel,
   /** @provisional */ ordered,
   /** @provisional */ paneShows,
+  pickedFor,
   /** @provisional */ pickView,
   /** @provisional */ placedEntries,
   /** @provisional */ RENDERER_VIEW,
@@ -71,6 +73,9 @@ export {
   usableConfigLayout,
   /** @provisional */ viewOn,
   viewsOf,
+} from '../shared/views.ts'
+export type {
+  OpenWith,
 } from '../shared/views.ts'
 export {
   /** @provisional */ RAIL_PLACES_KEY,

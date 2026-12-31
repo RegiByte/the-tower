@@ -2969,6 +2969,7 @@
         ],
         "snoozed": [],
         "finishedDays": 3,
+        "openWith": {},
         "dismissed": [],
         "mail": [],
         "pending": {},

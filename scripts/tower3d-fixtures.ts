@@ -273,6 +273,7 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
     finished: finishedOf(seated, waitingOrder(seated, () => undefined), NO_MARKS, now),
     snoozed: [],
     finishedDays: 3,
+    openWith: {},
     dismissed: [],
     mail: [],
     pending: {},

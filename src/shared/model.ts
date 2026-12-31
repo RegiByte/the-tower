@@ -287,6 +287,22 @@ export const towerHosts = (config: Config): string[] => {
   return hosts
 }
 
+const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/
+
+/**
+ * The view a file of each media type opens in, by its exact type, as the user picked it: the config's `openWith`, none
+ * when it names none. A key that isn't a lower case media type, or a value that isn't a view id, is a config error.
+ */
+export const openWithOf = (config: Config): Record<string, string> => {
+  const picks: unknown = config.openWith ?? {}
+  if (typeof picks !== 'object' || picks === null || Array.isArray(picks)) throw new ConfigError(`openWith in the config maps a media type to the view it opens in ({"text/markdown": "mdp/preview"}), not ${JSON.stringify(picks)}`)
+  for (const [type, view] of Object.entries(picks)) {
+    if (!MEDIA_TYPE.test(type)) throw new ConfigError(`openWith in the config can't hold ${JSON.stringify(type)}: a key is an exact media type in lower case, such as text/markdown`)
+    if (typeof view !== 'string' || !view.includes('/')) throw new ConfigError(`openWith.${type} in the config takes a view's id, <capability>/<view> such as tower/text, not ${JSON.stringify(view)}`)
+  }
+  return picks as Record<string, string>
+}
+
 /** Each session's callsign by its id, from the config's names (`configuredCallsigns`). */
 export const callsignsOf = (config: Config): ((id: string) => string) => callsigns(configuredCallsigns(config))
 
@@ -396,6 +412,8 @@ export type Config = {
   keys?: Record<string, string | string[] | null>
   /** The extensions the system runs beside the bundled ones, and the bundled ones' overrides, by id. */
   extensions?: Record<string, ExtensionConfig>
+  /** The view a file of each media type opens in, the user's pick ahead of the tower's (`openWithOf`). @since 2.%NEXT:tower% */
+  openWith?: Record<string, string>
 }
 
 /** One runtime's part of the config. */
@@ -430,7 +448,7 @@ const keysOf =
     keys as readonly string[]
 
 /** The keys the tower reads at the config's top level. */
-export const CONFIG_KEYS = keysOf<Config>()(['runtimes', 'env', 'projects', 'collections', 'worktrees', 'hiring', 'brief', 'context', 'messaging', 'retention', 'user', 'editor', 'callsigns', 'renderers', 'renderer', 'port', 'hosts', 'keys', 'extensions'])
+export const CONFIG_KEYS = keysOf<Config>()(['runtimes', 'env', 'projects', 'collections', 'worktrees', 'hiring', 'brief', 'context', 'messaging', 'retention', 'user', 'editor', 'callsigns', 'renderers', 'renderer', 'port', 'hosts', 'keys', 'extensions', 'openWith'])
 
 /** The keys the tower reads in a project. */
 export const PROJECT_KEYS = keysOf<Project>()(['name', 'hub', 'repos', 'color', 'shelf', 'collections', 'worktrees', 'hiring', 'brief', 'context', 'runtimes', 'extensions', 'capabilities'])

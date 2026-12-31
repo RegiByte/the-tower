@@ -24,14 +24,15 @@ import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, drawnTitle, h
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
-import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, dialogLabel, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, dialogLabel, isCommand, layoutKey, layoutOf, offeredIn, openWithChoices, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { openWithCall } from '/lib/palette.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
 import { hueProperties, NO_HUE, sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { inboxLine, needsHtml, snoozedHtml, TERMINAL } from './inbox.js'
-import { addedMenu, confirmHtml, menuHtml, phoneMenu, waitMenu, workerMenu } from './menu.js'
+import { addedMenu, confirmHtml, menuHtml, openWithMenu, phoneMenu, waitMenu, workerMenu } from './menu.js'
 import { argsOf, argsPart, collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
@@ -440,15 +441,20 @@ const barHtml = (r) => {
   if (r.t === 'doc' && r.view !== undefined && r.arg !== undefined) return `${BACK}${titleHtml(decodeURIComponent(r.arg.split('/').pop() ?? r.arg), '')}`
   if (s?.kind === 'shown') {
     const shown = /** @type {CardShown} */ (s.value)
-    const more = addedMenu(board(), SHOWN_HEAD, layout(), s).length ? `<button class="more" type="button" data-menu="${esc(s.key)}" aria-label="More on ${esc(shownTitle(shown))}">${ICON.more}</button>` : ''
+    const more = docMenu(s).length ? `<button class="more" type="button" data-menu="${esc(s.key)}" aria-label="More on ${esc(shownTitle(shown))}">${ICON.more}</button>` : ''
     return `${BACK}${titleHtml(shownTitle(shown), `shown by ${esc(cardOf(shown.session)?.callsign ?? 'a worker')}`, more)}`
   }
   const row = of && lists.get(of.list)?.rows.find((x) => x.key === of.row)
   const listed = of && listSubject(of.list)
   const listLabel = listed && /** @type {{ label: string }} */ (listed.value).label
   const entry = s?.kind === 'shelf' ? /** @type {ShelfEntry} */ (s.value) : undefined
-  return `${BACK}${titleHtml(row?.title ?? r.arg ?? entry?.label ?? 'Document', esc(listLabel ?? (entry ? 'shelf' : '')), r.t === 'doc' ? stepsHtml(r) : '')}`
+  const title = row?.title ?? r.arg ?? entry?.label ?? 'Document'
+  const more = s && docMenu(s).length ? `<button class="more" type="button" data-menu="${esc(s.key)}" aria-label="More on ${esc(title)}">${ICON.more}</button>` : ''
+  return `${BACK}${titleHtml(title, esc(listLabel ?? (entry ? 'shelf' : '')), `${r.t === 'doc' ? stepsHtml(r) : ''}${more}`)}`
 }
+
+/** What a document's ⋯ menu offers: "Open with" for its type, then, on a showing, what extensions offer on it. @param {Subject} s */
+const docMenu = (s) => [...openWithMenu(board(), s), ...(s.kind === 'shown' ? addedMenu(board(), SHOWN_HEAD, layout(), s) : [])]
 
 const TAB_ICON = {
   inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>',
@@ -736,10 +742,10 @@ const menuOn = () => {
 /** The worker whose ⋯ menu the entry stood on opens. */
 const menuCard = () => cardOf(menuOn() ?? '')
 
-/** The showing whose ⋯ menu the entry stood on opens. */
+/** The document whose ⋯ menu the entry stood on opens: a showing, a kept item, a file. */
 const menuShown = () => {
   const key = menuOn()
-  return key?.startsWith('shown:') ? subjectOf(key) : undefined
+  return key?.includes(':') ? subjectOf(key) : undefined
 }
 
 /**
@@ -751,9 +757,9 @@ const drawMenu = () => {
   const s = menuShown()
   const own = place.entry().sheet === 'menu'
   if (!own && !c && !s) return void (menu.open && shut(menu))
-  morphPanel(menu.body, (c ? `<tower-fields subject="${esc(`card:${c.id}`)}" data-owned="children"></tower-fields>` : '') + menuHtml(c ? [...waitMenu(board(), c, Date.now()), ...addedMenu(board(), CARD_HEAD, layout(), cardSubject(c)), ...workerMenu(c)] : s ? addedMenu(board(), SHOWN_HEAD, layout(), s) : phoneMenu(tower.scheme())))
+  morphPanel(menu.body, (c ? `<tower-fields subject="${esc(`card:${c.id}`)}" data-owned="children"></tower-fields>` : '') + menuHtml(c ? [...waitMenu(board(), c, Date.now()), ...addedMenu(board(), CARD_HEAD, layout(), cardSubject(c)), ...workerMenu(c)] : s ? docMenu(s) : phoneMenu(tower.scheme())))
   if (menu.open) return
-  menu.setAttribute('label', c ? c.callsign : s ? shownTitle(/** @type {CardShown} */ (s.value)) : 'The phone')
+  menu.setAttribute('label', c ? c.callsign : s ? docLabel(s) : 'The phone')
   delete menu.dataset.shutting
   menu.open = true
 }
@@ -829,6 +835,21 @@ const waitAct = async (c, act) => {
   }
 }
 
+/** A document's name, as its ⋯ sheet is labelled. @param {Subject} s */
+const docLabel = (s) => (s.kind === 'shown' ? shownTitle(/** @type {CardShown} */ (s.value)) : String(/** @type {{ path?: string, title?: string }} */ (s.value).path ?? s.key).split('/').pop() ?? s.key)
+
+/**
+ * Opens files of the document's type in the view `id` from now on, on every renderer, or leaves them to the tower's
+ * pick where `id` is the tower's own, as "Open with" in the page's menu does.
+ * @param {Subject} s @param {string} id
+ */
+const openWith = async (s, id) => {
+  const choice = openWithChoices(board(), viewsOf(board()), s).find((c) => c.view.id === id)
+  if (!choice) return toast('That view no longer draws this file')
+  const write = openWithCall(board(), { t: 'open-with', type: /** @type {string} */ (/** @type {{ type?: string }} */ (s.value).type), view: choice.fallback ? undefined : id })
+  if (write) await tower.run(write).catch((/** @type {Error} */ err) => toast(err.message))
+}
+
 /** Does what a press on a menu entry asks, the menu closed first: by the confirm's sheet taking its place, where it asks one. @param {string} act */
 const menuAct = (act) => {
   const c = menuCard()
@@ -840,6 +861,7 @@ const menuAct = (act) => {
   const on = c ? cardSubject(c) : s
   if (on && act.startsWith('added:')) return void moving(() => place.closeSheet()).then(() => runAdded(on, act.slice('added:'.length))).catch((/** @type {Error} */ err) => toast(err.message))
   place.closeSheet()
+  if (s && act.startsWith('open-with:')) void openWith(s, act.slice('open-with:'.length))
   if (c && act === 'copy-id') void copyTelling(c.id, 'its id', toast)
   if (c?.worktree?.branch && act === 'copy-branch') void copyTelling(c.worktree.branch, 'its branch', toast)
 }
