@@ -1,4 +1,4 @@
-import { type Board, findCard, isSubjectHome, projectOfKey, subjectAt, threadKinds, workerKeyOf } from '/lib/board.js'
+import { type Board, findCard, heldSubjectHome, projectOfKey, workerKeyOf } from '/lib/board.js'
 import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissedOn, drawnTitle, gistLine, headOf, isAsk, lampOf, needsCount, snoozeCall, type SnoozeChoice, snoozeSaid, type Stranded, WAKE, WAIT_SAID, wakeCall, waitsOnYouOf } from '/lib/cards.js'
 import { menuHtml } from '/lib/elements.js'
 import type { BoardMail } from '/lib/board.js'
@@ -141,9 +141,9 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
   const authorCard = (mail: BoardMail) => board.floors.flatMap((f) => f.cards).find((c) => !c.continuedBy && workerKeyOf(c) === mail.author.w)
 
   /** The subject whose home the message was written at, when the board holds it: a checkout's review. */
-  const homeOf = (mail: BoardMail) => (isSubjectHome(mail.home, threadKinds(board)) && subjectAt(board, mail.home) ? mail.home : undefined)
+  const homeOf = (mail: BoardMail) => heldSubjectHome(board, mail.home)
 
-  /** The subject homes' names as messaging gives them (`messaging/subjects`), each asked once while this view is mounted. */
+  /** The subject homes' names as messaging gives them (`messaging/subjects`), each asked once while this view is mounted, again after a read that failed. */
   const homeNames = new Map<string, string>()
   const asked = new Set<string>()
   const nameHomes = (rows: Row[]) => {
@@ -155,7 +155,10 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
         for (const v of subjects) homeNames.set(v.key, v.name)
         draw()
       },
-      (err: Error) => kit.toast(err.message),
+      (err: Error) => {
+        for (const k of keys) asked.delete(k)
+        kit.toast(err.message)
+      },
     )
   }
 

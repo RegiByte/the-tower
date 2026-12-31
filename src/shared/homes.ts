@@ -7,6 +7,7 @@
 import type { Board } from '../bridge/board.ts'
 import { placeOf } from '../messaging/keys.ts'
 import type { ExtensionSubject } from './extensions.ts'
+import { subjectAt } from './subjects.ts'
 import { isBadKey, SESSION, subjectKey } from './subject-keys.ts'
 
 /** The own kinds, `<cap>.<kind>`, whose subjects are homes, each with where its subjects sit (`in`). @since 2.206 */
@@ -46,3 +47,11 @@ export const isSharedHome = (home: string, kinds: ThreadKinds): boolean => {
   const { t } = placeOf(home)
   return t === 'channel' || t === 'doc' || t === 'path' || (t === 'subject' && isSubjectHome(home, kinds))
 }
+
+/**
+ * The subject a message written at `home` is about, when `home` is a subject home and `board` holds its subject (a
+ * checkout's review while git knows the checkout): what a message pending for the user opens wherever it is drawn.
+ * @since 2.%NEXT:tower%
+ */
+export const heldSubjectHome = (board: Board, home: string): string | undefined =>
+  isSubjectHome(home, threadKinds(board)) && subjectAt(board, home) ? home : undefined

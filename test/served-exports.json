@@ -866,6 +866,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "heldSubjectHome": {
+          "since": "2.%NEXT:tower%"
+        },
         "hiresBy": {
           "since": "2.0",
           "stability": "provisional"
