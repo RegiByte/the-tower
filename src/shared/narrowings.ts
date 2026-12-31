@@ -93,9 +93,13 @@ const valueNarrowings = (before: Schema, after: Schema, at: string): Narrowing[]
 /** What a narrowing says where a later schema closes an object to the members it names: a member another implementation writes is then refused. */
 export const CLOSES = 'closes to the members it names'
 
-/** Where `after` closes an object `before` left open, by `additionalProperties` or `unevaluatedProperties` false. */
-const closings = (before: Schema, after: Schema, at: string): Narrowing[] =>
-  ['additionalProperties', 'unevaluatedProperties'].flatMap((keyword) => (after[keyword] === false && before[keyword] !== false ? [{ at, words: `${CLOSES} (${keyword} false)` }] : []))
+const CLOSING_KEYWORDS = ['additionalProperties', 'unevaluatedProperties']
+
+/** Where `after` closes an object `before` left open, by `additionalProperties` or `unevaluatedProperties` false: closed by either before, it closes nothing. */
+const closings = (before: Schema, after: Schema, at: string): Narrowing[] => {
+  const closedBy = CLOSING_KEYWORDS.find((keyword) => after[keyword] === false)
+  return closedBy && !CLOSING_KEYWORDS.some((keyword) => before[keyword] === false) ? [{ at, words: `${CLOSES} (${closedBy} false)` }] : []
+}
 
 /** Where `after`'s own shape takes less than `before`'s: its types, patterns and bounds, an object it closes, its required members, its members, items and map values. */
 const shapeNarrowings = (before: Schema, after: Schema, at: string): Narrowing[] => {

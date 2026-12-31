@@ -600,7 +600,8 @@ freeze's, than the bundled one's it replaces, or than a sibling's at the same ma
 schema, naming each way: a member gone (removed or renamed, which a schema can't tell apart), another type, a member
 newly required, a value it no longer takes, a `pattern`, `format` or bound added or tightened, or an object closed to
 the members it names (`additionalProperties` or `unevaluatedProperties` false where it was open, since 2.%NEXT:tower%;
-in a stream fact, a session fact or a spawn field that is said once, by the open-schema rule). Nothing is refused
+in a stream fact, a session fact or a spawn field the load says that once, by the open-schema rule, and freezing again
+keeps the open schema and names it). Nothing is refused
 for it. The check compares `properties`, `items`, `additionalProperties` (a map's values), `required`, `type`, `enum`, `const` and an open enum's `anyOf` of
 `const`s; a narrowing inside `allOf`, `if`, `not` or a `$ref` goes unseen, and neither the shape check nor the names
 one sees a changed meaning under the same shape.

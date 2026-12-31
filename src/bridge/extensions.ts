@@ -122,10 +122,10 @@ export const parseShapes = (text: string): Shapes | string => {
 }
 
 /**
- * How a stored shape narrows an earlier one, but for a fact's object it closes: `closedFacts` says each closed object of
- * a stream fact, a session fact and a spawn field on its own, so it isn't said twice.
+ * How a stored shape narrows an earlier one, as a load says it: but for a fact's object it closes, since `closedFacts`
+ * says each closed object of a stream fact, a session fact and a spawn field on its own, so it isn't said twice.
  */
-const shapeNarrowings = (name: string, was: Record<string, unknown>, schema: Record<string, unknown>) =>
+const loadNarrowings = (name: string, was: Record<string, unknown>, schema: Record<string, unknown>) =>
   narrowings(was, schema).filter((n) => !(n.words.startsWith(CLOSES) && /^(streams|facts|spawn)\./.test(name)))
 
 /**
@@ -141,7 +141,7 @@ export const frozenShapes = (manifest: Manifest, held: Shapes | undefined): { sh
   const schemas = Object.fromEntries(
     Object.entries(shapesOf(manifest)).map(([name, schema]) => {
       const was = before[name]
-      const lost = was ? shapeNarrowings(name, was, schema) : []
+      const lost = was ? narrowings(was, schema) : []
       if (!projected.has(name)) narrowed.push(...lost.map((n) => `${n.at ? `${name}.${n.at}` : name} ${n.words}`))
       return [name, lost.length ? was : schema]
     }),
@@ -159,7 +159,7 @@ const narrowedShapes = (manifest: Manifest, shapes: Shapes, whose: string): Load
   return Object.entries(shapesOf(manifest)).flatMap(([name, schema]) => {
     if (projected.has(name)) return []
     const was = shapes.schemas[name]
-    const lost = was ? shapeNarrowings(name, was, schema) : []
+    const lost = was ? loadNarrowings(name, was, schema) : []
     return lost.length
       ? [warn('contract', `${name} takes less than ${whose} froze at ${shapes.provides} ${shapes.major}.x: ${lost.map((n) => `${n.at || 'the value'} ${n.words}`).join('; ')}. What was written to it before may no longer be read: widen it back, or write the narrower shape under a new name`, shapePath(name))]
       : []
