@@ -204,7 +204,7 @@ function withReviews(f: FloorFacts, cards: Card[]): { x?: Floor['x']; cards: Car
   if (!f.reviews) return { cards }
   const waiting = f.reviews
   const note = (checkout: string): NoteCall => ['reviews/append', { project: f.id, checkout }]
-  const homes: FloorPart['homes'] = Object.keys(waiting).sort().map((checkout) => ({ key: `${f.id}/${checkout}`, checkout, state: { is: 'live' as const }, actions: [{ verb: 'note', call: note(checkout) }] }))
+  const homes: FloorPart['homes'] = Object.keys(waiting).sort().map((checkout) => ({ key: `${f.id}/${checkout}`, id: `${f.id}/${checkout}`, checkout, state: { is: 'live' as const }, actions: [{ verb: 'note', call: note(checkout) }] }))
   return {
     x: { [REVIEWS]: { homes } satisfies FloorPart },
     cards: cards.map((c) => {
