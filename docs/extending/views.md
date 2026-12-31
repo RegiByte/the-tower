@@ -499,8 +499,7 @@ deadline (10 s for `tower/spawn.gate` and `tower/spawn.unsent`, 30 s for every o
 answers later is ignored. The core's hooks (`tower/spawn.gate`, `tower/spawn.unsent`, `tower/tidy.apply`, `tower/discard.record`,
 `tower/discard.done`) are listed at `/schema` under `hooks`, each with its payload, answer, `description`, `combine`,
 `required`, `absent`, `field` and `deadline`. On a floor where no running extension answers a core hook with `absent`
-words, the core shows them as a badge on the floor (`cap: 'tower'`): with reviews off, "Discards refused" and
-"Nothing filed". A hook the core answers itself (`core`) is never flagged.
+words, the core shows them as a badge on the floor (`cap: 'tower'`): with reviews off, "Discards refused". A hook the core answers itself (`core`) is never flagged.
 
 `tower/tidy.apply` goes to each capability in the plan's `x` alone, with the keys of its floor tidy entries
 (`board.adds['floor:<project>'].tidy`, each a `TidyEntry` of `/lib/extension.js`) that the plan carries: an entry no
