@@ -709,7 +709,7 @@ export function startPanels(started: PanelsDeps) {
    */
   function menuPick(does: Extract<MenuPick, { t: 'action' | 'added' | 'open' | 'go' }>, press: Press) {
     const board = boardNow()!
-    if (does.t === 'added') return void runAdded({ board: home.board, kit: started.views.kit, markSeen }, press, subjectAt(board, does.subject)!, does.action)
+    if (does.t === 'added') return void runAdded({ board: home.board, kit: started.views.kit, markSeen }, press, subjectAt(board, does.subject) ?? started.views.kit.bus.at(does.subject)!, does.action)
     if (does.t === 'open') return started.views.kit.display(does.subject, { view: does.view })
     if (does.t === 'go') {
       const to = does.target
