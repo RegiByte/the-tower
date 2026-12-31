@@ -583,7 +583,9 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   manifest's takes less, so a value's type is fixed when it is first declared, and the load warns on a shape narrowed
   against it, the bundled one's or a sibling's, never refusing; a separate file, so an older tower, which reads
   `contract.json` strictly, keeps its names check. Every bundled extension and every
-  example under `examples/extensions/` is loaded by `npm test` as `check` reads it
+  example under `examples/extensions/` is loaded by `npm test` as `check` reads it, and a bundled extension that
+  ships a `contract.json` ships both files as a freeze would write them now
+  ([`frozenIn`](ref:hub/src/extension-check.ts#frozenIn)), so a name it gained is held before it lands
   ([`extension-folders.test.ts`](ref:hub/test/extension-folders.test.ts)).
 - **The inert check.** `GET /extensions/preview?id&path&entry`
   ([`previewIn`](ref:hub/src/extensions.ts#previewIn), [`previewOf`](ref:hub/src/bridge/extensions.ts#previewOf))
