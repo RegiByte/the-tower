@@ -22,7 +22,7 @@ const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'messaging')
 const S = '20261221-080102-a1b2'
 const M = '20261221-081500-c3d4'
 const M2 = '20261222-090000-e5f6'
-const world: World = { workerOf: (key) => ({ [S]: S, [M]: M, [M2]: M })[key], threadKinds: () => new Set(['reviews.thread']) }
+const world: World = { workerOf: (key) => ({ [S]: S, [M]: M, [M2]: M })[key], threadKinds: () => new Map([['reviews.thread', 'floor' as const]]) }
 
 const fixtureFacts = (name: string): Fact[] =>
   readFileSync(path.join(FIXTURES, name), 'utf8').split('\n').filter(Boolean).map(parseFact)
@@ -180,7 +180,9 @@ test("a subject home is an own kind a running extension declares threads on, who
   assert.deepEqual(refused(posted('doc-copy:rich-30/lab/lab/notes/plan.md')), ['not-home', "doc-copy:rich-30/lab/lab/notes/plan.md is no home: a copy's talk is its document's, one for every checkout: post at doc:lab/lab/notes/plan.md"])
   assert.equal(posted('floor:lab')?.message, 'floor:lab is no home: a floor\'s talk is a channel: post at one (`tower m channels` lists them), linking it in the words')
   assert.equal(posted('thread:5')?.message, 'thread:5 is no home: a thread is answered, so reply to m5')
-  const off: World = { ...world, threadKinds: () => new Set() }
+  for (const typo of ['reviews.thread:floor:lab', 'reviews.thread:board/lab/odin-42', 'reviews.thread:x'])
+    assert.deepEqual(refused(posted(typo)), ['malformed', `${typo} doesn't fit its kind: a reviews.thread home is reviews.thread:floor:<floor>/<entry>`])
+  const off: World = { ...world, threadKinds: () => new Map() }
   assert.equal(check(state, { ...stamp, t: 'post', home: review, text: 'hi' }, off)?.code, 'not-home')
 })
 

@@ -1150,6 +1150,9 @@
         "SubjectKey": {
           "since": "2.193"
         },
+        "ThreadKinds": {
+          "since": "2.%NEXT:tower%"
+        },
         "TidyPlan": {
           "since": "2.0"
         },

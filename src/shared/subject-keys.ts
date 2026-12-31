@@ -16,7 +16,7 @@
  */
 
 /** A session id, which is also a worker key when it is its lineage's first. */
-const SESSION = '\\d{8}-\\d{6}-[0-9a-f]{4}'
+export const SESSION = '\\d{8}-\\d{6}-[0-9a-f]{4}'
 
 /** A path of one or more segments, none of them empty, `.` or `..`. */
 const PATH = '(?!(?:.*/)?\\.\\.?(?:/|$))[^/]+(?:/[^/]+)*'

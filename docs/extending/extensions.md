@@ -384,8 +384,10 @@ drew, which calls `views` as a message read does and answers one subject per cla
 (`"thread": { "in": "floor", "list": "threads", "threads": true }`) makes each of its keys a home of messaging, as a
 channel is: `tower m send reviews.thread:floor:<project>/<project>/<checkout>` opens a thread there, anyone may follow
 it, and the Inbox and Messages treat it as a home every reader shares. Only a running extension's declaration counts,
-so turning the extension off refuses new posts and follows there while its threads stay in the log and read. A key
-with a `#place` is no home, and whether the subject still exists is never asked. Every reader names the home by its
+so turning the extension off refuses new posts and follows there while its threads stay in the log, read, and take
+the Inbox's marks. A key is a home in its kind's form only (`<kind>:floor:<floor>/<entry>` for a kind in a floor,
+`:board/<entry>`, `:card:<session>/<entry>`), never with a `#place`, and whether the subject still exists is never
+asked. Every reader names the home by its
 `SubjectView`, the name a message's subjects carry. The tower's own kinds hold no threads: a post at a card's key is
 refused with its worker's inbox as the fix. `isSubjectHome`, `isSharedHome` and `threadKinds` in `/lib/board.js` are
 the rule the writer applies, for a client to read the same way.
