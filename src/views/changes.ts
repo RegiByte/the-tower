@@ -129,7 +129,10 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, scope: m
   let notedSoon: ReturnType<typeof setTimeout> | undefined
   function readNoted(force = false) {
     const shown = read()
-    if (!seen || !shown) return
+    if (!seen || !shown) {
+      if (force) noted.asked = ''
+      return
+    }
     const workers = checkoutWorkers(board, card)
     const calls = notedKeys(workers, shown.repos)
     const asked = JSON.stringify(calls)
