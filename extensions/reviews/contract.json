@@ -148,6 +148,14 @@
     "words.thread.--project",
     "words.thread.--checkout",
     "words.thread.positional.0.checkout",
-    "words.thread.print.said"
+    "words.thread.print.said",
+    "subjects.thread",
+    "x.card.thread",
+    "x.card.threadState",
+    "x.card.unseen",
+    "x.card.of",
+    "x.card.tell",
+    "x.card.note",
+    "x.floor.homes"
   ]
 }

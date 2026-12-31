@@ -79,6 +79,7 @@
     "client.thread.js#resolvedFold",
     "client.thread.js#ringOf",
     "client.thread.js#textHtml",
-    "client.thread.js#touchMenuId"
+    "client.thread.js#touchMenuId",
+    "regions.card.author"
   ]
 }

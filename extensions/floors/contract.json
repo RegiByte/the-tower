@@ -59,6 +59,7 @@
     "words.add-repo.--path",
     "words.remove-repo",
     "words.remove-repo.--project",
-    "words.remove-repo.--path"
+    "words.remove-repo.--path",
+    "x.board.clones"
   ]
 }
