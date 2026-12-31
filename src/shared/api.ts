@@ -243,7 +243,7 @@ const carried = {
 /** Who a message reached, by worker: its name now, whether it is on duty and whether its session runs, so a sender sees mail to a worker that isn't running for what it is. */
 const reachedParty = z.object({ w: z.string(), name: z.string(), onDuty: z.boolean(), live: z.boolean().describe('Its session runs. On duty and not live: it reads its mail once it is resumed. @since 2.109') })
 
-const followTarget = id.describe('A thread by any message number of its root (`m412`, `412`, `thread:412`), `#<channel>`, an absolute path (its document), or a home key. Never an inbox: its mail reaches its owner already.')
+const followTarget = id.describe('A thread by any message number of its root (`m412`, `412`, `thread:412`), `#<channel>`, an absolute path (its document), or a home key, a subject home among them: a key of an own kind of an extension that declares `threads` (since 2.%NEXT:tower%). Never an inbox: its mail reaches its owner already.')
 
 const worktreeOnly = z.array(z.string()).optional().describe("Absolute paths in the sender's worktree with no main copy. Present only when there are files to preserve. @since 2.163")
 const messageWritten = z.object({ t: z.literal('written'), n: messageNumber.describe("The fact's number in the messaging log: a message's id, `m<n>`.") })
@@ -267,7 +267,7 @@ const MESSAGING_VERBS = {
     input: z
       .strictObject({
         home: id.describe(
-          'Where the thread opens: `#<channel>`, `@CALLSIGN` or `@user` (their inbox), a worker key, an absolute path (its document), or a home key (`channel:3`, `inbox:<key>`, `doc:…`, `path:…`). The user naming a worker by callsign or key writes to it from their own inbox, `inbox:user`, the worker in `to` (since 2.110).',
+          'Where the thread opens: `#<channel>`, `@CALLSIGN` or `@user` (their inbox), a worker key, an absolute path (its document), or a home key (`channel:3`, `inbox:<key>`, `doc:…`, `path:…`, or a subject home, a key of an own kind of an extension that declares `threads`, since 2.%NEXT:tower%). The user naming a worker by callsign or key writes to it from their own inbox, `inbox:user`, the worker in `to` (since 2.110).',
         ),
         ...carried,
       })
