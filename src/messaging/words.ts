@@ -9,7 +9,7 @@ import type { Word, WordField } from '../shared/cli-words.ts'
 import { mentionsIn } from '../shared/mentions.ts'
 import { ago, when } from '../shared/format.ts'
 import type { Ref } from './facts.ts'
-import type { Held, MessagingReads, MessageView, Names, Party, Reach, SubjectView } from './reads.ts'
+import type { Held, MessagingReads, MessageView, Names, Party, Reach, RefWay, SubjectView } from './reads.ts'
 import { isBadKey, placeWords, subjectKey } from '../shared/subject-keys.ts'
 import { channelHome, messageLabel, messageNumber } from './keys.ts'
 
@@ -57,6 +57,10 @@ export const MESSAGING_WORDS: Word[] = [
     field('home', 'string', 'Only at this home: `#channel`, `@CALLSIGN` or `@user` (their inbox), a document path or a home key.'),
     field('limit', 'integer', 'At most this many; 50 when left out.'),
   ], description: 'Find threads matching all filters, latest activity first. Open one with `tower m read`.' }),
+  word({ kind: 'read', name: 'refs', word: 'refs', positional: ['keys'], fields: [
+    field('keys', 'string', 'What to look up: `m412`, `#channel`, a document path (`./plan.md`), a subject key (`doc:<floor>/<repo>/<path>`, `lines:<session>/<repo>/<path>#3-5`, `card:<session>`, an extension\'s own key), or a URL an extension claims (a pull request).', { many: true, required: true }),
+    field('limit', 'integer', 'At most this many messages per key; 50 when left out.'),
+  ], description: 'What points at something, newest first: threads homed on it, and messages whose sources, `tower:` links or labels name it, or whose words mention it as a link (`m412`, `#channel`, a path, a claimed URL), outside code. Each lists the keys it names: run `tower m refs` on one to walk further.' }),
   word({ kind: 'read', name: 'sent', word: 'sent', fields: [field('worker', 'string', 'Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.'), ...PAGE], description: 'Your own messages, latest page first, each with who it reached and who hasn\'t cleared it, and why. After "Send unconfirmed", look here before sending again.' }),
   word({ kind: 'verb', name: 'ack', word: 'ack', positional: ['ids'], fields: [field('ids', 'string', 'Messages to clear from your pending: `m412 m415`.', { many: true, required: true })], description: 'Clear messages from your pending without replying: a status note or one that asks nothing of you. One already cleared is fine; one that never reached you is refused.' }),
   word({ kind: 'verb', name: 'react', word: 'react', positional: ['m', 'emoji'], fields: [MESSAGE, field('emoji', 'string', 'The symbol.', { required: true })], description: 'React to a message: everyone sees it, and it clears the message from your pending, as `tower m ack` does, and from no one else\'s.' }),
@@ -235,6 +239,10 @@ export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string):
       if (m !== undefined) return { t: 'read', path: `/messaging/thread/${m}${page}` }
       return { t: 'read', path: `/messaging/history${query({ ...input, home: what }, ['home', 'before', 'after', 'limit'])}` }
     }
+    case 'refs': {
+      const keys = (input.keys as string[]).map((key) => absolute(key, cwd)).join('\n')
+      return { t: 'read', path: `/messaging/refs${query({ ...input, keys }, ['keys', 'limit'])}` }
+    }
     case 'pending':
       return { t: 'read', path: `/messaging/pending${query(input, ['worker'])}` }
     case 'threads': {
@@ -249,6 +257,47 @@ export const requestOf = (w: Word, input: Record<string, unknown>, cwd: string):
       return { t: 'read', path: `/messaging/facts${query(input, ['after', 'home', 'limit'])}` }
   }
   throw new Error(`tower m has no request for ${w.name}`)
+}
+
+/** How a message points at a key, in words: `source, lines 3–5: "the words"`, `mentions it as m412`. */
+const wayWords = (way: RefWay): string => {
+  const place = way.how === 'source' || way.how === 'inline' || way.how === 'label' ? placeWordsOf(way.key) : undefined
+  const at = place ? `, ${place}` : ''
+  switch (way.how) {
+    case 'home':
+      return 'its thread is homed here'
+    case 'source':
+      return `source ${way.key}${at}${way.quote ? `: "${way.quote.replace(/\s*\n\s*/g, ' / ')}"` : ''}`
+    case 'inline':
+      return `links ${way.key}${at} in its words`
+    case 'label':
+      return `label "${way.word}" by ${way.by.name} → ${way.key}${at}`
+    case 'mention':
+      return way.key.startsWith('message:') || way.key.startsWith('channel:') ? `mentions it as ${way.word}` : `mentions ${way.word} (${way.key})`
+    case 'link':
+      return `links ${way.link}`
+  }
+}
+
+/** A place a pointer names, in words, where its key reads with one. */
+const placeWordsOf = (key: string): string | undefined => {
+  const read = subjectKey(key)
+  return isBadKey(read) ? undefined : placeWords(read)
+}
+
+/** What points at one key, as `tower m refs` prints it. */
+const refsLines = (r: MessagingReads['messaging/refs']['refs'][number], names: Names, now: number): string[] => {
+  const name = r.subject ? `${r.subject.name}${r.subject.where ? `, ${r.subject.where}` : ''}${r.subject.gone ? ` (gone: ${r.subject.gone})` : ''} (${r.key})` : r.key
+  if (!r.total) return [`Nothing points at ${name} yet.`]
+  return [
+    `What points at ${name}: ${r.total} ${r.total === 1 ? 'message' : 'messages'}${r.total > r.rows.length ? `, the latest ${r.rows.length} (raise --limit for more)` : ''}`,
+    ...r.rows.flatMap((row) => [
+      [messageLabel(row.m), row.m === row.root ? `at ${withKey(names, row.home)}` : `in thread ${messageLabel(row.root)} at ${withKey(names, row.home)}`, `by ${named(row.author)}`, at(row.at, now)].join(' · '),
+      ...row.ways.map((way) => `  ↳ ${wayWords(way)}`),
+      `  ${row.snippet}`,
+      ...(row.keys.length ? [`  names: ${row.keys.join(' ')}`] : []),
+    ]),
+  ]
 }
 
 /** A party as a line names it: its name, and beside it `off duty`, or `not running` for one on duty whose session isn't. */
@@ -415,6 +464,10 @@ export const printed = (w: Word, reply: unknown, now: number, input: Record<stri
       const r = reply as MessagingReads['messaging/pending']
       if (!r.messages.length) return `Nothing pending for ${r.worker.name}.`
       return [`${r.messages.length} pending for ${r.worker.name}:`, ...r.messages.flatMap((m) => messageLines(m, `at ${r.names[m.home]}`, now, [whyLine(m.reasons, r.names)]))].join('\n')
+    }
+    case 'refs': {
+      const { refs, names } = reply as MessagingReads['messaging/refs']
+      return refs.map((r) => refsLines(r, names, now).join('\n')).join('\n\n')
     }
     case 'threads': {
       const { threads, total, names } = reply as MessagingReads['messaging/threads']

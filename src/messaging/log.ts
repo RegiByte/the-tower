@@ -82,19 +82,51 @@ export const cutTail = (dir: string) => {
   if (latest && !isArchived(latest.file)) truncateSync(latest.file, wholeLinesLength(latest.file))
 }
 
-/** Read indexed messages, opening and decompressing each month at most once per request. */
-export const messageReader = (dir: string, state: State) => {
+/** A month file's bytes by its month, each opened and decompressed at most once: one per request. */
+export type MonthBytes = (month: string) => Buffer
+
+export const monthBytes = (dir: string): MonthBytes => {
   const months = new Map<string, Buffer>()
-  return (n: number): Message => {
-    const { month, offset } = state.msgs.get(n)!
+  return (month) => {
     let bytes = months.get(month)
     if (!bytes) {
       const plain = plainFile(dir, month)
       bytes = logBytes(existsSync(plain) ? plain : `${plain}${ARCHIVED}`)
       months.set(month, bytes)
     }
-    return parseFact(bytes.subarray(offset, bytes.indexOf(0x0a, offset)).toString('utf8')) as Message
+    return bytes
   }
+}
+
+/** Indexed messages read from `bytes`. */
+export const messagesIn = (bytes: MonthBytes, state: State) => (n: number): Message => {
+  const { month, offset } = state.msgs.get(n)!
+  const held = bytes(month)
+  return parseFact(held.subarray(offset, held.indexOf(0x0a, offset)).toString('utf8')) as Message
+}
+
+/** Read indexed messages, opening and decompressing each month at most once per request. */
+export const messageReader = (dir: string, state: State) => messagesIn(monthBytes(dir), state)
+
+/**
+ * The messages whose line holds any of `needles` as its JSON writes them, found in the months' bytes before any line is
+ * parsed: a test that keeps every line that could hold one, for an exact reading of what is left.
+ */
+export const messagesHolding = (bytes: MonthBytes, state: State, needles: readonly string[]): Set<number> => {
+  const at = new Map<string, Map<number, number>>()
+  for (const [n, { month, offset }] of state.msgs) (at.get(month) ?? at.set(month, new Map()).get(month)!).set(offset, n)
+  const found = new Set<number>()
+  const written = needles.filter(Boolean).map((needle) => Buffer.from(JSON.stringify(needle).slice(1, -1)))
+  for (const [month, offsets] of at) {
+    const held = bytes(month)
+    for (const needle of written) {
+      for (let hit = held.indexOf(needle); hit !== -1; hit = held.indexOf(needle, held.indexOf(0x0a, hit))) {
+        const n = offsets.get(held.lastIndexOf(0x0a, hit) + 1)
+        if (n !== undefined) found.add(n)
+      }
+    }
+  }
+  return found
 }
 
 /** Appends whole lines to the month files, each durable before `append` returns. */

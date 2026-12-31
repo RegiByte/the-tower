@@ -99,6 +99,9 @@ opening: a new kind of subject is one more reader, never a second mechanism.
   ([`aboutMessage`](ref:hub/extensions/quote/client/notes.ts#aboutMessage)), the passage still quoted in the words so
   it reads at once and in a terminal.
 
+*What points back.* A key's backlinks are read from these same placements and the plain-text mentions readers link, when
+  asked: [[messaging-refs]].
+
 **What keeps it stable.** Kinds are added, never renamed or reused; a retired kind keeps a reader that says what it
 was. New kinds and places are additions every reader reads past. The m412 and path patterns stay as shorthand.
 
