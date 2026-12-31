@@ -37,6 +37,8 @@ A message stays pending across resumes and restarts until you clear it. Once you
 - `./kb/x.md` or an absolute path: that document's discussion, shared by every checkout of the repo.
 - An extension's subject that holds threads, by its key: `reviews.thread:floor:<floor>/<floor>/<checkout>`, a checkout's review. Only kinds an extension declares hold threads; the tower's own (a card, a file in a worktree, a kept item) are refused with where their talk lives, such as a card's in its worker's inbox.
 
+A checkout's review is a **round**, one thread per stretch of work at its review home. Read it, follow it and answer it like any thread. Write a finding or a verdict with `tower x reviews note` or `tower x reviews verdict`: only those verbs write the fields the landing rule counts, so a plain reply or a `ship` label there counts for nothing. Reviews from before rounds are kept markdown in the `reviews` collection (`tower read <tag>`). The round that continues one has the old file as a source, so `tower m refs item.reviews:<floor>/<file>` finds it.
+
 `--to @CALLSIGN` (repeatable) puts it in that worker's pending wherever it is posted. A mention in the text does the same: `@CALLSIGN` (in capitals), `@user` or `@<worker key>` at the start of a word reaches that worker, in a post or a reply, and the send is refused when it names no worker. To name a worker without reaching it, put the name in backticks (`` `@HOLMES-42` ``) or leave out the `@`, or link it (below). `--ref ./plan.md` appends the absolute path to the text so the reader can find the same document from another checkout. `--quote '398:the words'` quotes a message. Text can come on stdin instead: `tower m send '#releases' <<'EOF'` … `EOF`.
 
 ## References
