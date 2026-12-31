@@ -284,6 +284,44 @@ export function readmeRefs(text: string): { images: string[]; links: string[] } 
  */
 export const markdownMentions = (text: string, mention: (word: string, raw: string) => string): string => messages.parser(mentionTokens(text, mention))
 
+/** Tokens drawn as something other than words a reader links in: code, a fence, a link, an image, a mention, a break. */
+const UNPROSE = new Set(['code', 'codespan', 'link', 'image', 'mention', 'br'])
+
+/**
+ * A message's prose as `markdownMentions` draws it: each run of words a reader sees as one text, outside code spans,
+ * fences, links and mentions, each formatted span (`**m412**`) and each table cell a run of its own. What a reader links
+ * in the words (`m412`, `#releases`) is read from these runs, the page's drawing and the tower's reads alike, so the two
+ * agree. @since 2.%NEXT:tower%
+ */
+export const proseOf = (text: string): string[] => {
+  const runs: string[] = []
+  let run = ''
+  const end = () => {
+    if (run) runs.push(run)
+    run = ''
+  }
+  const walk = (tokens: readonly Token[]) => {
+    for (const t of tokens) {
+      if (t.type === 'text' || t.type === 'escape' || (t.type === 'html' && !(t as Tokens.HTML).block)) {
+        const inner = (t as Tokens.Text).tokens
+        if (inner?.length) walk(inner)
+        else run += (t as Tokens.Text).text
+        continue
+      }
+      end()
+      if (UNPROSE.has(t.type)) continue
+      if (t.type === 'html') run = (t as Tokens.HTML).text.trim()
+      else if (t.type === 'table') for (const cell of [...(t as Tokens.Table).header, ...(t as Tokens.Table).rows.flat()]) (walk(cell.tokens), end())
+      else if (t.type === 'list') for (const item of (t as Tokens.List).items) (walk(item.tokens), end())
+      else if ('tokens' in t && t.tokens) walk(t.tokens)
+      end()
+    }
+  }
+  walk(messages.lexer(text))
+  end()
+  return runs
+}
+
 /** A message's words lexed, each mention's html as `mention` draws it set on its token. */
 const mentionTokens = (text: string, mention: (word: string, raw: string) => string): TokensList => {
   const tokens = messages.lexer(text)

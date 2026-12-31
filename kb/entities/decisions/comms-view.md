@@ -9,6 +9,7 @@
   "date": "2026-12-20",
   "refs": [
     "hub/src/shared/references.ts#messageReferences",
+    "hub/src/shared/references.ts#referencedIn",
     "hub/src/shared/references.ts#linkSubjects",
     "hub/src/shared/references.ts#sourcesHtml",
     "hub/extensions/comms/extension.json",
@@ -37,8 +38,9 @@
   and Quote's included ([[tower-elements]]). A channel
   mention in rendered prose links to the existing channel. Code and existing links keep their text, and channel
   mentions add nobody to the message's audience.
-- A message id in rendered prose (`m412`, [`messageReferences`](ref:hub/src/shared/references.ts#messageReferences))
-  links to that message where it lives: its home, its thread open beside it, scrolled to the message and briefly
+- A message id in rendered prose (`m412`, [`messageReferences`](ref:hub/src/shared/references.ts#messageReferences),
+  found outside code and links by [`referencedIn`](ref:hub/src/shared/references.ts#referencedIn), the definition
+  [[messaging-refs|what points at this]] counts mentions by) links to that message where it lives: its home, its thread open beside it, scrolled to the message and briefly
   tinted. Messages batches unseen ids through `messaging/locations` (API 2.158), which reads thread roots and inbox
   peers from the index without opening each thread or building worker cards. The view ignores results after navigation.
   An id that is no message stays text, as do ids in code and existing links. The target is the place's third argument (`<home>/m<root>/m<n>`), so a link, a reload and Back keep it.
