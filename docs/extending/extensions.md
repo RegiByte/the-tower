@@ -417,6 +417,11 @@ subject's key is written (`keyOf`, `doc:lab/lab/my%20plan.md`, never with a raw 
 floor: a subject keyed in two floors' maps of one capability shows a row from each. Keep a map an object, never an array of rows:
 the board's changes then carry the one entry that moved.
 
+`@` is most of what a field map weighs on the board. Measured with 3 contributors of 5,000 entries each on one floor,
+every field from a stamped line: the first board is 2.59 MB with `@` and 936 KB without it, about 230 KB and 65 KB on
+the wire, since the tower gzips the board stream. A field's change is a patch of about 350 B with `@` and 270 B without.
+At a few hundred subjects a floor, the cost is small: 300 subjects with 3 contributors make about 150 KB raw, about 15 KB on the wire.
+
 `fieldsOf(board, shapes)` in `/lib/board.js` reads every field, `fieldsAt` one subject's, as
 `{ subject, capability, member, label, schema, value, writer?, at? }`. `shapes` is what `shapesLoader(tower.get)`
 gives for the board, which refetches only the capability whose fingerprint moved. Fields of two capabilities are never
