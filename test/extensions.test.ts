@@ -7,6 +7,14 @@ import { collectionItems, contributedTo, floorCollections, ownedRefusal, session
 import type { Config } from '../src/shared/model.ts'
 import { stateName } from '../src/shared/extension-words.ts'
 import { replacingView } from '../src/shared/views.ts'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { appendFact } from '../src/streams.ts'
+import { streamFacts, type StreamFact } from '../src/bridge/streams.ts'
+import { offOwnSchema, readPastProblem } from '../src/bridge/own-facts.ts'
+import { foldOn, type StreamFold } from '../src/system.ts'
+import { API_VERSION } from '../src/shared/api.ts'
 
 const TOWER = '1.81'
 const NOW = Date.parse('2026-10-24T12:00:00Z')
@@ -590,4 +598,54 @@ test("items into a collection of a capability it wants are a note while that cap
   assert.deepEqual(off.accepted.get('rust')!.problems.map((p) => [p.level, p.path]), [['info', 'wants.mdp'], ['info', 'items.mdp.langs']])
   const bare = resolved([rust, ext('mdp')])
   assert.deepEqual(bare.accepted.get('rust')!.problems.map((p) => [p.level, p.code, p.path]), [['warn', 'invalid', 'items.mdp.langs']])
+})
+
+test("a stream another implementation wrote to folds as the reader's own facts alone: the rest read past and counted, the log untouched, an added field still read", () => {
+  const task = (properties: object) => ({ schema: { type: 'object', required: ['key', 'title'], properties: { key: { type: 'string' }, title: { type: 'string' }, ...properties } } })
+  const reader = resolved([ext('tasks-a', { provides: 'tasks', streams: { log: { scope: 'system', facts: { a: task({ priority: { type: 'string' } }) } } } })]).accepted.get('tasks-a')!
+  const dir = mkdtempSync(path.join(tmpdir(), 'read-past-'))
+  const at = Date.parse('2026-12-01T00:00:00Z')
+  const own: StreamFact[] = [
+    [at + 1000, 'a', { key: 'a1', title: 'one' }],
+    [at + 4000, 'a', { key: 'a2', title: 'two', priority: 'high' }],
+    [at + 6000, 'a', { key: 'a3', title: 'three', due: '2027-01-01' }],
+  ]
+  const theirs: StreamFact[] = [
+    [at + 2000, 'a', { key: 'p2', title: 'four', priority: 3 }],
+    [at + 3000, 'a', { key: 'p3', title: 'five', priority: 4 }],
+    [at + 5000, 't', { id: 'b1', name: 'six' }],
+  ]
+  const write = (facts: StreamFact[], into: string) => {
+    for (const [when, code, fact] of [...facts].sort((x, y) => x[0] - y[0])) appendFact(into, 'tasks.log', when, code, fact)
+    const [file] = readdirSync(into)
+    return path.join(into, file)
+  }
+  try {
+    const mixed = write([...own, ...theirs], path.join(dir, 'mixed'))
+    const alone = write(own, path.join(dir, 'alone'))
+    const bytes = readFileSync(mixed)
+    const fold: StreamFold = { stream: 'tasks.log', scope: 'system', init: [], step: (keys, [, , fact]) => [...(keys as string[]), (fact as { key: string }).key], readsPast: offOwnSchema(reader, 'log'), label: 'tasks-a' }
+    const folded = foldOn(fold, streamFacts(readFileSync(mixed, 'utf8')).facts, undefined)
+    assert.deepEqual(folded.state, foldOn(fold, streamFacts(readFileSync(alone, 'utf8')).facts, undefined).state)
+    assert.deepEqual(folded.state, ['a1', 'a2', 'a3'])
+    assert.equal(folded.count, 6)
+    const problems = [...folded.past].map(([code, { count, first }]) => readPastProblem('log', undefined, code, count, first))
+    assert.deepEqual(
+      problems.map((p) => [p.level, p.code, p.path]),
+      [
+        ['warn', 'read-past', 'streams.log.facts.a'],
+        ['info', 'read-past', 'streams.log'],
+      ],
+    )
+    assert.match(problems[0].message, /^2 facts of code a read past, off its schema \(the first at priority: /)
+    assert.match(problems[1].message, /^1 fact of code t read past/)
+    assert.deepEqual(readFileSync(mixed), bytes)
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+  const closed = (tower: string) => [ext('closed', { requires: { tower }, streams: { log: { scope: 'system', facts: { a: { schema: { type: 'object', properties: { at: { anyOf: [{ type: 'object', additionalProperties: false }, { type: 'string' }] } } } } } } } })]
+  const refused = resolve(closed(API_VERSION), config({ extensions: added(closed(API_VERSION)) }), API_VERSION).refused.get('closed')!.problems
+  assert.deepEqual(refused.map((p) => [p.level, p.code, p.path]), [['error', 'invalid', 'streams.log.facts.a.schema.properties.at.anyOf.0']])
+  const warned = resolved(closed(TOWER)).accepted.get('closed')!.problems
+  assert.deepEqual(warned.map((p) => [p.level, p.code, p.path]), [['warn', 'invalid', 'streams.log.facts.a.schema.properties.at.anyOf.0']])
 })

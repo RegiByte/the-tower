@@ -55,11 +55,10 @@ import type { HttpResource } from './http.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ConfigResource, SystemResource, TowerResources, TowerSystem } from './spine.ts'
 import type { PastTally } from '../system.ts'
-import type { ReadPast } from '../bridge/streams.ts'
-import { plural } from '../shared/format.ts'
 import { storesOf } from './stores.ts'
 import { boardCaller, runBoardTrigger } from './triggers.ts'
 import { offOn } from '../bridge/stores.ts'
+import { readPastProblem } from '../bridge/own-facts.ts'
 import { readingStreams, streamLimitsStep, type LimitFacts } from '../bridge/rate-limits.ts'
 
 /** The resources as braided orders them, read from their dependencies alone: nothing needs to run. */
@@ -73,18 +72,6 @@ const topologyOf = (resources: SystemConfig): Reads['extensions']['topology'] =>
 const compositesByVerb: Record<string, string[]> = Object.fromEntries(
   [...new Set(Object.values(COMPOSITES).flat())].sort().map((verb) => [verb, Object.keys(COMPOSITES).filter((composite) => COMPOSITES[composite].includes(verb))]),
 )
-
-/**
- * The facts a stream fold read past under one code, as a problem: a code its manifest doesn't declare is a note, since
- * another implementation of the capability may add codes; a fact off its own schema is a warning, since two
- * implementations disagree on a code and what it wrote doesn't show.
- */
-const readPastProblem = (stream: string, project: string | undefined, code: string, count: number, first: ReadPast): FoldProblem['problem'] => {
-  const on = project ? `on ${project}, ` : ''
-  return first.t === 'unknown'
-    ? { lane: 'fold', level: 'info', code: 'read-past', message: `${on}${plural(count, 'fact')} of code ${code} read past: its manifest declares no such code`, path: `streams.${stream}` }
-    : { lane: 'fold', level: 'warn', code: 'read-past', message: `${on}${plural(count, 'fact')} of code ${code} read past, off its schema (the first at ${first.why})`, path: `streams.${stream}.facts.${code}` }
-}
 
 /** A started extension, as its resource holds it: its manifest, and its handlers, each run with a ctx for its caller. */
 export type Instance = {
