@@ -6,7 +6,7 @@
   "requires": { "tower": "2.203" },
   "wants": {
     "guides": "1.0",
-    "inbox": "1.1",
+    "inbox": "2.%NEXT:inbox%",
     "comms": "1.8",
     "reviews": "3.%NEXT:reviews%"
   },

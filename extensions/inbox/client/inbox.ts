@@ -61,7 +61,7 @@ export const seenCall = (card: Card) => ['inbox/seen', { session: card.id, turns
 
 /**
  * The call that clears `news`, the Inbox's news as the viewer saw it on `board`: every worker in it seen up to the turns
- * the board gave, every review note in it done. What came after, and what needs the viewer, stays.
+ * the board gave. What came after, and what needs the viewer, stays.
  */
 export const clearCall = (board: Board, news: InboxItem[]) => ['inbox/clear', clearingInputOf(board, news)] as const
 
