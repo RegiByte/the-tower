@@ -876,7 +876,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Stranded` | `/lib/cards.js` | A worker on duty stranded while nobody meant it to, that holds no wait of `needs`: `key`, `stranded:<id>`, names it. |
 | `strandedKey` | `/lib/cards.js` | The key a stranded worker is dismissed by. |
 | `strandedOf` | `/lib/cards.js` | A floor's stranded workers, waiting to be resumed or let go, the first started first. |
-| `StreamFact` | `/lib/extension.js` | A fact at its moment, epoch ms, with its code. |
+| `StreamFact` | `/lib/extension.js` | A fact at its moment, epoch ms, with its code, and its `writer` (@since 2.%NEXT:tower%): absent on a line written before writers were stamped, whose writer is unknown. |
 | `StreamMsg` | `/lib/client.js` | What a watch hands its callback: a stream's messages, or the error that ended it. |
 | `StreamOpens` | `/lib/extension.js` | The board streams opened since the tower started, from GET /perf/streams. |
 | `SUBAGENT_FADE_MS` | `/lib/cards.js` | How long a subagent stays drawn once its loop ended a turn: it leaves, it isn't kept. |

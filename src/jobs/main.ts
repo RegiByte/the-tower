@@ -28,7 +28,7 @@ import { claimSocket } from '../shared/socket.ts'
 import { SHELL_SCROLLBACK } from '../shared/terms.ts'
 import { broadcast, joinViewer, socketViewer, type Screened } from '../shared/viewers.ts'
 import { signalGroup } from '../signal-group.ts'
-import { appendFact } from '../streams.ts'
+import { appendSoleFact } from '../streams.ts'
 import { logBytes, logFilesIn } from '../tail.ts'
 import { bootTime, endGroup } from './groups.ts'
 
@@ -37,7 +37,7 @@ type LiveJob = Screened<JobStream> & { job: HeldJob; proc: pty.IPty; end?: JobEn
 const paths = systemPaths(configPath())
 const jobs = new Map<string, LiveJob>()
 
-const log = (at: number, ...[code, fact]: JobFact) => appendFact(paths.jobs, 'jobs', at, code, fact)
+const log = (at: number, ...[code, fact]: JobFact) => appendSoleFact(paths.jobs, 'jobs', at, code, fact)
 
 const failure = (message: string, code?: 'not_found' | 'ended') => Object.assign(new Error(message), code && { code })
 

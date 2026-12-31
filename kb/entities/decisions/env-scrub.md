@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Scrub the parent session from every child env",
   "summary": "Every environment passed to a child PTY or a daemon drops the variables a parent Claude session sets and the parent managed session's id, so what is started from inside a session is neither a child session nor that session's leftover; a PTY the tower draws also drops the terminal its daemon was started from.",

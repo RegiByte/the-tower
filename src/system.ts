@@ -11,7 +11,7 @@ import { Worker } from 'node:worker_threads'
 import { factsAfter, type Session } from './bridge/facts.ts'
 import { readArchive, replayArchives } from './replay.ts'
 import { foldLog } from './checkpoints.ts'
-import { streamFacts, type ReadPast, type StreamFact, type StreamText } from './bridge/streams.ts'
+import { streamFacts, type ReadPast, type StreamFact, type StreamText, type PastTally } from './bridge/streams.ts'
 import { frozen } from './shared/frozen.ts'
 import type { Peer, Resource } from './bridge/resources.ts'
 import type { FirstRead, RepoRead } from './bridge/worktrees.ts'
@@ -193,8 +193,6 @@ export type StreamFold = {
 /** A fold that steps every fact its stream holds. */
 export const stepsEvery = (): undefined => undefined
 
-/** The facts a fold read past under one code: how many, and why the first was. */
-export type PastTally = { count: number; first: ReadPast }
 
 /**
  * Where a fold stands on one stream: its state after `count` facts, those read past among them by code, and why the
@@ -216,7 +214,7 @@ export const foldOn = (fold: StreamFold, facts: StreamFact[], held: Folded | und
     const readPast = fold.readsPast(fact)
     if (readPast) {
       const tally = past.get(fact[1])
-      past.set(fact[1], { count: (tally?.count ?? 0) + 1, first: tally?.first ?? readPast })
+      past.set(fact[1], tally ? { ...tally, count: tally.count + 1 } : { count: 1, first: readPast, ...(fact[3] !== undefined && { writer: fact[3] }) })
       count++
       continue
     }

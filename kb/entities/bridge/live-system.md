@@ -104,7 +104,7 @@ again once a write settles: only facts past where it stood are stepped, from `in
 (`threw`, a `threw` problem on the extension at its next board), and the state is frozen ([[extensions]]). A fact the
 fold's `readsPast` names is never stepped: an extension's is one off its own manifest's schema for the fact's code
 ([`offOwnSchema`](ref:hub/src/bridge/own-facts.ts#offOwnSchema)), since a stream is shared by every implementation of its
-capability. Those are counted by code with why the first was (`readPast`, a `read-past` problem), counted
+capability. Those are counted by code with why the first was and who wrote it (`readPast`, a `read-past` problem), counted
 again from none when the fold starts over from `init`. A stream file at the same size, and a `reviews` item at the same `modifiedAt` (an extension's collection item: its
 `parse`, cached the same way), is not read again. The messaging log's folder, `messaging/`, is watched too, only for a month file made or archived, which moves the
 months Tidy lists: its appends change nothing the board shows ([[messaging-log]]).

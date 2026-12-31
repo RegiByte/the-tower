@@ -54,7 +54,7 @@ import type { DispatchResource } from './dispatch.ts'
 import type { HttpResource } from './http.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ConfigResource, SystemResource, TowerResources, TowerSystem } from './spine.ts'
-import type { PastTally } from '../system.ts'
+import type { PastTally } from '../bridge/streams.ts'
 import { storesOf } from './stores.ts'
 import { boardCaller, runBoardTrigger } from './triggers.ts'
 import { offOn } from '../bridge/stores.ts'
@@ -307,7 +307,7 @@ export const extensions = defineResource({
         const reduces = running().flatMap(({ a, instance }) =>
           [
             ...instance.threw().map(({ stream, project, message }): FoldProblem => ({ id: a.id, problem: { lane: 'fold', level: 'error', code: 'threw', message: project ? `on ${project}, ${message}` : message, path: `streams.${stream}` } })),
-            ...instance.readPast().map(({ stream, project, code, count, first }): FoldProblem => ({ id: a.id, problem: readPastProblem(stream, project, code, count, first) })),
+            ...instance.readPast().map(({ stream, project, code, ...tally }): FoldProblem => ({ id: a.id, problem: readPastProblem(stream, project, code, tally) })),
           ],
         )
         const same = (p: ExtensionProblem, q: FoldProblem['problem']) => p.code === q.code && p.path === q.path && p.subject === q.subject && (p.code === 'slow' || p.message === q.message)

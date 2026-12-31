@@ -5,7 +5,7 @@
 import type { z } from 'zod'
 import type { Accepted } from './extensions.ts'
 import type { FoldProblem } from './folds.ts'
-import { offSchema, type ReadPast, type StreamFact } from './streams.ts'
+import { offSchema, type PastTally, type ReadPast, type StreamFact } from './streams.ts'
 import { plural } from '../shared/format.ts'
 import { KIND_SCHEMAS, type FactKind } from '../shared/rate-limits.ts'
 
@@ -46,9 +46,10 @@ export const offOwnSchema =
  * another implementation of the capability may add codes; a fact off its own schema is a warning, since two
  * implementations disagree on a code and what it wrote doesn't show.
  */
-export const readPastProblem = (stream: string, project: string | undefined, code: string, count: number, first: ReadPast): FoldProblem['problem'] => {
+export const readPastProblem = (stream: string, project: string | undefined, code: string, { count, first, writer }: PastTally): FoldProblem['problem'] => {
   const on = project ? `on ${project}, ` : ''
+  const by = writer ? `written by ${writer}` : 'written unstamped, its writer unknown'
   return first.t === 'unknown'
-    ? { lane: 'fold', level: 'info', code: 'read-past', message: `${on}${plural(count, 'fact')} of code ${code} read past: its manifest declares no such code`, path: `streams.${stream}` }
-    : { lane: 'fold', level: 'warn', code: 'read-past', message: `${on}${plural(count, 'fact')} of code ${code} read past, off its schema (the first at ${first.why})`, path: `streams.${stream}.facts.${code}` }
+    ? { lane: 'fold', level: 'info', code: 'read-past', message: `${on}${plural(count, 'fact')} of code ${code} read past: its manifest declares no such code (the first ${by})`, path: `streams.${stream}` }
+    : { lane: 'fold', level: 'warn', code: 'read-past', message: `${on}${plural(count, 'fact')} of code ${code} read past, off its schema (the first ${by}, at ${first.why})`, path: `streams.${stream}.facts.${code}` }
 }

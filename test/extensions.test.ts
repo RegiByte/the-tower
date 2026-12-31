@@ -605,18 +605,18 @@ test("a stream another implementation wrote to folds as the reader's own facts a
   const reader = resolved([ext('tasks-a', { provides: 'tasks', streams: { log: { scope: 'system', facts: { a: task({ priority: { type: 'string' } }) } } } })]).accepted.get('tasks-a')!
   const dir = mkdtempSync(path.join(tmpdir(), 'read-past-'))
   const at = Date.parse('2026-12-01T00:00:00Z')
-  const own: StreamFact[] = [
-    [at + 1000, 'a', { key: 'a1', title: 'one' }],
-    [at + 4000, 'a', { key: 'a2', title: 'two', priority: 'high' }],
-    [at + 6000, 'a', { key: 'a3', title: 'three', due: '2027-01-01' }],
+  const own: Required<StreamFact>[] = [
+    [at + 1000, 'a', { key: 'a1', title: 'one' }, 'tasks-a@1.0'],
+    [at + 4000, 'a', { key: 'a2', title: 'two', priority: 'high' }, 'tasks-a@1.0'],
+    [at + 6000, 'a', { key: 'a3', title: 'three', due: '2027-01-01' }, 'tasks-a@1.0'],
   ]
-  const theirs: StreamFact[] = [
-    [at + 2000, 'a', { key: 'p2', title: 'four', priority: 3 }],
-    [at + 3000, 'a', { key: 'p3', title: 'five', priority: 4 }],
-    [at + 5000, 't', { id: 'b1', name: 'six' }],
+  const theirs: Required<StreamFact>[] = [
+    [at + 2000, 'a', { key: 'p2', title: 'four', priority: 3 }, 'tasks-prio@2.1'],
+    [at + 3000, 'a', { key: 'p3', title: 'five', priority: 4 }, 'tasks-prio@2.1'],
+    [at + 5000, 't', { id: 'b1', name: 'six' }, 'tasks-prio@2.1'],
   ]
-  const write = (facts: StreamFact[], into: string) => {
-    for (const [when, code, fact] of [...facts].sort((x, y) => x[0] - y[0])) appendFact(into, 'tasks.log', when, code, fact)
+  const write = (facts: Required<StreamFact>[], into: string) => {
+    for (const [when, code, fact, writer] of [...facts].sort((x, y) => x[0] - y[0])) appendFact(into, 'tasks.log', when, code, fact, writer)
     const [file] = readdirSync(into)
     return path.join(into, file)
   }
@@ -629,7 +629,7 @@ test("a stream another implementation wrote to folds as the reader's own facts a
     assert.deepEqual(folded.state, foldOn(fold, streamFacts(readFileSync(alone, 'utf8')).facts, undefined).state)
     assert.deepEqual(folded.state, ['a1', 'a2', 'a3'])
     assert.equal(folded.count, 6)
-    const problems = [...folded.past].map(([code, { count, first }]) => readPastProblem('log', undefined, code, count, first))
+    const problems = [...folded.past].map(([code, tally]) => readPastProblem('log', undefined, code, tally))
     assert.deepEqual(
       problems.map((p) => [p.level, p.code, p.path]),
       [
@@ -637,9 +637,13 @@ test("a stream another implementation wrote to folds as the reader's own facts a
         ['info', 'read-past', 'streams.log'],
       ],
     )
-    assert.match(problems[0].message, /^2 facts of code a read past, off its schema \(the first at priority: /)
-    assert.match(problems[1].message, /^1 fact of code t read past/)
+    assert.match(problems[0].message, /^2 facts of code a read past, off its schema \(the first written by tasks-prio@2\.1, at priority: /)
+    assert.match(problems[1].message, /^1 fact of code t read past: its manifest declares no such code \(the first written by tasks-prio@2\.1\)/)
     assert.deepEqual(readFileSync(mixed), bytes)
+    const unstamped = streamFacts(`${JSON.stringify({ stream: 'tasks.log', startedAt: at, version: 1 })}\n[2,"a",{"key":"p2","title":"four","priority":3}]\n`).facts
+    assert.deepEqual(unstamped, [[at + 2000, 'a', { key: 'p2', title: 'four', priority: 3 }]])
+    const [[, before]] = foldOn(fold, unstamped, undefined).past
+    assert.match(readPastProblem('log', undefined, 'a', before).message, /\(the first written unstamped, its writer unknown, at priority: /)
   } finally {
     rmSync(dir, { recursive: true })
   }

@@ -365,7 +365,9 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   folder of its own to a collection, read in place and joined to it on the floors where the extension is on
   ([[collections]]). `renderers` contributes renderers served at `/r/<name>/` while it is accepted
   ([[renderers-in-config]]), and `themes` offers a renderer named themes, of which the config's `renderers.<name>.theme` loads one ([[themes]]). A stream is
-  always its extension's: only its ctx appends, each fact checked by its code's schema, which is open: one closing
+  always its extension's: only its ctx appends, each fact checked by its code's schema and stamped with its writer,
+  `<id>@<version>` ([`storesOf`](ref:hub/src/tower/stores.ts#storesOf)), since the stream passes to the next
+  implementation and only the stamp says who wrote a fact once its writer is replaced or gone. The schema is open: one closing
   an object to the keys it names is `invalid`
   ([`closedFacts`](ref:hub/src/bridge/extensions.ts#closedFacts)), since every implementation of the capability reads
   the stream and would read past a fact with one more field. It refuses a manifest whose `requires.tower` reaches the
@@ -375,7 +377,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   [[live-system]] as its stream grows ([`foldOn`](ref:hub/src/system.ts#foldOn)), stepping only the facts that hold
   to its own manifest's schema for their code: the stream is the capability's, shared by its implementations, so a
   fact another wrote to its own schema is read past, counted as a `read-past` problem (a note for an unknown code, a
-  warning for one off its schema) and never edited, each `parse` cached by the item's
+  warning for one off its schema, each naming the first's writer) and never edited, each `parse` cached by the item's
   version, and a session's facts over its lineage
   ([`sessionFacts`](ref:hub/src/bridge/stores.ts#sessionFacts)), all frozen. Handlers and folds read the same state,
   so `FoldCtx.own` is built from those accessors, never a second fold.
