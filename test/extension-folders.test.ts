@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict'
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { checkFolder, repliesOfFolders } from '../src/extension-check.ts'
-import { BUNDLED_DIR } from '../src/extensions.ts'
+import { parseContract } from '../src/bridge/extensions.ts'
+import { checkFolder, frozenIn, repliesOfFolders } from '../src/extension-check.ts'
+import { BUNDLED_DIR, CONTRACT_FILE } from '../src/extensions.ts'
 import { BUNDLED } from '../src/shared/extensions.ts'
 import type { Config } from '../src/shared/model.ts'
 
 /**
  * Every bundled extension and every example under `examples/extensions/` loads as `tower extensions check` reads it:
- * its manifest, its contract and its start. An example that stops loading fails here, before a user copies it.
+ * its manifest, its contract and its start. An example that stops loading fails here, before a user copies it. A
+ * bundled extension that ships a contract ships it as `tower extensions freeze` would write it now: a name its manifest
+ * or client offers and its contract lacks isn't held by the contract check, so a replacement could drop it unseen.
  */
 
 const EXAMPLES = path.join(import.meta.dirname, '..', 'examples', 'extensions')
@@ -74,6 +77,17 @@ for (const dir of [...foldersIn(BUNDLED_DIR), ...foldersIn(EXAMPLES)]) {
   test(`${path.relative(path.join(import.meta.dirname, '..'), dir)} loads with no problem`, async () => {
     const { problems } = await checkFolder(dir, CONFIG, undefined)
     assert.deepEqual(problems, [])
+  })
+}
+
+for (const dir of foldersIn(BUNDLED_DIR).filter((dir) => existsSync(path.join(dir, CONTRACT_FILE)))) {
+  const at = path.relative(path.join(import.meta.dirname, '..'), dir)
+  test(`${at} ships its contract as a freeze writes it`, () => {
+    const { contract, files } = frozenIn(dir)
+    const held = parseContract(readFileSync(path.join(dir, CONTRACT_FILE), 'utf8'))
+    const added = typeof held === 'string' ? contract.names : contract.names.filter((name) => !held.names.includes(name))
+    const stale = files.filter((f) => !existsSync(f.path) || readFileSync(f.path, 'utf8') !== f.text).map((f) => path.basename(f.path))
+    assert.deepEqual(stale, [], `${stale.join(' and ')} behind the manifest: run tower extensions freeze ${at} and commit what it writes${added.length ? `; it adds ${added.join(', ')}` : ''}`)
   })
 }
 
