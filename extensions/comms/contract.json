@@ -17,6 +17,7 @@
     "client.home.js#discussSection",
     "client.home.js#discussion",
     "client.home.js#mount",
+    "client.home.js#thread",
     "client.home.js#toolbar",
     "client.model.js#ATTACHMENTS",
     "client.model.js#TOWER_WIDE",

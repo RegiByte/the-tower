@@ -73,6 +73,14 @@
   width, not on touch or on a region the renderer declares, so one render path serves every host. A read that
   failed keeps the list, where its error is drawn. The discussion dialog's thread always takes its pane's whole width,
   so it draws the same head at every width.
+- One thread alone is a view of its own, `comms/thread` on `thread` at `pane` scale
+  ([`thread`](ref:hub/extensions/comms/client/home.ts#thread)), for a region on a thread (a whiteboard's frame). It is
+  Messages itself, mounted on the thread's home with that thread open and drawn in a frame of its own: Messages takes
+  where it is drawn (the main pane, a discussion dialog, a thread alone) once, and reads from it whether it reads the
+  whole place or one thread, whether it draws the split, and whether a link to its place leaves it. So reply, reactions,
+  folds, attachments and drafts are Messages' own, and it writes only through messaging's verbs. It opts out of
+  `board.main`: with a pane view on `thread` there, `displayed` would stop at the thread and mount it bare in the main
+  pane, where a thread's display walks up to the board today.
 - Messages draws each message through one drawing published as `/x/comms/thread.js`
   ([`messageHtml`](ref:hub/extensions/comms/client/thread.ts#messageHtml)), which the reviews view hosts too
   ([[review-views]]): in a thread, a reply to a reply sits one level under the message it answers, and a message

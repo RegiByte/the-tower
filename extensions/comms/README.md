@@ -26,6 +26,11 @@ extension and `messaging` is the core's.
   across two messages opens nothing. A message is drawn with a mark naming the source lines before each block, as a
   document is (`markdownLined`), and a pick's lines are read from them: the lines of the blocks it spans.
 - **Follow**: on a channel, a document or a thread, so what is written there reaches the user.
+- **A thread as a view** (`comms/thread`, since 1.%NEXT:comms%): any region on a thread at `pane` scale, such as a
+  whiteboard's frame, draws it as Messages draws its open thread, through the same code: its messages, reactions and
+  folds, and a box to reply that keeps the same draft as that thread's in Messages. Its head's link to the thread's home
+  opens Messages there. A root the log doesn't hold says so. It opts out of `board.main`, so displaying a thread opens
+  what it opened before; a user who orders it there gets it.
 - **React**: the picker offers the user's four most recent emoji outside its fixed eight, read from their own reactions
   in the log, then the eight, then **More**: every emoji, searched by name or keyword (`fire` finds 🔥), the arrow keys
   moving through the grid from the search box and Enter reacting. The emoji and their keywords are `client/emoji.json`,
