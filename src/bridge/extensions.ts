@@ -15,7 +15,7 @@ import { readStamps } from '../shared/versions.ts'
 import path from 'node:path'
 import { z } from 'zod'
 import { SVG_PATH } from '../shared/icons.ts'
-import { BUNDLED, capabilityOf, type ExtensionPreview, type PreviewOutcome, GuidanceConfig, type Guided, matchRead, STARTED_KEYS, Manifest, MANIFEST_SCHEMA, meets, paramsOf, qualifiedOf, versionOf, type Add, type ExtensionProblem, type ExtensionView, type Fold } from '../shared/extensions.ts'
+import { BUNDLED, capabilityOf, type ExtensionPreview, type PreviewOutcome, GuidanceConfig, type Guided, matchRead, STARTED_KEYS, Manifest, MANIFEST_SCHEMA, meets, messageShapes, paramsOf, qualifiedOf, versionOf, type Add, type ExtensionProblem, type ExtensionView, type Fold } from '../shared/extensions.ts'
 import { stateName, PROBLEM_FIX, problemLine } from '../shared/extension-words.ts'
 import { HOOKS, VERBS, type Query } from '../shared/api.ts'
 import { wordsOf, type Word, type WordField } from '../shared/cli-words.ts'
@@ -1282,7 +1282,7 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
   const folds = compileFolds(manifest, capabilityOf(manifest))
   const fields = compileFields(manifest, capabilityOf(manifest))
   const closed = closedFacts(manifest)
-  const broken = [...closed.filter((p) => p.level === 'error'), ...itemFolderProblems(manifest, found), ...rendererNameProblems(manifest, capabilityOf(manifest)), ...storeRuleProblems(manifest, capabilityOf(manifest)), ...stores.problems, ...folds.problems, ...checkProblems(manifest), ...cliProblems(manifest), ...fields.problems, ...viewProblems(manifest), ...idSpaceProblems(manifest), ...iconProblems(manifest, found.client)]
+  const broken = [...closed.filter((p) => p.level === 'error'), ...itemFolderProblems(manifest, found), ...rendererNameProblems(manifest, capabilityOf(manifest)), ...storeRuleProblems(manifest, capabilityOf(manifest)), ...stores.problems, ...folds.problems, ...checkProblems(manifest), ...cliProblems(manifest), ...fields.problems, ...viewProblems(manifest), ...idSpaceProblems(manifest), ...iconProblems(manifest, found.client), ...messageShapeProblems(manifest)]
   if (broken.length) return { found, claims, manifest, problems: broken }
   const warnings = [
     ...ownContractProblems(found, manifest),
@@ -1296,6 +1296,13 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
   ]
   return { found, claims, manifest, problems: warnings, settings: settings?.value, schema, verbs: calls.verbs, reads: calls.reads, hooks: calls.hooks, schemas: stores.schemas, folds: folds.folds, fields: fields.fields, ...(guided && { guidance: guided }) }
 }
+
+/** Each `message` a manifest declares that is no JSON Schema the tower reads. */
+const messageShapeProblems = (manifest: Manifest): LoadProblem[] =>
+  messageShapes(manifest).flatMap(([at, shape]) => {
+    const schema = zodOf(shape)
+    return typeof schema === 'string' ? [error('invalid', `no JSON Schema the tower reads: ${schema}`, at === 'start' ? 'message' : `${at}.message`)] : []
+  })
 
 /**
  * Why a user's extension can't replace a bundled one: the bundled `contract.json` holds a name at the major it claims
