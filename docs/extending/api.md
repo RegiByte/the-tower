@@ -184,7 +184,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
 (`reads`, keyed by name: its `path` with named params like `/screen/{id}`, its `kind`, `json`, `stream`, `page` or
 `schema`, and its `query` as JSON Schema when it takes one), every core verb's stages as `flows`
 ([Flows](extensions.md#extensions)), and the shapes of the data each running extension writes as `shapes` (since
-2.%NEXT:tower%, [the shapes of its data](extensions.md#extensions), one capability's at `/schema/shapes/<cap>`): a renderer or a script in any language learns the contract from the tower. A
+2.209, [the shapes of its data](extensions.md#extensions), one capability's at `/schema/shapes/<cap>`): a renderer or a script in any language learns the contract from the tower. A
 read's reply has its type in `Tower['get']` of `/lib/client.js`, which `tower.get('<read>')` answers with.
 
 The version is `major.minor`, the same on the board, `/schema` and `/tower.js`. An addition an older client reads past

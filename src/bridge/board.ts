@@ -614,7 +614,7 @@ export type Board = {
    * The view a file of each media type opens in, by its exact type, as the user picked it: the config's `openWith`, `{}`
    * when it names none. `pickView` of `/lib/layout.js` tries it first in every region of every renderer, where the region
    * offers that view and it accepts the type; else it picks as it would with none. "Open with…" in a document's menu
-   * writes it. @since 2.%NEXT:tower%
+   * writes it. @since 2.209
    */
   openWith: Record<string, string>
   /**

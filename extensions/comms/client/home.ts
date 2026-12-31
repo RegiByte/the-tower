@@ -974,7 +974,7 @@ export const mount: Mount = (host, ctx) => messages(host, ctx, { t: 'page' })
  * same messages, reply box, reactions and folds, and the same draft as that thread's in Messages. Its words reach the
  * log only through messaging's verbs. A root the log doesn't hold says so, and another thread handed in `update` is
  * drawn in its place.
- * @since 1.%NEXT:comms%
+ * @since 1.16
  */
 export const thread: Mount = async (host, ctx) => {
   let at = ctx.subject!

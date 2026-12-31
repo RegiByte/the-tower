@@ -876,7 +876,7 @@ const storeSchemas = (manifest: Manifest): { schemas: StoreSchemas; problems: Lo
 const OPEN_FACTS = readStamps('2.208')
 
 /** The tower version session fact and spawn field schemas are open from, as `OPEN_FACTS` is for stream facts. */
-const OPEN_SESSION_FACTS = readStamps('2.%NEXT:tower%')
+const OPEN_SESSION_FACTS = readStamps('2.209')
 
 /** Whether `version` is `since` or later, at any major. */
 const reaches = (version: string, since: string): boolean => {

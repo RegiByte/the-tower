@@ -80,9 +80,9 @@ export type Reads = MessagingReads & {
   'runtimes/codex/launch': LaunchText
   /** The text an opencode worker spawned now on the floor would be launched with, by part, `runtimes/opencode/launch?project` (`Queries['runtimes/opencode/launch']`). @since 2.198 */
   'runtimes/opencode/launch': LaunchText
-  /** Every field the board holds, or one subject's, `fields?subject` (`Queries['fields']`), as `fieldsOf` reads them. @since 2.%NEXT:tower% */
+  /** Every field the board holds, or one subject's, `fields?subject` (`Queries['fields']`), as `fieldsOf` reads them. @since 2.209 */
   fields: Field[]
-  /** The shapes of the data a running capability declares, and their fingerprint (`ShapesRead`). @since 2.%NEXT:tower% */
+  /** The shapes of the data a running capability declares, and their fingerprint (`ShapesRead`). @since 2.209 */
   'schema/shapes/<cap>': ShapesRead
   /** A candidate extension resolved with the config as it is now, nothing started, `extensions/preview?id&path&entry` (`Queries['extensions/preview']`). @since 2.137 */
   'extensions/preview': ExtensionPreview

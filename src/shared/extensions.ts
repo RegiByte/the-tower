@@ -227,7 +227,7 @@ export type ExtensionView = {
   /**
    * A fingerprint of the shapes of the data it declares, served at `/schema` as `shapes` and by capability at
    * `/schema/shapes/<capability>`: it moves when one of them does, so a reader refetches only that capability's. Left
-   * out when it declares none. @since 2.%NEXT:tower%
+   * out when it declares none. @since 2.209
    */
   shapesFingerprint?: string
 }
@@ -235,7 +235,7 @@ export type ExtensionView = {
 /**
  * `GET /schema/shapes/<capability>`: the shapes of the data a running capability declares, by `<capability>/<name>` as
  * `/schema`'s `shapes` holds them, and their fingerprint, as its `board.extensions` entry carries it, when it declares
- * any. @since 2.%NEXT:tower%
+ * any. @since 2.209
  */
 export type ShapesRead = { provides: string; shapesFingerprint?: string; shapes: Record<string, unknown> }
 
@@ -480,7 +480,7 @@ export type Caller = {
   /**
    * The extension code that makes the call, set by the tower where it runs that code and never taken from a request:
    * the call of a verb's handler is its own extension's, whoever called the verb. Absent for a call no extension's code
-   * made. @since 2.%NEXT:tower%
+   * made. @since 2.209
    */
   as?: Boundary
 }
@@ -491,7 +491,7 @@ export type Caller = {
  * `start` for code outside them, which `start` and what it registers run. `writer`: the implementation that runs it,
  * `<extension id>@<version>`, so a message an extension wrote still says whose it was once another implementation
  * replaces it; a message written before it carries none, its writer unknown. The rule reads only `cap` and `at`.
- * @since 2.%NEXT:tower%
+ * @since 2.209
  */
 export type Boundary = { cap: string; at: string; writer?: string }
 
@@ -911,7 +911,7 @@ export const CTX_SINCE: {
     runtime: SINCE,
     commands: SINCE,
   },
-  call: { caller: { t: SINCE, id: SINCE, of: '2.107', via: SINCE, within: SINCE, as: '2.%NEXT:tower%' }, cards: SINCE, card: '2.188', cardsSince: '2.188' },
+  call: { caller: { t: SINCE, id: SINCE, of: '2.107', via: SINCE, within: SINCE, as: '2.209' }, cards: SINCE, card: '2.188', cardsSince: '2.188' },
   fold: { now: SINCE, settings: SINCE, board: SINCE, callsignOf: SINCE, cards: '2.75', card: '2.188', cardsSince: '2.188', own: { streams: SINCE, collections: SINCE, facts: SINCE } },
   launch: { settings: SINCE, read: SINCE, collections: { list: SINCE, read: SINCE } },
 }
@@ -931,7 +931,7 @@ const since285 = sinceAt('2.85')
 const since287 = sinceAt('2.87')
 const since295 = sinceAt('2.95')
 const sinceNext = sinceAt('2.193')
-const sinceMessage = sinceAt('2.%NEXT:tower%')
+const sinceMessage = sinceAt('2.209')
 
 const Name = z
   .string()
@@ -1457,7 +1457,7 @@ export const MANIFEST_SCHEMA = { $id: 'tower:extension', ...z.toJSONSchema(Manif
 /**
  * The `message` a manifest declares at `at`, a `Boundary`'s place: the JSON Schema of the `x.<provides>` block the
  * messages its code there writes carry, or `undefined` where it declares none. `start` is the manifest's root.
- * @since 2.%NEXT:tower%
+ * @since 2.209
  */
 export const messageShapeAt = (manifest: Manifest, at: string): Record<string, unknown> | undefined => {
   if (at === 'start') return manifest.message
@@ -1480,7 +1480,7 @@ export const messageShapeAt = (manifest: Manifest, at: string): Record<string, u
   return undefined
 }
 
-/** Every `message` a manifest declares, by the place of the code that writes it, as `messageShapeAt` reads them. @since 2.%NEXT:tower% */
+/** Every `message` a manifest declares, by the place of the code that writes it, as `messageShapeAt` reads them. @since 2.209 */
 export const messageShapes = (manifest: Manifest): [at: string, shape: Record<string, unknown>][] => {
   const places: [string, Record<string, { message?: Record<string, unknown> }> | undefined][] = [
     ['verbs', manifest.verbs],
@@ -1498,7 +1498,7 @@ export const messageShapes = (manifest: Manifest): [at: string, shape: Record<st
 
 /**
  * The implementation that writes a stream line or a message, as both record it: `<extension id>@<version>`, the
- * version resolved (`triage-pro@1.2`). @since 2.%NEXT:tower%
+ * version resolved (`triage-pro@1.2`). @since 2.209
  */
 export const stampOf = (id: string, version: string): `${string}@${string}` => `${id}@${version}`
 

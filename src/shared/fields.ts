@@ -6,22 +6,22 @@
  */
 import { isBadKey, keyOf, subjectKey } from './subject-keys.ts'
 
-/** The keyword that marks a fold's `x` property as a map of fields by subject key. @since 2.%NEXT:tower% */
+/** The keyword that marks a fold's `x` property as a map of fields by subject key. @since 2.209 */
 export const FIELDS_MARK = 'x-tower-fields'
 
-/** The member of an entry of a fields map that says who wrote each of its fields and when: `{ "<member>": { writer, at } }`. @since 2.%NEXT:tower% */
+/** The member of an entry of a fields map that says who wrote each of its fields and when: `{ "<member>": { writer, at } }`. @since 2.209 */
 export const PROVENANCE = '@'
 
-/** A field's provenance as its contributor recorded it: the implementation and version that wrote it (`triage-pro@1.2`), and the epoch ms of the fact it took. @since 2.%NEXT:tower% */
+/** A field's provenance as its contributor recorded it: the implementation and version that wrote it (`triage-pro@1.2`), and the epoch ms of the fact it took. @since 2.209 */
 export type Provenance = { writer: string; at: number }
 
-/** A JSON Schema as `/schema` serves a shape. @since 2.%NEXT:tower% */
+/** A JSON Schema as `/schema` serves a shape. @since 2.209 */
 export type FieldSchema = Record<string, unknown>
 
 /**
  * One field of one subject: the capability that contributed it, its member's name and schema, its label (the
  * schema's `title`, else its name) and its value, with who wrote it and when when its contributor recorded that.
- * @since 2.%NEXT:tower%
+ * @since 2.209
  */
 export type Field = { subject: string; capability: string; member: string; label: string; schema: FieldSchema; value: unknown; writer?: string; at?: number }
 
@@ -47,14 +47,14 @@ const fieldMaps = (shapes: Record<string, FieldSchema>) =>
  * Every field the board holds, by the shapes `/schema` serves (`shapes`, or each capability's from
  * `/schema/shapes/<cap>`): one per member of each entry of every marked map, in the shapes' order then the map's.
  * A field of another capability is never merged with it, even under the same member name: draw a column as
- * `fieldColumn` names it. @since 2.%NEXT:tower%
+ * `fieldColumn` names it. @since 2.209
  */
 export const fieldsOf = (board: FieldsBoard, shapes: Record<string, FieldSchema>): Field[] =>
   fieldMaps(shapes).flatMap((held) => mapsOf(board, held).flatMap((map) => Object.entries(map).flatMap(([subject, entry]) => entryFields(held, subject, entry))))
 
 /**
  * The fields of one subject, as `fieldsOf` reads them, its key read in any spelling `subjectKey` takes: a map holds
- * each key as its subject's key is written (`keyOf`). Each marked map is read at that key alone. @since 2.%NEXT:tower%
+ * each key as its subject's key is written (`keyOf`). Each marked map is read at that key alone. @since 2.209
  */
 export const fieldsAt = (board: FieldsBoard, shapes: Record<string, FieldSchema>, subject: string): Field[] => {
   const read = subjectKey(subject)
@@ -91,7 +91,7 @@ type MessageFieldsView = { n: number; at: string; x?: Record<string, unknown>; a
  * The fields of a message's own blocks: one per member of each block the read rules `checked`, its schema the one
  * its place declares, served as `<cap>/message.<at>`, with the implementation that wrote it and the message's time.
  * A block `unchecked` or `ignored` gives none: its ruling, in `blocks`, is what a surface counts and says. Beside
- * `fieldsAt` of `message:<n>`, which gives what others publish about the message. @since 2.%NEXT:tower%
+ * `fieldsAt` of `message:<n>`, which gives what others publish about the message. @since 2.209
  */
 export const messageFields = (view: MessageFieldsView, shapes: Record<string, FieldSchema>): Field[] =>
   Object.entries(view.blocks ?? {}).flatMap(([capability, ruling]): Field[] => {
@@ -106,7 +106,7 @@ export const messageFields = (view: MessageFieldsView, shapes: Record<string, Fi
     })
   })
 
-/** A field's column, its label qualified by its capability: `Priority · triage`. @since 2.%NEXT:tower% */
+/** A field's column, its label qualified by its capability: `Priority · triage`. @since 2.209 */
 export const fieldColumn = (field: Pick<Field, 'label' | 'capability'>): string => `${field.label} · ${field.capability}`
 
 /** What the loader reads of each extension on the board. */
@@ -120,7 +120,7 @@ type ShapesReply = { provides: string; shapesFingerprint?: string; shapes: Recor
  * running capability's shapes, merged as `/schema`'s `shapes` holds them, and fetches only those whose
  * `shapesFingerprint` moved since it last did, so restarting one extension refetches that one alone. A capability
  * whose shapes can't be fetched is left out until a later call fetches them, said on the console once until they are
- * fetched or its fingerprint moves; the others are given all the same. @since 2.%NEXT:tower%
+ * fetched or its fingerprint moves; the others are given all the same. @since 2.209
  */
 export const shapesLoader = (get: (path: string) => Promise<unknown>): ((board: { extensions: readonly ShapedExtension[] }) => Promise<Record<string, FieldSchema>>) => {
   const held = new Map<string, { fingerprint: string; shapes: Record<string, FieldSchema> }>()

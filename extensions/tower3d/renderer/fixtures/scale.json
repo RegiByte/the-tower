@@ -3791,7 +3791,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "3.%NEXT:reviews%",
+            "version": "3.2",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
