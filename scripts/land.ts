@@ -286,13 +286,17 @@ export function holdsTo(base: string, head: string): Holds {
 /**
  * Whether `head` is within the change a commit names: every patch of `head`'s own is among that commit's own, compared
  * as `carriesTo` compares them. What keeps the user's hold on a head that brings no new work since the one it held.
+ * The head itself, and a series a merge or an empty commit makes incomparable, are within: only a patch the held change
+ * provably lacks is new work.
  */
 export function withinTo(base: string, head: string): Within {
-  const own = seriesOf(base, head) ?? [undefined]
+  const own = seriesOf(base, head)
   return commit => {
     if (!inRepo(commit)) return 'missing'
-    const held = new Set(seriesOf(base, commit) ?? [])
-    return own.every(id => id !== undefined && held.has(id)) ? 'within' : 'beyond'
+    const held = commit === head ? undefined : seriesOf(base, commit)
+    if (own === undefined || held === undefined) return 'within'
+    const ids = new Set(held)
+    return own.every(id => ids.has(id)) ? 'within' : 'beyond'
   }
 }
 
