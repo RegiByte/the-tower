@@ -585,8 +585,9 @@ tower's freeze, is read past. The contract holds names only: a field renamed ins
 `duration`) changes no name, and no check sees it.
 
 **Frozen shapes** (since 2.%NEXT:tower%). Beside `contract.json` the freeze writes `contract.schemas.json`: the JSON Schema
-of each stored shape, by its name, as first frozen at the major: each stream code's (`streams.log.a`), each session
-fact's (`facts.title`) and each top-level property of its folds' `x` (`x.floor.threads`). What an extension stored
+of each stored shape, by its name, as first frozen at the major, the shapes `/schema` serves: each stream code's
+(`streams.log.a`), each session fact's (`facts.title`), each spawn field's (`spawn.role`) and each top-level property
+of its folds' `x` (`x.floor.threads`, a projection's the schema of the fact it projects). What an extension stored
 outlives it, and the next implementation reads it, so a shape may widen (a new member, another enum value, another
 type beside its own) but should not take less. Freezing again keeps the earlier schema of a shape the manifest now
 narrows, and says so: a value's type is fixed when it is first declared. At load a shape that takes less than its own

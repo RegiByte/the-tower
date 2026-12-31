@@ -109,8 +109,9 @@ flowchart LR
      version no later than its own, gives a warning for each name it lacks
      ([`siblingContractProblems`](ref:hub/src/bridge/extensions.ts#siblingContractProblems)). A field renamed inside
      an entry of a list stays invisible to both;
-   - its stored shapes are held to `contract.schemas.json`, the schemas of its stream codes, session facts and folds'
-     top-level `x` as first frozen at the major: a shape that takes less than its own earlier freeze's, the bundled one
+   - its stored shapes are held to `contract.schemas.json`, the schemas of its stream codes, session facts, spawn
+     fields and folds' top-level `x` as first frozen at the major ([`shapesOf`](ref:hub/src/bridge/shapes.ts#shapesOf), the
+     shapes `/schema` serves): a shape that takes less than its own earlier freeze's, the bundled one
      it replaces or a sibling's (a member gone, another type, newly required, a value dropped, a pattern or bound
      added) is a `contract` warning at that schema, and widening says nothing
      ([`narrowings`](ref:hub/src/shared/narrowings.ts#narrowings)). It never refuses: a replacement is told what its
