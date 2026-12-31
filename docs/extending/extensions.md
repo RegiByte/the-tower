@@ -252,6 +252,13 @@ them, read-only. A `reduce`'s `step` gets the state frozen and returns a new one
 before that fact, and an item whose `parse` throws is held with `parsed` undefined until it changes, each said in the
 tower's log.
 
+**A stream is its capability's,** not one implementation's: a replacement reads what the extension before it wrote,
+and what it writes is read by the next. Since 2.%NEXT:tower%, a `reduce`'s `step` gets only the facts that hold to its
+own manifest's schema for their code. The rest are read past, never edited, and counted on the extension as a
+`read-past` problem: a note at `streams.<name>` for a code its manifest doesn't declare, and a warning at
+`streams.<name>.facts.<code>`, with the first place that fails, for a fact off that code's schema. So a major that narrows a code's schema reads past its own older
+facts: keep the old code readable with a schema at least as wide, or write the narrower shape under a new code.
+
 **Folders.** Two folders of the system root are named on the ctx (since 2.139), and the tower makes
 neither: create one before writing to it. `ctx.cacheDir`, `<root>/cache/x/<cap>/`, is the extension's own cache: what
 it fetched or computed to skip doing it again. The user may delete it at any time, so nothing in it may be the only copy

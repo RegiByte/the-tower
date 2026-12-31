@@ -176,11 +176,37 @@ const streamMonthsIn = (paths: SystemPaths): StreamMonth[] => {
   ]
 }
 
-/** A stream folded as its facts arrive: `system`'s one, or each project's. */
-export type StreamFold = { stream: string; scope: 'system' | 'project'; init: unknown; step: (state: unknown, fact: StreamFact) => unknown; label: string }
+/**
+ * Why a fold reads a fact past without stepping it: its code is one the reader declares no schema for (`unknown`), or
+ * the fact fails the reader's schema for its code (`off`), `why` its first failing place.
+ */
+export type ReadPast = { t: 'unknown' } | { t: 'off'; why: string }
 
-/** Where a fold stands on one stream: its state after `count` facts, and why the fact after them threw, while it does. */
-type Folded = { state: unknown; count: number; threw?: string }
+/**
+ * A stream folded as its facts arrive: `system`'s one, or each project's. `readsPast` says why `step` never sees a
+ * fact, `undefined` for one it steps: a stream is shared by every implementation of its capability, so it holds facts
+ * written to another's schema.
+ */
+export type StreamFold = {
+  stream: string
+  scope: 'system' | 'project'
+  init: unknown
+  step: (state: unknown, fact: StreamFact) => unknown
+  readsPast: (fact: StreamFact) => ReadPast | undefined
+  label: string
+}
+
+/** A fold that steps every fact its stream holds. */
+export const stepsEvery = (): undefined => undefined
+
+/** The facts a fold read past under one code: how many, and why the first was. */
+export type PastTally = { count: number; first: ReadPast }
+
+/**
+ * Where a fold stands on one stream: its state after `count` facts, those read past among them by code, and why the
+ * fact after them threw, while it does.
+ */
+type Folded = { state: unknown; count: number; past: ReadonlyMap<string, PastTally>; threw?: string }
 
 
 /**
@@ -189,9 +215,17 @@ type Folded = { state: unknown; count: number; threw?: string }
  * that fact, to be tried again when the stream grows.
  */
 const foldOn = (fold: StreamFold, facts: StreamFact[], held: Folded | undefined): Folded => {
-  const from = held && facts.length >= held.count ? held : { state: frozen(fold.init), count: 0 }
+  const from = held && facts.length >= held.count ? held : { state: frozen(fold.init), count: 0, past: new Map() }
   let { state, count } = from
+  const past = new Map(from.past)
   for (const fact of facts.slice(count)) {
+    const readPast = fold.readsPast(fact)
+    if (readPast) {
+      const tally = past.get(fact[1])
+      past.set(fact[1], { count: (tally?.count ?? 0) + 1, first: tally?.first ?? readPast })
+      count++
+      continue
+    }
     try {
       state = frozen(fold.step(state, fact))
       count++
@@ -199,10 +233,10 @@ const foldOn = (fold: StreamFold, facts: StreamFact[], held: Folded | undefined)
       const frozenState = err instanceof TypeError && Object.isFrozen(state) && typeof state === 'object' && state !== null
       const why = `a fact of ${fold.stream} threw in its reduce, and the fold stops before it${frozenState ? ' (step gets a frozen state: it returns a new one)' : ''}`
       console.error(`${fold.label}: ${why}:`, err)
-      return { state, count, threw: `${why}: ${thrownWords(err)}` }
+      return { state, count, past, threw: `${why}: ${thrownWords(err)}` }
     }
   }
-  return { state, count }
+  return { state, count, past }
 }
 
 export type System = {
@@ -219,7 +253,13 @@ export type System = {
    * Folds a stream as its facts arrive until `stop`: `state` is the system's, or a project's, frozen; `init` before any
    * fact; `threw`, each fold stopped before a fact its step threw on, and why. A fold that moves is a change.
    */
-  foldStream: (fold: StreamFold) => { state: (project?: string) => unknown; threw: () => { project?: string; message: string }[]; stop: () => void }
+  foldStream: (fold: StreamFold) => {
+    state: (project?: string) => unknown
+    threw: () => { project?: string; message: string }[]
+    /** The facts the fold read past, by code, the system's or each project's. */
+    readPast: () => ({ project?: string; code: string } & PastTally)[]
+    stop: () => void
+  }
   /** `undefined` while no host is running. */
   live: () => HostLive | undefined
   running: () => Resource[]
@@ -649,6 +689,7 @@ export const watchSystem = async (paths: SystemPaths, notify: () => void): Promi
       return {
         state: (project) => (folds.get(fold)?.at.get(project ?? '')?.state ?? frozen(fold.init)),
         threw: () => [...(folds.get(fold)?.at ?? [])].flatMap(([key, { threw }]) => (threw === undefined ? [] : [{ ...(key && { project: key }), message: threw }])),
+        readPast: () => [...(folds.get(fold)?.at ?? [])].flatMap(([key, { past }]) => [...past].map(([code, tally]) => ({ ...(key && { project: key }), code, ...tally }))),
         stop: () => void folds.delete(fold),
       }
     },

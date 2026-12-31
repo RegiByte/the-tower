@@ -82,7 +82,7 @@ export const OFF_UNTIL_ON: readonly (typeof BUNDLED)[number][] = ['registries']
 
 
 /** Every problem an extension can have, by what it is. */
-export const PROBLEM_CODES = ['invalid', 'mismatch', 'too-new', 'too-old', 'unmet', 'cycle', 'conflict', 'skipped', 'failed', 'under-declared', 'not-yet', 'threw', 'shape', 'deprecated', 'slow', 'hook', 'paused', 'contract', 'cli'] as const
+export const PROBLEM_CODES = ['invalid', 'mismatch', 'too-new', 'too-old', 'unmet', 'cycle', 'conflict', 'skipped', 'failed', 'under-declared', 'not-yet', 'threw', 'shape', 'deprecated', 'slow', 'hook', 'paused', 'contract', 'cli', 'read-past'] as const
 export type ProblemCode = (typeof PROBLEM_CODES)[number]
 
 /**

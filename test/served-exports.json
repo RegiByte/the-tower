@@ -616,6 +616,7 @@
       "problem.mismatch",
       "problem.not-yet",
       "problem.paused",
+      "problem.read-past",
       "problem.shape",
       "problem.skipped",
       "problem.slow",

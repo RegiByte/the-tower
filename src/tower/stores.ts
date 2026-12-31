@@ -24,6 +24,7 @@ import { tagOf } from '../shared/tags.ts'
 import { appendFact } from '../streams.ts'
 import { logBytes, logFilesIn } from '../tail.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
+import type { ReadPast } from '../system.ts'
 
 type StoresCtx = Pick<StartCtx, 'streams' | 'facts' | 'collections' | 'own'>
 
@@ -152,6 +153,20 @@ export const storesOf = (
     if (reply.t === 'error') throw new Error(reply.message)
   }
 
+  /**
+   * Why a fact of stream `name` is read past its reduce: a code the manifest declares no schema for, or a fact off the
+   * schema its append would check it by.
+   */
+  const offOwnSchema = (name: string) => ([, code, value]: StreamFact): ReadPast | undefined => {
+    const schema = a.schemas.streams.get(name)!.get(code)
+    if (!schema) return { t: 'unknown' }
+    const kind = manifest.streams![name].facts[code].kind as FactKind | undefined
+    const failed = schema.safeParse(value).error ?? (kind ? KIND_SCHEMAS[kind].safeParse(value).error : undefined)
+    if (!failed) return undefined
+    const [first] = failed.issues
+    return { t: 'off', why: `${first.path.join('.') || 'value'}: ${first.message}` }
+  }
+
   const ctx: StoresCtx = {
     streams: {
       append: async (name, at, code, fact) => {
@@ -254,7 +269,7 @@ export const storesOf = (
       parse = started.parse
       listed = new WeakMap()
       for (const [name, reduce] of Object.entries(started.reduce ?? {}))
-        folds.set(name, live.foldStream({ stream: streamFolder(`${provides}.${name}`), scope: manifest.streams![name].scope, init: reduce.init, step: (state, fact) => reduce.step(state, fact), label: a.id }))
+        folds.set(name, live.foldStream({ stream: streamFolder(`${provides}.${name}`), scope: manifest.streams![name].scope, init: reduce.init, step: (state, fact) => reduce.step(state, fact), readsPast: offOwnSchema(name), label: a.id }))
     },
     /**
      * What a fold gets as `own` at a subject, from what `own` reads: a stream's state on the floor (system streams alone
@@ -273,6 +288,8 @@ export const storesOf = (
       }),
     /** Each stream fold stopped before a fact its step threw on, and why. */
     threw: () => [...folds].flatMap(([name, fold]) => fold.threw().map((t) => ({ stream: name, ...t }))),
+    /** The facts each stream fold read past, by code. */
+    readPast: () => [...folds].flatMap(([name, fold]) => fold.readPast().map((t) => ({ stream: name, ...t }))),
     stop: () => {
       for (const fold of folds.values()) fold.stop()
       folds.clear()
