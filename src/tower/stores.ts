@@ -159,7 +159,7 @@ export const storesOf = (
         const own = ownFact(a, name, code, fact)
         if (own.t === 'unknown') throw new Error(`${name} declares no fact code ${code}`)
         if (own.t === 'off') throw new Error(`${own.what}: ${issueWords(own.issues)}`)
-        appendFact(dir, stream, Date.now(), code, own.value)
+        appendFact(dir, stream, Date.now(), code, own.value, `${a.id}@${manifest.version}`)
       },
       read: (name, at, window = {}) => {
         const { dir } = streamOf(name, at)

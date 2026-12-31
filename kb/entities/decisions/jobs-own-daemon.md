@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Jobs run in a daemon of their own, which writes their facts",
   "summary": "A long-lived command (a clone, an install, a build) runs as a job in the jobs daemon, not as the tower's child: the daemon is the one writer of the jobs log, which keeps each job's start, cancel and end, its argv but never its env or output; running, ended, cancelled and lost are derived from the log and the daemon's list.",
@@ -32,7 +32,7 @@ and read back like every other fact ([[logs-are-facts]]).
 - **A daemon of its own** ([[jobs-daemon]]), a fourth beside the host, terms and the tower in `daemons()`, so
   `tower up`/`down`, setup, the sandbox and the doctor bring it up and check it with the others ([[bring-up]]).
 - **One writer, facts only.** It alone appends to `jobs/YYYY-MM.jsonl`, in the streams' format, so it is read and
-  kept as a stream is. Its facts are events: `started`, `cancelled` (the request; its `ended` follows) and `ended`
+  kept as a stream is; its lines name no writer, since none but it ever writes them. Its facts are events: `started`, `cancelled` (the request; its `ended` follows) and `ended`
   (the exit status or the signal). `lost` is never logged: it is derived, a job without an end that the daemon's
   `list` doesn't hold, as a session's is from the host's live set ([`jobState`](ref:hub/src/bridge/jobs.ts#jobState)).
 - **argv is kept, env and output never.** The log keeps each job's argv as long as the log is kept, and every renderer

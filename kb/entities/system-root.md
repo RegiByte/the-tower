@@ -35,9 +35,13 @@
   ([[probes]]), a project's policies' runs and approvals in `runs` and `approvals` ([[policies]]). The tower's own
   stream `tower.marks` holds what the user dismissed of what waits on them, the workers they saw, up to which turns, and
   the workers they snoozed and woke ([`MARKS_STREAM`](ref:hub/src/bridge/marks.ts#MARKS_STREAM), [[waiting-on-you]]). Every stream is appended the same way
-  ([`src/streams.ts`](ref:hub/src/streams.ts)) and read the same way ([`src/bridge/streams.ts`](ref:hub/src/bridge/streams.ts)).
+  ([`src/streams.ts`](ref:hub/src/streams.ts)) and read the same way ([`src/bridge/streams.ts`](ref:hub/src/bridge/streams.ts)):
+  a header line, then `[t, code, fact, writer]` events, `writer` the implementation that wrote the fact and its version
+  (`<id>@<version>`, the tower's own `tower@<API_VERSION>`), absent from a line written before writers were stamped
+  ([`appendFact`](ref:hub/src/streams.ts#appendFact)).
   Logs like the session logs, not another kind of state ([[logs-are-facts]]).
-- `jobs/YYYY-MM.jsonl`: the jobs log, in the streams' format (stream `jobs`), written only by the [[jobs-daemon]]:
+- `jobs/YYYY-MM.jsonl`: the jobs log, in the streams' format (stream `jobs`) with no writer, written only by the [[jobs-daemon]]
+  ([`appendSoleFact`](ref:hub/src/streams.ts#appendSoleFact)):
   each job's `started`, `cancelled` and `ended`, never its output or env ([[jobs-own-daemon]]).
 - `messaging/YYYY-MM.jsonl`: the messaging log, one fact per line numbered by `n` across every month, written only by
   the tower ([[messaging-log]]).

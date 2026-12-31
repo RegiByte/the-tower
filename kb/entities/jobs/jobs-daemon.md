@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "container",
   "name": "Jobs daemon",
   "summary": "The detached Node process that runs each job, one command, to its end in a PTY nobody types into, streams its screen to viewers, and is the one writer of the jobs log.",

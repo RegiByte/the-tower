@@ -184,19 +184,21 @@ export const publisher = defineResource({
 
     /** The user's marks, folded from the tower's own stream as its facts arrive. */
     const marks = system.foldStream({ stream: MARKS_STREAM, scope: 'system', init: NO_MARKS, step: (state, fact) => marksStep(state as Marks, fact), readsPast: stepsEvery, label: 'tower/marks' })
+    /** Appends a fact of the user's marks, the tower at its API version its writer. */
+    const mark = (code: string, fact: unknown) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), code, fact, `tower@${API_VERSION}`)
     /** Writes that the user dismissed `keys`: the stream's fold moves, and the board with it. */
-    const dismiss = (keys: string[]) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 'd', { keys })
+    const dismiss = (keys: string[]) => mark('d', { keys })
     /** The turns the user saw of the worker keyed `workerKey`, as the marks stand. */
     const seenOf = (workerKey: string) => seenTurns(marks.state() as Marks, workerKey)
     /** Writes that the user saw the worker keyed `workerKey` up to `turns`. */
-    const see = (workerKey: string, turns: number) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 's', { workers: { [workerKey]: turns } })
+    const see = (workerKey: string, turns: number) => mark('s', { workers: { [workerKey]: turns } })
     /** Writes that the user snoozed the worker keyed `workerKey` until `until`, or until it needs them with none. */
     const snooze = (workerKey: string, until: number | undefined) =>
-      appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 'z', { worker: workerKey, ...(until !== undefined && { until }) } satisfies Snoozing)
+      mark('z', { worker: workerKey, ...(until !== undefined && { until }) } satisfies Snoozing)
     /** The snooze of the worker keyed `workerKey` that no wake followed, standing or past, as the marks stand. */
     const snoozeOf = (workerKey: string): Snooze | undefined => (marks.state() as Marks).snoozed[workerKey]
     /** Writes that the user woke the worker keyed `workerKey`. */
-    const wake = (workerKey: string) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 'w', { worker: workerKey } satisfies Waking)
+    const wake = (workerKey: string) => mark('w', { worker: workerKey } satisfies Waking)
     /**
      * What the messages pending for the user are read from, and the change their reads follow: messaging's desk, which
      * starts after the publisher, names them (`mailFrom`).
