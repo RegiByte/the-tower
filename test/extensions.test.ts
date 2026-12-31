@@ -688,7 +688,7 @@ test("a stored shape that takes less than one frozen at its major is warned agai
 test("a replay through two implementations says what each no longer sees of the other's facts: a moved stream, a split code, a renamed member", () => {
   const reader = (id: string, streams: object) => {
     const r = resolved([ext(id, { provides: 'tasks', version: '1.0', streams })]).accepted.get(id)!
-    return { id, manifest: r.manifest, schemas: r.schemas }
+    return { stamp: `${id}@1.0`, manifest: r.manifest, schemas: r.schemas }
   }
   const task = (properties: object) => ({ schema: { type: 'object', required: ['key'], properties: { key: { type: 'string' }, ...properties } } })
   const a = reader('tasks-a', { log: { scope: 'system', facts: { a: task({ days: { type: 'number' }, assignee: { type: 'string' } }) } } })
@@ -704,17 +704,17 @@ test("a replay through two implementations says what each no longer sees of the 
     ['tasks.items', [[at + 4, 'a', { key: 't4' }, 'tasks-b@1.0']] as StreamFact[]],
   ])
   const words = (unseen: ReturnType<typeof unseenBy>) => unseen.map((u) => [u.stream, u.code, u.writer, u.why, u.count])
-  assert.deepEqual(words(unseenBy(a, 'tasks-b', streams)), [
+  assert.deepEqual(words(unseenBy(a, 'tasks-b@1.0', streams)), [
     ['tasks.log', 'a', 'tasks-b@1.0', "doesn't declare duration", 1],
     ['tasks.log', 's', 'tasks-b@1.0', 'declares no code s', 1],
-    ['tasks.log', 'a', 'tasks-b', "declares days, which none of tasks-b's facts holds", 1],
-    ['tasks.log', 'a', 'tasks-b', "declares assignee, which none of tasks-b's facts holds", 1],
+    ['tasks.log', 'a', 'tasks-b@1.0', "declares days, which none of tasks-b@1.0's facts holds", 1],
+    ['tasks.log', 'a', 'tasks-b@1.0', "declares assignee, which none of tasks-b@1.0's facts holds", 1],
     ['tasks.items', 'a', 'tasks-b@1.0', 'declares no stream items', 1],
   ])
-  assert.deepEqual(words(unseenBy(b, 'tasks-a', streams)), [
+  assert.deepEqual(words(unseenBy(b, 'tasks-a@1.0', streams)), [
     ['tasks.log', 'a', 'tasks-a@1.0', "doesn't declare days", 2],
     ['tasks.log', 'a', 'tasks-a@1.0', "doesn't declare assignee", 1],
-    ['tasks.log', 'a', 'tasks-a', "declares duration, which none of tasks-a's facts holds", 2],
+    ['tasks.log', 'a', 'tasks-a@1.0', "declares duration, which none of tasks-a@1.0's facts holds", 2],
   ])
 })
 

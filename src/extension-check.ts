@@ -144,7 +144,7 @@ const readerIn = (dir: string): Reader => {
   const read = readOne(found, { path: dir }, API_VERSION)
   const errors = read.problems.filter((p) => p.level === 'error')
   if (!read.manifest || !read.schemas || errors.length) throw new CliError(`${dir} doesn't load: ${errors.map((p) => p.message).join('; ')}`, 'tower extensions check <dir> says each problem')
-  return { id: read.manifest.id, manifest: read.manifest, schemas: read.schemas }
+  return { stamp: `${read.manifest.id}@${read.manifest.version}`, manifest: read.manifest, schemas: read.schemas }
 }
 
 /** Each stream folder below `dir` (`<cap>.<stream>/`, as a system's or a project's streams hold them) with its facts in order. */
@@ -161,18 +161,20 @@ const fixtureStreams = (dir: string): Map<string, StreamFact[]> => {
   )
 }
 
-/** What each of two implementations no longer sees of a fixture's streams, one way and then the other. */
-export type Replay = { a: string; b: string; aReading: Unseen[]; bReading: Unseen[] }
+/** What each of two implementations, by writer stamp, no longer sees of a fixture's streams, one way and then the other; `elsewhere`, how many of its streams are another capability's, read past. */
+export type Replay = { a: string; b: string; aReading: Unseen[]; bReading: Unseen[]; elsewhere: number }
 
 /**
  * The replay of a fixture's streams through two implementations of one capability, from their manifests alone: what
- * each no longer sees of facts the other, or anyone, wrote. Refused when either doesn't load or they provide
- * different capabilities.
+ * each no longer sees of facts the other, or anyone, wrote. Streams of other capabilities are read past. Refused when
+ * either doesn't load, they provide different capabilities, or they are one id at one version.
  */
 export const replayFolders = (dirA: string, dirB: string, streamsDir: string): Replay => {
   const [a, b] = [readerIn(dirA), readerIn(dirB)]
   const [capA, capB] = [capabilityOf(a.manifest), capabilityOf(b.manifest)]
-  if (capA !== capB) throw new CliError(`${a.id} provides ${capA} and ${b.id} provides ${capB}: a replay reads two implementations of one capability`, 'name two folders that provide the same capability')
-  const streams = fixtureStreams(streamsDir)
-  return { a: a.id, b: b.id, aReading: unseenBy(a, b.id, streams), bReading: unseenBy(b, a.id, streams) }
+  if (capA !== capB) throw new CliError(`${a.stamp} provides ${capA} and ${b.stamp} provides ${capB}: a replay reads two implementations of one capability`, 'name two folders that provide the same capability')
+  if (a.stamp === b.stamp) throw new CliError(`both folders are ${a.stamp}, so their stream lines can't be told apart`, "move one's version, as each release does")
+  const all = fixtureStreams(streamsDir)
+  const streams = new Map([...all].filter(([stream]) => stream.startsWith(`${capA}.`)))
+  return { a: a.stamp, b: b.stamp, aReading: unseenBy(a, b.stamp, streams), bReading: unseenBy(b, a.stamp, streams), elsewhere: all.size - streams.size }
 }
