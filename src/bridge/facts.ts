@@ -1,6 +1,6 @@
 import type { LogEvent, SessionHeader } from '../shared/model.ts'
 import { NAMED } from '../shared/launch.ts'
-import { isTowerFact, type Happening, type MidTurn, type NormalEvent, type RuntimeModel, type ToolFormat, type TowerFact } from './events.ts'
+import { isTowerFact, LET_GO, type Happening, type MidTurn, type NormalEvent, type RuntimeModel, type ToolFormat, type TowerFact } from './events.ts'
 import { midTurnOf, normalizerOf, toolFormatOf } from './normalize.ts'
 import { queuedAfter, waits, type Queued } from './queued.ts'
 import { conversationsAfter, USER_ORIGINS, type Conversation } from './conversation.ts'
@@ -296,9 +296,6 @@ export const STARTED_FROM = 'tower.started-from'
 
 /** The subject a spawn's prompt came from: its key, and its version as its text was read, when it has one. */
 export type StartedFrom = { subject: string; modifiedAt?: number }
-
-/** The fact the tower appends through the host when the user lets a stranded session go: the user's, not Claude's. */
-export const LET_GO = 'tower.letGo'
 
 /** The fact the tower appends before it wakes a worker for its messages: `{through}`, the last message it is woken for. */
 export const WAKE = 'tower.wake'
