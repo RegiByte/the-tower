@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "term",
   "name": "Collection",
   "summary": "A kind of files a project, or the tower as a whole, keeps in the system root, declared in the config for every project or for one, or by an extension that may own it; the tower lists, reads, writes and deletes its items, and renderers decide what they mean.",

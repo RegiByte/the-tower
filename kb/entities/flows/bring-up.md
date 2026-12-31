@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "flow",
   "name": "Bring-up",
   "summary": "tower up starts the host, the terms daemon, the jobs daemon and the tower detached, each only if this system's own does not already answer where it serves, and records their pids, and says which daemons run from another checkout, and when a running daemon runs other code than its checkout holds now; tower down stops what it started. Either takes daemons by name.",
