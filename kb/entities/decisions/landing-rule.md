@@ -53,7 +53,7 @@ for every tower user: the extension provides the capability and a project adopts
   the ship. A hold stops counting once someone outside the side marks it `resolved`; a ship is withdrawn only by a later
   verdict. A round only the author's side wrote lands once every message is resolved.
 - *Verdicts name their heads,* one per repo, as `reviews/verdict` requires of a ship; a hold naming no head holds every
-  head of the checkout. *Findings name heads too*: `reviews/note --finding` records what its writer read per repo (a reviewer's fork), so a
+  head of the checkout. *Findings name heads too*: `reviews/note --finding` records what its writer read per repo (where a reviewer's fork started), so a
   finding holds only a head whose patches include the commit it read ([`holdsTo`](ref:hub/scripts/land.ts#holdsTo),
   `holds`, `other` or `missing`, which fails closed).
 - *Carry.* Whether two heads hold the same change needs git, so the caller supplies

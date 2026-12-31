@@ -634,7 +634,7 @@
           },
           "finding": {
             "enum": ["bug", "risk", "nit"],
-            "description": "On a review round, what it finds, written as the message's `x.reviews.finding`: a `bug` or a `risk` waits for an answer from the author's side, a `nit` never holds the work. Its `heads` are what the writer read, per repo: a reviewer's own fork (the commit under a `Snapshot of …` tip), anyone else's the checkout as it is now. @since 3.%NEXT:reviews%"
+            "description": "On a review round, what it finds, written as the message's `x.reviews.finding`: a `bug` or a `risk` waits for an answer from the author's side, a `nit` never holds the work. Its `heads` are what the writer read, per repo: the commit a reviewer's fork started from (under its `Snapshot of …` commit, the one that sits on), anyone else's the checkout as it is now. @since 3.%NEXT:reviews%"
           },
           "at": {
             "type": "array",
