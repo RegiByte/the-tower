@@ -569,7 +569,10 @@ const start: Start = (ctx) => {
         const lead = target.reportsTo === undefined ? undefined : c.cards().find((x) => x.id === target.reportsTo)
         const verdictIn = notes.some((m) => m.w === writerOf(sender) && (m.x?.[CAP] as { verdict?: string } | undefined)?.verdict !== undefined)
         const copied = [...cc.map((name) => workerOf(target.project, name, c.cards())), ...(lead && lead.callsign !== signer && verdictIn ? [lead] : [])].filter((x): x is Card => x !== undefined)
-        const text = `Review notes from ${signer} on checkout ${checkout}: ${notes.map((m) => `m${m.n}`).join(', ')}. Read them with \`tower x reviews thread ${checkout}\`, act on them, and answer each with \`tower x reviews note --on ${checkout} --re m<n>\`.${lead ? ` Once you have answered them, report to ${lead.callsign}, your lead: what changed and whether the work is ready.` : ''}`
+        const listed = notes.map((m) => `m${m.n}`).join(', ')
+        const text = ofCard(target)
+          ? `${signer} sends you back to checkout ${checkout}, pointing to ${listed}. Read them with \`tower x reviews thread ${checkout}\`, re-check the commits since your verdict, and give a verdict on the new head (\`tower x reviews verdict <ship|fix first|rethink> <full SHA> --on ${checkout}\`).`
+          : `Review notes from ${signer} on checkout ${checkout}: ${listed}. Read them with \`tower x reviews thread ${checkout}\`, act on them, and answer each with \`tower x reviews note --on ${checkout} --re m<n>\`.${lead ? ` Once you have answered them, report to ${lead.callsign}, your lead: what changed and whether the work is ready.` : ''}`
         const re = (notes.findLast((m) => m.w === writerOf(sender)) ?? notes.at(-1)!).n
         const done = await writeRound(c, floor, round, sender, { re, anchors: [], refs: notes.map((m) => ({ t: 'message', m: m.n })), to: [...new Set([key, ...copied.map(workerKeyOf)])], text })
         if (isApiError(done)) return done
