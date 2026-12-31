@@ -96,3 +96,16 @@ export const messageBlock = (message: { x?: Record<string, unknown>; as?: Bounda
   if (!schema || typeof schema === 'string') return { t: 'ignored', why: 'undeclared' }
   return schema.safeParse(block).success ? { t: 'checked', block } : { t: 'ignored', why: 'off-shape' }
 }
+
+/** A message's ruling on one of its blocks as a read serves it, beside the block in `x`: `Block` without the block. @since 2.%NEXT:tower% */
+export type BlockView = { t: 'checked' } | { t: 'unchecked' } | { t: 'ignored'; why: Extract<Block, { t: 'ignored' }>['why'] }
+
+/** The rulings on each block of `message`'s `x`, by capability, as `messageBlock` makes them: none when it carries no `x`. */
+export const blockViews = (message: Parameters<typeof messageBlock>[0], providerOf: (cap: string) => Provider | undefined): Record<string, BlockView> | undefined => {
+  if (!message.x) return undefined
+  const views = Object.keys(message.x).flatMap((cap): [string, BlockView][] => {
+    const block = messageBlock(message, cap, providerOf)
+    return block ? [[cap, block.t === 'ignored' ? block : { t: block.t }]] : []
+  })
+  return views.length ? Object.fromEntries(views) : undefined
+}

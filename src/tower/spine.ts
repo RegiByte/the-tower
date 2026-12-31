@@ -70,7 +70,7 @@ type MessagingDeps = { 'core:config': ConfigResource; 'core:system': SystemResou
 export const messaging = defineResource({
   dependencies: ['core:config', 'core:system', 'core:publisher', 'core:extensions'],
   start: ({ 'core:config': { paths, read }, 'core:system': system, 'core:publisher': { everyCard, liveCards, cardsAt, latestBoard, mailFrom }, 'core:extensions': holder }: MessagingDeps) => {
-    const desk = messagingDesk({ claims: holder.claims, views: holder.views, paths, readConfig: read, sessions: system.sessions, session: system.session, until: system.until, cards: () => everyCard(Date.now()), board: latestBoard, liveCards: () => liveCards(Date.now()), cardReads: () => cardsAt(Date.now()), now: () => new Date(), onChange: system.onChange, blocks: holder.messageBlocks })
+    const desk = messagingDesk({ claims: holder.claims, views: holder.views, paths, readConfig: read, sessions: system.sessions, session: system.session, until: system.until, cards: () => everyCard(Date.now()), board: latestBoard, liveCards: () => liveCards(Date.now()), cardReads: () => cardsAt(Date.now()), now: () => new Date(), onChange: system.onChange, blocks: holder.messageBlocks, providerOf: holder.providerOf })
     mailFrom(desk, desk.onChange)
     return desk
   },

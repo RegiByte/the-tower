@@ -1,5 +1,6 @@
 /** What messaging's reads answer (decision `messaging-log`): messages as their lines, with names read now, never stored. */
 import type { Badge } from '../shared/extensions.ts'
+import type { BlockView } from './blocks.ts'
 import type { Message, Ref } from './facts.ts'
 import type { Enriched } from './fold.ts'
 
@@ -41,6 +42,12 @@ export type SubjectView = {
 
 /** A message as a read gives it: its line, its thread, its author and addressees by name, its reactions, its labels (since 2.134) in the order each word was first put on. */
 export type MessageView = Message & {
+  /**
+   * The ruling on each block of its `x` by capability (`messaging/blocks.ts`): `checked`, written by its capability's
+   * code on its place's shape; `unchecked`, from before the rule; `ignored`, with why. On every read of messages.
+   * @since 2.%NEXT:tower%
+   */
+  blocks?: Record<string, BlockView>
   root: number
   home: string
   author: Party
