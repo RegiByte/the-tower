@@ -66,9 +66,11 @@ const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') 
 
 /**
  * What turning an extension off (`off`) or on would do, in a sentence, from `extensions/preview/toggle`'s answer: the
- * others that stop or start, those that keep running without it or with it (an `unmet` note on `wants.<provides>`
- * gained, or gone), and, turned on, why it would not start itself. `provides`: the capability it provides; `titleOf`
- * names an extension by id. Undefined when it changes no other extension and would start.
+ * others that stop or start, turned off those that keep running without it (an `unmet` note on `wants.<provides>`
+ * gained), and turned on why it would not start itself. The answer holds only the outcome after, so an `unmet` note
+ * gone can't be told from any other change, and turned on no extension is said to run with it. `provides`: the
+ * capability it provides; `titleOf` names an extension by id. Undefined when it changes no other extension and would
+ * start.
  * @since 2.%NEXT:tower%
  */
 export const toggleLine = (preview: ExtensionPreview, off: boolean, provides: string, titleOf: (id: string) => string): string | undefined => {
@@ -77,10 +79,10 @@ export const toggleLine = (preview: ExtensionPreview, off: boolean, provides: st
   const starts = !off && preview.state === 'accepted'
   const stops = named((a) => a.was === 'accepted' && a.state !== 'accepted')
   const started = named((a) => a.was !== 'accepted' && a.state === 'accepted')
-  const along = off || starts ? named((a) => a.was === 'accepted' && a.state === 'accepted' && wanting(a) === off) : []
+  const along = off ? named((a) => a.was === 'accepted' && a.state === 'accepted' && wanting(a)) : []
   const refusal = off || starts ? undefined : preview.problems.find((p) => p.level === 'error')
   const moves = [...(stops.length ? [`stops ${listed(stops)}`] : []), ...(started.length ? [`starts ${listed(started)}`] : [])]
-  const alongWords = along.length ? `${listed(along)} ${along.length === 1 ? 'runs' : 'run'} ${off ? 'without' : 'with'} it` : ''
+  const alongWords = along.length ? `${listed(along)} ${along.length === 1 ? 'runs' : 'run'} without it` : ''
   const turning = off ? 'Turning it off' : 'Turning it on'
   const effect = moves.length ? `${turning} ${moves.join(' and ')}${alongWords ? `, and ${alongWords}` : ''}.` : alongWords ? `${turning}: ${alongWords}.` : ''
   const own = refusal ? `It would not start: ${refusal.message}.` : ''
