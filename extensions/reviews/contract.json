@@ -93,6 +93,7 @@
     "client.rounds.js#glanceProblemText",
     "client.rounds.js#glanceProblems",
     "client.rounds.js#isDiscardNote",
+    "client.rounds.js#keptHoldWhy",
     "client.rounds.js#landingProblemText",
     "client.rounds.js#landingProblems",
     "client.rounds.js#linesKey",
