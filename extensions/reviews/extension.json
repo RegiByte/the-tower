@@ -1,6 +1,6 @@
 {
   "id": "reviews",
-  "version": "3.0",
+  "version": "3.%NEXT:reviews%",
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
@@ -12,7 +12,7 @@
   "client": "client",
   "guidance": {
     "brief": "Review rounds: get your work reviewed, read and answer notes, give a verdict. `tower x reviews thread` reads yours, `tower x reviews review <CALLSIGN> --tell` hires a reviewer.",
-    "full": "Every checkout has one review home, `reviews.thread:floor:<project>/<project>/<checkout>` (your worktree across all repos, or `main`). Its review is a messaging thread there, one round per generation of work on the checkout: the first note opens it, every later note is a reply, each numbered `m<n>`. The author's side is every worker that worked in the checkout during the round, successors included.\n\nUse it when your task asks for a review or the user says \"get yourself reviewed\", when told of new notes, or for a note on your own work for the next reader of the diff. Not for write-ups, nor for landed work.\n\n- `tower x reviews review <CALLSIGN> --tell`: hires a reviewer in a fork of that worker's checkout, uncommitted work included. It reviews once, writing notes and a verdict; with `--tell` they are addressed to the worker's side, without it to whoever hired the reviewer (a worker, else the user), who passes them on with `send`. Sent back after its verdict, it re-checks the commits since. It takes `tower hire`'s launch options (`--model`, `--effort`, `--runtime`, `--callsign`, `--command`, `--x '{\"roles\": {\"role\": \"reviewer\"}}'`); `--cut`, `--cwd`, `--prompt` and `--project` are refused. To get yourself reviewed, first note the goal and what was agreed, then name your own callsign. Never limited by hiring limits.\n- `tower x reviews thread [checkout]`: your checkout's current round (a reviewer's: its author's), the author's side, each message with its finding, verdict and marks, and the repo names anchors take; with no round, the old thread file by its tag.\n- `tower x reviews note [--on <checkout>] [--re m<n>] [--finding bug|risk|nit] [--at <repo>:<path>:<from>-<to> …] <<'EOF'` … `EOF` (or `--body`): replies to the root, or to `m<n>`; opens the round when there is none. A `bug` or `risk` holds the work until the author's side answers it or someone marks it resolved; a `nit` never does. Each `--at` quotes lines from your checkout as they are now.\n- `tower x reviews verdict <ship|fix first|rethink> <full SHA> … [--re m<n>]`: names every commit it read, one per repo (`git rev-parse HEAD`; `<repo>:<SHA>` when ambiguous); a ship names at least one, a hold naming none holds every head. Only this verb writes a verdict: a label or a `**ship**` line counts for nothing. The latest verdict from outside the author's side decides; the side's never count, the user's only as a hold.\n- `tower x reviews resolve m<n> … [--on <checkout>]`: marks them `resolved`, stdin written first as a reply. Anyone's mark settles a finding; only one from outside the author's side withdraws a hold, and only the user's own (or a ship of new commits) lifts the user's; only a later verdict withdraws a ship.\n- `tower x reviews send <CALLSIGN> [--on <checkout>] [--cc <CALLSIGN> …]`: forwards the round's notes that worker hasn't had, as one reply addressed to it (and each `--cc`, and its lead when the notes hold your verdict). Send to a reviewer to point it to your answers: it re-checks your commits since and gives a verdict on your new head.\n- `tower x reviews round <checkout>` (JSON for landers and renderers); `tower x reviews landing <checkout>` (per repo, what still stands in the way of its head; an `undecided` verdict names another head, which the lander judges).\n\nReview mail (`tower m pending`) names messages of a round: ack it once read. When told of new notes: read the round, act on each, answer each with `--re m<n>` (what you changed, with the commit, or why it stays), then report to your hirer what changed and whether the work is ready: it isn't watching the round. A landing reads only the round: a review that is only an old thread file is refused until a round opens and the head is shipped."
+    "full": "Every checkout has one review home, `reviews.thread:floor:<project>/<project>/<checkout>` (your worktree across all repos, or `main`). Its review is a messaging thread there, one round per generation of work on the checkout: the first note opens it, every later note is a reply, each numbered `m<n>`. The author's side is every worker that worked in the checkout during the round, successors included.\n\nUse it when your task asks for a review or the user says \"get yourself reviewed\", when told of new notes, or for a note on your own work for the next reader of the diff. Not for write-ups, nor for landed work.\n\n- `tower x reviews review <CALLSIGN> --tell`: hires a reviewer in a fork of that worker's checkout, uncommitted work included. It reviews once, writing notes and a verdict; with `--tell` they are addressed to the worker's side, without it to whoever hired the reviewer (a worker, else the user), who passes them on with `send`. Sent back after its verdict, it re-checks the commits since. It takes `tower hire`'s launch options (`--model`, `--effort`, `--runtime`, `--callsign`, `--command`, `--x '{\"roles\": {\"role\": \"reviewer\"}}'`); `--cut`, `--cwd`, `--prompt` and `--project` are refused. `--on <checkout>` names the checkout whose review it writes on, when that is not the worker's own: a successor's work under a pull request opened from the checkout it came from. To get yourself reviewed, first note the goal and what was agreed, then name your own callsign. Never limited by hiring limits.\n- `tower x reviews thread [checkout]`: your checkout's current round (a reviewer's: its author's), the author's side, each message with its finding, verdict and marks, and the repo names anchors take; with no round, the old thread file by its tag.\n- `tower x reviews note [--on <checkout>] [--re m<n>] [--finding bug|risk|nit] [--at <repo>:<path>:<from>-<to> …] <<'EOF'` … `EOF` (or `--body`): replies to the root, or to `m<n>`; opens the round when there is none. A `bug` or `risk` holds the work until the author's side answers it or someone marks it resolved; a `nit` never does. Each `--at` quotes lines from your checkout as they are now.\n- `tower x reviews verdict <ship|fix first|rethink> <full SHA> … [--re m<n>]`: names every commit it read, one per repo (`git rev-parse HEAD`; `<repo>:<SHA>` when ambiguous); a ship names at least one, a hold naming none holds every head. Only this verb writes a verdict: a label or a `**ship**` line counts for nothing. The latest verdict from outside the author's side decides; the side's never count, the user's only as a hold.\n- `tower x reviews resolve m<n> … [--on <checkout>]`: marks them `resolved`, stdin written first as a reply. Anyone's mark settles a finding; only one from outside the author's side withdraws a hold, and only the user's own (or a ship of new commits) lifts the user's; only a later verdict withdraws a ship.\n- `tower x reviews send <CALLSIGN> [--on <checkout>] [--cc <CALLSIGN> …]`: forwards the round's notes that worker hasn't had, as one reply addressed to it (and each `--cc`, and its lead when the notes hold your verdict). Send to a reviewer to point it to your answers: it re-checks your commits since and gives a verdict on your new head.\n- `tower x reviews round <checkout>` (JSON for landers and renderers); `tower x reviews landing <checkout>` (per repo, what still stands in the way of its head; an `undecided` verdict names another head, which the lander judges).\n\nReview mail (`tower m pending`) names messages of a round: ack it once read. When told of new notes: read the round, act on each, answer each with `--re m<n>` (what you changed, with the commit, or why it stays), then report to your hirer what changed and whether the work is ready: it isn't watching the round. A landing reads only the round: a review that is only an old thread file is refused until a round opens and the head is shipped."
   },
   "skills": "skills",
   "collections": {
@@ -33,6 +33,10 @@
     "tell": {
       "description": "This reviewer delivers its notes to its author: without it, they go to whoever hired it. @since 3.0",
       "schema": { "const": true }
+    },
+    "on": {
+      "description": "The checkout whose review this reviewer writes on, when it is not its author's. @since 3.%NEXT:reviews%",
+      "schema": { "type": "string", "minLength": 1 }
     }
   },
   "spawn": {
@@ -54,6 +58,14 @@
         "words": {
           "label": "Tells its author",
           "hint": "The reviewer's notes go to its author as it writes them, not to whoever hired it"
+        },
+        "form": false
+      },
+      "on": {
+        "schema": { "type": "string", "minLength": 1 },
+        "words": {
+          "label": "Writes on",
+          "hint": "The checkout whose review the reviewer writes on, when it is not its author's"
         },
         "form": false
       }
@@ -451,6 +463,11 @@
             "type": "boolean",
             "description": "The reviewer sends a pointer to its notes to the author when done."
           },
+          "on": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The checkout whose review the reviewer writes on, a worktree's name like `daniel-16` or `main` on the author's floor: a successor's work under a pull request whose thread is the checkout it came from. Its own checkout's when left out. @since 3.%NEXT:reviews%"
+          },
           "runtime": {
             "type": "string",
             "minLength": 1,
@@ -744,6 +761,11 @@
             "type": "boolean",
             "description": "The reviewer sends a pointer to its notes to the author when done."
           },
+          "on": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The checkout whose review the reviewer writes on, a worktree's name like `daniel-16` or `main` on the author's floor: a successor's work under a pull request whose thread is the checkout it came from. Its own checkout's when left out. @since 3.%NEXT:reviews%"
+          },
           "runtime": {
             "type": "string",
             "minLength": 1,
@@ -832,7 +854,7 @@
           "of"
         ],
         "print": "said",
-        "usage": "review <CALLSIGN> [--tell] [--runtime <id>] [--model <m>] [--effort <e>] [--callsign <C>] [--command <name>] [--x '{\"<cap>\": {\"<field>\": <value>}}']"
+        "usage": "review <CALLSIGN> [--tell] [--on <checkout>] [--runtime <id>] [--model <m>] [--effort <e>] [--callsign <C>] [--command <name>] [--x '{\"<cap>\": {\"<field>\": <value>}}']"
       }
     }
   },

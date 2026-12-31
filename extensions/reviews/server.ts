@@ -151,7 +151,7 @@ const PINNED = {
 
 type Pinned = Partial<Record<keyof typeof PINNED, unknown>>
 
-type Hire = { project: string; of: string; by?: string; tell?: boolean } & Launch & Omit<Pinned, 'project'>
+type Hire = { project: string; of: string; by?: string; tell?: boolean; on?: string } & Launch & Omit<Pinned, 'project'>
 
 /** Why a review can't take what it was given: a field it pins, or a spawn field of its own. */
 const pinnedRefusal = (given: Pinned & Pick<Launch, 'x'>): ApiError | undefined => {
@@ -180,6 +180,13 @@ type AnchorsQuery = { card: string }
 
 /** `text`: the thread's file, none while nobody wrote on it. */
 
+/**
+ * Whether a worker writing on `checkout`'s review read it in its own fork: the checkout its fork was cut from, or, for
+ * a reviewer hired `--on` another checkout, the one it writes on.
+ */
+const readsFork = (card: Card | undefined, checkout: string): card is Card & { worktree: { from: string } } =>
+  card?.worktree?.from !== undefined && (card.worktree.from === checkout || threadCheckoutOf(card) === checkout)
+
 const floorOf = (board: Board, project: string): Floor | undefined => board.floors.find((f) => f.id === project)
 
 const start: Start = (ctx) => {
@@ -207,8 +214,12 @@ const start: Start = (ctx) => {
     return onFloor?.onDuty ? onFloor : (workerNamed(cards.filter((c) => !c.continuedBy), name) ?? onFloor)
   }
 
-  /** Starts a reviewer of the worker called `of` in a fork of its checkout, on that worker's floor. */
-  const hireReviewer = async ({ project, of, by, tell, launch }: Pick<Hire, 'of' | 'by' | 'tell'> & { project: string | undefined; launch: Launch }, call: CallCtx['call'], cards: Card[]): Promise<{ reply: Spawned; author: Card } | ApiError> => {
+  /**
+   * Starts a reviewer of the worker called `of` in a fork of its checkout, on that worker's floor. `on` names another
+   * checkout of that floor whose review the reviewer writes on: a successor's work under a pull request whose thread is
+   * the checkout it came from.
+   */
+  const hireReviewer = async ({ project, of, by, tell, on, launch }: Pick<Hire, 'of' | 'by' | 'tell' | 'on'> & { project: string | undefined; launch: Launch }, call: CallCtx['call'], cards: Card[]): Promise<{ reply: Spawned; author: Card } | ApiError> => {
     const author = workerOf(project, of, cards)
     if (!author) return apiError('not_found', `No worker is called ${of.toUpperCase()}: \`tower agents --all\` lists who is on duty`)
     const floor = floorOf(ctx.board(), author.project)
@@ -216,12 +227,14 @@ const start: Start = (ctx) => {
     const why = unreviewable(author, floor, ofCard(author))
     if (why) return apiError('refused', `${author.callsign}'s work can't be reviewed: ${why}${landedFix(author)}`)
     if (!floor.cards.some((c) => c.id === author.id)) return apiError('refused', `${author.callsign} is off the board, so a reviewer can't join its crew: resume it first (\`tower resume ${author.id}\`)`)
+    const homes = floorHomes(floor).map((h) => h.checkout)
+    if (on !== undefined && !homes.includes(on)) return apiError('not_found', `No checkout ${on} on ${author.project}: --on names one git knows there, its worktree's name like \`daniel-16\` or \`main\` (${homes.join(', ')})`)
     const reply = (await call('tower/spawn', {
       ...launch,
       project: author.project,
       cut: { from: author.checkout },
       skill: reviewerSkill(author.callsign, tell === true),
-      x: { ...launch.x, [CAP]: { of: author.callsign, ...(tell && { tell: true }) } },
+      x: { ...launch.x, [CAP]: { of: author.callsign, ...(tell && { tell: true }), ...(on !== undefined && on !== author.checkout && { on }) } },
       ...(by !== undefined && { by, hire: true }),
     })) as Spawned | ApiError
     return isApiError(reply) ? reply : { reply, author }
@@ -233,15 +246,18 @@ const start: Start = (ctx) => {
   /**
    * Who a message on a round goes to, as it is written: none from the author's side, whose answers reach each note's
    * writer as replies; from a reviewer hired without `tell`, whoever hired it (a worker, or the user), who passes the notes
-   * on with `send`; from anyone else, the author's side on duty, else the round's author (`addressees`).
+   * on with `send`; from anyone else, the author's side on duty, else the round's author (`addressees`), and from a
+   * reviewer hired with `tell` the worker it reviews too while on duty, which is on no side of a round its `on` named.
    */
   const audienceOf = (c: CallCtx, card: Card | undefined, writer: string, side: SideMember[], author: string | undefined): string[] => {
     if (side.some((s) => s.w === writer)) return []
-    if (card && ofCard(card) && !(card.x?.[CAP] as CardPart | undefined)?.tell) {
+    const of = card && ofCard(card)
+    if (card && of && !(card.x?.[CAP] as CardPart | undefined)?.tell) {
       const hirer = card.hiredBy && c.card(card.hiredBy.session)
       return [hirer ? workerKeyOf(hirer) : USER]
     }
-    return addressees(writer, side, author)
+    const reviewed = of ? workerOf(card.project, of, c.cards()) : undefined
+    return [...addressees(writer, side, author), ...(reviewed?.onDuty ? [workerKeyOf(reviewed)] : [])]
   }
 
   /**
@@ -342,14 +358,14 @@ const start: Start = (ctx) => {
    * uncommitted work, the commit under it. Anyone else read the checkout as it is now.
    */
   const readHeads = async (c: CallCtx, floor: Floor, checkout: string, card: Card | undefined): Promise<Head[] | ApiError> => {
-    if (!card || card.worktree?.from !== checkout) return (await checkoutHeads(c, floor, checkout)).map(({ repo, sha }) => ({ repo, sha }))
+    if (!readsFork(card, checkout)) return (await checkoutHeads(c, floor, checkout)).map(({ repo, sha }) => ({ repo, sha }))
     const heads: Head[] = []
     for (const dir of checkoutDirs(floor, card.checkout)) {
       const key = `branch.${floor.branchPrefix}${card.checkout}.towerFork`
       const start = (await c.run(['git', 'config', '--get', key], { cwd: dir })).stdout.trim()
       if (!start) return apiError('refused', `Your fork records no start in ${repoName(dir)} (\`git config ${key}\` is unset), so a finding can't name the commit you read. Write it without --finding`)
       const tip = (await c.run(['git', 'log', '-1', '--format=%s%n%P', start], { cwd: dir })).stdout.trim().split('\n')
-      heads.push({ repo: repoName(dir), sha: tip[0] === `Snapshot of ${checkout} for ${card.checkout}` && tip[1] ? tip[1] : start })
+      heads.push({ repo: repoName(dir), sha: tip[0] === `Snapshot of ${card.worktree.from} for ${card.checkout}` && tip[1] ? tip[1] : start })
     }
     return heads
   }
@@ -450,7 +466,8 @@ const start: Start = (ctx) => {
         const floor = floorOf(board, card.project)!
         let review
         if (of) {
-          const thread = card.worktree?.from ?? authorOf(card, of, ctx)?.checkout
+          const on = own.facts?.findLast((f) => f.name === 'on')?.value
+          const thread = typeof on === 'string' ? on : (card.worktree?.from ?? authorOf(card, of, ctx)?.checkout)
           if (thread === undefined) return { lines: [missingAuthor(of)] }
           review = { of, thread, tell: own.facts?.some((f) => f.name === 'tell' && f.value === true) === true }
         }
@@ -467,20 +484,21 @@ const start: Start = (ctx) => {
     launch,
     board: (prev: Board, next: Board): TriggerCall[] => movedReviewers(prev, next).map(movedMail),
     verbs: {
-      hire: async ({ project, of, by, tell, cwd, cut, prompt, ...launch }: Hire, { call, cards }: CallCtx) => {
+      hire: async ({ project, of, by, tell, on, cwd, cut, prompt, ...launch }: Hire, { call, cards }: CallCtx) => {
         const refused = pinnedRefusal({ cwd, cut, prompt, x: launch.x })
         if (refused) return refused
-        const hired = await hireReviewer({ project, of, by, tell, launch }, call, cards())
+        const hired = await hireReviewer({ project, of, by, tell, on, launch }, call, cards())
         return isApiError(hired) ? hired : hired.reply
       },
-      review: async ({ of, tell, cwd, cut, prompt, project, ...launch }: Pick<Hire, 'of' | 'tell'> & Launch & Pinned, { call, caller, cards }: CallCtx) => {
+      review: async ({ of, tell, on, cwd, cut, prompt, project, ...launch }: Pick<Hire, 'of' | 'tell' | 'on'> & Launch & Pinned, { call, caller, cards }: CallCtx) => {
         const refused = pinnedRefusal({ cwd, cut, prompt, project, x: launch.x })
         if (refused) return refused
-        const hired = await hireReviewer({ project: callerCard(caller)?.project, of, tell, by: caller.t === 'worker' ? caller.id : undefined, launch }, call, cards())
+        const hired = await hireReviewer({ project: callerCard(caller)?.project, of, tell, on, by: caller.t === 'worker' ? caller.id : undefined, launch }, call, cards())
         if (isApiError(hired)) return hired
         const { reply, author } = hired
         const reviewer = cards().find((c) => c.id === reply.id)!
-        return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}. ${tell ? `It mails its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}` }
+        const elsewhere = on !== undefined && on !== author.checkout ? ` It writes on checkout ${on}'s review.` : ''
+        return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}.${elsewhere} ${tell ? `It mails its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}` }
       },
       append: async (input: AppendInput, c: CallCtx) => {
         if (!input.body.trim()) return apiError('invalid', 'A note on a review round needs words')
@@ -501,7 +519,7 @@ const start: Start = (ctx) => {
         for (const text of at) {
           const anchor = parseAnchor(text)
           if (!anchor) return apiError('invalid', `"${text}" is no anchor. ${anchorLine(got.floor, checkout)}`)
-          const quoted = quotedAnchor(got.floor, card?.worktree?.from === checkout ? card.checkout : checkout, anchor)
+          const quoted = quotedAnchor(got.floor, readsFork(card, checkout) ? card.checkout : checkout, anchor)
           if (isApiError(quoted)) return quoted
           anchors.push(quoted)
         }

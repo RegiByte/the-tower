@@ -16,6 +16,8 @@
     "hub/extensions/reviews/server.ts#unreviewable",
     "hub/extensions/reviews/server.ts#ofCard",
     "hub/extensions/reviews/server.ts#pinnedRefusal",
+    "hub/extensions/reviews/server.ts#readsFork",
+    "hub/extensions/reviews/server.ts#settleReviewer",
     "hub/extensions/reviews/extension.json",
     "hub/src/bridge/board.ts#withReports",
     "hub/extensions/reviews/client/reviews.ts#reviewerOf",
@@ -94,6 +96,15 @@ and how its findings reach the author.
   review ([[hiring-limits]]): reviews' launch contributor ([`launch`](ref:hub/extensions/reviews/server.ts#launch))
   returns `exempt: ['hiring']` and `reportsTo: <CALLSIGN>` on a spawn whose `of` is set (never on a resume or a fork),
   logged as `tower.exempt` and `tower.reports-to` before the worker starts ([[extensions]], [[crews]]).
+- *A review on another checkout.* A successor that took a lane over in a worktree of its own still answers to
+  the pull request's checkout, whose round holds the review. `--on <checkout>` (`on` on `hire` and `review`) names
+  it. The reviewer forks the worker's own checkout as ever, and its `on` fact (`tower.x.reviews.on`, logged at its
+  spawn) makes that checkout its card's thread: its default for `thread`, `note`, `verdict` and `resolve`, the
+  checkout a `send` to it names, the one its moved-crew mail points to, and the one its verdict settles its crew edge
+  on ([`settleReviewer`](ref:hub/extensions/reviews/server.ts#settleReviewer)). It still reads and quotes from its
+  fork there ([`readsFork`](ref:hub/extensions/reviews/server.ts#readsFork)). The worker it reviews is on no side of
+  that round, so a reviewer hired with `tell` also addresses it while it is on duty. A name git doesn't know on the
+  author's floor is refused.
 - *Direct hires.* A custom brief with `tower hire x.reviews.of <CALLSIGN>` establishes the same crew edge.
   Without a snapshot fork, reviews takes the checkout from the author's card by the session `reportsTo` names,
   including through resumes. A role alone identifies no author. If the author's card is missing on that floor,

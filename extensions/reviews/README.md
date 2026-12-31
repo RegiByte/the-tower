@@ -58,6 +58,8 @@ tower x reviews review GAGARIN-40 --tell
 `tower x reviews review <CALLSIGN> --tell` hires a reviewer whose notes and verdict are addressed to that worker as it
 writes them. Without `--tell` they are addressed to whoever hired the reviewer (a worker, else the user), who forwards
 them with `tower x reviews send <CALLSIGN>`; a send carrying the sender's own verdict also reaches the worker's lead.
+`--on <checkout>` has the reviewer write on another checkout's review: a successor working in a worktree of its own
+on a pull request opened from the checkout it took over. The reviewer still forks the worker's checkout.
 
 A reviewer outlives an author that goes home before its verdict: it moves up to the author's lead, and both get
 mail saying so. Once it has given its verdict, it goes home with whoever it reports to.
