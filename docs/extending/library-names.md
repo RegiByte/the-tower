@@ -341,6 +341,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `heldButtonHtml` | `/lib/cards.js` | An inert button whose tip explains why a daemon verb is unavailable. |
 | `heldHandlers` | `/lib/machine.js` | The machine of plain held reads: a renderer's loop runs it with an executor for each `ReadEffect`. |
 | `heldIn` | `/lib/layout.js` | The element inside `el` a view marked to hold `what` (`data-holds`: `badges`, `lines`, `actions`, `tabs` or `views`), in the same view as `el`; none where it marked none, and a fill then draws in `el` itself. |
+| `heldSubjectHome` | `/lib/board.js` | The subject a message written at `home` is about, when `home` is a subject home and `board` holds its subject (a checkout's review while git knows the checkout): what a message pending for the user opens wherever it is drawn. |
 | `heldWhy` | `/lib/cards.js` | Why a lost connection or an unavailable daemon holds a verb back, or `undefined` when it can run. |
 | `highlightCss` | `/lib/view.js` | The syntax colours of highlighted code under `scope`, a selector. |
 | `highlightLines` | `/lib/view.js` | Lines of code in a fence language, as html with their syntax marked: one pass over them all. |

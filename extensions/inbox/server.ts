@@ -223,8 +223,7 @@ const start: Start = (ctx) => {
       list: async (_req: unknown, c: CallCtx) => {
         const board = c.board()
         const mail = await userMail(c)
-        const kinds = threadKinds(board)
-        const itemOf = (msg: Mail, names: Record<string, string>) => mailItemOf(msg, mailSubjectOf(msg, latestOf(c.card, workerCard(c.card, msg.author.w)), kinds), names)
+        const itemOf = (msg: Mail, names: Record<string, string>) => mailItemOf(msg, mailSubjectOf(msg, latestOf(c.card, workerCard(c.card, msg.author.w)), board), names)
         const items = withMail(inboxOf(board), isError(mail) ? [] : mail.messages.map((msg) => itemOf(msg, mail.names)))
         const empty = isError(mail) ? 'Nothing else waits on the user, and nothing is new to them' : 'The Inbox is empty: nothing waits on the user, and nothing is new to them'
         const lines = [...(items.length ? items.map((i) => lineOf(board, i)) : [empty]), ...snoozedLines(board, Date.now())]

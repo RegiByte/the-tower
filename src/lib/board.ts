@@ -159,6 +159,7 @@ export type {
   Subject,
 } from '../shared/subjects.ts'
 export {
+  heldSubjectHome,
   isSharedHome,
   isSubjectHome,
   threadKinds,
