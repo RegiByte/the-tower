@@ -280,8 +280,9 @@ export type GlanceProblem = RoundProblem | { t: 'undecided'; m: number; by: stri
 
 /**
  * The landing rule as a view can judge it with no notion of one change: a ship counts only on the exact head, and a
- * finding on any head the repository holds holds, and the user's hold holds every head but one that descends from the
- * held commit (new commits on top of it); a rebased or diverged head stays held. Every counted verdict on another head of the repo since the latest
+ * finding on any head the repository holds holds, and the user's hold holds the head it names and lets go of one that
+ * descends from it (new commits on top), as a landing does; on a rebased or diverged head, which only patches tell
+ * apart, it is `undecided`. Every counted verdict on another head of the repo since the latest
  * ship on this one is `undecided`, so a glance never says ready where a landing, which compares patches, might refuse.
  * `present` says whether the repository holds a commit.
  */
@@ -291,8 +292,12 @@ export const glanceProblems = (round: Round, side: string[], head: Head, { prese
     holds: (sha) => (present(sha) ? 'holds' : 'missing'),
     within: (sha) => (!present(sha) ? 'missing' : sha !== head.sha && behind(sha) ? 'beyond' : 'within'),
   }
-  const problems: GlanceProblem[] = landingProblems(round, side, head, judge)
   const verdicts = countedVerdicts(round, new Set(side))
+  const heldOn = (p: RoundProblem) => (p.t === 'held' && p.user ? verdicts.find((v) => v.m.n === p.m)?.heads.find((h) => h.repo === head.repo) : undefined)
+  const problems = landingProblems(round, side, head, judge).map((p): GlanceProblem => {
+    const held = heldOn(p)
+    return held && held.sha !== head.sha && present(held.sha) && !behind(held.sha) && p.t === 'held' ? { t: 'undecided', m: p.m, by: p.by, verdict: p.verdict, sha: held.sha } : p
+  })
   const shipped = verdicts.findLastIndex((v) => v.verdict === 'ship' && v.heads.some((h) => h.repo === head.repo && h.sha === head.sha))
   const undecided = verdicts.slice(shipped + 1).flatMap((v): GlanceProblem[] => {
     const named = v.heads.find((h) => h.repo === head.repo)
