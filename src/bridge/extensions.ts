@@ -348,6 +348,7 @@ const CORE_READS: string[] = Object.keys({
   origins: true,
   config: true,
   patterns: true,
+  'schema/shapes/<cap>': true,
   'shelf/<project>/<n>': true,
   'shelf/<project>/<n>/<file>': true,
   'upload/<name>': true,

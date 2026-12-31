@@ -3637,6 +3637,10 @@
             "type": "string"
           },
           "description": "Top-level keys in its settings schema."
+        },
+        "shapesFingerprint": {
+          "type": "string",
+          "description": "A fingerprint of the shapes of the data it declares, served at `/schema` as `shapes` and by capability at `/schema/shapes/<capability>`: it moves when one of them does, so a reader refetches only that capability's. Left out when it declares none."
         }
       },
       "required": [

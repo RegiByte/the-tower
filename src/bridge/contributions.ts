@@ -1,6 +1,7 @@
 import { capabilityOf, type ExtensionView, Manifest } from '../shared/extensions.ts'
 import { foldAdds } from '../shared/regions.ts'
 import { zodOf } from '../shared/json-schema.ts'
+import { shapesFingerprint, shapesOf } from './shapes.ts'
 import { offeredSettings, type OfferedSetting } from '../shared/settings-offered.ts'
 
 /** The settings a manifest's schema offers in the settings dialog, when it marks any. */
@@ -107,12 +108,19 @@ const declarationsOf = (manifest: Manifest | undefined) => ({
   ...(manifest && discovery(manifest)),
 })
 
+/** The fingerprint of the shapes a manifest declares, when it declares any. */
+const fingerprintOf = (manifest: Manifest | undefined): Pick<ExtensionView, 'shapesFingerprint'> => {
+  const shapes = manifest && shapesOf(manifest)
+  return shapes && Object.keys(shapes).length ? { shapesFingerprint: shapesFingerprint(shapes) } : {}
+}
+
 /** The same declarations for a candidate and a running extension, without starting any code. */
 export const contributionsOf = (manifest: Manifest | undefined, skills?: string[]) => ({
   ...(skills && { skills }),
   ...(manifest && offeredOf(manifest)),
   ...declarationsOf(manifest),
   ...spawnOf(manifest),
+  ...fingerprintOf(manifest),
 })
 
 /**

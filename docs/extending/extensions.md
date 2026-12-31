@@ -379,6 +379,16 @@ doesn't declare costs its part on that subject, and its dependents' there, as a 
 extension whose folds take over 50 ms of one board is `slow`. Calling `ctx.board()` inside a fold throws: the fold
 has its `ctx.board`.
 
+**The shapes of its data** (since 2.%NEXT:tower%) are served to any reader, so a renderer or a worker that knows
+nothing of an extension can still label, type and draw what it writes. `GET /schema`'s `shapes` holds, for each
+running extension, the JSON Schema of each stream fact (`<cap>/streams.<stream>.<code>`), session fact
+(`<cap>/facts.<name>`), spawn field (`<cap>/spawn.<field>`) and top-level property of the `x` its folds make
+(`<cap>/x.<kind>.<property>`, a projection's facts included), each named as `tower extensions freeze` names it in the
+contract. Each entry of `board.extensions` carries `shapesFingerprint`, which moves when any of its shapes does, and
+`GET /schema/shapes/<cap>` gives one capability's: a reader keeps what it fetched by capability and fingerprint, and
+refetches only the capability whose fingerprint moved, so restarting one extension never makes a reader drop
+another's.
+
 **Links a message makes** (since 2.196) can be an extension's subjects. An own kind that declares `links`,
 URLs with `:name` segments (`"pr": { "in": "board", "links": ["https://github.com/:owner/:repo/pull/:n"] }`),
 claims every URL a message's words link or its sources name that matches one, query and fragment aside: it reads as

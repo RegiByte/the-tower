@@ -224,7 +224,20 @@ export type ExtensionView = {
   renderers?: string[]
   /** Top-level keys in its settings schema. @since 2.156 */
   settingKeys?: string[]
+  /**
+   * A fingerprint of the shapes of the data it declares, served at `/schema` as `shapes` and by capability at
+   * `/schema/shapes/<capability>`: it moves when one of them does, so a reader refetches only that capability's. Left
+   * out when it declares none. @since 2.%NEXT:tower%
+   */
+  shapesFingerprint?: string
 }
+
+/**
+ * `GET /schema/shapes/<capability>`: the shapes of the data a running capability declares, by `<capability>/<name>` as
+ * `/schema`'s `shapes` holds them, and their fingerprint, as its `board.extensions` entry carries it, when it declares
+ * any. @since 2.%NEXT:tower%
+ */
+export type ShapesRead = { provides: string; shapesFingerprint?: string; shapes: Record<string, unknown> }
 
 /**
  * What resolving the config makes of one extension, started nothing: `accepted`, it would start; else the state it

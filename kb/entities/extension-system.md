@@ -8,6 +8,9 @@
   "refs": [
     "hub/src/extensions.ts#discover",
     "hub/src/extensions.ts#foundIn",
+    "hub/src/bridge/shapes.ts#shapesOf",
+    "hub/src/bridge/shapes.ts#servedShapes",
+    "hub/src/bridge/shapes.ts#shapesFingerprint",
     "hub/src/shared/extensions.ts#Manifest",
     "hub/src/shared/extensions.ts#MANIFEST_SCHEMA",
     "hub/src/shared/extensions.ts#StartCtx",
@@ -39,7 +42,7 @@
   "links": [
     { "to": "system-root", "verb": "reads", "carries": "config.json's extensions.<id> (path, off, settings) and each floor's capabilities.<cap>.off" },
     { "to": "live-system", "verb": "uses", "carries": "an extension's streams folded by its reduce as their writes settle" },
-    { "to": "tower-server", "verb": "uses", "carries": "verbs and reads by qualified name, /x/<cap>/ client folders, /extensions and /schema's manifest" }
+    { "to": "tower-server", "verb": "uses", "carries": "verbs and reads by qualified name, /x/<cap>/ client folders, /extensions, /schema's manifest and the shapes of each extension's data" }
   ]
 }
 ---
@@ -65,6 +68,7 @@ flowchart LR
 | Part | Where | Owns |
 |------|-------|------|
 | The contract | [`src/shared/extensions.ts`](ref:hub/src/shared/extensions.ts#Manifest) | the manifest's zod schema and its JSON Schema ([`MANIFEST_SCHEMA`](ref:hub/src/shared/extensions.ts#MANIFEST_SCHEMA), served at `/schema` as `extension`), the ctx a server module gets ([`StartCtx`](ref:hub/src/shared/extensions.ts#StartCtx), each member dated in [`CTX_SINCE`](ref:hub/src/shared/extensions.ts#CTX_SINCE)), version matching ([`meets`](ref:hub/src/shared/extensions.ts#meets)) |
+| Shapes | [`src/bridge/shapes.ts`](ref:hub/src/bridge/shapes.ts#shapesOf) | pure: the JSON Schema of each stream fact, session fact, spawn field and fold `x` property a manifest declares, by contract name, served at `/schema` as `shapes` ([`servedShapes`](ref:hub/src/bridge/shapes.ts#servedShapes)), and their fingerprint on each `board.extensions` entry ([`shapesFingerprint`](ref:hub/src/bridge/shapes.ts#shapesFingerprint)), so a reader refetches one capability's at `/schema/shapes/<cap>` only when it moves |
 | Finding | [`src/extensions.ts`](ref:hub/src/extensions.ts#discover) | the bundled `extensions/` folders and each folder `extensions.<id>.path` names, read into what was found ([`foundIn`](ref:hub/src/extensions.ts#foundIn)) |
 | Resolving | [`src/bridge/extensions.ts`](ref:hub/src/bridge/extensions.ts#resolve) | pure: a manifest read and checked ([`readOne`](ref:hub/src/bridge/extensions.ts#readOne)), its folds compiled ([`compileFolds`](ref:hub/src/bridge/extensions.ts#compileFolds)), the graph resolved, the order links run in ([`chainOrder`](ref:hub/src/bridge/extensions.ts#chainOrder)), what a start returned checked against the manifest ([`mismatchOf`](ref:hub/src/bridge/extensions.ts#mismatchOf)), and the [`registry`](ref:hub/src/bridge/extensions.ts#registry) the board shows |
 | Running | [`src/tower/extensions.ts`](ref:hub/src/tower/extensions.ts#runExtensions) | the `core:extensions` resource: one braided resource per accepted extension ([`resourceOf`](ref:hub/src/tower/extensions.ts#resourceOf)), started by [`startExtension`](ref:hub/src/tower/extensions.ts#startExtension), reconciled as the config changes |
