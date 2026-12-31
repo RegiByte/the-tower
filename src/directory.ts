@@ -37,7 +37,7 @@ import { GIST_MARK, gistLine, statusName, UNRESUMABLE_TITLE } from './shared/sta
 import { gistRepeatsHead, type Head } from './shared/head.ts'
 import { itemKey } from './shared/subjects.ts'
 import { hirerName } from './shared/worker-details.ts'
-import { stateName, extensionLine, onDiskLine, problemLine } from './shared/extension-words.ts'
+import { stateName, extensionLine, onDiskLine, problemLine, problemsLeftLine } from './shared/extension-words.ts'
 import { RUNTIMES, TOWER_WIDE, towerUrl, type Renderer, type Runtime, type ShelfEntry } from './shared/model.ts'
 import { tagOf } from './shared/tags.ts'
 import { titled, titleIn } from './shared/titles.ts'
@@ -445,6 +445,7 @@ const extensionCliLines = (e: Reads['extensions']['extensions'][number]): string
   }),
   ...(e.exempted.length ? [`  exempted ${e.exempted.map((x) => `${x.callsign} from ${x.from}`).join(', ')}`] : []),
   ...e.problems.map((p) => `  ${{ error: 'error', warn: 'warn ', info: 'note ' }[p.level]}  ${problemLine(p)}`),
+  ...(e.problemsLeft ? [`         ${problemsLeftLine(e.problemsLeft)}`] : []),
 ]
 
 const deprecatedWords = (deprecated: Deprecated | undefined) => (deprecated ? ` · deprecated since ${deprecated.since}${deprecated.use ? `: use ${deprecated.use}` : ''}` : '')

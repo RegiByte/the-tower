@@ -1,5 +1,5 @@
 import type { Attention } from '../bridge/life.ts'
-import type { ExtensionProblem, ExtensionView, ProblemCode } from './extensions.ts'
+import type { ExtensionProblem, ExtensionView, ProblemCode, ProblemsLeft } from './extensions.ts'
 import { plural } from './format.ts'
 
 /** The extensions the tower found, in words: each one's state, its problems, and what fixes each. */
@@ -50,10 +50,20 @@ export const onDiskLine = (id: string): string => `Changed on disk since it load
 /** A problem in a line: `invalid at settings.every: …`. */
 export const problemLine = (p: Pick<ExtensionProblem, 'code' | 'path' | 'subject' | 'message'>): string => `${p.code}${p.path ? ` at ${p.path}` : ''}${p.subject ? ` on ${p.subject}` : ''}: ${p.message}`
 
+const LEVEL_NOUN: Record<ExtensionProblem['level'], string> = { error: 'error', warn: 'warning', info: 'note' }
+
+/** What the board left out of an extension's problems, in a line: `and 12 more not shown: 2 warnings, 10 notes`. @since 2.%NEXT:tower% */
+export const problemsLeftLine = (left: ProblemsLeft): string => {
+  const levels = (['error', 'warn', 'info'] as const).filter((level) => left[level])
+  const total = levels.reduce((n, level) => n + left[level]!, 0)
+  return `and ${total} more not shown: ${levels.map((level) => plural(left[level]!, LEVEL_NOUN[level])).join(', ')}`
+}
+
 /** An extension in full: who it is, what it provides, where it is off, and every problem. */
 export const extensionTitle = (e: ExtensionView): string =>
   [
     `${e.id}${e.bundled ? ' (bundled)' : ''}, provides ${e.provides}: ${stateName(e)}`,
     ...(e.off?.length ? [`off on ${e.off.join(', ')}`] : []),
     ...e.problems.map((p) => `${PROBLEM_LEVEL_NAME[p.level]}: ${problemLine(p)}`),
+    ...(e.problemsLeft ? [problemsLeftLine(e.problemsLeft)] : []),
   ].join('\n')

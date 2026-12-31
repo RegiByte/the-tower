@@ -3480,6 +3480,10 @@
             "$ref": "#/definitions/ExtensionProblem"
           }
         },
+        "problemsLeft": {
+          "$ref": "#/definitions/ProblemsLeft",
+          "description": "How many problems of each level `problems` left out, when it left any out."
+        },
         "verbs": {
           "type": "array",
           "items": {
@@ -3669,7 +3673,7 @@
         "regions"
       ],
       "additionalProperties": false,
-      "description": "An extension as the board shows it. `id` names the implementation, `provides` the capability every outward name is qualified by. `off`: the floors it is off on, set there or because a capability it requires is. `problems`: newest first."
+      "description": "An extension as the board shows it. `id` names the implementation, `provides` the capability every outward name is qualified by. `off`: the floors it is off on, set there or because a capability it requires is. `problems`: errors, then warnings, then notes, each level newest first, at most 20 (ordered by level"
     },
     "ExtensionState": {
       "type": "string",
@@ -3856,6 +3860,22 @@
         "cli",
         "read-past"
       ]
+    },
+    "ProblemsLeft": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "number"
+        },
+        "warn": {
+          "type": "number"
+        },
+        "info": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "description": "How many of an extension's problems the board left out, by level."
     },
     "ExtensionVerb": {
       "type": "object",

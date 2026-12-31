@@ -2,8 +2,8 @@ import { fail } from '../checks.js'
 
 /**
  * An extension's problems as the Extensions panel and registries' home draw them (`extensionProblemsHtml`): an error
- * and a warning listed by level, each with its fix, its notes folded under them, opened by a press or Enter on their
- * count. Under them, what turning an extension off or on would do (`toggleLine`), from three answers of
+ * and a warning, each with its fix, its notes folded under them, opened by a press or Enter on their count, and how many
+ * the board left out. Under them, what turning an extension off or on would do (`toggleLine`), from three answers of
  * `extensions/preview/toggle`: one that stops a dependent and leaves another running without it, one turned on that
  * conflicts with the provider already running, and one that changes nothing, which says nothing.
  */
@@ -11,11 +11,12 @@ import { fail } from '../checks.js'
 /** @param {'error' | 'warn' | 'info'} level @param {string} code @param {string} path @param {string} message */
 const problem = (level, code, path, message) => ({ lane: 'load', level, code, path, message, at: 1, count: 1 })
 
+/** As the board orders them: errors, then warnings, then notes. */
 const PROBLEMS = [
-  problem('info', 'unmet', 'wants.calendar', 'wants calendar 1.0, which no extension provides: it runs without it, ctx.deps.calendar undefined'),
-  problem('warn', 'unmet', 'folds.tasks.milestone', 'tasks-a provides tasks 1.0, which has no subject kind milestone, so this fold stays idle until it does'),
-  problem('info', 'read-past', 'streams.log', '3 facts of code b, which its manifest does not declare, were read past'),
   problem('error', 'invalid', 'settings.every', 'must be an integer'),
+  problem('warn', 'unmet', 'folds.tasks.milestone', 'tasks-a provides tasks 1.0, which has no subject kind milestone, so this fold stays idle until it does'),
+  problem('info', 'unmet', 'wants.calendar', 'wants calendar 1.0, which no extension provides: it runs without it, ctx.deps.calendar undefined'),
+  problem('info', 'read-past', 'streams.log', '3 facts of code b, which its manifest does not declare, were read past'),
 ]
 
 const TITLES = /** @type {Record<string, string>} */ ({ gantt: 'Gantt', planner: 'Planner', 'tasks-a': 'Tasks A' })
@@ -50,7 +51,7 @@ export const scene = {
     const style = /** @type {HTMLElement} */ (doc.getElementById('problems-css'))
     style.textContent = extensionProblemsCss
     const host = /** @type {HTMLElement} */ (doc.getElementById('problems'))
-    host.innerHTML = extensionProblemsHtml(/** @type {any} */ (PROBLEMS))
+    host.innerHTML = extensionProblemsHtml(/** @type {any} */ ({ problems: PROBLEMS, problemsLeft: { warn: 2, info: 10 } }))
     const lines = TOGGLES.map((t) => toggleLine(/** @type {any} */ (t.preview), t.off, 'tasks', (id) => TITLES[id] ?? id))
     const toggles = /** @type {HTMLElement} */ (doc.getElementById('toggles'))
     toggles.innerHTML = lines.map((line) => (line ? `<li>${esc(line)}</li>` : '')).join('')

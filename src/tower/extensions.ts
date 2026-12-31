@@ -11,7 +11,7 @@
 import { buildTopology, defineResource, reconcileSystem, toMermaid, topologicalSort, type Resource, type StartedResource, type StartedSystem, type SystemConfig } from 'braided'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import { contributedRenderers, mismatchOf, NO_EXTENSIONS, PROBLEMS_SHOWN, registry, resolve, settingsOn, withProblem, withRendererLayouts, type Accepted, type CompiledField, type Found, type Outcome, type Refusal, type Registry, type Resolved } from '../bridge/extensions.ts'
+import { contributedRenderers, mismatchOf, NO_EXTENSIONS, registry, shownProblems, resolve, settingsOn, withProblem, withRendererLayouts, type Accepted, type CompiledField, type Found, type Outcome, type Refusal, type Registry, type Resolved } from '../bridge/extensions.ts'
 import { BadgeShape, type Folder, type FoldProblem, type OwnAt, type SubjectDecl } from '../bridge/folds.ts'
 import { z } from 'zod'
 import { discover, folderStamp } from '../extensions.ts'
@@ -173,9 +173,8 @@ export const extensions = defineResource({
         const started = shown.extensions.find((e) => e.id === id)?.state === 'started'
         return instance && started && !instance.halting && !moving.has(a.provides) ? [{ a, instance }] : []
       })
-    /** Every extension as the registry shows it, the latest board's fold problems first. */
-    const views = (): ExtensionView[] =>
-      shown.extensions.map((e) => (folded.has(e.id) ? { ...e, problems: [...folded.get(e.id)!, ...e.problems].slice(0, PROBLEMS_SHOWN) } : e))
+    /** Every extension as the board shows it: the latest board's fold problems before the registry's, ordered by level and cut (`shownProblems`). */
+    const views = (): ExtensionView[] => shown.extensions.map((e) => ({ ...e, ...shownProblems([...(folded.get(e.id) ?? []), ...e.problems]) }))
     /** What runs a reconcile now, behind any under way: the extensions' runner, once it runs. */
     let settler: (() => Promise<void>) | undefined
     /** What restarts an extension: the extensions' runner, once it runs. */

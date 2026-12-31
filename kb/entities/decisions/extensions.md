@@ -435,7 +435,11 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   `threw` or `shape` problem (lane `fold`, with the subject); over 50 ms of one board is a `slow` warning. Those
   problems are the latest board's, derived on each build
   ([`extensions`](ref:hub/src/tower/extensions.ts#extensions)'s `folded`), never stored, so a failing fold can't make
-  the board change on its own. `ctx.board()` inside a fold throws
+  the board change on its own. An extension's problems reach the board once, through
+  [`shownProblems`](ref:hub/src/bridge/extensions.ts#shownProblems): the latest board's fold problems, then its call,
+  start and load problems, ordered errors, then warnings, then notes, and cut to 20 with `problemsLeft` counting by
+  level what the cut left out, so a burst of notes never hides a warning and twenty shown is never read as twenty
+  found. `ctx.board()` inside a fold throws
   ([`boardOf`](ref:hub/src/tower/publisher.ts#boardOf)); `FoldCtx.callsignOf(session)` names the worker any session
   the tower has known ran as, archived ones too ([`callsignLookup`](ref:hub/src/bridge/board.ts#callsignLookup)), and
   `FoldCtx.cards()` gives every card of that board's system, archived ones too, frozen, built at a build's first call
