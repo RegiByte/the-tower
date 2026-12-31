@@ -127,7 +127,8 @@ const CSS = `:where([data-view="${ID}"]) {
   & .bar-left .all { display: flex; justify-content: flex-end; padding-top: var(--sp-l); border-top: 1px solid var(--line); }
   & .bar-details dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-xs) var(--sp-xl); margin: 0; font-size: var(--fs-s); }
   & .bar-details dt { color: var(--faint); }
-  & .bar-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); }
+  & .bar-details dd:not(tower-fields dd) { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); }
+  & .bar-details tower-fields { margin-top: var(--sp-l); }
   & .ask { display: none; align-items: center; gap: var(--sp-l); flex: none; padding: var(--sp-m) var(--sp-l) var(--sp-m) var(--sp-xl); border-radius: var(--radius-card); font-size: var(--fs-l);
     background: color-mix(in oklab, var(--needs) 11%, var(--panel)); border: 1px solid var(--needs); }
   &.asking .ask { display: flex; }
@@ -323,7 +324,7 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, options,
   /** The rest of what is known about the worker: what it does now in full, and every detail. */
   function detailsHtml(c: Card) {
     const rows = [['now', gistLine(c)], ...detailsOf(c, board.runtimes), resumesRow(c, when), ['started', when(c.startedAt)]].filter(([, value]) => value)
-    return `<h3>${c.callsign}</h3><dl>${rows.map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>`
+    return `<h3>${c.callsign}</h3><dl>${rows.map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl><tower-fields subject="${esc(`card:${c.id}`)}" data-owned="children"></tower-fields>`
   }
 
   /** The ▾ that opens the menu of workers to pick, where the view holding the card gives one. */

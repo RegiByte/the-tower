@@ -13,6 +13,7 @@
  * find everything as it was left.
  */
 import '/lib-ui/drawer.js'
+import '/lib-ui/fields.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
 import { followViewport } from '/lib-ui/viewport.js'
@@ -743,14 +744,14 @@ const menuShown = () => {
 
 /**
  * The menu drawer as the entry stood on names it: the phone's own (`menu`), a worker's (`menu:<id>`) while that worker
- * is found, or a showing's (`menu:shown:<card>/<at>`) while it is.
+ * is found, its fields over its entries, or a showing's (`menu:shown:<card>/<at>`) while it is.
  */
 const drawMenu = () => {
   const c = menuCard()
   const s = menuShown()
   const own = place.entry().sheet === 'menu'
   if (!own && !c && !s) return void (menu.open && shut(menu))
-  morphPanel(menu.body, menuHtml(c ? [...waitMenu(board(), c, Date.now()), ...addedMenu(board(), CARD_HEAD, layout(), cardSubject(c)), ...workerMenu(c)] : s ? addedMenu(board(), SHOWN_HEAD, layout(), s) : phoneMenu(tower.scheme())))
+  morphPanel(menu.body, (c ? `<tower-fields subject="${esc(`card:${c.id}`)}" data-owned="children"></tower-fields>` : '') + menuHtml(c ? [...waitMenu(board(), c, Date.now()), ...addedMenu(board(), CARD_HEAD, layout(), cardSubject(c)), ...workerMenu(c)] : s ? addedMenu(board(), SHOWN_HEAD, layout(), s) : phoneMenu(tower.scheme())))
   if (menu.open) return
   menu.setAttribute('label', c ? c.callsign : s ? shownTitle(/** @type {CardShown} */ (s.value)) : 'The phone')
   delete menu.dataset.shutting

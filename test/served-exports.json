@@ -4642,6 +4642,26 @@
         "states": {}
       }
     },
+    "/lib-ui/fields.js": {
+      "tower-fields": {
+        "attributes": {
+          "subject": {
+            "since": "2.%NEXT:tower%"
+          }
+        },
+        "properties": {
+          "fields": {
+            "since": "2.%NEXT:tower%"
+          }
+        },
+        "events": {},
+        "states": {
+          "empty": {
+            "since": "2.%NEXT:tower%"
+          }
+        }
+      }
+    },
     "/lib-ui/listbox.js": {
       "tower-listbox": {
         "attributes": {

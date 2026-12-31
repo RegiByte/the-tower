@@ -41,6 +41,7 @@ import { scene as rail } from './scenes/rail.js'
 import { scene as popover } from './scenes/popover.js'
 import { scene as popoverSheet } from './scenes/popover-sheet.js'
 import { scene as workerCard } from './scenes/worker-card.js'
+import { scene as fields } from './scenes/fields.js'
 import { scene as toolbar } from './scenes/toolbar.js'
 import { scene as tips } from './scenes/tips.js'
 import { scene as toasts } from './scenes/toasts.js'
@@ -62,4 +63,4 @@ import { scene as viewport } from './scenes/viewport.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, popoverSheet, workerCard, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, glance, marks, discussions, reviewRound, references, mentionLinks, shelf, shown, slots, fallback, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, briefLong, fit, framePress, escapeOut, menuInDialog, viewport]
+export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, popoverSheet, workerCard, fields, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, glance, marks, discussions, reviewRound, references, mentionLinks, shelf, shown, slots, fallback, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, briefLong, fit, framePress, escapeOut, menuInDialog, viewport]
