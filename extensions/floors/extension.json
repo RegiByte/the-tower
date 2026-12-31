@@ -1,6 +1,6 @@
 {
   "id": "floors",
-  "version": "1.0",
+  "version": "1.%NEXT:floors%",
   "title": "Floors",
   "description": "New floors from the tower, and a floor's repos: a floor for a folder that already holds a project, a git repository cloned from its URL as a job, or a new project started from scratch, added to the config through config/add; a floor's repos changed through config/append and config/remove.",
   "requires": {
@@ -632,7 +632,6 @@
           "description": "A clone started as a job: the floor it is for and where it goes.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "job",
               "id",
@@ -663,7 +662,6 @@
           "description": "The floor added from a clone that ended with exit 0.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "job",
               "project"
@@ -682,7 +680,6 @@
           "description": "Adding a clone's floor was refused, and why: the trigger leaves it to the user.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "job",
               "message"
@@ -701,7 +698,6 @@
           "description": "A clone the user dismissed, or retried as another job.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "job"
             ],

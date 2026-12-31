@@ -103,7 +103,7 @@
     "beats": {
       "scope": "project",
       "description": "Each beat, as it was kept.",
-      "facts": { "b": { "schema": { "type": "object", "additionalProperties": false, "required": ["item"], "properties": { "item": { "type": "string" } } } } }
+      "facts": { "b": { "schema": { "type": "object", "required": ["item"], "properties": { "item": { "type": "string" } } } } }
     }
   },
   "hooks": {

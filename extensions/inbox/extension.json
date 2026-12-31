@@ -1,6 +1,6 @@
 {
   "id": "inbox",
-  "version": "2.0",
+  "version": "2.%NEXT:inbox%",
   "title": "Inbox",
   "description": "See worker questions, messages and recent work.",
   "requires": {
@@ -22,7 +22,6 @@
           "description": "Workers seen up to some of their turns, at the fact's time: their answers up to those turns, and what they showed until then, are no news. Each worker by its first session, so a mark survives a resume. A mark never lowers a worker's turns.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "workers"
             ],
@@ -41,7 +40,6 @@
           "description": "Workers' answers read up to some of their turns, done in the Inbox: what they showed stays news until they are seen. Written no more: Done on an answer marks it seen in the core (`marks/seen`).",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "workers"
             ],
@@ -60,7 +58,6 @@
           "description": "Places of messaging seen, each up to the number of the latest message the viewer saw there, by its key as `messaging/history` takes it: `channel:2`, a `doc:` or `path:` home, `@<worker key>` for the direct messages with a worker. A mark never moves back. The first `h` fact holds no place: messages written before it are no news.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "homes"
             ],
@@ -79,7 +76,6 @@
           "description": "A place of messaging muted, by its key as `h` takes it: nothing written there is new to the user until it is unmuted, while what reaches them there still waits on them. Muting decides only what counts as new; following decides what reaches the user.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "home"
             ],
@@ -95,7 +91,6 @@
           "description": "A muted place of messaging unmuted: what is written there past its mark is new to the user again.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "home"
             ],
@@ -111,7 +106,6 @@
           "description": "A place of messaging closed, by its key as `h` takes it, up to the number of the latest message the viewer saw there: it leaves the lists that name it, its history kept, until a message past that number is written there. A later `c` never moves the number back.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "home",
               "through"
@@ -132,7 +126,6 @@
           "description": "Inbox items done with, by key.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "keys"
             ],

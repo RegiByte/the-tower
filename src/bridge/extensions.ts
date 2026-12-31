@@ -6,7 +6,8 @@
  */
 import { contributionsOf, previewContributions } from './contributions.ts'
 import { offeredSettings } from '../shared/settings-offered.ts'
-import { zodOf } from '../shared/json-schema.ts'
+import { closedAt, zodOf } from '../shared/json-schema.ts'
+import { readStamps } from '../shared/versions.ts'
 import path from 'node:path'
 import { z } from 'zod'
 import { SVG_PATH } from '../shared/icons.ts'
@@ -724,6 +725,28 @@ const storeSchemas = (manifest: Manifest): { schemas: StoreSchemas; problems: Lo
   return { schemas: { facts, streams }, problems }
 }
 
+/** The tower version stream fact schemas are open from: what a manifest must require to be refused a closed one. */
+const OPEN_FACTS = readStamps('2.%NEXT:tower%')
+
+/**
+ * How a closed stream fact schema counts for a manifest requiring tower `required`: refused once it requires the version
+ * the rule arrived in, warned below it, so a manifest written before the rule keeps running and is told the fix.
+ */
+const closedFactProblem = (required: string) => (at: string): LoadProblem =>
+  (meets(required, OPEN_FACTS) ? error : warn)('invalid', "a stream fact's schema is open, since every implementation of its capability reads the stream: drop this object's additionalProperties (or unevaluatedProperties) false, and keep any strictness in the fold", at)
+
+/**
+ * Each place a stream fact's schema closes an object to keys it doesn't name: a stream is its capability's, read by
+ * every implementation of it, so a fact one writes with a field another doesn't name must still hold to the other's
+ * schema.
+ */
+const closedFacts = (manifest: Manifest): LoadProblem[] =>
+  Object.entries(manifest.streams ?? {}).flatMap(([name, s]) =>
+    Object.entries(s.facts).flatMap(([code, f]) =>
+      closedAt(f.schema).map((closed) => closedFactProblem(manifest.requires.tower)(`streams.${name}.facts.${code}.schema${closed ? `.${closed}` : ''}`)),
+    ),
+  )
+
 /** The JSON Schema at a dotted path of properties below `schema`, `undefined` where none is declared. */
 const schemaAt = (schema: Record<string, unknown> | undefined, at: string[]): Record<string, unknown> | undefined =>
   at.reduce<Record<string, unknown> | undefined>((node, key) => (node?.properties as Record<string, Record<string, unknown>> | undefined)?.[key], schema)
@@ -1123,7 +1146,8 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
   const stores = storeSchemas(manifest)
   const folds = compileFolds(manifest, capabilityOf(manifest))
   const fields = compileFields(manifest, capabilityOf(manifest))
-  const broken = [...itemFolderProblems(manifest, found), ...rendererNameProblems(manifest, capabilityOf(manifest)), ...storeRuleProblems(manifest, capabilityOf(manifest)), ...stores.problems, ...folds.problems, ...checkProblems(manifest), ...cliProblems(manifest), ...fields.problems, ...viewProblems(manifest), ...idSpaceProblems(manifest), ...iconProblems(manifest, found.client)]
+  const closed = closedFacts(manifest)
+  const broken = [...closed.filter((p) => p.level === 'error'), ...itemFolderProblems(manifest, found), ...rendererNameProblems(manifest, capabilityOf(manifest)), ...storeRuleProblems(manifest, capabilityOf(manifest)), ...stores.problems, ...folds.problems, ...checkProblems(manifest), ...cliProblems(manifest), ...fields.problems, ...viewProblems(manifest), ...idSpaceProblems(manifest), ...iconProblems(manifest, found.client)]
   if (broken.length) return { found, claims, manifest, problems: broken }
   const warnings = [
     ...ownContractProblems(found, manifest),
@@ -1133,6 +1157,7 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
     ...skillProblems(found),
     ...unguidedWords(manifest, guided),
     ...underDeclared(raw, manifest.requires.tower),
+    ...closed.filter((p) => p.level === 'warn'),
   ]
   return { found, claims, manifest, problems: warnings, settings: settings?.value, schema, verbs: calls.verbs, reads: calls.reads, hooks: calls.hooks, schemas: stores.schemas, folds: folds.folds, fields: fields.fields, ...(guided && { guidance: guided }) }
 }
