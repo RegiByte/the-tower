@@ -5,6 +5,7 @@ declare global {
     ready(): Promise<boolean>
     scenes(): Promise<{ id: string; title: string; steps: string[] }[]>
     cells(): { scene: string; theme: string; scheme: string }[]
+    errors(): { scene: string; theme: string; scheme: string; error: string }[]
     cell(scene: string, theme?: string, scheme?: string): Document
     act(scene: string, step: string, ...args: unknown[]): Promise<{ theme: string; scheme: string; value: unknown }[]>
   }
