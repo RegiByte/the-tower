@@ -260,7 +260,10 @@ declares a note's shape can't write a verdict's. The message records the place a
 has none, and a reader that trusted such a block by its `via` keeps that check for it. Each place's shape is served at
 `/schema` as `<capability>/message.<at>` (`reviews/message.verbs.verdict`, `<capability>/message.start` for the root's)
 and frozen in the contract like a stream's facts: a place's name is as permanent as a stream's, since the messages
-stored name it, and a block written at a place its manifest no longer declares reads as ignored. A read of messages serves the ruling on each
+stored name it, and a block written at a place its manifest no longer declares reads as ignored. A place's shape is
+open, as a stream fact's is, by the same version gate: one that closes an object is `invalid` once the manifest
+requires this tower, a warning below it. A block is read by the members its place declares, so a member its place
+doesn't declare is carried and never read as that place's data. A read of messages serves the ruling on each
 block as `blocks` (`checked`, `unchecked` for a message from before the rule, or `ignored` with why), and the fields of
 `message:<n>` (`GET /fields?subject=message:<n>`, `tower fields message:<n>`) hold the message's own checked blocks
 beside what others publish about it, through `messageFields` in `/lib/board.js`. A ruling is the read's: it moves when its capability's
