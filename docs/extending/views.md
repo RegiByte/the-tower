@@ -602,8 +602,10 @@ one sees a changed meaning under the same shape.
 streams (`<cap>.<stream>/YYYY-MM.jsonl`, such as a copy of `streams/system/`) through two implementations of one
 capability, from their manifests alone, each way, and says what each no longer sees of the facts: a stream or a code
 its manifest doesn't declare, a fact off its schema, a member a fact holds that it doesn't declare, and a member it
-declares that none of the other's facts of that code holds (a rename, `days` written as `duration`), each counted
-with who wrote it, from the lines' writer stamps, and when the first was. Give it a log both have written in turn
+declares at the top level that none of the other's facts of that code holds (a rename, `days` written as
+`duration`; a rename deeper in shows from the other side, as a member undeclared), each counted with who wrote it,
+from the lines' writer stamps, and when the first was. The two are told apart by their stamps, `<id>@<version>`, so
+two versions of one extension replay too; streams of other capabilities are read past and counted. Give it a log both have written in turn
 (one, then the other, then the first again) to read both ways what each wrote. It reports and refuses nothing. It
 proves what the log holds and no more, and it compares the facts each manifest reads, not what each fold answers: a
 meaning changed under the same shape (a priority whose 1 starts meaning low) shows only in the answers an author

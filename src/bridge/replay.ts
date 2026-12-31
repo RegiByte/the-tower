@@ -13,24 +13,22 @@ import { ownFact } from './own-facts.ts'
 import type { Accepted } from './extensions.ts'
 import type { StreamFact } from './streams.ts'
 
-/** One implementation as the replay reads it: its id, as its stream lines are stamped, and its manifest's stores. */
-export type Reader = { id: string } & Pick<Accepted, 'manifest' | 'schemas'>
+/** One implementation as the replay reads it: its writer stamp, `<id>@<version>` as its stream lines carry it, and its manifest's stores. */
+export type Reader = { stamp: string } & Pick<Accepted, 'manifest' | 'schemas'>
 
 /**
  * What a reader doesn't see, counted: `stream` the folder it was read from, `code` the facts', `writer` theirs when
- * stamped (the other implementation's id, for a member none of its facts holds, counted over its facts of the code).
+ * stamped (the other implementation's stamp, for a member none of its facts holds, counted over its facts of the code).
  */
 export type Unseen = { stream: string; code?: string; writer?: string; why: string; count: number; firstAt: number }
 
-/** The id a writer stamp names, `triage-pro` of `triage-pro@1.2`. */
-const writerId = (writer: string | undefined) => writer?.slice(0, writer.lastIndexOf('@'))
-
-/** The declared top-level members of a code's schema. */
+/** The declared top-level members of a code's schema: a rename is looked for among these only. */
 const membersOf = (manifest: Manifest, name: string, code: string): string[] => Object.keys((manifest.streams?.[name]?.facts[code]?.schema.properties as Record<string, unknown> | undefined) ?? {})
 
 /**
- * Everything `reader` doesn't see of `streams` (each stream folder's facts, in order), naming as `other` the
- * implementation whose facts' members it is held to: a member it declares that no fact `other` wrote of that code holds.
+ * Everything `reader` doesn't see of `streams`, its capability's stream folders (`<cap>.<stream>`) with their facts in
+ * order, naming as `other` the writer stamp whose facts' members it is held to: a top-level member it declares that no
+ * fact `other` wrote of that code holds.
  */
 export const unseenBy = (reader: Reader, other: string, streams: ReadonlyMap<string, readonly StreamFact[]>): Unseen[] => {
   const cap = capabilityOf(reader.manifest)
@@ -41,21 +39,21 @@ export const unseenBy = (reader: Reader, other: string, streams: ReadonlyMap<str
     tally.set(key, held ? { ...held, count: held.count + 1 } : { ...u, count: 1 })
   }
   for (const [stream, facts] of streams) {
-    const name = stream.startsWith(`${cap}.`) ? stream.slice(cap.length + 1) : undefined
-    const declared = name === undefined ? undefined : reader.manifest.streams?.[name]
+    const name = stream.slice(cap.length + 1)
+    const declared = reader.manifest.streams?.[name]
     const heldByOther = new Map<string, { members: Set<string>; count: number; firstAt: number }>()
     for (const [at, code, fact, writer] of facts) {
       const where = { stream, code, writer, firstAt: at }
       if (!declared) {
-        count({ ...where, why: name === undefined ? `is no stream of ${cap}` : `declares no stream ${name}` })
+        count({ ...where, why: `declares no stream ${name}` })
         continue
       }
-      const own = ownFact(reader, name!, code, fact)
+      const own = ownFact(reader, name, code, fact)
       if (own.t === 'unknown') count({ ...where, why: `declares no code ${code}` })
       else if (own.t === 'off') count({ ...where, why: `reads it past, off its schema (${own.issues[0].path.join('.') || 'value'}: ${own.issues[0].message})` })
       else {
         for (const member of undeclaredIn(declared.facts[code].schema, own.value)) count({ ...where, why: `doesn't declare ${member}` })
-        if (writerId(writer) === other) {
+        if (writer === other) {
           const seen = heldByOther.get(code) ?? { members: new Set<string>(), count: 0, firstAt: at }
           for (const key of Object.keys(own.value as object)) seen.members.add(key)
           heldByOther.set(code, { ...seen, count: seen.count + 1 })
@@ -63,7 +61,7 @@ export const unseenBy = (reader: Reader, other: string, streams: ReadonlyMap<str
       }
     }
     for (const [code, { members, count: held, firstAt }] of heldByOther)
-      for (const member of membersOf(reader.manifest, name!, code))
+      for (const member of membersOf(reader.manifest, name, code))
         if (!members.has(member)) tally.set(JSON.stringify([stream, code, other, member]), { stream, code, writer: other, firstAt, count: held, why: `declares ${member}, which none of ${other}'s facts holds` })
   }
   return [...tally.values()]

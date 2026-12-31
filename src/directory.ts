@@ -1385,10 +1385,10 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
 }
 
 /** A replay in words: each way, what the reader no longer sees, by stream and code, counted, with who wrote it and when the first was. */
-const replayLines = ({ a, b, aReading, bReading }: Replay): string[] => {
+const replayLines = ({ a, b, aReading, bReading, elsewhere }: Replay): string[] => {
   const way = (reader: string, unseen: Replay['aReading']) => [
     unseen.length ? `${reader} no longer sees:` : `${reader} sees every fact and member of the log.`,
     ...unseen.map((u) => `  ${u.stream}${u.code ? ` ${u.code}` : ''}: ${u.count} fact${u.count === 1 ? '' : 's'}${u.writer ? ` written by ${u.writer}` : ', unstamped'}, ${reader} ${u.why} (the first at ${new Date(u.firstAt).toISOString()})`),
   ]
-  return [...way(a, aReading), ...way(b, bReading), 'This compares the facts each manifest reads, not what each fold answers: a meaning changed under the same shape shows only in the answers you expect of it.']
+  return [...way(a, aReading), ...way(b, bReading), ...(elsewhere ? [`${elsewhere} stream${elsewhere === 1 ? '' : 's'} of other capabilities read past.`] : []), 'This compares the facts each manifest reads, not what each fold answers: a meaning changed under the same shape shows only in the answers you expect of it.']
 }
