@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "A worker's colour: an extension's hue, fitted to each theme, its title's colour or that and a lightness-pinned wash",
   "summary": "An extension may give a card one identity colour, a named preset or any #rrggbb, with a look (the title in the colour, or that and a pastel wash); every renderer fits it to its theme's surfaces at 4.5:1 as text, lays the wash at the background's own lightness so text keeps its contrast, never washes a card that needs the user, and the page draws needs-you with a thicker border while washes show.",
