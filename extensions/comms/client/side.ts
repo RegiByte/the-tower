@@ -1,6 +1,6 @@
 import { QUOTE, notesWords, watchNotes } from './notes.ts'
 import { retryReads } from './retry.ts'
-import { type Board, workerCardOf } from '/lib/board.js'
+import { type Board, type ThreadKinds, isSubjectHome, threadKinds, workerCardOf } from '/lib/board.js'
 import { lampOf } from '/lib/cards.js'
 import { clientOf } from '/lib/client.js'
 import { morph } from '/lib/morph.js'
@@ -84,14 +84,14 @@ const INBOX = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" fill="no
 /** A place the column lists: its home, its words (a document's folder too while another listed has its name), how many of its messages wait on the user, and its latest messages, read while the Inbox keeps marks. */
 type Entry = { home: string; name: string; folder?: string; waits: number; party?: Party; latest?: number; recent?: MessageView[] }
 
-type Read = { waiting: number; channels: Entry[]; direct: Entry[]; documents: Entry[] }
+type Read = { waiting: number; channels: Entry[]; direct: Entry[]; documents: Entry[]; subjects: Entry[] }
 
 /**
  * What the column draws from the log: every channel and document it lists, the user's inbox, and every message that
  * reaches the user, which a direct conversation's messages at the other worker's inbox do unless the user wrote them.
  */
 const drawnOf = (read: Read): Drawn => ({
-  homes: new Set([`inbox:${USER}`, ...read.channels.map((e) => e.home), ...read.documents.map((e) => e.home)]),
+  homes: new Set([`inbox:${USER}`, ...read.channels.map((e) => e.home), ...read.documents.map((e) => e.home), ...read.subjects.map((e) => e.home)]),
   roots: new Set(),
   messages: new Set(),
   reached: true,
@@ -106,14 +106,17 @@ const newAtChannel = (fact: FactSeen, read: Read): Entry | undefined =>
 
 type Tower = ViewCtx['tower']
 
-/** The user's own document discussions, including replies in threads somebody else opened. */
+/** A home the column lists by its discussions, not as a channel or a conversation: a document's, a path's, a subject's. */
+const discussed = (home: string) => !/^(channel|inbox):/.test(home)
+
+/** The user's own discussions of documents and subjects, including replies in threads somebody else opened. */
 const writtenIn = async (tower: Tower) => {
   const homes = new Set<string>()
   let after = 0
   for (;;) {
     const { messages } = await tower.get(`messaging/sent?worker=user&after=${after}&limit=500` as 'messaging/sent')
     for (const { home } of messages) {
-      if (/^(doc|path):/.test(home)) homes.add(home)
+      if (discussed(home)) homes.add(home)
     }
     if (messages.length < 500) return homes
     after = messages.at(-1)!.n
@@ -149,7 +152,7 @@ const latestIn = async (tower: Tower, home: string): Promise<number | undefined>
  * What the column lists; with what can be new in each place while the Inbox keeps marks (`seen`), so it can be
  * counted, and each document's newest message, so it can be closed.
  */
-const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[]): Promise<Read> => {
+const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[], kinds: ThreadKinds): Promise<Read> => {
   const [pending, follows, channels, inbox] = await Promise.all([
     tower.get('messaging/pending?worker=@user' as 'messaging/pending'),
     tower.get('messaging/follows?worker=@user' as 'messaging/follows'),
@@ -158,14 +161,20 @@ const readSide = async (tower: Tower, seen: Seen | undefined, homes: string[]): 
   ])
   const placeOf = placesOf([...inbox.messages, ...pending.messages])
   const waits = waitsByPlace(pending.messages, placeOf)
-  const documents = [...new Set([...follows.follows.map((f) => f.on), ...pending.messages.map((m) => m.home), ...homes])].filter((h) => /^(doc|path):/.test(h))
+  const listed = new Set([...follows.follows.map((f) => f.on), ...pending.messages.map((m) => m.home), ...homes])
+  const documents = [...listed].filter((h) => /^(doc|path):/.test(h))
+  const subjects = [...listed].filter((h) => isSubjectHome(h, kinds))
   const recent = (entries: Entry[]) => (seen ? withRecent(tower, entries, seen) : entries)
-  const [listed, direct, docs] = await Promise.all([
+  const [channelsListed, direct, docs, subjectsListed] = await Promise.all([
     recent(channels.channels.map((c) => ({ home: c.home, name: c.name, waits: waits.get(c.home) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name))),
     recent(partnersOf(inbox.messages, pending.messages, placeOf).map(({ party: p, latest }) => ({ home: `@${p.w}`, name: p.name, waits: waits.get(`@${p.w}`) ?? 0, party: p, latest }))),
     Promise.all(documents.map(async (h) => ({ home: h, name: documentWords(h)!.name, waits: waits.get(h) ?? 0, latest: seen ? await latestIn(tower, h) : undefined }))).then(recent),
+    Promise.all(subjects.map(async (h) => {
+      const latest = await tower.get(`messaging/history?home=${encodeURIComponent(h)}&limit=1` as 'messaging/history')
+      return { home: h, name: latest.names[h] ?? h, waits: waits.get(h) ?? 0, latest: latest.messages[0]?.n }
+    })).then((entries) => recent(entries.sort((a, b) => a.name.localeCompare(b.name)))),
   ])
-  return { waiting: pending.messages.length, channels: listed, direct, documents: docs }
+  return { waiting: pending.messages.length, channels: channelsListed, direct, documents: docs, subjects: subjectsListed }
 }
 
 /** How many of a place's messages are new to the user, of its latest; none while the Inbox keeps no marks. */
@@ -244,6 +253,8 @@ export const mount: Mount = (host, ctx) => {
       `<div class="closable">${html}${closable && e.latest !== undefined ? `<button class="close" data-close="${esc(e.home)}" data-through="${e.latest}" aria-label="${esc(label)}" title="Close: it comes back when a message arrives; its history stays, and what waits on you stays in Messages for you">${ICON.close}</button>` : ''}</div>`
     const directRow = (e: Entry) => closableRow(e, row(open, e, lamp(e.party!), offDuty(e.party!)), `Close the conversation with ${e.name}`)
     const documentRow = (e: Entry) => closableRow(e, row(open, e, ICON.doc), `Close the discussion of ${e.folder ? `${e.folder}/` : ''}${e.name}`)
+    const subjects = read.subjects.filter((e) => !shut(e))
+    const subjectRow = (e: Entry) => closableRow(e, row(open, e, ICON.thread), `Close the discussion of ${e.name}`)
     const newChannel = naming
       ? `<form class="home" data-new><span class="pre">#</span><input name="name" placeholder="new-channel" aria-label="New channel's name" pattern="[a-z0-9][a-z0-9-]*" autocomplete="off"></form>`
       : `<button class="home" data-naming><span class="pre">${ICON.plus}</span><span class="name sub">New channel</span></button>`
@@ -252,7 +263,8 @@ export const mount: Mount = (host, ctx) => {
       `<div class="group">${row(open, { home: WAITING, name: 'Messages for you', waits: read.waiting }, INBOX)}</div>
       <div class="group"><h2>Channels</h2>${read.channels.map((e) => row(open, e, '#')).join('')}${newChannel}${said ? `<p class="said">${esc(said)}</p>` : ''}</div>
       ${listed.length ? `<div class="group"><h2>Direct messages</h2>${listed.map(directRow).join('')}</div>` : ''}
-      ${documents.length ? `<div class="group"><h2>Documents</h2>${documents.map(documentRow).join('')}</div>` : ''}`,
+      ${documents.length ? `<div class="group"><h2>Documents</h2>${documents.map(documentRow).join('')}</div>` : ''}
+      ${subjects.length ? `<div class="group"><h2>Subjects</h2>${subjects.map(subjectRow).join('')}</div>` : ''}`,
     )
     const made = opening && list.querySelector<HTMLAnchorElement>(`a[data-go="${CSS.escape(opening)}"]`)
     if (made) ((opening = undefined), made.click())
@@ -276,7 +288,7 @@ export const mount: Mount = (host, ctx) => {
     if (reading) return ((again = true), reading)
     const going = opening
     recounts.clear()
-    reading = readSide(tower, inbox.homesSeenOn(board), [...written, ...notedHomes(notes)])
+    reading = readSide(tower, inbox.homesSeenOn(board), [...written, ...notedHomes(notes)], threadKinds(board))
       .then(
         (read) => ((shown = { t: 'read', read }), retry.landed()),
         (err: Error) => ((shown = { t: 'failed', message: `Messages couldn't be read: ${err.message}` }), retry.failed()),
@@ -393,7 +405,7 @@ export const mount: Mount = (host, ctx) => {
         return draw()
       }
       const { fact } = msg
-      if ((fact.t === 'post' || fact.t === 'reply') && fact.w === 'user' && fact.home && /^(doc|path):/.test(fact.home)) {
+      if ((fact.t === 'post' || fact.t === 'reply') && fact.w === 'user' && fact.home && discussed(fact.home)) {
         written.add(fact.home)
       }
       if (shown.t !== 'read') return soon()
