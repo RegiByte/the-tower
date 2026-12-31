@@ -263,7 +263,9 @@ and frozen in the contract like a stream's facts: a place's name is as permanent
 stored name it, and a block written at a place its manifest no longer declares reads as ignored. A read of messages serves the ruling on each
 block as `blocks` (`checked`, `unchecked` for a message from before the rule, or `ignored` with why), and the fields of
 `message:<n>` (`GET /fields?subject=message:<n>`, `tower fields message:<n>`) hold the message's own checked blocks
-beside what others publish about it, through `messageFields` in `/lib/board.js`.
+beside what others publish about it, through `messageFields` in `/lib/board.js`. A ruling is the read's: it moves when its capability's
+manifest does, with no new message, so a surface that keeps message views reads them again when that capability's
+`shapesFingerprint` moves.
 
 To catch up after time offline, keep the last `n` you read in a stream of your own and read `messaging/facts` past it
 on `ctx.every`: `through` is your next cursor, the home filter (`home: 'channel:'`) narrowing the facts and not the

@@ -34,7 +34,7 @@ import { askedOf, needlesOf, pointersOf, waysAt, type Asked, type PointerReads }
 import { endingsOf, endsDue, retireOf } from './retire.ts'
 import { cooldownOf, heldOf, lastPending, noticeOf, wakeableOf } from './wakes.ts'
 import { openWriter, type Writer } from './writer.ts'
-import { blockViews, type Provider } from './blocks.ts'
+import { blockViews, schemasOf, type Provider } from './blocks.ts'
 
 /** How long a worker's call waits for its session to settle before it is refused as `unsettled`. */
 const SETTLE_MS = 5000
@@ -576,6 +576,7 @@ export const messagingDesk = (deps: DeskDeps) => {
 
   const viewsOf = (state: State, ns: number[]): MessageView[] => {
     const read = messageReader(dir, state)
+    const schemaAt = schemasOf(deps.providerOf)
     let reads: SubjectReads | undefined
     return ns.map((n) => {
       const { root, home, w } = state.msgs.get(n)!
@@ -583,7 +584,7 @@ export const messagingDesk = (deps: DeskDeps) => {
       const reactions = [...(state.reactions.get(n) ?? [])].filter(([, ws]) => ws.size).map(([emoji, ws]) => ({ emoji, by: [...ws].map(partyOf) }))
       const labels = [...(state.labels.get(n) ?? [])].map(([word, l]) => ({ word, ...(l.ref && { ref: l.ref }), by: partyOf(l.w), at: l.at }))
       const subjects = fact.refs?.length || fact.text.includes(REF_SCHEME) || fact.text.includes('https://') ? subjectViews(fact, (reads ??= subjectReads(state))) : []
-      const blocks = blockViews(fact, deps.providerOf)
+      const blocks = blockViews(fact, schemaAt)
       return { ...fact, ...(blocks && { blocks }), root, home, author: partyOf(w), ...(fact.to && { addressed: fact.to.map(partyOf) }), ...(reactions.length && { reactions }), ...(labels.length && { labels }), ...(subjects.length && { subjects }) }
     })
   }

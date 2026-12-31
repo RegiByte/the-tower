@@ -115,7 +115,6 @@ import { esc } from '../shared/format.ts'
 import { jobsNow } from '../bridge/jobs.ts'
 import { servedShapes, shapesFingerprint, shapesOf } from '../bridge/shapes.ts'
 import { fieldsAt, fieldsOf, messageFields } from '../shared/fields.ts'
-import type { MessageView } from '../messaging/reads.ts'
 import { isBadKey, subjectKey } from '../shared/subject-keys.ts'
 import { BUNDLED, MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
 import { previewIn } from '../extensions.ts'
@@ -627,8 +626,8 @@ export const httpServer = defineResource({
       const shapes = Object.assign({}, ...extensions.accepted().map((a) => servedShapes(a.manifest)))
       if (subject === undefined) return json(fieldsOf(board, shapes) satisfies Reads['fields'])
       const message = read!.subject.startsWith('message:') ? messaging.messageView(Number(read!.subject.slice('message:'.length))) : undefined
-      if (message && 't' in message && message.t === 'error') return failed(message.code, message.message)
-      const own = message ? messageFields(message as MessageView, shapes) : []
+      if (isApiError(message)) return failed(message.code, message.message)
+      const own = message ? messageFields(message, shapes) : []
       return json([...fieldsAt(board, shapes, subject), ...own] satisfies Reads['fields'])
     }
 
