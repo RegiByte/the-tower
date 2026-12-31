@@ -51,7 +51,7 @@ export const isSharedHome = (home: string, kinds: ThreadKinds): boolean => {
 /**
  * The subject a message written at `home` is about, when `home` is a subject home and `board` holds its subject (a
  * checkout's review while git knows the checkout): what a message pending for the user opens wherever it is drawn.
- * @since 2.%NEXT:tower%
+ * @since 2.207
  */
 export const heldSubjectHome = (board: Board, home: string): string | undefined =>
   isSubjectHome(home, threadKinds(board)) && subjectAt(board, home) ? home : undefined

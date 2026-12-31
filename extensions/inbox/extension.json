@@ -1,6 +1,6 @@
 {
   "id": "inbox",
-  "version": "2.%NEXT:inbox%",
+  "version": "2.0",
   "title": "Inbox",
   "description": "See worker questions, messages and recent work.",
   "requires": {
@@ -585,7 +585,7 @@
                 },
                 "where": {
                   "type": "string",
-                  "description": "A mail item's place as messaging names it: a channel, a document, the user's inbox, a subject home by its subject's name (a checkout's review). @since 2.%NEXT:inbox%"
+                  "description": "A mail item's place as messaging names it: a channel, a document, the user's inbox, a subject home by its subject's name (a checkout's review). @since 2.0"
                 }
               }
             }

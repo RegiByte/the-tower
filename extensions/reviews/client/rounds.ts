@@ -7,7 +7,7 @@
  * taken back. `resolved` is the round's one label: anyone may set it, and it withdraws only a hold. Nothing marks a
  * round done: the current one is the first root posted since the checkout's branch was created (`currentRound`).
  * Pure over what messaging's reads give. The reviews extension's client, served at `/x/reviews/rounds.js`.
- * @since 3.%NEXT:reviews%
+ * @since 3.0
  */
 import { langOf } from '/lib/files.js'
 import type { Anchor, Carries, Verdict } from './reviews.ts'

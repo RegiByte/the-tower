@@ -305,7 +305,7 @@ const sourceHtml = (ref: Ref, subjects: readonly SubjectView[] | undefined, link
 /**
  * A message's sources, what it was written from, as a quiet row under its words: each by its kind's icon and name,
  * its place, else where it is (the whole of both in its tip and accessible name), and the words it quotes folded under
- * their cut first line, or, for lines of a file (since 2.%NEXT:tower%), drawn whole as code with each line's number. Named
+ * their cut first line, or, for lines of a file (since 2.207), drawn whole as code with each line's number. Named
  * "Sources" for assistive technology, with no heading drawn. None for a message with no sources. @since 2.193
  */
 export const sourcesHtml = (refs: readonly Ref[] | undefined, subjects: readonly SubjectView[] | undefined, links: RefLinks) =>

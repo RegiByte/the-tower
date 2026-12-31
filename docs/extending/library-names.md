@@ -840,7 +840,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `soundSection` | `/lib/settings.js` | How often a wait rings and its sounds, as a section of the popover (`soundBody`). |
 | `SourceLines` | `/lib/view.js` | The lines of the source a top-level block was written on, first and last, from 1, as a mark before its html says them. |
 | `sourceLinesIn` | `/lib/view.js` | The source lines `range` spans, read from the marks before each block inside `root` (`linesPicked`): those `sectionsHtml` writes in a document, and `markdownLined` and `markdownMentionsLined` in a message. |
-| `sourcesHtml` | `/lib/view.js` | A message's sources, what it was written from, as a quiet row under its words: each by its kind's icon and name, its place, else where it is (the whole of both in its tip and accessible name), and the words it quotes folded under their cut first line, or, for lines of a file (since 2.%NEXT:tower%), drawn whole as code with each line's number. |
+| `sourcesHtml` | `/lib/view.js` | A message's sources, what it was written from, as a quiet row under its words: each by its kind's icon and name, its place, else where it is (the whole of both in its tip and accessible name), and the words it quotes folded under their cut first line, or, for lines of a file (since 2.207), drawn whole as code with each line's number. |
 | `span` | `/lib/words.js` | A span to the minute: `<1m`, `40m`, `1h 12m`, `3d`. |
 | `spanned` | `/lib/changes.js` | The pick of a drag from one line number (`data-pick`) to another of the same file, within the first line's hunk. |
 | `spawnCall` | `/lib/spawn.js` | The request a form sends: a cut, or a start in the directory picked. |

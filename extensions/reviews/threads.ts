@@ -25,18 +25,18 @@ export type CardPart = {
   unseen?: number
   note?: NoteCall
   of?: string
-  /** A reviewer hired to deliver its notes to its author (`--tell`): without it, its notes go to whoever hired it. @since 3.%NEXT:reviews% */
+  /** A reviewer hired to deliver its notes to its author (`--tell`): without it, its notes go to whoever hired it. @since 3.0 */
   tell?: true
 }
 
 /**
  * A checkout's review home on the board, its `reviews.thread` subject: `key`, `<project>/<checkout>`, and `id` the
  * same, by which the board diffs the list item by item; where its work stands; and `note` offered while that work is
- * live. @since 3.%NEXT:reviews%
+ * live. @since 3.0
  */
 export type ReviewHome = { key: string; id: string; checkout: string; state: CheckoutState } & NoteOffers
 
-/** The reviews part of a floor: the review home of every checkout git knows, by name, its subjects. @since 3.%NEXT:reviews% */
+/** The reviews part of a floor: the review home of every checkout git knows, by name, its subjects. @since 3.0 */
 export type FloorPart = { homes: ReviewHome[] }
 
 /** What a floor's checkouts are read from, as the core's board holds them. */

@@ -15,7 +15,7 @@ import { type Label, type MessageView, type Party, USER, clockOf, mentionedIn } 
  * what it draws (`data-worker`, `data-subject-ref`, `data-label-m`, `data-label-subject`, `data-copy-id`,
  * `data-unfold`). Its rules are `MESSAGE_CSS`, nested under the host's own scope. The comms extension's client, served
  * at `/x/comms/thread.js`.
- * @since 1.%NEXT:comms%
+ * @since 1.15
  */
 
 /** The rules a host nests under its own scope (`:where([data-view="…"]) { … }`) to draw messages as Messages does. */
