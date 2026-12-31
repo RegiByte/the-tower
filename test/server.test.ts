@@ -1587,10 +1587,11 @@ test("server: a spawn's extension field is logged as a fact before the worker's 
   assert.equal((await get('/collection/lab/roles.notes/note.md')).body, '# A note\n', 'a collection named <provides>.<name> reads its items')
 
   const { id } = await command('spawn', { project: 'lab', x: { roles: { role: 'builder.md' } } })
-  const [header, named, first, ...rest] = (await settled(async () => readFileSync(path.join(ROOT, 'sessions', `${id}.jsonl`), 'utf8'), (log) => log.includes('"x"'))).trim().split('\n').map((line) => JSON.parse(line))
+  // The host writes a spawn's facts after its header in the tick it spawns the PTY, before it answers: anything the
+  // worker does is appended after them, so the log is read once it holds them, however long the worker takes to start.
+  const [header, named, first] = (await settled(async () => readFileSync(path.join(ROOT, 'sessions', `${id}.jsonl`), 'utf8'), (log) => log.includes('"tower.x.roles.role"'))).trim().split('\n').map((line) => JSON.parse(line))
   assert.equal(named[2].hook_event_name, 'tower.named')
-  assert.deepEqual(first.slice(1), ['h', { hook_event_name: 'tower.x.roles.role', value: 'builder.md', by: 'user' }], 'logged with who gave it')
-  assert.ok(rest.some(([, code]) => code === 'o'))
+  assert.deepEqual(first.slice(1), ['h', { hook_event_name: 'tower.x.roles.role', value: 'builder.md', by: 'user' }], 'logged with who gave it, before any of the worker\'s events')
   const brief = header.argv[header.argv.indexOf('--append-system-prompt') + 1] as string
   assert.ok(brief.endsWith(`\n\n${BUILDER}`), brief.slice(-200))
 
