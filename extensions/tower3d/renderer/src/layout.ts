@@ -165,7 +165,7 @@ export type WallSlot = { minX: number; maxX: number; z: number; face: number; he
 
 /**
  * A floor's pigeonhole, when it keeps reviews: its center against the control room's outer wall (facing +x), and its
- * slots, the review home of each checkout whose work is live, by name, as many as fit; `more` counts the rest.
+ * the review home of each checkout whose work is live, by name: the rack picks the slots it shows from them.
  */
 export type PigeonholeSlot = { x: number; z: number; homes: ReviewHome[] }
 
