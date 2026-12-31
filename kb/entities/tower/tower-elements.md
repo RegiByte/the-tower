@@ -58,6 +58,7 @@
     "hub/test/lib-ui.test.ts",
     "hub/test/library.ts#elementsOf",
     "hub/scripts/lib-ui-check.ts",
+    "hub/scripts/playground-check.ts",
     "hub/renderers/playground/scenes.js#SCENES",
     "hub/renderers/playground/playground.js",
     "hub/docs/extending/library.md",
@@ -424,6 +425,10 @@ and runs its menu, combobox, trigger-menu, split, popover, toolbar, collapsible,
 page redrawn every 100 ms while typing and while open, a check failing when it finds nothing drawn to check, in Chrome
 and WebKit, on every SDK bump, which is its own commit with the pins exact. CI runs its Chrome half on every pull
 request as the `lib-ui` job, allowed to fail so it warns without blocking a merge; WebKit needs a Mac and is run by hand.
+Every scene, those `tool:lib-ui` never opens included, must draw: [`test:playground`](ref:hub/scripts/playground-check.ts)
+opens the whole grid alone in headless Chrome, as the `boots` job's blocking step, and fails naming each scene whose
+frames `playground.ready()` names, that threw, or that show a view that couldn't draw, so a fixture that falls behind
+what its view reads fails CI.
 
 The SDK's own docs and skill ship in `node_modules` at the pinned version (AGENTS.md says where); their rules on
 tests, JSDoc and agent-readiness yield to PRINCIPLES.md. Not yet tried: a touch device's long press, VoiceOver, the

@@ -76,6 +76,8 @@ jobs:
         run: npm run test:atrium-boot
       - name: The morph keeps what the DOM holds, in headless Chrome
         run: npm run test:morph
+      - name: Every playground scene draws, in headless Chrome
+        run: npm run test:playground
       - *clean
 
   stamps:
