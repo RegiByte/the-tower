@@ -89,6 +89,17 @@ test('views: a file of a checkout is drawn by the views by type, a view for a ty
   assert.equal(pick('a.bin', 'application/octet-stream', ['files/code']), 'tower/file')
 })
 
+test("views: the user's pick for a type outranks a region's order, and a pick the region can't draw falls through to it", () => {
+  const code: View = { id: 'files/code', cap: 'files', on: ['file'], accepts: ['text/plain'], scales: ['pane'], words: { label: 'Code' } }
+  const at = fileSubject({ card: 'w1', project: 'p', repo: 'r', path: 'a.txt', file: '/r/a.txt', text: 'files/raw/a.txt', type: 'text/plain' })
+  const pick = (openWith: Record<string, string>) =>
+    pickView({ openWith, floors: [{ id: 'p', collections: [] }] } as unknown as Board, [...CORE_VIEWS, code].filter((v) => viewOn(v.on, at)), ['files/code'], at)?.id
+  assert.equal(pick({}), 'files/code')
+  assert.equal(pick({ 'text/plain': 'tower/text' }), 'tower/text')
+  assert.equal(pick({ 'text/plain': 'mdp/preview' }), 'files/code')
+  assert.equal(pick({ 'text/plain': 'tower/image' }), 'files/code')
+})
+
 test("views: a worker's showing is drawn by the views by type, an address by tower/link; a user's view for a type takes it over by the order", () => {
   const board = { openWith: {}, floors: [{ id: 'p', collections: [] }] } as unknown as Board
   const card = { id: 'w1', project: 'p' } as unknown as Card
