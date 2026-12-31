@@ -12,7 +12,7 @@
     "hub/src/shared/log-file.ts#wholeLinesLength",
     "hub/src/shared/protocol.ts#ToHost",
     "hub/src/shared/protocol.ts#HOST_PROTOCOL",
-    "hub/src/bridge/facts.ts#LET_GO",
+    "hub/src/bridge/events.ts#LET_GO",
     "hub/src/bridge/facts.ts#factsAfter",
     "hub/src/bridge/board.ts#Card",
     "hub/src/bridge/verbs.ts#CardVerb",
