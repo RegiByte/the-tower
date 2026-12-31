@@ -495,11 +495,14 @@ export function viewHost(deps: HostDeps) {
 
   /**
    * A region holding one view on its subject, the one the layout picks among those it offers, picked again on every
-   * update and mounted again when the pick changes. A row with none to draw is hidden, as a row beside contributions
-   * is: a pane with none says so.
+   * update and mounted again when the pick changes. What `host` held when the region was asked for, its elements and
+   * text past whitespace, is its fallback: drawn at any scale while no view is offered, set aside whole from the moment
+   * one is picked, and left in the host as the region closes. A view offered that fails says so in its place. Without a
+   * fallback, a row with none to draw is hidden, as a row beside contributions is: a pane with none says so.
    */
   function one(host: HTMLElement, region: Region, subject: Subject, options: Record<string, Record<string, unknown>>): RegionHandle {
     host.dataset.region = region.id
+    const fallback = [...host.childNodes].filter((n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && n.textContent?.trim()))
     let at = subject
     let asked = options
     let seen = true
@@ -508,18 +511,27 @@ export function viewHost(deps: HostDeps) {
     const optionsOf = (next: Record<string, Record<string, unknown>>, id: string) => ({ ...layout()[region.id]?.options?.[id], ...next[id] })
     const pick = () => pickView(board(), offeredIn(views(), region, layout(), deps.kit, at), layout()[region.id]?.order, at)
 
-    function mount() {
-      const view = pick()
-      held.hosted?.close()
+    const root = () => {
       const el = document.createElement('div')
       el.className = 'view-root'
       host.replaceChildren(el)
-      host.hidden = !view?.module && region.scale === 'row'
-      if (!view?.module) {
-        if (!host.hidden) failed(el, region.id, `nothing here draws ${at.key}`)
-        held = { id: view?.id, hosted: undefined }
-        return
-      }
+      return el
+    }
+
+    function none() {
+      host.hidden = !fallback.length && region.scale === 'row'
+      if (fallback.length) return host.replaceChildren(...fallback)
+      const el = root()
+      if (!host.hidden) failed(el, region.id, `nothing here draws ${at.key}`)
+    }
+
+    function mount() {
+      const view = pick()
+      held.hosted?.close()
+      held = { id: view?.id, hosted: undefined }
+      if (!view?.module) return none()
+      host.hidden = false
+      const el = root()
       const hosted = mountView(view, el, at, { scale: region.scale, options: optionsOf(asked, view.id) })
       if (!seen) hosted.visible(false)
       held = { id: view.id, hosted }
@@ -540,7 +552,7 @@ export function viewHost(deps: HostDeps) {
       },
       show: (s) => held.hosted?.show(s) ?? false,
       visible: (on) => ((seen = on), held.hosted?.visible(on)),
-      close: () => (held.hosted?.close(), host.replaceChildren(), (host.hidden = false), delete host.dataset.region, delete host.dataset.subject),
+      close: () => (held.hosted?.close(), host.replaceChildren(...fallback), (host.hidden = false), delete host.dataset.region, delete host.dataset.subject),
     }
   }
 
