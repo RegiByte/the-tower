@@ -90,7 +90,14 @@ const valueNarrowings = (before: Schema, after: Schema, at: string): Narrowing[]
   return [...(dropped.length ? [{ at, words: `no longer takes ${dropped.map(shown).join(', ')}` }] : []), ...takesOnly]
 }
 
-/** Where `after`'s own shape takes less than `before`'s: its types, patterns and bounds, its required members, its members, items and map values. */
+/** What a narrowing says where a later schema closes an object to the members it names: a member another implementation writes is then refused. */
+export const CLOSES = 'closes to the members it names'
+
+/** Where `after` closes an object `before` left open, by `additionalProperties` or `unevaluatedProperties` false. */
+const closings = (before: Schema, after: Schema, at: string): Narrowing[] =>
+  ['additionalProperties', 'unevaluatedProperties'].flatMap((keyword) => (after[keyword] === false && before[keyword] !== false ? [{ at, words: `${CLOSES} (${keyword} false)` }] : []))
+
+/** Where `after`'s own shape takes less than `before`'s: its types, patterns and bounds, an object it closes, its required members, its members, items and map values. */
 const shapeNarrowings = (before: Schema, after: Schema, at: string): Narrowing[] => {
   const members = (isObject(before.properties) ? before.properties : {}) as Record<string, unknown>
   const now = (isObject(after.properties) ? after.properties : {}) as Record<string, unknown>
@@ -98,6 +105,7 @@ const shapeNarrowings = (before: Schema, after: Schema, at: string): Narrowing[]
   const required = (Array.isArray(after.required) ? after.required : []).filter((name) => !wasRequired.has(name))
   return [
     ...scalarNarrowings(before, after, at),
+    ...closings(before, after, at),
     ...required.map((name): Narrowing => ({ at: below(at, String(name)), words: 'is newly required' })),
     ...Object.entries(members).flatMap(([name, schema]): Narrowing[] => {
       const later = now[name]

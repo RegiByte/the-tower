@@ -598,7 +598,9 @@ type beside its own) but should not take less. Freezing again keeps the earlier 
 narrows, and says so: a value's type is fixed when it is first declared. At load a shape that takes less than its own
 freeze's, than the bundled one's it replaces, or than a sibling's at the same major is a `contract` warning at its
 schema, naming each way: a member gone (removed or renamed, which a schema can't tell apart), another type, a member
-newly required, a value it no longer takes, or a `pattern`, `format` or bound added or tightened. Nothing is refused
+newly required, a value it no longer takes, a `pattern`, `format` or bound added or tightened, or an object closed to
+the members it names (`additionalProperties` or `unevaluatedProperties` false where it was open, since 2.%NEXT:tower%;
+in a stream fact, a session fact or a spawn field that is said once, by the open-schema rule). Nothing is refused
 for it. The check compares `properties`, `items`, `additionalProperties` (a map's values), `required`, `type`, `enum`, `const` and an open enum's `anyOf` of
 `const`s; a narrowing inside `allOf`, `if`, `not` or a `$ref` goes unseen, and neither the shape check nor the names
 one sees a changed meaning under the same shape.

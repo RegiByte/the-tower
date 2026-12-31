@@ -641,6 +641,11 @@ test("a later schema narrows an earlier one where it takes less: a member gone, 
     { at: 'tags[]', words: 'changes type from string to integer' },
   ])
   assert.deepEqual(narrowings({ type: 'string' }, { type: 'string', enum: ['a'] }), [{ at: '', words: 'takes only "a"' }])
+  const openMap = { type: 'object', additionalProperties: { type: 'object', properties: { n: { type: 'number' } } } }
+  const closedMap = { type: 'object', additionalProperties: { type: 'object', properties: { n: { type: 'number' } }, additionalProperties: false } }
+  assert.deepEqual(narrowings(openMap, closedMap), [{ at: '{}', words: 'closes to the members it names (additionalProperties false)' }])
+  assert.deepEqual(narrowings({ type: 'object' }, { type: 'object', unevaluatedProperties: false }), [{ at: '', words: 'closes to the members it names (unevaluatedProperties false)' }])
+  assert.deepEqual(narrowings(closedMap, openMap), [], 'opening one is widening')
   assert.deepEqual(narrowings({ type: 'integer' }, { type: 'number' }), [])
   const open = { anyOf: [{ const: 'open' }, { type: 'string' }] }
   assert.deepEqual(narrowings(open, { enum: ['open'] }), [{ at: '', words: 'takes only "open"' }])
