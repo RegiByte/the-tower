@@ -17,7 +17,7 @@ import { failureOf } from '/lib/machine.js'
 import { clientOf } from '/lib/client.js'
 import { reducedMotion } from '/lib/viewer.js'
 import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
-import { copyLabel, type DocumentLink, labelledSubjects, linkReferences, linkSubjects, referenceCss, referencedIn, type RefLinks, sourcesHtml, subjectLabelHtml, threadHome } from '/lib/view.js'
+import { copyLabel, type DocumentLink, labelledSubjects, linkReferences, linkSubjects, linksIn, referenceCss, referencedIn, type RefLinks, sourcesHtml, subjectLabelHtml, threadHome } from '/lib/view.js'
 import { markdownCss, markdownLined, markdownMentionsLined } from '/lib/markdown.js'
 import { composerTools } from '/lib-ui/composer.js'
 import type { ComposerSend } from '/lib-ui/composer.js'
@@ -513,7 +513,7 @@ const passagesHtml = (html: string) => {
 /** A message's words as drawn, with attachments, and links to the channels and messages they name. */
 const textHtml = (board: Board, who: string, m: MessageView, links: RefLinks) => {
   const html = linkSubjects(passagesHtml(attachedHtml(wordsHtml(who, m), board, m.images ?? [])), m.subjects, links)
-  return m.documents || /#|m[1-9]/.test(m.text) ? linkReferences(html, links, m.documents) : html
+  return m.documents || /#|m[1-9]/.test(m.text) ? linkReferences(html, linksIn(m.text, links), m.documents) : html
 }
 
 const CHECK = ICON.check

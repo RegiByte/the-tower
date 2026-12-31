@@ -18,6 +18,7 @@
     "hub/src/messaging/reads.ts#RefRow",
     "hub/src/shared/markdown.ts#proseOf",
     "hub/src/shared/references.ts#referencedIn",
+    "hub/src/shared/references.ts#linksIn",
     "hub/src/messaging/words.ts",
     "hub/src/mod/skills/messaging/SKILL.md"
   ]
@@ -41,8 +42,11 @@ few milliseconds a call and gives the same answer, and nothing is paid at boot o
 - *Mentions*, exactly where a reader draws one as a link (`mention`): `m412` only when 412 is a message, and `#name`
   for the channel holding that name now, both outside code spans, fences and links, read by
   [`referencedIn`](ref:hub/src/shared/references.ts#referencedIn) from [`proseOf`](ref:hub/src/shared/markdown.ts#proseOf),
-  the parse Messages draws by; Messages and the Brief resolve their message and channel links from the same function, so
-  the page and the read can't drift. A document's path counts as a message read resolves it (`MessageView.documents`).
+  the parse Messages draws by. Messages and the Brief look up their message and channel links from the same function and
+  draw a link only for what it read in that message's words
+  ([`linksIn`](ref:hub/src/shared/references.ts#linksIn)), so a change to the definition moves the page and the read
+  together. One known case is counted that the page leaves as text: an escaped character just before the number
+  (`&amp;m412`), which the read sees as written and the page as the character it decodes to. A document's path counts as a message read resolves it (`MessageView.documents`).
 - *Claimed URLs.* A URL an extension's `links` claims reads as that kind's key (`link`).
 - *Copies and lines.* A worker's lines count under their file, and a worker's file or a document's copy under the
   document's home on its floor ([`countsUnder`](ref:hub/src/messaging/refs.ts#countsUnder)), so asking about a document
