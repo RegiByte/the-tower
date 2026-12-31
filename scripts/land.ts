@@ -21,7 +21,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Carries } from '../extensions/reviews/client/reviews.ts'
-import { landingProblems as roundLandingProblems, landingProblemText as roundProblemText, type Head, type Holds, type Judge } from '../extensions/reviews/client/rounds.ts'
+import { landingProblems as roundLandingProblems, landingProblemText as roundProblemText, type Head, type Holds, type Judge, type Within } from '../extensions/reviews/client/rounds.ts'
 import type { Review } from '../extensions/reviews/round-reads.ts'
 import { withoutParentSession } from '../src/shared/env.ts'
 import { WORKTREE_NAME } from '../src/shared/model.ts'
@@ -283,8 +283,21 @@ export function holdsTo(base: string, head: string): Holds {
   return commit => !inRepo(commit) ? 'missing' : (seriesOf(base, commit) ?? [undefined]).every(id => id !== undefined && target.has(id)) ? 'holds' : 'other'
 }
 
+/**
+ * Whether `head` is within the change a commit names: every patch of `head`'s own is among that commit's own, compared
+ * as `carriesTo` compares them. What keeps the user's hold on a head that brings no new work since the one it held.
+ */
+export function withinTo(base: string, head: string): Within {
+  const own = seriesOf(base, head) ?? [undefined]
+  return commit => {
+    if (!inRepo(commit)) return 'missing'
+    const held = new Set(seriesOf(base, commit) ?? [])
+    return own.every(id => id !== undefined && held.has(id)) ? 'within' : 'beyond'
+  }
+}
+
 /** What the landing rule asks git of `head`, landing on `base`. */
-export const judgeOf = (base: string, head: string): Judge => ({ carries: carriesTo(base, head), holds: holdsTo(base, head) })
+export const judgeOf = (base: string, head: string): Judge => ({ carries: carriesTo(base, head), holds: holdsTo(base, head), within: withinTo(base, head) })
 
 function regenerate(base: string) {
   clean()
