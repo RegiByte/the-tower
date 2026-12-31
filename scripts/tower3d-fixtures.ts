@@ -299,6 +299,7 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
     finishedDays: 3,
     dismissed: [],
     mail: [],
+    pending: {},
     archiveAt: archiveAtOf(seated.filter((c) => !kept(c)).map((c) => pastEntryOf(c, new Map(seated.map((s) => [s.id, s.startedAt]))))),
     limits: [{ rateLimits: extra.rateLimits ?? [], rateLimitsAt: extra.rateLimitsAt, ...(extra.extraUsage && { extraUsage: extra.extraUsage }) }],
     ...(extra.quota && { x: { quota: { ...extra.quota, commands: [extra.quota] } satisfies QuotaPart } }),

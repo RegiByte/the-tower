@@ -226,6 +226,20 @@ export const paged = (ns: number[], page: Page): number[] =>
 export const pending = (state: State, w: string): { m: number; reasons: string[] }[] =>
   [...(state.pending.get(w) ?? [])].map(([m, reasons]) => ({ m, reasons }))
 
+/** Each worker's pending messages counted by the home of their thread, by worker key: a worker with none is left out. */
+export const countsByHome = (state: State): Map<string, Record<string, number>> =>
+  new Map(
+    [...state.pending].flatMap(([w, held]) => {
+      if (!held.size) return []
+      const counts: Record<string, number> = {}
+      for (const m of held.keys()) {
+        const home = state.msgs.get(m)!.home
+        counts[home] = (counts[home] ?? 0) + 1
+      }
+      return [[w, counts]]
+    }),
+  )
+
 /** A worker's messages. */
 export const sent = (state: State, w: string, page: Page): number[] => paged(state.authored.get(w) ?? [], page)
 
