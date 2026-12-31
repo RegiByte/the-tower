@@ -22,6 +22,17 @@ const describedEnums = (schema: unknown): unknown => {
   return { ...rest, enum: oneOf.map((o) => (o as { const: Scalar }).const) }
 }
 
+/**
+ * Where `schema` closes an object to keys it doesn't name (`additionalProperties` or `unevaluatedProperties` false), as
+ * paths from its root (`properties.check.anyOf.0`), the root itself `''`. The keywords that hold data are not walked.
+ */
+export const closedAt = (schema: unknown, at = ''): string[] => {
+  if (Array.isArray(schema)) return schema.flatMap((s, i) => closedAt(s, at ? `${at}.${i}` : String(i)))
+  if (!isObject(schema)) return []
+  const here = schema.additionalProperties === false || schema.unevaluatedProperties === false ? [at] : []
+  return [...here, ...Object.entries(schema).flatMap(([key, value]) => (DATA_KEYWORDS.has(key) ? [] : closedAt(value, at ? `${at}.${key}` : key)))]
+}
+
 /** A JSON Schema of a manifest (its settings, a view's options, a verb's body) as zod, or why it is none. */
 export const zodOf = (schema: Record<string, unknown>): z.ZodType | string => {
   try {

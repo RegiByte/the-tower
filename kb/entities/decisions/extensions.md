@@ -8,6 +8,7 @@
   "status": "accepted",
   "date": "2026-10-22",
   "refs": [
+    "hub/src/bridge/extensions.ts#closedFacts",
     "hub/src/bridge/launch.ts#startedFromFacts",
     "hub/extensions/drafts/server.ts",
     "hub/src/shared/settings-offered.ts#offeredSettings",
@@ -364,7 +365,11 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   folder of its own to a collection, read in place and joined to it on the floors where the extension is on
   ([[collections]]). `renderers` contributes renderers served at `/r/<name>/` while it is accepted
   ([[renderers-in-config]]), and `themes` offers a renderer named themes, of which the config's `renderers.<name>.theme` loads one ([[themes]]). A stream is
-  always its extension's: only its ctx appends, each fact checked by its code's schema, and its closed months are
+  always its extension's: only its ctx appends, each fact checked by its code's schema, which is open: one closing
+  an object to the keys it names is `invalid`
+  ([`closedFacts`](ref:hub/src/bridge/extensions.ts#closedFacts)), since every implementation of the capability reads
+  the stream and would read past a fact with one more field. It refuses a manifest whose `requires.tower` reaches the
+  rule's version and warns one below it, so a manifest written before the rule keeps running and is told the fix. Its closed months are
   archived as the core's are ([[log-retention]]). ctx carries `streams`, `facts` (logged through the host's `fact`,
   [[let-go]]), `collections` and `own` ([`storesOf`](ref:hub/src/tower/stores.ts#storesOf)): each `reduce` folded by
   [[live-system]] as its stream grows ([`foldOn`](ref:hub/src/system.ts#foldOn)), stepping only the facts that hold

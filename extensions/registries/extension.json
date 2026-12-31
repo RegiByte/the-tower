@@ -1,6 +1,6 @@
 {
   "id": "registries",
-  "version": "1.9",
+  "version": "1.%NEXT:registries%",
   "title": "Registries",
   "description": "Git repos you trust as sources of extensions: what each offers, by version tag, a reviewer's verdict on an entry, and installing it, updating, repairing, rolling back and uninstalling it on a verdict.",
   "requires": {
@@ -158,7 +158,6 @@
           "description": "A followed ref pointed at another commit than its last `t` said, or is gone (`commit: null`). `moved`: a tag that pointed elsewhere.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "url",
               "ref",
@@ -179,7 +178,6 @@
               },
               "moved": {
                 "type": "object",
-                "additionalProperties": false,
                 "required": [
                   "from"
                 ],
@@ -199,7 +197,6 @@
           "description": "What a commit holds (`commit` is the object a ref was listed at): an entry per extension.json at its root or one folder deep, each with its folder's content id.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "url",
               "commit",
@@ -218,7 +215,6 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "additionalProperties": false,
                   "required": [
                     "dir",
                     "content"
@@ -257,7 +253,6 @@
           "description": "Whether the source answers, at each change: `ok`, or the code and one line of what git said.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "url",
               "ok"
@@ -288,7 +283,6 @@
           "description": "A check of the source ran: when the next is due.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "url"
             ],
@@ -303,7 +297,6 @@
           "description": "A fetch of the source started as a job, and the commit each followed ref was listed at.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "url",
               "job",
@@ -331,7 +324,6 @@
           "description": "A fetch was read: whether what it fetched was what was listed.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "url",
               "job",
@@ -360,7 +352,6 @@
           "description": "A review started on a review copy, written before its reviewer is hired: what it reviews, its runtime and who asked. `session` only in a fact from before `h`, which says it now.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "review",
               "content",
@@ -428,7 +419,6 @@
           "description": "The reviewer hired for a review `r` started: its session.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "review",
               "session"
@@ -449,7 +439,6 @@
           "description": "The hire of a review's reviewer refused: what the tower answered. The review stopped without a reviewer.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "review",
               "message"
@@ -470,7 +459,6 @@
           "description": "A verdict on a content id, alone or as an update from `base`: by the review's reviewer, or the user. `report` the item of `registries.reports` it rests on, `headline` its finding in one line, as stated.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "review",
               "content",
@@ -543,7 +531,6 @@
           "description": "The user lifted a review's block.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "review"
             ],
@@ -566,7 +553,6 @@
           "description": "An act whose folder waits on `npm ci`, run as a job. `was`: the path it replaces, null for a new id; `base`: the content an update is judged from; `by`: the worker session that asked. The verdict and the caller are checked again before the path is written.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "id",
               "act",
@@ -653,7 +639,6 @@
           "description": "An act wrote the extension's path: the folder it named, where its content came from, and the verdict it rests on.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "id",
               "act",
@@ -723,7 +708,6 @@
           "description": "An act ended without writing the path: its npm ci failed, the folder changed, or the config changed meanwhile. `code` the core's error code.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "id",
               "act",
@@ -767,7 +751,6 @@
           "description": "An extension uninstalled: its config entry removed while it named `folder`.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "id",
               "folder"
@@ -790,7 +773,6 @@
           "description": "What verify found of an installed folder, at each change: `ok`, `missing`, or the content it holds instead of its own.",
           "schema": {
             "type": "object",
-            "additionalProperties": false,
             "required": [
               "id",
               "folder",

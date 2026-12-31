@@ -1,6 +1,6 @@
 {
   "id": "policies",
-  "version": "2.3",
+  "version": "2.%NEXT:policies%",
   "title": "Policies",
   "description": "Schedule recurring work. Each policy is a markdown file with a JSON header for the schedule and instructions in the body.",
   "requires": {
@@ -115,8 +115,7 @@
                     "required": [
                       "exit",
                       "ms"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "object",
@@ -139,8 +138,7 @@
                     "required": [
                       "error",
                       "ms"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 ]
               },
@@ -157,8 +155,7 @@
                   "null"
                 ]
               }
-            },
-            "additionalProperties": false
+            }
           },
           "description": "A worker started for a policy: `slot` an ISO instant, null by hand."
         },
@@ -220,8 +217,7 @@
                     "required": [
                       "exit",
                       "ms"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "object",
@@ -244,13 +240,11 @@
                     "required": [
                       "error",
                       "ms"
-                    ],
-                    "additionalProperties": false
+                    ]
                   }
                 ]
               }
-            },
-            "additionalProperties": false
+            }
           },
           "description": "A slot seen and not started, and why."
         }
@@ -281,8 +275,7 @@
               "by": {
                 "type": "string"
               }
-            },
-            "additionalProperties": false
+            }
           },
           "description": "A policy's hash approved for the runner to start on its own."
         },
@@ -303,8 +296,7 @@
                 "type": "string",
                 "description": "When the pause ends on its own: an ISO instant. Left out, it lasts until resumed."
               }
-            },
-            "additionalProperties": false
+            }
           },
           "description": "A policy paused: its slots pass as `paused` until it is resumed or `until` comes. A later pause replaces it. A run by hand still starts."
         },
@@ -321,8 +313,7 @@
               "by": {
                 "type": "string"
               }
-            },
-            "additionalProperties": false
+            }
           },
           "description": "A policy's pause ended."
         }

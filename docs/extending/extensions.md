@@ -258,6 +258,12 @@ own manifest's schema for their code. The rest are read past, never edited, and 
 `read-past` problem: a note at `streams.<name>` for a code its manifest doesn't declare, and a warning at
 `streams.<name>.facts.<code>`, with the first place that fails, for a fact off that code's schema. So a major that narrows a code's schema reads past its own older
 facts: keep the old code readable with a schema at least as wide, or write the narrower shape under a new code.
+For the same reason a fact's schema is open (since 2.%NEXT:tower%): one that closes an object anywhere in it to the
+keys it names (`additionalProperties` or `unevaluatedProperties` false) is `invalid` at that object's path, since a
+fact another implementation writes with one more field would be read past whole: an error that refuses the extension
+once its `requires.tower` reaches that version, and a warning naming the same fix below it. A reader that
+wants strictness keeps it in its fold. zod's `toJSONSchema` writes `additionalProperties: false` for a `z.object`: write
+a fact's schema from `z.looseObject`, or drop the key.
 
 **Folders.** Two folders of the system root are named on the ctx (since 2.139), and the tower makes
 neither: create one before writing to it. `ctx.cacheDir`, `<root>/cache/x/<cap>/`, is the extension's own cache: what
