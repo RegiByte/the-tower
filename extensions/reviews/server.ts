@@ -241,13 +241,21 @@ const start: Start = (ctx) => {
   }
 
   /**
-   * What a hire says of the reviewers of `author` already on duty, besides `hired`: a second, independent review is
-   * what it started, and re-checking fix-ups is a send to one of them.
+   * What a hire says of the reviewers of `author` still on duty besides `hired`, each with the heads its last verdict on
+   * its round read: one that read this work re-checks fix-ups when sent back, which a new hire doesn't. A checkout can
+   * hold several pull requests, so which one read this work is the author's to tell by those heads.
    */
-  const alsoReviewing = (author: Card, hired: string): string => {
-    const others = (floorOf(ctx.board(), author.project)?.cards ?? []).filter((c) => c.onDuty && c.id !== hired && reviewerOf(c) === author.callsign).map((c) => c.callsign)
+  const alsoReviewing = async (c: CallCtx, author: Card, hired: string): Promise<string> => {
+    const others = (floorOf(ctx.board(), author.project)?.cards ?? []).filter((x) => x.onDuty && x.id !== hired && reviewerOf(x) === author.callsign)
     if (!others.length) return ''
-    return ` ${others.join(', ')} ${others.length > 1 ? 'review' : 'reviews'} ${author.callsign}'s work already, so this is a second, independent review. To have a reviewer re-check commits made after its verdict, send it back instead: \`tower x reviews send ${others[0]}\`.`
+    const named = []
+    for (const other of others) {
+      const got = await roundFor(c, author.project, threadCheckoutOf(other))
+      const verdicts = isApiError(got) ? [] : (got.round.current?.messages ?? []).filter((m) => m.w === workerKeyOf(other)).flatMap((m) => fieldOf(m) ?? []).filter((f) => 'verdict' in f)
+      const field = verdicts.at(-1)
+      named.push(field && 'verdict' in field ? `${other.callsign} (${field.verdict} on ${field.heads.map((h) => h.sha.slice(0, 10)).join(', ') || 'every head'})` : `${other.callsign} (no verdict yet)`)
+    }
+    return ` On duty reviewing ${author.callsign}'s work already: ${named.join(', ')}. One that read this work re-checks commits made after its verdict when sent back, \`tower x reviews send <REVIEWER>\`; this hire reads it afresh.`
   }
 
   /** Who writes, by worker key: the calling worker's, or the user's. */
@@ -500,7 +508,8 @@ const start: Start = (ctx) => {
         const hired = await hireReviewer({ project, of, by, tell, on, launch }, call, cards())
         return isApiError(hired) ? hired : hired.reply
       },
-      review: async ({ of, tell, on, cwd, cut, prompt, project, ...launch }: Pick<Hire, 'of' | 'tell' | 'on'> & Launch & Pinned, { call, caller, cards }: CallCtx) => {
+      review: async ({ of, tell, on, cwd, cut, prompt, project, ...launch }: Pick<Hire, 'of' | 'tell' | 'on'> & Launch & Pinned, c: CallCtx) => {
+        const { call, caller, cards } = c
         const refused = pinnedRefusal({ cwd, cut, prompt, project, x: launch.x })
         if (refused) return refused
         const hired = await hireReviewer({ project: callerCard(caller)?.project, of, tell, on, by: caller.t === 'worker' ? caller.id : undefined, launch }, call, cards())
@@ -508,7 +517,7 @@ const start: Start = (ctx) => {
         const { reply, author } = hired
         const reviewer = cards().find((c) => c.id === reply.id)!
         const elsewhere = on !== undefined && on !== author.checkout ? ` It writes on checkout ${on}'s review.` : ''
-        return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}.${elsewhere} ${tell ? `It mails its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}${alsoReviewing(author, reply.id)}` }
+        return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}.${elsewhere} ${tell ? `It mails its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}${await alsoReviewing(c, author, reply.id)}` }
       },
       append: async (input: AppendInput, c: CallCtx) => {
         if (!input.body.trim()) return apiError('invalid', 'A note on a review round needs words')
