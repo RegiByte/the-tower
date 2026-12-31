@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Budgets on counts, never time",
   "summary": "CI holds what the tower sends to byte budgets per part of the board, per card and per archived card, and the page boot to a budget of requests and modules, each with headroom, and the text a new worker is launched with to its exact measure by part: counts that barely move between runs, never timings, which flake on a shared runner.",
@@ -37,7 +37,11 @@ raises its budget in the same pull request, which says why.
   and `GET /archive/<project>` per archived card ([`ARCHIVED`](ref:hub/test/budgets.test.ts#ARCHIVED)). A part with
   no budget of its own counts in its level's `rest`; a failure names each part over its budget, and the largest
   parts of a `rest` over its own. Paths under the throwaway root count as `<root>` and under the checkout as
-  `<checkout>`, so where either sits doesn't move them. It runs in about a second with the other tests.
+  `<checkout>`, so where either sits doesn't move them. The tower alone sees a machine that runs no process (`ps` and
+  `lsof` that list nothing come first on its PATH): the tower ties a process to a session by the `TOWER_SESSION_ID` in
+  its environment, machine-wide, so a process elsewhere carrying a fixture's id (another checkout's `test:api` acting as
+  a recorded worker, a sandbox seeded from the fixtures) would add a leftover to that card's floor and a Tidy to its
+  actions. It runs in about a second with the other tests.
 - *Page boot requests* ([`BOOT_REQUESTS`](ref:hub/scripts/page-boot.ts#BOOT_REQUESTS)): the boot check in headless
   Chrome counts the URLs the page requests from its load to its floor unfolded, and the distinct modules among them.
 - *Launch text bytes* ([`LAUNCH`](ref:hub/test/budgets.test.ts#LAUNCH)): a tower alone with every bundled extension on
@@ -66,6 +70,9 @@ raises its budget in the same pull request, which says why.
 - *Folds per event*: the session fold steps once per appended event by construction, and how many board builds an
   event causes depends on the publisher's coalescing timer, so the count is a timing in disguise. An extension's folds
   run once per subject per build, a count of the fixture rather than of a regression.
+- *Seeding the fixtures under ids no other system uses*: ids sit in the bytes measured and in the events that chain
+  sessions, so each would be rewritten at the same length throughout every log, and the measure would still read the
+  machine's processes, only less likely to match.
 - *Building the board in-process from the bridge alone*: fully deterministic, but it leaves out every extension: their
   parts and what the board says of them, `extensions`, the fixture board's largest part.
 - *Launch text with headroom, like the board's*: it would let several paragraphs in before failing, and nothing in it
