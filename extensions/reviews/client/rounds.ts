@@ -1,0 +1,256 @@
+/**
+ * Review rounds: a checkout's review as messaging threads at its subject's home,
+ * `reviews.thread:floor:<project>/<project>/<checkout>` (`reviewHome`), one thread per generation of work on the
+ * checkout. A round's root is its first note, a post addressed to the author's side with the author's card as its
+ * source; every later note is a reply in it. A verdict and a finding are fields of a message, `x.reviews`, counted only
+ * on a message the reviews verb that writes them wrote (its `via`), so neither can be forged by a plain post, edited or
+ * taken back. `resolved` is the round's one label: anyone may set it, and it withdraws only a hold. Nothing marks a
+ * round done: the current one is the newest root posted since the checkout's branch was created (`currentRound`).
+ * Pure over what messaging's reads give. The reviews extension's client, served at `/x/reviews/rounds.js`.
+ * @since 3.%NEXT:reviews%
+ */
+import { langOf } from '/lib/files.js'
+import type { Anchor, Carries, Verdict } from './reviews.ts'
+
+export type { Carries } from './reviews.ts'
+
+/** The verbs that write a round's fields: a field on a message no such verb wrote counts for nothing. */
+export const NOTE_VERB = 'reviews/note'
+export const VERDICT_VERB = 'reviews/verdict'
+
+/** What writes a discard's recovery note: the reviews answer to the core's discard, its `via` last. */
+export const DISCARD_ANSWER = 'tower/discard.record'
+
+/** The one label of a round: a non-author's on a hold withdraws it, anyone's on a finding settles it. */
+export const RESOLVED = 'resolved'
+
+/** The user's worker key in messaging. */
+export const USER = 'user'
+
+/** A finding's severity: a `bug` or a `risk` waits for an answer from the author's side, a `nit` never holds. */
+export type Finding = 'bug' | 'risk' | 'nit'
+
+/** A commit a verdict read, by the repo it is in, named as the Changes pane names a repo: its main checkout's folder. */
+export type Head = { repo: string; sha: string }
+
+/**
+ * What a reviews verb writes on a message, as `x.reviews`: a finding's severity and the heads it was written against
+ * (`reviews/note`), or a verdict and every head it read, one per repo (`reviews/verdict`). A hold or a finding may name
+ * no head: it then holds every head of the checkout.
+ */
+export type ReviewField = { finding: Finding; heads: Head[] } | { verdict: Verdict; heads: Head[] }
+
+/**
+ * Whether the head being landed holds the change a commit names, as the caller's git says: `holds` when every patch of
+ * that commit's own (since its merge-base with the branch it lands on, leaving out those the branch holds) is among the
+ * head's, `other` when the head lacks one, `missing` when the repository holds no such commit.
+ */
+export type Holds = (sha: string) => 'holds' | 'other' | 'missing'
+
+/** What the rule asks git of the head being landed: whether a commit carries the same change, and whether it holds it. */
+export type Judge = { carries: Carries; holds: Holds }
+
+/** Who wrote or set something, as messaging's reads name a party. */
+export type Party = { w: string; name: string }
+
+/** A message of a round as messaging's reads give it, cut to what the rule reads. */
+export type RoundMessage = {
+  n: number
+  re?: number
+  w: string
+  at: string
+  text: string
+  author: Party
+  /** The worker keys it is addressed to. */
+  to?: string[]
+  x?: Record<string, unknown>
+  via?: string[]
+  refs?: ({ t: 'subject'; id: string; quote?: string } | { t: 'message'; m: number } | { t: 'link'; href: string })[]
+  labels?: { word: string; by: Party; at: string }[]
+}
+
+/** A round: its root's number and its messages, the root first. */
+export type Round = { root: number; messages: RoundMessage[] }
+
+/** The field a message carries, when the verb that writes it wrote it. */
+export const fieldOf = (m: Pick<RoundMessage, 'x' | 'via'>): ReviewField | undefined => {
+  const field = m.x?.reviews as Partial<{ finding: Finding; verdict: Verdict; heads: Head[] }> | undefined
+  const verb = m.via?.at(-1)
+  if (field?.verdict !== undefined && verb === VERDICT_VERB) return { verdict: field.verdict, heads: field.heads ?? [] }
+  if (field?.finding !== undefined && verb === NOTE_VERB) return { finding: field.finding, heads: field.heads ?? [] }
+  return undefined
+}
+
+/** Whether a message is a discard's recovery note, as only the reviews answer to a discard writes it: its round ended with its checkout. */
+export const isDiscardNote = (m: Pick<RoundMessage, 'x' | 'via'>): boolean => (m.x?.reviews as { discarded?: unknown } | undefined)?.discarded === true && m.via?.at(-1) === DISCARD_ANSWER
+
+/** Who set `resolved` on a message last, when it has it. */
+export const resolvedBy = (m: Pick<RoundMessage, 'labels'>): { by: Party; at: string } | undefined => m.labels?.find((l) => l.word === RESOLVED)
+
+/** The worker a round is about: the first card its root names as a source. */
+export const authorOf = (root: Pick<RoundMessage, 'refs'>): string | undefined => {
+  const card = root.refs?.find((r) => r.t === 'subject' && r.id.startsWith('card:'))
+  return card?.t === 'subject' ? card.id.slice('card:'.length) : undefined
+}
+
+/**
+ * The key a round quotes lines by: the author's copy, named by the author's worker key (its first session), so it opens
+ * the author's checkout after any resume.
+ */
+export const linesKey = (author: string, { repo, path, from, to }: Pick<Anchor, 'repo' | 'path' | 'from' | 'to'>) => `lines:${author}/${repo}/${path}#${from}-${to}`
+
+/** The anchor a `lines:` source of a round names, its quote the words the source keeps; none for any other source. */
+export const anchorOfRef = (ref: NonNullable<RoundMessage['refs']>[number]): Anchor | undefined => {
+  if (ref.t !== 'subject') return undefined
+  const [, repo, file, from, to] = /^lines:[^/]+\/([^/]+)\/(.+)#(\d+)-(\d+)$/.exec(ref.id) ?? []
+  if (repo === undefined) return undefined
+  return { repo, path: file, from: Number(from), to: Number(to), ...(ref.quote !== undefined && { quote: { lang: langOf(file), lines: ref.quote.split('\n') } }) }
+}
+
+/**
+ * The current round among a home's roots: the newest posted at or after `start`, when the checkout's current generation
+ * of work began (its branch's creation, epoch ms); the newest of all when that is unknown, as for `main` or a branch
+ * whose creation git no longer holds. None when every root is older: the checkout's notes are an earlier generation's.
+ */
+export const currentRound = <R extends { n: number; at: string }>(roots: R[], start: number | undefined): R | undefined =>
+  roots.findLast((r) => start === undefined || Date.parse(r.at) >= start)
+
+/**
+ * Who a note on a round is addressed to, as it is written: the author's side on duty, the writer left out; the
+ * round's author when nobody on that side is on duty. None when the writer is on the author's side: its answers reach
+ * each note's writer as replies.
+ */
+export const addressees = (writer: string, side: { w: string; onDuty: boolean }[], author: string | undefined): string[] => {
+  if (side.some((s) => s.w === writer)) return []
+  const onDuty = side.filter((s) => s.onDuty).map((s) => s.w)
+  return onDuty.length ? onDuty : author === undefined ? [] : [author]
+}
+
+/** Why a head doesn't land yet, each naming what is missing and who can act. */
+export type RoundProblem =
+  | { t: 'no-ship'; repo: string; head: string; side: string[]; last?: { m: number; by: string; sha: string }; missing: { m: number; sha: string }[] }
+  | { t: 'held'; m: number; by: string; verdict: Exclude<Verdict, 'ship'> }
+  | { t: 'unanswered'; m: number; by: string; severity: 'bug' | 'risk' }
+  | { t: 'open'; m: number; by: string; line: string }
+
+/** A verdict as the rule reads it. */
+type Ruled = { m: RoundMessage; verdict: Verdict; heads: Head[] }
+
+const firstLine = (m: RoundMessage) => m.text.split('\n', 1)[0]
+
+/**
+ * The verdicts that count, oldest first: those from outside the author's side and from no extension, a ship only from
+ * a worker and naming a head, a hold only while nobody outside the side has marked it `resolved`.
+ */
+const countedVerdicts = (round: Round, inside: Set<string>): Ruled[] =>
+  round.messages.flatMap((m): Ruled[] => {
+    const field = fieldOf(m)
+    if (!field || !('verdict' in field) || inside.has(m.w) || m.w.startsWith('x:')) return []
+    if (field.verdict === 'ship' && (m.w === USER || !field.heads.length)) return []
+    const resolution = resolvedBy(m)
+    if (field.verdict !== 'ship' && resolution && !inside.has(resolution.by.w)) return []
+    return [{ m, verdict: field.verdict, heads: field.heads }]
+  })
+
+/**
+ * The messages left open where only the author's side wrote: every one but those resolved, a reply to a resolved
+ * message counting as settled when it came before the resolution.
+ */
+const unsettled = (round: Round): RoundProblem[] => {
+  const byN = new Map(round.messages.map((m) => [m.n, m]))
+  const settled = (m: RoundMessage) => {
+    if (resolvedBy(m)) return true
+    for (let parent = m.re === undefined ? undefined : byN.get(m.re); parent; parent = parent.re === undefined ? undefined : byN.get(parent.re)) {
+      const resolution = resolvedBy(parent)
+      if (resolution) return Date.parse(m.at) <= Date.parse(resolution.at)
+    }
+    return false
+  }
+  return round.messages.filter((m) => !settled(m)).map((m) => ({ t: 'open', m: m.n, by: m.author.name, line: firstLine(m) }))
+}
+
+/**
+ * The reviews extension's landing rule for one repo's head on a round, `side` the worker keys of the author's side
+ * (every worker that worked in the checkout during the round), which is a project's to adopt. Where only the author's
+ * side wrote, every message must be resolved. Otherwise the latest verdict from outside that side that applies to the
+ * repo must be a ship: one naming this repo's head, or a head `carries` says holds the same change, or a hold that
+ * names no head. A worker's verdict counts either way; the user's counts only as a hold, never as a ship; an
+ * extension's never. A hold stops counting once someone outside the author's side marks it `resolved`; a ship is
+ * withdrawn only by a later verdict. Every `bug` or `risk` written from outside the side against a head this one holds
+ * (or against no head) needs a reply from inside it or a `resolved` mark from anyone. Nits never hold.
+ */
+export const landingProblems = (round: Round, side: string[], head: Head, { carries, holds }: Judge): RoundProblem[] => {
+  const inside = new Set(side)
+  if (round.messages.every((m) => inside.has(m.w))) return unsettled(round)
+  const known = new Map<string, ReturnType<Carries>>([[head.sha, 'same']])
+  const carried = (sha: string) => known.get(sha) ?? known.set(sha, carries(sha)).get(sha)!
+  const outside = (m: RoundMessage) => !inside.has(m.w) && !m.w.startsWith('x:')
+  const verdicts = countedVerdicts(round, inside)
+  const named = (v: Ruled) => v.heads.find((h) => h.repo === head.repo)
+  const latest = verdicts.findLast((v) => (v.heads.length ? named(v) !== undefined && carried(named(v)!.sha) === 'same' : v.verdict !== 'ship'))
+  const answered = new Set(round.messages.filter((m) => inside.has(m.w) && m.re !== undefined).map((m) => m.re))
+  const findings = round.messages.flatMap((m): RoundProblem[] => {
+    const field = fieldOf(m)
+    if (!field || !('finding' in field) || field.finding === 'nit' || !outside(m) || resolvedBy(m) || answered.has(m.n)) return []
+    const against = field.heads.find((h) => h.repo === head.repo)
+    if (field.heads.length && (against === undefined || (against.sha !== head.sha && holds(against.sha) === 'other'))) return []
+    return [{ t: 'unanswered', m: m.n, by: m.author.name, severity: field.finding }]
+  })
+  if (latest?.verdict === 'ship') return findings
+  if (latest) return [{ t: 'held', m: latest.m.n, by: latest.m.author.name, verdict: latest.verdict as Exclude<Verdict, 'ship'> }, ...findings]
+  const ships = verdicts.filter((v) => v.verdict === 'ship' && named(v))
+  const last = ships.at(-1)
+  return [
+    {
+      t: 'no-ship',
+      repo: head.repo,
+      head: head.sha,
+      side: [...new Set(round.messages.filter((m) => inside.has(m.w)).map((m) => m.author.name))],
+      ...(last && { last: { m: last.m.n, by: last.m.author.name, sha: named(last)!.sha } }),
+      missing: ships.filter((v) => carried(named(v)!.sha) === 'missing').map((v) => ({ m: v.m.n, sha: named(v)!.sha })),
+    },
+    ...findings,
+  ]
+}
+
+/** What a refusal says of one problem: what is missing, and who can act. */
+export const landingProblemText = (p: RoundProblem): string => {
+  switch (p.t) {
+    case 'no-ship':
+      return [
+        `No ship on ${p.repo} ${p.head}, or on a head with the same patches${p.last ? ` (the round's latest ship for ${p.repo}, m${p.last.m} by ${p.last.by}, names ${p.last.sha}: another pull request of this checkout, or an earlier head of this one)` : ''}: it needs one from a reviewer outside the author's side${p.side.length ? ` (${p.side.join(', ')})` : ''}, who checks that commit and writes \`tower x reviews verdict ship ${p.head}\`.${p.last ? ` If m${p.last.m} read an earlier head of this change and ${p.last.by} is still on duty, answering its verdict (\`tower x reviews note --re m${p.last.m}\`) has it re-check the commits since; otherwise hire a fresh review.` : ''}`,
+        ...p.missing.map((m) => `m${m.m} names ${m.sha} in ${p.repo}, which this clone does not hold: fetch it, or ask for a ship of ${p.head}.`),
+      ].join('\n')
+    case 'held':
+      return `Held by ${p.verdict} m${p.m} (${p.by}) on this change: a later ship from a reviewer, or its \`resolved\` mark by someone outside the author's side, clears it. Once the fixes are in, answering it (\`tower x reviews note --re m${p.m}\`) reaches its writer for a re-check; a reviewer no longer on duty needs a fresh review.`
+    case 'unanswered':
+      return `m${p.m} ${p.severity} by ${p.by} has no answer from the author's side: \`tower x reviews note --re m${p.m}\`, or mark it resolved (\`tower x reviews resolve m${p.m}\`).`
+    case 'open':
+      return `m${p.m} by ${p.by} is unresolved: ${p.line}`
+  }
+}
+
+/** Why a glance can't call a head ready, a landing's reasons and the verdicts it can't judge without the project's git. */
+export type GlanceProblem = RoundProblem | { t: 'undecided'; m: number; by: string; verdict: Verdict; sha: string }
+
+/**
+ * The landing rule as a view can judge it with no notion of one change: a ship counts only on the exact head, and a
+ * finding on any head the repository holds holds. Every counted verdict on another head of the repo since the latest
+ * ship on this one is `undecided`, so a glance never says ready where a landing, which compares patches, might refuse.
+ * `present` says whether the repository holds a commit.
+ */
+export const glanceProblems = (round: Round, side: string[], head: Head, present: (sha: string) => boolean): GlanceProblem[] => {
+  const judge: Judge = { carries: (sha) => (sha === head.sha ? 'same' : present(sha) ? 'changed' : 'missing'), holds: (sha) => (present(sha) ? 'holds' : 'missing') }
+  const problems: GlanceProblem[] = landingProblems(round, side, head, judge)
+  const verdicts = countedVerdicts(round, new Set(side))
+  const shipped = verdicts.findLastIndex((v) => v.verdict === 'ship' && v.heads.some((h) => h.repo === head.repo && h.sha === head.sha))
+  const undecided = verdicts.slice(shipped + 1).flatMap((v): GlanceProblem[] => {
+    const named = v.heads.find((h) => h.repo === head.repo)
+    return named && named.sha !== head.sha ? [{ t: 'undecided', m: v.m.n, by: v.m.author.name, verdict: v.verdict, sha: named.sha }] : []
+  })
+  return [...problems, ...undecided]
+}
+
+/** What a glance says of one problem. */
+export const glanceProblemText = (p: GlanceProblem): string =>
+  p.t === 'undecided' ? `${p.verdict} m${p.m} by ${p.by} names ${p.sha}, another head of this repo: whether it carries to this one, tool:land decides by comparing patches.` : landingProblemText(p)
