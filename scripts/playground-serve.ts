@@ -29,10 +29,9 @@ export async function servePlayground() {
       if (url === '/design.css') return res.writeHead(200, { 'content-type': 'text/css' }).end(designCss())
       const font = fonts.find((f) => url === `/fonts/${f.file}`)
       if (font) return res.writeHead(200, { 'content-type': 'font/woff2' }).end(readFileSync(fontFile(font)))
-      if (url === '/x/comms/home.js' || url === '/x/inbox/inbox.js') {
-        const [, , extension, file] = url.split('/')
-        return res.writeHead(200, { 'content-type': 'text/javascript' }).end(await clientModule(path.resolve('extensions', extension!, 'client', file!.replace('.js', '.ts'))))
-      }
+      const client = /^\/x\/([a-z0-9-]+)\/([\w-]+)\.js$/.exec(url)
+      const clientFile = client && path.resolve('extensions', client[1]!, 'client', `${client[2]}.ts`)
+      if (clientFile && existsSync(clientFile)) return res.writeHead(200, { 'content-type': 'text/javascript' }).end(await clientModule(clientFile))
       const module = servedModule(url)
       if (!module) return res.writeHead(404).end()
       res.writeHead(200, { 'content-type': 'text/javascript' }).end(await module)
