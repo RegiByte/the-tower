@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
 import { openApp } from './app.ts'
 import { attach } from './attach.ts'
 import { codexSession } from './codex-session.ts'
-import { CliError, reported } from './cli-error.ts'
+import { CliError, isSandboxed, reported, sandboxRefused } from './cli-error.ts'
 import { CLI_VERBS, helpLines, movedLine, unknownLine, usageLine, verbNamed, type CliVerb, type Run, type VerbName, type VerbOf } from './cli-verbs.ts'
 import { readStdin, textOnStdin, WORKER_RUNS, wordOwners } from './directory.ts'
 import { checkConfigFile, CONFIG_DOCS, problemLines } from './config-check.ts'
@@ -100,7 +100,7 @@ const print = (reply: FromHost) => {
   if (reply.t === 'live') console.log(reply.ids.join('\n'))
 }
 
-/** A request to the running tower, refused with `tower up` when nothing listens. */
+/** A request to the running tower, refused with `tower up` when nothing listens, and named when a sandbox stops it. */
 const towerFetch = async (route: string, init?: RequestInit): Promise<Response> => {
   const tower = towerUrl(readConfig(paths.config))
   return fetch(`${tower}${route}`, {
@@ -108,6 +108,7 @@ const towerFetch = async (route: string, init?: RequestInit): Promise<Response> 
     headers: { ...(init?.method === 'POST' ? { origin: tower, 'content-type': 'application/json' } : {}), ...callerHeaders(process.env.TOWER_SESSION_ID), ...init?.headers },
   }).catch((err) => {
     if (err.cause?.code === 'ECONNREFUSED') throw new CliError(`The tower is not running: no tower answers at ${tower}`, 'tower up')
+    if (isSandboxed(err)) throw sandboxRefused(tower)
     throw err
   })
 }
