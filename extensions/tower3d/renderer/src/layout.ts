@@ -167,7 +167,7 @@ export type WallSlot = { minX: number; maxX: number; z: number; face: number; he
  * A floor's pigeonhole, when it keeps reviews: its center against the control room's outer wall (facing +x), and its
  * slots, the review home of each checkout whose work is live, by name, as many as fit; `more` counts the rest.
  */
-export type PigeonholeSlot = { x: number; z: number; homes: ReviewHome[]; more: number }
+export type PigeonholeSlot = { x: number; z: number; homes: ReviewHome[] }
 
 /** A game's cabinet against the game room's front wall, facing into the room (-z): its center on the floor, and who kept it. */
 type CabinetSlot = { id: string; tag: string; modifiedAt: number; keptBy: string | undefined; x: number; z: number }
@@ -499,9 +499,8 @@ export const PIGEONHOLE = { columns: 4, rows: 3, cell: 0.44, height: 0.36, depth
 function pigeonholeFor(floor: Floor, rooms: Room[], { keepsThreads, floorHomesOf }: FloorReads): PigeonholeSlot | undefined {
   if (!keepsThreads(floor)) return undefined
   const game = roomOf(rooms, 'game')
-  const fit = PIGEONHOLE.columns * PIGEONHOLE.rows
   const homes = floorHomesOf(floor).filter((h) => h.state.is === 'live')
-  return { x: game.box.maxX + PIGEONHOLE.depth / 2, z: (game.box.minZ + game.door.z - ROOM_DOOR / 2) / 2, homes: homes.slice(0, fit), more: Math.max(0, homes.length - fit) }
+  return { x: game.box.maxX + PIGEONHOLE.depth / 2, z: (game.box.minZ + game.door.z - ROOM_DOOR / 2) / 2, homes }
 }
 
 /** The workstation standing at a meeting place: its seat (its chair, at `SEAT_OFFSET` behind the desk's centre) on the place. */

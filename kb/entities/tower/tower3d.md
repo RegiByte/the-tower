@@ -160,7 +160,8 @@ bookcase, TV or poster per entry ([[shelf-items]]), and the game room, on a floo
 ([[arcade]]). In the nook by the archive stand the filing cabinet, the floor's archive by day ([[logbook]],
 [`readArchives`](ref:hub/extensions/tower3d/renderer/src/archive.ts#readArchives)) and the Running board. A floor keeping
 reviews has a pigeonhole on the game room's outer wall, between its back and its door, a slot per review home of a
-checkout whose work is live, a sheet in it per message waiting on the worker on duty there
+checkout whose work is live, a sheet in it per message waiting on the worker on duty there, the reviews with messages
+waiting first, then by name, those past its twelve slots counted as more in Messages
 ([`pigeonholeFor`](ref:hub/extensions/tower3d/renderer/src/layout.ts#pigeonholeFor),
 [`buildPigeonhole`](ref:hub/extensions/tower3d/renderer/src/pigeonhole.ts#buildPigeonhole), [[review-rounds]]). A [[reviewer]] sits beside its author with a notebook, and notes new to a worker lie on its
 desk.
