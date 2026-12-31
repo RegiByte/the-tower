@@ -7,12 +7,13 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { z } from 'zod'
 import type { Board } from './bridge/board.ts'
-import { contractOf, frozenShapes, goneFrom, parseContract, parseShapes, readOne, rendererLayoutProblems, replacedShapesProblems, replacementProblem, siblingContractProblems, type LoadProblem } from './bridge/extensions.ts'
+import { contractOf, frozenShapes, goneFrom, type Accepted, parseContract, parseShapes, readOne, rendererLayoutProblems, replacedShapesProblems, replacementProblem, siblingContractProblems, type LoadProblem } from './bridge/extensions.ts'
 import { CliError } from './cli-error.ts'
 import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, discover, foundIn, MANIFEST_FILE, SHAPES_FILE } from './extensions.ts'
 import { readStamps } from './shared/versions.ts'
-import { unseenBy, type Reader, type Unseen } from './bridge/replay.ts'
+import { compareReplies, unseenBy, type Ask, type Compared, type Replied, type Unseen } from './bridge/replay.ts'
 import { streamFacts, type StreamFact } from './bridge/streams.ts'
 import { logBytes, logFilesIn } from './tail.ts'
 import { rendererRegions } from './renderers.ts'
@@ -36,6 +37,7 @@ export type StartVerdict = { mismatch?: string; folds: LoadProblem[] } | { unloa
 
 const REPO = path.join(import.meta.dirname, '..')
 const START_SCRIPT = path.join(import.meta.dirname, 'extension-start.ts')
+const REPLIES_SCRIPT = path.join(import.meta.dirname, 'extension-replies.ts')
 
 /** The throwaway start's own 10 s, and room for node and tsx to load and for its folds to run. */
 const START_PROCESS_MS = 30_000
@@ -137,15 +139,18 @@ export const freezeFolder = (dir: string): { file: string; names: number; major:
   return { file, names: contract.names.length, major: contract.major, provides: contract.provides, shapes: Object.keys(shapes.schemas).length, narrowed }
 }
 
-/** A folder's implementation as the replay reads it, or a refusal naming why it can't be read. */
-const readerIn = (dir: string): Reader => {
+/** An implementation as `replay` and `replies` read it: what the tower would accept of its folder, and its writer stamp, `<id>@<version>`. */
+export type Loaded = Pick<Accepted, 'id' | 'provides' | 'manifest' | 'schemas' | 'reads' | 'settings'> & { stamp: string }
+
+/** A folder's implementation as the tower would accept it, read alone, or a refusal naming why it can't be read. */
+export const loadedIn = (dir: string): Loaded => {
   const raw = JSON.parse(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8')) as { id?: unknown }
   const id = typeof raw.id === 'string' ? raw.id : path.basename(dir)
   const found = foundIn(id, (BUNDLED as readonly string[]).includes(id) && path.resolve(dir) === path.join(BUNDLED_DIR, id), dir)
   const read = readOne(found, { path: dir }, API_VERSION)
   const errors = read.problems.filter((p) => p.level === 'error')
-  if (!read.manifest || !read.schemas || errors.length) throw new CliError(`${dir} doesn't load: ${errors.map((p) => p.message).join('; ')}`, 'tower extensions check <dir> says each problem')
-  return { stamp: `${read.manifest.id}@${read.manifest.version}`, manifest: read.manifest, schemas: read.schemas }
+  if (!read.manifest || !read.schemas || !read.reads || errors.length) throw new CliError(`${dir} doesn't load: ${errors.map((p) => (p.path ? `${p.path}: ${p.message}` : p.message)).join('; ')}`, 'tower extensions check <dir> says each problem')
+  return { id, provides: capabilityOf(read.manifest), stamp: `${read.manifest.id}@${read.manifest.version}`, manifest: read.manifest, schemas: read.schemas, reads: read.reads, settings: read.settings }
 }
 
 /** Each stream folder below `dir` (`<cap>.<stream>/`, as a system's or a project's streams hold them) with its facts in order. */
@@ -166,16 +171,86 @@ const fixtureStreams = (dir: string): Map<string, StreamFact[]> => {
 export type Replay = { a: string; b: string; aReading: Unseen[]; bReading: Unseen[]; elsewhere: number }
 
 /**
- * The replay of a fixture's streams through two implementations of one capability, from their manifests alone: what
- * each no longer sees of facts the other, or anyone, wrote. Streams of other capabilities are read past. Refused when
- * either doesn't load, they provide different capabilities, or they are one id at one version.
+ * Two implementations of one capability and a fixture's streams of it, with how many of its streams are another's.
+ * Refused when either doesn't load, they provide different capabilities, or they are one id at one version.
  */
-export const replayFolders = (dirA: string, dirB: string, streamsDir: string): Replay => {
-  const [a, b] = [readerIn(dirA), readerIn(dirB)]
-  const [capA, capB] = [capabilityOf(a.manifest), capabilityOf(b.manifest)]
-  if (capA !== capB) throw new CliError(`${a.stamp} provides ${capA} and ${b.stamp} provides ${capB}: a replay reads two implementations of one capability`, 'name two folders that provide the same capability')
+const pairOver = (dirA: string, dirB: string, streamsDir: string): { a: Loaded; b: Loaded; streams: Map<string, StreamFact[]>; elsewhere: number } => {
+  const [a, b] = [loadedIn(dirA), loadedIn(dirB)]
+  if (a.provides !== b.provides) throw new CliError(`${a.stamp} provides ${a.provides} and ${b.stamp} provides ${b.provides}: a replay reads two implementations of one capability`, 'name two folders that provide the same capability')
   if (a.stamp === b.stamp) throw new CliError(`both folders are ${a.stamp}, so their stream lines can't be told apart`, "move one's version, as each release does")
   const all = fixtureStreams(streamsDir)
-  const streams = new Map([...all].filter(([stream]) => stream.startsWith(`${capA}.`)))
-  return { a: a.stamp, b: b.stamp, aReading: unseenBy(a, b, streams), bReading: unseenBy(b, a, streams), elsewhere: all.size - streams.size }
+  const streams = new Map([...all].filter(([stream]) => stream.startsWith(`${a.provides}.`)))
+  return { a, b, streams, elsewhere: all.size - streams.size }
+}
+
+/**
+ * The replay of a fixture's streams through two implementations of one capability, from their manifests alone: what
+ * each no longer sees of facts the other, or anyone, wrote. Streams of other capabilities are read past.
+ */
+export const replayFolders = (dirA: string, dirB: string, streamsDir: string): Replay => {
+  const { a, b, streams, elsewhere } = pairOver(dirA, dirB, streamsDir)
+  return { a: a.stamp, b: b.stamp, aReading: unseenBy(a, b, streams), bReading: unseenBy(b, a, streams), elsewhere }
+}
+
+/** The file of asks beside a fixture's stream folders: each read to ask, its params and query, and what it is expected to reply. */
+export const REPLIES_FILE = 'replies.json'
+
+const Asks = z.array(
+  z.strictObject({
+    read: z.string(),
+    params: z.record(z.string(), z.string()).optional(),
+    query: z.record(z.string(), z.string()).optional(),
+    expect: z.unknown().optional(),
+  }),
+)
+
+/** How a stream folded in the throwaway replies process: how many facts it read past, and why its step threw, when one did. */
+export type FoldNote = { stream: string; readPast: number; threw?: string }
+
+/** What the throwaway replies process says: each ask's reply and each stream's fold, or why the implementation gave none. */
+export type RepliesVerdict = { replies: Replied[]; folds: FoldNote[] } | { unloadable: string } | { threw: string } | { mismatch: string }
+
+/**
+ * The asks of a fixture: those `replies.json` beside its stream folders names, in its order, then each read either
+ * implementation declares that it doesn't name, asked with no params and an empty query.
+ */
+const asksIn = (streamsDir: string, a: Loaded, b: Loaded): Ask[] => {
+  const file = path.join(streamsDir, REPLIES_FILE)
+  const named = existsSync(file) ? Asks.safeParse(JSON.parse(readFileSync(file, 'utf8'))) : { success: true as const, data: [] }
+  if (!named.success) throw new CliError(`${file} doesn't parse: ${named.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`, 'give a list of {read, params?, query?, expect?}, each read a path below the capability')
+  const asked = new Set(named.data.map((ask) => ask.read))
+  const declared = [...new Set([...a.reads.keys(), ...b.reads.keys()])].filter((read) => !asked.has(read))
+  return [...named.data, ...declared.map((read) => ({ read }))]
+}
+
+/** One implementation's replies to the asks over its capability's streams, from a throwaway process. */
+const repliesOf = async (dir: string, streams: Map<string, StreamFact[]>, asks: Ask[]): Promise<RepliesVerdict> => {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'tower-extension-replies-'))
+  const ran = await runProcess([process.execPath, '--import', 'tsx', REPLIES_SCRIPT, dir, scratch], { cwd: REPO, timeoutMs: START_PROCESS_MS, stdin: JSON.stringify({ streams: [...streams], asks }) }).finally(() =>
+    rmSync(scratch, { recursive: true, force: true }),
+  )
+  const line = ran.stdout.trim().split('\n').at(-1)
+  if (ran.exit !== 0 || !line) return { threw: `its process gave no replies: ${ran.timedOut ? `timed out after ${START_PROCESS_MS / 1000} s` : `exit ${ran.exit}`}: ${ran.stderr.trim().split('\n').at(-1) ?? ''}` }
+  return JSON.parse(line) as RepliesVerdict
+}
+
+/** What two implementations answer over one fixture: each ask compared, each one's folds, or why one gave no replies. */
+export type ReplyComparison = { a: string; b: string; elsewhere: number } & ({ compared: Compared[]; folds: { stamp: string; notes: FoldNote[] }[] } | { none: { stamp: string; why: string } })
+
+/**
+ * Two implementations of one capability started each in a throwaway process, each folding the fixture's streams of
+ * it with its own `reduce`, and their reads asked: each reply compared, and held to what `replies.json` expects.
+ */
+export const repliesOfFolders = async (dirA: string, dirB: string, streamsDir: string): Promise<ReplyComparison> => {
+  const { a, b, streams, elsewhere } = pairOver(dirA, dirB, streamsDir)
+  const asks = asksIn(streamsDir, a, b)
+  const [va, vb] = await Promise.all([repliesOf(dirA, streams, asks), repliesOf(dirB, streams, asks)])
+  const head = { a: a.stamp, b: b.stamp, elsewhere }
+  for (const [stamp, v] of [[a.stamp, va], [b.stamp, vb]] as const) {
+    if ('unloadable' in v) return { ...head, none: { stamp, why: `its server can't be imported: ${v.unloadable}` } }
+    if ('threw' in v) return { ...head, none: { stamp, why: `its start threw: ${v.threw}` } }
+    if ('mismatch' in v) return { ...head, none: { stamp, why: v.mismatch } }
+  }
+  const [ra, rb] = [va, vb] as Extract<RepliesVerdict, { replies: Replied[] }>[]
+  return { ...head, compared: compareReplies({ stamp: a.stamp, replies: ra.replies }, { stamp: b.stamp, replies: rb.replies }), folds: [{ stamp: a.stamp, notes: ra.folds }, { stamp: b.stamp, notes: rb.folds }] }
 }

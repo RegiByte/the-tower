@@ -106,6 +106,10 @@ flowchart LR
    - `tower extensions replay` reads a log through two implementations of a capability, from their manifests, and
      says what each no longer sees of the other's facts: a stream, a code, a fact off its schema, a member undeclared or
      declared and never written ([`unseenBy`](ref:hub/src/bridge/replay.ts#unseenBy)); an author's tool, refusing nothing;
+   - `tower extensions replies` starts each of the two in a throwaway process, folds the log with its own `reduce`,
+     asks its reads (and those `replies.json` beside the log names) and says where the replies part, what each misses of
+     what is expected, and what couldn't be asked ([`compareReplies`](ref:hub/src/bridge/replay.ts#compareReplies));
+     the expected replies are what catch a meaning changed under one shape;
    - a provider is held to `contract.json`, the names its capability promised at a major
      ([`contractOf`](ref:hub/src/bridge/extensions.ts#contractOf)): replacing a bundled one, it must hold all of the
      bundled one's or it is refused; any other implementation the config names, off or not, at its major and a

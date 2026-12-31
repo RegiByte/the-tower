@@ -7,6 +7,7 @@
  * (a rename). It proves what the log it is given holds, and no more: a changed meaning under the same shape is seen
  * only by the answers an author expects of the fold.
  */
+import { isDeepStrictEqual } from 'node:util'
 import { capabilityOf, type Manifest } from '../shared/extensions.ts'
 import { undeclaredIn } from '../shared/json-schema.ts'
 import { ownFact } from './own-facts.ts'
@@ -67,3 +68,78 @@ export const unseenBy = (reader: Reader, other: Reader, streams: ReadonlyMap<str
   }
   return [...tally.values()]
 }
+
+/**
+ * One read asked of an implementation: by its path below the capability, with its params and query (every value a
+ * string, as a request gives them), and the reply an author expects of it: the members it names, the rest let be.
+ */
+export type Ask = { read: string; params?: Record<string, string>; query?: Record<string, string>; expect?: unknown }
+
+/**
+ * What an implementation answered an ask: its `reply`, an error it chose (`refused`), a reply its schema doesn't take
+ * (`off`), a throw, no read of that path (`unknown`), or why the throwaway start couldn't ask it (`unasked`): params
+ * or a query it needs, a file it serves, or a member of the ctx that reaches past its own streams.
+ */
+export type Replied = { ask: Ask } & ({ t: 'reply'; reply: unknown } | { t: 'refused'; code: string; message: string } | { t: 'off'; why: string } | { t: 'threw'; why: string } | { t: 'unknown' } | { t: 'unasked'; why: string })
+
+/** Where two replies first part: the path to it (`[1].priority`, empty for the whole reply) and each side's value there. */
+export type Parting = { path: string; a: unknown; b: unknown }
+
+const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+const joined = (at: string, key: string | number) => (typeof key === 'number' ? `${at}[${key}]` : at ? `${at}.${key}` : key)
+
+/** Where `a` and `b` first part, walking arrays by index and objects by member name in order, or none when they are equal. */
+export const partingOf = (a: unknown, b: unknown, at = ''): Parting | undefined => {
+  if (isDeepStrictEqual(a, b)) return undefined
+  if (Array.isArray(a) && Array.isArray(b)) {
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if (i >= a.length || i >= b.length) return { path: joined(at, i), a: a[i], b: b[i] }
+      const parting = partingOf(a[i], b[i], joined(at, i))
+      if (parting) return parting
+    }
+  }
+  if (isPlain(a) && isPlain(b)) {
+    for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
+      const parting = partingOf(a[key], b[key], joined(at, key))
+      if (parting) return parting
+    }
+  }
+  return { path: at, a, b }
+}
+
+/** Where a reply first misses what is expected of it: an object's members it names are walked, anything else is held whole. */
+export const missedOf = (expect: unknown, got: unknown, at = ''): Parting | undefined => {
+  if (isPlain(expect) && isPlain(got)) {
+    for (const key of Object.keys(expect).sort()) {
+      const missed = missedOf(expect[key], got[key], joined(at, key))
+      if (missed) return missed
+    }
+    return undefined
+  }
+  return isDeepStrictEqual(expect, got) ? undefined : { path: at, a: expect, b: got }
+}
+
+/**
+ * An ask compared across two implementations: the `same` reply; replies that `differ`, where they first part, or in
+ * how each answered; or `uncompared`, why one couldn't be asked. Then each `missed` expectation, by stamp.
+ */
+export type Compared = { ask: Ask } & ({ t: 'same' } | { t: 'differ'; parting?: Parting; a: Replied; b: Replied } | { t: 'uncompared'; stamp: string; why: string }) & { missed: { stamp: string; parting: Parting }[] }
+
+/** Each ask, in order, as two implementations replied to it: both lists hold the same asks in the same order. */
+export const compareReplies = (a: { stamp: string; replies: readonly Replied[] }, b: { stamp: string; replies: readonly Replied[] }): Compared[] =>
+  a.replies.map((ra, i) => {
+    const rb = b.replies[i]
+    const { ask } = ra
+    const missed = [[a.stamp, ra] as const, [b.stamp, rb] as const].flatMap(([stamp, r]) => {
+      const parting = ask.expect !== undefined && r.t === 'reply' ? missedOf(ask.expect, r.reply) : undefined
+      return parting ? [{ stamp, parting }] : []
+    })
+    const unasked = [[a.stamp, ra] as const, [b.stamp, rb] as const].find(([, r]) => r.t === 'unasked')
+    if (unasked) return { ask, t: 'uncompared', stamp: unasked[0], why: (unasked[1] as Extract<Replied, { t: 'unasked' }>).why, missed }
+    if (ra.t === 'reply' && rb.t === 'reply') {
+      const parting = partingOf(ra.reply, rb.reply)
+      return parting ? { ask, t: 'differ', parting, a: ra, b: rb, missed } : { ask, t: 'same', missed }
+    }
+    return isDeepStrictEqual(ra, rb) ? { ask, t: 'same', missed } : { ask, t: 'differ', a: ra, b: rb, missed }
+  })
