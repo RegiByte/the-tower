@@ -115,6 +115,7 @@ import { esc } from '../shared/format.ts'
 import { jobsNow } from '../bridge/jobs.ts'
 import { servedShapes, shapesFingerprint, shapesOf } from '../bridge/shapes.ts'
 import { fieldsAt, fieldsOf } from '../shared/fields.ts'
+import { isBadKey, subjectKey } from '../shared/subject-keys.ts'
 import { BUNDLED, MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
 import { previewIn } from '../extensions.ts'
 import { ConfigError, towerHosts, type Config, type Runtime } from '../shared/model.ts'
@@ -620,6 +621,8 @@ export const httpServer = defineResource({
 
     /** The board's fields, or one subject's, read by the running extensions' shapes as every surface reads them. */
     const fieldsRead = (board: Awaited<ReturnType<typeof currentBoard>>, subject: string | undefined): ReadReply => {
+      const read = subject === undefined ? undefined : subjectKey(subject)
+      if (read && isBadKey(read)) return failed('invalid', `${read.message}: ${read.fix}`)
       const shapes = Object.assign({}, ...extensions.accepted().map((a) => servedShapes(a.manifest)))
       return json((subject === undefined ? fieldsOf(board, shapes) : fieldsAt(board, shapes, subject)) satisfies Reads['fields'])
     }

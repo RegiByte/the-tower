@@ -274,7 +274,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Field` | `/lib/board.js` | One field of one subject: the capability that contributed it, its member's name and schema, its label (the schema's `title`, else its name) and its value, with who wrote it and when when its contributor recorded that. |
 | `fieldColumn` | `/lib/board.js` | A field's column, its label qualified by its capability: `Priority · triage`. |
 | `FIELDS_MARK` | `/lib/board.js` | The keyword that marks a fold's `x` property as a map of fields by subject key. |
-| `fieldsAt` | `/lib/board.js` | The fields of one subject, as `fieldsOf` reads them. |
+| `fieldsAt` | `/lib/board.js` | The fields of one subject, as `fieldsOf` reads them, its key read in any spelling `subjectKey` takes: a map holds each key as its subject's key is written (`keyOf`). |
 | `FieldSchema` | `/lib/board.js` | A JSON Schema as `/schema` serves a shape. |
 | `fieldsOf` | `/lib/board.js` | Every field the board holds, by the shapes `/schema` serves (`shapes`, or each capability's from `/schema/shapes/<cap>`): one per member of each entry of every marked map, in the shapes' order then the map's. |
 | `fileButtonsHtml` | `/lib/view.js` | Quiet buttons that show a file or folder in Finder and open it in the user's editor, at `line` when given. |
