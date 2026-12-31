@@ -16,7 +16,8 @@ import { SCENES } from './scenes.js'
  *
  * A door for agents, `window.playground`:
  *   playground.ready()                    resolves once every frame has loaded and wired its scene; rejects once each has
- *                                         settled if any failed, a line per frame failed naming it
+ *                                         settled if any failed, with an AggregateError holding an error per frame failed,
+ *                                         each naming its frame
  *   playground.scenes()                   each scene drawn: its id, title and the steps it offers
  *   playground.cells()                    each frame drawn: its scene, theme and scheme
  *   playground.errors()                   what each frame threw or left unhandled so far, with its scene, theme and scheme
@@ -177,8 +178,8 @@ const drawn = draw().catch((/** @type {Error} */ err) => {
 window.playground = {
   ready: async () => {
     await drawn
-    const failed = (await Promise.allSettled(cells.map((c) => c.steps))).flatMap((r) => (r.status === 'rejected' ? [/** @type {Error} */ (r.reason).message] : []))
-    if (failed.length) throw new Error(failed.join('\n'))
+    const failed = (await Promise.allSettled(cells.map((c) => c.steps))).flatMap((r) => (r.status === 'rejected' ? [/** @type {Error} */ (r.reason)] : []))
+    if (failed.length) throw new AggregateError(failed, failed.map((e) => e.message).join('\n'))
     return true
   },
   scenes: async () => (await drawn, Promise.all(scenes.map(async (s) => ({ id: s.id, title: s.title, steps: Object.keys((await cells.find((c) => c.scene === s)?.steps) ?? {}) })))),

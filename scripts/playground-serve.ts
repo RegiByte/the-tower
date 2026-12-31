@@ -15,9 +15,12 @@ import { freePort } from '../src/headless.ts'
 const PLAYGROUND = path.join(import.meta.dirname, '..', 'renderers', 'playground')
 const TYPES: Record<string, string> = { '.html': 'text/html', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' }
 
-/** Serves the playground, the design and every module it reaches, on a free port. */
+/** Serves the playground, the design and every module it reaches, on a free port; `open` counts the requests not yet answered. */
 export async function servePlayground() {
+  let open = 0
   const server = createServer(async (req, res) => {
+    open++
+    res.once('close', () => open--)
     const url = (req.url ?? '/').split('?')[0]!
     try {
       const own = path.join(PLAYGROUND, url === '/' ? 'index.html' : url.replace(/^\/r\/playground\//, '/'))
@@ -39,5 +42,5 @@ export async function servePlayground() {
   })
   const port = await freePort()
   await new Promise<void>((r) => server.listen(port, '127.0.0.1', r))
-  return { url: `http://127.0.0.1:${port}/`, close: () => server.close() }
+  return { url: `http://127.0.0.1:${port}/`, open: () => open, close: () => server.close() }
 }
