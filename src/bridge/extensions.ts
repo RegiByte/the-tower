@@ -67,7 +67,7 @@ const wordContractNames = (word: Word): string[] => {
  * The names of a manifest's contract, each by its kind: `verbs.<name>`, `reads.<path>`, `facts.<name>`,
  * `streams.<name>.<code>`, `collections.<name>`, its client modules' exports, `client.<module>#<export>`, its words,
  * `hooks.<name>`, `subjects.<kind>`, `regions.<id>`, and each top-level property of the `x` its folds declare,
- * `x.<at>.<property>`.
+ * `x.<at>.<property>`, and each message block a place writes, `message.<at>`.
  */
 const contractNames = (manifest: Manifest, client: ClientRead | undefined): string[] => [
   ...Object.keys(manifest.verbs ?? {}).map((name) => `verbs.${name}`),
@@ -81,10 +81,11 @@ const contractNames = (manifest: Manifest, client: ClientRead | undefined): stri
   ...Object.keys(manifest.subjects ?? {}).map((kind) => `subjects.${kind}`),
   ...Object.keys(manifest.regions ?? {}).map((id) => `regions.${id}`),
   ...xProperties(manifest).map(({ at, property }) => `x.${at}.${property}`),
+  ...messageShapes(manifest).map(([at]) => `message.${at}`),
 ]
 
 /** The kinds of contract name this tower derives: a newer tower's contract may hold kinds it doesn't, which it reads past. */
-const NAME_KINDS = ['verbs', 'reads', 'facts', 'streams', 'collections', 'client', 'words', 'hooks', 'subjects', 'regions', 'x']
+const NAME_KINDS = ['verbs', 'reads', 'facts', 'streams', 'collections', 'client', 'words', 'hooks', 'subjects', 'regions', 'x', 'message']
 
 /** A manifest's contract as `tower extensions freeze` writes it, with the exports of its client folder as `client` read them. */
 export const contractOf = (manifest: Manifest, client: ClientRead | undefined): Contract => ({ provides: capabilityOf(manifest), major: versionOf(manifest.version)[0], names: contractNames(manifest, client) })
@@ -108,6 +109,7 @@ const shapePath = (name: string): string => {
   if (kind === 'streams') return `streams.${rest[0]}.facts.${rest.slice(1).join('.')}.schema`
   if (kind === 'spawn') return `spawn.fields.${rest.join('.')}.schema`
   if (kind === 'x') return `folds.${rest.slice(0, -1).join('.')}.x.properties.${rest.at(-1)}`
+  if (kind === 'message') return rest.join('.') === 'start' ? 'message' : `${rest.join('.')}.message`
   return `${name}.schema`
 }
 
