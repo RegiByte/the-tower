@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "The board carries the floor's present; the archive is a read",
   "summary": "Accepted: the pushed board keeps only the cards a renderer needs to draw the present (on duty, waiting, leaving something running, or started today), with what is derived from history (callsigns of referenced sessions, crews, Tidy's plan) computed in the bridge over every card, and what one renderer alone draws from history (Tower 3D's seats and gallery) derived by that renderer; every other card is served by a read that changes rarely.",
