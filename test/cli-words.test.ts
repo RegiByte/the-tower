@@ -181,6 +181,8 @@ test('the names right after a send\'s home or a reply\'s message are its recipie
   assert.equal(namesBare(send, ['@ARYA-50', '@JEEVES-79']), false)
   assert.equal(namesBare(send, ['#releases', 'the text here']), false)
   assert.equal(namesBare(reply, ['m12', 'JEEVES-79']), true)
+  assert.equal(namesBare(send, ['-h']), false)
+  assert.deepEqual(addressed(send, ['BOB-12', '--help'], onDuty), ['BOB-12', '--help'])
   assert.deepEqual(parseWord('tower m', send, addressed(send, ['@ARYA-50', '@JEEVES-79', 'hi'], onDuty) as string[]), { t: 'input', input: { home: '@ARYA-50', to: ['@JEEVES-79'], text: 'hi' } })
 })
 
