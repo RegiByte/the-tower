@@ -103,6 +103,9 @@ flowchart LR
      items join, a client module its own import from `/x/<cap>/`) is a warning at that key, and that part stays idle
      while the rest runs, under `requires` as under `wants`. The level is decided in one place
      ([`boundProblem`](ref:hub/src/bridge/extensions.ts#boundProblem));
+   - `tower extensions replay` reads a log through two implementations of a capability, from their manifests, and
+     says what each no longer sees of the other's facts: a stream, a code, a fact off its schema, a member undeclared or
+     declared and never written ([`unseenBy`](ref:hub/src/bridge/replay.ts#unseenBy)); an author's tool, refusing nothing;
    - a provider is held to `contract.json`, the names its capability promised at a major
      ([`contractOf`](ref:hub/src/bridge/extensions.ts#contractOf)): replacing a bundled one, it must hold all of the
      bundled one's or it is refused; any other implementation the config names, off or not, at its major and a

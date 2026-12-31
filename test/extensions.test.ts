@@ -2,6 +2,7 @@ import { z } from 'zod'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { undeclaredIn } from '../src/shared/json-schema.ts'
+import { unseenBy } from '../src/bridge/replay.ts'
 import { narrowings } from '../src/shared/narrowings.ts'
 import { chainOrder, contractOf, frozenShapes, goneFrom, mismatchOf, registry, resolve, settingsOn, withRendererLayouts, type Found, type Link, type Outcome, type Resolved } from '../src/bridge/extensions.ts'
 import { floorSettingsOf, matchRead, MAX_DEPTH, nestedIn, qualifiedOf, settingsOf, tooDeep, type Caller, type ExtensionView } from '../src/shared/extensions.ts'
@@ -682,6 +683,39 @@ test("a stored shape that takes less than one frozen at its major is warned agai
   const held = JSON.parse(shapes('tasks', { type: 'string' }))
   assert.deepEqual(frozenShapes(manifest({ type: 'number' }), held), { shapes: held, narrowed: ['streams.log.a.priority changes type from string to number'] })
   assert.deepEqual(frozenShapes(manifest({ type: 'number' }, '2.0'), held).shapes.schemas['streams.log.a'], manifest({ type: 'number' }).streams.log.facts.a.schema)
+})
+
+test("a replay through two implementations says what each no longer sees of the other's facts: a moved stream, a split code, a renamed member", () => {
+  const reader = (id: string, streams: object) => {
+    const r = resolved([ext(id, { provides: 'tasks', version: '1.0', streams })]).accepted.get(id)!
+    return { id, manifest: r.manifest, schemas: r.schemas }
+  }
+  const task = (properties: object) => ({ schema: { type: 'object', required: ['key'], properties: { key: { type: 'string' }, ...properties } } })
+  const a = reader('tasks-a', { log: { scope: 'system', facts: { a: task({ days: { type: 'number' }, assignee: { type: 'string' } }) } } })
+  const b = reader('tasks-b', { log: { scope: 'system', facts: { a: task({ duration: { type: 'number' } }), s: task({ assignee: { type: 'string' } }) } }, items: { scope: 'system', facts: { a: task({}) } } })
+  const at = Date.parse('2026-12-01T00:00:00Z')
+  const streams = new Map([
+    ['tasks.log', [
+      [at, 'a', { key: 't1', days: 3, assignee: 'x' }, 'tasks-a@1.0'],
+      [at + 1, 'a', { key: 't2', duration: 2 }, 'tasks-b@1.0'],
+      [at + 2, 's', { key: 't2', assignee: 'y' }, 'tasks-b@1.0'],
+      [at + 3, 'a', { key: 't3', days: 1 }, 'tasks-a@1.0'],
+    ] as StreamFact[]],
+    ['tasks.items', [[at + 4, 'a', { key: 't4' }, 'tasks-b@1.0']] as StreamFact[]],
+  ])
+  const words = (unseen: ReturnType<typeof unseenBy>) => unseen.map((u) => [u.stream, u.code, u.writer, u.why, u.count])
+  assert.deepEqual(words(unseenBy(a, 'tasks-b', streams)), [
+    ['tasks.log', 'a', 'tasks-b@1.0', "doesn't declare duration", 1],
+    ['tasks.log', 's', 'tasks-b@1.0', 'declares no code s', 1],
+    ['tasks.log', 'a', 'tasks-b', "declares days, which none of tasks-b's facts holds", 1],
+    ['tasks.log', 'a', 'tasks-b', "declares assignee, which none of tasks-b's facts holds", 1],
+    ['tasks.items', 'a', 'tasks-b@1.0', 'declares no stream items', 1],
+  ])
+  assert.deepEqual(words(unseenBy(b, 'tasks-a', streams)), [
+    ['tasks.log', 'a', 'tasks-a@1.0', "doesn't declare days", 2],
+    ['tasks.log', 'a', 'tasks-a@1.0', "doesn't declare assignee", 1],
+    ['tasks.log', 'a', 'tasks-a', "declares duration, which none of tasks-a's facts holds", 2],
+  ])
 })
 
 test("items into a collection of a capability it wants are a note while that capability doesn't run, and a warning when it runs without the collection", () => {

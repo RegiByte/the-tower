@@ -596,7 +596,18 @@ schema, naming each way: a member gone (removed or renamed, which a schema can't
 newly required, a value it no longer takes, or a `pattern`, `format` or bound added or tightened. Nothing is refused
 for it. The check compares `properties`, `items`, `additionalProperties` (a map's values), `required`, `type`, `enum`, `const` and an open enum's `anyOf` of
 `const`s; a narrowing inside `allOf`, `if`, `not` or a `$ref` goes unseen, and neither the shape check nor the names
-one sees a changed meaning under the same shape. At a new major it may leave a client file out, and the tower page
+one sees a changed meaning under the same shape.
+
+**The replay** (since 2.%NEXT:tower%). `tower extensions replay <dir> <other-dir> <streams-dir>` reads a folder of
+streams (`<cap>.<stream>/YYYY-MM.jsonl`, such as a copy of `streams/system/`) through two implementations of one
+capability, from their manifests alone, each way, and says what each no longer sees of the facts: a stream or a code
+its manifest doesn't declare, a fact off its schema, a member a fact holds that it doesn't declare, and a member it
+declares that none of the other's facts of that code holds (a rename, `days` written as `duration`), each counted
+with who wrote it, from the lines' writer stamps, and when the first was. Give it a log both have written in turn
+(one, then the other, then the first again) to read both ways what each wrote. It reports and refuses nothing. It
+proves what the log holds and no more, and it compares the facts each manifest reads, not what each fold answers: a
+meaning changed under the same shape (a priority whose 1 starts meaning low) shows only in the answers an author
+expects of the fold. At a new major it may leave a client file out, and the tower page
 goes on without what that file drew.
 
 **What it takes from others** (since 2.208). The names a manifest takes from another capability are checked against its running

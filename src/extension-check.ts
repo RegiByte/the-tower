@@ -4,7 +4,7 @@
  * `start` returns what the manifest declares (`mismatch`) and its folds what the running tower's board takes
  * (`fold-check.ts`); `tower extensions freeze <dir>` writes its `contract.json`.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Board } from './bridge/board.ts'
@@ -12,6 +12,9 @@ import { contractOf, frozenShapes, goneFrom, parseContract, parseShapes, readOne
 import { CliError } from './cli-error.ts'
 import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, discover, foundIn, MANIFEST_FILE, SHAPES_FILE } from './extensions.ts'
 import { readStamps } from './shared/versions.ts'
+import { unseenBy, type Reader, type Unseen } from './bridge/replay.ts'
+import { streamFacts, type StreamFact } from './bridge/streams.ts'
+import { logBytes, logFilesIn } from './tail.ts'
 import { rendererRegions } from './renderers.ts'
 import { runProcess } from './run.ts'
 import { claudeOnlyIn, skillsIn } from './skills.ts'
@@ -132,4 +135,44 @@ export const freezeFolder = (dir: string): { file: string; names: number; major:
   writeFileSync(file, `${JSON.stringify(contract, null, 2)}\n`)
   writeFileSync(path.join(dir, SHAPES_FILE), `${JSON.stringify(shapes, null, 2)}\n`)
   return { file, names: contract.names.length, major: contract.major, provides: contract.provides, shapes: Object.keys(shapes.schemas).length, narrowed }
+}
+
+/** A folder's implementation as the replay reads it, or a refusal naming why it can't be read. */
+const readerIn = (dir: string): Reader => {
+  const raw = JSON.parse(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8')) as { id?: unknown }
+  const found = foundIn(typeof raw.id === 'string' ? raw.id : path.basename(dir), false, dir)
+  const read = readOne(found, { path: dir }, API_VERSION)
+  const errors = read.problems.filter((p) => p.level === 'error')
+  if (!read.manifest || !read.schemas || errors.length) throw new CliError(`${dir} doesn't load: ${errors.map((p) => p.message).join('; ')}`, 'tower extensions check <dir> says each problem')
+  return { id: read.manifest.id, manifest: read.manifest, schemas: read.schemas }
+}
+
+/** Each stream folder below `dir` (`<cap>.<stream>/`, as a system's or a project's streams hold them) with its facts in order. */
+const fixtureStreams = (dir: string): Map<string, StreamFact[]> => {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new CliError(`${dir} is no folder of streams`, 'give the folder holding <cap>.<stream>/YYYY-MM.jsonl, such as a copy of streams/system/')
+  return new Map(
+    readdirSync(dir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => {
+        const folder = path.join(dir, d.name)
+        const files = logFilesIn(readdirSync(folder).filter((f) => /^\d{4}-\d{2}\.jsonl(\.gz)?$/.test(f))).sort()
+        return [d.name, files.flatMap((f) => streamFacts(logBytes(path.join(folder, f)).toString('utf8')).facts)] as const
+      }),
+  )
+}
+
+/** What each of two implementations no longer sees of a fixture's streams, one way and then the other. */
+export type Replay = { a: string; b: string; aReading: Unseen[]; bReading: Unseen[] }
+
+/**
+ * The replay of a fixture's streams through two implementations of one capability, from their manifests alone: what
+ * each no longer sees of facts the other, or anyone, wrote. Refused when either doesn't load or they provide
+ * different capabilities.
+ */
+export const replayFolders = (dirA: string, dirB: string, streamsDir: string): Replay => {
+  const [a, b] = [readerIn(dirA), readerIn(dirB)]
+  const [capA, capB] = [capabilityOf(a.manifest), capabilityOf(b.manifest)]
+  if (capA !== capB) throw new CliError(`${a.id} provides ${capA} and ${b.id} provides ${capB}: a replay reads two implementations of one capability`, 'name two folders that provide the same capability')
+  const streams = fixtureStreams(streamsDir)
+  return { a: a.id, b: b.id, aReading: unseenBy(a, b.id, streams), bReading: unseenBy(b, a.id, streams) }
 }

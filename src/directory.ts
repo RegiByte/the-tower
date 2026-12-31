@@ -47,7 +47,7 @@ import { mediaTypeOf } from './shared/media.ts'
 import { contributedRefusal } from './bridge/stores.ts'
 import { isMidTurn } from './bridge/status.ts'
 import { CliError, isSandboxed, sandboxRefused } from './cli-error.ts'
-import { checkFolder, freezeFolder } from './extension-check.ts'
+import { checkFolder, freezeFolder, replayFolders, type Replay } from './extension-check.ts'
 import { plural, when, ago, sizeOf, base, modelName, sliceWhole } from './shared/format.ts'
 import type { LaunchPart, LaunchText } from './shared/launch.ts'
 import type { MachineRead } from './shared/api.ts'
@@ -1090,6 +1090,12 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       console.log(read.extensions.length ? read.extensions.flatMap(extensionCliLines).join('\n') : 'The tower runs no extensions: the config adds them under extensions (docs/config.md).')
       return
     }
+    if (sub === 'replay') {
+      if (rest.length !== 2 || !arg) throw new CliError(usageLine('extensions'))
+      const replay = replayFolders(path.resolve(arg), path.resolve(rest[0]), path.resolve(rest[1]))
+      console.log(replayLines(replay).join('\n'))
+      return
+    }
     if (!['restart', 'check', 'freeze'].includes(sub) || !arg || rest.length) throw new CliError(usageLine('extensions'))
     if (sub === 'freeze') {
       const frozen = freezeFolder(path.resolve(arg))
@@ -1376,4 +1382,13 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     await command(...call)
     console.log(`Let ${card.callsign} go: it is off duty, and its conversation can still be resumed from the floor's archive.`)
   },
+}
+
+/** A replay in words: each way, what the reader no longer sees, by stream and code, counted, with who wrote it and when the first was. */
+const replayLines = ({ a, b, aReading, bReading }: Replay): string[] => {
+  const way = (reader: string, unseen: Replay['aReading']) => [
+    unseen.length ? `${reader} no longer sees:` : `${reader} sees every fact and member of the log.`,
+    ...unseen.map((u) => `  ${u.stream}${u.code ? ` ${u.code}` : ''}: ${u.count} fact${u.count === 1 ? '' : 's'}${u.writer ? ` written by ${u.writer}` : ', unstamped'}, ${reader} ${u.why} (the first at ${new Date(u.firstAt).toISOString()})`),
+  ]
+  return [...way(a, aReading), ...way(b, bReading), 'This compares the facts each manifest reads, not what each fold answers: a meaning changed under the same shape shows only in the answers you expect of it.']
 }
