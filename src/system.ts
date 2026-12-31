@@ -11,7 +11,7 @@ import { Worker } from 'node:worker_threads'
 import { factsAfter, type Session } from './bridge/facts.ts'
 import { readArchive, replayArchives } from './replay.ts'
 import { foldLog } from './checkpoints.ts'
-import { streamFacts, type StreamFact, type StreamText } from './bridge/streams.ts'
+import { streamFacts, type ReadPast, type StreamFact, type StreamText } from './bridge/streams.ts'
 import { frozen } from './shared/frozen.ts'
 import type { Peer, Resource } from './bridge/resources.ts'
 import type { FirstRead, RepoRead } from './bridge/worktrees.ts'
@@ -175,12 +175,6 @@ const streamMonthsIn = (paths: SystemPaths): StreamMonth[] => {
     ...monthsIn(paths.messaging, (file) => path.join('messaging', path.basename(file))),
   ]
 }
-
-/**
- * Why a fold reads a fact past without stepping it: its code is one the reader declares no schema for (`unknown`), or
- * the fact fails the reader's schema for its code (`off`), `why` its first failing place.
- */
-export type ReadPast = { t: 'unknown' } | { t: 'off'; why: string }
 
 /**
  * A stream folded as its facts arrive: `system`'s one, or each project's. `readsPast` says why `step` never sees a

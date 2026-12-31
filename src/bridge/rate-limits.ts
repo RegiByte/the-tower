@@ -5,10 +5,10 @@
  */
 import type { CommandLimits } from './board.ts'
 import { limitsRead, type Facts, type RateLimit } from './facts.ts'
-import type { StreamFact } from './streams.ts'
+import { offSchema, type ReadPast, type StreamFact } from './streams.ts'
 import { capabilityOf, streamFolder, type Manifest } from '../shared/extensions.ts'
 import { commandNames, type Config, type SessionHeader } from '../shared/model.ts'
-import type { RateLimitsReading } from '../shared/rate-limits.ts'
+import { RateLimitsReading } from '../shared/rate-limits.ts'
 
 /**
  * Extra usage: credits spent past the plan's limits, up to a monthly limit, in `currency` units, as read `at` (epoch
@@ -131,8 +131,12 @@ export const commandLimits = ({ command, sessions, streams }: Account<{ facts: P
   }
 }
 
-/** A system stream whose facts hold rate-limit readings: its folder, and what of a fact is one (`undefined` for none). */
-type ReadingStream = { folder: string; reading: (code: string, fact: unknown) => RateLimitsReading | undefined }
+/**
+ * A system stream whose facts hold rate-limit readings: its folder, what of a fact is one (`undefined` for none), and
+ * which facts the core reads past: one of a kinded code off the kind's schema, which another implementation of the
+ * capability may have written.
+ */
+type ReadingStream = { folder: string; reading: (code: string, fact: unknown) => RateLimitsReading | undefined; readsPast: (fact: StreamFact) => ReadPast | undefined }
 
 /**
  * Every system stream of `manifests` whose fact codes declare the kind, once per folder. Read from what the manifests
@@ -146,7 +150,14 @@ export const readingStreams = (manifests: Manifest[]): ReadingStream[] => {
       const folder = streamFolder(`${capabilityOf(manifest)}.${name}`)
       const kinded = new Set(Object.entries(stream.facts).flatMap(([code, f]) => (f.kind === 'tower/rate-limits' ? [code] : [])))
       if (found.has(folder) || !kinded.size) continue
-      found.set(folder, { folder, reading: (code, fact) => (kinded.has(code) ? (fact as RateLimitsReading) : undefined) })
+      found.set(folder, {
+        folder,
+        reading: (code, fact) => (kinded.has(code) ? (fact as RateLimitsReading) : undefined),
+        readsPast: ([, code, fact]) => {
+          const read = kinded.has(code) ? RateLimitsReading.safeParse(fact) : undefined
+          return read?.success === false ? offSchema(read.error.issues) : undefined
+        },
+      })
     }
   }
   return [...found.values()]
