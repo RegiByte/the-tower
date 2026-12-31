@@ -467,6 +467,7 @@ const CORE_READS: string[] = Object.keys({
   'titles/shown/<id>': true,
   extensions: true,
   'extensions/preview': true,
+  'extensions/preview/toggle': true,
   'runtimes/claude/launch': true,
   'runtimes/codex/launch': true,
   'runtimes/opencode/launch': true,

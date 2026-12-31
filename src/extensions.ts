@@ -229,8 +229,19 @@ type Candidate = { id: string; path: string; entry: Omit<ExtensionConfig, 'path'
  * nothing started: what `GET /extensions/preview` answers. Its entry is laid over the one the id has now, so a new
  * folder for an extension keeps its `off` and `settings` unless the candidate sets them.
  */
-export const previewIn = (config: Config, { id, path: dir, entry }: Candidate): ExtensionPreview => {
-  const withIt: Config = { ...config, extensions: { ...config.extensions, [id]: { ...config.extensions?.[id], ...entry, path: dir } } }
+export const previewIn = (config: Config, { id, path: dir, entry }: Candidate): ExtensionPreview =>
+  previewWith(config, id, { ...config.extensions?.[id], ...entry, path: dir })
+
+/**
+ * What the config would make of the extension `id` turned off or on, with nothing started: what `GET
+ * /extensions/preview/toggle` answers. Undefined for an id no extension folder has.
+ */
+export const previewToggleIn = (config: Config, { id, off }: { id: string; off: boolean }): ExtensionPreview | undefined =>
+  discover(config).some((f) => f.id === id) ? previewWith(config, id, { ...config.extensions?.[id], off }) : undefined
+
+/** `id`'s outcome with `entry` as its config entry, and each other extension's that changes from the config as it is. */
+const previewWith = (config: Config, id: string, entry: ExtensionConfig): ExtensionPreview => {
+  const withIt: Config = { ...config, extensions: { ...config.extensions, [id]: entry } }
   return previewOf(resolve(discover(config), config, API_VERSION), resolve(discover(withIt), withIt, API_VERSION), id)
 }
 
