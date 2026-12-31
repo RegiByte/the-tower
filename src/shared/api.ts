@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.206'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -243,7 +243,7 @@ const carried = {
 /** Who a message reached, by worker: its name now, whether it is on duty and whether its session runs, so a sender sees mail to a worker that isn't running for what it is. */
 const reachedParty = z.object({ w: z.string(), name: z.string(), onDuty: z.boolean(), live: z.boolean().describe('Its session runs. On duty and not live: it reads its mail once it is resumed. @since 2.109') })
 
-const followTarget = id.describe('A thread by any message number of its root (`m412`, `412`, `thread:412`), `#<channel>`, an absolute path (its document), or a home key, a subject home among them: a key of an own kind of an extension that declares `threads` (since 2.%NEXT:tower%). Never an inbox: its mail reaches its owner already.')
+const followTarget = id.describe('A thread by any message number of its root (`m412`, `412`, `thread:412`), `#<channel>`, an absolute path (its document), or a home key, a subject home among them: a key of an own kind of an extension that declares `threads` (since 2.206). Never an inbox: its mail reaches its owner already.')
 
 const worktreeOnly = z.array(z.string()).optional().describe("Absolute paths in the sender's worktree with no main copy. Present only when there are files to preserve. @since 2.163")
 const messageWritten = z.object({ t: z.literal('written'), n: messageNumber.describe("The fact's number in the messaging log: a message's id, `m<n>`.") })
@@ -267,7 +267,7 @@ const MESSAGING_VERBS = {
     input: z
       .strictObject({
         home: id.describe(
-          'Where the thread opens: `#<channel>`, `@CALLSIGN` or `@user` (their inbox), a worker key, an absolute path (its document), or a home key (`channel:3`, `inbox:<key>`, `doc:…`, `path:…`, or a subject home, a key of an own kind of an extension that declares `threads`, since 2.%NEXT:tower%). The user naming a worker by callsign or key writes to it from their own inbox, `inbox:user`, the worker in `to` (since 2.110).',
+          'Where the thread opens: `#<channel>`, `@CALLSIGN` or `@user` (their inbox), a worker key, an absolute path (its document), or a home key (`channel:3`, `inbox:<key>`, `doc:…`, `path:…`, or a subject home, a key of an own kind of an extension that declares `threads`, since 2.206). The user naming a worker by callsign or key writes to it from their own inbox, `inbox:user`, the worker in `to` (since 2.110).',
         ),
         ...carried,
       })
@@ -967,7 +967,7 @@ const MESSAGING_QUERIES = {
       keys: z.string().min(1).max(12000).describe('Newline-separated keys: subject keys (`message:412`, `doc:<floor>/<repo>/<path>`, `lines:<session>/<repo>/<path>#3-5`, an extension\'s own `<cap>.<kind>:…`), a channel, inbox or path home, `m412`, `#channel`, or a URL an extension\'s `links` claims.'),
       limit: z.coerce.number().int().positive().default(50).describe('At most this many messages per key, newest first.'),
     })
-    .describe("What points at each key, newest first: messages whose thread is homed on it (one per thread, its root), whose sources or inline `tower:` links name it, whose current labels point at it, or whose words mention it where a reader links the mention (`m412` naming a message, `#channel` naming a channel now, a document's path as a message read resolves it, a URL an extension's `links` claims), outside code. A worker's lines count under their file and the document's home, a copy under its document. Each row says how it points, its place and quote, its first line, and every key it points at, each one this read takes: depth is the caller's. Addressees, replies, bare callsigns, shas and loose words don't count. Read from the log when asked, never indexed. @since 2.%NEXT:tower%"),
+    .describe("What points at each key, newest first: messages whose thread is homed on it (one per thread, its root), whose sources or inline `tower:` links name it, whose current labels point at it, or whose words mention it where a reader links the mention (`m412` naming a message, `#channel` naming a channel now, a document's path as a message read resolves it, a URL an extension's `links` claims), outside code. A worker's lines count under their file and the document's home, a copy under its document. Each row says how it points, its place and quote, its first line, and every key it points at, each one this read takes: depth is the caller's. Addressees, replies, bare callsigns, shas and loose words don't count. Read from the log when asked, never indexed. @since 2.206"),
   'messaging/locations': z
     .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })
     .describe('The home and thread root of each message, omitting unknown numbers. @since 2.158'),

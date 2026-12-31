@@ -87,7 +87,7 @@ const subjectRefusal = (world: World, kinds: ThreadKinds, home: string): Refusal
 
 /**
  * A home a thread can open at: a channel that exists, the user's or a worker's inbox, a document, a path, or a subject
- * home, a subject of a running extension's own kind that declares `threads` (@since 2.%NEXT:tower%).
+ * home, a subject of a running extension's own kind that declares `threads` (@since 2.206).
  */
 const notHome = (state: State, world: World, home: string): Refusal | undefined => {
   const place = placeOf(home)

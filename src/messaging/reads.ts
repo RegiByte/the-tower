@@ -68,7 +68,7 @@ export type MessageView = Message & {
  * names it (`inline`), one of its labels points at it, with the word and who set it (`label`), its words mention it where a
  * reader links the mention (`mention`: `m412`, `#releases`, a document's path, as written), or a URL in it that an
  * extension's `links` claims names it (`link`). A `#channel` mention points at the channel holding that name now.
- * @since 2.%NEXT:tower%
+ * @since 2.206
  */
 export type RefWay =
   | { how: 'home'; key: string }
@@ -81,14 +81,14 @@ export type RefWay =
 /**
  * A message that points at a key: where it is (its thread's root and home, named in the answer's `names`), who wrote it
  * and when, every way it points there, its first line, and every key it points at, each one a key `messaging/refs` takes.
- * @since 2.%NEXT:tower%
+ * @since 2.206
  */
 export type RefRow = { m: number; root: number; home: string; author: Party; at: string; ways: RefWay[]; snippet: string; keys: string[] }
 
 /**
  * The homes and follow targets a read mentions, each by its key, as a person names them: `#releases`, `@HOLMES-42`,
  * `@user`, `./kb/x.md` (a document by its path in its repo), an absolute path, `thread m412`; a subject home by the name
- * its `SubjectView` gives (@since 2.%NEXT:tower%), its key for a kind nothing running declares. @since 2.109
+ * its `SubjectView` gives (@since 2.206), its key for a kind nothing running declares. @since 2.109
  */
 export type Names = Record<string, string>
 
@@ -128,7 +128,7 @@ export type MessagingReads = {
   'messaging/locations': { locations: { n: number; root: number; home: string; author: string; peers: string[] }[] }
   /**
    * What points at each key asked, newest first: the subject it names as it is now (none for a home or a kind nothing
-   * running knows), how many messages point there before the limit, and those messages. @since 2.%NEXT:tower%
+   * running knows), how many messages point there before the limit, and those messages. @since 2.206
    */
   'messaging/refs': { refs: { key: string; subject?: SubjectView; total: number; rows: RefRow[] }[]; names: Names }
   /** Matching threads by latest activity, with the count before the limit. @since 2.170 */
