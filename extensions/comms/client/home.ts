@@ -980,7 +980,13 @@ export const thread: Mount = async (host, ctx) => {
   let at = ctx.subject!
   let board = ctx.board
   let drawn: Awaited<ReturnType<Mount>> | undefined
+  let closed = false
   let mounting = Promise.resolve()
+  /** Messages' own view state, so a reply typed here is the draft Messages keeps for that thread. */
+  const state = {
+    get: (key: string) => ctx.tower.store.get(`view.${ID}.${key}`),
+    set: (key: string, value: unknown) => ctx.tower.store.set(`view.${ID}.${key}`, value),
+  }
   const draw = (subject: Subject) => {
     const root = (subject.value as { root: number }).root
     drawn?.close()
@@ -988,18 +994,17 @@ export const thread: Mount = async (host, ctx) => {
     const inner = document.createElement('div')
     inner.dataset.view = ID
     host.replaceChildren(inner)
+    const gone = (said: string) => void (inner.innerHTML = `<style>${viewLayer(STYLE)}</style><p class="gone">${esc(said)}</p>`)
     mounting = ctx.tower.get(`messaging/thread/${root}?limit=1` as 'messaging/thread/<m>').then(
       async (t) => {
-        const mounted = await messages(inner, { ...ctx, board, subject, args: argsOf({ home: t.home, open: root }) }, { t: 'thread' })
-        if (!inner.isConnected) return mounted.close()
+        const mounted = await messages(inner, { ...ctx, state, board, subject, args: argsOf({ home: t.home, open: root }) }, { t: 'thread' })
+        if (closed || !inner.isConnected) return mounted.close()
         drawn = mounted
         mounted.update(board, subject)
       },
-      (err: Error & { code?: string }) => {
-        const said = err.code === 'not_found' ? `No thread m${root} in the tower's messages: it may have been written on another tower.` : `Thread m${root} couldn't be read: ${err.message}`
-        inner.innerHTML = `<style>${viewLayer(STYLE)}</style><p class="gone">${esc(said)}</p>`
-      },
-    )
+      (err: Error & { code?: string }) =>
+        gone(err.code === 'not_found' ? `No thread m${root} in the tower's messages: it may have been written on another tower.` : `Thread m${root} couldn't be read: ${err.message}`),
+    ).catch((err: Error) => gone(`Thread m${root} couldn't be drawn: ${err.message}`))
   }
   draw(at)
   await mounting
@@ -1013,6 +1018,7 @@ export const thread: Mount = async (host, ctx) => {
       drawn?.visible?.(on)
     },
     close() {
+      closed = true
       drawn?.close()
       drawn = undefined
     },
@@ -1656,7 +1662,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, frame: Frame): Promise<
         e.preventDefault()
         return inside.show(inside.preview, goes)
       }
-      const here = !partOfPlace && goes.home === place.home && goes.open === place.open
+      const here = (!partOfPlace || goes.at !== undefined) && goes.home === place.home && goes.open === place.open
       if (here || !kit.href) e.preventDefault()
       if (here && goes.at !== undefined) return arrive(goes.at)
       if (here) return void host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
