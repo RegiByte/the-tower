@@ -110,7 +110,8 @@ user may replace it by providing `policies`.
   runs, each worker as it is now, the archive included; `policies/list/<project>`, what `tower x policies list`
   prints, and `policies/run-lines/<project>`, what `tower x policies runs` prints, in the extension's words
   ([`policiesLines`](ref:hub/extensions/policies/cli.ts#policiesLines)). `run-now` and `approve-now` are the words a
-  worker types, naming a policy by its tag: `run` and `approve` take the slot or the hash a renderer holds.
+  worker types, naming a policy by its tag, its id or `policies/<id>` as the core's kept-item verbs do, a tag two
+  policies share naming neither: `run` and `approve` take the slot or the hash a renderer holds.
 - *The runner.* [`standing`](ref:hub/extensions/policies/client/policies.ts#standing) says where a policy stands, and
   [`decide`](ref:hub/extensions/policies/client/policies.ts#decide) what a runner does with a due slot, from the board
   alone: passed as `paused` while a pause holds when the slot is decided, its check not run; held while live is full; the check first; run when `auto` and approved; else offered. The core's slot loop

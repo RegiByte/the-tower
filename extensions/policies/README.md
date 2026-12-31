@@ -42,7 +42,8 @@ lone-pelican  Release notes draft  Fridays at 16:00 (UTC)
 
 `tower x policies approve-now <tag>` approves a policy's words as they are now, `tower x policies run-now <tag>` starts
 it now or takes its open offer, `tower x policies pause-now <tag> [--for 30m|2h|7d]` pauses it and `resume-now <tag>`
-ends the pause, and `tower x policies runs [<tag>]` lists a policy's latest runs.
+ends the pause, and `tower x policies runs [<tag>]` lists a policy's latest runs. Each takes a policy's id, or
+`policies/<id>`, as well as its tag; a tag two policies share is refused, naming both.
 
 ### The workers
 
