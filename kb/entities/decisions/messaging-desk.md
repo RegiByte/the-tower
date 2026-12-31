@@ -42,6 +42,11 @@
   whoever called it, its verbs on the message as `via`; one that must speak as its extension calls through the
   start ctx's `call`, captured at start. An extension catches up with the facts read from a cursor it stores, and
   derives what it already did from its own messages (`messaging/sent`), so a lost cursor never posts twice.
+- *On the board.* The board carries what is pending for the user as `board.mail`, and each worker's pending messages
+  counted by the home of their thread as `board.pending` (by worker key, a worker with none left out), read from the
+  desk once per state its log holds ([`pendingCounts`](ref:hub/src/messaging/desk.ts#messagingDesk)): a card's badge
+  for its mail at one home, such as a review's, is that home's count, the same number on every renderer, cleared as the
+  worker answers or acknowledges it.
 - *The live view* ([`live`](ref:hub/src/messaging/desk.ts#messagingDesk), `messaging/live` on the mux): the log's
   last `n` as a snapshot, then each fact once the writer has it durable
   ([`onWrite`](ref:hub/src/messaging/writer.ts#Writer)), enriched as the facts read gives it. It holds no backlog:

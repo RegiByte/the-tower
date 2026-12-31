@@ -483,6 +483,15 @@ export const MAIL_PREVIEW = 160
 /** A message pending for the user as messaging gives it: its number, when (epoch ms), its author's worker key, its first line. */
 export type PendingMail = { m: number; at: number; w: string; text: string }
 
+/** Each worker's pending messages counted by the home of their thread, by worker key, as messaging holds them. */
+export type PendingCounts = Map<string, Record<string, number>>
+
+/** `counts` of the workers whose cards the board holds. */
+const workersPending = (counts: PendingCounts, cards: Card[]): Record<string, Record<string, number>> => {
+  const held = new Set(cards.map(workerKeyOf))
+  return Object.fromEntries([...counts].filter(([w]) => held.has(w)))
+}
+
 /**
  * `mail` as the board carries it, each author named: the user by the config, a worker by its latest card's callsign, an
  * extension (`x:<id>`) and a worker no card holds by their key.
@@ -570,6 +579,13 @@ export type Board = {
   dismissed: string[]
   /** The messages pending for the user in the tower's messaging, oldest first: they need the user. @since 2.194 */
   mail: BoardMail[]
+  /**
+   * The messages each worker on the board still has in the tower's messaging, counted by the home of their thread (a
+   * channel's, an inbox's, a document's, a subject's key), by worker key (`workerKeyOf`): a worker with none is left
+   * out, and so is the user, whose are `mail`. A card's badge for its mail at one home is that home's count, the same on
+   * every renderer. @since 2.%NEXT:tower%
+   */
+  pending: Record<string, Record<string, number>>
   /**
    * The workers with an answer the user hasn't seen (`marks/seen`), nothing stuck: each in a standing `done` wait, keyed
    * as that wait, or gone home within `finishedDays`, nobody's hire, with what it said after the user's first mark,
@@ -1474,6 +1490,8 @@ export type SystemView = {
   marks: Marks
   /** The messages pending for the user, as messaging holds them now; none while its log is closed. */
   mail: PendingMail[]
+  /** Each worker's pending messages counted by home, as messaging holds them now; none while its log is closed. */
+  pending: PendingCounts
   /** The machine short of memory or disk, as the last scan found it; `undefined` while it isn't. */
   pressure: Pressure | undefined
   now: number
@@ -1590,6 +1608,7 @@ export const boardOf = (view: SystemView, { chains, continued, nameOf }: Indices
     finishedDays: config.retention?.finishedDays ?? FINISHED_DAYS,
     dismissed: [],
     mail: boardMail(view.mail, cards, userName(config)),
+    pending: workersPending(view.pending, cards.filter(kept)),
     archiveAt: archiveAtOf(entries.filter((e) => !presentIds.has(e.id))),
     limits,
     extensions,

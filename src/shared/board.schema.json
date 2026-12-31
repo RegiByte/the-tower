@@ -137,6 +137,16 @@
           },
           "description": "The messages pending for the user in the tower's messaging, oldest first: they need the user."
         },
+        "pending": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "description": "The messages each worker on the board still has in the tower's messaging, counted by the home of their thread (a channel's, an inbox's, a document's, a subject's key), by worker key (`workerKeyOf`): a worker with none is left out, and so is the user, whose are `mail`. A card's badge for its mail at one home is that home's count, the same on every renderer."
+        },
         "finished": {
           "type": "array",
           "items": {
@@ -314,6 +324,7 @@
         "waiting",
         "dismissed",
         "mail",
+        "pending",
         "finished",
         "snoozed",
         "finishedDays",
