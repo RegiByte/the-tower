@@ -5,6 +5,14 @@
     "facts.title": {
       "type": "string",
       "maxLength": 200
+    },
+    "spawn.title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "x.card.title": {
+      "type": "string",
+      "maxLength": 200
     }
   }
 }

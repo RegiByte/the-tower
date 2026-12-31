@@ -5,7 +5,7 @@
  * resolved and how each start went.
  */
 import { contributionsOf, previewContributions } from './contributions.ts'
-import { xProperties } from './shapes.ts'
+import { shapesOf, xProperties } from './shapes.ts'
 import { offeredSettings } from '../shared/settings-offered.ts'
 import { closedAt, zodOf } from '../shared/json-schema.ts'
 import { narrowings } from '../shared/narrowings.ts'
@@ -94,21 +94,14 @@ type Shapes = { provides: string; major: number; schemas: Record<string, Record<
 
 const ShapesFile = z.looseObject({ provides: z.string(), major: z.int().nonnegative(), schemas: z.record(z.string(), z.record(z.string(), z.unknown())) })
 
-/** A stored shape of a manifest: its contract name, where its schema sits in the manifest, and the schema. */
-type Shape = { name: string; at: string; schema: Record<string, unknown> }
-
-/** The stored shapes a manifest declares, each a value a replacement reads: its stream codes', session facts' and folds' top-level `x` properties' schemas. */
-const shapesOf = (manifest: Manifest): Shape[] => [
-  ...Object.entries(manifest.streams ?? {}).flatMap(([name, stream]) => Object.entries(stream.facts).map(([code, f]) => ({ name: `streams.${name}.${code}`, at: `streams.${name}.facts.${code}.schema`, schema: f.schema }))),
-  ...Object.entries(manifest.facts ?? {}).map(([name, f]) => ({ name: `facts.${name}`, at: `facts.${name}.schema`, schema: f.schema })),
-  ...Object.entries(manifest.folds ?? {})
-    .filter(([at, spec]) => X_AT.test(at) && !spec.project)
-    .flatMap(([at, spec]) =>
-      Object.entries((spec.x?.properties as Record<string, unknown> | undefined) ?? {}).flatMap(([property, schema]) =>
-        typeof schema === 'object' && schema !== null ? [{ name: `x.${at}.${property}`, at: `folds.${at}.x.properties.${property}`, schema: schema as Record<string, unknown> }] : [],
-      ),
-    ),
-]
+/** Where a shape's schema sits in its manifest, from its contract name: `streams.log.a` at `streams.log.facts.a.schema`. */
+const shapePath = (name: string): string => {
+  const [kind, ...rest] = name.split('.')
+  if (kind === 'streams') return `streams.${rest[0]}.facts.${rest.slice(1).join('.')}.schema`
+  if (kind === 'spawn') return `spawn.fields.${rest.join('.')}.schema`
+  if (kind === 'x') return `folds.${rest.slice(0, -1).join('.')}.x.properties.${rest.at(-1)}`
+  return `${name}.schema`
+}
 
 /** A `contract.schemas.json` as shapes, or why it is none. */
 export const parseShapes = (text: string): Shapes | string => {
@@ -130,7 +123,7 @@ export const frozenShapes = (manifest: Manifest, held: Shapes | undefined): { sh
   const before = held && held.major === major && held.provides === capabilityOf(manifest) ? held.schemas : {}
   const narrowed: string[] = []
   const schemas = Object.fromEntries(
-    shapesOf(manifest).map(({ name, schema }) => {
+    Object.entries(shapesOf(manifest)).map(([name, schema]) => {
       const was = before[name]
       const lost = was ? narrowings(was, schema) : []
       narrowed.push(...lost.map((n) => `${n.at ? `${name}.${n.at}` : name} ${n.words}`))
@@ -146,11 +139,11 @@ export const frozenShapes = (manifest: Manifest, held: Shapes | undefined): { sh
  */
 const narrowedShapes = (manifest: Manifest, shapes: Shapes, whose: string): LoadProblem[] => {
   if (versionOf(manifest.version)[0] !== shapes.major || capabilityOf(manifest) !== shapes.provides) return []
-  return shapesOf(manifest).flatMap(({ name, at, schema }) => {
+  return Object.entries(shapesOf(manifest)).flatMap(([name, schema]) => {
     const was = shapes.schemas[name]
     const lost = was ? narrowings(was, schema) : []
     return lost.length
-      ? [warn('contract', `${name} takes less than ${whose} froze at ${shapes.provides} ${shapes.major}.x: ${lost.map((n) => `${n.at || 'the value'} ${n.words}`).join('; ')}. What was written to it before may no longer be read: widen it back, or write the narrower shape under a new name`, at)]
+      ? [warn('contract', `${name} takes less than ${whose} froze at ${shapes.provides} ${shapes.major}.x: ${lost.map((n) => `${n.at || 'the value'} ${n.words}`).join('; ')}. What was written to it before may no longer be read: widen it back, or write the narrower shape under a new name`, shapePath(name))]
       : []
   })
 }

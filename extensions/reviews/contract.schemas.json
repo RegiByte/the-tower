@@ -13,6 +13,17 @@
       "type": "string",
       "minLength": 1
     },
+    "spawn.of": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*-\\d+$"
+    },
+    "spawn.tell": {
+      "const": true
+    },
+    "spawn.on": {
+      "type": "string",
+      "minLength": 1
+    },
     "x.card.thread": {
       "type": "string",
       "description": "The checkout its review is about: a reviewer's is its author's."
