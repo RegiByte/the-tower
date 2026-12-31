@@ -8,8 +8,8 @@
  *
  * Each route ends with one Escape and a `<route>-closed` stage, the way a user leaves it, then starts the next from
  * walking with no panel open, so one changing leaves the others' stages alone; the leaving routes at the end, on
- * `leaving` alone, leave by the next board instead of an Escape. Extend it at the end, so older recordings still line
- * up stage by stage.
+ * `leaving` alone, leave by the next board instead of an Escape. Give each new stage a name of its own: `compare`
+ * matches stages by name, and says a stage one recording lacks is only in the other.
  *
  * One stage waits on the real clock: `stats-open` waits up to 10 s for the tower to answer the Stats read, so the
  * answer and the stats it draws are that stage's; a sandbox slower than that moves them to a later stage.
