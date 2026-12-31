@@ -292,12 +292,13 @@ const start: Start = (ctx) => {
       }),
     )
 
-  /** A policy of a floor by its tag or its id. */
+  /** A policy of a floor by its tag, its id or `policies/<id>`. A tag two policies share names neither. */
   const policyNamed = (project: string, name: string): PolicyView | ApiError => {
     const floor = floorOf(ctx.board(), project)
     const policies = policiesOf(floor)?.policies ?? []
-    const policy = policies.find((p) => p.id === name || p.tag === name)
-    if (policy) return policy
+    const named = policies.filter((p) => p.id === name || p.tag === name || `${POLICIES}/${p.id}` === name)
+    if (named.length === 1) return named[0]
+    if (named.length > 1) return apiError('invalid', `"${name}" is the tag of ${named.map((p) => `${POLICIES}/${p.id}`).join(' and ')}: name one by its id`)
     return apiError('not_found', `${policies.length ? `No policy "${name}" on ${floorName(floor, project)}: \`tower x policies list\` lists them` : `${floorName(floor, project)} has no policies`}. A policy is a markdown item of the floor's \`policies\` collection: \`tower keep policies\``)
   }
 

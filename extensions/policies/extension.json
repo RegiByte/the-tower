@@ -1,6 +1,6 @@
 {
   "id": "policies",
-  "version": "2.4",
+  "version": "2.%NEXT:policies%",
   "title": "Policies",
   "description": "Schedule recurring work. Each policy is a markdown file with a JSON header for the schedule and instructions in the body.",
   "requires": {
@@ -544,7 +544,7 @@
           "policy": {
             "type": "string",
             "minLength": 1,
-            "description": "The policy: its tag or its id."
+            "description": "The policy: its tag, its id or `policies/<id>`; a tag two policies share names neither."
           }
         },
         "required": [
@@ -771,7 +771,7 @@
           "policy": {
             "type": "string",
             "minLength": 1,
-            "description": "The policy: its tag or its id."
+            "description": "The policy: its tag, its id or `policies/<id>`; a tag two policies share names neither."
           }
         },
         "required": [
@@ -915,7 +915,7 @@
           "policy": {
             "type": "string",
             "minLength": 1,
-            "description": "The policy: its tag or its id."
+            "description": "The policy: its tag, its id or `policies/<id>`; a tag two policies share names neither."
           },
           "for": {
             "type": "string",
@@ -968,7 +968,7 @@
           "policy": {
             "type": "string",
             "minLength": 1,
-            "description": "The policy: its tag or its id."
+            "description": "The policy: its tag, its id or `policies/<id>`; a tag two policies share names neither."
           }
         },
         "required": [
@@ -1120,7 +1120,7 @@
         "properties": {
           "policy": {
             "type": "string",
-            "description": "The policy: its tag or its id. Left out, the one the caller is a run of."
+            "description": "The policy: its tag, its id or `policies/<id>`; a tag two policies share names neither. Left out, the one the caller is a run of."
           },
           "limit": {
             "type": "string",
