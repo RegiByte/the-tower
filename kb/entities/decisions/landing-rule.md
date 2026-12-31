@@ -50,7 +50,8 @@ for every tower user: the extension provides the capability and a project adopts
   the latest is a ship; and every `bug` or `risk` finding from outside the side, written against a head this one holds
   (or no head), has a reply from the side or anyone's `resolved` mark. Nothing else is read: nits, remarks and the
   side's own verdicts never hold a landing, and the user's verdict counts only as a hold. No resolution stands in for
-  the ship. A hold stops counting once someone outside the side marks it `resolved`, the user's hold only once the user does; a ship is withdrawn only by a later
+  the ship. A hold stops counting once someone outside the side marks it `resolved`, the user's hold only once the user does, or once a ship names new commits since it (a
+  re-ship of the head the user held leaves the hold standing); a ship is withdrawn only by a later
   verdict. A round only the author's side wrote lands once every message is resolved.
 - *Verdicts name their heads,* one per repo, as `reviews/verdict` requires of a ship; a hold naming no head holds every
   head of the checkout. *Findings name heads too*: `reviews/note --finding` records what its writer read per repo (where a reviewer's fork started), so a

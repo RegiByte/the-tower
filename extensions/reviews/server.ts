@@ -538,8 +538,10 @@ const start: Start = (ctx) => {
         const checkout = checkoutFor(on, card)
         if (isApiError(checkout)) return checkout
         const floor = floorOf(ctx.board(), project)!
-        const heads = await headsOf(c, floor, typedHeads)
-        if (isApiError(heads)) return heads
+        const named = await headsOf(c, floor, typedHeads)
+        if (isApiError(named)) return named
+        // The user's hold names what it held, so new commits leave it behind and a re-ship of the same head doesn't lift it.
+        const heads = !card && verdict !== 'ship' && !named.length ? await checkoutHeads(c, floor, checkout).then((hs) => hs.map(({ repo, sha }) => ({ repo, sha }))) : named
         if (verdict === 'ship' && !heads.length) return apiError('invalid', `A ship names every commit it read, one per repo: \`tower x reviews verdict ship <full SHA> …\` (\`git rev-parse HEAD\` in each repo of the work)`)
         const got = await roundFor(c, project, checkout)
         if (isApiError(got)) return got
