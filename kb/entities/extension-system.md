@@ -110,7 +110,10 @@ flowchart LR
    [`startExtension`](ref:hub/src/tower/extensions.ts#startExtension) imports the server module fresh and calls its
    `start` with a [`StartCtx`](ref:hub/src/shared/extensions.ts#StartCtx), and
    [`mismatchOf`](ref:hub/src/bridge/extensions.ts#mismatchOf) holds what it returned to what the manifest declared.
-   A config change resolves and reconciles again; a resource whose inputs didn't change is kept.
+   A config change resolves and reconciles again; a resource whose inputs didn't change is kept. A provider that
+   restarts, on request or because what it starts from changed (its settings, its folder read again with a new
+   version), restarts the extensions that depend on it with it, each keeping the code it was read with
+   ([`runExtensions`](ref:hub/src/tower/extensions.ts#runExtensions)).
 5. **Reached.** The tower routes what the extension offers:
    - **Verbs and reads.** Called by qualified name through [`dispatch`](ref:hub/src/tower/dispatch.ts#dispatch), the
      same path for HTTP, `tower x` ([[cli-words]]) and another extension's `ctx.call`.
