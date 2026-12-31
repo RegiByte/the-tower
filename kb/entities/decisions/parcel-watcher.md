@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Every folder watch is a @parcel/watcher subscription",
   "summary": "The repo watches and the collections, streams, sessions and config watches go through subscribe on @parcel/watcher, held in a watcher process that starts no children: on macOS a stream each, so a watch opening or closing never drops another's events; on Linux no SIGCHLD reaches its inotify thread.",
