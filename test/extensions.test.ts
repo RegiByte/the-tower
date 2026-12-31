@@ -518,3 +518,48 @@ test("a collection's items: the user's and the extensions' on the floor, the fir
     ],
   )
 })
+
+test("a name another capability's provider lacks leaves only that part idle, with a warning naming it, under requires as under wants", () => {
+  const HOOK = { failure: 'reported', payload: { type: 'object' }, answer: { type: 'object' } }
+  const LIST = { type: 'object', properties: { tasks: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] } } } }
+  const board = ext('tasks-a', { provides: 'tasks', version: '1.2', client: 'client', verbs: {}, hooks: { added: HOOK }, folds: { floor: { x: LIST } }, subjects: { task: { in: 'floor', list: 'tasks' } } })
+  const kanban = { ...ext('kanban', { provides: 'tasks', version: '1.2', client: 'client', folds: { floor: { x: LIST } }, subjects: { item: { in: 'floor', list: 'tasks' } } }), client: { exports: {}, imports: {}, unreadable: {}, svgs: [] } }
+  const view = { module: 'v.js', export: 'mount', scales: ['pane'], words: { label: 'Plan' } }
+  const gantt = {
+    ...ext('gantt', {
+      requires: { tasks: '1.0' },
+      client: 'client',
+      verbs: { plan: { scope: 'system', input: { type: 'object' }, reply: { type: 'object' } } },
+      answers: { 'tasks/added': {} },
+      folds: { 'tasks.task': { adds: ['badges'] } },
+      views: { chart: { ...view, on: ['tasks.task'] } },
+    }),
+    client: { exports: { 'v.js': ['mount'] }, imports: { 'v.js': ['/x/tasks/board.js'] }, unreadable: {}, svgs: [] },
+  }
+  const triage = ext('triage', { wants: { tasks: '1.0' }, answers: { 'tasks/added': {} } })
+  const withBoard = resolved([{ ...board, client: { exports: { 'board.js': ['rows'] }, imports: {}, unreadable: {}, svgs: [] } }, gantt, triage])
+  assert.equal(withBoard.refused.size, 0)
+  assert.deepEqual(['gantt', 'triage'].map((id) => withBoard.accepted.get(id)!.problems), [[], []], 'the original board holds every name')
+  const r = resolved([kanban, gantt, triage])
+  assert.equal(r.refused.size, 0, 'a missing hook no longer refuses its answerer, wanted or required')
+  const lines = (id: string) => r.accepted.get(id)!.problems.map((p) => [p.level, p.code, p.path, p.message])
+  assert.deepEqual(lines('gantt'), [
+    ['warn', 'unmet', 'answers.tasks/added', 'kanban provides tasks 1.2, which has no hook added, so this answer stays idle until it does'],
+    ['warn', 'unmet', 'folds.tasks.task', 'kanban provides tasks 1.2, which has no subject kind task, so this fold stays idle until it does'],
+    ['warn', 'unmet', 'views.chart.on', 'kanban provides tasks 1.2, which has no subject kind task, so this view stays idle until it does'],
+    ['warn', 'unmet', 'client.v.js', 'imports /x/tasks/board.js, and kanban provides tasks 1.2, which serves no client module board.js: what uses it fails in the page'],
+  ])
+  assert.deepEqual(lines('triage').map(([level, , path]) => [level, path]), [['warn', 'answers.tasks/added']])
+  const outOfRange = resolved([kanban, ext('old', { requires: { tasks: '2.0' }, answers: { 'tasks/added': {} } })])
+  assert.deepEqual(codes(outOfRange, 'old'), ['unmet'], 'a provider out of range is unmet, as before, and its names are not read')
+  assert.match(resolved([ext('mine', { answers: { 'tower/nothing': {} } })]).refused.get('mine')!.problems[0].message, /tower has no hook nothing/, "the core's names stay an error")
+})
+
+test("items into a collection of a capability it wants are a note while that capability doesn't run, and a warning when it runs without the collection", () => {
+  const items = (id: string, fields: Fields) => ({ ...ext(id, { items: { 'mdp.langs': 'langs' }, ...fields }), items: { 'mdp.langs': { dir: `/ext/${id}/langs`, within: `/ext/${id}`, items: [] } } })
+  const rust = items('rust', { wants: { mdp: '1.0' } })
+  const off = resolved([rust, ext('mdp', { collections: { 'mdp.langs': { label: 'Languages', description: 'Grammars' } } })], { extensions: { rust: { path: '/ext/rust' }, mdp: { path: '/ext/mdp', off: true } } })
+  assert.deepEqual(off.accepted.get('rust')!.problems.map((p) => [p.level, p.path]), [['info', 'wants.mdp'], ['info', 'items.mdp.langs']])
+  const bare = resolved([rust, ext('mdp')])
+  assert.deepEqual(bare.accepted.get('rust')!.problems.map((p) => [p.level, p.code, p.path]), [['warn', 'invalid', 'items.mdp.langs']])
+})

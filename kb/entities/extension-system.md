@@ -20,6 +20,7 @@
     "hub/src/bridge/extensions.ts#mismatchOf",
     "hub/src/bridge/extensions.ts#registry",
     "hub/src/bridge/extensions.ts#contractOf",
+    "hub/src/bridge/extensions.ts#boundProblem",
     "hub/src/tower/extensions.ts#runExtensions",
     "hub/src/tower/extensions.ts#resourceOf",
     "hub/src/tower/extensions.ts#startExtension",
@@ -91,7 +92,12 @@ flowchart LR
    - a cycle over `requires` and `wants` is `cycle`;
    - whatever requires a refused one is `skipped`, or `unmet` when no provider stands for the capability: a manifest
      that couldn't name it (not a JSON object, or naming no `id` or `provides`), or a conflict with no bundled winner;
-   - a missing `wants` only leaves `ctx.deps.<cap>` undefined.
+   - a missing `wants` only leaves `ctx.deps.<cap>` undefined;
+   - a name the manifest takes from another capability that its running provider lacks (a hook it answers, a verb
+     or hook it wraps, a subject kind it folds, offers commands or views on or sets a region over, a collection its
+     items join, a client module its own import from `/x/<cap>/`) is a warning at that key, and that part stays idle
+     while the rest runs, under `requires` as under `wants`. The level is decided in one place
+     ([`boundProblem`](ref:hub/src/bridge/extensions.ts#boundProblem)).
 4. **Started.** [`runExtensions`](ref:hub/src/tower/extensions.ts#runExtensions) makes each accepted extension the
    braided resource `x:<cap>`, after the core and the `x:` resources it requires ([[spine]]).
    [`startExtension`](ref:hub/src/tower/extensions.ts#startExtension) imports the server module fresh and calls its
