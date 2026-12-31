@@ -8,16 +8,19 @@ that reads the diff and leaves its findings and a verdict there. A landing reads
 ### The tower page
 
 **Review and a Reviews tab on every worker.** Review hires a reviewer of the worker's unlanded work; the tab holds
-its checkout's thread, its tally the notes the worker hasn't seen. Review isn't offered where there is nothing to
-review: no conversation yet, a reviewer, landed work, or a floor whose dirs aren't git repos.
+its checkout's review, its tally the messages of the review waiting on the worker ("2 new"). Review isn't offered
+where there is nothing to review: no conversation yet, a reviewer, landed work, or a floor whose dirs aren't git repos.
 
 | Light | Dark |
 | --- | --- |
 | ![A worker's head with Review and the Reviews tab](shots/card-light.png) | ![A worker's head with Review and the Reviews tab](shots/card-dark.png) |
 
-**The thread.** Each note with its author, number and the lines it quotes (marked once the worker's changes move
-under them), **reply** and **resolve**. **Send to** mails a worker a pointer to the new notes, which waits in its pending until the tower's notice wakes it, and the box at the
-end adds a note on the checkout as a whole, signed with `user.name` from the config.
+**The review.** The checkout's current round, drawn as Messages draws a thread, under its glance: the branch and its
+heads, who wrote it and who reviews it, whether it can land (Ready to land, Not ready or Held, and what decides it) and
+how many findings it holds. Findings and verdicts are marks beside their writer, quoted lines are numbered code, and
+a resolved finding or a replaced verdict folds to one line that opens whole. Earlier rounds on the checkout are one
+line each. The box writes a note, or a finding or a verdict picked above it, signed with `user.name` from the config;
+each message offers Reply and Resolve. Messages shows the same review at the checkout's review home.
 
 | Light | Dark |
 | --- | --- |
