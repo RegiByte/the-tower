@@ -22,7 +22,7 @@ export const VERDICT_VERB = 'reviews/verdict'
 export const DISCARD_ANSWER = 'tower/discard.record'
 
 /** The verbs that open a round: a root at a review home that none of them wrote is ordinary talk there, never a round. */
-export const ROUND_VERBS: readonly string[] = [NOTE_VERB, VERDICT_VERB, 'reviews/append', DISCARD_ANSWER]
+export const ROUND_VERBS: readonly string[] = [NOTE_VERB, VERDICT_VERB, 'reviews/append', DISCARD_ANSWER, 'reviews/review', 'reviews/hire']
 
 /** Whether a root at a review home opens a round: a reviews verb wrote it, as its `via` says, which no post by hand can. */
 export const opensRound = (m: Pick<RoundMessage, 'via'>): boolean => ROUND_VERBS.includes(m.via?.at(-1) ?? '')
@@ -95,6 +95,22 @@ export const fieldOf = (m: Pick<RoundMessage, 'x' | 'via'>): ReviewField | undef
   if (field?.verdict !== undefined && verb === VERDICT_VERB) return { verdict: field.verdict, heads: field.heads ?? [] }
   if (field?.finding !== undefined && verb === NOTE_VERB) return { finding: field.finding, heads: field.heads ?? [] }
   return undefined
+}
+
+/** The verbs that hire a reviewer, which write its hire on a round its `on` names. @since 3.%NEXT:reviews% */
+export const HIRE_VERBS: readonly string[] = ['reviews/review', 'reviews/hire']
+
+/**
+ * A reviewer hired `--on` a checkout, as its hire wrote it on that checkout's round: the reviewer and the worker whose
+ * work it reviews, by worker key, and that worker's worktree. Only a hire verb writes it (its `via`), so the worker it
+ * names is on the round's author's side, as the worker that made the pull request is. @since 3.%NEXT:reviews%
+ */
+export type Hired = { reviewer: string; of: string; worktree: string }
+
+/** The hire a message records, when a hire verb wrote it. @since 3.%NEXT:reviews% */
+export const hiredOf = (m: Pick<RoundMessage, 'x' | 'via'>): Hired | undefined => {
+  const hired = (m.x?.reviews as { hired?: Hired } | undefined)?.hired
+  return hired && HIRE_VERBS.includes(m.via?.at(-1) ?? '') ? hired : undefined
 }
 
 /** Whether a message is a discard's recovery note, as only the reviews answer to a discard writes it: its round ended with its checkout. */

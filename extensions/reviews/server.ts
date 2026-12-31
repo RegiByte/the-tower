@@ -19,7 +19,7 @@ import { anchorLine, parseAnchor, quotedAnchor } from './quoting.ts'
 import { checkoutDirs, MAIN_CHECKOUT, repoName } from '/lib/files.js'
 import { fieldsOf } from './field-reads.ts'
 import { cardPart, floorHomes, type CardPart, type FloorPart } from './threads.ts'
-import { addressees, anchorOfRef, fieldOf, verdictLine, glanceProblems, linesKey, RESOLVED, USER, type Finding, type Head } from './client/rounds.ts'
+import { addressees, anchorOfRef, fieldOf, type Hired, verdictLine, glanceProblems, linesKey, RESOLVED, USER, type Finding, type Head } from './client/rounds.ts'
 import { roundOf, sideOf, type RoundRead, type Review, type SideMember } from './round-reads.ts'
 import { roundText } from './round-text.ts'
 
@@ -258,24 +258,36 @@ const start: Start = (ctx) => {
     return ` On duty reviewing ${author.callsign}'s work already: ${named.join(', ')}. One that read this work re-checks commits made after its verdict when sent back, \`tower x reviews send <REVIEWER>\`; this hire reads it afresh.`
   }
 
+  /**
+   * A hire `--on` another checkout, written on that checkout's round as the hirer, addressed to nobody: the reviews field
+   * that puts the worker reviewed on the round's author's side (`hiredOf`), read by every round read and landing.
+   */
+  const writeHire = async (c: CallCtx, author: Card, reviewerId: string, worktree: string, on: string | undefined): Promise<ApiError | undefined> => {
+    if (on === undefined || on === author.checkout) return undefined
+    const got = await roundFor(c, author.project, on)
+    if (isApiError(got)) return got
+    const reviewer = c.cards().find((x) => x.id === reviewerId)!
+    const hired: Hired = { reviewer: workerKeyOf(reviewer), of: workerKeyOf(author), worktree }
+    const text = `${reviewer.callsign} reviews ${author.callsign}'s work, done in worktree ${author.checkout}, on this round, so ${author.callsign} is on its author's side here.`
+    const done = await writeRound(c, got.floor, got.round, callerCard(c.caller), { anchors: [], to: [], x: { [CAP]: { hired } }, text })
+    return isApiError(done) ? done : undefined
+  }
+
   /** Who writes, by worker key: the calling worker's, or the user's. */
   const writerOf = (card: Card | undefined) => (card ? workerKeyOf(card) : USER)
 
   /**
    * Who a message on a round goes to, as it is written: none from the author's side, whose answers reach each note's
    * writer as replies; from a reviewer hired without `tell`, whoever hired it (a worker, or the user), who passes the notes
-   * on with `send`; from anyone else, the author's side on duty, else the round's author (`addressees`), and from a
-   * reviewer hired with `tell` the worker it reviews too while on duty, which is on no side of a round its `on` named.
+   * on with `send`; from anyone else, the author's side on duty, else the round's author (`addressees`).
    */
   const audienceOf = (c: CallCtx, card: Card | undefined, writer: string, side: SideMember[], author: string | undefined): string[] => {
     if (side.some((s) => s.w === writer)) return []
-    const of = card && ofCard(card)
-    if (card && of && !(card.x?.[CAP] as CardPart | undefined)?.tell) {
+    if (card && ofCard(card) && !(card.x?.[CAP] as CardPart | undefined)?.tell) {
       const hirer = card.hiredBy && c.card(card.hiredBy.session)
       return [hirer ? workerKeyOf(hirer) : USER]
     }
-    const reviewed = of ? workerOf(card.project, of, c.cards()) : undefined
-    return [...addressees(writer, side, author), ...(reviewed?.onDuty ? [workerKeyOf(reviewed)] : [])]
+    return addressees(writer, side, author)
   }
 
   /**
@@ -295,7 +307,7 @@ const start: Start = (ctx) => {
     const writer = writerOf(card)
     const current = round.current
     if (!current && note.re !== undefined) return apiError('not_found', `Checkout ${round.checkout} has no review round yet, so m${note.re} is none of its notes: leave --re out to open one`)
-    const side = current?.side ?? sideOf(c.cardsSince(round.start ?? 0), floor.id, round.checkout, undefined, () => undefined)
+    const side = current?.side ?? sideOf(c.cardsSince(round.start ?? 0), floor.id, round.checkout, [], () => undefined)
     const author = current ? current.author : (side.find((s) => s.w === writer) ?? side.find((s) => s.onDuty) ?? side[0])?.w
     if (note.anchors.length && author === undefined) return apiError('refused', `Nobody worked in checkout ${round.checkout}, so there is no author's copy to quote: leave --at out`)
     const refs = [
@@ -502,11 +514,12 @@ const start: Start = (ctx) => {
     launch,
     board: (prev: Board, next: Board): TriggerCall[] => movedReviewers(prev, next).map(movedMail),
     verbs: {
-      hire: async ({ project, of, by, tell, on, cwd, cut, prompt, ...launch }: Hire, { call, cards }: CallCtx) => {
+      hire: async ({ project, of, by, tell, on, cwd, cut, prompt, ...launch }: Hire, c: CallCtx) => {
         const refused = pinnedRefusal({ cwd, cut, prompt, x: launch.x })
         if (refused) return refused
-        const hired = await hireReviewer({ project, of, by, tell, on, launch }, call, cards())
-        return isApiError(hired) ? hired : hired.reply
+        const hired = await hireReviewer({ project, of, by, tell, on, launch }, c.call, c.cards())
+        if (isApiError(hired)) return hired
+        return (await writeHire(c, hired.author, hired.reply.id, hired.reply.cut.name, on)) ?? hired.reply
       },
       review: async ({ of, tell, on, cwd, cut, prompt, project, ...launch }: Pick<Hire, 'of' | 'tell' | 'on'> & Launch & Pinned, c: CallCtx) => {
         const { call, caller, cards } = c
@@ -515,7 +528,9 @@ const start: Start = (ctx) => {
         const hired = await hireReviewer({ project: callerCard(caller)?.project, of, tell, on, by: caller.t === 'worker' ? caller.id : undefined, launch }, call, cards())
         if (isApiError(hired)) return hired
         const { reply, author } = hired
-        const reviewer = cards().find((c) => c.id === reply.id)!
+        const unwritten = await writeHire(c, author, reply.id, reply.cut.name, on)
+        if (unwritten) return unwritten
+        const reviewer = cards().find((x) => x.id === reply.id)!
         const elsewhere = on !== undefined && on !== author.checkout ? ` It writes on checkout ${on}'s review.` : ''
         return { ...reply, said: `${reviewer.callsign} reviews ${author.callsign}'s work in worktree ${reply.cut.name}, a fork of checkout ${author.checkout}.${elsewhere} ${tell ? `It mails its notes to ${author.callsign} when done.` : 'Its notes wait on the thread for the user.'}${await alsoReviewing(c, author, reply.id)}` }
       },

@@ -70,7 +70,9 @@ is only what messaging can't know: which messages count for landing, and who the
   finding, a mark from outside the author's side withdraws a hold (the user's hold only the user's own mark, or a ship of new commits since it: the user's
   hold names the heads it held and holds every head within them, whatever ship comes after), and nothing but a later verdict withdraws a ship.
 - *The author's side.* Every worker whose card worked in the checkout since the generation began, on duty or gone home,
-  plus the round's author (`sideOf`). Its verdicts never count, so a successor can't ship work it took over. The user's
+  plus the round's author and each worker a reviewer's hire on the round names (a successor whose pull request is
+  this checkout's, working in a worktree of its own, [[reviewer]]) (`sideOf`). Its verdicts never count, so a successor
+  can't ship work it took over. The user's
   verdict counts only as a hold.
 - *Addressing.* A note from the author's side is addressed to nobody: its replies reach each note's writer. A reviewer
   hired with `--tell` addresses the side on duty, else the round's author; one hired without it addresses its hirer

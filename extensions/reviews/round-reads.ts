@@ -6,7 +6,7 @@
 import { type Card, type Floor, workerKeyOf } from '/lib/board.js'
 import { type ApiError, type CallCtx, isApiError } from '/lib/extension.js'
 import { reviewHome } from './client/reviews.ts'
-import { authorOf, currentRound, isDiscardNote, opensRound, type Party, type RoundMessage } from './client/rounds.ts'
+import { authorOf, currentRound, hiredOf, isDiscardNote, opensRound, type Party, type RoundMessage } from './client/rounds.ts'
 
 /** A message at a review home as messaging's history gives it. */
 export type HomeMessage = RoundMessage & { root: number; home: string }
@@ -58,17 +58,18 @@ export const generationStart = (floor: Pick<Floor, 'worktrees' | 'branches'>, ch
 
 /**
  * The author's side of a round: every worker whose card worked in the checkout on the floor since `start`, on duty or
- * gone home since, and the round's author, each once by worker key, named by its latest card. A reviewer works in a
- * fork of its own name and is never one.
+ * gone home since, and `named` (the round's author, and each worker a hire on the round names), each once by worker
+ * key, named by its latest card. A reviewer works in a fork of its own name and is never one.
  */
-export const sideOf = (cards: Card[], project: string, checkout: string, author: string | undefined, cardOf: (key: string) => Card | undefined): SideMember[] => {
+export const sideOf = (cards: Card[], project: string, checkout: string, named: string[], cardOf: (key: string) => Card | undefined): SideMember[] => {
   const byWorker = Map.groupBy(
     cards.filter((c) => c.project === project && c.checkout === checkout),
     workerKeyOf,
   )
-  if (author !== undefined && !byWorker.has(author)) {
-    const card = cardOf(author)
-    if (card) byWorker.set(author, [card])
+  for (const key of named) {
+    if (byWorker.has(key)) continue
+    const card = cardOf(key)
+    if (card) byWorker.set(key, [card])
   }
   return [...byWorker].map(([w, held]) => {
     const latest = held.reduce((a, b) => (b.startedAt > a.startedAt ? b : a))
@@ -100,6 +101,8 @@ export const roundOf = async (ctx: Pick<CallCtx, 'read' | 'cardsSince' | 'cards'
   const author = authorOf(root)
   const all = ctx.cards()
   const latestOf = (key: string) => all.filter((c) => workerKeyOf(c) === key && !c.continuedBy).at(-1) ?? all.find((c) => workerKeyOf(c) === key)
-  const side = sideOf(ctx.cardsSince(start ?? 0), floor.id, checkout, author, latestOf)
-  return { ...read, current: { root: root.n, ...(author !== undefined && { author }), side, messages: messages.filter((m) => m.root === root.n) } }
+  const current = messages.filter((m) => m.root === root.n)
+  const named = [...(author === undefined ? [] : [author]), ...current.flatMap((m) => hiredOf(m)?.of ?? [])]
+  const side = sideOf(ctx.cardsSince(start ?? 0), floor.id, checkout, named, latestOf)
+  return { ...read, current: { root: root.n, ...(author !== undefined && { author }), side, messages: current } }
 }

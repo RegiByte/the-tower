@@ -1,6 +1,6 @@
 /** A checkout's review round as `tower x reviews thread` prints it for a worker: who is on each side, then each message. */
 import { stamp } from './client/reviews.ts'
-import { anchorOfRef, fieldOf, RESOLVED, resolvedBy, USER } from './client/rounds.ts'
+import { anchorOfRef, fieldOf, hiredOf, RESOLVED, resolvedBy, USER } from './client/rounds.ts'
 import { tagOf } from '/lib/words.js'
 import { threadId } from './client/reviews.ts'
 import type { HomeMessage, Review } from './round-reads.ts'
@@ -11,7 +11,7 @@ const when = (at: string | number) => stamp(new Date(at))
 
 /**
  * What a message's review field says, as words: its finding (`finding risk`), or its verdict, the heads it read and why it doesn't count
- * when it doesn't, or that a field no reviews verb wrote counts for nothing; none for a message with no field. `side`:
+ * when it doesn't, a reviewer's hire, or that a field no reviews verb wrote counts for nothing; none for a message with no field. `side`:
  * the author's side of its round, by worker key.
  */
 export const fieldWords = (m: Pick<HomeMessage, 'w' | 'x' | 'via'>, side: ReadonlySet<string>): string[] => {
@@ -21,6 +21,7 @@ export const fieldWords = (m: Pick<HomeMessage, 'w' | 'x' | 'via'>, side: Readon
     const counts = side.has(m.w) ? ": from the author's side, it doesn't count" : m.w === USER && field.verdict === 'ship' ? ": the user's ship doesn't count, only a hold" : ''
     return [`verdict ${field.verdict}${field.heads.length ? ` on ${field.heads.map((h) => `${h.repo} ${h.sha}`).join(', ')}` : ', every head'}${counts}`]
   }
+  if (hiredOf(m)) return ["a reviewer's hire: the worker it reviews is on the author's side"]
   return m.x?.reviews !== undefined ? ['x.reviews not written by a reviews verb: not counted'] : []
 }
 
