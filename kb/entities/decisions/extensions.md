@@ -273,14 +273,17 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   manifest's reads may serve, as a page does over HTTP ([`read`](ref:hub/src/tower/http.ts#read)). `ctx.deps.<cap>` holds one function per verb and per read of each
   declared provider's manifest, `undefined` while a wanted one is missing, which `GET /extensions` notes on the
   extension (an `info` problem, `unmet` at `wants.<cap>`).
-- **A caller on every call.** [`Caller`](ref:hub/src/shared/extensions.ts#Caller) is `{t, id?, via, within}`. Over
+- **A caller on every call.** [`Caller`](ref:hub/src/shared/extensions.ts#Caller) is `{t, id?, via, within, as?}`. Over
   HTTP it is what the CLI's headers claim ([`callerOf`](ref:hub/src/tower/http.ts#callerOf): `tower-session` names a
   worker, none is the user), not authenticated. A call made inside any handler keeps that handler's caller and
   appends its verb to `within`; only an extension's own `start` and timers call as `{t: 'extension'}`, a slot's
   handler as `{t: 'tower', id: 'slot', of}` and a board trigger's calls as `{t: 'tower', id: 'board', of}`, `of` the
   capability the extension provides, so what such a call writes says whose it is (messaging writes it as `x:<of>`;
   [`slotCaller`](ref:hub/src/slots.ts#slotCaller), [`boardCaller`](ref:hub/src/tower/triggers.ts#boardCaller)). A call nested
-  more than 8 deep is `refused`, its chain named ([`tooDeep`](ref:hub/src/shared/extensions.ts#tooDeep)). A core
+  more than 8 deep is `refused`, its chain named ([`tooDeep`](ref:hub/src/shared/extensions.ts#tooDeep)). Each call an
+  extension's code makes also carries `as`, set by the tower and never by a request: the capability and the manifest's
+  place of the code that made it (`verbs.<name>`, `triggers.board`, `start`), which is what messaging checks a
+  message's `x.<cap>` against ([[message-blocks]]). A core
   composite calls the verbs it does through the dispatch, for its caller, itself appended to `within`
   ([`COMPOSITES`](ref:hub/src/shared/api.ts#COMPOSITES), listed per verb at `GET /extensions`): Tidy removes,
   deletes, reaps and kills through `tower/worktree/remove`, `tower/branch/delete`, `tower/reap/process` and

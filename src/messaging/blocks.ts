@@ -1,0 +1,66 @@
+/**
+ * Who may write a message's extension data, and in what shape (decision `message-blocks`). `x.<cap>` on a post or a
+ * reply is `<cap>`'s: only code the tower runs as `<cap>` writes it, from a place of its manifest that declares the
+ * block's shape as `message`, and only a block on that shape. A post by hand, or by another extension's code, is
+ * refused whatever its manifest says. The shape half refuses only an extension requiring the tower it arrived in or a
+ * later one; an older one is warned, and its write goes through.
+ */
+import { z } from 'zod'
+import { apiError, type ApiError } from '../shared/api.ts'
+import { messageShapeAt, versionOf, type Boundary, type Manifest } from '../shared/extensions.ts'
+import { zodOf } from '../shared/json-schema.ts'
+import { readStamps } from '../shared/versions.ts'
+
+/** The tower version a manifest must require to be refused, not warned, a block off its declared shape or undeclared. */
+export const MESSAGE_SHAPES = readStamps('2.%NEXT:tower%')
+
+/** The extension providing a capability, as the tower runs it now. */
+export type Provider = { id: string; manifest: Manifest }
+
+/** What the rule makes of one block: a refusal, or a warning for its writer's extension while the write goes through. */
+export type Ruling = { t: 'refused'; error: ApiError } | { t: 'warned'; id: string; path: string; message: string }
+
+/** Where a place's `message` is declared in a manifest: the root's for `start`. */
+const declaredAt = (at: string) => (at === 'start' ? 'message' : `${at}.message`)
+
+/** Whether `version` is `since` or later, at any major. */
+const reaches = (version: string, since: string): boolean => {
+  const [vm, vn] = versionOf(version)
+  const [sm, sn] = versionOf(since)
+  return vm > sm || (vm === sm && vn >= sn)
+}
+
+/** The verbs of `cap`'s manifest that declare a message block, said as the way to write one. */
+const writingVerbs = (cap: string, provider: Provider | undefined) => {
+  const verbs = Object.entries(provider?.manifest.verbs ?? {}).flatMap(([name, verb]) => (verb.message ? [name] : []))
+  return verbs.length ? `, or write it with ${verbs.length === 1 ? 'the verb' : 'a verb'} of ${cap} that does: ${verbs.map((v) => `\`tower x ${cap} ${v}\``).join(', ')}` : ''
+}
+
+/** Why `block`, written as `x.<cap>` from `as`, breaks the shape half of the rule, or `undefined` when it keeps it. */
+const shapeProblem = (cap: string, block: unknown, as: Boundary, provider: Provider): string | undefined => {
+  const path = declaredAt(as.at)
+  const shape = messageShapeAt(provider.manifest, as.at)
+  if (!shape) return `${as.at} of ${cap} declares no message, so its code there writes no x.${cap}: declare ${path} in its extension.json, the JSON Schema of the block`
+  const schema = zodOf(shape)
+  if (typeof schema === 'string') return `${path} is no JSON Schema the tower reads: ${schema}`
+  const parsed = schema.safeParse(block)
+  return parsed.success ? undefined : `x.${cap} is off the shape ${path} declares: ${z.prettifyError(parsed.error)}`
+}
+
+/**
+ * What the rule makes of each block of `x` a message written from `as` carries, `providerOf` naming the extension that
+ * provides a capability: one ruling per block that breaks it, none for a block that keeps it.
+ */
+export const blockRulings = (x: Record<string, unknown>, as: Boundary | undefined, providerOf: (cap: string) => Provider | undefined): Ruling[] =>
+  Object.entries(x).flatMap(([cap, block]): Ruling[] => {
+    const provider = providerOf(cap)
+    if (as?.cap !== cap) {
+      const from = as ? `, and this message comes from the code at ${as.at} of ${as.cap}` : ''
+      return [{ t: 'refused', error: apiError('refused', `Only the code of ${cap} writes x.${cap}${from}: leave x.${cap} out${writingVerbs(cap, provider)}`) }]
+    }
+    if (!provider) return [{ t: 'refused', error: apiError('unavailable', `${cap} doesn't run now, so the tower can't check its x.${cap}: try again once it runs`) }]
+    const problem = shapeProblem(cap, block, as, provider)
+    if (!problem) return []
+    if (reaches(provider.manifest.requires.tower, MESSAGE_SHAPES)) return [{ t: 'refused', error: apiError('invalid', problem) }]
+    return [{ t: 'warned', id: provider.id, path: declaredAt(as.at), message: `${problem}. A manifest requiring tower ${MESSAGE_SHAPES} or later is refused the write` }]
+  })

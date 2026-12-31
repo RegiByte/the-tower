@@ -40,7 +40,8 @@
   declared. Start code, a slot and a board trigger write as the extension, `x:<cap>`: a slot's and a board trigger's
   caller is the tower's carrying `of`, its extension, and a tower caller without `of` is refused. A handler writes as
   whoever called it, its verbs on the message as `via`; one that must speak as its extension calls through the
-  start ctx's `call`, captured at start. An extension catches up with the facts read from a cursor it stores, and
+  start ctx's `call`, captured at start. A message's `x.<cap>` is written only by `<cap>`'s own code, in the shape
+  the place it runs at declares, and the message records that place as `as` ([[message-blocks]]). An extension catches up with the facts read from a cursor it stores, and
   derives what it already did from its own messages (`messaging/sent`), so a lost cursor never posts twice.
 - *On the board.* The board carries what is pending for the user as `board.mail`, and each worker's pending messages
   counted by the home of their thread as `board.pending` (by worker key, a worker with none left out), read from the

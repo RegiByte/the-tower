@@ -21,10 +21,10 @@
       "words": { "label": "Ring", "hint": "rings, and says who called" }
     },
     "ask": {
-      "input": { "type": "object", "required": ["verb"], "properties": { "verb": { "type": "string" } } },
+      "input": { "type": "object", "required": ["verb"], "properties": { "verb": { "type": "string" }, "input": { "type": "object" } } },
       "reply": { "type": "object" },
       "scope": "system",
-      "description": "Calls a verb by its qualified name with no input, and answers what it answered."
+      "description": "Calls a verb by its qualified name with the input given, none when left out, and answers what it answered."
     }
   },
   "around": { "chime/ring": {} }
