@@ -137,8 +137,11 @@ doesn't; Claude also copies as you select unless its `copyOnSelect` setting is o
 
 ## Reviews before anything merges
 
-Every checkout (a worktree, or the main checkout) has a **review**: a messaging thread at the checkout's review home
-where you, the worker and its reviewers discuss the work before it lands, one round per generation of work.
+Every checkout (a worktree, or the main checkout) has a **review home** in Messages, where you, the worker and its
+reviewers discuss the work before it lands. Each stretch of work on the checkout is one **round**, a thread at that
+home, so a successor in the same worktree continues the round, and new work under a reused checkout name opens a new
+one. A review note reaches you as any message does: when it is addressed to you, answers you, or sits in a review you
+follow. Following a review puts its later notes in Messages for you and the Inbox.
 
 - From the tower page, open a worker's **Changes** tab, select lines and leave a note on them; the **Reviews** tab
   shows the current round with its glance (who reviews it, whether it can land, its findings), and its box writes a
@@ -151,8 +154,12 @@ where you, the worker and its reviewers discuss the work before it lands, one ro
 - A worker reports to its lead (whoever it reports to now: its crew lead, otherwise whoever hired it) once it has
   answered the notes, and its reviewer tells that lead the verdict, so a coordinator hears the review loop close without you relaying it.
 - A note that is dealt with can be **resolved**, from the Reviews tab or `tower x reviews resolve`; it folds to one
-  line, and the round stays append-only. `tower x reviews` lists the rest of its words, and [extensions/reviews](../extensions/reviews/README.md)
-  says how it works.
+  line, and the round stays append-only. A verdict and a finding are written only through the reviews verbs (the box,
+  `tower x reviews verdict` and `note`), so nobody can forge or take one back. Your own verdict counts only as a hold.
+  `tower x reviews` lists the rest of its words, and [extensions/reviews](../extensions/reviews/README.md) says how it
+  works.
+- Reviews written before rounds stay in the `reviews` collection as plain markdown, readable as documents. The archive
+  no longer draws them as threads. The next note on such a checkout opens a round that links to the old file.
 
 ## Keeping things for later
 
@@ -160,7 +167,7 @@ where you, the worker and its reviewers discuss the work before it lands, one ro
 > "Save this game you wrote to the floor's games."
 
 **Collections** are folders of files a floor keeps: `drafts` (prompts waiting for a session), `reviews` (the
-threads above), and any you declare, each with a description of what it's for. Workers add with `tower keep`;
+review threads written before rounds), and any you declare, each with a description of what it's for. Workers add with `tower keep`;
 every item gets a two-word tag to refer to it by (`ivory-otter`). `tower kept` lists what a floor keeps, and
 `tower read <tag>` reads one item in full. `tower unkeep <tag>...` deletes items for good: workers use it only when
 you said to, for those items. A draft starts a worker from the tower page, or `tower hire <tag>`, and is deleted once that worker takes it as its
