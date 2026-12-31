@@ -2,6 +2,7 @@
 export {
   brokenExtensions,
   extensionAnchor,
+  extensionProblemsHtml,
   extensionsAttention,
   extensionsInOrder,
   extensionsListHtml,

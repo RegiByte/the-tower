@@ -12,6 +12,23 @@ a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
 `
 
 /**
+ * An extension's `.extension-problems`, as `extensionProblemsHtml` draws them: each problem toned by its level with its
+ * fix under it, its notes folded under a muted `<summary>`. In `panelsCss`, and alone for a view that draws them and no
+ * panel. @since 2.%NEXT:tower%
+ */
+export const extensionProblemsCss = `
+.extension-problems { display: grid; gap: var(--sp-xs); margin-top: var(--sp-s); }
+.extension-problems .problems { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-xs); }
+.extension-problems .problem { color: var(--c-text); overflow-wrap: anywhere; }
+.extension-problems .problem .fix { display: block; color: var(--muted); }
+.extension-problems .times { color: var(--faint); }
+.extension-problems .notes > summary { width: fit-content; color: var(--muted); font-size: var(--fs-s); cursor: pointer; border-radius: var(--radius-control); }
+.extension-problems .notes > summary:hover { color: var(--ink); }
+.extension-problems .notes > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.extension-problems .notes[open] > summary { margin-bottom: var(--sp-xs); }
+`
+
+/**
  * The panels' look, under `.changes-panel`, `.stats-panel`, `.extensions-panel` and `.extensions-list`: the renderer places and sizes the element
  * they're painted in.
  *
@@ -21,10 +38,11 @@ a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
  * is capped at 16em, the selected one's never under 6em beside its controls. The tower page draws its own shown tab over
  * these: its `role=tab` button first, the name inside it, the open one's name down to 2em.
  *
- * Also `badgeCss`.
+ * Also `badgeCss` and `extensionProblemsCss`.
  */
 export const panelsCss = `
 ${badgeCss}
+${extensionProblemsCss}
 .tab-row { display: flex; align-items: center; }
 .tab-row > *, .tab-row > .tab-set > *, .shown-tabs > * { flex: none; }
 .tab-row > .tab-set { display: contents; }
@@ -207,10 +225,7 @@ ${highlightCss('.changes-panel')}
 .extension-entry .on-disk .reload:hover { text-decoration: underline; }
 .extension-entry .ids code { font: var(--fs-s) var(--mono); color: var(--muted); }
 .extension-entry .brief { margin: var(--sp-xs) 0 0; color: var(--muted); }
-.extension-entry .problems { margin: var(--sp-s) 0 0; padding: 0; list-style: none; display: grid; gap: var(--sp-xs); }
-.extension-entry .problem { color: var(--c-text); overflow-wrap: anywhere; }
-.extension-entry .problem .fix { display: block; color: var(--muted); }
-.extension-entry .times, .extension-row .times { color: var(--faint); }
+.extension-row .times { color: var(--faint); }
 .extensions-list { display: grid; gap: var(--sp-2xs); }
 .extension-row { display: grid; gap: var(--sp-2xs); width: 100%; padding: var(--sp-xs) var(--sp-s); border: 0; border-radius: var(--radius-control); background: none; color: var(--muted); font: var(--fs-s)/1.35 var(--ui); text-align: left; cursor: pointer; }
 .extension-row:hover, .extension-row:focus-visible { background: var(--hover); color: var(--ink); }

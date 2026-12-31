@@ -2567,6 +2567,9 @@
         "extensionAnchor": {
           "since": "2.9"
         },
+        "extensionProblemsHtml": {
+          "since": "2.%NEXT:tower%"
+        },
         "extensionsAttention": {
           "since": "2.9"
         },
@@ -2581,6 +2584,9 @@
         },
         "extensionsSummary": {
           "since": "2.9"
+        },
+        "toggleLine": {
+          "since": "2.%NEXT:tower%"
         }
       },
       "types": {}
@@ -3908,6 +3914,9 @@
         },
         "drawnHueText": {
           "since": "2.203"
+        },
+        "extensionProblemsCss": {
+          "since": "2.%NEXT:tower%"
         },
         "failedHtml": {
           "since": "2.0"

@@ -37,15 +37,34 @@ export const extensionsSummary = (extensions: readonly ExtensionView[]): string 
 /** The id of an extension's entry in the full panel. */
 export const extensionAnchor = (id: string) => `extension-${id}`
 
-/** Its problems worth showing: errors and warnings. */
-const shownProblems = (e: ExtensionView): ExtensionProblem[] => e.problems.filter((p) => p.level !== 'info')
+const LEVEL_RANK: Record<ExtensionProblem['level'], number> = { error: 0, warn: 1, info: 2 }
 
-const problemTone = (p: ExtensionProblem) => (p.level === 'error' ? 'broken' : 'working')
+/** Its problems in the order they ask for the user: errors, then warnings, then notes, each level as the board has it. */
+const byLevel = (problems: readonly ExtensionProblem[]): ExtensionProblem[] => problems.toSorted((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level])
+
+/** Its problems worth showing in a line: errors and warnings. */
+const shownProblems = (e: ExtensionView): ExtensionProblem[] => byLevel(e.problems.filter((p) => p.level !== 'info'))
+
+const problemTone = (p: ExtensionProblem) => (p.level === 'error' ? 'broken' : p.level === 'warn' ? 'working' : 'quiet')
 const timesHtml = (p: ExtensionProblem) => (p.count > 1 ? ` <span class="times">×${p.count}</span>` : '')
 
 /** A problem in full, with what fixes it. */
 const problemHtml = (p: ExtensionProblem) =>
   `<li class="problem ${problemTone(p)}">${esc(problemLine(p))}${timesHtml(p)}<small class="fix">${esc(PROBLEM_FIX[p.code])}</small></li>`
+
+/**
+ * An extension's problems in full, each with its fix: errors and warnings in a list, then its notes folded under them,
+ * opened by a press on how many there are. Empty when it has none.
+ * @since 2.%NEXT:tower%
+ */
+export const extensionProblemsHtml = (problems: readonly ExtensionProblem[]): string => {
+  const loud = byLevel(problems.filter((p) => p.level !== 'info'))
+  const notes = problems.filter((p) => p.level === 'info')
+  if (!loud.length && !notes.length) return ''
+  return `<div class="extension-problems">${loud.length ? `<ul class="problems">${loud.map(problemHtml).join('')}</ul>` : ''}${
+    notes.length ? `<details class="notes"><summary>${plural(notes.length, 'note')}</summary><ul class="problems">${notes.map(problemHtml).join('')}</ul></details>` : ''
+  }</div>`
+}
 
 /** A problem in a line, inside a button: phrasing content only. */
 const problemLineHtml = (p: ExtensionProblem) => `<span class="problem ${problemTone(p)}">${esc(problemLine(p))}${timesHtml(p)}</span>`
@@ -76,10 +95,9 @@ const stateHtml = (e: ExtensionView) => `<span class="state">${esc(stateName(e))
 const onDiskHtml = (e: ExtensionView) =>
   `<div class="on-disk">Changed on disk since it loaded. <button type="button" class="reload" data-extension-reload="${esc(e.id)}" data-tip="${esc(`Load its folder again: tower extensions restart ${e.id}`)}" aria-label="${esc(`Reload ${e.title}`)}">Reload</button></div>`
 
-/** One extension in full: its head, where it is off, whether its folder changed on disk, what it tells workers, what it declares, and every problem with its fix. */
+/** One extension in full: its head, where it is off, whether its folder changed on disk, what it tells workers, what it declares, and every problem with its fix, its notes folded. */
 const entryHtml = (e: ExtensionView) => {
   const declared = declaredLine(e)
-  const problems = shownProblems(e)
   return `<section class="extension-entry ${EXTENSION_ATTENTION[e.state]}" id="${esc(extensionAnchor(e.id))}" data-extension="${esc(e.id)}">
   <div class="head"><span class="lamp"></span><b class="title">${esc(e.title)}</b>${e.version ? `<span class="version">${esc(e.version)}</span>` : ''}${stateHtml(e)}
     <span class="whose" data-tip="${esc(e.bundled ? 'ships with the tower' : "the user's own, from the config's extensions")}">${e.bundled ? 'bundled' : 'your own'}</span></div>
@@ -87,7 +105,7 @@ const entryHtml = (e: ExtensionView) => {
   ${e.changedOnDisk ? onDiskHtml(e) : ''}
   ${e.guidance ? `<p class="brief">${esc(e.guidance.brief)}</p>` : ''}
   ${declared ? `<div class="declared">${esc(declared)}</div>` : ''}
-  ${problems.length ? `<ul class="problems">${problems.map(problemHtml).join('')}</ul>` : ''}
+  ${extensionProblemsHtml(e.problems)}
 </section>`
 }
 

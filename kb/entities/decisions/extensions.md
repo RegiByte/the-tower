@@ -357,8 +357,11 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   reading the config), `GET /extensions` with braided's topology, `tower extensions`, and `tower doctor`'s lines, each with a fix
   ([`extensionVerdicts`](ref:hub/src/doctor.ts#extensionVerdicts)). The server library’s `previewContributions` projects a manifest and its skill names without starting code, shared by the install preview and catalogs. The board also carries skill names, themes, renderers, additions by fold subject, triggers, collections and setting keys for discovery without loading code. Renderers draw it with the library's Extensions
   panel ([`extensionsPanelHtml`](ref:hub/src/shared/extensions-panel.ts#extensionsPanelHtml), `/lib/extensions-panel.js`):
-  every extension broken first, its state, version, where it is off, its brief, what it declares and each problem
-  with its fix; the core's view `tower/extensions` holds it in a renderer's main pane.
+  every extension broken first, its state, version, where it is off, its brief, what it declares and its problems
+  ([`extensionProblemsHtml`](ref:hub/src/shared/extensions-panel.ts#extensionProblemsHtml)): errors, then warnings,
+  each with its fix, its notes folded under their count, kept at their level; the core's view `tower/extensions` holds
+  it in a renderer's main pane. Registries' `home`, which replaces that view while registries runs, draws the same
+  problems list through the same function.
 - **Stores.** A manifest declares `collections`, `streams` and session `facts`, each named by its capability: a
   collection `<cap>` or `<cap>.<name>`, a stream at `streams/{system|projects/<p>}/<cap>.<name>/`, a fact
   `tower.x.<cap>.<name>`. An owned collection declares five doors, each a read (of its owner's or the core's) to read
