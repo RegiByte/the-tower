@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "A sandbox's tower floor is a clone under its root",
   "summary": "The sandbox's `tower` floor has as hub a clone of the checkout at <root>/tower, with a bare origin of its own at <root>/origins/tower.git that forgets the repository it came from, and its `main` is the checkout's HEAD as of the last `up`. So every verb on a sandbox's floors, Tidy and autotidy among them, acts on git under the root. `up` follows HEAD and mends or re-makes the clone, and moves an older config's hub onto it; `sandbox run` refuses a broken clone naming the fix; `down` removes it.",

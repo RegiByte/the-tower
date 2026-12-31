@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Every collection has a tray; an unsent prompt is kept as a draft",
   "summary": "Every collection a floor declares is browsable in a renderer: one tray per collection listing its items by title, tag, keeper and age, and an item read as its type (markdown as unvetted words, html framed with no API, an image shown, text as written), with delete asked first. Drafts, review threads and policies keep their own places on the same rows, threads Tidy filed are reachable under the threads tray, and a prompt typed into the new-worker form that closes without starting is kept as a draft.",

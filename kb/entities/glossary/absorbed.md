@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-26",
+  "reviewed": "2026-12-31",
   "type": "term",
   "name": "Absorbed",
   "summary": "The tower's meaning of merged: a branch whose changes are already in its base, or in origin's default, because merging it would change nothing (merge-tree of base and branch equals the base's tree) or each of its commits landed there as an equal patch (`git patch-id`, a rebased or cherry-picked copy).",

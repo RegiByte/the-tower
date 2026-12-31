@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "term",
   "name": "Carried",
   "summary": "A branch whose work landed in its base only as copies, some edited on the way (amended, renumbered, conflicts resolved, rebased with other context): not absorbed, but each commit missing from the base is an equal patch there or has a copy made alike (author ident, author date and subject, which git keeps through cherry-pick, rebase and amend) and committed no earlier. A clean worktree on such a branch reads `carried` (\"landed, edited\") and goes by its own remove, after a look at what landing changed; never by Tidy all.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "term",
   "name": "Kept branch",
   "summary": "A branch the tower cut (it has a branch.<br>.towerBase config) that no worktree has checked out: left by a removal because it wasn't absorbed, such as an open pull request; checked out again by branch/recut, deleted by Tidy once absorbed, or by its own branch/delete once absorbed or carried.",
