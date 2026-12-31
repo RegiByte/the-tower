@@ -19,7 +19,7 @@ import { discardNote } from './filing.ts'
 import { anchorLine, parseAnchor, quotedAnchor } from './quoting.ts'
 import { checkoutDirs, MAIN_CHECKOUT, repoName } from '/lib/files.js'
 import { fieldsOf } from './field-reads.ts'
-import { cardPart, floorThreads, reviewHistory, threadFileOf, type CardPart, type FloorPart, type ThreadFile } from './threads.ts'
+import { cardPart, floorHomes, floorThreads, reviewHistory, threadFileOf, type CardPart, type FloorPart, type ThreadFile } from './threads.ts'
 import { addressees, anchorOfRef, fieldOf, verdictLine, glanceProblems, linesKey, RESOLVED, USER, type Finding, type Head } from './client/rounds.ts'
 import { roundOf, sideOf, type RoundRead, type Review, type SideMember } from './round-reads.ts'
 import { roundText } from './round-text.ts'
@@ -500,7 +500,11 @@ const start: Start = (ctx) => {
           ...(file && { marks: threadMarks(file.thread) }),
         }
       },
-      floor: (floor: Floor, { own }): Part => ({ x: { threads: floorThreads(floor, filesOf(own.collections[REVIEWS] ?? [])) } satisfies FloorPart }),
+      floor: (floor: Floor, { own }): Part => {
+        const files = filesOf(own.collections[REVIEWS] ?? [])
+        const threads = floorThreads(floor, files)
+        return { x: { threads, homes: floorHomes(floor, threads) } satisfies FloorPart }
+      },
     },
     launch,
     board: (prev: Board, next: Board): TriggerCall[] => movedReviewers(prev, next).map(movedMail),

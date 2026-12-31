@@ -220,7 +220,7 @@ function withThreads(f: FloorFacts, cards: Card[]): { x?: Floor['x']; cards: Car
   }))
   const threadOf = (c: Card) => parsed.find((t) => t.checkout === threadCheckoutOf(c))?.thread
   return {
-    x: { [REVIEWS]: { threads } satisfies FloorPart },
+    x: { [REVIEWS]: { threads, homes: threads } satisfies FloorPart },
     adds: Object.fromEntries(cards.flatMap((c) => {
       const thread = threadOf(c)
       return thread ? [[`card:${c.id}`, { marks: threadMarks(thread).map((m) => ({ ...m, cap: REVIEWS })) }]] : []

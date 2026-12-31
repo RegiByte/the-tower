@@ -1031,7 +1031,7 @@
               {
                 "kind": "reviews.thread",
                 "in": "floor",
-                "list": "threads"
+                "list": "homes"
               }
             ],
             "views": [
