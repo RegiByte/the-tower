@@ -12,7 +12,7 @@ import { esc } from '/lib/words.js'
 /**
  * @import { Board, Card, Subject } from '/lib/board.js'
  * @import { Layout, Region } from '/lib/layout.js'
- * @typedef {'copy-id' | 'copy-branch' | 'interrupt' | 'send-home' | 'scheme' | 'wake' | 'dismiss' | `snooze:${string}` | `added:${string}` | `open-with:${string}`} MenuAct
+ * @typedef {'copy-id' | 'copy-branch' | 'interrupt' | 'send-home' | 'scheme' | 'wake' | 'dismiss' | `snooze:${string}` | `added:${string}` | 'open-with' | `open-with:${string}`} MenuAct
  * @typedef {{ act: MenuAct, icon: string, label: string, line?: string, code?: boolean, destructive?: boolean }} MenuEntry `line` is drawn as code where `code`.
  */
 
@@ -35,19 +35,24 @@ export const addedMenu = (board, region, layout, s) =>
   })
 
 /**
- * "Open with" on a document `s`: an entry for each view that draws its type, by the view's id, `open-with:<id>`, ticked
- * on the one its files open in, the user's pick or else the tower's; none with fewer than two to choose between.
+ * "Open with" on a document `s`: "As the tower picks", `open-with`, ticked while the user has picked no view for its
+ * type; then an entry for each view that draws the type, by the view's id, `open-with:<id>`, ticked on the user's pick;
+ * none with fewer than two views to choose between.
  * @param {Board} board @param {Subject} s @returns {MenuEntry[]}
  */
 export const openWithMenu = (board, s) => {
   const choices = openWithChoices(board, viewsOf(board), s)
-  const picked = choices.some((c) => c.picked)
-  return choices.map(({ view, picked: mine, fallback }) => ({
-    act: /** @type {MenuAct} */ (`open-with:${view.id}`),
-    icon: (picked ? mine : fallback) ? ICON.check : ICON.doc,
-    label: `Open with ${view.words.label}`,
-    line: fallback ? "the tower's pick" : (view.words.hint ?? view.id),
-  }))
+  if (!choices.length) return []
+  const type = /** @type {{ type?: string }} */ (s.value).type
+  return [
+    { act: /** @type {MenuAct} */ ('open-with'), icon: choices.some((c) => c.picked) ? ICON.doc : ICON.check, label: 'Open as the tower picks', line: `each place picks the view for ${type}` },
+    ...choices.map(({ view, picked }) => ({
+      act: /** @type {MenuAct} */ (`open-with:${view.id}`),
+      icon: picked ? ICON.check : ICON.doc,
+      label: `Open with ${view.words.label}`,
+      line: view.words.hint ?? view.id,
+    })),
+  ]
 }
 
 /** What the menu on `c` offers of its own: its branch and its id to copy, Stop its turn and Send home while each is offered. @param {Card} c @returns {MenuEntry[]} */

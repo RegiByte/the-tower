@@ -552,10 +552,9 @@ export const pickedFor = (board: Board, views: View[], type: string): View | und
 
 /**
  * A choice "Open with…" offers on a subject bearing a type: `view`, a view on its kind that accepts the type at `pane`
- * scale; `picked`, whether it is the user's pick for the type; `fallback`, whether the tower picks it while the user
- * has picked none. @since 2.%NEXT:tower%
+ * scale; `picked`, whether it is the user's pick for the type. @since 2.%NEXT:tower%
  */
-export type OpenWith = { view: View; picked: boolean; fallback: boolean }
+export type OpenWith = { view: View; picked: boolean }
 
 /**
  * What "Open with…" offers on `subject`: every view on its kind that draws its type at `pane` scale, on its floor, in
@@ -566,8 +565,7 @@ export const openWithChoices = (board: Board, views: View[], subject: Subject): 
   if (type === undefined) return []
   const drawing = views.filter((v) => viewOn(v.on, subject) && v.scales.includes('pane') && fit(v.accepts, type) && !(subject.project !== undefined && v.off?.includes(subject.project)))
   if (drawing.length < 2) return []
-  const fallback = pickView({ ...board, openWith: {} }, drawing, undefined, subject)
-  return drawing.map((view) => ({ view, picked: board.openWith[type] === view.id, fallback: view === fallback }))
+  return drawing.map((view) => ({ view, picked: board.openWith[type] === view.id }))
 }
 
 /**
