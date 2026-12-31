@@ -10,7 +10,7 @@ import type { Accepted } from '../bridge/extensions.ts'
 import { chainsOf, continuations, lineage } from '../bridge/chains.ts'
 import { collectionItems, contributedTo, extensionFactName, sessionFacts, type ExtensionStores } from '../bridge/stores.ts'
 import { towerFact } from '../bridge/events.ts'
-import { streamFacts } from '../bridge/streams.ts'
+import { offSchema, streamFacts, type ReadPast } from '../bridge/streams.ts'
 import { frozen } from '../shared/frozen.ts'
 import { containedText, createItem, deleteItem, itemPath, itemsIn, itemText, putItem, renameItem, writeItem } from '../collections.ts'
 import type { OutsideError } from '../inside.ts'
@@ -24,7 +24,6 @@ import { tagOf } from '../shared/tags.ts'
 import { appendFact } from '../streams.ts'
 import { logBytes, logFilesIn } from '../tail.ts'
 import type { ConfigResource, SystemResource } from './spine.ts'
-import type { ReadPast } from '../system.ts'
 
 type StoresCtx = Pick<StartCtx, 'streams' | 'facts' | 'collections' | 'own'>
 
@@ -33,9 +32,17 @@ const MONTH_FILE = /^\d{4}-\d{2}\.jsonl(\.gz)?$/
 /** A value checked by its declared schema, or a throw naming what it is and why. */
 const checked = (schema: z.ZodType, value: unknown, what: string): unknown => {
   const parsed = schema.safeParse(value)
-  if (!parsed.success) throw new Error(`${what}: ${parsed.error.issues.map((i) => `${i.path.join('.') || 'value'}: ${i.message}`).join('; ')}`)
+  if (!parsed.success) throw new Error(`${what}: ${issueWords(parsed.error.issues)}`)
   return parsed.data
 }
+
+type Issues = z.ZodError['issues']
+
+/** A schema's issues in words: `priority: expected string; key: required`. */
+const issueWords = (issues: Issues): string => issues.map((i) => `${i.path.join('.') || 'value'}: ${i.message}`).join('; ')
+
+/** A stream fact as its own manifest holds it (`ownFact`). */
+type OwnFact = { t: 'unknown' } | { t: 'off'; what: string; issues: Issues } | { t: 'held'; value: unknown }
 
 /** A parse result, kept while its item's version holds. */
 type HeldParse = { modifiedAt: number; parsed: unknown }
@@ -154,29 +161,35 @@ export const storesOf = (
   }
 
   /**
-   * Why a fact of stream `name` is read past its reduce: a code the manifest declares no schema for, or a fact off the
-   * schema its append would check it by.
+   * A fact of stream `name` as its own manifest holds it, the one rule its append and its fold both check by: its code
+   * declares no schema (`unknown`), it fails the code's schema or then its kind's (`off`, `what` failed), or it holds,
+   * `value` as the code's schema parsed it.
    */
-  const offOwnSchema = (name: string) => ([, code, value]: StreamFact): ReadPast | undefined => {
+  const ownFact = (name: string, code: string, fact: unknown): OwnFact => {
     const schema = a.schemas.streams.get(name)!.get(code)
     if (!schema) return { t: 'unknown' }
+    const parsed = schema.safeParse(fact)
+    if (!parsed.success) return { t: 'off', what: `${name} ${code}`, issues: parsed.error.issues }
     const kind = manifest.streams![name].facts[code].kind as FactKind | undefined
-    const failed = schema.safeParse(value).error ?? (kind ? KIND_SCHEMAS[kind].safeParse(value).error : undefined)
-    if (!failed) return undefined
-    const [first] = failed.issues
-    return { t: 'off', why: `${first.path.join('.') || 'value'}: ${first.message}` }
+    const ofKind = kind ? KIND_SCHEMAS[kind].safeParse(parsed.data) : undefined
+    if (ofKind?.success === false) return { t: 'off', what: `${name} ${code}, of kind ${kind}`, issues: ofKind.error.issues }
+    return { t: 'held', value: parsed.data }
+  }
+
+  /** Why a fact of stream `name` is read past its reduce: it doesn't hold as its own append would check it. */
+  const offOwnSchema = (name: string) => ([, code, fact]: StreamFact): ReadPast | undefined => {
+    const own = ownFact(name, code, fact)
+    return own.t === 'held' ? undefined : own.t === 'unknown' ? own : offSchema(own.issues)
   }
 
   const ctx: StoresCtx = {
     streams: {
       append: async (name, at, code, fact) => {
         const { stream, dir } = streamOf(name, at)
-        const schema = a.schemas.streams.get(name)!.get(code)
-        if (!schema) throw new Error(`${name} declares no fact code ${code}`)
-        const kind = manifest.streams![name].facts[code].kind as FactKind | undefined
-        const value = checked(schema, fact, `${name} ${code}`)
-        if (kind) checked(KIND_SCHEMAS[kind], value, `${name} ${code}, of kind ${kind}`)
-        appendFact(dir, stream, Date.now(), code, value)
+        const own = ownFact(name, code, fact)
+        if (own.t === 'unknown') throw new Error(`${name} declares no fact code ${code}`)
+        if (own.t === 'off') throw new Error(`${own.what}: ${issueWords(own.issues)}`)
+        appendFact(dir, stream, Date.now(), code, own.value)
       },
       read: (name, at, window = {}) => {
         const { dir } = streamOf(name, at)

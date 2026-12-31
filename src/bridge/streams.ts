@@ -31,6 +31,15 @@ const parsed = (line: string): unknown => {
   }
 }
 
+/**
+ * Why a fold reads a fact past without stepping it: its code is one the reader declares no schema for (`unknown`), or
+ * the fact fails the reader's schema for its code (`off`), `why` its first failing place.
+ */
+export type ReadPast = { t: 'unknown' } | { t: 'off'; why: string }
+
+/** A fact read past for the first of the `issues` its reader's schema found. */
+export const offSchema = (issues: readonly { path: readonly PropertyKey[]; message: string }[]): ReadPast => ({ t: 'off', why: `${issues[0].path.join('.') || 'value'}: ${issues[0].message}` })
+
 /** A stream file's facts, and how many of its lines are no JSON. */
 export type StreamText = { facts: StreamFact[]; unreadable: number }
 

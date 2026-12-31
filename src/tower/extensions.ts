@@ -54,7 +54,8 @@ import type { DispatchResource } from './dispatch.ts'
 import type { HttpResource } from './http.ts'
 import { PUBLISH_DEBOUNCE_MS, type PublisherResource } from './publisher.ts'
 import type { ConfigResource, SystemResource, TowerResources, TowerSystem } from './spine.ts'
-import { stepsEvery, type PastTally, type ReadPast } from '../system.ts'
+import type { PastTally } from '../system.ts'
+import type { ReadPast } from '../bridge/streams.ts'
 import { plural } from '../shared/format.ts'
 import { storesOf } from './stores.ts'
 import { boardCaller, runBoardTrigger } from './triggers.ts'
@@ -154,13 +155,13 @@ export const extensions = defineResource({
         fold.stop()
         readingFolds.delete(folder)
       }
-      for (const { folder, reading } of streams) {
+      for (const { folder, reading, readsPast } of streams) {
         if (readingFolds.has(folder)) continue
         const step = (state: unknown, [at, code, fact]: StreamFact) => {
           const read = reading(code, fact)
           return read ? streamLimitsStep(state as LimitFacts[], at, read) : state
         }
-        readingFolds.set(folder, live.foldStream({ stream: folder, scope: 'system', init: [], step, readsPast: stepsEvery, label: 'tower/rate-limits' }))
+        readingFolds.set(folder, live.foldStream({ stream: folder, scope: 'system', init: [], step, readsPast, label: 'tower/rate-limits' }))
       }
     }
     /** The capabilities the reconcile under way starts or restarts. */

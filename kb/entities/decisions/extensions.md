@@ -615,7 +615,8 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   `extraUsage?`, `runtime?`, Claude's when it names none, `command?`, the default command's when it names none), which
   the core folds from each extension's system stream beside the sessions' turns' ([[probes]]), from every manifest
   resolved, started, off or failed, but one refused as `invalid`
-  ([`readingStreams`](ref:hub/src/bridge/rate-limits.ts#readingStreams)).
+  ([`readingStreams`](ref:hub/src/bridge/rate-limits.ts#readingStreams)); a fact of a kinded code off the kind's
+  schema, which another implementation of the capability may have written, is read past there too.
 - **Writable facts: a value with no server code.** A fact declaring `writable` (`user`, `self`, `workers`) has a door,
   `POST /<cap>/facts/<name> {session?, value}`, dispatched beside the verbs by
   [`call`](ref:hub/src/tower/dispatch.ts#call) and answered by the core
