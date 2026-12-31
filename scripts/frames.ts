@@ -187,8 +187,9 @@ function compare(a: string, b: string) {
       const files = (label: 'a' | 'b', file: string | undefined) => file && path.join(ROOT, label === 'a' ? a : b, sc.dir, board, file)
       const lines: string[] = []
       const [byA, byB] = [byName(before), byName(after)]
-      for (const name of byA.keys()) if (!byB.has(name)) lines.push(`  ${name}: only in ${a}`)
-      for (const name of byB.keys()) if (!byA.has(name)) lines.push(`  ${name}: only in ${b}`)
+      const only = (label: string, name: string, { error }: Stage) => `  ${name}: only in ${label}${error ? ` (${error})` : ''}`
+      for (const [name, x] of byA) if (!byB.has(name)) lines.push(only(a, name, x))
+      for (const [name, y] of byB) if (!byA.has(name)) lines.push(only(b, name, y))
       for (const [name, x] of byA) {
         const y = byB.get(name)
         if (!y) continue
