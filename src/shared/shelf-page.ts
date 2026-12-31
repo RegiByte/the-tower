@@ -366,6 +366,10 @@ export type Tower = {
   stale(): Served | null
   /** Called whenever `stale()` changes to code of another id, or to null, with what it is now; returns unsubscribe. @since 1.144 */
   onStale(fn: (served: Served | null) => void): () => void
+  /**
+   * Called with the board held, before `subscribe` returns, or with the first once the tower answers, then on every
+   * change, once for the changes that arrive together (a resumed stream's). Returns unsubscribe.
+   */
   subscribe(fn: (board: Board, self: ShelfSelf | undefined) => void): () => void
   /**
    * Called on each change to the board, before `subscribe`'s callbacks, with what moved (`board-patch.ts`), the new board
