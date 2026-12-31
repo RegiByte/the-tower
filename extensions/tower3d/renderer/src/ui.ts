@@ -503,6 +503,10 @@ const pastHtml = (board: Board, c: Card, held: HeldWhy) =>
         : held('resume') ? heldButtonHtml(held('resume')!, 'icon-btn', 'resume this conversation', ICON.resume)
         : `<button class="icon-btn" data-resume="${esc(JSON.stringify(callOf(conv, 'resume')))}" aria-label="resume this conversation" data-tip="resume this conversation">${ICON.resume}</button>`}</div>`).join('')}</div>`
 
+/** A worker on duty heading past workers it hired: its name and the way to its desk. */
+const hirerHtml = (c: Card) =>
+  `<div class="past"><span class="call">${esc(c.callsign)}</span> · on duty <button data-desk="${esc(c.id)}" data-tip="its desk">desk</button></div>`
+
 /** Resumes every stranded worker on a floor, asked first with their names. */
 const resumeAllButton = (f: Floor, held: HeldWhy) => {
   const stranded = strandedOf(f)
@@ -574,7 +578,7 @@ export const archiveSideHtml = (f: Floor) =>
 
 /** Past workers by crew (`pastCrews`), each worker with its crew under it. */
 const pastCrewsHtml = (board: Board, crews: PastCrew[], held: HeldWhy): string =>
-  crews.map(({ card, crew }) => pastHtml(board, card, held) + (crew.length ? `<div class="crew">${pastCrewsHtml(board, crew, held)}</div>` : '')).join('')
+  crews.map(({ card, crew }) => (card.onDuty ? hirerHtml(card) : pastHtml(board, card, held)) + (crew.length ? `<div class="crew">${pastCrewsHtml(board, crew, held)}</div>` : '')).join('')
 
 /** A floor's past workers that match `words`, by crew, and how many of how many; `archive` once read. */
 export function archiveListHtml(board: Board, f: Floor, cards: Card[] | undefined, failure: string | undefined, words: string[], held: HeldWhy) {
