@@ -14,7 +14,28 @@ export type Narrowing = { at: string; words: string }
 
 const isObject = (value: unknown): value is Schema => typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const typesOf = (schema: Schema): string[] | undefined => (schema.type === undefined ? undefined : [schema.type].flat().map(String))
+/** The JSON type of a value a schema names. */
+const typeOfValue = (value: unknown): string =>
+  value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value === 'number' ? (Number.isInteger(value) ? 'integer' : 'number') : typeof value
+
+/** The branches of a schema's `anyOf` or `oneOf`, none when it has neither. */
+const branchesOf = (schema: Schema): unknown[] => [schema.anyOf, schema.oneOf].flatMap((branches) => (Array.isArray(branches) ? branches : []))
+
+/**
+ * The JSON types a schema takes: its `type`; else those of its `enum` or `const`; else, when every `anyOf` or `oneOf`
+ * branch says its own, theirs together. `undefined` where it takes any.
+ */
+const typesOf = (schema: Schema): string[] | undefined => {
+  if (schema.type !== undefined) return [schema.type].flat().map(String)
+  if (Array.isArray(schema.enum)) return [...new Set(schema.enum.map(typeOfValue))]
+  if (schema.const !== undefined) return [typeOfValue(schema.const)]
+  const branches = branchesOf(schema)
+  const each = branches.map((b) => (isObject(b) ? typesOf(b) : undefined))
+  return branches.length && each.every((t) => t !== undefined) ? [...new Set(each.flat() as string[])] : undefined
+}
+
+/** Whether an `anyOf` or `oneOf` holds a branch that names no value: an open enum, which takes more than the values it names. */
+const openEnum = (schema: Schema): boolean => branchesOf(schema).some((b) => isObject(b) && b.const === undefined)
 
 /** Whether a value of JSON type `type` is one of `types`: every integer is a number. */
 const typeTaken = (types: string[], type: string) => types.includes(type) || (type === 'integer' && types.includes('number'))
@@ -23,7 +44,7 @@ const typeTaken = (types: string[], type: string) => types.includes(type) || (ty
 const namedValues = (schema: Schema): unknown[] => [
   ...(Array.isArray(schema.enum) ? schema.enum : []),
   ...(schema.const !== undefined ? [schema.const] : []),
-  ...[schema.anyOf, schema.oneOf].flatMap((branches) => (Array.isArray(branches) ? branches.flatMap((b) => (isObject(b) && b.const !== undefined ? [b.const] : [])) : [])),
+  ...branchesOf(schema).flatMap((b) => (isObject(b) && b.const !== undefined ? [b.const] : [])),
 ]
 
 const shown = (value: unknown) => JSON.stringify(value)
@@ -60,15 +81,13 @@ const scalarNarrowings = (before: Schema, after: Schema, at: string): Narrowing[
 /** Where `after` refuses a value `before` named, or names values where `before` named none and took any. */
 const valueNarrowings = (before: Schema, after: Schema, at: string): Narrowing[] => {
   const named = namedValues(before)
-  if (named.length) {
-    const taking = zodOf(after)
-    if (typeof taking === 'string') return []
-    const dropped = named.filter((value) => !taking.safeParse(value).success)
-    return dropped.length ? [{ at, words: `no longer takes ${dropped.map(shown).join(', ')}` }] : []
-  }
   const now = namedValues(after)
-  const open = [after.anyOf, after.oneOf].some((branches) => Array.isArray(branches) && branches.some((b) => isObject(b) && b.const === undefined))
-  return now.length && !open ? [{ at, words: `takes only ${now.map(shown).join(', ')}` }] : []
+  const closed = now.length > 0 && !openEnum(after)
+  const takesOnly: Narrowing[] = closed && (!named.length || openEnum(before)) ? [{ at, words: `takes only ${now.map(shown).join(', ')}` }] : []
+  if (!named.length) return takesOnly
+  const taking = zodOf(after)
+  const dropped = typeof taking === 'string' ? [] : named.filter((value) => !taking.safeParse(value).success)
+  return [...(dropped.length ? [{ at, words: `no longer takes ${dropped.map(shown).join(', ')}` }] : []), ...takesOnly]
 }
 
 /** Every way `after` takes less than `before`, at `at` and below it. */
