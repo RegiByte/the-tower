@@ -74,6 +74,7 @@ export const scene = {
       })
     const glance = (/** @type {string} */ name) => /** @type {HTMLElement} */ (doc.querySelector(`[data-glance="${name}"]`))
 
+    await host.settled()
     return {
       /**
        * Every glance drawn, by the view its type picks, with none of that view's own parts (a toolbar, contents, a

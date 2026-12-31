@@ -15,7 +15,9 @@ import { SCENES } from './scenes.js'
  * coordinates are the scene's.
  *
  * A door for agents, `window.playground`:
- *   playground.ready()                    resolves once every frame has loaded and wired its scene; rejects once each has
+ *   playground.ready()                    resolves once every frame has loaded and wired its scene, a scene that hosts
+ *                                         views answering once its view host's `settled()` says each has mounted or
+ *                                         failed; rejects once each has
  *                                         settled if any failed, with an AggregateError holding an error per frame failed,
  *                                         each naming its frame
  *   playground.scenes()                   each scene drawn: its id, title and the steps it offers

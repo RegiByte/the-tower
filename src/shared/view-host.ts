@@ -254,6 +254,8 @@ export function viewHost(deps: HostDeps) {
   const mute = new Set<string>()
   const arrivals = new Set<() => void>()
   const arrived = () => arrivals.forEach((fn) => fn())
+  /** Each view it mounted, inner regions' included, still on its way: what `settled` waits on. */
+  const arriving = new Set<Promise<void>>()
 
   const urlOf = (view: View) => commandUrl(view.cap, view.module as string)
 
@@ -430,6 +432,9 @@ export function viewHost(deps: HostDeps) {
     })
 
     machine.dispatch({ type: 'open' })
+    const onItsWay = machine.until((now) => now.t !== 'importing' && now.t !== 'mounting').then(() => {})
+    arriving.add(onItsWay)
+    void onItsWay.then(() => arriving.delete(onItsWay))
 
     return {
       view,
@@ -463,7 +468,7 @@ export function viewHost(deps: HostDeps) {
       /** Where it stands: on its way (`importing`, `mounting`), `mounted`, `failed` or `closed`. @since 2.114 */
       stage: (): HostedView['t'] => machine.state().t,
       /** Resolves once it is no longer on its way: mounted, failed or closed, whichever comes first. @since 2.129 */
-      settled: (): Promise<void> => machine.until((now) => now.t !== 'importing' && now.t !== 'mounting').then(() => {}),
+      settled: (): Promise<void> => onItsWay,
       /** The first terminal its kit opened, as a press of its tab's chord focuses it. */
       terminal: () => [...own][0]?.term(),
       close: () => machine.dispatch({ type: 'close' }),
@@ -797,6 +802,13 @@ export function viewHost(deps: HostDeps) {
     /** A view's module, when it has arrived. */
     loaded: (view: View) => modules.get(urlOf(view)),
     failed,
+    /**
+     * Resolves once no view it mounted is on its way: each mounted, failed or closed, those mounted inside a view's
+     * regions on its way included. A view mounted after it resolved is waited on by the next call. @since 2.%NEXT:tower%
+     */
+    settled: async (): Promise<void> => {
+      while (arriving.size) await Promise.all(arriving)
+    },
     /**
      * `fn` told as each module arrives, and (since 2.88) as one that `tabWords` asked for breaks importing: for what
      * waits on one. Each listener is kept until the function it answers with is called (since 2.88; before, the last

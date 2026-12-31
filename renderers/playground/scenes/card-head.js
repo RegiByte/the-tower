@@ -88,6 +88,7 @@ export const scene = {
     await Promise.all(cards.map((card) => host.mountView(view, root(card.id), cardSubject(/** @type {any} */ (card)), { scale: 'pane', options: {} }).settled()))
     const drawAll = () => cards.forEach((card) => tabs(card.id)?.update(cardSubject(/** @type {any} */ (card))))
     const scroller = () => /** @type {HTMLElement} */ (root('worker-2').querySelector('.tab-scroll'))
+    await host.settled()
     return {
       scrollForm: () => ((layout = { 'card.panes': { overflow: 'scroll' } }), drawAll(), Boolean(scroller())),
       /** The crowded row fades the edges `want` names (`before`, `after`), as its scroll and its tabs have it now. */
