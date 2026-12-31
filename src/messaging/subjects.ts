@@ -138,9 +138,10 @@ const boardName = (subject: Subject, read: SubjectKey): string => {
 
 /**
  * The subject `read` names, as a reader draws and opens it now, or undefined for a kind nothing here knows: an
- * extension's own kind no running extension declares. One of a kind that only claims links, which the board holds
- * none of, is named and badged by its kind's `views`, else by its key below where it sits, as a claimed link by its URL;
- * one of an own kind the board no longer holds, by its key below where it sat.
+ * extension's own kind no running extension declares. One of an own kind its `views` name is drawn by that name and
+ * badged by them, whether the board holds it or not; one of a kind that only claims links, which the board holds none
+ * of, and that its views leave out, by its key below where it sits, as a claimed link by its URL; one of an own kind the
+ * board no longer holds, by its key below where it sat.
  */
 export const subjectViewOf = (read: SubjectKey, reads: SubjectReads): SubjectView | undefined => {
   const { kind, subject } = read
@@ -194,10 +195,8 @@ export const subjectViewOf = (read: SubjectKey, reads: SubjectReads): SubjectVie
     const cap = kind.slice(0, kind.indexOf('.'))
     const declared = board.extensions.find((e) => e.provides === cap && e.state === 'started')?.subjects.find((s) => s.kind === kind)
     if (!declared) return undefined
-    if (declared.list === undefined) {
-      const { name, badges } = reads.views(kind, [subject])?.[subject] ?? {}
-      return view(name ?? rest.slice(rest.indexOf('/') + 1), badges?.length ? { badges } : {})
-    }
+    const { name, badges } = reads.views(kind, [subject])?.[subject] ?? {}
+    if (declared.list === undefined || name !== undefined) return view(name ?? rest.slice(rest.indexOf('/') + 1), badges?.length ? { badges } : {})
   }
   const found = subjectAt(board, subject)
   if (!found) return view(isOwnKind(kind) ? rest.slice(rest.indexOf('/') + 1) : rest || subject, { gone: kind.startsWith('item.') ? 'it is no longer kept' : 'the board no longer holds it' })

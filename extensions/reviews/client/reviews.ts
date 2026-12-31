@@ -45,6 +45,15 @@ export type Message = { author: string; at: string; n: number; re?: number; anch
 
 export type ReviewThread = { checkout: string; messages: Message[] }
 
+/** The messaging home of a checkout's review: its subject's key, `reviews.thread:floor:<project>/<project>/<checkout>`. @since 2.%NEXT:reviews% */
+export const reviewHome = (project: string, checkout: string) => `reviews.thread:floor:${project}/${project}/${checkout}`
+
+/** The checkout a review home is about, its key's last segment. @since 2.%NEXT:reviews% */
+export const checkoutOfHome = (key: string): string => key.slice(key.lastIndexOf('/') + 1)
+
+/** How every reader names a review home: its checkout, then what it is. @since 2.%NEXT:reviews% */
+export const reviewHomeName = (key: string) => `${checkoutOfHome(key)} · review`
+
 /** A thread's file name in the collection. */
 export const threadId = (checkout: string) => `${checkout}.md`
 
