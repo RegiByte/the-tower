@@ -8,9 +8,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Board } from './bridge/board.ts'
-import { contractOf, goneFrom, parseContract, readOne, rendererLayoutProblems, replacementProblem, siblingContractProblems, type LoadProblem } from './bridge/extensions.ts'
+import { contractOf, frozenShapes, goneFrom, parseContract, parseShapes, readOne, rendererLayoutProblems, replacedShapesProblems, replacementProblem, siblingContractProblems, type LoadProblem } from './bridge/extensions.ts'
 import { CliError } from './cli-error.ts'
-import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, discover, foundIn, MANIFEST_FILE } from './extensions.ts'
+import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, discover, foundIn, MANIFEST_FILE, SHAPES_FILE } from './extensions.ts'
 import { readStamps } from './shared/versions.ts'
 import { rendererRegions } from './renderers.ts'
 import { runProcess } from './run.ts'
@@ -97,20 +97,22 @@ export const checkFolder = async (dir: string, config: Config, running: Running 
   const read = readOne(found, { ...config.extensions?.[id], path: dir }, API_VERSION)
   if (!read.manifest || read.problems.some((p) => p.level === 'error')) return { id, problems: read.problems }
   const cap = capabilityOf(read.manifest)
-  const replaced = (BUNDLED as readonly string[]).includes(cap) ? replacementProblem(read.manifest, found, foundIn(cap, true, path.join(BUNDLED_DIR, cap))) : undefined
+  const bundledFound = (BUNDLED as readonly string[]).includes(cap) ? foundIn(cap, true, path.join(BUNDLED_DIR, cap)) : undefined
+  const replaced = bundledFound && replacementProblem(read.manifest, found, bundledFound)
   const siblings = discover(config)
     .filter((f) => f.contract !== undefined && f.id !== id)
     .map((f) => ({ found: f, manifest: readOne(f, config.extensions?.[f.id], API_VERSION).manifest }))
-  const problems = [...read.problems, ...claudeOnlyProblems(dir, read.manifest), ...rendererLayoutProblems(read.manifest, rendererRegions(config, contributedIn(config))), ...(replaced ? [replaced] : siblingContractProblems(read.manifest, found, siblings)), ...(running ? runningProblems(read.manifest, id, running.views) : [])]
+  const problems = [...read.problems, ...claudeOnlyProblems(dir, read.manifest), ...rendererLayoutProblems(read.manifest, rendererRegions(config, contributedIn(config))), ...(replaced ? [replaced] : [...replacedShapesProblems(read.manifest, found, bundledFound), ...siblingContractProblems(read.manifest, found, siblings)]), ...(running ? runningProblems(read.manifest, id, running.views) : [])]
   return { id, problems: [...problems, ...(await startProblems(dir, read.settings, running))], manifest: read.manifest }
 }
 
 /**
- * Writes the folder's `contract.json`: its capability's names at its major, its client modules' exports among them.
- * Refused while a link leads out of the folder, while its manifest or a client module doesn't parse, or while the
- * contract there holds names gone from it at the same major.
+ * Writes the folder's `contract.json`: its capability's names at its major, its client modules' exports among them;
+ * and beside it `contract.schemas.json`, its stored shapes' schemas, each kept as first frozen at the major where the
+ * manifest's now takes less (`narrowed`). Refused while a link leads out of the folder, while its manifest or a client
+ * module doesn't parse, or while the contract there holds names gone from it at the same major.
  */
-export const freezeFolder = (dir: string): { file: string; names: number; major: number; provides: string } => {
+export const freezeFolder = (dir: string): { file: string; names: number; major: number; provides: string; shapes: number; narrowed: string[] } => {
   const found = foundIn(path.basename(dir), false, dir)
   if (found.escapes) throw new CliError(found.escapes.map((e) => `${e.key}: ${e.message}`).join('\n'), 'tower extensions check <dir> says each problem')
   const parsed = Manifest.safeParse(JSON.parse(readStamps(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8'))))
@@ -124,6 +126,10 @@ export const freezeFolder = (dir: string): { file: string; names: number; major:
   const gone = before && typeof before !== 'string' ? goneFrom(before, manifest, client) : []
   const contract = contractOf(manifest, client)
   if (gone.length) throw new CliError(`${gone.join(', ')} would leave the contract at major ${contract.major}`, 'put them back, or move the major of version and say what to use instead in its CHANGELOG.md')
+  const heldShapes = found.shapes === undefined ? undefined : parseShapes(found.shapes)
+  if (typeof heldShapes === 'string') throw new CliError(`${SHAPES_FILE} is no shapes file: ${heldShapes}`, `fix it, or delete it to freeze the shapes afresh`)
+  const { shapes, narrowed } = frozenShapes(manifest, heldShapes)
   writeFileSync(file, `${JSON.stringify(contract, null, 2)}\n`)
-  return { file, names: contract.names.length, major: contract.major, provides: contract.provides }
+  writeFileSync(path.join(dir, SHAPES_FILE), `${JSON.stringify(shapes, null, 2)}\n`)
+  return { file, names: contract.names.length, major: contract.major, provides: contract.provides, shapes: Object.keys(shapes.schemas).length, narrowed }
 }

@@ -1,0 +1,274 @@
+{
+  "provides": "policies",
+  "major": 2,
+  "schemas": {
+    "streams.runs.r": {
+      "type": "object",
+      "required": [
+        "policy",
+        "hash",
+        "id",
+        "start",
+        "slot"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "check": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "exit": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its exit code: 0, there is work; 1, none."
+                },
+                "ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "out": {
+                  "description": "Its stdout when it found work, at most 2,048 characters.",
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                "stderr": {
+                  "description": "The end of its stderr when it failed, at most 500 characters.",
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "exit",
+                "ms"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "description": "Why it has no exit code: it timed out, or could not start."
+                },
+                "ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "stderr": {
+                  "description": "The end of its stderr when it failed, at most 500 characters.",
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "error",
+                "ms"
+              ]
+            }
+          ]
+        },
+        "start": {
+          "enum": [
+            "hand",
+            "auto",
+            "offer"
+          ]
+        },
+        "slot": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "streams.runs.s": {
+      "type": "object",
+      "required": [
+        "policy",
+        "hash",
+        "slot",
+        "outcome"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "slot": {
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "offered",
+            "no-work",
+            "held",
+            "check-failed",
+            "paused"
+          ]
+        },
+        "check": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "exit": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its exit code: 0, there is work; 1, none."
+                },
+                "ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "out": {
+                  "description": "Its stdout when it found work, at most 2,048 characters.",
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                "stderr": {
+                  "description": "The end of its stderr when it failed, at most 500 characters.",
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "exit",
+                "ms"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "description": "Why it has no exit code: it timed out, or could not start."
+                },
+                "ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "stderr": {
+                  "description": "The end of its stderr when it failed, at most 500 characters.",
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "error",
+                "ms"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "streams.approvals.a": {
+      "type": "object",
+      "required": [
+        "policy",
+        "hash"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        }
+      }
+    },
+    "streams.approvals.p": {
+      "type": "object",
+      "required": [
+        "policy"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string",
+          "description": "When the pause ends on its own: an ISO instant. Left out, it lasts until resumed."
+        }
+      }
+    },
+    "streams.approvals.u": {
+      "type": "object",
+      "required": [
+        "policy"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        }
+      }
+    },
+    "x.card.run": {
+      "type": "object",
+      "required": [
+        "policy",
+        "tag",
+        "n",
+        "start",
+        "slot"
+      ]
+    },
+    "x.floor.policies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "tag",
+          "hash",
+          "live",
+          "actions"
+        ]
+      }
+    },
+    "x.floor.offers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "project",
+          "policy",
+          "slot",
+          "since",
+          "until",
+          "actions"
+        ]
+      }
+    }
+  }
+}

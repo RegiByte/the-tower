@@ -108,7 +108,13 @@ flowchart LR
      bundled one's or it is refused; any other implementation the config names, off or not, at its major and a
      version no later than its own, gives a warning for each name it lacks
      ([`siblingContractProblems`](ref:hub/src/bridge/extensions.ts#siblingContractProblems)). A field renamed inside
-     an entry of a list stays invisible to both.
+     an entry of a list stays invisible to both;
+   - its stored shapes are held to `contract.schemas.json`, the schemas of its stream codes, session facts and folds'
+     top-level `x` as first frozen at the major: a shape that takes less than its own earlier freeze's, the bundled one
+     it replaces or a sibling's (a member gone, another type, newly required, a value dropped, a pattern or bound
+     added) is a `contract` warning at that schema, and widening says nothing
+     ([`narrowings`](ref:hub/src/shared/narrowings.ts#narrowings)). It never refuses: a replacement is told what its
+     predecessors' data it may no longer read.
 4. **Started.** [`runExtensions`](ref:hub/src/tower/extensions.ts#runExtensions) makes each accepted extension the
    braided resource `x:<cap>`, after the core and the `x:` resources it requires ([[spine]]).
    [`startExtension`](ref:hub/src/tower/extensions.ts#startExtension) imports the server module fresh and calls its

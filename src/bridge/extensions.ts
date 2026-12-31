@@ -8,6 +8,7 @@ import { contributionsOf, previewContributions } from './contributions.ts'
 import { xProperties } from './shapes.ts'
 import { offeredSettings } from '../shared/settings-offered.ts'
 import { closedAt, zodOf } from '../shared/json-schema.ts'
+import { narrowings } from '../shared/narrowings.ts'
 import { readStamps } from '../shared/versions.ts'
 import path from 'node:path'
 import { z } from 'zod'
@@ -26,12 +27,12 @@ import { offOn, type ContributedItems, type ExtensionStores } from './stores.ts'
 
 /**
  * An extension folder the tower found: a bundled one, or one the config names. `text`: its `extension.json`, when there
- * is one; `contract`: its `contract.json`, when there is one; `claudePluginLack`: what the Claude plugin its manifest
+ * is one; `contract`: its `contract.json`, when there is one; `shapes`: its `contract.schemas.json`, when there is one; `claudePluginLack`: what the Claude plugin its manifest
  * names lacks, when it lacks anything; `skillLacks`: why its skills folder, or a folder in it, gives no skill;
  * `escapes`: each link by which its manifest, its contract or a path its manifest names (`key`) leads outside the
  * folder, in words; a folder with any is read no further.
  */
-export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; text?: string; contract?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skills?: string[]; skillLacks?: string[]; items?: ContributedItems; escapes?: { key: string; message: string }[] }
+export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: string; text?: string; contract?: string; shapes?: string; client?: ClientRead; claudePluginLack?: 'folder' | 'plugin.json'; skills?: string[]; skillLacks?: string[]; items?: ContributedItems; escapes?: { key: string; message: string }[] }
 
 /**
  * A client folder's modules as discovery read them: each by the path it is served at below `/x/<cap>/` (a `.ts` as
@@ -84,6 +85,83 @@ const NAME_KINDS = ['verbs', 'reads', 'facts', 'streams', 'collections', 'client
 /** A manifest's contract as `tower extensions freeze` writes it, with the exports of its client folder as `client` read them. */
 export const contractOf = (manifest: Manifest, client: ClientRead | undefined): Contract => ({ provides: capabilityOf(manifest), major: versionOf(manifest.version)[0], names: contractNames(manifest, client) })
 
+/**
+ * What `contract.schemas.json` holds: the JSON Schema of each stored shape of a capability's contract at a major, by
+ * its contract name (`streams.log.a`, `facts.reviews`, `x.floor.threads`), as first frozen at that major. Read
+ * loosely, so a newer tower's file with more keys still reads.
+ */
+type Shapes = { provides: string; major: number; schemas: Record<string, Record<string, unknown>> }
+
+const ShapesFile = z.looseObject({ provides: z.string(), major: z.int().nonnegative(), schemas: z.record(z.string(), z.record(z.string(), z.unknown())) })
+
+/** A stored shape of a manifest: its contract name, where its schema sits in the manifest, and the schema. */
+type Shape = { name: string; at: string; schema: Record<string, unknown> }
+
+/** The stored shapes a manifest declares, each a value a replacement reads: its stream codes', session facts' and folds' top-level `x` properties' schemas. */
+const shapesOf = (manifest: Manifest): Shape[] => [
+  ...Object.entries(manifest.streams ?? {}).flatMap(([name, stream]) => Object.entries(stream.facts).map(([code, f]) => ({ name: `streams.${name}.${code}`, at: `streams.${name}.facts.${code}.schema`, schema: f.schema }))),
+  ...Object.entries(manifest.facts ?? {}).map(([name, f]) => ({ name: `facts.${name}`, at: `facts.${name}.schema`, schema: f.schema })),
+  ...Object.entries(manifest.folds ?? {})
+    .filter(([at, spec]) => X_AT.test(at) && !spec.project)
+    .flatMap(([at, spec]) =>
+      Object.entries((spec.x?.properties as Record<string, unknown> | undefined) ?? {}).flatMap(([property, schema]) =>
+        typeof schema === 'object' && schema !== null ? [{ name: `x.${at}.${property}`, at: `folds.${at}.x.properties.${property}`, schema: schema as Record<string, unknown> }] : [],
+      ),
+    ),
+]
+
+/** A `contract.schemas.json` as shapes, or why it is none. */
+export const parseShapes = (text: string): Shapes | string => {
+  try {
+    const parsed = ShapesFile.safeParse(JSON.parse(text))
+    return parsed.success ? parsed.data : z.prettifyError(parsed.error)
+  } catch (err) {
+    return (err as Error).message
+  }
+}
+
+/**
+ * The shapes `tower extensions freeze` writes beside the contract: each stored shape's schema as the manifest declares
+ * it, except where `held`, frozen before at the same major, takes values it no longer does: there the earlier schema
+ * stays, since a value's type is fixed when it is first declared. `narrowed` names each kept.
+ */
+export const frozenShapes = (manifest: Manifest, held: Shapes | undefined): { shapes: Shapes; narrowed: string[] } => {
+  const major = versionOf(manifest.version)[0]
+  const before = held && held.major === major && held.provides === capabilityOf(manifest) ? held.schemas : {}
+  const narrowed: string[] = []
+  const schemas = Object.fromEntries(
+    shapesOf(manifest).map(({ name, schema }) => {
+      const was = before[name]
+      const lost = was ? narrowings(was, schema) : []
+      narrowed.push(...lost.map((n) => `${n.at ? `${name}.${n.at}` : name} ${n.words}`))
+      return [name, lost.length ? was : schema]
+    }),
+  )
+  return { shapes: { provides: capabilityOf(manifest), major, schemas }, narrowed }
+}
+
+/**
+ * Where a manifest's stored shapes take less than `shapes`, frozen by `whose` at the same major: a warning per shape,
+ * since what was written to the earlier shape may no longer be read. Widening says nothing, and nothing is refused.
+ */
+const narrowedShapes = (manifest: Manifest, shapes: Shapes, whose: string): LoadProblem[] => {
+  if (versionOf(manifest.version)[0] !== shapes.major || capabilityOf(manifest) !== shapes.provides) return []
+  return shapesOf(manifest).flatMap(({ name, at, schema }) => {
+    const was = shapes.schemas[name]
+    const lost = was ? narrowings(was, schema) : []
+    return lost.length
+      ? [warn('contract', `${name} takes less than ${whose} froze at ${shapes.provides} ${shapes.major}.x: ${lost.map((n) => `${n.at || 'the value'} ${n.words}`).join('; ')}. What was written to it before may no longer be read: widen it back, or write the narrower shape under a new name`, at)]
+      : []
+  })
+}
+
+/** What a found folder's `contract.schemas.json` narrows in `manifest`, said as `whose`; nothing when it has none or it doesn't read. */
+const shapesProblems = (manifest: Manifest, found: Found, whose: string): LoadProblem[] => {
+  if (found.shapes === undefined) return []
+  const shapes = parseShapes(found.shapes)
+  return typeof shapes === 'string' ? [] : narrowedShapes(manifest, shapes, whose)
+}
+
 /** A `contract.json` as a contract, or why it is none. */
 export const parseContract = (text: string): Contract | string => {
   try {
@@ -108,7 +186,10 @@ const ownContractProblems = (found: Found, manifest: Manifest): LoadProblem[] =>
   const contract = parseContract(found.contract)
   if (typeof contract === 'string') return [level('contract', `contract.json is no contract: ${contract}`)]
   const gone = goneFrom(contract, manifest, found.client)
-  return gone.length ? [level('contract', `${gone.join(', ')} ${gone.length === 1 ? 'is' : 'are'} in contract.json at ${contract.provides} ${contract.major}.x and gone from its manifest: put ${gone.length === 1 ? 'it' : 'them'} back, or move its major and say what to use instead`)] : []
+  return [
+    ...(gone.length ? [level('contract', `${gone.join(', ')} ${gone.length === 1 ? 'is' : 'are'} in contract.json at ${contract.provides} ${contract.major}.x and gone from its manifest: put ${gone.length === 1 ? 'it' : 'them'} back, or move its major and say what to use instead`)] : []),
+    ...shapesProblems(manifest, found, 'its own contract.schemas.json'),
+  ]
 }
 
 /** A problem as loading finds it: the registry stamps when and how many times. */
@@ -1177,6 +1258,10 @@ export const replacementProblem = (manifest: Manifest, found: Found, bundled: Fo
   return gone.length ? error('contract', `${found.id} provides ${contract.provides} ${manifest.version} but has no ${gone.join(', ')}, which ${contract.provides} ${contract.major}.x holds`) : undefined
 }
 
+/** Where a user's extension replacing a bundled one takes less than the bundled one's frozen shapes: warnings, never a refusal. */
+export const replacedShapesProblems = (manifest: Manifest, found: Found, bundled: Found | undefined): LoadProblem[] =>
+  found.bundled || !bundled ? [] : shapesProblems(manifest, bundled, `${bundled.id}, the bundled one it replaces,`)
+
 /** An implementation of a capability found beside the one that provides it: its folder, and its manifest when it parsed. */
 export type Sibling = { found: Found; manifest?: Manifest }
 
@@ -1193,7 +1278,10 @@ export const siblingContractProblems = (manifest: Manifest, found: Found, siblin
     const contract = parseContract(sibling.found.contract)
     if (typeof contract === 'string' || contract.provides !== cap) return []
     const gone = goneFrom(contract, manifest, found.client)
-    return gone.length ? [warn('contract', `${found.id} provides ${cap} ${manifest.version} but has no ${gone.join(', ')}, which the contract of ${sibling.found.id} (${cap} ${contract.major}.x) holds: whatever used ${gone.length === 1 ? 'it' : 'them'} there finds nothing here`)] : []
+    return [
+      ...(gone.length ? [warn('contract', `${found.id} provides ${cap} ${manifest.version} but has no ${gone.join(', ')}, which the contract of ${sibling.found.id} (${cap} ${contract.major}.x) holds: whatever used ${gone.length === 1 ? 'it' : 'them'} there finds nothing here`)] : []),
+      ...shapesProblems(manifest, sibling.found, sibling.found.id),
+    ]
   })
 }
 
@@ -1292,9 +1380,10 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
   }
 
   for (const [cap, r] of providers) {
-    const problem = replacementProblem(r.manifest!, r.found, reads.find((b) => b.found.bundled && b.found.id === cap)?.found)
+    const bundled = reads.find((b) => b.found.bundled && b.found.id === cap)?.found
+    const problem = replacementProblem(r.manifest!, r.found, bundled)
     if (problem) refuse(r, 'refused', [...r.problems, problem])
-    else r.problems = [...r.problems, ...siblingContractProblems(r.manifest!, r.found, reads)]
+    else r.problems = [...r.problems, ...replacedShapesProblems(r.manifest!, r.found, bundled), ...siblingContractProblems(r.manifest!, r.found, reads)]
   }
 
   const claimed = new Set(parsed.flatMap((r) => (r.claims ? [r.claims] : [])))

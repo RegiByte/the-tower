@@ -551,7 +551,12 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   found, [`foundIn`](ref:hub/src/extensions.ts#foundIn)). At load, a name gone from it at the same major is
   `contract`, an error for a bundled extension and a warning for a user's; a user's extension replacing a bundled
   capability that lacks a name of the bundled `contract.json` at its major is refused
-  ([`replacementProblem`](ref:hub/src/bridge/extensions.ts#replacementProblem)). Every bundled extension and every
+  ([`replacementProblem`](ref:hub/src/bridge/extensions.ts#replacementProblem)). Beside it freeze writes
+  `contract.schemas.json`, each stored shape's schema as first frozen at the major
+  ([`frozenShapes`](ref:hub/src/bridge/extensions.ts#frozenShapes)): a later freeze keeps the earlier schema where the
+  manifest's takes less, so a value's type is fixed when it is first declared, and the load warns on a shape narrowed
+  against it, the bundled one's or a sibling's, never refusing; a separate file, so an older tower, which reads
+  `contract.json` strictly, keeps its names check. Every bundled extension and every
   example under `examples/extensions/` is loaded by `npm test` as `check` reads it
   ([`extension-folders.test.ts`](ref:hub/test/extension-folders.test.ts)).
 - **The inert check.** `GET /extensions/preview?id&path&entry`

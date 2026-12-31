@@ -1,0 +1,154 @@
+{
+  "provides": "pins",
+  "major": 1,
+  "schemas": {
+    "streams.pins.p": {
+      "type": "object",
+      "required": [
+        "session",
+        "project"
+      ],
+      "properties": {
+        "session": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "streams.pins.u": {
+      "type": "object",
+      "required": [
+        "session"
+      ],
+      "properties": {
+        "session": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "streams.pins.s": {
+      "type": "object",
+      "required": [
+        "session",
+        "target",
+        "project"
+      ],
+      "properties": {
+        "session": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "streams.pins.x": {
+      "type": "object",
+      "required": [
+        "session",
+        "target"
+      ],
+      "properties": {
+        "session": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "x.board.pins": {
+      "type": "array",
+      "description": "Every pinned worker, newest pin first, those sent home included.",
+      "items": {
+        "type": "object",
+        "required": [
+          "session",
+          "callsign",
+          "project",
+          "at"
+        ],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "callsign": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "x.board.shown": {
+      "type": "array",
+      "description": "Every pinned document, newest pin first, with the worker that showed it, those sent home included.",
+      "items": {
+        "type": "object",
+        "required": [
+          "session",
+          "target",
+          "callsign",
+          "project",
+          "title",
+          "at"
+        ],
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "callsign": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "description": "The key of the subject of its latest showing, `shown:<card>/<at>`, which opening it displays; none once no card holds that showing."
+          },
+          "note": {
+            "type": "string"
+          },
+          "at": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

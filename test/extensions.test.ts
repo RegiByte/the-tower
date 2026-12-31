@@ -2,7 +2,8 @@ import { z } from 'zod'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { undeclaredIn } from '../src/shared/json-schema.ts'
-import { chainOrder, contractOf, goneFrom, mismatchOf, registry, resolve, settingsOn, withRendererLayouts, type Found, type Link, type Outcome, type Resolved } from '../src/bridge/extensions.ts'
+import { narrowings } from '../src/shared/narrowings.ts'
+import { chainOrder, contractOf, frozenShapes, goneFrom, mismatchOf, registry, resolve, settingsOn, withRendererLayouts, type Found, type Link, type Outcome, type Resolved } from '../src/bridge/extensions.ts'
 import { floorSettingsOf, matchRead, MAX_DEPTH, nestedIn, qualifiedOf, settingsOf, tooDeep, type Caller, type ExtensionView } from '../src/shared/extensions.ts'
 import { extensionFactOf, type Session } from '../src/bridge/facts.ts'
 import { collectionItems, contributedTo, floorCollections, ownedRefusal, sessionFacts } from '../src/bridge/stores.ts'
@@ -602,6 +603,63 @@ test("the members a fact holds that its schema doesn't name are found below decl
   const loose = z.toJSONSchema(z.looseObject({ key: z.string(), steps: z.array(z.looseObject({ t: z.string() })) }))
   assert.deepEqual(undeclaredIn(loose, { key: 'a', extra: 1, steps: [{ t: 'x', owner: 'y' }] }), ['extra', 'steps[].owner'])
   assert.deepEqual(undeclaredIn({ type: 'object', properties: { a: {} }, allOf: [{ properties: { b: {} } }], anyOf: [{ properties: { c: {} } }] }, { a: 1, b: 2, c: 3, d: 4 }), ['d'])
+})
+
+test("a later schema narrows an earlier one where it takes less: a member gone, another type, newly required, a value dropped, a bound tightened; widening says nothing", () => {
+  const before = {
+    type: 'object',
+    required: ['key'],
+    properties: {
+      key: { type: 'string' },
+      days: { type: 'number' },
+      priority: { type: 'string' },
+      state: { anyOf: [{ const: 'open', title: 'Open' }, { const: 'done', title: 'Done' }, { type: 'string' }] },
+      kind: { enum: ['bug', 'task'] },
+      note: { type: 'string', maxLength: 200 },
+      tags: { type: 'array', items: { type: 'string' } },
+    },
+  }
+  assert.deepEqual(narrowings(before, before), [])
+  const wider = { ...before, properties: { ...before.properties, kind: { enum: ['bug', 'task', 'epic'] }, note: { type: 'string', maxLength: 400 }, days: { type: ['number', 'string'] }, extra: { type: 'boolean' } } }
+  assert.deepEqual(narrowings(before, wider), [])
+  const { days: _, ...rest } = before.properties
+  const narrower = {
+    ...before,
+    required: ['key', 'priority'],
+    properties: { ...rest, priority: { type: 'number' }, state: { anyOf: [{ const: 'open', title: 'Open' }, { type: 'string' }] }, kind: { enum: ['bug'] }, note: { type: 'string', maxLength: 100, pattern: '^[a-z ]*$' }, tags: { type: 'array', items: { type: 'integer' } } },
+  }
+  assert.deepEqual(narrowings(before, narrower), [
+    { at: 'priority', words: 'is newly required' },
+    { at: 'days', words: 'is gone (removed or renamed)' },
+    { at: 'priority', words: 'changes type from string to number' },
+    { at: 'kind', words: 'no longer takes "task"' },
+    { at: 'note', words: 'adds pattern "^[a-z ]*$"' },
+    { at: 'note', words: 'tightens maxLength from 200 to 100' },
+    { at: 'tags[]', words: 'changes type from string to integer' },
+  ])
+  assert.deepEqual(narrowings({ type: 'string' }, { type: 'string', enum: ['a'] }), [{ at: '', words: 'takes only "a"' }])
+  assert.deepEqual(narrowings({ type: 'integer' }, { type: 'number' }), [])
+})
+
+test("a stored shape that takes less than one frozen at its major is warned against its own freeze, the bundled one it replaces and its siblings, never refused; freeze keeps the shape first frozen", () => {
+  const log = (priority: object) => ({ log: { scope: 'system', facts: { a: { schema: { type: 'object', properties: { key: { type: 'string' }, priority } } } } } })
+  const shapes = (provides: string, priority: object) => JSON.stringify({ provides, major: 1, schemas: { 'streams.log.a': { type: 'object', properties: { key: { type: 'string' }, priority } } } })
+  const mine = { ...ext('mine', { provides: 'tasks', version: '1.2', streams: log({ type: 'number' }) }), contract: JSON.stringify({ provides: 'tasks', major: 1, names: ['streams.log.a'] }), shapes: shapes('tasks', { type: 'string' }) }
+  const ours = { ...ext('ours', { provides: 'tasks', version: '1.1' }), contract: JSON.stringify({ provides: 'tasks', major: 1, names: [] }), shapes: shapes('tasks', { type: 'string' }) }
+  const r = resolved([mine, ours], { extensions: { ...added([mine]), ours: { path: '/ext/ours', off: true } } })
+  assert.deepEqual(
+    r.accepted.get('mine')!.problems.map((p) => [p.level, p.code, p.path, p.message]),
+    [
+      ['warn', 'contract', 'streams.log.facts.a.schema', 'streams.log.a takes less than its own contract.schemas.json froze at tasks 1.x: priority changes type from string to number. What was written to it before may no longer be read: widen it back, or write the narrower shape under a new name'],
+      ['warn', 'contract', 'streams.log.facts.a.schema', 'streams.log.a takes less than ours froze at tasks 1.x: priority changes type from string to number. What was written to it before may no longer be read: widen it back, or write the narrower shape under a new name'],
+    ],
+  )
+  const wider = { ...mine, text: ext('mine', { provides: 'tasks', version: '1.2', streams: log({ type: ['string', 'number'] }) }).text }
+  assert.deepEqual(resolved([wider]).accepted.get('mine')!.problems, [])
+  const manifest = (priority: object, version = '1.2') => JSON.parse(ext('mine', { provides: 'tasks', version, streams: log(priority) }).text!)
+  const held = JSON.parse(shapes('tasks', { type: 'string' }))
+  assert.deepEqual(frozenShapes(manifest({ type: 'number' }), held), { shapes: held, narrowed: ['streams.log.a.priority changes type from string to number'] })
+  assert.deepEqual(frozenShapes(manifest({ type: 'number' }, '2.0'), held).shapes.schemas['streams.log.a'], manifest({ type: 'number' }).streams.log.facts.a.schema)
 })
 
 test("items into a collection of a capability it wants are a note while that capability doesn't run, and a warning when it runs without the collection", () => {

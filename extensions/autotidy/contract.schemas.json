@@ -1,0 +1,45 @@
+{
+  "provides": "autotidy",
+  "major": 1,
+  "schemas": {
+    "x.floor.reap": {
+      "type": "boolean"
+    },
+    "x.floor.worktrees": {
+      "type": "boolean"
+    },
+    "x.floor.branches": {
+      "type": "boolean"
+    },
+    "x.floor.extensions": {
+      "type": "boolean"
+    },
+    "x.floor.going": {
+      "type": "array",
+      "description": "The workers going home now: off duty within the last two minutes, ended by the tower's kill (card.killed) or let go, continued by no session, while the tower's reads of processes and git catch up with their going.",
+      "items": {
+        "type": "object",
+        "required": [
+          "sessions",
+          "checkout"
+        ],
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sessions it ran as, oldest first: each may have left processes."
+          },
+          "checkout": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch its worktree held."
+          }
+        }
+      }
+    }
+  }
+}

@@ -25,6 +25,8 @@ export const isBundledDir = (dir: string): boolean => dir.startsWith(BUNDLED_DIR
 export const MANIFEST_FILE = 'extension.json'
 
 export const CONTRACT_FILE = 'contract.json'
+/** The stored shapes' schemas `tower extensions freeze` writes beside the contract, apart from it so an older tower reads the contract as before. */
+export const SHAPES_FILE = 'contract.schemas.json'
 
 /** What makes a folder a Claude plugin. */
 const CLAUDE_PLUGIN_FILE = path.join('.claude-plugin', 'plugin.json')
@@ -155,7 +157,7 @@ const escapesOf = (dir: string, text: string | undefined): NonNullable<Found['es
 
 /** The manifest and contract files of `dir` that a link takes outside it, in words: neither is read then. */
 const ownEscapes = (dir: string): NonNullable<Found['escapes']> =>
-  [MANIFEST_FILE, CONTRACT_FILE].flatMap((name) => {
+  [MANIFEST_FILE, CONTRACT_FILE, SHAPES_FILE].flatMap((name) => {
     const escape = escapeOf(dir, path.join(dir, name))
     return escape ? [{ key: name, message: escapeWords(escape, dir) }] : []
   })
@@ -172,11 +174,12 @@ export const foundIn = (id: string, bundled: boolean, dir: string): Found => {
   const escapes = escapesOf(dir, text)
   if (escapes.length) return { id, bundled, dir, text, escapes }
   const contract = fileIn(dir, CONTRACT_FILE)
+  const shapes = fileIn(dir, SHAPES_FILE)
   const client = clientDir(dir, text)
   const lack = claudePluginLack(dir, text)
   const { lacks, skills } = skillInfo(dir, text)
   const items = itemsRead(dir, text)
-  return { id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }), ...(skills.length && { skills: skills.map((s) => s.name) }), ...(lacks.length && { skillLacks: lacks }), ...(items && { items }) }
+  return { id, bundled, dir, text, ...(contract !== undefined && { contract }), ...(shapes !== undefined && { shapes }), ...(client && { client: clientRead(client) }), ...(lack && { claudePluginLack: lack }), ...(skills.length && { skills: skills.map((s) => s.name) }), ...(lacks.length && { skillLacks: lacks }), ...(items && { items }) }
 }
 
 /** The client folder of the bundled extension that provides `cap`, when one does and has a client folder. */
