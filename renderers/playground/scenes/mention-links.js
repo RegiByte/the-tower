@@ -66,19 +66,20 @@ export const scene = {
       if (!ok()) fail(`${what} should be drawn`, {})
     }
 
-    return {
-      /** Every message draws as links exactly what `referencedIn` reads in it; the escaped case alone is counted and left as text. */
-      agree: async () => {
-        await until(() => drawn(2).length, 'the first message’s links')
-        const apart = messages.filter((m) => m.text !== RESIDUE).flatMap((m) => {
-          const [want, got] = [read(m.text), drawn(m.n)]
-          return JSON.stringify(want) === JSON.stringify(got) ? [] : [{ text: m.text, read: want, drawn: got }]
-        })
-        if (apart.length) fail('the links drawn should be what referencedIn reads', apart)
-        const residue = messages.at(-1)
-        if (!residue || drawn(residue.n).length || !read(residue.text).length) fail('an escaped character before m2 should be read and left as text', { read: residue && read(residue.text), drawn: residue && drawn(residue.n) })
-        return messages.map((m) => ({ n: m.n, links: drawn(m.n) }))
-      },
+    /** Every message draws as links exactly what `referencedIn` reads in it; the escaped case alone is counted and left as text. */
+    const agree = async () => {
+      await until(() => drawn(2).length, 'the first message’s links')
+      const apart = messages.filter((m) => m.text !== RESIDUE).flatMap((m) => {
+        const [want, got] = [read(m.text), drawn(m.n)]
+        return JSON.stringify(want) === JSON.stringify(got) ? [] : [{ text: m.text, read: want, drawn: got }]
+      })
+      if (apart.length) fail('the links drawn should be what referencedIn reads', apart)
+      const residue = messages.at(-1)
+      if (!residue || drawn(residue.n).length || !read(residue.text).length) fail('an escaped character before m2 should be read and left as text', { read: residue && read(residue.text), drawn: residue && drawn(residue.n) })
+      return messages.map((m) => ({ n: m.n, links: drawn(m.n) }))
     }
+    // Checked as the scene wires, so `test:playground`, which every pull request must pass, fails on a disagreement.
+    await agree()
+    return { agree }
   },
 }
