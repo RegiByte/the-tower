@@ -2,6 +2,7 @@
   "provides": "drafts",
   "major": 1,
   "names": [
+    "verbs.taken",
     "collections.drafts",
     "client.commands.js#newDraft",
     "client.drafts.js#AUTOSAVE_MS",
@@ -29,6 +30,10 @@
     "client.drafts.js#settle",
     "client.drafts.js#titleOf",
     "client.editor.js#mount",
-    "client.tray.js#mount"
+    "client.tray.js#mount",
+    "words.taken",
+    "words.taken.--project",
+    "words.taken.--id",
+    "words.taken.--modifiedAt"
   ]
 }
