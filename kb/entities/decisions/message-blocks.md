@@ -70,6 +70,11 @@ it is written, as stream facts, fold `x` and session facts already are.
   elsewhere, its capability doesn't run, its place declares no shape now, or it fails it, so a reader can count and
   say what it read past. An ignored block is never an error, and its message reads as any other. Each place's shape is a contract name, `message.<at>`, served at `/schema` as `<cap>/message.<at>`
   ([`shapesOf`](ref:hub/src/bridge/shapes.ts#shapesOf)) and frozen like a stream's facts, so a place's name is permanent.
+- *Served.* A read of messages serves each block's ruling beside it as `blocks`
+  ([`blockViews`](ref:hub/src/messaging/blocks.ts#blockViews)), computed on the server where the manifests are, so no
+  surface holds a validator; [`messageFields`](ref:hub/src/shared/fields.ts#messageFields) turns a `checked` block into
+  the message's own fields by its served shape, and the fields read of `message:<n>` answers them beside what others
+  publish about it.
 - Reviews declares its six writers: `verbs.note` (`{finding, heads}`), `verbs.verdict` (`{verdict, heads}`),
   `verbs.hire` and `verbs.review` (`{hired}`), `answers.tower/discard.record` (`{discarded}`) and `triggers.board`
   (`{moved, of, thread}`, the mail a reviewer moved up a crew gets).
