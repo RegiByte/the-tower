@@ -188,9 +188,15 @@ const bareAddress = (word: string, onDuty: OnDuty, asText: string): string | und
   return undefined
 }
 
+/** Whether the arguments ask for the word's help, which `parseWord` answers before any name is read. */
+const asksHelp = (args: string[]) => {
+  const end = args.indexOf('--')
+  return (end < 0 ? args : args.slice(0, end)).some((a) => a === '-h' || a === '--help')
+}
+
 /** Whether a send's or a reply's leading arguments hold a bare word that the workers on duty decide (`addressed`). */
 export const namesBare = (w: Word, args: string[]): boolean => {
-  if (w.name !== 'post' && w.name !== 'reply') return false
+  if ((w.name !== 'post' && w.name !== 'reply') || asksHelp(args)) return false
   let free = 0
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
@@ -213,7 +219,7 @@ export const namesBare = (w: Word, args: string[]): boolean => {
  * opens at one home, so a channel named after the home is refused.
  */
 export const addressed = (w: Word, args: string[], onDuty: OnDuty): string[] | Bad => {
-  if (w.name !== 'post' && w.name !== 'reply') return args
+  if ((w.name !== 'post' && w.name !== 'reply') || asksHelp(args)) return args
   const out: string[] = []
   let free = 0
   let home = ''
