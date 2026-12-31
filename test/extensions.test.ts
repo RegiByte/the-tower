@@ -646,6 +646,7 @@ test("a later schema narrows an earlier one where it takes less: a member gone, 
   assert.deepEqual(narrowings(openMap, closedMap), [{ at: '{}', words: 'closes to the members it names (additionalProperties false)' }])
   assert.deepEqual(narrowings({ type: 'object' }, { type: 'object', unevaluatedProperties: false }), [{ at: '', words: 'closes to the members it names (unevaluatedProperties false)' }])
   assert.deepEqual(narrowings(closedMap, openMap), [], 'opening one is widening')
+  assert.deepEqual(narrowings({ type: 'object', additionalProperties: false }, { type: 'object', unevaluatedProperties: false }), [], 'closed by either keyword before, it closes nothing')
   assert.deepEqual(narrowings({ type: 'integer' }, { type: 'number' }), [])
   const open = { anyOf: [{ const: 'open' }, { type: 'string' }] }
   assert.deepEqual(narrowings(open, { enum: ['open'] }), [{ at: '', words: 'takes only "open"' }])
@@ -690,6 +691,8 @@ test("a stored shape that takes less than one frozen at its major is warned agai
   const held = JSON.parse(shapes('tasks', { type: 'string' }))
   assert.deepEqual(frozenShapes(manifest({ type: 'number' }), held), { shapes: held, narrowed: ['streams.log.a.priority changes type from string to number'] })
   assert.deepEqual(frozenShapes(manifest({ type: 'number' }, '2.0'), held).shapes.schemas['streams.log.a'], manifest({ type: 'number' }).streams.log.facts.a.schema)
+  const heldOpen = JSON.parse(shapes('tasks', { type: 'object' }))
+  assert.deepEqual(frozenShapes(manifest({ type: 'object', additionalProperties: false }), heldOpen), { shapes: heldOpen, narrowed: ['streams.log.a.priority closes to the members it names (additionalProperties false)'] }, 'a freeze keeps the open schema and says the closing, which a load says once, as closedFacts')
 })
 
 test("a replay through two implementations says what each no longer sees of the other's facts: a moved stream, a split code, a renamed member", () => {

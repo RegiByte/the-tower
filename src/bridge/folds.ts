@@ -295,7 +295,7 @@ export const foldBoard = ({ board: built, cards: everyCard, card: oneCard, cards
       }
     }
     for (const [name, { count, subject, why }] of outsideX) {
-      const message = `facts.${name}.schema doesn't take its newest value on ${count === 1 ? 'one card' : `${count} cards`}, the first failing at ${why}: it shows, but stays out of x until the schema takes it again`
+      const message = `facts.${name}.schema doesn't take its newest value on ${count === 1 ? 'one card' : `${count} cards`}, the first failing at ${why}: it shows, but stays out of x until you widen facts.${name}.schema back to take it`
       problems.push({ id: folder.id, problem: { lane: 'fold', level: 'warn', code: 'shape', message, path: `facts.${name}.schema`, subject } })
     }
     spentBy.set(folder.id, spent)
