@@ -22,7 +22,7 @@ const TITLES = /** @type {Record<string, string>} */ ({ gantt: 'Gantt', planner:
 
 /** Answers of `extensions/preview/toggle`, each with the `off` it was asked with. */
 const TOGGLES = [
-  { off: true, preview: { id: 'tasks-a', state: 'off', problems: [], affected: [{ id: 'gantt', was: 'accepted', state: 'refused', problems: [] }, { id: 'planner', was: 'accepted', state: 'accepted', problems: [] }] } },
+  { off: true, preview: { id: 'tasks-a', state: 'off', problems: [], affected: [{ id: 'gantt', was: 'accepted', state: 'refused', problems: [] }, { id: 'planner', was: 'accepted', state: 'accepted', problems: [{ lane: 'load', level: 'info', code: 'unmet', path: 'wants.tasks', message: 'wants tasks 1.0, which no extension provides: it runs without it, ctx.deps.tasks undefined' }] }] } },
   {
     off: false,
     preview: {
@@ -51,7 +51,7 @@ export const scene = {
     style.textContent = extensionProblemsCss
     const host = /** @type {HTMLElement} */ (doc.getElementById('problems'))
     host.innerHTML = extensionProblemsHtml(/** @type {any} */ (PROBLEMS))
-    const lines = TOGGLES.map((t) => toggleLine(/** @type {any} */ (t.preview), t.off, (id) => TITLES[id] ?? id))
+    const lines = TOGGLES.map((t) => toggleLine(/** @type {any} */ (t.preview), t.off, 'tasks', (id) => TITLES[id] ?? id))
     const toggles = /** @type {HTMLElement} */ (doc.getElementById('toggles'))
     toggles.innerHTML = lines.map((line) => (line ? `<li>${esc(line)}</li>` : '')).join('')
     const levels = [...host.querySelectorAll(':scope .extension-problems > .problems > .problem')].map((li) => li.className.replace('problem ', ''))
