@@ -234,7 +234,7 @@
         "properties": {
           "homes": {
             "type": "array",
-            "description": "The review home of every checkout git knows (main, each worktree, each kept branch) or a thread file names, by name, as its entry in `threads` where it has a thread file: the floor's reviews.thread subjects. @since 2.%NEXT:reviews%",
+            "description": "The review home of every checkout git knows (main, each worktree, each kept branch) or a thread file names, by name, as its entry in `threads` where it has a thread file: the floor's reviews.thread subjects. @since 3.%NEXT:reviews%",
             "items": {
               "type": "object",
               "required": ["key", "checkout", "state", "actions"],
@@ -1072,7 +1072,7 @@
     },
     "fields": {
       "scope": "system",
-      "description": "The review fields of messages as words, for a reader to show beside them, as `tower x reviews thread` says them: a finding (`finding risk`), a verdict with the heads it read and why it doesn't count when it doesn't, or that a field no reviews verb wrote counts for nothing. By message number; a message not at a review home, or with no field, has none. A message of the current round is judged by its round's author's side, one of an earlier round by that round's author alone. @since 2.%NEXT:reviews%",
+      "description": "The review fields of messages as words, for a reader to show beside them, as `tower x reviews thread` says them: a finding (`finding risk`), a verdict with the heads it read and why it doesn't count when it doesn't, or that a field no reviews verb wrote counts for nothing. By message number; a message not at a review home, or with no field, has none. A message of the current round is judged by its round's author's side, one of an earlier round by that round's author alone. @since 3.%NEXT:reviews%",
       "query": {
         "type": "object",
         "additionalProperties": false,
