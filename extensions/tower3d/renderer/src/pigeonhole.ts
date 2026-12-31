@@ -19,11 +19,12 @@ const SHEETS = 6
 
 export type Pigeonhole = { group: THREE.Group; key: string }
 
-/** What a slot says and how: its checkout, its notes, and how many are new to the worker on duty there. */
+/** What a slot says and how: its checkout, the worker on duty there, and how many of its review's messages wait on that worker. */
 const slotsOf = (level: FloorLevel, slot: PigeonholeSlot, cardReviews: Clients['cardReviews']) =>
-  slot.threads.map((t) => {
-    const worker = workerIn(level.floor, t.checkout)
-    return { ...t, unseen: worker?.onDuty ? (cardReviews(worker)?.unseen ?? 0) : 0 }
+  slot.homes.map((h) => {
+    const worker = workerIn(level.floor, h.checkout)
+    const onDuty = worker?.onDuty ? worker : undefined
+    return { checkout: h.checkout, worker: onDuty?.callsign, unseen: onDuty ? (cardReviews(onDuty)?.unseen ?? 0) : 0 }
   })
 
 /** What the rack shows: rebuilt only when this changes. */
@@ -31,9 +32,10 @@ export const pigeonholeKey = (level: FloorLevel, cardReviews: Clients['cardRevie
   level.pigeonhole ? JSON.stringify([level.pigeonhole.x, level.pigeonhole.z, level.y, tintOf(level.floor), level.pigeonhole.more, slotsOf(level, level.pigeonhole, cardReviews)]) : ''
 
 /**
- * A floor's pigeonhole on the control room's outer wall: a wooden rack, a slot per checkout's review thread with a
- * sheet in it per note, its label below it (the checkout, how many notes, how many are new to its worker), each slot
- * its own `thread` act. Labels are one canvas over the rack's face.
+ * A floor's pigeonhole on the control room's outer wall: a wooden rack, a slot per review home of a checkout whose work
+ * is live, with a sheet in it per message of its review waiting on the worker on duty there, its label below it (the
+ * checkout, then how many wait or who works there), each slot its own `thread` act. Labels are one canvas over the
+ * rack's face.
  */
 export function buildPigeonhole(level: FloorLevel, slot: PigeonholeSlot, cardReviews: Clients['cardReviews']): Pigeonhole {
   const { columns, rows, cell, height, depth, bottom } = PIGEONHOLE
@@ -66,8 +68,8 @@ export function buildPigeonhole(level: FloorLevel, slot: PigeonholeSlot, cardRev
   g.letterSpacing = '0px'
   g.font = `700 ${m(0.075)}px ${type.ui}`
   g.textAlign = 'right'
-  const total = slot.threads.length + slot.more
-  g.fillText(total ? `${total} thread${total === 1 ? '' : 's'}${slot.more ? ` · ${slot.more} more in the console` : ''}` : 'no threads yet', W - m(0.1), m((HEADER - 0.04) / 2))
+  const total = slot.homes.length + slot.more
+  g.fillText(total ? `${total} checkout${total === 1 ? '' : 's'}${slot.more ? ` · ${slot.more} more in Messages` : ''}` : 'no live work', W - m(0.1), m((HEADER - 0.04) / 2))
   g.textAlign = 'left'
 
   slotsOf(level, slot, cardReviews).forEach((t, i) => {
@@ -75,20 +77,20 @@ export function buildPigeonhole(level: FloorLevel, slot: PigeonholeSlot, cardRev
     const row = Math.floor(i / columns)
     const x = -width / 2 + (col + 0.5) * cell
     const floorY = bottom + (rows - 1 - row) * height
-    for (let k = 0; k < Math.min(t.messages, SHEETS); k++) {
+    for (let k = 0; k < Math.min(t.unseen, SHEETS); k++) {
       const sheet = block(cell - 0.12, height * 0.72, 0.006, paper, x + Math.sin(k * 2.1) * 0.012, floorY + 0.011, -depth / 2 + 0.05 + k * 0.03)
       sheet.rotation.x = -0.12 + Math.sin(k * 1.7) * 0.03
       group.add(sheet)
     }
     const lipY = HEADER + (row + 1) * height - LIP
     const fresh = t.unseen > 0
-    g.fillStyle = fresh ? WORLD.accent : t.landed ? WORLD.panel2 : WORLD.panel
+    g.fillStyle = fresh ? WORLD.accent : WORLD.panel
     g.fillRect(m(col * cell + 0.03), m(lipY), m(cell - 0.06), m(LIP - 0.012))
-    g.fillStyle = fresh ? '#fff' : t.landed ? WORLD.faint : WORLD.ink
+    g.fillStyle = fresh ? '#fff' : t.worker ? WORLD.ink : WORLD.faint
     g.font = `800 ${m(0.04)}px ${type.display}`
     g.fillText(fitted(g, t.checkout, m(cell - 0.1)), m(col * cell + 0.05), m(lipY + 0.028))
     g.font = `700 ${m(0.032)}px ${type.ui}`
-    const note = `${t.messages} note${t.messages === 1 ? '' : 's'}${fresh ? ` · ${t.unseen} new` : t.landed ? ' · landed' : ''}`
+    const note = fresh ? `${t.unseen} new to ${t.worker}` : (t.worker ?? 'nobody on duty')
     g.fillText(fitted(g, note, m(cell - 0.1)), m(col * cell + 0.05), m(lipY + 0.064))
     const pick = mesh(new THREE.BoxGeometry(cell - 0.02, height - 0.02, 0.02), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), x, floorY + height / 2, depth / 2)
     group.add(act(pick, { kind: 'thread', project: level.floor.id, checkout: t.checkout }, []))

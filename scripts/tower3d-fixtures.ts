@@ -27,8 +27,7 @@ import { DEFAULT_KEYS } from '/lib/keys.js'
 import type { Board, Card, CommandLimits, Floor, Status } from '/lib/board.js'
 import type { RepoChanges } from '/lib/changes.js'
 import { DRAFTS } from '../extensions/drafts/client/drafts.ts'
-import { REVIEWS, anchorStates, parseThread, resolvedIn, threadCheckoutOf, threadId, unseenBy, type AnchorStates } from '../extensions/reviews/client/reviews.ts'
-import { threadMarks } from '../extensions/reviews/client/anchors.ts'
+import { REVIEWS, threadCheckoutOf } from '../extensions/reviews/client/reviews.ts'
 import type { CardPart, FloorPart, NoteCall } from '../extensions/reviews/threads.ts'
 import type { ProbeStatus } from '../extensions/quota/client/quota.ts'
 import type { QuotaPart } from '../extensions/quota/status.ts'
@@ -148,11 +147,11 @@ function card(project: string, n: number, f: Facts, now: number, floor: Facts[])
 /** A game kept on a fixture floor: its file's text, and the worker that kept it, by its place on the floor. */
 type GameFacts = { html: string; keptBy?: number }
 /**
- * `threads`: each checkout's review thread, by checkout, as its file reads. `changes`: what a worker's Changes read
+ * `reviews`: the checkouts whose work is live, each with how many messages of its review wait on its worker. `changes`: what a worker's Changes read
  * gives, by its place on the floor.
  */
 type FloorFacts = {
-  id: string; name: string; color: string; workers: Facts[]; shelf?: Floor['shelf']; repos?: string[]; drafts?: string[]; threads?: Record<string, string>; games?: GameFacts[]
+  id: string; name: string; color: string; workers: Facts[]; shelf?: Floor['shelf']; repos?: string[]; drafts?: string[]; reviews?: Record<string, number>; games?: GameFacts[]
   changes?: Record<number, RepoChanges[]>
 }
 
@@ -177,12 +176,6 @@ const gamesCollection = (project: string, games: GameFacts[], cards: Card[], now
   }),
 }]
 
-/** The reviews collection of a floor keeping threads, a thread's file `n` minutes older than the next. */
-const reviewsCollection = (project: string, threads: Record<string, string>, now: number): Floor['collections'] => [{
-  id: REVIEWS, label: 'Reviews', dir: `/system/collections/${project}/${REVIEWS}`,
-  items: Object.entries(threads).map(([checkout, text], n) => ({ id: threadId(checkout), tag: tagOf(threadId(checkout)), size: text.length, modifiedAt: now - n * MIN })),
-}]
-
 /**
  * A bundled extension as a fixture board shows it, started: its own subject kinds, its views, the regions they declare
  * and their layout, read from its manifest, so the views offered on a fixture are those a tower offers. It adds nothing else here: the
@@ -204,35 +197,20 @@ const startedOnBoard = (id: string): Board['extensions'][number] => {
 }
 
 /**
- * A floor's threads as the reviews extension folds them, each card's reviews part with what of its checkout's thread
- * is new to it, the marks its thread's notes put on its changed lines (`adds`, by `card:<id>`), and where its anchors
- * stand among its Changes as `reviews/anchors/<project>?card=<id>` answers (`anchors`, by session id); on a floor
- * keeping threads, every checkout's work goes on, so each offers a note.
+ * A floor's reviews as the reviews extension folds them: a review home for each live checkout, each offering a note,
+ * and each card's reviews part with the messages waiting on it at its checkout's home.
  */
-function withThreads(f: FloorFacts, cards: Card[]): { x?: Floor['x']; cards: Card[]; adds?: Board['adds']; anchors: Record<string, AnchorStates> } {
-  if (!f.threads) return { cards, anchors: {} }
-  const parsed = Object.entries(f.threads).map(([checkout, text]) => ({ checkout, thread: parseThread(text) }))
+function withReviews(f: FloorFacts, cards: Card[]): { x?: Floor['x']; cards: Card[] } {
+  if (!f.reviews) return { cards }
+  const waiting = f.reviews
   const note = (checkout: string): NoteCall => ['reviews/append', { project: f.id, checkout }]
-  const threads: FloorPart['threads'] = parsed.map(({ checkout, thread }) => ({
-    key: `${f.id}/${checkout}`, checkout, id: threadId(checkout), tag: tagOf(threadId(checkout)), messages: thread.messages.length, landed: false, resolved: [...resolvedIn(thread).keys()], state: { is: 'live' as const },
-    actions: [{ verb: 'note', call: note(checkout) }],
-    last: thread.messages.at(-1) && { author: thread.messages.at(-1)!.author, at: thread.messages.at(-1)!.at, n: thread.messages.at(-1)!.n },
-  }))
-  const threadOf = (c: Card) => parsed.find((t) => t.checkout === threadCheckoutOf(c))?.thread
+  const homes: FloorPart['homes'] = Object.keys(waiting).sort().map((checkout) => ({ key: `${f.id}/${checkout}`, checkout, state: { is: 'live' as const }, actions: [{ verb: 'note', call: note(checkout) }] }))
   return {
-    x: { [REVIEWS]: { threads, homes: threads } satisfies FloorPart },
-    adds: Object.fromEntries(cards.flatMap((c) => {
-      const thread = threadOf(c)
-      return thread ? [[`card:${c.id}`, { marks: threadMarks(thread).map((m) => ({ ...m, cap: REVIEWS })) }]] : []
-    })),
-    anchors: Object.fromEntries(cards.flatMap((c, n) => {
-      const thread = threadOf(c)
-      return thread ? [[c.id, anchorStates(thread, f.changes?.[n] ?? [])]] : []
-    })),
+    x: { [REVIEWS]: { homes } satisfies FloorPart },
     cards: cards.map((c) => {
       const checkout = threadCheckoutOf(c)
-      const thread = parsed.find((t) => t.checkout === checkout)?.thread
-      const part: CardPart = { thread: checkout, threadState: { is: 'live' }, ...(thread && { unseen: unseenBy(thread, c.callsign).length }), note: note(checkout) }
+      const unseen = c.live ? (waiting[checkout] ?? 0) : 0
+      const part: CardPart = { thread: checkout, threadState: { is: 'live' }, ...(unseen > 0 && { unseen }), note: note(checkout) }
       return { ...c, x: { ...c.x, [REVIEWS]: part } }
     }),
   }
@@ -254,15 +232,14 @@ const tidyOf = (cards: Card[], worktrees: Floor['worktrees']): Floor['tidy'] => 
 type Built = { board: Board; archive: Card[] } & Omit<FixtureFile, 'at' | 'boards'>
 
 /** What a floor's files read, by `<project>/<id>`, and its workers' Changes, by session id. */
-const textsOf = (f: FloorFacts): Omit<FixtureFile, 'at' | 'boards' | 'anchors'> => ({
-  threads: Object.fromEntries(Object.entries(f.threads ?? {}).map(([checkout, text]) => [`${f.id}/${threadId(checkout)}`, text])),
+const textsOf = (f: FloorFacts): Omit<FixtureFile, 'at' | 'boards'> => ({
   drafts: Object.fromEntries((f.drafts ?? []).map((text, n) => [`${f.id}/${draftId(n)}`, text])),
   games: Object.fromEntries((f.games ?? []).map((g, n) => [`${f.id}/${gameId(n)}`, g.html])),
   changes: Object.fromEntries(Object.entries(f.changes ?? {}).map(([n, changes]) => [idOf(f.id, Number(n)), changes])),
 })
 
 function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandLimits, 'rateLimits' | 'rateLimitsAt' | 'extraUsage'> & Pick<Board, 'shells' | 'today'> & { quota: Omit<ProbeStatus, 'name'> }> = {}): Built {
-  const threaded = floors.map((f) => withThreads(f, f.workers.map((w, n) => card(f.id, n, w, now, f.workers))))
+  const threaded = floors.map((f) => withReviews(f, f.workers.map((w, n) => card(f.id, n, w, now, f.workers))))
   const reporting = withReports(threaded.flatMap((t) => t.cards))
   const built = floors.map((f, i) => {
     const { x } = threaded[i]
@@ -273,7 +250,6 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
       id: f.id, name: f.name, color: f.color, hub: `/work/${f.id}`, repos: f.repos ?? [], shelf: f.shelf,
       collections: [
         ...(f.drafts ? draftsCollection(f.id, f.drafts, now) : []),
-        ...(f.threads ? reviewsCollection(f.id, f.threads, now) : []),
         ...(f.games ? gamesCollection(f.id, f.games, cards, now) : []),
       ],
       worktrees, branches: [], git: true, bases: [], branchPrefix: 'tower/', cutByDefault: true, hiring: { depth: 2, live: 3 },
@@ -308,7 +284,7 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
     themes: {},
     offeredThemes: {},
     renderersAt: '',
-    adds: Object.assign({}, ...threaded.map((t) => t.adds ?? {})),
+    adds: {},
     asks: [],
     today: extra.today ?? { since: now - 15 * 60 * MIN, spend: 0, agentHours: 0, waits: { n: 0, p50: 0 } },
     hostUp: true,
@@ -323,11 +299,9 @@ function boardOf(floors: FloorFacts[], now: number, extra: Partial<Pick<CommandL
   return {
     board,
     archive: seated.filter((c) => !kept(c)).sort((a, b) => b.startedAt - a.startedAt),
-    threads: Object.assign({}, ...texts.map((t) => t.threads)),
     drafts: Object.assign({}, ...texts.map((t) => t.drafts)),
     games: Object.assign({}, ...texts.map((t) => t.games)),
     changes: Object.assign({}, ...texts.map((t) => t.changes)),
-    anchors: Object.assign({}, ...threaded.map((t) => t.anchors)),
   }
 }
 
@@ -475,57 +449,6 @@ const reviewing = (callsign: string, tell: boolean) => `/reviews:review ${callsi
 /** The review floor's checkouts: an author with a reviewer beside it, an author answered, one whose worker went home. */
 const REVIEWED = { author: 'retry-budget', answered: 'readme', gone: 'old-flags' }
 
-/** The review floor's threads, written as `review/append` writes them. */
-function reviewThreads(): Record<string, string> {
-  const [author, reviewer, answered] = [who('lab', 0), who('lab', 1), who('lab', 2)]
-  return {
-    [REVIEWED.author]: `# ${REVIEWED.author}
-
-## user · 2026-10-04 14:10 · n1
-Keep the budget per minute, not per job: the scheduler restarts jobs.
-
-## ${author} · 2026-10-04 14:22 · n2 · re n1
-Done: the budget is a token bucket refilled every minute.
-
-## ${reviewer} · 2026-10-04 14:51 · n3
-\`lab-api:src/scheduler.ts:41-43\`
-\`\`\`ts
-  if (bucket.tokens <= 0) return defer(job)
-  bucket.tokens -= 1
-  return run(job)
-\`\`\`
-**bug** · correctness: a deferred job never refunds its token, so a burst of deferrals drains the bucket for the minute.
-
-## ${reviewer} · 2026-10-04 14:53 · n4
-\`lab-api:src/config.ts:7\`
-\`\`\`ts
-export const RETRY_BUDGET = 60
-\`\`\`
-**nit** · naming: say the unit, \`RETRIES_PER_MINUTE\`.
-
-## ${reviewer} · 2026-10-04 14:55 · n5
-**fix first**: n3 loses retries under load. Ran \`npm test\` in my fork: green, the burst case isn't covered.
-`,
-    [REVIEWED.answered]: `# ${REVIEWED.answered}
-
-## user · 2026-10-04 13:02 · n1
-\`lab:README.md:3\`
-\`\`\`md
-Run it with \`npm start\`.
-\`\`\`
-Say which port it listens on.
-
-## ${answered} · 2026-10-04 13:20 · n2 · re n1
-Added: it listens on 5173.
-`,
-    [REVIEWED.gone]: `# ${REVIEWED.gone}
-
-## user · 2026-10-04 11:40 · n1
-Before this lands: who still reads \`LEGACY_FLAGS\`?
-`,
-  }
-}
-
 /** What the author's Changes read gives: its quoted lines still there at the lines quoted, the config line since renamed. */
 const AUTHOR_CHANGES: RepoChanges[] = [
   {
@@ -566,7 +489,7 @@ const AUTHOR_CHANGES: RepoChanges[] = [
  * the one after it comes back.
  */
 const review = (now: number, reviewed = false) => boardOf([{
-  id: 'lab', name: 'lab', color: '#5fb3b3', repos: ['/work/lab-api'], threads: reviewThreads(), changes: { 0: AUTHOR_CHANGES },
+  id: 'lab', name: 'lab', color: '#5fb3b3', repos: ['/work/lab-api'], reviews: { main: 0, [REVIEWED.author]: 3, [REVIEWED.answered]: 0, [REVIEWED.gone]: 0 }, changes: { 0: AUTHOR_CHANGES },
   workers: [
     { status: 'working', prompt: 'Add a retry budget to the scheduler', tool: 'Edit', worktree: REVIEWED.author, context: 38, turns: 7, ago: 40 },
     { status: reviewed ? 'exited' : 'working', prompt: reviewing(who('lab', 0), false), tool: 'Bash', worktree: 'retry-budget-review', reviews: 0, subagents: 1, ago: 12 },
@@ -765,7 +688,7 @@ const leaving = (now: number, gone = false) => boardOf([{
   id: 'leave', name: 'leave', color: '#f78c6c', repos: ['/work/leave'],
   shelf: gone ? [] : [{ label: 'Dashboard', html: 'dash/index.html' }],
   games: gone ? [] : [{ html: gameHtml('Last Orbit') }],
-  threads: gone ? {} : { 'old-flags': `# old-flags\n\n## user · 2026-10-04 14:40 · n1\nWho still reads the old flags?\n` },
+  reviews: gone ? {} : { 'old-flags': 0 },
   workers: [
     { status: 'exited', prompt: 'Plot the failures by hour', answer: 'Plotted.', ago: 60, left: 30,
       shown: gone ? [] : [{ kind: 'file', target: '/work/leave/reports/failures-by-hour.png', title: 'Failures by hour', ago: 35 }] },
@@ -809,11 +732,9 @@ function fixtureFile({ at, boards }: (typeof FIXTURES)[string]): FixtureFile {
   return {
     at,
     boards: built.map(({ board, archive }) => ({ board, archive })),
-    threads: Object.assign({}, ...built.map((b) => b.threads)),
     drafts: Object.assign({}, ...built.map((b) => b.drafts)),
     games: Object.assign({}, ...built.map((b) => b.games)),
     changes: Object.assign({}, ...built.map((b) => b.changes)),
-    anchors: Object.assign({}, ...built.map((b) => b.anchors)),
   }
 }
 

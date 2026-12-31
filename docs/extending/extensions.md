@@ -175,8 +175,8 @@ name, then the read whose path matches.
     "hire": { "input": { … }, "reply": { … }, "scope": "system",
               "cli": { "word": "review", "positional": ["of"] } }
   },
-  "reads": { "said/<project>": { "reply": { … }, "scope": "project",
-             "cli": { "word": "thread", "positional": ["checkout"], "print": "text" } } }
+  "reads": { "thread/<project>": { "reply": { … }, "scope": "project",
+             "cli": { "word": "thread", "positional": ["checkout"], "print": "said" } } }
   ```
 
   So a worker types `tower x reviews note --re 3 <<'EOF'` … `EOF`. A word's shape is its verb's: a word that needs a

@@ -11,7 +11,7 @@
     "hub/src/worktrees.ts#discardable",
     "hub/src/worktrees.ts#discard",
     "hub/src/worktrees.ts#snapshot",
-    "hub/extensions/reviews/filing.ts#discardNote",
+    "hub/extensions/reviews/discard.ts#discardNote",
     "hub/extensions/reviews/server.ts#start",
     "hub/src/bridge/verbs.ts#worktreeOffers",
     "hub/src/tower/dispatch.ts#discardWorktree",
@@ -46,16 +46,17 @@ round ([[review-rounds]]).
   before anything is removed, and the answers come back in the reply's `x`, by capability, each naming the `item`
   its record is in when it is one ([[extensions]]). On a floor where reviews is on, the reviews extension's answer
   ([`start`](ref:hub/extensions/reviews/server.ts#start)) writes
-  [`discardNote`](ref:hub/extensions/reviews/filing.ts#discardNote) in the checkout's review round, as the
+  [`discardNote`](ref:hub/extensions/reviews/discard.ts#discardNote) in the checkout's review round, as the
   discard's caller (each repo's branch, full tip, unpushed commits, and `git branch <name> <tip>`). Then
   [`discard`](ref:hub/src/worktrees.ts#discard) removes each
   worktree with `--force` and deletes its branch while it is still at the head the read judged, and only one the
   tower cut (one that moved since, or one checked out there by hand, is kept, named in the reply's `kept`; the note
   says which it keeps). Once all is removed the core raises `tower/discard.done` (`{project, name, author, tips,
-  kept}`, `reported` in the reply's `done`), and the reviews answer files nothing: its recovery note, written in the checkout's review round at
+  kept}`, `reported` in the reply's `done`), a point of contact for an extension that acts once a worktree is gone; nothing
+  bundled answers it, and unanswered it is no badge. The reviews recovery note, written in the checkout's review round at
   `tower/discard.record` and marked `x.reviews.discarded`, ends that round ([[review-rounds]]). The reply names each tip and each record
-  ([`discardedLine`](ref:hub/src/shared/worktree-words.ts#discardedLine)); the round is named only in the
-  reviews answer, under `done`. A failed answer leaves its `code` and `message` in `done.<capability>`. The reply
+  ([`discardedLine`](ref:hub/src/shared/worktree-words.ts#discardedLine)); the round is named in the
+  reviews answer, under `x`. A failed answer leaves its `code` and `message` in `done.<capability>`. The reply
   schema checks that shape first because every field of a successful record is optional.
 - Answers are independent: one that answered before another refused keeps what it recorded (the reviews note, in the
   round, naming tips that are still on their branches), as a sequence keeps what is done. A guard that would

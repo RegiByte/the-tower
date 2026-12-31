@@ -1,25 +1,24 @@
 /**
- * The reviews extension (decision `review-threads`): one append-only markdown thread per checkout in its owned
- * `reviews` collection, appended to only through `reviews/append`; each card's thread and each floor's threads folded
- * from the parsed files and the core's checkouts, each anchor of a card's thread marking the lines it is about; the
- * floor's history, what the CLI says of a thread, and where a card's anchors stand among its worker's changes. Its notes
- * are resolved by appending a note that marks them (`reviews/resolve`). A landed
- * checkout's thread is filed by Tidy (`tower/tidy.apply`), and a discarded one's recovery note is left before anything
- * goes (`tower/discard.record`) and the thread filed once the worktree is gone (`tower/discard.done`). A reviewer is
- * hired with `reviews/hire` (decision `reviewer`) and starts on this extension's own skill: its `of` field is logged at its spawn, and its launch contributor
- * puts it in its author's crew and out of the floor's hiring limits, as the core's facts `tower.reports-to` and
- * `tower.exempt`.
+ * The reviews extension (decision `review-rounds`): a checkout's review is a round, a messaging thread at its review
+ * home, written through the verbs here so a finding or a verdict is a field reviews wrote (`x.reviews`, counted through
+ * `via`). Each card's part and each floor's review homes are folded from the core's checkouts and the board's pending
+ * counts; reads say a round as the CLI prints it, whether it lands, a message's field in words, and where a card's
+ * anchors stand among its worker's changes. A discarded checkout's recovery note is left on its round before anything
+ * goes (`tower/discard.record`). The thread files from before rounds stay in the `reviews` collection as plain
+ * markdown, read by nothing here but the round that links to one. A reviewer is hired with `reviews/hire` (decision
+ * `reviewer`) and starts on this extension's own skill: its `of` field is logged at its spawn, and its launch
+ * contributor puts it in its author's crew and out of the floor's hiring limits, as the core's facts
+ * `tower.reports-to` and `tower.exempt`.
  */
 import { type Board, type Card, type CheckoutTip, type Floor, workerKeyOf, workerNamed } from '/lib/board.js'
 import type { RepoChanges } from '/lib/changes.js'
 import { type ApiError, type CallCtx, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type Start, type TriggerCall, apiError, isApiError } from '/lib/extension.js'
-import { threadMarks } from './client/anchors.ts'
-import { anchorState, parseThread, REVIEWS, reviewerOf, reviewHome, reviewHomeName, sendText, THE_USER, threadCheckoutOf, threadId, unseenBy, type Anchor, type AppendInput, type ReviewThread, type Verdict } from './client/reviews.ts'
-import { discardNote } from './filing.ts'
+import { anchorState, REVIEWS, reviewerOf, reviewHome, reviewHomeName, THE_USER, threadCheckoutOf, threadId, type Anchor, type AppendInput, type Verdict } from './client/reviews.ts'
+import { discardNote } from './discard.ts'
 import { anchorLine, parseAnchor, quotedAnchor } from './quoting.ts'
 import { checkoutDirs, MAIN_CHECKOUT, repoName } from '/lib/files.js'
 import { fieldsOf } from './field-reads.ts'
-import { cardPart, floorHomes, floorThreads, reviewHistory, threadFileOf, type CardPart, type FloorPart, type ThreadFile } from './threads.ts'
+import { cardPart, floorHomes, type CardPart, type FloorPart } from './threads.ts'
 import { addressees, anchorOfRef, fieldOf, verdictLine, glanceProblems, linesKey, RESOLVED, USER, type Finding, type Head } from './client/rounds.ts'
 import { roundOf, sideOf, type RoundRead, type Review, type SideMember } from './round-reads.ts'
 import { roundText } from './round-text.ts'
@@ -179,28 +178,11 @@ const reviewerSkill = (callsign: string, tell: boolean) => ({ name: `${CAP}:revi
 /** Whose anchors: the worker whose card's thread they are on, among whose changes they stand. */
 type AnchorsQuery = { card: string }
 
-/** What a checkout's thread says, read as `reader`, with the prompt Send types when `sender` is given. */
-type SaidQuery = { checkout: string; reader: string; sender?: string; lead?: string }
-
 /** `text`: the thread's file, none while nobody wrote on it. */
-type Said = { text?: string; unseen: number[]; lines: string[]; send?: string }
 
 const floorOf = (board: Board, project: string): Floor | undefined => board.floors.find((f) => f.id === project)
 
-const filesBy = new WeakMap<{ id: string; parsed: unknown }[], ThreadFile[]>()
-
-/** A floor's thread files in id order, as the collection lists them, made once per list: a build's folds share one. */
-const filesOf = (items: { id: string; parsed: unknown }[]): ThreadFile[] => {
-  if (!filesBy.has(items)) filesBy.set(items, items.map(({ id, parsed }) => ({ id, thread: parsed as ReviewThread })).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)))
-  return filesBy.get(items)!
-}
-
 const start: Start = (ctx) => {
-  const files = (project: string) => filesOf(ctx.own.collections(project, REVIEWS))
-
-  /** The thread's file as it is now, `undefined` while nobody wrote on it. */
-  const textOf = async (project: string, id: string) => (ctx.collections.list(project, REVIEWS).some((i) => i.id === id) ? ctx.collections.read(project, REVIEWS, id) : undefined)
-
   /** Where each anchor of a card's round stands among its worker's changes against its default branch, by `<m>|<i>`. */
   const anchors = async (project: string, { card: id }: AnchorsQuery, c: CallCtx) => {
     const floor = floorOf(ctx.board(), project)
@@ -243,22 +225,6 @@ const start: Start = (ctx) => {
       ...(by !== undefined && { by, hire: true }),
     })) as Spawned | ApiError
     return isApiError(reply) ? reply : { reply, author }
-  }
-
-  /** Where a thread's file is, for a word to name. */
-  const fileLine = (project: string, id: string) => `${floorOf(ctx.board(), project)?.collections.find((c) => c.id === REVIEWS)?.dir}/${id}`
-
-  const said = async (project: string, { checkout, reader, sender, lead }: SaidQuery): Promise<Said> => {
-    const id = threadId(checkout)
-    const text = await textOf(project, id)
-    if (text === undefined) return { unseen: [], lines: [`No notes on checkout ${checkout} yet. \`tower x reviews note\` writes the first.`] }
-    const unseen = unseenBy(parseThread(text), reader).map((m) => m.n)
-    return {
-      text,
-      unseen,
-      lines: [`(${fileLine(project, id)}) ${unseen.length ? `New to you since your last note: ${unseen.map((n) => `n${n}`).join(', ')}.` : 'Nothing new to you since your last note.'}`],
-      ...(sender !== undefined && { send: sendText(sender, checkout, unseen, lead) }),
-    }
   }
 
   /** Who writes, by worker key: the calling worker's, or the user's. */
@@ -476,14 +442,12 @@ const start: Start = (ctx) => {
   }
 
   return {
-    parse: { [REVIEWS]: (text: string): ReviewThread => parseThread(text) },
     views: { thread: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, { name: reviewHomeName(key) }])) },
     folds: {
       card: (card: Card, ctx: FoldCtx): Part => {
         const { board, own } = ctx
         const of = ofCard(card, own.facts)
         const floor = floorOf(board, card.project)!
-        const files = filesOf(own.collections[REVIEWS] ?? [])
         let review
         if (of) {
           const thread = card.worktree?.from ?? authorOf(card, of, ctx)?.checkout
@@ -491,20 +455,14 @@ const start: Start = (ctx) => {
           review = { of, thread, tell: own.facts?.some((f) => f.name === 'tell' && f.value === true) === true }
         }
         const thread = review?.thread ?? card.checkout
-        const x = cardPart(card, floor, files, review, board.pending?.[workerKeyOf(card)]?.[reviewHome(card.project, thread)] ?? 0)
-        const file = threadFileOf(x, files)
+        const x = cardPart(card, floor, review, board.pending?.[workerKeyOf(card)]?.[reviewHome(card.project, thread)] ?? 0)
         return {
           x,
           actions: unreviewable(card, floor, of) ? [] : [{ verb: `${CAP}/hire`, call: { project: card.project, of: card.callsign } }],
           ...(of && { badges: [{ label: `reviews ${of}`, tone: 'quiet', hint: `reviews the work of ${of}, on its review thread` }] }),
-          ...(file && { marks: threadMarks(file.thread) }),
         }
       },
-      floor: (floor: Floor, { own }): Part => {
-        const files = filesOf(own.collections[REVIEWS] ?? [])
-        const threads = floorThreads(floor, files)
-        return { x: { threads, homes: floorHomes(floor, threads) } satisfies FloorPart }
-      },
+      floor: (floor: Floor): Part => ({ x: { homes: floorHomes(floor) } satisfies FloorPart }),
     },
     launch,
     board: (prev: Board, next: Board): TriggerCall[] => movedReviewers(prev, next).map(movedMail),
@@ -618,7 +576,6 @@ const start: Start = (ctx) => {
       },
     },
     answers: {
-      'tower/discard.done': ({ project, name }: { project: string; name: string }) => ({ note: `its review stays at ${reviewHome(project, name)}: a round ends with its checkout, and nothing is filed` }),
       'tower/discard.record': async ({ project, name, tips }: { project: string; name: string; tips: CheckoutTip[] }, c: CallCtx) => {
         const got = await roundFor(c, project, name)
         if (isApiError(got)) return { ...got, message: `the discard of "${name}" wasn't noted on its review: ${got.message}` }
@@ -628,7 +585,6 @@ const start: Start = (ctx) => {
       },
     },
     reads: {
-      'history/<project>': ({ params }: { params: Record<string, string> }) => reviewHistory(files(params.project)),
       'thread/<project>': async ({ params, query }: { params: Record<string, string>; query: { checkout?: string } }, c: CallCtx) => {
         const checkout = checkoutFor(query.checkout, callerCard(c.caller))
         if (isApiError(checkout)) return checkout
@@ -636,7 +592,6 @@ const start: Start = (ctx) => {
         return isApiError(got) ? got : roundWords(got.round, got.floor)
       },
       fields: ({ query }: { query: { ids: string } }, c: CallCtx) => fieldsOf(c, query.ids),
-      'said/<project>': ({ params, query }: { params: Record<string, string>; query: SaidQuery }) => said(params.project, query),
       'anchors/<project>': ({ params, query }: { params: Record<string, string>; query: AnchorsQuery }, c: CallCtx) => anchors(params.project, query, c),
       'landing/<project>': async ({ params, query }: { params: Record<string, string>; query: { checkout?: string } }, c: CallCtx) => {
         const checkout = checkoutFor(query.checkout, callerCard(c.caller))

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "The arcade: a floor's games as cabinets in its game room",
   "summary": "Workers make mini-games, each one self-contained html file, and keep them in the floor's games collection; Tower 3D draws each as an arcade cabinet in the floor's game room, along its front wall, and E plays it in a sandboxed frame on the right half of the screen while the camera faces the cabinet and the music stops. The core learns nothing about games.",

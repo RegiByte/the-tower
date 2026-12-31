@@ -1434,7 +1434,7 @@ test("reviews: a discard notes each repo's branch and tip on the checkout's revi
   assert.ok(!existsSync(tree))
   const round = await roundAt('lab', 'lost')
   assert.equal(round.home, 'reviews.thread:floor:lab/lab/lost')
-  assert.match((discarded.done!.reviews as { note: string }).note, new RegExp(`^its review stays at ${round.home}`))
+  assert.equal(discarded.done?.reviews, undefined, 'reviews answers nothing once the worktree is gone: its note is on the round')
   assert.ok(!existsSync(path.join(threadsIn('lab'), 'lost.md')), 'nothing is filed')
   const [{ tip }] = discarded.tips
   const unpushed = gitIn(HUB, 'log', '--format=%h %s', held[0].head, '--not', '--remotes').trim().split('\n')
@@ -1992,7 +1992,7 @@ test("server: a shown report pulls in regular files of its own real folder alone
 })
 
 
-test('server: review threads written before review rounds read the same: landed, filed, unseen and history, and the thread read names a live one by its tag', async () => {
+test('server: review threads written before review rounds are plain kept markdown: no fold reads them, each checkout git knows has a review home, and the round read and the thread read name a live one by its tag', async () => {
   const board = await settled(
     async () => {
       const msg = (await firstEvent('/board')) as BoardMsg
@@ -2002,78 +2002,33 @@ test('server: review threads written before review rounds read the same: landed,
     (b) => b.floors.find((f) => f.id === 'desk')!.worktrees.length === 3,
   )
   const desk = board.floors.find((f) => f.id === 'desk')!
-  const lark = deskCallsign(DESK_SESSIONS.lark)
   const note = (checkout: string) => ['reviews/append', { project: 'desk', checkout }]
   assert.deepEqual((board.adds['floor:desk']?.tidy ?? []).filter((e) => e.cap === 'reviews'), [], 'Tidy files no thread')
   const kept = desk.collections.find((c) => c.id === 'reviews')!
-  assert.deepEqual([kept.label, kept.description, kept.items.map((i) => i.id)], ['Reviews', 'One review thread per checkout.', ['kite-2.md', FILED_ID, 'main.md', 'odin-1.md']], "the config's line names the collection")
+  assert.deepEqual([kept.label, kept.description, kept.items.map((i) => i.id), kept.by], ['Reviews', 'One review thread per checkout.', ['kite-2.md', FILED_ID, 'main.md', 'odin-1.md'], 'reviews'], "the config's line names the collection reviews declares")
+  assert.equal((await get('/collection/desk/reviews/odin-1.md')).body, DESK_THREADS['odin-1.md'], 'an old thread reads as the file it is')
+  const byHand = await post('collection/create', { project: 'desk', collection: 'reviews', name: 'by hand', ext: 'md', content: '# x' })
+  assert.equal(byHand.status, 200, 'no extension owns the collection, so its doors are the core\'s')
+  await post('collection/delete', { project: 'desk', collection: 'reviews', id: JSON.parse(byHand.body).id })
 
-  const filed = { id: FILED_ID, tag: tagOf(FILED_ID), at: FILED_AT }
-  const cardOf = (id: string) => {
-    const c = desk.cards.find((c) => c.id === id)!
-    const part = c.x?.reviews as { of?: string; threadState?: unknown; unseen?: number; note?: unknown }
-    return { of: part.of, checkoutState: c.checkoutState, threadState: part.threadState, unseen: part.unseen, note: part.note }
-  }
-  assert.deepEqual(cardOf(DESK_SESSIONS.author), { of: undefined, checkoutState: { is: 'live' }, threadState: { is: 'live' }, unseen: 2, note: note('odin-1') })
-  assert.deepEqual(cardOf(DESK_SESSIONS.reviewer), { of: AUTHOR, checkoutState: { is: 'live' }, threadState: { is: 'live' }, unseen: 1, note: note('odin-1') }, "a reviewer's thread is its author's")
-  assert.deepEqual(cardOf(DESK_SESSIONS.lark), { of: undefined, checkoutState: { is: 'landed', on: 'main', empty: true }, threadState: { is: 'landed', on: 'main', empty: true, filed }, unseen: undefined, note: undefined }, 'its work landed, its thread filed after it started')
-
-  const message = (author: string, at: number, n: number, body: string, more: object = {}) => ({ author, at: localStamp(at), n, anchors: [], body, ...more })
-  assert.deepEqual(JSON.parse((await get('/reviews/history/desk')).body), {
-    threads: [
-      { id: 'kite-2.md', checkout: 'kite-2', messages: [message('Ana', DESK_STARTED - 10 * MIN, 1, 'Where did this go?')] },
-      { id: 'main.md', checkout: 'main', messages: [message('Ana', DESK_STARTED, 1, 'The main checkouts look clean.')] },
-      {
-        id: 'odin-1.md',
-        checkout: 'odin-1',
-        messages: [
-          message('Ana', DESK_STARTED + MIN, 1, 'Why two lines?', { anchors: [{ repo: 'desk', path: 'src/a.ts', from: 1, to: 2, quote: { lang: 'ts', lines: ['one', 'two'] } }] }),
-          message(AUTHOR, DESK_STARTED + 2 * MIN, 2, 'One per case.', { re: 1 }),
-          message(REVIEWER, DESK_STARTED + 3 * MIN, 3, '**fix first**: the second case has no test.', { verdict: 'fix first' }),
-          message('Ana', DESK_STARTED + 4 * MIN, 4, 'And name the file.'),
-        ],
-      },
-      { id: FILED_ID, checkout: 'lark-3', landed: FILED_AT, messages: [message(lark, DESK_STARTED + 5 * MIN, 1, '**ship**', { verdict: 'ship' })] },
-    ],
-    authors: {
-      Ana: { notes: 4, replies: 0, verdicts: {}, checkouts: ['kite-2', 'main', 'odin-1'] },
-      [AUTHOR]: { notes: 0, replies: 1, verdicts: {}, checkouts: ['odin-1'] },
-      [REVIEWER]: { notes: 1, replies: 0, verdicts: { 'fix first': 1 }, checkouts: ['odin-1'] },
-      [lark]: { notes: 1, replies: 0, verdicts: { ship: 1 }, checkouts: ['lark-3'] },
-    },
-  })
+  const part = desk.x?.reviews as { homes: { key: string; checkout: string; actions: { verb: string; call: unknown }[] }[] }
+  assert.deepEqual(part.homes.map((h) => [h.key, callsOf(h).note]), [
+    ['desk/lark-3', undefined],
+    ['desk/main', note('main')],
+    ['desk/odin-1', note('odin-1')],
+    ['desk/odin-1-review', note('odin-1-review')],
+  ], 'a home for each checkout git knows, none for one only a thread file names')
+  const cardPart = (id: string) => desk.cards.find((c) => c.id === id)!.x?.reviews
+  assert.deepEqual(cardPart(DESK_SESSIONS.author), { thread: 'odin-1', threadState: { is: 'live' }, note: note('odin-1') }, "a thread file's notes wait on nobody")
+  assert.deepEqual(cardPart(DESK_SESSIONS.reviewer), { thread: 'odin-1', threadState: { is: 'live' }, of: AUTHOR, note: note('odin-1') }, "a reviewer's review is its author's")
+  assert.deepEqual(cardPart(DESK_SESSIONS.lark), { thread: 'lark-3', threadState: { is: 'landed', on: 'main', empty: true } }, 'a landed checkout is landed, filed by nothing')
+  assert.deepEqual(desk.main, { dirty: 0, ahead: 0, changed: 0, inUse: false })
+  for (const gone of ['history', 'said']) assert.equal((await get(`/reviews/${gone}/desk?checkout=odin-1&reader=${AUTHOR}`)).status, 404, `reviews/${gone} is gone`)
 
   const authorRead = cli(DESK_SESSIONS.author, 'x', 'reviews', 'thread')
   assert.ok(authorRead.startsWith('No review round on checkout odin-1 since its branch was created ') && authorRead.includes(`. Its review before rounds is the kept file ${tagOf('odin-1.md')} (\`tower read ${tagOf('odin-1.md')}\`), which no landing reads`), authorRead)
   const round = await roundAt('desk', 'odin-1')
   assert.deepEqual([round.roots, round.current, round.file], [[], undefined, true])
-})
-
-test("server: the reviews extension holds the threads under its own names, and owns their collection", async () => {
-  const board = await settled(
-    async () => {
-      const msg = (await firstEvent('/board')) as BoardMsg
-      assert.ok('board' in msg)
-      return msg.board
-    },
-    (b) => b.floors.find((f) => f.id === 'desk')!.worktrees.length === 3,
-  )
-  const desk = board.floors.find((f) => f.id === 'desk')!
-  const part = desk.x?.reviews as { threads: { key: string; checkout: string; actions: { verb: string; call: unknown }[] }[] }
-  assert.deepEqual(part.threads.map((t) => [t.key, callsOf(t).note]), [
-    ['desk/kite-2', undefined],
-    ['desk/main', ['reviews/append', { project: 'desk', checkout: 'main' }]],
-    ['desk/odin-1', ['reviews/append', { project: 'desk', checkout: 'odin-1' }]],
-  ])
-  const cardPart = (id: string) => desk.cards.find((c) => c.id === id)!.x?.reviews
-  assert.deepEqual(cardPart(DESK_SESSIONS.reviewer), { thread: 'odin-1', threadState: { is: 'live' }, unseen: 1, of: AUTHOR, note: ['reviews/append', { project: 'desk', checkout: 'odin-1' }] })
-  assert.deepEqual(cardPart(DESK_SESSIONS.lark), { thread: 'lark-3', threadState: { is: 'landed', on: 'main', empty: true, filed: { id: FILED_ID, tag: tagOf(FILED_ID), at: FILED_AT } }, filed: { id: FILED_ID, tag: tagOf(FILED_ID), at: FILED_AT } })
-  assert.deepEqual(desk.main, { dirty: 0, ahead: 0, changed: 0, inUse: false })
-
-  const refused = await post('collection/create', { project: 'desk', collection: 'reviews', name: 'by hand', ext: 'md', content: '# x' })
-  assert.deepEqual([errorCode(refused), JSON.parse(refused.body).message], ['refused', 'reviews owns reviews: use reviews/append'])
-  const said = JSON.parse((await get(`/reviews/said/desk?checkout=odin-1&reader=${AUTHOR}&sender=Ana`)).body)
-  assert.deepEqual([said.unseen, said.send], [[3, 4], `Review notes from Ana (n3, n4) on checkout odin-1: read the thread with \`tower x reviews thread odin-1\`, act on them, and answer each with \`tower x reviews note --on odin-1 --re <k>\` (the reply on stdin).`])
 })
 
 test("server: an archived card carries the extensions' parts and the old fields LEGACY copies, as the board's cards do", async () => {
@@ -2082,7 +2037,7 @@ test("server: an archived card carries the extensions' parts and the old fields 
     (cards) => cards.some((c) => c.id === DESK_SESSIONS.past && c.x?.reviews !== undefined),
   )).find((c) => c.id === DESK_SESSIONS.past)!
   const note = ['reviews/append', { project: 'desk', checkout: 'odin-1' }]
-  assert.deepEqual(archived.x?.reviews, { thread: 'odin-1', threadState: { is: 'live' }, unseen: 4, note })
+  assert.deepEqual(archived.x?.reviews, { thread: 'odin-1', threadState: { is: 'live' }, note })
   const run = { policy: 'sweep.md', tag: tagOf('sweep.md'), n: 1, start: 'hand', slot: null }
   assert.deepEqual(archived.x?.policies, { run }, "a policy's run keeps its part")
 })
@@ -2242,9 +2197,8 @@ test("server: tower/spawn.gate is answered by the core's hiring limits first, th
   const before = await boardWhere(() => true)
   assert.deepEqual(badges(before, 'bare'), [
     { label: 'Discards refused', hint: 'Nothing records what a discard would throw away.', cap: 'tower' },
-    { label: 'Nothing filed', hint: 'No record or thread is filed once a worktree is discarded.', cap: 'tower' },
-  ])
-  assert.deepEqual([badges(before, 'lab'), badges(before, 'desk')], [[], []], 'the core answers the gate, and reviews the discard hooks')
+  ], 'discard.done unanswered is no badge: nothing need act once a worktree is gone')
+  assert.deepEqual([badges(before, 'lab'), badges(before, 'desk')], [[], []], 'the core answers the gate, and reviews the discard record')
 
   const manifest = readFileSync(path.join(TALLY, 'extension.json'), 'utf8')
   const server = readFileSync(path.join(TALLY, 'server.ts'), 'utf8')

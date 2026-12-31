@@ -33,15 +33,14 @@ offers Reply and Resolve, and while you hold the work, Lift my hold beside the l
 | --- | --- |
 | ![A note being written under line 6](shots/composer-light.png) | ![A note being written under line 6](shots/composer-dark.png) |
 
-**In the sidebar**, a reviewer stands under the worker it reviews, and a floor's trays hold its thread files from
-before review rounds, open ones first, then those filed once their work landed.
+**In the sidebar**, a reviewer stands under the worker it reviews. The reviews you follow, have mail waiting in or
+wrote in are listed under Subjects in Messages.
 
 | Light | Dark |
 | --- | --- |
-| ![A worker, its reviewer under it, and the floor's threads](shots/sidebar-light.png) | ![A worker, its reviewer under it, and the floor's threads](shots/sidebar-dark.png) |
+| ![A worker and its reviewer under it](shots/sidebar-light.png) | ![A worker and its reviewer under it](shots/sidebar-dark.png) |
 
-Review is also in the palette (⌘K). The page, the phone and Tower 3D still draw the thread files; drawing rounds is
-their next step.
+Review is also in the palette (⌘K).
 
 ### The workers
 
@@ -70,7 +69,9 @@ Include `x.roles.role reviewer` if the floor uses that role. The callsign sets t
 Workers learn this from the extension's guidance and its skills, on every runtime: `reviews:threads` triggers on "get
 yourself reviewed", and `reviews:review` is what a reviewer starts on.
 
-Tower 3D draws the threads too (a pigeonhole, a reviewer beside its author); The Week draws none of it.
+Tower 3D draws reviews too: the desk pane holds the same review, a reviewer sits beside its author, and each floor's
+pigeonhole has a slot per checkout whose work is live, a sheet in it per message waiting on its worker. The Week draws
+none of it.
 
 ## Add it
 
@@ -94,9 +95,10 @@ round's one label. The landing rule, `landingProblems` in [`client/rounds.ts`](c
 and `tower x reviews round <checkout>` gives it as JSON for a lander; `tower x reviews landing <checkout>` judges each
 repo's head as a view can, leaving a verdict on another head to the lander.
 
-The thread files from before review rounds, `collections/<project>/reviews/<checkout>.md`, are kept as they were and no
-longer written: a landing refuses a review that is only such a file, until a note opens a round and a reviewer ships
-the head.
+The thread files from before review rounds, `collections/<project>/reviews/<checkout>.md`, are kept as they were, as
+plain markdown: no fold, read or landing parses them, and the archive shows them as documents, not threads
+(`tower read <tag>`). A round on a checkout that has one names the file as a source. A landing refuses a review that
+is only such a file, until a note opens a round and a reviewer ships the head.
 
 ## Pictures
 

@@ -28,9 +28,8 @@
     "hub/src/shared/crews.ts#hireRefusal",
     "hub/src/shared/checkouts.ts#sendTargets",
     "hub/src/shared/changes-panel.ts#markedChangesHtml",
-    "hub/extensions/reviews/client/panel.ts#reviewsHtml",
     "hub/extensions/drafts/client/drafts.ts#readDraft",
-    "hub/extensions/reviews/client/reviews.ts#parseThread",
+    "hub/extensions/reviews/client/reviews.ts#reviewHome",
     "hub/src/shared/icons.ts#ICON",
     "hub/src/shared/settings.ts",
     "hub/src/shared/tips.ts",
@@ -51,7 +50,6 @@
     "hub/src/shared/loop.ts#loop",
     "hub/src/shared/reads.ts#heldHandlers",
     "hub/src/shared/changes-reads.ts#changesHandlers",
-    "hub/extensions/reviews/client/panel.ts#heldThread",
     "hub/src/shared/attend.ts#attendNext",
     "hub/src/shared/viewer.ts#readViewer",
     "hub/src/shared/spawn.ts#wireSpawn",
@@ -106,9 +104,9 @@ behavior ([[renderer-is-disposable]]):
   one stylesheet and the data attributes each renderer wires ([[shared-panels]]), with code highlighted by
   `highlight.ts` (highlight.js, whose core and languages it registers are each served once under `/vendor/`). It gathers a module per concern (`changes-reads.ts`, `changes-lines.ts`,
   `changes-panel.ts`, `stats-panel.ts`, `extensions-panel.ts`, `file-acts.ts`, `panel-html.ts`, `panel-kit.ts`, `panels-css.ts`), whose
-  names the library's `/lib/changes.js`, `/lib/stats.js`, `/lib/extensions-panel.js` and `/lib/view.js` re-export. No core module holds review threads:
-  their format, their anchors and the Reviews panel are the reviews extension's client, `/x/reviews/reviews.js`,
-  `/x/reviews/anchors.js` and `/x/reviews/panel.js` ([[review-threads]]).
+  names the library's `/lib/changes.js`, `/lib/stats.js`, `/lib/extensions-panel.js` and `/lib/view.js` re-export. No core module holds reviews:
+  their homes, anchors and board parts are the reviews extension's client, `/x/reviews/reviews.js`,
+  `/x/reviews/anchors.js` and `/x/reviews/panel.js` ([[review-rounds]]).
 - `brief.ts`: a worker's brief by session, the current one in full and the earlier ones folded, each turn with
   Claude's steps between its prompt and its answer, as a pure view over the `/conversations/<id>` read, and the label of the session a showing came from ([[brief-turns]]).
 - Drafts' editing moved into the bundled drafts extension's client, `/x/drafts/drafts.js`
@@ -141,10 +139,10 @@ behavior ([[renderer-is-disposable]]):
 - `items.ts`: any collection's items as rows and trays (title, tag, keeper, age), whole or bounded to the newest, how an item is read by its type,
   and what to ask before deleting one ([[collection-trays]]); a collection's tray as a view (`mountKeptTray`, the shape of
   `tower/tray` and `drafts/tray`, [[ui-model]]).
-- The reviews extension's `reviews.ts`, served at `/x/reviews/reviews.js` only: the thread format, its parse and
-  append, anchors and their state against a diff (`anchorStates`, by `<n>|<i>`, which the extension's
-  `anchors/<project>` read answers), the text that sends notes ([[review-round]], [[review-threads]]), the landing rule
-  (`landingProblems`, [[landing-rule]]), and `reviewerOf`, a reviewer read at `x.reviews.of`. `worker-details.ts` holds no reviewer reading: its `pairLineOf` and
+- The reviews extension's `reviews.ts`, served at `/x/reviews/reviews.js` only: a checkout's review home
+  (`reviewHome`), anchors and their state against a diff (`anchorState`, which the extension's `anchors/<project>`
+  read answers, [[review-round]]), and `reviewerOf`, a reviewer read at `x.reviews.of`; the landing rule is its
+  `rounds.js` (`landingProblems`, [[landing-rule]]). `worker-details.ts` holds no reviewer reading: its `pairLineOf` and
   `whereLineOf` take the reviewed callsign from their caller.
 - `icons.ts`: the inline SVG every renderer draws for the same things, and `withIcons`, which draws the text marks
   shared words carry as those icons ([[design-system]]).
@@ -252,8 +250,7 @@ behavior ([[renderer-is-disposable]]):
   effect carrying the event it fires, so a poll's life is in what the handlers return.
 - `reads.ts`: reads a viewer holds ([`heldHandlers`](ref:hub/src/shared/reads.ts#heldHandlers)): the last read held
   until the next lands, a read overtaken landing on nothing, a failure shown only while nothing is held. The panels
-  run them for review threads ([`heldThread`](ref:hub/extensions/reviews/client/panel.ts#heldThread), read once per version of the
-  file the board names) and a worker's Changes ([`changesHandlers`](ref:hub/src/shared/changes-reads.ts#changesHandlers),
+  run them for a worker's Changes ([`changesHandlers`](ref:hub/src/shared/changes-reads.ts#changesHandlers),
   [[changes-view]]), so every renderer reads both the same way.
 - `history.ts`: a renderer's place in the tab's history (`/lib/history.js`): each entry's `history.state` holds what
   its screen kept of itself, whether the renderer added it, and the sheet open over it, so Back, the OS back gesture and
