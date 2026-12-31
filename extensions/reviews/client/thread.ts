@@ -8,7 +8,7 @@ import { morph } from '/lib/morph.js'
 import { type Mount, type Tab, componentsLayer, panelsCss, viewLayer } from '/lib/view.js'
 import { esc, plural } from '/lib/words.js'
 import { cardReviews, threadCheckout } from './panel.ts'
-import { reviewHome, stamp } from './reviews.ts'
+import { checkoutOfHome, repoName, reviewHome, stamp } from './reviews.ts'
 import { type Finding, type RoundMessage, type RoundProblem, fieldOf, resolvedBy, USER } from './rounds.ts'
 import type { RoundRead } from '../round-reads.ts'
 import type { Verdict } from './reviews.ts'
@@ -44,6 +44,9 @@ export type RoundView = Omit<RoundRead, 'roots' | 'current'> & {
 
 /** Where a review is: its floor and checkout. */
 type Place = { project: string; checkout: string }
+
+/** Where the review at a home is, read from its key, `reviews.thread:floor:<project>/<project>/<checkout>`. */
+const homePlace = (key: string): Place => ({ project: key.slice('reviews.thread:floor:'.length, key.indexOf('/')), checkout: checkoutOfHome(key) })
 
 const VERDICTS: Verdict[] = ['ship', 'fix first', 'rethink']
 const FINDINGS: Finding[] = ['bug', 'risk', 'nit']
@@ -143,11 +146,15 @@ const countsHtml = (round: RoundView): string => {
   return `<p class="counts">${plural(findings.length, 'finding')}${settled ? ` · ${settled} resolved` : ''}</p>`
 }
 
-/** The checkout's branch and head in each repo, as the floor's worktrees read them. */
+/** The checkout's heads, one per repo it has a branch in, as the floor's worktrees read them: its repo and commit. */
+const headsOf = (floor: Floor | undefined, checkout: string): { repo: string; branch?: string; sha: string }[] =>
+  (floor?.worktrees.find((w) => w.name === checkout)?.repos ?? []).flatMap((r) => ('head' in r && r.head ? [{ repo: repoName(r.dir), branch: r.branch, sha: r.head }] : []))
+
+/** The checkout's branch, said once, and its head in each repo. */
 const headsHtml = (floor: Floor | undefined, checkout: string): string => {
-  const repos = floor?.worktrees.find((w) => w.name === checkout)?.repos ?? []
-  const read = repos.flatMap((r) => ('head' in r && r.head ? [{ branch: r.branch, head: r.head }] : []))
-  return read.map((r) => `${r.branch ? `<code>${esc(r.branch)}</code> ` : ''}head <code>${short(r.head)}</code>`).join(' · ')
+  const heads = headsOf(floor, checkout)
+  const branches = [...new Set(heads.flatMap((h) => (h.branch ? [h.branch] : [])))]
+  return [...(branches.length === 1 ? [`<code>${esc(branches[0])}</code>`] : []), ...heads.map((h) => `${esc(h.repo)} <code>${short(h.sha)}</code>`)].join(' · ')
 }
 
 /** The glance of a checkout's current round: its name and heads, who is on each side, whether it can land, and its findings. */
@@ -219,10 +226,6 @@ const pickersHtml = (finding: Finding | undefined, verdict: Verdict | undefined,
   ${re ? `<span class="answering">Answering m${re}<button type="button" data-unanswer aria-label="Stop answering m${re}">✕</button></span>` : ''}
   <span class="pick" role="group" aria-label="Finding"><span>Finding</span>${FINDINGS.map((f) => `<button type="button" data-finding="${f}" aria-pressed="${finding === f}">${f}</button>`).join('')}</span>
   <span class="pick" role="group" aria-label="Verdict"><span>Verdict</span>${VERDICTS.map((v) => `<button type="button" data-verdict="${v}" aria-pressed="${verdict === v}">${v}</button>`).join('')}</span>`
-
-/** The heads a ship from the page names: the checkout's commits as its worktree reads them, one per repo. */
-const headsOf = (floor: Floor | undefined, checkout: string): string[] =>
-  (floor?.worktrees.find((w) => w.name === checkout)?.repos ?? []).flatMap((r) => ('head' in r && r.head ? [r.head] : []))
 
 /** A Reviews tab on a worker where reviews is on, its tally the worker's messages waiting at its review home. */
 export const tab: Tab = (board, subject) => {
@@ -352,7 +355,7 @@ const roundMount = (placeOf: (board: Board, subject: Subject) => Place): Mount =
     composer.toggleAttribute('disabled', true)
     try {
       const done = verdict
-        ? await call('reviews/verdict', { project, on: checkout, verdict, ...(verdict === 'ship' && { heads: headsOf(floor(), checkout) }), ...answer, ...(body && { body }) })
+        ? await call('reviews/verdict', { project, on: checkout, verdict, ...(verdict === 'ship' && { heads: headsOf(floor(), checkout).map((h) => `${h.repo}:${h.sha}`) }), ...answer, ...(body && { body }) })
         : await call('reviews/note', { project, on: checkout, ...answer, ...(finding && { finding }), body })
       kit.toast(`${verdict ? `Gave ${verdict}` : finding ? `Noted a ${finding}` : 'Noted'} as m${done.n}`)
       composer.box.value = ''
@@ -440,12 +443,12 @@ export const mount: Mount = roundMount((_, subject) => {
 })
 
 /** `reviews/checkout-thread`, on a `reviews.thread` subject: a checkout's review where no worker's view is. */
-export const mountThread: Mount = roundMount((_, subject) => ({ project: subject.project!, checkout: (subject.value as { checkout: string }).checkout }))
+export const mountThread: Mount = roundMount((_, subject) => homePlace(subject.key))
 
 /** `reviews/glance`, on a `reviews.thread` subject: the glance of its current round, with nothing to press. */
 export const glance: Mount = (host, { tower, board: first, subject }) => {
   let board = first
-  const place = { project: subject.project!, checkout: (subject.value as { checkout: string }).checkout }
+  const place = homePlace(subject.key)
   let got: Review | Error | undefined
   host.innerHTML = `<style>${viewLayer(GLANCE_VIEW_CSS)}</style><div data-glance-body></div>`
   const el = host.querySelector<HTMLElement>('[data-glance-body]')!
