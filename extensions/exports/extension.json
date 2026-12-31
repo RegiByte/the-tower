@@ -4,7 +4,7 @@
   "title": "Session and message exports",
   "description": "Choose a thread, direct conversation or turns from a worker's Brief and export them as Markdown, as one self-contained HTML file, or as a ZIP of the Markdown and the images and files it carries.",
   "requires": { "tower": "2.193" },
-  "wants": { "reviews": "2.%NEXT:reviews%" },
+  "wants": { "reviews": "3.%NEXT:reviews%" },
   "server": "server.ts",
   "client": "client",
   "commands": {
