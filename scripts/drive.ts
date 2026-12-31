@@ -2,11 +2,12 @@
  * A headless Chrome driven over CDP (`src/headless.ts`), for checking renderers: page errors printed as they happen.
  * Steps run in order:
  *
- *   npm run drive -- <url> [--size 1280x800] [--scheme light|dark] [--motion reduce] [--touch] [--throttle 40,20000] step…
+ *   npm run drive -- <url> [--size 1280x800] [--scheme light|dark] [--motion reduce] [--touch] [--throttle 40,20000] [--flag <chrome flag>]… step…
  *     --touch         a finger for a pointer, from before the navigation: `(pointer: coarse)` and `(hover: none)` match,
  *                     --hover positions the finger, --down left touches, --hover moves it and --up left lifts it
  *     --throttle <latencyMs>,<downKbps>   emulate a slower network from before the navigation: the latency added to
  *                     every request and the download rate in kilobits a second (40,20000 is 40 ms and 20 Mbit/s)
+ *     --flag <f>      pass a flag of Chrome's own, after the driver's; repeat for several (--flag=--lang=pt-BR)
  *     --eval '<js>'   evaluate in the page, awaited; prints the result as JSON (fails the run on a throw)
  *     --frame-eval '<js>'   like --eval in the first child frame, including a sandboxed renderer. Use --wait for a frame the page adds later.
  *     --shot <file>   save a PNG of the page, DOM panels included
@@ -26,6 +27,12 @@
  *   npm run drive -- 'http://127.0.0.1:4399/r/tower3d/?board=busy&seed=1' \
  *     --eval 'tower3d.ready()' --eval 'tower3d.capture()' --eval 'tower3d.step(60).counts' --shot /tmp/busy.png
  *
+ * A microphone reading a WAV file, for checking capture: getUserMedia resolves without a prompt and the page hears the file
+ * on a loop.
+ *
+ *   npm run drive -- <url> --flag=--use-fake-device-for-media-stream --flag=--use-file-for-fake-audio-capture=/tmp/voice.wav \
+ *     --flag=--use-fake-ui-for-media-stream --flag=--disable-features=AudioServiceSandbox --eval '…'
+ *
  * Chrome is found at CHROME, else the platform's usual install.
  */
 import { parseArgs } from 'node:util'
@@ -39,13 +46,13 @@ function parse(argv: string[]) {
     args: argv,
     allowPositionals: true,
     tokens: true,
-    options: { size: { type: 'string', default: '1280x800' }, scheme: { type: 'string' }, motion: { type: 'string' }, touch: { type: 'boolean' }, throttle: { type: 'string' }, ...Object.fromEntries(STEPS.map((s) => [s, { type: 'string', multiple: true }])) },
+    options: { size: { type: 'string', default: '1280x800' }, scheme: { type: 'string' }, motion: { type: 'string' }, touch: { type: 'boolean' }, throttle: { type: 'string' }, flag: { type: 'string', multiple: true, default: [] }, ...Object.fromEntries(STEPS.map((s) => [s, { type: 'string', multiple: true }])) },
   })
   const url = tokens.find((t) => t.kind === 'positional')?.value
-  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--touch] [--throttle latencyMs,downKbps] [--eval js | --frame-eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file | --choose file]…')
+  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--touch] [--throttle latencyMs,downKbps] [--flag chromeFlag]… [--eval js | --frame-eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file | --choose file]…')
   const steps: Step[] = tokens.flatMap((t) => (t.kind === 'option' && (STEPS as readonly string[]).includes(t.name) ? [{ kind: t.name as Step['kind'], value: t.value! }] : []))
   const [width, height] = values.size.split('x').map(Number)
-  return { url, steps, width, height, scheme: values.scheme, motion: values.motion, touch: values.touch === true, throttle: values.throttle === undefined ? undefined : throttleOf(values.throttle) }
+  return { url, steps, width, height, scheme: values.scheme, motion: values.motion, touch: values.touch === true, flags: values.flag, throttle: values.throttle === undefined ? undefined : throttleOf(values.throttle) }
 }
 
 const throttleOf = (value: string): Throttle => {
@@ -62,8 +69,8 @@ export const withPage = <T>(url: string, options: Omit<Parameters<typeof withHea
   })
 
 async function main() {
-  const { url, steps, width, height, scheme, motion, touch, throttle } = parse(process.argv.slice(2))
-  await withPage(url, { width, height, scheme, motion, touch, throttle }, async (page) => {
+  const { url, steps, width, height, scheme, motion, touch, flags, throttle } = parse(process.argv.slice(2))
+  await withPage(url, { width, height, scheme, motion, touch, flags, throttle }, async (page) => {
     for (const step of steps) {
       if (step.kind === 'wait') await sleep(Number(step.value))
       if (step.kind === 'shot') (await page.shot(step.value), console.log(`shot: ${step.value}`))
