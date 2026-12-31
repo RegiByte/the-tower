@@ -140,7 +140,8 @@ export const freezeFolder = (dir: string): { file: string; names: number; major:
 /** A folder's implementation as the replay reads it, or a refusal naming why it can't be read. */
 const readerIn = (dir: string): Reader => {
   const raw = JSON.parse(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8')) as { id?: unknown }
-  const found = foundIn(typeof raw.id === 'string' ? raw.id : path.basename(dir), false, dir)
+  const id = typeof raw.id === 'string' ? raw.id : path.basename(dir)
+  const found = foundIn(id, (BUNDLED as readonly string[]).includes(id) && path.resolve(dir) === path.join(BUNDLED_DIR, id), dir)
   const read = readOne(found, { path: dir }, API_VERSION)
   const errors = read.problems.filter((p) => p.level === 'error')
   if (!read.manifest || !read.schemas || errors.length) throw new CliError(`${dir} doesn't load: ${errors.map((p) => p.message).join('; ')}`, 'tower extensions check <dir> says each problem')
@@ -176,5 +177,5 @@ export const replayFolders = (dirA: string, dirB: string, streamsDir: string): R
   if (a.stamp === b.stamp) throw new CliError(`both folders are ${a.stamp}, so their stream lines can't be told apart`, "move one's version, as each release does")
   const all = fixtureStreams(streamsDir)
   const streams = new Map([...all].filter(([stream]) => stream.startsWith(`${capA}.`)))
-  return { a: a.stamp, b: b.stamp, aReading: unseenBy(a, b.stamp, streams), bReading: unseenBy(b, a.stamp, streams), elsewhere: all.size - streams.size }
+  return { a: a.stamp, b: b.stamp, aReading: unseenBy(a, b, streams), bReading: unseenBy(b, a, streams), elsewhere: all.size - streams.size }
 }
