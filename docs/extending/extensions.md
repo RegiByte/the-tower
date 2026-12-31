@@ -347,7 +347,8 @@ restart.
 puts one line on the card, the newest value of that fact over the worker's lineage, wherever a renderer draws a
 card's `lines`. The projection also publishes those values as its part, by their facts' names, each by its fact's
 schema (since 2.193): tabline's card holds `x.tabline = { line: "…" }`, none while the line is blank. A value logged under an older,
-wider schema still shows, and stays out of the part. An
+wider schema still shows, and stays out of the part, said as a `shape` warning at `facts.<name>.schema` (since
+2.%NEXT:tower%): one per fact, counting the cards whose newest value it doesn't take, the first of them its subject. An
 extension that declares `requires` or `wants` on it reads that in its own card fold, as it reads any part, so a
 manifest-only extension's facts are open to others with no server code; renaming a fact changes that part, so it moves
 the provider's major. A projection's `title` puts the fact's newest value as the card's title, with who set it

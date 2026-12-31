@@ -451,9 +451,9 @@ export class UnsettledError extends Error {
   }
 }
 
-/** The folds its manifest projects, by kind. */
+/** The folds its manifest projects, by kind: each projection's part, which a board's fold reads with what it leaves out. */
 const projectedFolds = (a: Accepted): Record<string, Fold> =>
-  Object.fromEntries([...a.folds].flatMap(([kind, compiled]) => (compiled.projected ? [[kind, compiled.projected]] : [])))
+  Object.fromEntries([...a.folds].flatMap(([kind, compiled]) => (compiled.projected ? [[kind, ((card, ctx) => compiled.projected!(card, ctx).part) satisfies Fold]] : [])))
 
 /**
  * The extension's `start`: its server module's default export, imported afresh for each hash with every module it

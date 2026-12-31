@@ -15,7 +15,7 @@ import { readStamps } from '../shared/versions.ts'
 import path from 'node:path'
 import { z } from 'zod'
 import { SVG_PATH } from '../shared/icons.ts'
-import { BUNDLED, capabilityOf, type ExtensionPreview, type PreviewOutcome, GuidanceConfig, type Guided, matchRead, STARTED_KEYS, Manifest, MANIFEST_SCHEMA, meets, messageShapes, paramsOf, qualifiedOf, versionOf, type Add, type ExtensionProblem, type ExtensionView, type Fold } from '../shared/extensions.ts'
+import { BUNDLED, capabilityOf, type ExtensionPreview, type PreviewOutcome, GuidanceConfig, type Guided, matchRead, STARTED_KEYS, Manifest, MANIFEST_SCHEMA, meets, messageShapes, paramsOf, qualifiedOf, versionOf, type Add, type ExtensionProblem, type ExtensionView, type FoldCtx, type Part } from '../shared/extensions.ts'
 import { stateName, PROBLEM_FIX, problemLine } from '../shared/extension-words.ts'
 import { HOOKS, VERBS, type Query } from '../shared/api.ts'
 import { wordsOf, type Word, type WordField } from '../shared/cli-words.ts'
@@ -26,6 +26,8 @@ import { FACT_KINDS } from '../shared/rate-limits.ts'
 import type { Config, ExtensionConfig } from '../shared/model.ts'
 import type { Reads } from '../shared/shelf-page.ts'
 import { offOn, type ContributedItems, type ExtensionStores } from './stores.ts'
+import { issueWords } from './own-facts.ts'
+import type { Card } from './board.ts'
 
 /**
  * An extension folder the tower found: a bundled one, or one the config names. `text`: its `extension.json`, when there
@@ -220,17 +222,24 @@ const BYTES_SERVED = z.strictObject({ t: z.literal('bytes'), type: z.string().re
 
 /**
  * A fold a manifest declares: the zod of the `x` it makes (a projection's, the facts it projects), what it adds, and the
- * fold itself when the manifest projects it.
+ * projection itself when the manifest projects it.
  */
-export type CompiledFold = { x?: z.ZodType; adds: Add[]; projected?: Fold }
+export type CompiledFold = { x?: z.ZodType; adds: Add[]; projected?: Projection }
+
+/** A fact's newest value a projection shows and leaves out of its x, since the fact's schema no longer takes it: the fact's name and the first issue. */
+export type Outside = { name: string; why: string }
+
+/** A card's fold that the manifest projects: the part it contributes, and each value it shows but leaves out of x. */
+export type Projection = (card: Card, ctx: FoldCtx) => { part: Part; outside: Outside[] }
 
 /**
  * A card's fold that the manifest projects: each kind the newest value of its fact over the card's lineage, none when
  * that is blank (empty or only whitespace), null or never written; its x those values by their facts' names that `x`
- * (`projectedX`) takes, none when none is. A value logged under an older, wider schema still shows, and stays out of x.
+ * (`projectedX`) takes, none when none is. A value logged under an older, wider schema still shows, stays out of x, and
+ * is named in `outside`.
  */
-const projectedFold =
-  (project: Projected, x: z.ZodType | undefined): Fold =>
+const projectionOf =
+  (project: Projected, x: z.ZodType | undefined): Projection =>
   (_card, { own }) => {
     const shown = Object.entries(project).flatMap(([kind, spec]) => {
       const name = spec!.from.slice('fact:'.length)
@@ -238,10 +247,12 @@ const projectedFold =
       const value = fact?.value
       return value === undefined || value === null || (typeof value === 'string' && !value.trim()) ? [] : [{ kind, name, value, by: fact!.by }]
     })
-    if (!shown.length) return {}
-    const published = shown.filter(({ name, value }) => x?.safeParse({ [name]: value }).success)
+    if (!shown.length) return { part: {}, outside: [] }
+    const checked = shown.map((s) => ({ ...s, held: x?.safeParse({ [s.name]: s.value }) }))
+    const published = checked.filter(({ held }) => held?.success)
+    const outside = [...new Map(checked.flatMap(({ name, held }) => (held && !held.success ? [[name, { name, why: issueWords(held.error.issues) }] as const] : []))).values()]
     const contributed = shown.map(({ kind, value, by }) => [kind, kind === 'title' ? { text: value, ...(by !== undefined && { by }) } : [value]])
-    return { ...Object.fromEntries(contributed), ...(published.length && { x: Object.fromEntries(published.map(({ name, value }) => [name, value])) }) }
+    return { part: { ...Object.fromEntries(contributed), ...(published.length && { x: Object.fromEntries(published.map(({ name, value }) => [name, value])) }) }, outside }
   }
 
 /** The x a projection publishes: each fact it projects, optional, by its fact's schema. */
@@ -749,7 +760,7 @@ export const compileFolds = (manifest: Manifest, provides: string): { folds: Map
       const x = wrong.length ? undefined : projectedX(manifest, spec.project)
       if (typeof x === 'string') problems.push(error('invalid', `no JSON Schema the tower reads: ${x}`, `${at}.project`))
       const zod = x && typeof x !== 'string' ? x : undefined
-      folds.set(kind, { ...(zod && { x: zod }), adds: Object.keys(spec.project) as Add[], projected: projectedFold(spec.project, zod) })
+      folds.set(kind, { ...(zod && { x: zod }), adds: Object.keys(spec.project) as Add[], projected: projectionOf(spec.project, zod) })
       continue
     }
     const marked = fieldsMarked(spec.x)

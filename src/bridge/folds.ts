@@ -219,6 +219,8 @@ export const foldBoard = ({ board: built, cards: everyCard, card: oneCard, cards
     const allowed = new Set([folder.cap, ...folder.requires, ...folder.wants])
     const on = (project: string | undefined) => project === undefined || !folder.off.includes(project)
     let spent = 0
+    /** Each fact a projection showed and left out of x this build, by name: on how many subjects, the first, and why. */
+    const outsideX = new Map<string, { count: number; subject: string; why: string }>()
 
     /** Folds `subject` (`value` as `folder` sees it) with its fold of `kind`, at the floor `at.project`. */
     const foldOne = (kind: string, subject: Subject, value: unknown, at: OwnAt) => {
@@ -232,7 +234,15 @@ export const foldBoard = ({ board: built, cards: everyCard, card: oneCard, cards
       const started = clock()
       let part: unknown
       try {
-        part = folder.folds[kind](value, ctx)
+        const projected = folder.specs.get(kind)!.projected
+        if (projected) {
+          const projection = projected(value as Card, ctx)
+          for (const { name, why } of projection.outside) {
+            const held = outsideX.get(name)
+            outsideX.set(name, held ? { ...held, count: held.count + 1 } : { count: 1, subject: key, why })
+          }
+          part = projection.part
+        } else part = folder.folds[kind](value, ctx)
       } catch (err) {
         return failed('threw', thrownWords(err))
       } finally {
@@ -283,6 +293,10 @@ export const foldBoard = ({ board: built, cards: everyCard, card: oneCard, cards
       if (own && decl && decl.list !== undefined && decl.in === 'board') {
         for (const entry of entriesOf(parts.get('board')?.get(own.cap), decl.list)) foldOne(kind, ownSubject(kind, entry, boardSubject(core)), entry, {})
       }
+    }
+    for (const [name, { count, subject, why }] of outsideX) {
+      const message = `facts.${name}.schema doesn't take its newest value on ${count === 1 ? 'one card' : `${count} cards`}, the first failing at ${why}: it shows, but stays out of x until the schema takes it again`
+      problems.push({ id: folder.id, problem: { lane: 'fold', level: 'warn', code: 'shape', message, path: `facts.${name}.schema`, subject } })
     }
     spentBy.set(folder.id, spent)
     if (spent > SLOW_MS) problems.push({ id: folder.id, problem: { lane: 'fold', level: 'warn', code: 'slow', message: `its folds took ${Math.round(spent)} ms of one board, over ${SLOW_MS} ms: the tower can't stop a fold, so every board waits on it`, path: 'folds' } })
