@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { branchOf, carriesTo, checkoutOf, checkoutsOfBranch, holdsTo, reviewedAtAll, reviewRefusals, type Pull } from '../scripts/land.ts'
+import { branchOf, carriesTo, checkoutOf, checkoutsOfBranch, holdsTo, reviewedAtAll, reviewRefusals, withinTo, type Pull } from '../scripts/land.ts'
 
 const head = 'a'.repeat(40)
 
@@ -187,5 +187,24 @@ test('landing: a finding holds a head that carries every patch of the commit it 
 test('landing: a review home holding only talk no reviews verb opened is refused, never read as unreviewed', () => {
   const review = { checkout: 'odin-42', home: 'reviews.thread:floor:t/t/odin-42', roots: [], talk: 1, file: false }
   assert.equal(reviewedAtAll(review), true)
-  assert.throws(() => reviewRefusals(review, { repo: 'r', sha: head }, { carries: () => 'same', holds: () => 'holds' }), /no reviews verb opened, and no round: .*Open a round with a note/)
+  assert.throws(() => reviewRefusals(review, { repo: 'r', sha: head }, { carries: () => 'same', holds: () => 'holds', within: () => 'within' }), /no reviews verb opened, and no round: .*Open a round with a note/)
+})
+
+test("landing: a head is within the change a commit names while it brings no patch beyond it, the user's hold staying on it", (t) => {
+  const repo = mkdtempSync(join(tmpdir(), 'land-'))
+  const cwd = process.cwd()
+  t.after(() => { process.chdir(cwd); rmSync(repo, { recursive: true, force: true }) })
+  process.chdir(repo)
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' }).trim()
+  const commit = (file: string, text: string) => { writeFileSync(file, text); git('add', file); git('commit', '-qm', file); return git('rev-parse', 'HEAD') }
+  git('init', '-q', '-b', 'main')
+  const main = commit('base', 'base\n')
+  git('switch', '-qc', 'a')
+  const prHead = commit('a', 'a\n')
+  const held = commit('later', 'later\n')
+  assert.equal(withinTo(main, prHead)(held), 'within', 'the pull request behind the head the user held')
+  assert.equal(withinTo(main, held)(held), 'within', 'the head the user held')
+  const fixed = commit('fix', 'fix\n')
+  assert.equal(withinTo(main, fixed)(held), 'beyond', 'new commits since the hold')
+  assert.equal(withinTo(main, fixed)('f'.repeat(40)), 'missing')
 })
