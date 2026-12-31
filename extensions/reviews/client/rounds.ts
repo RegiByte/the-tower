@@ -97,17 +97,17 @@ export const fieldOf = (m: Pick<RoundMessage, 'x' | 'via'>): ReviewField | undef
   return undefined
 }
 
-/** The verbs that hire a reviewer, which write its hire on a round its `on` names. @since 3.%NEXT:reviews% */
+/** The verbs that hire a reviewer, which write its hire on a round its `on` names. @since 3.2 */
 export const HIRE_VERBS: readonly string[] = ['reviews/review', 'reviews/hire']
 
 /**
  * A reviewer hired `--on` a checkout, as its hire wrote it on that checkout's round: the reviewer and the worker whose
  * work it reviews, by worker key, and that worker's worktree. Only a hire verb writes it (its `via`), so the worker it
- * names is on the round's author's side, as the worker that made the pull request is. @since 3.%NEXT:reviews%
+ * names is on the round's author's side, as the worker that made the pull request is. @since 3.2
  */
 export type Hired = { reviewer: string; of: string; worktree: string }
 
-/** The hire a message records, when a hire verb wrote it. @since 3.%NEXT:reviews% */
+/** The hire a message records, when a hire verb wrote it. @since 3.2 */
 export const hiredOf = (m: Pick<RoundMessage, 'x' | 'via'>): Hired | undefined => {
   const hired = (m.x?.reviews as { hired?: Hired } | undefined)?.hired
   return hired && HIRE_VERBS.includes(m.via?.at(-1) ?? '') ? hired : undefined

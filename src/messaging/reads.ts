@@ -45,7 +45,7 @@ export type MessageView = Message & {
   /**
    * The ruling on each block of its `x` by capability (`messaging/blocks.ts`): `checked`, written by its capability's
    * code on its place's shape; `unchecked`, from before the rule; `ignored`, with why. On every read of messages.
-   * @since 2.%NEXT:tower%
+   * @since 2.209
    */
   blocks?: Record<string, BlockView>
   root: number

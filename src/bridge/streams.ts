@@ -18,7 +18,7 @@ export type StreamEvent<C extends string = string, F = unknown> = [t: number, co
 export type Writer = `${string}@${string}`
 
 /**
- * A fact at its moment, epoch ms, with its code, and its `writer` (@since 2.%NEXT:tower%): absent on a line written
+ * A fact at its moment, epoch ms, with its code, and its `writer` (@since 2.209): absent on a line written
  * before writers were stamped, whose writer is unknown.
  */
 export type StreamFact<C extends string = string, F = unknown> = [at: number, code: C, fact: F, writer?: Writer]

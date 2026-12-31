@@ -202,7 +202,7 @@ export type Kit = {
   /**
    * The region `id` drawn in `host` on `subject`. In a region holding one view, what `host` holds as it is asked for is
    * its fallback: drawn while no view is offered there, set aside while one is, and left in `host` as the region closes
-   * (@since 2.%NEXT:tower%).
+   * (@since 2.209).
    */
   region(host: HTMLElement, id: string, subject: Subject, options?: RegionOptions): RegionHandle
   run(command: string, on?: Subject): Promise<boolean>
@@ -544,7 +544,7 @@ const fit = (accepts: string[] | undefined, type: string) => (accepts?.includes(
 /** The view among `views` whose `accepts` fits `type` most specifically, the first in order among equals. */
 const bestFit = (views: View[], type: string) => [...views].sort((a, b) => fit(b.accepts, type) - fit(a.accepts, type))[0]
 
-/** The view the user picked to open files of `type` in (`board.openWith`), among `views`: none while they picked none, or `views` lacks it. @since 2.%NEXT:tower% */
+/** The view the user picked to open files of `type` in (`board.openWith`), among `views`: none while they picked none, or `views` lacks it. @since 2.209 */
 export const pickedFor = (board: Board, views: View[], type: string): View | undefined => {
   const id = board.openWith[type]
   return id === undefined ? undefined : views.find((v) => v.id === id)
@@ -552,13 +552,13 @@ export const pickedFor = (board: Board, views: View[], type: string): View | und
 
 /**
  * A choice "Open with…" offers on a subject bearing a type: `view`, a view on its kind that accepts the type at `pane`
- * scale; `picked`, whether it is the user's pick for the type. @since 2.%NEXT:tower%
+ * scale; `picked`, whether it is the user's pick for the type. @since 2.209
  */
 export type OpenWith = { view: View; picked: boolean }
 
 /**
  * What "Open with…" offers on `subject`: every view on its kind that draws its type at `pane` scale, on its floor, in
- * `viewsOf` order; none for a subject bearing no type, or with fewer than two to choose between. @since 2.%NEXT:tower%
+ * `viewsOf` order; none for a subject bearing no type, or with fewer than two to choose between. @since 2.209
  */
 export const openWithChoices = (board: Board, views: View[], subject: Subject): OpenWith[] => {
   const type = (subject.value as Text).type

@@ -12,7 +12,7 @@ import { zodOf } from '../shared/json-schema.ts'
 import { readStamps } from '../shared/versions.ts'
 
 /** The tower version a manifest must require to be refused, not warned, a block off its declared shape or undeclared. */
-export const MESSAGE_SHAPES = readStamps('2.%NEXT:tower%')
+export const MESSAGE_SHAPES = readStamps('2.209')
 
 /** The extension providing a capability, as the tower runs it now. */
 export type Provider = { id: string; manifest: Manifest }
@@ -88,7 +88,7 @@ export type SchemaAt = (cap: string, at: string) => z.ZodType | 'not-running' | 
 
 /**
  * The shapes the extensions `providerOf` names declare, compiled once per place for as long as the returned function
- * is kept: one per read, so a manifest that changes is read again by the next. @since 2.%NEXT:tower%
+ * is kept: one per read, so a manifest that changes is read again by the next. @since 2.209
  */
 export const schemasOf = (providerOf: (cap: string) => Provider | undefined): SchemaAt => {
   const compiled = new Map<string, ReturnType<SchemaAt>>()
@@ -104,7 +104,7 @@ export const schemasOf = (providerOf: (cap: string) => Provider | undefined): Sc
   }
 }
 
-/** The block `x.<cap>` of `message` for typed use, by `Block`'s rule, or `undefined` when it carries none, judged by the shapes `schemaAt` gives. @since 2.%NEXT:tower% */
+/** The block `x.<cap>` of `message` for typed use, by `Block`'s rule, or `undefined` when it carries none, judged by the shapes `schemaAt` gives. @since 2.209 */
 export const messageBlock = (message: { x?: Record<string, unknown>; as?: Boundary; via?: string[] }, cap: string, schemaAt: SchemaAt): Block | undefined => {
   if (!message.x || !Object.hasOwn(message.x, cap)) return undefined
   const block = message.x[cap]
@@ -115,7 +115,7 @@ export const messageBlock = (message: { x?: Record<string, unknown>; as?: Bounda
   return schema.safeParse(block).success ? { t: 'checked', block } : { t: 'ignored', why: 'off-shape' }
 }
 
-/** A message's ruling on one of its blocks as a read serves it, beside the block in `x`: `Block` without the block. @since 2.%NEXT:tower% */
+/** A message's ruling on one of its blocks as a read serves it, beside the block in `x`: `Block` without the block. @since 2.209 */
 export type BlockView = { t: 'checked' } | { t: 'unchecked' } | { t: 'ignored'; why: Extract<Block, { t: 'ignored' }>['why'] }
 
 /** The rulings on each block of `message`'s `x`, by capability, as `messageBlock` makes them by `schemaAt`: none when it carries no `x`. */

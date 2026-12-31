@@ -32,7 +32,7 @@ What the schema leaves to say:
   regions: a layout of a region a renderer declares (`card.head`, `card.panes`) is left off the board, and `tower
   extensions check` and the board warn about it. In a region of one view that holds only views, what the element you
   hand `kit.region` already holds is your fallback when it holds an element or text past whitespace (since
-  2.%NEXT:tower%): it is left as you drew it while no view is offered there, at any scale, set aside whole while one
+  2.209): it is left as you drew it while no view is offered there, at any scale, set aside whole while one
   is, and drawn again when that view goes (its extension turned off). So a Markdown preview draws a code block's
   source in the block's region, and a diagram view offered there replaces it. An element holding nothing says "nothing
   here draws…" instead, or is hidden at `row` scale. Closing the region leaves the element its fallback, so empty an
@@ -444,7 +444,7 @@ type (`value.type`, `mediaTypeOf` in `/lib/files.js`). The core's (`tower/docume
 `shown` and `file`; `viewsOf` lists what each accepts. `pickView` decides among the views a region offers. So a view for
 a type no core view takes draws it by being installed. One for a type the core draws is never picked by being
 installed: the user picks it with "Open with" in the menu of a document, a showing, a kept item or a checkout file, which writes the config's `openWith` (since
-2.%NEXT:tower%), and `pickView` tries that pick first in every region of every renderer (`pickedFor`), where the
+2.209), and `pickView` tries that pick first in every region of every renderer (`pickedFor`), where the
 region offers the view; `openWithChoices` of `/lib/layout.js` lists the views a menu offers, and `openWithCall` of
 `/lib/palette.js` the config write a pick makes. A layout can also take a type over for one region, in the main pane
 for items and in the worker's tabs for showings, the region's whole list since `order` also places its tabs:
@@ -469,7 +469,7 @@ open it, which `tower/document` scrolls to. `linkedFile(from, href)` resolves a 
 repo. Display walks up to its card, whose tabs hand it to a view that `shows: ["file"]`, as the files example's
 explorer does; the location names the file in its pane, so the link is an address a reload reads again. What the pick
 passes over is offered as "Open <label>" (`openable`). A view that publishes the file it has open on the page's bus
-(`kit.bus`) gives it a subject menu (since 2.%NEXT:tower%), the ⋯ its `menuButton` draws on the file's key: its file in
+(`kit.bus`) gives it a subject menu (since 2.209), the ⋯ its `menuButton` draws on the file's key: its file in
 Finder and the editor and its path copied, where it has a `file`; "Open with", where two views draw its type; then the
 commands on `file`. A key nobody publishes has no menu.
 
@@ -592,7 +592,7 @@ replaced, while that one is still in the config (since 2.208). A name of a kind 
 tower's freeze, is read past. The contract holds names only: a field renamed inside each entry of a list (`days` to
 `duration`) changes no name, and no check sees it.
 
-**Frozen shapes** (since 2.%NEXT:tower%). Beside `contract.json` the freeze writes `contract.schemas.json`: the JSON Schema
+**Frozen shapes** (since 2.209). Beside `contract.json` the freeze writes `contract.schemas.json`: the JSON Schema
 of each stored shape, by its name, as first frozen at the major, the shapes `/schema` serves: each stream code's
 (`streams.log.a`), each session fact's (`facts.title`), each spawn field's (`spawn.role`) and each top-level property
 of its folds' `x` (`x.floor.threads`, a projection's the schema of the fact it projects). What an extension stored
@@ -602,14 +602,14 @@ narrows, and says so: a value's type is fixed when it is first declared. At load
 freeze's, than the bundled one's it replaces, or than a sibling's at the same major is a `contract` warning at its
 schema, naming each way: a member gone (removed or renamed, which a schema can't tell apart), another type, a member
 newly required, a value it no longer takes, a `pattern`, `format` or bound added or tightened, or an object closed to
-the members it names (`additionalProperties` or `unevaluatedProperties` false where it was open, since 2.%NEXT:tower%;
+the members it names (`additionalProperties` or `unevaluatedProperties` false where it was open, since 2.209;
 in a stream fact, a session fact or a spawn field the load says that once, by the open-schema rule, and freezing again
 keeps the open schema and names it). Nothing is refused
 for it. The check compares `properties`, `items`, `additionalProperties` (a map's values), `required`, `type`, `enum`, `const` and an open enum's `anyOf` of
 `const`s; a narrowing inside `allOf`, `if`, `not` or a `$ref` goes unseen, and neither the shape check nor the names
 one sees a changed meaning under the same shape.
 
-**The replay** (since 2.%NEXT:tower%). `tower extensions replay <dir> <other-dir> <streams-dir>` reads a folder of
+**The replay** (since 2.209). `tower extensions replay <dir> <other-dir> <streams-dir>` reads a folder of
 streams (`<cap>.<stream>/YYYY-MM.jsonl`, such as a copy of `streams/system/`) through two implementations of one
 capability, from their manifests alone, each way, and says what each no longer sees of the facts: a stream or a code
 its manifest doesn't declare, a fact off its schema, a member a fact holds that it doesn't declare, and a member it
@@ -622,7 +622,7 @@ proves what the log holds and no more, and it compares the facts each manifest r
 meaning changed under the same shape (a priority whose 1 starts meaning low) shows only in the answers an author
 expects of the fold.
 
-**The replies** (since 2.%NEXT:tower%). `tower extensions replies <dir> <other-dir> <streams-dir>` asks what each
+**The replies** (since 2.209). `tower extensions replies <dir> <other-dir> <streams-dir>` asks what each
 of the two answers. It starts each in a throwaway process, as `check` does, whose ctx reaches nothing but the
 capability's streams in the folder: each `reduce` its start returns folds them as the tower would, reading past a fact
 off its own schema, and `own.streams` and `streams.read` answer from them. Then it calls the reads: first those

@@ -234,7 +234,7 @@ const start: Start = (ctx) => {
 }
 ```
 
-**A message's extension data** (since 2.%NEXT:tower%). A message's `x.<capability>` is that capability's, and only
+**A message's extension data** (since 2.209). A message's `x.<capability>` is that capability's, and only
 its own code writes it: a post by hand, by a script or by another extension's code that carries it is refused
 (`refused`), naming the verbs that write it. Each call an extension's code makes carries where that code runs,
 `ctx.caller.as` (`{cap, at, writer}`), set by the tower and never taken from a request, `writer` the implementation
@@ -311,13 +311,13 @@ once its `requires.tower` reaches that version, and a warning naming the same fi
 wants strictness keeps it in its fold. zod's `toJSONSchema` writes `additionalProperties: false` for a `z.object`: write
 a fact's schema from `z.looseObject`, or drop the key. A session fact's schema (`facts.<name>.schema`) and a spawn
 field's (`spawn.fields.<name>.schema`, whose value is logged as a session fact) are open by the same rule, for the same
-reason (since 2.%NEXT:tower%): a closed object there is `invalid` once `requires.tower` reaches that version, and a
+reason (since 2.209): a closed object there is `invalid` once `requires.tower` reaches that version, and a
 warning below it. A plain value, such as a string or a number, is no object and is never closed; widening one (one value to
 one or many, by `anyOf`) is how a field grows. A member an appended fact holds that its schema doesn't name
-is written, and said once until the extension restarts, as a note naming the members of its first such fact (`contract`, at that code's schema, since 2.%NEXT:tower%): declare it, so its type is
+is written, and said once until the extension restarts, as a note naming the members of its first such fact (`contract`, at that code's schema, since 2.209): declare it, so its type is
 fixed by the first implementation to name it, before another writes it as something else.
 
-**Each fact names its writer** (since 2.%NEXT:tower%). The tower stamps every line `ctx.streams.append` writes with the
+**Each fact names its writer** (since 2.209). The tower stamps every line `ctx.streams.append` writes with the
 extension that wrote it and its version, `<id>@<version>` from its manifest (`triage-pro@1.2`), so who wrote a fact
 outlives the writer once another implementation replaces it or it is removed. A `step` and `ctx.streams.read` get it as
 the fact's fourth element, `[at, code, fact, writer]`; a line written before writers were stamped has none, and its
@@ -360,7 +360,7 @@ puts one line on the card, the newest value of that fact over the worker's linea
 card's `lines`. The projection also publishes those values as its part, by their facts' names, each by its fact's
 schema (since 2.193): tabline's card holds `x.tabline = { line: "…" }`, none while the line is blank. A value logged under an older,
 wider schema still shows, and stays out of the part, said as a `shape` warning at `facts.<name>.schema` (since
-2.%NEXT:tower%): one per fact, counting the cards whose newest value it doesn't take, the first of them its subject. An
+2.209): one per fact, counting the cards whose newest value it doesn't take, the first of them its subject. An
 extension that declares `requires` or `wants` on it reads that in its own card fold, as it reads any part, so a
 manifest-only extension's facts are open to others with no server code; renaming a fact changes that part, so it moves
 the provider's major. A projection's `title` puts the fact's newest value as the card's title, with who set it
@@ -432,7 +432,7 @@ doesn't declare costs its part on that subject, and its dependents' there, as a 
 extension whose folds take over 50 ms of one board is `slow`. Calling `ctx.board()` inside a fold throws: the fold
 has its `ctx.board`.
 
-**The shapes of its data** (since 2.%NEXT:tower%) are served to any reader, so a renderer or a worker that knows
+**The shapes of its data** (since 2.209) are served to any reader, so a renderer or a worker that knows
 nothing of an extension can still label, type and draw what it writes. `GET /schema`'s `shapes` holds, for each
 running extension, the JSON Schema of each stream fact (`<cap>/streams.<stream>.<code>`), session fact
 (`<cap>/facts.<name>`), spawn field (`<cap>/spawn.<field>`) and top-level property of the `x` its folds make
@@ -445,7 +445,7 @@ shapes does, and
 refetches only the capability whose fingerprint moved, so restarting one extension never makes a reader drop
 another's.
 
-**Fields** (since 2.%NEXT:tower%) are one extension's data about subjects it may not own, a priority on another's
+**Fields** (since 2.209) are one extension's data about subjects it may not own, a priority on another's
 task, read by renderers and workers that know neither. The contributor keeps them in its own floor or board part, never
 in the owner's entries: a top-level property of its fold's `x` marked `"x-tower-fields": true` is an object keyed by
 subject key, each entry's members the fields, typed and labelled (`title`) by the entry's schema.

@@ -3,7 +3,7 @@
   "version": "1.0",
   "title": "Rank",
   "description": "Ranks any subject by priority and publishes the ranks as fields on its floor: the contributor the fields read, the sandbox and the bench have.",
-  "requires": { "tower": "2.%NEXT:tower%" },
+  "requires": { "tower": "2.209" },
   "server": "server.ts",
   "streams": {
     "ranks": {

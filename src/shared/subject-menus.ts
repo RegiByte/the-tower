@@ -20,7 +20,7 @@ export type SubjectMenusDeps = {
   unkeep: Runners['unkeep']
   /** Puts words on the clipboard, saying how it went. @since 2.190 */
   copy: Runners['copy']
-  /** Runs a verb a line calls as the press `press`, saying what the tower refused: an "Open with" pick's config write. @since 2.%NEXT:tower% */
+  /** Runs a verb a line calls as the press `press`, saying what the tower refused: an "Open with" pick's config write. @since 2.209 */
   call: (call: Call, press: Press) => void
   pane: (id: string, view: 'tower/terminal' | 'tower/brief') => void
   pick: (does: Extract<MenuPick, { t: 'action' | 'added' | 'open' | 'go' }>, press: Press) => void

@@ -412,7 +412,7 @@ export type Config = {
   keys?: Record<string, string | string[] | null>
   /** The extensions the system runs beside the bundled ones, and the bundled ones' overrides, by id. */
   extensions?: Record<string, ExtensionConfig>
-  /** The view a file of each media type opens in, the user's pick ahead of the tower's (`openWithOf`). @since 2.%NEXT:tower% */
+  /** The view a file of each media type opens in, the user's pick ahead of the tower's (`openWithOf`). @since 2.209 */
   openWith?: Record<string, string>
 }
 

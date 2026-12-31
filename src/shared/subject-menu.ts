@@ -46,7 +46,7 @@ export type CopyPick = { t: 'copy'; text: string; what: string }
 
 /**
  * Files of `type` opened in `view` from now on, on every renderer: the config's `openWith.<type>` written; `view`
- * undefined removes the user's pick, leaving the tower's. @since 2.%NEXT:tower%
+ * undefined removes the user's pick, leaving the tower's. @since 2.209
  */
 export type OpenWithPick = { t: 'open-with'; type: string; view: string | undefined }
 
@@ -143,7 +143,7 @@ const openWithGroup = (board: Board, subject: Subject): MenuGroup => {
  * The config write an "Open with" pick makes, against the board it was picked on: `config/add` of the first pick for
  * its type, `config/set` of another while the key still holds the one read, `config/remove` of the user's pick to
  * leave the tower's; none when there is nothing to change. A key changed since (`changed`, `exists`) is refused by
- * the tower and nothing is written. @since 2.%NEXT:tower%
+ * the tower and nothing is written. @since 2.209
  */
 export const openWithCall = (board: Board, does: OpenWithPick): Call<'config/add' | 'config/set' | 'config/remove'> | undefined => {
   const key = ['openWith', does.type]
@@ -452,7 +452,7 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
  * actions; a kept item its file, a browser tab, deleting it and extensions' actions; a collection every item, its
  * folder and extensions' actions; a document a browser tab, its file and extensions' actions; a message the renderer
  * holds (`message:<n>`, `ctx.held`, @since 2.190) its markdown copied and extensions' actions; a checkout file the
- * renderer holds (`file:<card>/<repo>/<path>`, `ctx.held`, @since 2.%NEXT:tower%) its file in Finder and the editor, its
+ * renderer holds (`file:<card>/<repo>/<path>`, `ctx.held`, @since 2.209) its file in Finder and the editor, its
  * path copied, "Open with" and extensions' actions. A menu never offers what a click
  * on its subject does already. Ticks (`open`) for what `ctx.open` holds.
  * Each line's id is its own in the menu, and a menu that would hold two alike throws. Undefined for a key the board
