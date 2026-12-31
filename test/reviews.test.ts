@@ -334,7 +334,7 @@ test('review round: where only the author wrote, every message must be resolved'
 })
 
 test('review round: a glance calls a head ready only on a ship of exactly it, leaving a verdict on another head to the lander', () => {
-  const present = () => true
+  const present = { present: () => true, behind: () => false }
   const on = (sha: string) => [{ repo: 'lab', sha }]
   assert.deepEqual(glanceProblems(roundOf(verdict('ship', [HEAD])), ['a'], HEAD, present), [])
   assert.deepEqual(glanceProblems(roundOf(verdict('ship', on(EARLIER))), ['a'], HEAD, present).map((p) => p.t), ['no-ship', 'undecided'])
@@ -342,4 +342,7 @@ test('review round: a glance calls a head ready only on a ship of exactly it, le
   assert.deepEqual(later, [{ t: 'undecided', m: 2, by: 'R-SESSION', verdict: 'fix first', sha: EARLIER }], 'a later hold on another head may carry')
   assert.match(glanceProblemText(later[0]), /tool:land decides/)
   assert.deepEqual(glanceProblems(roundOf(verdict('ship', [HEAD]), finding('bug', on(EARLIER))), ['a'], HEAD, present).map((p) => p.t), ['unanswered'], 'a finding on any head the repository holds holds')
+  const held = roundOf(verdict('fix first', on(EARLIER), { w: 'user' }), verdict('ship', [HEAD]))
+  assert.deepEqual(glanceProblems(held, ['a'], HEAD, { present: () => true, behind: (sha) => sha === EARLIER }), [], "new commits on top of the head the user held leave the hold behind, and a ship of them is ready")
+  assert.deepEqual(glanceProblems(held, ['a'], HEAD, present).map((p) => p.t), ['held'], 'a rebased or diverged head stays held')
 })
