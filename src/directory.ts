@@ -46,7 +46,7 @@ import { readConfig } from './system.ts'
 import { mediaTypeOf } from './shared/media.ts'
 import { contributedRefusal } from './bridge/stores.ts'
 import { isMidTurn } from './bridge/status.ts'
-import { CliError } from './cli-error.ts'
+import { CliError, isSandboxed, sandboxRefused } from './cli-error.ts'
 import { checkFolder, freezeFolder } from './extension-check.ts'
 import { plural, when, ago, sizeOf, base, modelName, sliceWhole } from './shared/format.ts'
 import type { LaunchPart, LaunchText } from './shared/launch.ts'
@@ -87,17 +87,8 @@ const isRefused = (err: { cause?: { code?: string } }) => err.cause?.code === 'E
 
 const noTower = (err: { cause?: { code?: string }; message: string }) => new CliError(`No tower answers at ${towerAt()} (${err.cause?.code ?? err.message})`, 'the user starts it with `tower up`')
 
-/** A fetch the operating system refused before it left: a sandbox around this command (Codex's, by default) forbids the connection. */
-const isSandboxed = (err: { cause?: { code?: string } }) => err.cause?.code === 'EPERM'
-
-const sandboxRefused = () =>
-  new CliError(
-    `A sandbox around this command refused its connection to the tower at ${towerAt()} (EPERM): the tower may well be running`,
-    'run the command outside the sandbox (an escalated run). On Codex, a command that is `tower …` alone runs outside it by `prefix_rule(pattern=["tower"], decision="allow")` in ~/.codex/rules/default.rules; a `tower` another program starts still runs inside it',
-  )
-
 /** Why no tower took a request: a sandbox's refusal, or nothing there to answer. */
-const unreachable = (err: { cause?: { code?: string }; message: string }) => (isSandboxed(err) ? sandboxRefused() : noTower(err))
+const unreachable = (err: { cause?: { code?: string }; message: string }) => (isSandboxed(err) ? sandboxRefused(towerAt()) : noTower(err))
 
 /** A GET of the tower's `route` as this worker; a request `signal` ended is its own error, not a tower that isn't there. */
 const towerFetch = (route: string, signal: AbortSignal | undefined): Promise<Response> =>
@@ -282,7 +273,7 @@ const worktreeLines = (paths: string[], { name, branch, from }: NonNullable<Card
 }
 
 const readArchive = async (project: string): Promise<Card[]> => {
-  const res = await fetch(`${towerAt()}/archive/${project}`)
+  const res = await towerGet(`/archive/${project}`)
   if (!res.ok) throw new CliError(`The tower answered ${res.status} for ${project}'s archive: ${await res.text()}`)
   return res.json()
 }
@@ -305,7 +296,7 @@ const cardAt = async (board: Board, key: string): Promise<Card> => {
 }
 
 const readThreads = async (id: string): Promise<Brief[]> => {
-  const res = await fetch(`${towerAt()}/conversations/${id}`)
+  const res = await towerGet(`/conversations/${id}`)
   if (!res.ok) throw new CliError(`The tower answered ${res.status} for ${id}'s conversations: ${await res.text()}`)
   return res.json()
 }
@@ -381,7 +372,7 @@ const earlierLines = (p: BriefPart): string[] => [
 const wholeThread = async (card: Card, briefs: Brief[], conversation: string): Promise<Brief> => {
   const held = briefs.find((t) => t.id === conversation)
   if (!held) throw new CliError(`${card.callsign} has no conversation "${conversation}"`, `\`tower agent ${card.id}\` names its conversations`)
-  const res = await fetch(`${towerAt()}/conversations/${held.session.id}/${conversation}`)
+  const res = await towerGet(`/conversations/${held.session.id}/${conversation}`)
   if (!res.ok) throw new CliError(`The tower answered ${res.status} for conversation ${conversation}: ${await res.text()}`)
   return res.json()
 }
@@ -712,7 +703,7 @@ const collectionOf = (board: Board, floor: Floor, name: string): KeptIn => {
 }
 
 const itemResponse = async ({ project, id: collection }: KeptIn, id: string): Promise<Response> => {
-  const res = await fetch(`${towerAt()}/collection/${project}/${collection}/${encodeURIComponent(id)}`)
+  const res = await towerGet(`/collection/${project}/${collection}/${encodeURIComponent(id)}`)
   if (!res.ok) throw new CliError(`The tower answered ${res.status} for ${collection}/${id}: ${await res.text()}`)
   return res
 }
