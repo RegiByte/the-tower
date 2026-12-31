@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Workers hold every capability; the boundary is the machine",
   "summary": "A worker may call every verb of the renderer API, spawning, prompting, resuming and killing workers included, and uses them when the task calls for it; same-user processes are trusted, and what the tower guards against is browser pages; the machine's own accounts and network are the machine's to guard.",

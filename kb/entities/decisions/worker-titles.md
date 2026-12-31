@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "A worker's title: what it is for, above its callsign, read through one head",
   "summary": "A worker carries a title, what it is for, drawn above its callsign on every surface: a bundled extension's fact that the hirer, the user or any worker sets, or else the opening line of its first prompt, which the core derives; every renderer draws it through one shared head.",

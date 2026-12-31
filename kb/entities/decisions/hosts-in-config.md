@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Names the tower answers to live in the config",
   "summary": "The tower answers 127.0.0.1 and localhost at its port, and each name of the config's top-level hosts, at its port or bare behind a proxy; a POST under a name must carry that name's Origin, over http or https. Read on every request.",

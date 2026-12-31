@@ -350,6 +350,7 @@ const CORE_READS: string[] = Object.keys({
   'messaging/participants': true,
   'messaging/documents': true,
   'messaging/subjects': true,
+  'messaging/refs': true,
   'messaging/locations': true,
   'messaging/threads': true,
   'messaging/thread/<m>': true,

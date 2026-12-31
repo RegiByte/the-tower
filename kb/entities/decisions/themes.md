@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "A renderer's themes: stylesheets the tower loads after its own",
   "summary": "A theme is a stylesheet a renderer's pages load after the renderer's sheet and its views' styles, each imported into a layer of its own inside the last cascade layer. Extensions offer named themes per renderer (themes, by renderer and name, `<provides>/<name>` outside), listed on the board and loaded only when the config picks one (renderers.<name>.theme); the config's renderers.<name>.themes (absolute paths) stack after it. The tower links the stylesheet importing them into every renderer page it serves, and the board carries the list, so a page follows a change live and rereads what it computes from the tokens.",

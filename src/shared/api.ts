@@ -962,6 +962,12 @@ const MESSAGING_QUERIES = {
       links: z.string().max(12000).optional().describe('Newline-separated URLs a drawn document links.'),
     })
     .describe("The subjects of anything drawn outside a message, a document a worker showed or a shelf keeps, as a message read gives its own: each key's subject as it is now, a kind nothing running knows left out, and each URL an extension's `links` claim, one per URL, named and badged by the extension's `views`, which learns from being called that someone reads them now. @since 2.197"),
+  'messaging/refs': z
+    .object({
+      keys: z.string().min(1).max(12000).describe('Newline-separated keys: subject keys (`message:412`, `doc:<floor>/<repo>/<path>`, `lines:<session>/<repo>/<path>#3-5`, an extension\'s own `<cap>.<kind>:…`), a channel, inbox or path home, `m412`, `#channel`, or a URL an extension\'s `links` claims.'),
+      limit: z.coerce.number().int().positive().default(50).describe('At most this many messages per key, newest first.'),
+    })
+    .describe("What points at each key, newest first: messages whose thread is homed on it (one per thread, its root), whose sources or inline `tower:` links name it, whose current labels point at it, or whose words mention it where a reader links the mention (`m412` naming a message, `#channel` naming a channel now, a document's path as a message read resolves it, a URL an extension's `links` claims), outside code. A worker's lines count under their file and the document's home, a copy under its document. Each row says how it points, its place and quote, its first line, and every key it points at, each one this read takes: depth is the caller's. Addressees, replies, bare callsigns, shas and loose words don't count. Read from the log when asked, never indexed. @since 2.%NEXT:tower%"),
   'messaging/locations': z
     .object({ ids: z.string().regex(/^[1-9]\d*(,[1-9]\d*)*$/).max(12000).describe('Comma-separated message numbers.') })
     .describe('The home and thread root of each message, omitting unknown numbers. @since 2.158'),

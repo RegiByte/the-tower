@@ -28,8 +28,9 @@ import { documentCopy, documentParticipants, documentReader, documentHolders, ho
 import { subjectsNamed, subjectViews, type SubjectReads } from './subjects.ts'
 import { absolutePath, type Checkout } from './documents.ts'
 import { channelHome, extensionActor, inboxHome, messageLabel, messageNumber, placeOf, threadKey, USER } from './keys.ts'
-import { factsAfter, LogBroken, messageReader } from './log.ts'
-import type { MessageView, MessagingMsg, Names, Party } from './reads.ts'
+import { factsAfter, LogBroken, messageReader, messagesHolding, messagesIn, monthBytes, type MonthBytes } from './log.ts'
+import type { DocumentInfo, MessageView, MessagingMsg, Names, Party, RefRow, RefWay } from './reads.ts'
+import { askedOf, needlesOf, pointersOf, waysAt, type Asked, type PointerReads } from './refs.ts'
 import { endingsOf, endsDue, retireOf } from './retire.ts'
 import { cooldownOf, heldOf, lastPending, noticeOf, wakeableOf } from './wakes.ts'
 import { openWriter, type Writer } from './writer.ts'
@@ -590,20 +591,66 @@ export const messagingDesk = (deps: DeskDeps) => {
     return views
   }
 
+  /** The documents a message's words name by path, each with its word, as a reader links them: `MessageView.documents`. */
+  const documentsIn = (m: Pick<Message, 'text' | 'by'>, read: ReturnType<typeof documents>): (DocumentInfo & { word: string })[] =>
+    [...new Set(pathsIn(m.text))].flatMap((word) => {
+      const cwd = word.startsWith('.') ? deps.session(m.by)?.header.cwd : undefined
+      const info = read(pathInMessage(word, cwd))
+      // An implicit hidden folder can also be prose such as .js/.ts.
+      if (!info || (/^\.[\w-]/.test(word) && info.location.t === 'gone' && !info.count)) return []
+      return [{ word, ...info }]
+    })
+
   const pageViews = (state: State, ns: number[]) => {
     const read = documents(state)
     const views = viewsOf(state, ns)
     for (const view of views) {
-      for (const word of new Set(pathsIn(view.text))) {
-        const cwd = word.startsWith('.') ? deps.session(view.by)?.header.cwd : undefined
-        const info = read(pathInMessage(word, cwd))
-        if (!info) continue
-        // An implicit hidden folder can also be prose such as .js/.ts.
-        if (/^\.[\w-]/.test(word) && info.location.t === 'gone' && !info.count) continue
-        ;(view.documents ??= []).push({ word, ...info })
-      }
+      const found = documentsIn(view, read)
+      if (found.length) view.documents = found
     }
     return withImages(views)
+  }
+
+  /** What the messages of `state` point at is read against, each lookup made once per read. */
+  const pointerReads = (state: State): PointerReads => {
+    const read = documents(state)
+    return {
+      isMessage: (n) => state.msgs.has(n),
+      channel: (name) => channelNamed(state, name),
+      documents: (m) => documentsIn(m, read).map(({ word, home }) => ({ word, home })),
+      claims: deps.claims(),
+      floorOf: (session) => cardOf(session)?.project,
+      party: partyOf,
+    }
+  }
+
+  /**
+   * What points at `asked`, newest first: the threads homed on it by their roots, and the messages a scan of the log's
+   * lines leaves (`needlesOf`) or a current label names, each read whole for the ways it points there.
+   */
+  const refsAt = (state: State, asked: Asked, bytes: MonthBytes, reads: PointerReads) => {
+    const read = messagesIn(bytes, state)
+    const channelName = (home: string) => {
+      const place = placeOf(home)
+      return place.t === 'channel' ? state.channels.get(place.channel)?.name : undefined
+    }
+    const candidates = messagesHolding(bytes, state, needlesOf(asked, channelName, reads.claims))
+    for (const [n, words] of state.labels) for (const label of words.values()) if (label.ref) candidates.add(n)
+    const rows = new Map<number, RefWay[]>()
+    for (const root of state.homes.get(asked.key) ?? []) rows.set(root, [{ how: 'home', key: asked.key }])
+    for (const n of candidates) {
+      const ways = waysAt(pointersOf(read(n), state.labels.get(n), reads), asked.key, reads.floorOf)
+      if (ways.length) rows.set(n, [...(rows.get(n) ?? []), ...ways])
+    }
+    return [...rows].sort((a, b) => b[0] - a[0])
+  }
+
+  /** A message pointing at a key, as `messaging/refs` gives it: with every key it points at. */
+  const refRow = (state: State, n: number, ways: RefWay[], read: (n: number) => Message, reads: PointerReads): RefRow => {
+    const { root, home, w, at } = state.msgs.get(n)!
+    const m = read(n)
+    const keys = [...new Set(pointersOf(m, state.labels.get(n), reads).map((p) => p.key))]
+    return { m: n, root, home, author: partyOf(w), at: new Date(at).toISOString(), ways, snippet: m.text.split('\n').find((l) => l.trim())?.trim().slice(0, 160) ?? '', keys }
   }
 
   const reachOf = (state: State, m: number) => {
@@ -616,6 +663,29 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const reads = {
+    'messaging/refs': ({ keys, limit }: { keys: string; limit: number }) => {
+      const open = writer()
+      if (isError(open)) return open
+      const state = open.state()
+      const reads = pointerReads(state)
+      const docs = documents(state)
+      const pathHome = (file: string) => docs(file)?.home ?? (path.isAbsolute(file) ? `path:${file}` : undefined)
+      const asked: Asked[] = []
+      for (const word of [...new Set(keys.split('\n').filter(Boolean))]) {
+        const read = askedOf(word, { channel: reads.channel, claims: reads.claims, pathHome })
+        if ('error' in read) return apiError('invalid', read.error)
+        asked.push(read)
+      }
+      const bytes = monthBytes(dir)
+      const read = messagesIn(bytes, state)
+      const subjects = subjectReads(state)
+      const refs = asked.map((a) => {
+        const rows = refsAt(state, a, bytes, reads)
+        const subject = a.read && subjectsNamed([a.key], [], subjects)[0]
+        return { key: a.key, ...(subject && { subject }), total: rows.length, rows: rows.slice(0, limit).map(([n, ways]) => refRow(state, n, ways, read, reads)) }
+      })
+      return { refs, names: namesOf(state, refs.flatMap((r) => r.rows.map((row) => row.home))) }
+    },
     'messaging/reach': async ({ home, to, mentions: words }: { home: string; to?: string; mentions?: string }, caller: Caller) => {
       const actor = await actorOf(caller)
       if (isError(actor)) return actor
