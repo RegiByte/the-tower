@@ -66,8 +66,8 @@ const LAUNCH: Record<string, number> = {
   'skill tower:guide': 382,
   'skill tower:handbook': 385,
   'skill tower:messaging': 422,
-  'skill reviews:review': 461,
-  'skill reviews:threads': 378,
+  'skill reviews:review': 465,
+  'skill reviews:threads': 377,
 }
 
 /** A zone of whole hours where now is about noon, so every session started minutes ago started today (`onBoard`). */
