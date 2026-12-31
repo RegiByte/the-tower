@@ -15,7 +15,9 @@
  * answer and the stats it draws are that stage's; a sandbox slower than that moves them to a later stage.
  *
  * Not reached: the landing, the watch panel and the board-lost banner (no fixture board shows them), the settings
- * panel, a desk's Reviews tab with a thread on it, and a draft edited (closing an edited draft saves it).
+ * panel, a desk's Reviews tab with a thread on it, a draft edited (closing an edited draft saves it), and a kept
+ * item opened from a floor's tray as a plain document (no fixture floor keeps one beyond drafts and games). A floor's
+ * games tray is passed over: a game opens by the arcade's route.
  */
 (async () => {
   const t = window.tower3d
@@ -179,7 +181,7 @@
     tryDo('shell-pick', () => use(floor, 'shell')); t.step(5); await settle(); snap('shell-pick')
     await closed('shell-pick')
     tryDo('floor', () => use(floor)); t.step(5); await settle(); snap('floor-panel')
-    const tray = document.querySelector('#side [data-tray]')?.dataset.tray
+    const tray = document.querySelector('#side [data-tray]:not([data-tray="games"])')?.dataset.tray
     if (tray) {
       tryDo('floor-tray', () => click(`#side [data-tray="${tray}"]`)); t.step(5); await settle(); snap('floor-tray')
       if (document.querySelector('#side [data-kept]')) {
