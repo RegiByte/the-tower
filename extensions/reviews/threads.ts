@@ -56,13 +56,13 @@ export type CardPart = {
 
 /**
  * A checkout's review home on the board, its `reviews.thread` subject: `key`, `<project>/<checkout>`; where its work
- * stands; and `note` offered while that work is live. @since 2.%NEXT:reviews%
+ * stands; and `note` offered while that work is live. @since 3.%NEXT:reviews%
  */
 export type ReviewHome = { key: string; checkout: string; state: CheckoutState } & NoteOffers
 
 /**
  * The reviews part of a floor: the thread file of each checkout that has one, in id order, and the review home of every
- * checkout git knows or a thread file names, by name, its thread where it has one (`homes`, since 2.%NEXT:reviews%), its
+ * checkout git knows or a thread file names, by name, its thread where it has one (`homes`, since 3.%NEXT:reviews%), its
  * subjects.
  */
 export type FloorPart = { threads: FloorThread[]; homes: (ReviewHome | FloorThread)[] }
