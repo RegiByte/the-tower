@@ -5,7 +5,7 @@
  * source; every later note is a reply in it. A verdict and a finding are fields of a message, `x.reviews`, counted only
  * on a message the reviews verb that writes them wrote (its `via`), so neither can be forged by a plain post, edited or
  * taken back. `resolved` is the round's one label: anyone may set it, and it withdraws only a hold. Nothing marks a
- * round done: the current one is the newest root posted since the checkout's branch was created (`currentRound`).
+ * round done: the current one is the first root posted since the checkout's branch was created (`currentRound`).
  * Pure over what messaging's reads give. The reviews extension's client, served at `/x/reviews/rounds.js`.
  * @since 3.%NEXT:reviews%
  */
@@ -20,6 +20,12 @@ export const VERDICT_VERB = 'reviews/verdict'
 
 /** What writes a discard's recovery note: the reviews answer to the core's discard, its `via` last. */
 export const DISCARD_ANSWER = 'tower/discard.record'
+
+/** The verbs that open a round: a root at a review home that none of them wrote is ordinary talk there, never a round. */
+export const ROUND_VERBS: readonly string[] = [NOTE_VERB, VERDICT_VERB, 'reviews/append', DISCARD_ANSWER]
+
+/** Whether a root at a review home opens a round: a reviews verb wrote it, as its `via` says, which no post by hand can. */
+export const opensRound = (m: Pick<RoundMessage, 'via'>): boolean => ROUND_VERBS.includes(m.via?.at(-1) ?? '')
 
 /** The one label of a round: a non-author's on a hold withdraws it, anyone's on a finding settles it. */
 export const RESOLVED = 'resolved'
@@ -115,12 +121,14 @@ export const anchorOfRef = (ref: NonNullable<RoundMessage['refs']>[number]): Anc
 }
 
 /**
- * The current round among a home's roots: the newest posted at or after `start`, when the checkout's current generation
- * of work began (its branch's creation, epoch ms); the newest of all when that is unknown, as for `main` or a branch
- * whose creation git no longer holds. None when every root is older: the checkout's notes are an earlier generation's.
+ * The current round among a home's roots: the first posted at or after `start`, when the checkout's current generation
+ * of work began (its branch's creation, epoch ms); the first of all when that is unknown, as for `main` or a branch
+ * whose creation git no longer holds. One generation has one round, so a later root posted at the home by hand opens
+ * a thread the landing rule never reads, and can't move a hold out of its sight. None when every root is older: the
+ * checkout's notes are an earlier generation's.
  */
 export const currentRound = <R extends { n: number; at: string }>(roots: R[], start: number | undefined): R | undefined =>
-  roots.findLast((r) => start === undefined || Date.parse(r.at) >= start)
+  roots.find((r) => start === undefined || Date.parse(r.at) >= start)
 
 /**
  * Who a note on a round is addressed to, as it is written: the author's side on duty, the writer left out; the

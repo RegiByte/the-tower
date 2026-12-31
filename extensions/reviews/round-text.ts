@@ -41,12 +41,13 @@ export const roundText = (round: Review): string => {
   const sinceCut = round.start === undefined ? '' : ` since its branch was created ${when(round.start)}`
   const current = round.current
   const earlier = round.roots.filter((r) => r.m !== current?.root)
-  const earlierLine = earlier.length ? ` Earlier rounds at its home: ${earlier.map((r) => `m${r.m} (${r.by}, ${when(r.at)}, ${r.replies} ${r.replies === 1 ? 'reply' : 'replies'}${r.ended ? `, ended: work ${r.ended}` : ''})`).join(', ')}.` : ''
+  const talkLine = round.talk ? ` Other talk at its home, no round: ${round.talk} thread${round.talk === 1 ? '' : 's'} no reviews verb opened, which no landing reads.` : ''
+  const earlierLine = earlier.length ? ` Other rounds at its home: ${earlier.map((r) => `m${r.m} (${r.by}, ${when(r.at)}, ${r.replies} ${r.replies === 1 ? 'reply' : 'replies'}${r.ended ? `, ended: work ${r.ended}` : ''})`).join(', ')}.` : ''
   if (!current)
-    return `No review round on checkout ${round.checkout}${sinceCut}.${earlierLine}${round.file ? ` Its review before rounds is the kept file ${tagOf(threadId(round.checkout))} (\`tower read ${tagOf(threadId(round.checkout))}\`), which no landing reads; the round's first note sources it.` : ''} \`tower x reviews note\` opens one, at ${round.home}.`
+    return `No review round on checkout ${round.checkout}${sinceCut}.${earlierLine}${talkLine}${round.file ? ` Its review before rounds is the kept file ${tagOf(threadId(round.checkout))} (\`tower read ${tagOf(threadId(round.checkout))}\`), which no landing reads; the round's first note sources it.` : ''} \`tower x reviews note\` opens one, at ${round.home}.`
   const side = new Set(current.side.map((s) => s.w))
   return [
-    `Review of checkout ${round.checkout}: round m${current.root}, at ${round.home}.${since}${earlierLine}`,
+    `Review of checkout ${round.checkout}: round m${current.root}, at ${round.home}.${since}${earlierLine}${talkLine}`,
     `The author's side: ${current.side.map((s) => `${s.name}${s.onDuty ? '' : ' (off duty)'}`).join(', ') || 'nobody yet'}.`,
     '',
     ...current.messages.map((m) => messageText(m, side)),

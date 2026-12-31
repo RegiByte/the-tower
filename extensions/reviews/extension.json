@@ -1048,7 +1048,7 @@
     },
     "round/<project>": {
       "scope": "project",
-      "description": "A checkout's review as it stands, for a lander or a renderer to read: its home, when its current generation of work began (`start`, its branch's creation, epoch ms) while git still says, every round at the home by its root, oldest first, with how many replies it holds and `ended: \"discarded\"` once a discard's recovery note closed it, and the current round (the newest root posted since `start`, the newest of all without one) with its author, the author's side (every worker in the checkout since `start`, on duty or not) and its messages as `messaging/history` gives them. `file`: the checkout still has a live thread file from before review rounds, which no landing reads. No checkout named, the caller's: a reviewer's is its author's. @since 3.%NEXT:reviews%",
+      "description": "A checkout's review as it stands, for a lander or a renderer to read: its home, when its current generation of work began (`start`, its branch's creation, epoch ms) while git still says, every round at the home by its root (a root a reviews verb opened, as its `via` says), oldest first, with how many replies it holds and `ended: \"discarded\"` once a discard's recovery note closed it, and the current round (the first root posted since `start`, the first of all without one: a later root at the home is no round the rule reads) with its author, the author's side (every worker in the checkout since `start`, on duty or not) and its messages as `messaging/history` gives them. `file`: the checkout still has a live thread file from before review rounds, which no landing reads. No checkout named, the caller's: a reviewer's is its author's. @since 3.%NEXT:reviews%",
       "query": {
         "type": "object",
         "additionalProperties": false,
@@ -1071,6 +1071,7 @@
               "properties": { "m": { "type": "integer" }, "at": { "type": "string" }, "by": { "type": "string" }, "replies": { "type": "integer" }, "ended": { "enum": ["discarded"] } }
             }
           },
+          "talk": { "type": "integer", "description": "How many other threads the home holds: roots no reviews verb opened, which are talk there and no round." },
           "current": { "type": "object", "required": ["root", "side", "messages"] },
           "file": { "type": "boolean" }
         }

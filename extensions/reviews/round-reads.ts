@@ -6,7 +6,7 @@
 import { type Card, type Floor, workerKeyOf } from '/lib/board.js'
 import { type ApiError, type CallCtx, isApiError } from '/lib/extension.js'
 import { reviewHome } from './client/reviews.ts'
-import { authorOf, currentRound, isDiscardNote, type Party, type RoundMessage } from './client/rounds.ts'
+import { authorOf, currentRound, isDiscardNote, opensRound, type Party, type RoundMessage } from './client/rounds.ts'
 
 /** A message at a review home as messaging's history gives it. */
 export type HomeMessage = RoundMessage & { root: number; home: string }
@@ -24,6 +24,8 @@ export type RoundRead = {
   home: string
   start?: number
   roots: { m: number; at: string; by: string; replies: number; ended?: 'discarded' }[]
+  /** How many other threads the home holds: posts no reviews verb opened, which are talk there and no round. */
+  talk?: number
   current?: { root: number; author?: string; side: SideMember[]; messages: HomeMessage[] }
 }
 
@@ -89,9 +91,11 @@ export const roundOf = async (ctx: Pick<CallCtx, 'read' | 'cardsSince' | 'cards'
   const messages = await messagesAt(ctx.read, home)
   if (isApiError(messages)) return messages
   const start = generationStart(floor, checkout)
-  const roots = messages.filter((m) => m.n === m.root)
+  const threads = messages.filter((m) => m.n === m.root)
+  const roots = threads.filter(opensRound)
+  const talk = threads.length - roots.length
   const root = currentRound(roots, start)
-  const read: RoundRead = { checkout, home, ...(start !== undefined && { start }), roots: roots.map((r) => rootLine(r, messages.filter((m) => m.root === r.n))) }
+  const read: RoundRead = { checkout, home, ...(start !== undefined && { start }), roots: roots.map((r) => rootLine(r, messages.filter((m) => m.root === r.n))), ...(talk && { talk }) }
   if (!root) return read
   const author = authorOf(root)
   const all = ctx.cards()

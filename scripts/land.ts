@@ -97,7 +97,7 @@ const project = () => process.env.LAND_PROJECT ?? 'the-tower'
 const reviewOf = (checkout: string): Review => JSON.parse(read('tower', 'x', 'reviews', 'round', checkout, '--project', project()))
 
 /** Whether anyone wrote on a checkout's review: a round at its home, or a thread file. */
-export const reviewedAtAll = (review: Review) => review.roots.length > 0 || review.file
+export const reviewedAtAll = (review: Review) => review.roots.length > 0 || review.file || (review.talk ?? 0) > 0
 
 /** The repo of the checkout this runs in, as reviews name repos: its main checkout's folder. */
 const thisRepo = () => repoName(git('rev-parse', '--show-toplevel'))
@@ -112,6 +112,8 @@ export function reviewRefusals(review: Review, head: Head, judge: Judge): string
   if (review.current) return roundLandingProblems({ root: review.current.root, messages: review.current.messages }, review.current.side.map(s => s.w), head, judge).map(roundProblemText)
   if (review.roots.length)
     throw new Error(`The review home of ${review.checkout} holds rounds (${review.roots.map(r => `m${r.m} by ${r.by}`).join(', ')}), but none since its branch was created${review.start === undefined ? '' : ` at ${new Date(review.start).toISOString()}`}: they are an earlier generation's, so this work is unreviewed or its notes can't be told apart. Write a note to open this generation's round (\`tower x reviews note --on ${review.checkout}\`), then review it.`)
+  if (review.talk)
+    throw new Error(`The review home of ${review.checkout} holds ${review.talk} thread${review.talk === 1 ? '' : 's'} no reviews verb opened, and no round: talk there is no review, so this work's can't be told. Open a round with a note (\`tower x reviews note --on ${review.checkout}\`), then have a reviewer ship the head.`)
   if (review.file)
     throw new Error(`The review of ${review.checkout} is a thread file from before review rounds (${tagOf(`${review.checkout}.md`)}), which no landing reads: open a round, have the head shipped. Its first note sources the old file: \`tower x reviews note --on ${review.checkout} --body "Continues the review in ${tagOf(`${review.checkout}.md`)}"\`, then a reviewer outside the author's side checks the head and writes \`tower x reviews verdict ship <full SHA>\`.`)
   return []
