@@ -2159,7 +2159,8 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
 
   const hired = JSON.parse((await post('reviews/hire', { project: 'lab', of: author.callsign.toLowerCase(), by: SESSION, tell: true })).body) as Replies['spawn']
   assert.equal(hired.t, 'spawned')
-  const [header, ...events] = (await settled(async () => readFileSync(path.join(ROOT, 'sessions', `${hired.id}.jsonl`), 'utf8'), (log) => log.includes('"o"'))).trim().split('\n').map((line) => JSON.parse(line))
+  // The hire's facts are logged in the tick the host spawns it, the crew's last: anything the reviewer does comes after.
+  const [header, ...events] = (await settled(async () => readFileSync(path.join(ROOT, 'sessions', `${hired.id}.jsonl`), 'utf8'), (log) => log.includes('"tower.reports-to"'))).trim().split('\n').map((line) => JSON.parse(line))
   assert.deepEqual(header.argv.slice(-2), ['--', `/reviews:review ${author.callsign} tell`])
   assert.deepEqual(events.slice(0, 4).map(([, code, fact]) => [code, fact]), [
     ['h', { hook_event_name: 'tower.named', callsign: cardIn(await boardWhen((b) => cardIn(b, hired.id) !== undefined), hired.id)!.callsign }],
