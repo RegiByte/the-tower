@@ -1622,6 +1622,17 @@ export const shownProblems = (problems: readonly ExtensionProblem[]): Pick<Exten
   return { problems: ordered.slice(0, PROBLEMS_SHOWN), problemsLeft: Object.fromEntries([...counted].map(([level, of]) => [level, of.length])) }
 }
 
+/**
+ * An extension as the registry shows it with a board's fold problems put before its own, ordered and cut again: what
+ * the registry's cut left out still counts in `problemsLeft`.
+ */
+export const withFoldProblems = (view: ExtensionView, fold: readonly ExtensionProblem[]): ExtensionView => {
+  const shown = shownProblems([...fold, ...view.problems])
+  const levels = (['error', 'warn', 'info'] as const).filter((level) => view.problemsLeft?.[level] || shown.problemsLeft?.[level])
+  const { problemsLeft: _, ...rest } = view
+  return { ...rest, problems: shown.problems, ...(levels.length && { problemsLeft: Object.fromEntries(levels.map((level) => [level, (view.problemsLeft?.[level] ?? 0) + (shown.problemsLeft?.[level] ?? 0)])) }) }
+}
+
 /** A halt that threw: the tower cleared what ctx opened all the same. */
 const haltProblems = (outcome: Outcome | undefined): ExtensionProblem[] =>
   outcome?.halt !== undefined ? [{ lane: 'halt', level: 'error', code: 'failed', message: outcome.halt, at: outcome.at, count: 1 }] : []
@@ -1802,7 +1813,7 @@ export const registry = (
     const { provides, manifest } = resolved.accepted.get(id)!
     return states.get(id) === 'started' && manifest.spawn?.launch === true ? [provides] : []
   })
-  return { extensions: [...views, ...held].sort(shownOrder), stores, chains: wrapping.chains, answers: wrapping.answers, launchers }
+  return { extensions: [...views, ...held].map((e) => ({ ...e, ...shownProblems(e.problems) })).sort(shownOrder), stores, chains: wrapping.chains, answers: wrapping.answers, launchers }
 }
 
 
