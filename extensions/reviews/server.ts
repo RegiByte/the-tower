@@ -433,10 +433,14 @@ const start: Start = (ctx) => {
     const idle = new Set((floor.worktrees.find((w) => w.name === round.checkout)?.repos ?? []).filter((r) => 'own' in r && r.own === 0).map((r) => r.path))
     for (const { dir, ...head } of heads.filter((h) => !idle.has(h.dir))) {
       const present = new Map<string, boolean>()
+      const behind = new Map<string, boolean>()
       for (const { sha } of named.filter((h) => h.repo === head.repo && h.sha !== head.sha)) {
-        if (!present.has(sha)) present.set(sha, (await c.run(['git', 'cat-file', '-e', `${sha}^{commit}`], { cwd: dir })).exit === 0)
+        if (present.has(sha)) continue
+        present.set(sha, (await c.run(['git', 'cat-file', '-e', `${sha}^{commit}`], { cwd: dir })).exit === 0)
+        behind.set(sha, present.get(sha)! && (await c.run(['git', 'merge-base', '--is-ancestor', sha, head.sha], { cwd: dir })).exit === 0)
       }
-      repos.push({ repo: head.repo, head: head.sha, problems: glanceProblems({ root: current.root, messages: current.messages }, side, head, (sha) => sha === head.sha || present.get(sha) === true) })
+      const git = { present: (sha: string) => sha === head.sha || present.get(sha) === true, behind: (sha: string) => behind.get(sha) === true }
+      repos.push({ repo: head.repo, head: head.sha, problems: glanceProblems({ root: current.root, messages: current.messages }, side, head, git) })
     }
     return { checkout: round.checkout, root: current.root, repos }
   }

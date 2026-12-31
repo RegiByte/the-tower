@@ -1018,7 +1018,7 @@
     },
     "landing/<project>": {
       "scope": "project",
-      "description": "How the checkout's current review round stands for landing, per repo, as a view can judge it: each repo's head and the problems `glanceProblems` (`/x/reviews/rounds.js`) finds there. A ship counts only on the exact head, a finding on any head the repository holds holds, and a verdict on another head of the repo since the latest ship on this one is `undecided`: tool:land, which compares patches, decides those. So an empty `problems` means a landing would take the head; the reverse need not hold. No repos when the checkout has no round, and none for a worktree's repo holding no commit of its own. No checkout named, the caller's: a reviewer's is its author's. @since 3.%NEXT:reviews%",
+      "description": "How the checkout's current review round stands for landing, per repo, as a view can judge it: each repo's head and the problems `glanceProblems` (`/x/reviews/rounds.js`) finds there. A ship counts only on the exact head, a finding on any head the repository holds holds, the user's hold holds every head but one descending from the held commit (new commits on top of it), and a verdict on another head of the repo since the latest ship on this one is `undecided`: tool:land, which compares patches, decides those. So an empty `problems` means a landing would take the head; the reverse need not hold. No repos when the checkout has no round, and none for a worktree's repo holding no commit of its own. No checkout named, the caller's: a reviewer's is its author's. @since 3.%NEXT:reviews%",
       "query": {
         "type": "object",
         "additionalProperties": false,
