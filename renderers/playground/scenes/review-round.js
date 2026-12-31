@@ -90,6 +90,7 @@ export const scene = {
         if (!ship?.includes('doesn’t count')) fail("the user's ship should say it doesn't count", { ship })
         const hold = host.querySelector('.msg[data-row="908"]')
         if (!hold || hold.querySelector('.labels') || ![...hold.querySelectorAll('button.review-mark.uncounted')].some((b) => b.textContent?.includes('resolved · doesn’t count') && b.getAttribute('aria-label')?.includes("only the user takes back the user's hold"))) fail("a reviewer's resolved on the user's hold should say, in its name, that it doesn't count and why, with no plain resolved label", { html: hold?.innerHTML.slice(0, 200) })
+        if (!host.querySelector('.landing .lift[data-lift="908"]') || host.querySelector('[data-verdict="ship"]')) fail('beside the landing line the user should be offered lifting their own hold, and the picker no ship', {})
         const said = host.querySelector('.msg[data-row="908"] .text')?.textContent?.trim()
         if (said !== 'Not before the clock test.') fail("the verdict's words should drop the line its mark already says", { said })
         if (!host.querySelector('.src-lines [data-line="3"]')) fail('quoted lines should draw as code numbered from their first line', {})

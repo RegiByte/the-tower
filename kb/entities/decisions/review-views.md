@@ -70,10 +70,13 @@ side, and whether a head lands.
   who reviews it, the landing line (one lamp and one word: Ready to land, Not ready, Held, Nothing to land, or Unknown
   with why the read failed, then what decides it), and how many findings it holds and how many are resolved. It sits
   at the top of the review view and, inert with nothing to press, of Messages at the review home.
-- *Writing.* The composer is `<tower-composer>` with Finding (bug, risk, nit) and Verdict (ship, fix first, rethink)
-  suggestions in its head, toggle buttons that turn Note into what it sends; they call `reviews/note` or
-  `reviews/verdict`, the only writers of the counted fields. A ship names the checkout's heads from the floor's
-  worktree read and is held where it has none of its own. Reply and Resolve are each message's actions, in a ⋯ menu on
+- *Writing.* The composer is `<tower-composer>` with Finding (bug, risk, nit) and Verdict suggestions in its head,
+  toggle buttons that turn Note into what it sends; they call `reviews/note` or `reviews/verdict`, the only writers of
+  the counted fields. The verdicts offered are those the landing rule counts when the user gives them, asked of
+  `countedVerdicts` itself, so the user's ship, which releases nothing, isn't offered; a ship, where one counts, names
+  the checkout's heads from the floor's worktree read and is held where it has none of its own. While the user holds,
+  Lift my hold beside the landing line resolves every hold of the user's the landing counts, the one act that takes
+  them back. Reply and Resolve are each message's actions, in a ⋯ menu on
   touch. A reply written in Messages proper is a plain note.
 - *The tab's count.* [`tab`](ref:hub/extensions/reviews/client/thread.ts#tab) shows "N new" from `board.pending` for
   the worker at its review home, which every card can show.
@@ -85,6 +88,8 @@ side, and whether a head lands.
 **Alternatives considered.**
 - *Draw the round inside reviews with its own markup.* A second thread drawing to keep in step with Messages', and
   the phone, the page and Tower 3D would differ from Messages on every change.
+- *Offer the three verdicts to the user,* as the design drew them. The user's ship counts for nothing, so the
+  suggestion taught that it released a hold; a simulated reviewer read it so.
 - *Bottom sheets for the Finding and Verdict pickers on the phone,* as the design drew them. Inline toggles take one
   press fewer and keep the text in view; the composer already fits a phone.
 - *Count findings as chips with their own state.* A finding's state is derived from its replies and its `resolved`

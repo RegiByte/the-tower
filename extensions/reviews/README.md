@@ -19,8 +19,9 @@ where there is nothing to review: no conversation yet, a reviewer, landed work, 
 heads, who wrote it and who reviews it, whether it can land (Ready to land, Not ready or Held, and what decides it) and
 how many findings it holds. Findings and verdicts are marks beside their writer, quoted lines are numbered code, and
 a resolved finding or a replaced verdict folds to one line that opens whole. Earlier rounds on the checkout are one
-line each. The box writes a note, or a finding or a verdict picked above it, signed with `user.name` from the config;
-each message offers Reply and Resolve. Messages shows the same review at the checkout's review home.
+line each. The box writes a note, or a finding or a verdict picked above it (only the verdicts that count when you
+give them: your ship releases nothing, so it isn't offered), signed with `user.name` from the config; each message
+offers Reply and Resolve, and while you hold the work, Lift my hold beside the landing line takes your hold back. Messages shows the same review at the checkout's review home.
 
 | Light | Dark |
 | --- | --- |
