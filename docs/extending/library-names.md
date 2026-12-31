@@ -257,6 +257,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `EXTENSION_ATTENTION` | `/lib/cards.js` | An extension's state coloured by how much it asks of you: one that should run and doesn't is broken. |
 | `extensionAnchor` | `/lib/extensions-panel.js` | The id of an extension's entry in the full panel. |
 | `extensionLine` | `/lib/cards.js` | An extension in a short line: `Pulse 1.0 · running`, its errors counted. |
+| `extensionProblemsCss` | `/lib/view.js` | An extension's `.extension-problems`, as `extensionProblemsHtml` draws them: each problem toned by its level with its fix under it, its notes folded under a muted `<summary>`. |
+| `extensionProblemsHtml` | `/lib/extensions-panel.js` | An extension's problems in full, each with its fix: errors and warnings in a list, then its notes folded under them, opened by a press on how many there are. |
 | `extensionsAttention` | `/lib/extensions-panel.js` | The loudest attention of the extensions, for a lamp that stands for all of them. |
 | `extensionsInOrder` | `/lib/extensions-panel.js` | The extensions in the order the panel lists them: broken first, then restarting or not started, the rest as the board has them. |
 | `extensionsListHtml` | `/lib/extensions-panel.js` | The short list: each extension in a line, its problems under it without their fixes, each row a button to its entry, its id `domId('ext', id)`. |

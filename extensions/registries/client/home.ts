@@ -6,7 +6,8 @@ import { menuHtml, tabsHtml } from '/lib/elements.js'
 import { fenceText, markdownCss, markdownHtml } from '/lib/markdown.js'
 import { morph } from '/lib/morph.js'
 import { settingWrite } from '/lib/settings.js'
-import { type Mount, ICON, copyTelling, pressing, viewLayer } from '/lib/view.js'
+import { extensionProblemsHtml } from '/lib/extensions-panel.js'
+import { type Mount, ICON, copyTelling, extensionProblemsCss, pressing, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { catalogsNow, onCatalogs, syncCatalogs } from './catalogs.ts'
 import { iconOf, MARK_CSS } from './marks.ts'
@@ -84,6 +85,7 @@ const STYLE = `:where([data-view="${ID}"]) {
   & .xh-desc { margin: 0 0 var(--sp-m); max-width: 72ch; overflow-wrap: anywhere; }
   & .xh-lines { display: grid; gap: var(--sp-xs); margin: 0 0 var(--sp-m); max-width: 90ch; font-size: var(--fs-m); }
   & .xh-lines:empty { display: none; }
+  & .extension-problems { margin: 0 0 var(--sp-m); max-width: 90ch; font-size: var(--fs-m); }
   & .xh-line { display: flex; align-items: flex-start; gap: var(--sp-s); }
   & .xh-line > .icon, & .xh-line > .lamp { flex: none; margin-top: 3px; }
   & .xh-line .icon { width: 16px; height: 16px; color: var(--muted); }
@@ -146,7 +148,7 @@ export const mount: Mount = (host, ctx) => {
   const reports = new Map<string, Report>()
   let busy: string | undefined
   let said: { key: string; text: string } | undefined
-  host.innerHTML = `<style>${viewLayer(STYLE)}</style><div class="xh-frame" data-frame></div><tower-dialog size="fit" data-owned="children"></tower-dialog>`
+  host.innerHTML = `<style>${viewLayer(`${STYLE}:where([data-view="${ID}"]) { ${extensionProblemsCss} }`)}</style><div class="xh-frame" data-frame></div><tower-dialog size="fit" data-owned="children"></tower-dialog>`
   const frame = host.querySelector<HTMLElement>('[data-frame]')!
   const dialog = host.querySelector<HTMLElementTagNameMap['tower-dialog']>('tower-dialog')!
 
@@ -438,9 +440,8 @@ export const mount: Mount = (host, ctx) => {
           out.push(`<div class="xh-line bad xh-ask">${ICON.warn}<p><b>${title}\u2019s installed folder is gone.</b> Repair writes the original files again.</p></div>`)
           break
         case 'failed': {
-          const problem = row.ext?.problems.find((x) => x.level === 'error')
           const back = earlierOf(v)
-          out.push(`<div class="xh-line bad xh-ask">${ICON.warn}<p><b>${title} failed to start.</b> ${problem ? esc(problem.message) : ''} ${back ? `Go back to ${esc(versionWords(back.ref, entry?.versions))} to run the version that worked.` : 'Turn it off until its author fixes it.'}</p></div>`)
+          out.push(`<div class="xh-line bad xh-ask">${ICON.warn}<p><b>${title} failed to start.</b> ${back ? `Go back to ${esc(versionWords(back.ref, entry?.versions))} to run the version that worked.` : 'Turn it off until its author fixes it.'}</p></div>`)
           break
         }
         case 'outdated':
@@ -510,8 +511,7 @@ export const mount: Mount = (host, ctx) => {
         if (verdict) out.push(verdictLine(entryKey(offer.source.key, offer.entry.dir), verdict))
       }
       if (row.ext.state === 'failed' || row.ext.state === 'refused') {
-        const problem = row.ext.problems.find((x) => x.level === 'error')
-        out.push(`<div class="xh-line bad xh-ask">${ICON.warn}<p><b>${esc(row.title)} failed to start.</b> ${esc(problem?.message ?? '')}</p></div>`)
+        out.push(`<div class="xh-line bad xh-ask">${ICON.warn}<p><b>${esc(row.title)} failed to start.</b></p></div>`)
       }
     }
     if (row.t === 'builtIn') out.push(line({ icon: 'info' }, `Ships with the tower${row.ext.state === 'off' ? '. Off: turn it on to use it.' : '.'}`))
@@ -634,7 +634,7 @@ export const mount: Mount = (host, ctx) => {
   const descriptionOf = (row: Row) => (row.t === 'builtIn' ? undefined : row.offer?.entry.description)
 
   const extensionPane = (part: Part, p: Placed, tab: Tab) =>
-    `${headHtml(part, p)}<div class="xh-body">${descriptionOf(p.row) ? `<p class="xh-desc">${esc(descriptionOf(p.row))}</p>` : ''}<div class="xh-lines">${linesOf(part, p)}</div>${tabsHtml(
+    `${headHtml(part, p)}<div class="xh-body">${descriptionOf(p.row) ? `<p class="xh-desc">${esc(descriptionOf(p.row))}</p>` : ''}<div class="xh-lines">${linesOf(part, p)}</div>${p.row.t === 'offered' ? '' : extensionProblemsHtml(p.row.ext?.problems ?? [])}${tabsHtml(
       `${ctx.scope}/tabs`,
       `${p.row.title}`,
       TABS.map((t) => ({ value: t, label: TAB_LABEL[t] })),

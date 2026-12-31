@@ -118,6 +118,7 @@ export {
 } from '../shared/panel-kit.ts'
 export {
   /** @provisional */ badgeCss,
+  extensionProblemsCss,
   panelsCss,
 } from '../shared/panels-css.ts'
 export {
