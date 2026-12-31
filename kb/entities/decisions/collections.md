@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Collections: files a project keeps, meaning left to renderers",
   "summary": "A collection is a kind of files declared in the config, for every project or for one, kept under collections/<project>/<collection>/ in the system root; the core lists, reads, writes and deletes them and offers submit on workers, and what the files mean is decided by the renderers that use them.",

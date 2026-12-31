@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Content offers the same wherever it appears",
   "summary": "A change to content shown in more than one place (the page, the phone, Tower 3D, shown documents, messages, the shelf, workers through verbs) reaches each in the same pull request; its Surfaces section says so place by place, a reviewer checks those lines against the code, and only a closed list of reasons keeps a change in one place.",

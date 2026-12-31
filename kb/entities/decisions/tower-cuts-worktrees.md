@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "The tower cuts a worktree per worker, and tidies them by hand",
   "summary": "The tower cuts one git worktree per name in every repo of a project, inside each repo at .worktrees/<name>, and a session in one gets only those worktrees as its directories; git is read on each poll, never mirrored, and removal is a manual Tidy that never loses unmerged or uncommitted work; work that never landed goes only by a deliberate discard that notes its tips first.",
