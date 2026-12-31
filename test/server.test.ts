@@ -1175,6 +1175,8 @@ test('server: GET /extensions/preview resolves a candidate with the config as it
   assert.deepEqual((await toggle({ id: 'chime', off: 'false' })).affected, [], 'asking what the config already says changes nothing')
   const reviews = await toggle({ id: 'reviews', off: 'true' })
   assert.deepEqual([reviews.state, reviews.affected.filter((a) => a.state !== 'accepted')], ['off', []], "a bundled one is previewed, and no extension requires reviews")
+  const without = reviews.affected.filter((a) => a.was === 'accepted' && a.state === 'accepted' && a.problems.some((p) => p.code === 'unmet' && p.path === 'wants.reviews')).map((a) => a.id)
+  assert.deepEqual(without, ['exports', 'phone', 'tower3d'], 'each extension that wants reviews stays accepted with an unmet note on wants.reviews')
   assert.equal(errorCode(await get('/extensions/preview/toggle?id=none&off=true')), 'invalid')
   const read: Reads['extensions'] = JSON.parse((await get('/extensions')).body)
   assert.deepEqual(read.extensions.filter((e) => ['chime', 'pulse', 'tally'].includes(e.id)).map((e) => [e.id, e.state, e.path]), [['chime', 'started', CHIME], ['pulse', 'started', PULSE], ['tally', 'started', TALLY]])
