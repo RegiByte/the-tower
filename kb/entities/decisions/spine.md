@@ -59,7 +59,7 @@ lifecycle inside a renderer; the spine covers resources with one inside the proc
   (`board-resume.ts`), and the listeners each changed board is handed to, frozen (the extensions' board triggers).
 - `core:messaging` ([`messaging`](ref:hub/src/tower/spine.ts#messaging)): the messaging log's desk, opened by
   `core:http` once it holds the port ([[messaging-desk]]), and `core:wakes` ([`wakes`](ref:hub/src/tower/wakes.ts#wakes)):
-  the wake engine, run after each message written and each board ([[messaging-wakes]]).
+  the wake engine, run on each board, which each message written publishes ([[messaging-wakes]]).
 - `core:screens` ([`screens`](ref:hub/src/tower/screens.ts#screens)): the sessions' screens, a running one's
   [mirror](ref:hub/src/tower/screens.ts#screenMirrors) shared by its viewers and the verbs that read it as a grid
   ([[ask-by-keys]]), and an ended one's last frame; its halt drops the mirrors.
