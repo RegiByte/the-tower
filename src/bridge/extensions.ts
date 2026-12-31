@@ -56,9 +56,18 @@ const wordContractNames = (word: Word): string[] => {
   ]
 }
 
+/** Where a fold's `x` sits, as an `x.<at>.<property>` contract name says it: `card`, `floor`, `board` or `item.<collection>`. */
+const X_AT = /^(card|floor|board|item\.[a-z][a-z0-9.-]*)$/
+
+/** The top-level properties of the `x` a manifest's own fold of `kind` declares: its schema's, or a projection's facts. */
+const xProperties = (spec: NonNullable<Manifest['folds']>[string]): string[] =>
+  spec.project ? [...new Set(Object.values(spec.project).map((p) => p!.from.slice('fact:'.length)))] : Object.keys((spec.x?.properties as Record<string, unknown> | undefined) ?? {})
+
 /**
  * The names of a manifest's contract, each by its kind: `verbs.<name>`, `reads.<path>`, `facts.<name>`,
- * `streams.<name>.<code>`, `collections.<name>`, its client modules' exports, `client.<module>#<export>`, and its words.
+ * `streams.<name>.<code>`, `collections.<name>`, its client modules' exports, `client.<module>#<export>`, its words,
+ * `hooks.<name>`, `subjects.<kind>`, `regions.<id>`, and each top-level property of the `x` its folds declare,
+ * `x.<at>.<property>`.
  */
 const contractNames = (manifest: Manifest, client: ClientRead | undefined): string[] => [
   ...Object.keys(manifest.verbs ?? {}).map((name) => `verbs.${name}`),
@@ -68,7 +77,16 @@ const contractNames = (manifest: Manifest, client: ClientRead | undefined): stri
   ...Object.keys(manifest.collections ?? {}).map((name) => `collections.${name}`),
   ...Object.entries(client?.exports ?? {}).flatMap(([module, names]) => names.map((name) => `client.${module}#${name}`)),
   ...wordsOf(manifest).flatMap(wordContractNames),
+  ...Object.keys(manifest.hooks ?? {}).map((name) => `hooks.${name}`),
+  ...Object.keys(manifest.subjects ?? {}).map((kind) => `subjects.${kind}`),
+  ...Object.keys(manifest.regions ?? {}).map((id) => `regions.${id}`),
+  ...Object.entries(manifest.folds ?? {})
+    .filter(([at]) => X_AT.test(at))
+    .flatMap(([at, spec]) => xProperties(spec).map((property) => `x.${at}.${property}`)),
 ]
+
+/** The kinds of contract name this tower derives: a newer tower's contract may hold kinds it doesn't, which it reads past. */
+const NAME_KINDS = ['verbs', 'reads', 'facts', 'streams', 'collections', 'client', 'words', 'hooks', 'subjects', 'regions', 'x']
 
 /** A manifest's contract as `tower extensions freeze` writes it, with the exports of its client folder as `client` read them. */
 export const contractOf = (manifest: Manifest, client: ClientRead | undefined): Contract => ({ provides: capabilityOf(manifest), major: versionOf(manifest.version)[0], names: contractNames(manifest, client) })
@@ -83,11 +101,11 @@ export const parseContract = (text: string): Contract | string => {
   }
 }
 
-/** The names `contract` holds that `manifest` lacks, while its major is the contract's: none at another major. */
+/** The names `contract` holds that `manifest` lacks, while its major is the contract's: none at another major, and none of a kind this tower doesn't derive. */
 export const goneFrom = (contract: Contract, manifest: Manifest, client: ClientRead | undefined): string[] => {
   if (versionOf(manifest.version)[0] !== contract.major) return []
   const names = contractNames(manifest, client)
-  return contract.names.filter((name) => !names.includes(name))
+  return contract.names.filter((name) => NAME_KINDS.includes(name.split('.')[0]) && !names.includes(name))
 }
 
 /** Why an extension's own `contract.json` doesn't hold: unreadable, or a name gone at its major. An error when bundled, else a warning. */
@@ -1125,6 +1143,26 @@ export const replacementProblem = (manifest: Manifest, found: Found, bundled: Fo
   return gone.length ? error('contract', `${found.id} provides ${contract.provides} ${manifest.version} but has no ${gone.join(', ')}, which ${contract.provides} ${contract.major}.x holds`) : undefined
 }
 
+/** An implementation of a capability found beside the one that provides it: its folder, and its manifest when it parsed. */
+export type Sibling = { found: Found; manifest?: Manifest }
+
+/**
+ * What a provider lacks of another found implementation's `contract.json` of its capability: a warning per sibling,
+ * at the same major and a version no later than its own, naming the names gone. A sibling is found only while the
+ * config names it, so this never refuses; a bundled one is `replacementProblem`'s.
+ */
+export const siblingContractProblems = (manifest: Manifest, found: Found, siblings: Sibling[]): LoadProblem[] => {
+  const cap = capabilityOf(manifest)
+  return siblings.flatMap((sibling): LoadProblem[] => {
+    if (sibling.found.bundled || sibling.found.id === found.id || sibling.found.contract === undefined || !sibling.manifest) return []
+    if (capabilityOf(sibling.manifest) !== cap || !meets(manifest.version, sibling.manifest.version)) return []
+    const contract = parseContract(sibling.found.contract)
+    if (typeof contract === 'string' || contract.provides !== cap) return []
+    const gone = goneFrom(contract, manifest, found.client)
+    return gone.length ? [warn('contract', `${found.id} provides ${cap} ${manifest.version} but has no ${gone.join(', ')}, which the contract of ${sibling.found.id} (${cap} ${contract.major}.x) holds: whatever used ${gone.length === 1 ? 'it' : 'them'} there finds nothing here`)] : []
+  })
+}
+
 /** The capabilities `manifest` requires, the core aside. */
 const requiredOf = (manifest: Manifest) => Object.keys(manifest.requires).filter((cap) => cap !== 'tower')
 
@@ -1222,6 +1260,7 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
   for (const [cap, r] of providers) {
     const problem = replacementProblem(r.manifest!, r.found, reads.find((b) => b.found.bundled && b.found.id === cap)?.found)
     if (problem) refuse(r, 'refused', [...r.problems, problem])
+    else r.problems = [...r.problems, ...siblingContractProblems(r.manifest!, r.found, reads)]
   }
 
   const claimed = new Set(parsed.flatMap((r) => (r.claims ? [r.claims] : [])))
