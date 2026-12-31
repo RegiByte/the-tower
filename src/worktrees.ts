@@ -195,13 +195,21 @@ const exposureOf = async (round: Round, rev: string, { fork }: TowerRecord, agai
 /** Commits between two commits, by `dir` and the pair. */
 const ownCounts = remembered<number>()
 
-/** The oldest entry of `branch`'s reflog, `<commit> <subject>`: where it was created, while the reflog still holds that. */
+/** The oldest entry of `branch`'s reflog, `<commit> <branch>@{<epoch s>} <subject>`: where and when it was created, while the reflog still holds that. */
 const creationOf = async (dir: string, branch: string): Promise<string | undefined> =>
-  lines(await git(dir, ['reflog', 'show', '--format=%H %gs', `refs/heads/${branch}`])).at(-1)
+  lines(await git(dir, ['reflog', 'show', '--date=unix', '--format=%H %gd %gs', `refs/heads/${branch}`])).at(-1)
+
+const isCreation = (created: string | undefined): created is string => created?.includes(' branch: Created from ') === true
+
+/** When a branch was created, in epoch ms, from its reflog's oldest entry: none once that is no creation. */
+const createdAtOf = (created: string | undefined): { createdAt?: number } => {
+  const secs = isCreation(created) ? /@\{(\d+)\} /.exec(created)?.[1] : undefined
+  return secs === undefined ? {} : { createdAt: Number(secs) * 1000 }
+}
 
 /** Commits a branch at commit `head` gained since `created`, its reflog's oldest entry; `undefined` once that is no creation. */
 const ownCommits = async (dir: string, created: string | undefined, head: string): Promise<number | undefined> => {
-  if (!created?.includes(' branch: Created from ')) return undefined
+  if (!isCreation(created)) return undefined
   const from = created.split(' ')[0]
   return ownCounts(`${dir}\0${from}\0${head}`, async () => Number(await git(dir, ['rev-list', '--count', `${from}..${head}`])))
 }
@@ -240,6 +248,7 @@ const treeRead = async (
     ...(exposure.carried && { carried: exposure.carried }),
     ...(exposure.into && { into: exposure.into }),
     own: entry.branch && entry.head ? await ownCommits(round.dir, created, entry.head) : undefined,
+    ...(entry.branch && createdAtOf(created)),
     risk: [...status.slice(0, RISK_LINES), ...exposure.unpushed.named],
     ...(counted && { changed: counted.changed }),
   }
@@ -248,7 +257,7 @@ const treeRead = async (
 const branchRead = async (round: Round, branch: string, head: string, record: TowerRecord & { base: string }, created: string | undefined): Promise<BranchRead> => {
   const against = againstIn(round.commits, record.base, round.originHead)
   const { unpushed, absorbed, carried, into } = await exposureOf(round, head, record, against)
-  return { branch, head, base: record.base, tree: record.name, against, unpushed: unpushed.count, absorbed, ...(carried && { carried }), ...(into && { into }), own: await ownCommits(round.dir, created, head), risk: unpushed.named }
+  return { branch, head, base: record.base, tree: record.name, against, unpushed: unpushed.count, absorbed, ...(carried && { carried }), ...(into && { into }), own: await ownCommits(round.dir, created, head), ...createdAtOf(created), risk: unpushed.named }
 }
 
 /** The upstream of `rev` (`@{upstream}` for HEAD's, `<branch>@{upstream}` for a branch's), `origin/<x>`; `undefined` when it tracks nothing. */
