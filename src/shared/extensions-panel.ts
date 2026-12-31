@@ -71,16 +71,18 @@ const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') 
 
 /**
  * What turning an extension off (`off`) or on would do, in a sentence, from `extensions/preview/toggle`'s answer: the
- * others that stop or start, those that keep running without it or with it, and, turned on, why it would not start
- * itself. `titleOf` names an extension by id. Undefined when it changes no other extension and would start.
+ * others that stop or start, those that keep running without it or with it (an `unmet` note on `wants.<provides>`
+ * gained, or gone), and, turned on, why it would not start itself. `provides`: the capability it provides; `titleOf`
+ * names an extension by id. Undefined when it changes no other extension and would start.
  * @since 2.%NEXT:tower%
  */
-export const toggleLine = (preview: ExtensionPreview, off: boolean, titleOf: (id: string) => string): string | undefined => {
+export const toggleLine = (preview: ExtensionPreview, off: boolean, provides: string, titleOf: (id: string) => string): string | undefined => {
   const named = (keep: (a: ExtensionPreview['affected'][number]) => boolean) => preview.affected.filter(keep).map((a) => titleOf(a.id))
+  const wanting = (a: ExtensionPreview['affected'][number]) => a.problems.some((p) => p.code === 'unmet' && p.path === `wants.${provides}`)
   const starts = !off && preview.state === 'accepted'
   const stops = named((a) => a.was === 'accepted' && a.state !== 'accepted')
   const started = named((a) => a.was !== 'accepted' && a.state === 'accepted')
-  const along = off || starts ? named((a) => a.was === 'accepted' && a.state === 'accepted') : []
+  const along = off || starts ? named((a) => a.was === 'accepted' && a.state === 'accepted' && wanting(a) === off) : []
   const refusal = off || starts ? undefined : preview.problems.find((p) => p.level === 'error')
   const moves = [...(stops.length ? [`stops ${listed(stops)}`] : []), ...(started.length ? [`starts ${listed(started)}`] : [])]
   const alongWords = along.length ? `${listed(along)} ${along.length === 1 ? 'runs' : 'run'} ${off ? 'without' : 'with'} it` : ''

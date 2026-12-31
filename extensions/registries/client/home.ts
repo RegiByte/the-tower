@@ -557,17 +557,18 @@ export const mount: Mount = (host, ctx) => {
   }
 
   /**
-   * What turning the extension `id` off (`off`) or on would do to the others, read once per state of every extension:
-   * asked only for the extension open here, since each ask resolves the whole set twice.
+   * What turning the extension `id`, providing `provides`, off (`off`) or on would do to the others, read again only when
+   * an extension's state, or whether its folder changed on disk, moves: asked only for the extension open here, since
+   * each ask resolves the whole set twice.
    */
-  const toggleOf = (id: string, off: boolean): Toggle => {
-    const at = JSON.stringify([id, off, board.extensions.map((e) => [e.id, e.state])])
+  const toggleOf = (id: string, provides: string, off: boolean): Toggle => {
+    const at = JSON.stringify([id, off, board.extensions.map((e) => [e.id, e.state, e.changedOnDisk])])
     const held = toggles.get(at)
     if (held) return held
     toggles.clear()
     toggles.set(at, { t: 'reading' })
     ;(tower.get(`extensions/preview/toggle?${new URLSearchParams({ id, off: String(off) })}` as never) as Promise<Parameters<typeof toggleLine>[0]>).then(
-      (preview) => (toggles.set(at, { t: 'read', line: toggleLine(preview, off, titleOf) }), draw()),
+      (preview) => (toggles.set(at, { t: 'read', line: toggleLine(preview, off, provides, titleOf) }), draw()),
       (err: Error) => (toggles.set(at, { t: 'failed', message: err.message }), draw()),
     )
     return { t: 'reading' }
@@ -580,7 +581,7 @@ export const mount: Mount = (host, ctx) => {
     const { primary, beside, more } = pressesOf(part, p.row)
     const turn = [primary, beside, ...more].find((x) => x?.id === 'off' || x?.id === 'on')
     if (!turn) return ''
-    const read = toggleOf(p.row.id, turn.id === 'off')
+    const read = toggleOf(p.row.id, (p.row.t === 'offered' ? undefined : p.row.ext?.provides) ?? p.row.id, turn.id === 'off')
     if (read.t === 'failed') return line({ icon: 'warn', tone: 'warn' }, `Couldn\u2019t read what turning it ${turn.id} would change: ${esc(read.message)}`)
     return read.t === 'read' && read.line ? line(MARKS.off, esc(read.line), 'xh-toggle') : ''
   }
