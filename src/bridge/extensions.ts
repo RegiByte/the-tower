@@ -891,7 +891,11 @@ type BoundMiss = { cap: string; code: 'unmet' | 'invalid'; path: string; message
 /** The provider of a capability as a dependent reads it: its id, the capability and version, for a miss to name. */
 const providerWords = (provider: Read) => `${provider.found.id} provides ${capabilityOf(provider.manifest!)} ${provider.manifest!.version}, which`
 
-/** Whether `provider` declares `kind` as a subject kind of its own, or, where `regions` counts, a region over `<cap>.<kind>`. */
+/**
+ * Whether `provider` declares `kind` as a subject kind of its own, or, where `regions` counts, a region over
+ * `<cap>.<kind>`: a region hands its subjects to the views and commands offered in it, though they never sit on the
+ * board, so a fold alone needs the declared kind.
+ */
 const declaresKind = (provider: Read, cap: string, kind: string, regions: boolean): boolean =>
   Object.hasOwn(provider.manifest!.subjects ?? {}, kind) || (regions && Object.values(provider.manifest!.regions ?? {}).some((region) => region.subject === `${cap}.${kind}`))
 
@@ -948,7 +952,9 @@ const boundMisses = (r: Read, provider: (cap: string) => Read | undefined): Boun
 
 /**
  * What a bound name its provider lacks costs the extension of `manifest`: a warning, and the part that names it idle
- * while the rest runs, under `requires` as under `wants`. The one place its level is decided.
+ * while the rest runs, under `requires` as under `wants`. The one place its level is decided. An error here refuses an
+ * extension in `resolve`'s lanes, but not for items: `withContributions` runs on extensions already accepted, so a
+ * refusal there needs a place of its own.
  */
 const boundProblem = (_manifest: Manifest, miss: BoundMiss): LoadProblem => warn(miss.code, miss.message, miss.path)
 
@@ -1282,11 +1288,16 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
       }
       return meets(provider.manifest!.version, version) ? [] : [error('unmet', `requires ${cap} ${version}; ${provider.found.id} provides ${provider.manifest!.version}`, `requires.${cap}`)]
     })
-    const bound = boundMisses(r, (cap) => {
-      const provider = providers.get(cap)
-      return provider && !refused.has(provider.found.id) ? provider : undefined
-    }).map((miss) => boundProblem(r.manifest!, miss))
-    if (unmet.length || bound.some((p) => p.level === 'error')) refuse(r, 'refused', [...r.problems, ...unmet, ...bound])
+    if (unmet.length) refuse(r, 'refused', [...r.problems, ...unmet])
+  }
+  const met = candidates.filter((r) => !refused.has(r.found.id))
+  const provided = (cap: string) => {
+    const provider = providers.get(cap)
+    return provider && !refused.has(provider.found.id) ? provider : undefined
+  }
+  for (const r of met) {
+    const bound = boundMisses(r, provided).map((miss) => boundProblem(r.manifest!, miss))
+    if (bound.some((p) => p.level === 'error')) refuse(r, 'refused', [...r.problems, ...bound])
     else r.problems = [...r.problems, ...bound]
   }
 
