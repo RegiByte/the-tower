@@ -132,11 +132,11 @@ export const commandLimits = ({ command, sessions, streams }: Account<{ facts: P
 }
 
 /**
- * A system stream whose facts hold rate-limit readings: its folder, what of a fact is one (`undefined` for none), and
- * which facts the core reads past: one of a kinded code off the kind's schema, which another implementation of the
- * capability may have written.
+ * A system stream whose facts hold rate-limit readings: its folder, the extension whose manifest declared it first
+ * (`id`) and the stream's name there, what of a fact is one (`undefined` for none), and which facts the core reads
+ * past: one of a kinded code off the kind's schema, which another implementation of the capability may have written.
  */
-type ReadingStream = { folder: string; reading: (code: string, fact: unknown) => RateLimitsReading | undefined; readsPast: (fact: StreamFact) => ReadPast | undefined }
+type ReadingStream = { folder: string; id: string; stream: string; reading: (code: string, fact: unknown) => RateLimitsReading | undefined; readsPast: (fact: StreamFact) => ReadPast | undefined }
 
 /**
  * Every system stream of `manifests` whose fact codes declare the kind, once per folder. Read from what the manifests
@@ -152,6 +152,8 @@ export const readingStreams = (manifests: Manifest[]): ReadingStream[] => {
       if (found.has(folder) || !kinded.size) continue
       found.set(folder, {
         folder,
+        id: manifest.id,
+        stream: name,
         reading: (code, fact) => (kinded.has(code) ? (fact as RateLimitsReading) : undefined),
         readsPast: ([, code, fact]) => {
           const read = kinded.has(code) ? RateLimitsReading.safeParse(fact) : undefined
