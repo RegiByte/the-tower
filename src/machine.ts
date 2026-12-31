@@ -480,8 +480,8 @@ const servedBy = async (tower: Daemon): Promise<string> => {
   throw new CliError(`the tower at ${tower.where} closed /board before its first message: see ${tower.log}`)
 }
 
-/** Every file a daemon's code is built from, relative to `checkout`, read from the imports of its `script`. */
-const sourcesOf = async (script: string, checkout: string): Promise<string[]> => {
+/** Every file a daemon's code is built from, relative to `checkout`, with the files of its own it imports, read from the imports of its `script`. */
+export const importsOf = async (script: string, checkout: string): Promise<Record<string, string[]>> => {
   const { build } = await import('esbuild')
   const { metafile } = await build({
     entryPoints: [script],
@@ -494,8 +494,11 @@ const sourcesOf = async (script: string, checkout: string): Promise<string[]> =>
     metafile: true,
     logLevel: 'silent',
   })
-  return Object.keys(metafile.inputs)
+  return Object.fromEntries(Object.entries(metafile.inputs).map(([file, input]) => [file, input.imports.filter((i) => !i.external).map((i) => i.path)]))
 }
+
+/** Every file a daemon's code is built from, relative to `checkout`. */
+const sourcesOf = async (script: string, checkout: string): Promise<string[]> => Object.keys(await importsOf(script, checkout))
 
 /**
  * The files a socket daemon's code is built from in `checkout` that changed after it started, when it made its socket.
