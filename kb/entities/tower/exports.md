@@ -24,6 +24,7 @@
     "hub/docs/usage.md#L168-L366"
   ],
   "links": [
+    { "to": "review-threads", "verb": "calls", "carries": "reviews/fields: the words each message's review field says, while reviews runs" },
     { "to": "tower-server", "verb": "calls", "carries": "through its server's call context: the worker's conversations, the titles, sizes and times of the files it showed, those files' text or bytes through its showings, the board's kept items, their titles and their text or bytes through the collection read, and the config's user name" }
   ]
 }
@@ -53,7 +54,7 @@ The writers share these sections and one appendix. A thread names its home in it
 timeline keeps each message's context. Markdown gives each turn a line and each speaker a bold name.
 The [sender's clock](ref:hub/extensions/exports/clock.ts#clockOf) formats times across all three formats. By default only exact paths to carried documents in conversation text use short names.
 Each source lists shortened paths separately from local-looking paths still visible in prose (an estimate). The [ledger](ref:hub/extensions/exports/server.ts#ledger) reports the written size, attribution,
-paths and message counts by source, and each document's inclusion and online sites. All use the same paged `messaging/activity` read ([[messaging-activity]]).
+paths and message counts by source, and each document's inclusion and online sites. All use the same paged `messaging/activity` read ([[messaging-activity]]). A message at a review home also carries what its review field says (`finding risk`, a verdict and its heads), read in one `reviews/fields` call per page while the reviews extension runs (`wants`), in reviews' own words; with it off, none.
 Only threads with replies need a context read, in batches of at most eight.
 The seal covers the messages and thread context. `attachments` chooses exact links to kept Messages
 files. HTML draws included attachment images in the message. ZIP `artifacts` adds repo documents through

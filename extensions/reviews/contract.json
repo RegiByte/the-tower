@@ -13,6 +13,7 @@
     "reads.history/<project>",
     "reads.said/<project>",
     "reads.landing/<project>",
+    "reads.fields",
     "reads.round/<project>",
     "reads.thread/<project>",
     "facts.of",

@@ -18,6 +18,7 @@ import { anchorState, parseThread, REVIEWS, reviewerOf, reviewHome, reviewHomeNa
 import { discardNote } from './filing.ts'
 import { anchorLine, parseAnchor, quotedAnchor } from './quoting.ts'
 import { checkoutDirs, MAIN_CHECKOUT, repoName } from '/lib/files.js'
+import { fieldsOf } from './field-reads.ts'
 import { cardPart, floorThreads, reviewHistory, threadFileOf, type CardPart, type FloorPart, type ThreadFile } from './threads.ts'
 import { addressees, anchorOfRef, fieldOf, verdictLine, glanceProblems, linesKey, RESOLVED, USER, type Finding, type Head } from './client/rounds.ts'
 import { roundOf, sideOf, type RoundRead, type Review, type SideMember } from './round-reads.ts'
@@ -630,6 +631,7 @@ const start: Start = (ctx) => {
         const got = await roundFor(c, params.project, checkout)
         return isApiError(got) ? got : roundWords(got.round, got.floor)
       },
+      fields: ({ query }: { query: { ids: string } }, c: CallCtx) => fieldsOf(c, query.ids),
       'said/<project>': ({ params, query }: { params: Record<string, string>; query: SaidQuery }) => said(params.project, query),
       'anchors/<project>': ({ params, query }: { params: Record<string, string>; query: AnchorsQuery }, c: CallCtx) => anchors(params.project, query, c),
       'landing/<project>': async ({ params, query }: { params: Record<string, string>; query: { checkout?: string } }, c: CallCtx) => {
