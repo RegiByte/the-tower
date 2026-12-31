@@ -79,7 +79,7 @@ for (const dir of [...foldersIn(BUNDLED_DIR), ...foldersIn(EXAMPLES)]) {
 
 test("replies over a log both wrote say where two implementations' answers part, what each misses of what is expected, and what couldn't be asked", async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'tower-replies-'))
-  const reads = { tasks: { scope: 'system', reply: { type: 'array' } }, urgent: { scope: 'system', reply: { type: 'array' } }, 'task/<key>': { scope: 'system', reply: { type: 'object' } }, board: { scope: 'system', reply: { type: 'object' } } }
+  const reads = { tasks: { scope: 'system', reply: { type: 'array' } }, urgent: { scope: 'system', reply: { type: 'array' } }, 'task/<key>': { scope: 'system', reply: { type: 'object' } }, board: { scope: 'system', reply: { type: 'object' } }, broken: { scope: 'system', reply: { type: 'object' } } }
   const log = { scope: 'system', facts: { a: { schema: { type: 'object', required: ['key'], properties: { key: { type: 'string' }, priority: { type: 'number' } } } } } }
   const implementation = (id: string, version: string, urgent: number) => {
     const dir = path.join(root, id)
@@ -94,6 +94,7 @@ test("replies over a log both wrote say where two implementations' answers part,
           urgent: () => ctx.own.streams('log').filter((t) => t.priority === ${urgent}).map((t) => t.key),
           'task/<key>': ({ params }) => ctx.own.streams('log').find((t) => t.key === params.key) ?? {},
           board: () => ({ floors: ctx.board().floors.length }),
+          broken: () => ctx.own.streams('log').length,
         },
       })`,
     )
@@ -105,17 +106,19 @@ test("replies over a log both wrote say where two implementations' answers part,
   const startedAt = Date.parse('2026-12-01T00:00:00Z')
   const lines = [{ stream: 'tasks.log', startedAt, version: 1 }, [60, 'a', { key: 't1', priority: 1 }, 'tasks-a@1.0'], [120, 'a', { key: 't2', priority: 3 }, 'tasks-b@1.1'], [180, 'a', { key: 't3', priority: 'high' }, 'tasks-a@1.0']]
   writeFileSync(path.join(streams, 'tasks.log', '2026-12.jsonl'), lines.map((l) => `${JSON.stringify(l)}\n`).join(''))
-  writeFileSync(path.join(streams, 'replies.json'), JSON.stringify([{ read: 'urgent', expect: ['t1'] }]))
+  writeFileSync(path.join(streams, 'replies.json'), JSON.stringify([{ read: 'urgent', expect: ['t1'] }, { read: 'tasx', expect: [] }, { read: 'board', expect: {} }]))
   const replies = await repliesOfFolders(a, b, streams)
   rmSync(root, { recursive: true })
   assert.ok('compared' in replies)
   assert.deepEqual(
-    replies.compared.map((c) => [c.ask.read, c.t, ...(c.t === 'differ' ? [c.parting] : []), ...c.missed.map((m) => [m.stamp, m.parting])]),
+    replies.compared.map((c) => [c.ask.read, c.t, ...(c.t === 'differ' ? [c.parting] : []), ...c.missed.map((m) => [m.stamp, 'parting' in m ? m.parting : m.replied.t])]),
     [
       ['urgent', 'differ', { path: '[0]', a: 't1', b: 't2' }, ['tasks-b@1.1', { path: '', a: ['t1'], b: ['t2'] }]],
+      ['tasx', 'uncompared', ['tasks-a@1.0', 'unknown'], ['tasks-b@1.1', 'unknown']],
+      ['board', 'uncompared', ['tasks-a@1.0', 'unasked'], ['tasks-b@1.1', 'unasked']],
       ['tasks', 'same'],
       ['task/<key>', 'uncompared'],
-      ['board', 'uncompared'],
+      ['broken', 'failed'],
     ],
   )
   assert.deepEqual(replies.folds.map((f) => f.notes), [[{ stream: 'log', readPast: 1 }], [{ stream: 'log', readPast: 1 }]])

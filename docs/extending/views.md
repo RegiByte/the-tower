@@ -618,10 +618,14 @@ off its own schema, and `own.streams` and `streams.read` answer from them. Then 
 `replies.json` beside the stream folders names, `[{read, params?, query?, expect?}]` (`read` a path below the
 capability, `task/<key>`; every param and query value a string), then every other read either declares, with no
 params and an empty query. Each query is parsed and each reply held to its schema as the tower holds them. It says where
-the two replies first part (`$[0].priority`), and each reply that misses its `expect`: an object there names the members
-that matter, walked into, and anything else is matched whole. A read it couldn't ask is said, with why: params or a
+the two replies first part (`$[0].priority`); an ask the same only when both reply alike or refuse alike; an ask
+neither answered (each threw, or replied off its schema); and each implementation that misses an `expect`, by
+replying otherwise or by giving no reply: an object there names the members that matter, walked into, and anything else
+is matched whole. A read neither declares is not compared, a path to check in the file. A read it couldn't ask is said, with why: params or a
 query it needs and the file doesn't give, a file or bytes it serves, or a call past its own streams (the board, a
-collection, another capability), which the throwaway start doesn't give. A reply that moves by itself (the time, an
+collection, another capability), which the throwaway start doesn't give. The folder is one scope's: `own.streams` answers
+its facts whatever floor is asked, so a capability with system and project streams is replayed one folder at a time,
+a copy of `streams/system/`, then of one floor's streams. A reply that moves by itself (the time, an
 age) differs on every run: give its read an `expect` on the members that matter. It reports and refuses nothing, and
 proves what the log and the asks hold, no more: the expected replies are what catch a meaning changed under the same
 shape. At a new major it may leave a client file out, and the tower page

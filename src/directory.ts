@@ -1423,14 +1423,17 @@ const repliesLines = (replies: ReplyComparison): string[] => {
   const lines = compared.flatMap((c): string[] => {
     if (c.t === 'same') return []
     if (c.t === 'uncompared') return [`  ${askWords(c.ask)}: not compared, ${c.stamp}: ${c.why}`]
+    if (c.t === 'failed') return [`  ${askWords(c.ask)}: neither answered: ${a} ${repliedWords(c.a)}, ${b} ${repliedWords(c.b)}`]
     if (c.parting) return [`  ${askWords(c.ask)}: differ${at(c.parting.path)}: ${a} ${valueWords(c.parting.a)}, ${b} ${valueWords(c.parting.b)}`]
     return [`  ${askWords(c.ask)}: differ: ${a} ${repliedWords(c.a)}, ${b} ${repliedWords(c.b)}`]
   })
-  const missed = compared.flatMap((c) => c.missed.map((m) => `  ${askWords(c.ask)}: ${m.stamp} expected${at(m.parting.path)} ${valueWords(m.parting.a)}, got ${valueWords(m.parting.b)}`))
+  const missed = compared.flatMap((c) =>
+    c.missed.map((m) => ('parting' in m ? `  ${askWords(c.ask)}: ${m.stamp} expected${at(m.parting.path)} ${valueWords(m.parting.a)}, got ${valueWords(m.parting.b)}` : `  ${askWords(c.ask)}: ${m.stamp} expected a reply, and ${repliedWords(m.replied)}`)),
+  )
   const stopped = folds.flatMap(({ stamp, notes }) => notes.flatMap((n) => [...(n.threw ? [`  ${stamp} ${n.stream}: ${n.threw}`] : []), ...(n.readPast ? [`  ${stamp} ${n.stream}: ${plural(n.readPast, 'fact')} read past, off its schema or of a code it doesn't declare`] : [])]))
   const same = compared.filter((c) => c.t === 'same').length
   return [
-    `${a} and ${b}, ${plural(compared.length, 'ask')}: ${same} the same, ${compared.filter((c) => c.t === 'differ').length} differ, ${compared.filter((c) => c.t === 'uncompared').length} not compared.`,
+    `${a} and ${b}, ${plural(compared.length, 'ask')}: ${same} the same, ${compared.filter((c) => c.t === 'differ').length} differ, ${compared.filter((c) => c.t === 'failed').length} neither answered, ${compared.filter((c) => c.t === 'uncompared').length} not compared.`,
     ...lines,
     ...(missed.length ? ['Expected in replies.json, and missed:', ...missed] : []),
     ...(stopped.length ? ['Their folds of the log:', ...stopped] : []),

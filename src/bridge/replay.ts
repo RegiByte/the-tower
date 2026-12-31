@@ -121,25 +121,42 @@ export const missedOf = (expect: unknown, got: unknown, at = ''): Parting | unde
 }
 
 /**
- * An ask compared across two implementations: the `same` reply; replies that `differ`, where they first part, or in
- * how each answered; or `uncompared`, why one couldn't be asked. Then each `missed` expectation, by stamp.
+ * A miss of what an ask expects, by stamp: where its reply first misses it (`parting`), or how it answered when it gave
+ * no reply to hold to it (`replied`).
  */
-export type Compared = { ask: Ask } & ({ t: 'same' } | { t: 'differ'; parting?: Parting; a: Replied; b: Replied } | { t: 'uncompared'; stamp: string; why: string }) & { missed: { stamp: string; parting: Parting }[] }
+export type Missed = { stamp: string } & ({ parting: Parting } | { replied: Replied })
+
+/**
+ * An ask compared across two implementations: the `same` reply or refusal; replies that `differ`, where they first
+ * part, or in how each answered; both `failed` to answer (each threw, replied off its schema, or one did and the other
+ * declares no such read); or `uncompared`, why it couldn't be asked of `stamp`, which names both when neither declares
+ * the read. Then each expectation missed.
+ */
+export type Compared = { ask: Ask } & ({ t: 'same' } | { t: 'differ'; parting?: Parting; a: Replied; b: Replied } | { t: 'failed'; a: Replied; b: Replied } | { t: 'uncompared'; stamp: string; why: string }) & { missed: Missed[] }
+
+/** An answer an implementation chose: a reply, or an error it refused with. */
+const answered = (r: Replied) => r.t === 'reply' || r.t === 'refused'
+
+/** What `r` misses of `expect`: anything but a reply that meets it. */
+const missOf = (stamp: string, expect: unknown, r: Replied): Missed[] => {
+  if (r.t !== 'reply') return [{ stamp, replied: r }]
+  const parting = missedOf(expect, r.reply)
+  return parting ? [{ stamp, parting }] : []
+}
 
 /** Each ask, in order, as two implementations replied to it: both lists hold the same asks in the same order. */
 export const compareReplies = (a: { stamp: string; replies: readonly Replied[] }, b: { stamp: string; replies: readonly Replied[] }): Compared[] =>
   a.replies.map((ra, i) => {
     const rb = b.replies[i]
     const { ask } = ra
-    const missed = [[a.stamp, ra] as const, [b.stamp, rb] as const].flatMap(([stamp, r]) => {
-      const parting = ask.expect !== undefined && r.t === 'reply' ? missedOf(ask.expect, r.reply) : undefined
-      return parting ? [{ stamp, parting }] : []
-    })
+    const missed = ask.expect === undefined ? [] : [...missOf(a.stamp, ask.expect, ra), ...missOf(b.stamp, ask.expect, rb)]
     const unasked = [[a.stamp, ra] as const, [b.stamp, rb] as const].find(([, r]) => r.t === 'unasked')
     if (unasked) return { ask, t: 'uncompared', stamp: unasked[0], why: (unasked[1] as Extract<Replied, { t: 'unasked' }>).why, missed }
+    if (ra.t === 'unknown' && rb.t === 'unknown') return { ask, t: 'uncompared', stamp: `${a.stamp} and ${b.stamp}`, why: `neither declares a read ${ask.read}: check its path in replies.json`, missed }
     if (ra.t === 'reply' && rb.t === 'reply') {
       const parting = partingOf(ra.reply, rb.reply)
       return parting ? { ask, t: 'differ', parting, a: ra, b: rb, missed } : { ask, t: 'same', missed }
     }
-    return isDeepStrictEqual(ra, rb) ? { ask, t: 'same', missed } : { ask, t: 'differ', a: ra, b: rb, missed }
+    if (!answered(ra) && !answered(rb)) return { ask, t: 'failed', a: ra, b: rb, missed }
+    return ra.t === 'refused' && rb.t === 'refused' && ra.code === rb.code && ra.message === rb.message ? { ask, t: 'same', missed } : { ask, t: 'differ', a: ra, b: rb, missed }
   })
