@@ -398,7 +398,7 @@ const start: Start = (ctx) => {
 
   /**
    * How the checkout's current round stands for landing each repo's head, as a view judges it (`glanceProblems`): no
-   * repos when it has no round.
+   * repos when it has no round, and none for a worktree's repo holding no commit of its own, which has nothing to land.
    */
   const landingOf = async (c: CallCtx, floor: Floor, round: Review) => {
     const current = round.current
@@ -407,7 +407,8 @@ const start: Start = (ctx) => {
     const heads = await checkoutHeads(c, floor, round.checkout)
     const named = current.messages.flatMap((m) => fieldOf(m)?.heads ?? [])
     const repos = []
-    for (const { dir, ...head } of heads) {
+    const idle = new Set((floor.worktrees.find((w) => w.name === round.checkout)?.repos ?? []).filter((r) => 'own' in r && r.own === 0).map((r) => r.path))
+    for (const { dir, ...head } of heads.filter((h) => !idle.has(h.dir))) {
       const present = new Map<string, boolean>()
       for (const { sha } of named.filter((h) => h.repo === head.repo && h.sha !== head.sha)) {
         if (!present.has(sha)) present.set(sha, (await c.run(['git', 'cat-file', '-e', `${sha}^{commit}`], { cwd: dir })).exit === 0)
