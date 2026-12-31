@@ -117,7 +117,7 @@ import { servedShapes, shapesFingerprint, shapesOf } from '../bridge/shapes.ts'
 import { fieldsAt, fieldsOf, messageFields } from '../shared/fields.ts'
 import { isBadKey, subjectKey } from '../shared/subject-keys.ts'
 import { BUNDLED, MANIFEST_SCHEMA, qualifiedOf, tooDeep, type Caller, type Deprecated, type ReadBytes, READ_BYTES_LIMIT } from '../shared/extensions.ts'
-import { previewIn } from '../extensions.ts'
+import { previewIn, previewToggleIn } from '../extensions.ts'
 import { ConfigError, towerHosts, type Config, type Runtime } from '../shared/model.ts'
 import type { Reads } from '../shared/shelf-page.ts'
 import { mediaTypeOf } from '../shared/media.ts'
@@ -469,6 +469,11 @@ export const httpServer = defineResource({
           (BUNDLED as readonly string[]).includes(query.id)
             ? failed('invalid', `${query.id} is a bundled extension's id, whose folder the config never replaces: preview yours under an id of its own, with provides: "${query.id}" to replace the bundled one`)
             : json(previewIn(readConfig(), query) satisfies Reads['extensions/preview']),
+      }),
+      apiRead('extensions/preview/toggle', { path: /^\/extensions\/preview\/toggle$/, answer: ({ query }) => {
+          const preview = previewToggleIn(readConfig(), query)
+          return preview ? json(preview satisfies Reads['extensions/preview/toggle']) : failed('invalid', `the tower found no extension ${query.id}: tower extensions lists the ids it found`)
+        },
       }),
       apiRead('runtimes/claude/launch', { path: /^\/runtimes\/claude\/launch$/, answer: ({ query }) => launchRead('claude', query) }),
       apiRead('runtimes/codex/launch', { path: /^\/runtimes\/codex\/launch$/, answer: ({ query }) => launchRead('codex', query) }),

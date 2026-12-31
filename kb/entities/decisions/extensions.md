@@ -585,7 +585,12 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   folder's code yet, such as an installer before the user agrees, still learns whether it would load and what it would
   take down. It says only what `resolve` says: a bundled extension's id is refused, since the config never replaces
   its folder, and a declared client or renderer folder that is missing is no problem of the preview's, so an installer
-  checks the folders it wrote itself.
+  checks the folders it wrote itself. Its sibling `GET /extensions/preview/toggle?id&off`
+  ([`previewToggleIn`](ref:hub/src/extensions.ts#previewToggleIn)) answers for any extension found, bundled ones
+  included, with only its entry's `off` changed, over the same `previewOf`: an extension that requires it is refused
+  (`unmet`) and those further along `skipped`; one that wants it stays accepted with an `unmet` note on `wants.<cap>`.
+  It is what registries' Extensions home asks for the extension the user has open, to say beside its toggle what
+  turning it off or on would do, with no confirmation, since turning it back restores everything.
 - **Launch.** A manifest's `spawn.fields` each take a value's `schema`, `words`, `form` (drawn on every spawn form
   unless `false`) and `options.from`, a path into its own floor part where its floor fold's `x` declares an array
   ([`compileFields`](ref:hub/src/bridge/extensions.ts#compileFields)); `plugins` is keyed by a runtime the tower knows.

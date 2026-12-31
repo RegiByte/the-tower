@@ -1074,6 +1074,14 @@ export const QUERIES = {
     .describe(
       "What the config would make of one more extension, or of a new folder for one it has, resolved as the tower resolves the config and started nothing: the candidate's outcome (`accepted`, or `refused`, `skipped` or `off`) with the problems loading it would find, and each other extension whose outcome it would change. Reads every extension's folder as it is on disk now, and runs none of their code. @since 2.137",
     ),
+  'extensions/preview/toggle': z
+    .object({
+      id: z.string().min(1).describe("An extension the tower found, bundled or the config's own, by id."),
+      off: z.stringbool().describe('`true` for it turned off, `false` for it turned on: the value `extensions.<id>.off` would take.'),
+    })
+    .describe(
+      "What turning one extension off or on would do, resolved as the tower resolves the config and started nothing: its outcome with `extensions.<id>.off` set to `off`, and each other extension whose outcome it would change, in the answer of `extensions/preview`. An extension that requires it stops (`refused`, or `skipped` further along), one that wants it stays accepted with an `unmet` note on `wants.<cap>`. Asking what the config already says changes nothing: `affected` is empty. An id the tower didn't find is refused (`invalid`). @since 2.%NEXT:tower%",
+    ),
   'runtimes/claude/launch': launchQuery.describe(
     "The text a Claude worker spawned now on the floor would be launched with, each part with its size in UTF-8 bytes: the appended system prompt as Claude is given it, then by part the tower's brief and what each launch contributor of the floor's running extensions adds to it, what they add after the first prompt, and each skill's description, which Claude lists to the worker in every request. Read as a spawn in the floor's main checkout with no prompt, by the user or as a hire, with the spawn fields `x` gives: a worker in a worktree is also told its worktree. Each contributor's `launch` is called as for that spawn, and nothing is started or logged. @since 2.196",
   ),

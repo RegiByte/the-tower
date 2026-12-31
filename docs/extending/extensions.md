@@ -66,7 +66,11 @@ ships with. The examples other than `tower-design` now live in the registry
 from there, and see [Moving the examples](../migrating-examples.md) if your config names one by its path in the
 checkout. To learn whether a folder would load before adding it, without running any of its code,
 `GET /extensions/preview?id=<id>&path=<folder>` resolves the config with it added (`entry`, the rest of its config
-entry as JSON, laid over the entry its id has now) and answers its state and problems, and each extension already there whose state it would change.
+entry as JSON, laid over the entry its id has now) and answers its state and problems, and each extension already there whose state it would change. To learn what turning
+an extension off or on would do, bundled or your own, `GET /extensions/preview/toggle?id=<id>&off=<true|false>` answers
+the same way for its config entry with only `off` changed: what requires it stops, and what wants it runs without it,
+with an `unmet` note. The Extensions panel asks it for the extension you have open, and a worker or a hand editing the
+config can ask it too.
 
 ```json
 {
