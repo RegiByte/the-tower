@@ -29,8 +29,6 @@
     "hub/extensions/reviews/threads.ts#floorThreads",
     "hub/extensions/reviews/server.ts",
     "hub/extensions/reviews/server.ts#append",
-    "hub/extensions/reviews/filing.ts#tidyEntries",
-    "hub/extensions/reviews/client/reviews.ts#landedThreadId",
     "hub/extensions/reviews/client/reviews.ts#verdictOf",
     "hub/extensions/reviews/threads.ts#reviewHistory",
     "hub/extensions/reviews/client/reviews.ts#resolvesOf",
@@ -62,6 +60,11 @@
   ]
 }
 ---
+*Superseded in part by [[review-rounds]]:* a review is now written as a messaging round at the checkout's subject
+home, and nothing writes thread files. What follows is the record of the file format, which old reviews still hold as
+kept items, and of the surfaces that still draw it (the floor's threads, the Changes marks, the panes) until they move
+to rounds.
+
 **Problem.** Reviewing a worker's work, whether the user reads it or a reviewer worker does, leaves feedback
 with no way back to the author. Copying findings into a terminal by hand is friction, and the author, its
 resumes and a reviewer have no shared place to talk about the same lines. `SendMessage` reaches a peer, but
@@ -152,15 +155,9 @@ checkout's unlanded work, sometimes pointing at code. One primitive covers all o
   `threadState`, the thread `filed` for its own work, `unseen` and the `note` call, the last two only while the
   work is live; the reviews extension's Review is offered only while its own work is ([[board-verbs]], [[reviewer]]). `reviews/append` still takes any
   checkout. The core's card holds none of them: no thread state, unseen count or note verb.
-- *Lifecycle: the thread is live as long as the work is unlanded.* Tidy files a worktree's thread once its work
-  has landed and `main`'s once every main checkout is level with its upstream and no worker runs there: the reviews
-  extension's floor fold lists one tidy entry per landed thread, naming its checkout so the autotidy extension files it
-  once that checkout's workers went home, where its settings say so
-  ([`tidyEntries`](ref:hub/extensions/reviews/filing.ts#tidyEntries)) and its answer to `tower/tidy.apply` files each
-  ([`start`](ref:hub/extensions/reviews/server.ts#start), [[tidy]]); a [[discard]]ed worktree's gets the note naming its
-  tips in its answer to `tower/discard.record`, and is filed in its answer to `tower/discard.done`, once the worktree
-  is gone. The core's Tidy and discard know no thread. A filed thread takes the name [`landedThreadId`](ref:hub/extensions/reviews/client/reviews.ts#landedThreadId)
-  gives it (`<checkout>@<time>.md`) and frees the checkout's name, so a reused name never inherits old notes.
+- *Lifecycle: the thread is live as long as the work is unlanded.* Tidy filed a worktree's thread once its work
+  had landed, as `<checkout>@<time>.md`, freeing the checkout's name. Since [[review-rounds]] nothing is filed: a
+  round ends with its generation of work, a [[discard]] writes its note in the round, and Tidy holds no thread.
   Filed threads are the review history: [`reviewHistory`](ref:hub/extensions/reviews/threads.ts#reviewHistory), at
   `GET /reviews/history/<project>`, gives every thread, each message with its verdict
   ([`verdictOf`](ref:hub/extensions/reviews/client/reviews.ts#verdictOf): `**ship**`, `**fix first**` or `**rethink**` in a note without anchors),

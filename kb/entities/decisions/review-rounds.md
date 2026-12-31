@@ -1,0 +1,96 @@
+---
+{
+  "reviewed": "2026-12-31",
+  "type": "decision",
+  "name": "Review rounds: a checkout's review is a messaging thread at its subject home",
+  "summary": "A checkout's review is a round: a messaging thread at `reviews.thread:floor:<project>/<project>/<checkout>`, one per generation of work (the newest root since the checkout's branch was created). Findings and verdicts are fields of a message, `x.reviews`, counted only when the reviews verb that writes them wrote it (`via`); `resolved` is the round's one label. The author's side is every worker that worked in the checkout during the round, and it never counts. Notes are addressed through messaging, so they wait in pending like any mail. Thread files from before rounds stay kept, read by no landing.",
+  "in": "tower",
+  "status": "accepted",
+  "date": "2026-12-31",
+  "supersedes": "review-threads",
+  "refs": [
+    "hub/extensions/reviews/client/rounds.ts#landingProblems",
+    "hub/extensions/reviews/client/rounds.ts#glanceProblems",
+    "hub/extensions/reviews/client/rounds.ts#fieldOf",
+    "hub/extensions/reviews/client/rounds.ts#currentRound",
+    "hub/extensions/reviews/client/rounds.ts#addressees",
+    "hub/extensions/reviews/client/rounds.ts#linesKey",
+    "hub/extensions/reviews/client/rounds.ts#isDiscardNote",
+    "hub/extensions/reviews/round-reads.ts#roundOf",
+    "hub/extensions/reviews/round-reads.ts#sideOf",
+    "hub/extensions/reviews/round-reads.ts#generationStart",
+    "hub/extensions/reviews/round-text.ts#roundText",
+    "hub/extensions/reviews/server.ts#writeRound",
+    "hub/extensions/reviews/server.ts#audienceOf",
+    "hub/extensions/reviews/server.ts#oldThread",
+    "hub/extensions/reviews/server.ts#landingOf",
+    "hub/extensions/reviews/extension.json",
+    "hub/scripts/land.ts#reviewRefusals",
+    "hub/scripts/land.ts#holdsTo",
+    "hub/scripts/land.ts#judgeOf",
+    "hub/test/reviews.test.ts",
+    "hub/test/land.test.ts",
+    "hub/test/server.test.ts"
+  ],
+  "links": [
+    { "to": "landing-rule", "verb": "amends", "carries": "the rule's input: a round's messages and the author's side, not a thread file" },
+    { "to": "review-threads", "verb": "supersedes", "carries": "where a review is written: a messaging thread, not a markdown file" },
+    { "to": "reviewer", "verb": "amends", "carries": "who a reviewer's notes reach, and its verdict as a field" },
+    { "to": "messaging-log", "verb": "follows", "carries": "notes, fields and labels as messaging facts, one writer" }
+  ]
+}
+---
+**Problem.** A review lived in one markdown file per checkout, with its own grammar: headings, local `nN` numbers,
+anchor syntax, two verdict grammars, a resolution grammar, a pointer mail, Tidy filing. Fifteen concepts duplicated
+what messaging already does, and they leaked: a verdict was any bold first line, so a worker could write one for its
+own work; a successor in the same checkout counted as an outsider; a finding named no head, so a bug against one pull
+request held every pull request of the checkout; notes reached nobody until someone sent a pointer, so nothing waited
+in pending.
+
+**Why.** Messaging already has threads, addressing, pending, replies, labels, refs to lines and a log with one writer.
+A review written there inherits all of it, and every surface that draws messages draws a review. What reviews must add
+is only what messaging can't know: which messages count for landing, and who the author's side is.
+
+**How.**
+- *A round is a thread.* Its home is the checkout's subject, `reviews.thread:floor:<project>/<project>/<checkout>`
+  (`reviewHome`). Its root is a post with the author's card as a source (`card:<author worker key>`) and, when the
+  checkout still has a thread file from before rounds, that file (`item.reviews:<project>/<checkout>.md`); every later
+  note is a reply. Quoted lines are `lines:<author key>/<repo>/<path>#a-b` sources with their words, read in the
+  author's copy by its first session's key, which a resume keeps.
+- *Generations.* The current round is the newest root posted since the checkout's branch was created
+  (`generationStart`, from the reflog's creation, `createdAt` on worktree and branch reads). A reused checkout name
+  opens a new round and inherits nothing; with no root since then, a landing fails closed and names the older rounds.
+- *Fields counted through `via`.* `reviews/note --finding bug|risk|nit` writes `x.reviews = {finding, heads}`, the
+  heads read from the checkout's HEAD per repo; `reviews/verdict` writes `{verdict, heads}`. `fieldOf` counts a field
+  only when the message's `via` ends in the verb that writes it, so a hand post, a raw `x.reviews` or a `ship` label
+  counts for nothing, and messaging's schema refuses a raw `via`. `resolved` is the one label: anyone's settles a
+  finding, a mark from outside the author's side withdraws a hold, and nothing but a later verdict withdraws a ship.
+- *The author's side.* Every worker whose card worked in the checkout since the generation began, on duty or gone home,
+  plus the round's author (`sideOf`). Its verdicts never count, so a successor can't ship work it took over. The user's
+  verdict counts only as a hold.
+- *Addressing.* A note from the author's side is addressed to nobody: its replies reach each note's writer. A reviewer
+  hired with `--tell` addresses the side on duty, else the round's author; one hired without it addresses its hirer
+  (a worker, else the user), who forwards with `reviews/send`: one reply in the round, `to` the target and any `--cc`,
+  copying the target's lead when the notes hold the sender's verdict, with the notes it hadn't had as message refs.
+- *Reads.* `reviews/round` gives the round as JSON (roots with replies and `ended: 'discarded'`, the current round,
+  the side, `file`); `reviews/thread` words it; `reviews/landing` judges each repo's head as a view can
+  (`glanceProblems`: a ship counts only on the exact head, a verdict on another head is `undecided`), so a glance never
+  says ready where tool:land, which compares patches, would refuse.
+- *Landing.* tool:land reads the round (`reviewRefusals`) and runs [[landing-rule]] with a judge of the project's git
+  (`judgeOf`): `carriesTo` for verdicts and `holdsTo` for findings, so a finding holds only a head carrying every patch
+  of the commit it read. A review that is only a thread file is refused: open a round, have the head shipped.
+- *Discard* writes its recovery note in the round, marked `x.reviews.discarded`, and files nothing.
+
+**Alternatives considered.**
+- *Keep both paths, files and rounds, until old reviews drain.* Two landing rules to keep in step and a switch day
+  nobody can date; old pull requests re-ship on messaging instead.
+- *Mark the round done.* A stored end would need writing on every landing and discard; the generation is derived from
+  git, and the next branch opens the next round.
+- *Count verdicts by their writer's role.* Roles are a convention of one project; working in the checkout is a fact
+  the board already holds.
+- *Judge landing in the client.* The client can't run git, and copying the rule into a renderer would make two.
+
+**Impact.** The reviews extension moves to a major (`landingProblems`' input type changes). Tidy no longer files
+threads, the thread file format is no longer written, and old files stay readable as kept items. The board gains each
+worker's pending count by home, and the card's `unseen` adds it. The floor fold, the Changes marks and the panes still
+read files until the screens move to rounds, which lands next.

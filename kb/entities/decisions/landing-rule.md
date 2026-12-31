@@ -1,21 +1,21 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "One landing rule, the reviews extension's, adopted by a project",
-  "summary": "Whether a review lets a head land is one pure function of the reviews extension, `landingProblems`: on a callsign checkout, the latest verdict by another worker on a head carrying the same change is a ship, and every bug or risk someone else wrote has the author's reply or a resolution, and no resolution stands in for that ship; a thread only its author wrote, or on a checkout naming no author, lands once every note is resolved. The caller says which heads carry the same change. The rule blocks nothing by itself: this project's tool:land adopts it as its policy, and every other text points at it instead of restating it.",
+  "summary": "Whether a review lets a head land is one pure function of the reviews extension, `landingProblems` over a checkout's current review round: the latest verdict from outside the author's side on a head carrying the same change is a ship, and every bug or risk written from outside it against a head this one holds has a reply from the side or a `resolved` mark, and no resolution stands in for that ship; a round only the author's side wrote lands once every message is resolved. The caller's git says which heads carry the same change and which hold a finding's commit. The rule blocks nothing by itself: this project's tool:land adopts it as its policy, and every other text points at it instead of restating it.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-28",
   "refs": [
-    "hub/extensions/reviews/client/reviews.ts#landingProblems",
-    "hub/extensions/reviews/client/reviews.ts#landingProblemText",
-    "hub/extensions/reviews/client/reviews.ts#rulingOf",
+    "hub/extensions/reviews/client/rounds.ts#landingProblems",
+    "hub/extensions/reviews/client/rounds.ts#landingProblemText",
+    "hub/extensions/reviews/client/rounds.ts#Judge",
     "hub/extensions/reviews/client/reviews.ts#Carries",
-    "hub/extensions/reviews/server.ts#closesReview",
     "hub/scripts/land.ts#carriesTo",
+    "hub/scripts/land.ts#holdsTo",
     "hub/scripts/land.ts#withoutBookkeeping",
-    "hub/scripts/land.ts#reviewProblems",
+    "hub/scripts/land.ts#reviewRefusals",
     "hub/extensions/reviews/skills/review/SKILL.md",
     "hub/extensions/reviews/skills/threads/SKILL.md",
     "hub/AGENTS.md",
@@ -23,7 +23,7 @@
     "hub/test/land.test.ts"
   ],
   "links": [
-    { "to": "review-threads", "verb": "reads", "carries": "a checkout's thread: its verdicts, findings, replies and resolutions" },
+    { "to": "review-rounds", "verb": "reads", "carries": "a checkout's current round: its verdict and finding fields, replies and `resolved` marks, and the author's side" },
     { "to": "reviewer", "verb": "reads", "carries": "the reviewer's closing verdict, naming the commit it read" },
     { "to": "extensions", "verb": "follows", "carries": "a capability an extension provides and a project adopts" }
   ]
@@ -43,21 +43,19 @@ belongs to the extension that owns review threads, but a project's development p
 for every tower user: the extension provides the capability and a project adopts it as its policy.
 
 **How.**
-- *The rule* is [`landingProblems`](ref:hub/extensions/reviews/client/reviews.ts#landingProblems)`(thread, head,
-  carries)`, a pure function exported from the reviews client (`/x/reviews/reviews.js`). On a checkout named after its
-  author's callsign where anyone else has written: among verdicts by other workers that name a head carrying the same
-  change (or no head), the latest is a ship; and every note by someone other than the author whose first line leads
-  with `**bug**` or `**risk**` has the author's own `--re` reply, before or after the ship, or anyone's resolution.
-  Nothing else is read: nits, remarks, retractions, goal notes and the author's own notes never hold a landing. No
-  resolution stands in for the ship: work whose reviewer left without a verdict lands when someone other than the
-  author posts one, on the record. A verdict stops counting only when someone other than the author resolves it (a
-  coordinator clearing a stale fix-first); the author cannot resolve a verdict away. A thread only its author wrote,
-  or one on a checkout whose name identifies no author, lands once every note is resolved.
-- *Verdicts name their head.* [`rulingOf`](ref:hub/extensions/reviews/client/reviews.ts#rulingOf) is the one strict
-  parser: an unanchored note whose first line is `**ship** <sha>`, `**fix first** <sha>` or `**rethink** <sha>` alone, a
-  ship always naming its commit. A negative verdict naming another pull request's head holds only that change; one
-  naming no head, as older threads hold them, holds every head of the checkout until a later ship. The server's
-  `closesReview`, which moves a reviewer done with its review, reads the same parser.
+- *The rule* is [`landingProblems`](ref:hub/extensions/reviews/client/rounds.ts#landingProblems)`(round, side,
+  head, judge)`, a pure function of the reviews client (`/x/reviews/rounds.js`), over a checkout's current round
+  ([[review-rounds]]) and the worker keys of the author's side. Among verdicts from outside the side (a reviews verb's
+  `x.reviews.verdict`, counted through `via`) that name this repo's head, a head carrying the same change, or no head,
+  the latest is a ship; and every `bug` or `risk` finding from outside the side, written against a head this one holds
+  (or no head), has a reply from the side or anyone's `resolved` mark. Nothing else is read: nits, remarks and the
+  side's own verdicts never hold a landing, and the user's verdict counts only as a hold. No resolution stands in for
+  the ship. A hold stops counting once someone outside the side marks it `resolved`; a ship is withdrawn only by a later
+  verdict. A round only the author's side wrote lands once every message is resolved.
+- *Verdicts name their heads,* one per repo, as `reviews/verdict` requires of a ship; a hold naming no head holds every
+  head of the checkout. *Findings name heads too*: `reviews/note --finding` records the checkout's HEAD per repo, so a
+  finding holds only a head whose patches include the commit it read ([`holdsTo`](ref:hub/scripts/land.ts#holdsTo),
+  `holds`, `other` or `missing`, which fails closed).
 - *Carry.* Whether two heads hold the same change needs git, so the caller supplies
   [`Carries`](ref:hub/extensions/reviews/client/reviews.ts#Carries): `same`, `changed`, or `missing` for a commit the
   repository doesn't hold, which carries nothing and is named in the refusal. Every verdict carries this way, fix-first
@@ -73,13 +71,14 @@ for every tower user: the extension provides the capability and a project adopts
   main, so the same own patches means every patch that would land is one the verdict read; a pull request stacked on
   another keeps its verdict once the one below lands and the rebase drops its commits. CI still runs on every landing,
   since a carried verdict never saw the new base.
-- *Several pull requests of one checkout* share its thread and each lands on its own latest verdict: a verdict naming
-  another pull request's head doesn't carry to this one, so it neither counts for nor holds it. A **bug** or **risk**
-  still holds every head of the checkout until answered, since findings name no head. A `no-ship` refusal names the
+- *Several pull requests of one checkout* share its round and each lands on its own latest verdict: a verdict naming
+  another pull request's head doesn't carry to this one, so it neither counts for nor holds it, and a finding against
+  one pull request's head doesn't hold another's. A `no-ship` refusal names the
   thread's latest ship as a lead to its reviewer, and says it may be another pull request's.
 - *Refusals are data.* The rule returns tagged problems (`no-ship`, `held`, `unanswered`, `open`), each naming the
-  note and who can act; [`landingProblemText`](ref:hub/extensions/reviews/client/reviews.ts#landingProblemText) words
-  one.
+  message and who can act; [`landingProblemText`](ref:hub/extensions/reviews/client/rounds.ts#landingProblemText) words
+  one. tool:land's [`reviewRefusals`](ref:hub/scripts/land.ts#reviewRefusals) also refuses a review that is only a
+  thread file from before rounds, and a home whose rounds all predate the branch.
 - *Adoption.* tool:land ([[releases]]) calls the rule and refuses on its answer. The review skill, the threads skill
   and AGENTS.md point at the rule instead of restating it, saying only what each reader must do: name the reviewed
   commit in the verdict, answer each bug or risk.
@@ -105,7 +104,8 @@ for every tower user: the extension provides the capability and a project adopts
 - *Carry over every patch since the merge-base.* A stacked pull request lost its verdict when the one below it landed:
   the rebase dropped commits main now held, the series shrank, and nothing the reviewer read had changed.
 
-**Impact.** The reviews extension gains `rulingOf`, `landingProblems`, `landingProblemText` and the `Carries` and
+**Impact.** Since review rounds, the rule reads a round, not a thread file, and its input type changed (a major of the
+reviews extension). Before that, the reviews extension gained `rulingOf`, `landingProblems`, `landingProblemText` and the `Carries` and
 `LandingProblem` types, and negative verdicts may name a head. tool:land's own gate and in-run carry are gone. Authors'
 replies after a ship, reviewers' nits and remarks no longer block, and a rebase that keeps every patch keeps its
 verdicts.

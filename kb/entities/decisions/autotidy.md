@@ -21,20 +21,18 @@
     "hub/extensions/autotidy/plan.ts#partOf",
     "hub/extensions/autotidy/plan.ts#GOING_MS",
     "hub/src/shared/extensions.ts#TidyEntry",
-    "hub/extensions/reviews/filing.ts#tidyEntries",
     "hub/test/autotidy.test.ts"
   ],
   "links": [
     { "to": "tidy", "verb": "uses", "carries": "the floor's Tidy plan, and the tidy verb that applies any part of it" },
     { "to": "extensions", "verb": "uses", "carries": "a board trigger, a floor fold and settings" },
     { "to": "board-archive", "verb": "uses", "carries": "which cards the board carries, and so which leave it as they end" },
-    { "to": "crews", "verb": "extends", "carries": "what a crew sent home leaves" },
-    { "to": "review-threads", "verb": "uses", "carries": "a landed thread's tidy entry, naming its checkout" }
+    { "to": "crews", "verb": "extends", "carries": "what a crew sent home leaves" }
   ]
 }
 ---
 **Problem.** Sending a worker home ends its session and nothing else ([[crews]]): the processes it started, its
-worktree, its kept branch and its review thread wait for a press of Tidy ([[tidy]]), one floor at a time. A user who
+worktree and its kept branch wait for a press of Tidy ([[tidy]]), one floor at a time. A user who
 sends workers home all day wants that done without the press, and only for what those workers left.
 
 **Why.** Tidy is a press by decision: the user sees the whole list before anything goes. Doing it by itself is a policy
