@@ -13,6 +13,7 @@ import { issueWords, offOwnSchema, ownFact } from '../bridge/own-facts.ts'
 import { towerFact } from '../bridge/events.ts'
 import { streamFacts } from '../bridge/streams.ts'
 import { frozen } from '../shared/frozen.ts'
+import { undeclaredIn } from '../shared/json-schema.ts'
 import { containedText, createItem, deleteItem, itemPath, itemsIn, itemText, putItem, renameItem, writeItem } from '../collections.ts'
 import type { OutsideError } from '../inside.ts'
 import { hostRequest } from '../machine.ts'
@@ -41,7 +42,8 @@ type HeldParse = { modifiedAt: number; parsed: unknown }
 
 /**
  * The store members of an extension's ctx, and `attach`, which folds the streams `start` returned a `reduce` for; `stop`
- * ends those folds. `itemOutside` hears of each contributed item a link takes outside its extension's folder, which
+ * ends those folds. `undeclared` hears of the members a fact appended holds that its code's schema doesn't name.
+ * `itemOutside` hears of each contributed item a link takes outside its extension's folder, which
  * a fold lists unread.
  */
 export const storesOf = (
@@ -51,6 +53,7 @@ export const storesOf = (
   on: (project: string) => boolean,
   stores: () => ExtensionStores[],
   itemOutside: (cap: string, collection: string, err: OutsideError) => void,
+  undeclared: (cap: string, stream: string, code: string, members: string[]) => void,
 ) => {
   const { paths } = config
   const { manifest, provides } = a
@@ -155,11 +158,13 @@ export const storesOf = (
   const ctx: StoresCtx = {
     streams: {
       append: async (name, at, code, fact) => {
-        const { stream, dir } = streamOf(name, at)
+        const { declared, stream, dir } = streamOf(name, at)
         const own = ownFact(a, name, code, fact)
         if (own.t === 'unknown') throw new Error(`${name} declares no fact code ${code}`)
         if (own.t === 'off') throw new Error(`${own.what}: ${issueWords(own.issues)}`)
         appendFact(dir, stream, Date.now(), code, own.value, `${a.id}@${manifest.version}`)
+        const members = undeclaredIn(declared.facts[code].schema, own.value)
+        if (members.length) undeclared(provides, name, code, members)
       },
       read: (name, at, window = {}) => {
         const { dir } = streamOf(name, at)

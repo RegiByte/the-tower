@@ -370,7 +370,9 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   implementation and only the stamp says who wrote a fact once its writer is replaced or gone. The schema is open: one closing
   an object to the keys it names is `invalid`
   ([`closedFacts`](ref:hub/src/bridge/extensions.ts#closedFacts)), since every implementation of the capability reads
-  the stream and would read past a fact with one more field. It refuses a manifest whose `requires.tower` reaches the
+  the stream and would read past a fact with one more field. A member an appended fact holds that its schema doesn't
+  name is written and said once, a `contract` note ([`undeclaredIn`](ref:hub/src/shared/json-schema.ts#undeclaredIn)),
+  so a writer reserves a member's type before another implementation types it otherwise. It refuses a manifest whose `requires.tower` reaches the
   rule's version and warns one below it, so a manifest written before the rule keeps running and is told the fix. Its closed months are
   archived as the core's are ([[log-retention]]). ctx carries `streams`, `facts` (logged through the host's `fact`,
   [[let-go]]), `collections` and `own` ([`storesOf`](ref:hub/src/tower/stores.ts#storesOf)): each `reduce` folded by
