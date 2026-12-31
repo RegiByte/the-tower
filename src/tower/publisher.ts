@@ -14,7 +14,7 @@ import type { Writable } from 'node:stream'
 import { defineResource, type StartedResource } from 'braided'
 import type { PerfResource, Cause } from './perf.ts'
 import { logged } from '../logged.ts'
-import { allCards, archiveOf, boardOf as boardFrom, withDismissed, callsignLookup, cardReads, cardReadsOf, heardMovesAt, placedOn, snoozeEndsAt, presentBuild, presentCards, type Board, type Card, type CardReads, type PresentBuild, type PendingMail, type SystemView, type Viewers } from '../bridge/board.ts'
+import { allCards, archiveOf, boardOf as boardFrom, withDismissed, callsignLookup, cardReads, cardReadsOf, heardMovesAt, placedOn, snoozeEndsAt, presentBuild, presentCards, type Board, type Card, type CardReads, type PresentBuild, type PendingCounts, type PendingMail, type SystemView, type Viewers } from '../bridge/board.ts'
 import { MARKS_STREAM, marksStep, NO_MARKS, seenTurns, type Marks, type Snooze, type Snoozing, type Waking } from '../bridge/marks.ts'
 import { appendFact } from '../streams.ts'
 import { systemStreamPath } from '../shared/paths.ts'
@@ -201,9 +201,11 @@ export const publisher = defineResource({
      * starts after the publisher, names them (`mailFrom`).
      */
     let mailOf: () => PendingMail[] = () => []
+    let pendingOf: () => PendingCounts = () => new Map()
     let unmailed = () => {}
-    const mailFrom = (read: () => PendingMail[], onChange: (listener: () => void) => () => void) => {
-      mailOf = read
+    const mailFrom = (reads: { userMail: () => PendingMail[]; pendingCounts: () => PendingCounts }, onChange: (listener: () => void) => () => void) => {
+      mailOf = reads.userMail
+      pendingOf = reads.pendingCounts
       unmailed = onChange(changed)
       changed()
     }
@@ -236,6 +238,7 @@ export const publisher = defineResource({
         viewers: viewersNow(),
         marks: marks.state() as Marks,
         mail: mailOf(),
+        pending: pendingOf(),
         pressure: system.pressure().pressure,
         now: Date.now(),
       }

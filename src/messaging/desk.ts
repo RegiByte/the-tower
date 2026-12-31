@@ -23,7 +23,7 @@ import { threadKinds } from '../shared/homes.ts'
 import { projectDirs, repoName } from '../shared/repos.ts'
 import { check, notWorker, type World } from './check.ts'
 import type { Draft, Fact, FollowFact, Message, PostFact, UnfollowFact } from './facts.ts'
-import { channelNamed, channelsOf, clearedAt, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, reachOf as recipientsOf, recentThreads, sent, thread, type Page, type State } from './fold.ts'
+import { channelNamed, channelsOf, clearedAt, countsByHome, enriched, atHome, followers, followsOf, history, isWorkerInbox, paged, pairOf, peersOf, placeIn, pending, reach, reachOf as recipientsOf, recentThreads, sent, thread, type Page, type State } from './fold.ts'
 import { documentCopy, documentParticipants, documentReader, documentHolders, homeOfFile, pathInMessage, worktreeOnly } from './document-reads.ts'
 import { subjectsNamed, subjectViews, type SubjectReads } from './subjects.ts'
 import { absolutePath, type Checkout } from './documents.ts'
@@ -949,6 +949,15 @@ export const messagingDesk = (deps: DeskDeps) => {
     return userMailHeld.mail
   }
 
+  /** Each worker's pending messages counted by home, by worker key, counted once per state the log holds. */
+  let pendingHeld: { state: State; counts: Map<string, Record<string, number>> } | undefined
+  const pendingCounts = (): Map<string, Record<string, number>> => {
+    const now = state()
+    if (!now) return new Map()
+    if (pendingHeld?.state !== now) pendingHeld = { state: now, counts: countsByHome(now) }
+    return pendingHeld.counts
+  }
+
   /** Calls `listener` once the log opens and after each fact its writer writes, by any path, until the returned function is called. */
   const onChange = (listener: () => void) => {
     listeners.add(listener)
@@ -956,5 +965,5 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const documentFile = (home: string, checkout: string | undefined) => documentCopy({ home, checkout }, checkouts(), documentHolders(workers().cards))?.file
-  return { open, close, verbs, reads, live, state, userMail, onChange, documentFile }
+  return { open, close, verbs, reads, live, state, userMail, pendingCounts, onChange, documentFile }
 }
