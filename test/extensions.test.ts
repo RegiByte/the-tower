@@ -655,6 +655,8 @@ test("a later schema narrows an earlier one where it takes less: a member gone, 
     { at: 'role', words: 'is gone (removed or renamed)' },
   ])
   assert.deepEqual(narrowings({ type: 'string' }, { anyOf: [{ const: 'a' }, { type: 'string' }] }), [])
+  const ab = { type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } } }
+  assert.deepEqual(narrowings(ab, { ...ab, anyOf: [{ properties: { c: { type: 'number' } } }, { properties: { d: { type: 'number' } }, required: ['d'] }] }), [])
   const map = (priority: object) => ({ type: 'object', additionalProperties: { type: 'object', properties: { priority } } })
   assert.deepEqual(narrowings(map({ type: 'string' }), map({ type: 'number' })), [{ at: '{}.priority', words: 'changes type from string to number' }])
 })
