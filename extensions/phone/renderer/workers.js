@@ -89,25 +89,35 @@ export const workersLine = (board) => {
   return `${n} on duty · ${board.floors.length} floor${board.floors.length === 1 ? '' : 's'}`
 }
 
-/** Crews flattened to their workers, each before its crew. @param {PastCrew[]} crews @returns {Card[]} */
-const flat = (crews) => crews.flatMap(({ card, crew }) => [card, ...flat(crew)])
+/** Crews flattened to their workers, each before its crew, with how deep it stands. @param {PastCrew[]} crews @returns {{ card: Card, depth: number }[]} */
+const flat = (crews, depth = 0) => crews.flatMap(({ card, crew }) => [{ card, depth }, ...flat(crew, depth + 1)])
 
-/** A past worker's row: its lamp, callsign, when it started, and what its last conversation was about. @param {Card} c */
-const pastRowHtml = (c) => {
+/** The deepest indent a row of a crew takes: hires deeper still are drawn at it, so a narrow screen keeps room for the row. */
+const DEEPEST = 3
+
+/** A row's indent under the worker it reports to. @param {number} depth */
+const depthStyle = (depth) => (depth ? ` style="--depth:${Math.min(depth, DEEPEST)}"` : '')
+
+/** A past worker's row: its lamp, callsign, when it started, and what its last conversation was about. @param {Card} c @param {number} depth */
+const pastRowHtml = (c, depth) => {
   const conv = c.conversations.at(-1)
   const said = conv?.answer ?? conv?.prompt
-  return `<a class="row ${esc(c.attention)}" id="${domId('past', c.id)}" href="#w/${encodeURIComponent(c.id)}"><span class="lamp"></span><span class="main"><span class="top"><span class="call">${esc(c.callsign)}</span>${
+  return `<a class="row past ${esc(c.attention)}" id="${domId('past', c.id)}" href="#w/${encodeURIComponent(c.id)}"${depthStyle(depth)}><span class="lamp"></span><span class="main"><span class="top"><span class="call">${esc(c.callsign)}</span>${
     c.shown.length ? `<span class="shown">${c.shown.length} shown</span>` : ''
   }<span class="age">${esc(when(c.startedAt))}</span></span><span class="gist">${esc(said ? plain(said) : 'no conversation')}</span></span></a>`
 }
 
+/** A worker on duty heading past workers it hired: its lamp and callsign, and that it is on duty. @param {Card} c @param {number} depth */
+const hirerRowHtml = (c, depth) =>
+  `<a class="row past ${esc(lampOf(c))}" id="${domId('past', c.id)}" href="#w/${encodeURIComponent(c.id)}"${depthStyle(depth)}><span class="lamp"></span><span class="main"><span class="top"><span class="call">${esc(c.callsign)}</span><span class="age">on duty</span></span></span></a>`
+
 /**
- * A floor's past workers matching `words`, by crew; `archive` undefined while it is read, a string why it couldn't be.
+ * A floor's past workers matching `words`, by crew, each hire indented under the worker it reports to; `archive` undefined while it is read, a string why it couldn't be.
  * @param {Floor} f @param {Card[] | string | undefined} archive @param {string[]} words
  */
 export const goneRowsHtml = (f, archive, words) => {
   if (archive === undefined) return '<p class="empty">Reading the archive…</p>'
   if (typeof archive === 'string') return `<p class="empty">The archive can't be read: ${esc(archive)} <button type="button" class="act" data-archive-read>Read it again</button></p>`
   const past = flat(pastMatching(pastCrews(f, archive), words))
-  return past.map(pastRowHtml).join('') || `<p class="empty">${words.length ? 'No past worker matches.' : 'No worker of this floor has gone home.'}</p>`
+  return past.map(({ card, depth }) => (card.onDuty ? hirerRowHtml(card, depth) : pastRowHtml(card, depth))).join('') || `<p class="empty">${words.length ? 'No past worker matches.' : 'No worker of this floor has gone home.'}</p>`
 }

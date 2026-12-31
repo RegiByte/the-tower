@@ -76,7 +76,13 @@ export const mount: Mount = (host, { tower, board: first, subject, kit }) => {
     ${c.conversations.map(conversationHtml).join('') || '<div class="conv"><i class="what">no conversation</i></div>'}
   </div>`
 
-  const crewsHtml = (crews: PastCrew[]): string => crews.map(({ card, crew }) => pastHtml(card) + (crew.length ? `<div class="crew tree">${crewsHtml(crew)}</div>` : '')).join('')
+  /** A worker on duty heading past workers it hired: its name, opening its card, and that it is on duty. */
+  const hirerHtml = (c: Card) =>
+    `<div class="past ${c.attention}" data-card="${esc(c.id)}">
+    <div class="head" data-tip="${statusName(c)}"><span class="lamp"></span><a class="call" role="link" tabindex="0" data-card="${esc(c.id)}">${esc(c.callsign)}</a><span class="when">on duty</span></div>
+  </div>`
+
+  const crewsHtml = (crews: PastCrew[]): string => crews.map(({ card, crew }) => (card.onDuty ? hirerHtml(card) : pastHtml(card)) + (crew.length ? `<div class="crew tree">${crewsHtml(crew)}</div>` : '')).join('')
 
   /** The floor's archive, read again as its `archiveKey` moves: the cards read before are drawn until the next read lands. */
   const archive = loop({

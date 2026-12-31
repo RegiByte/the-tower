@@ -25,12 +25,25 @@ test('the archive goes by crew: hires under the worker they report to in the ord
   assert.equal(pastSize(crews), 6)
 })
 
-test("a hire whose hirer is not past heads its own crew; a worker's earlier lives follow its latest one", () => {
-  const hire = card('hire', 20, { reportsTo: 'on-duty' })
+test("a hire whose hirer is not on the floor heads its own crew; a worker's earlier lives follow its latest one", () => {
+  const hire = card('hire', 20, { reportsTo: 'elsewhere' })
   const first = card('lead', 10, { continuedBy: { id: 'lead-2', callsign: 'LEAD' } })
   const second = card('lead-2', 30, { callsign: 'LEAD' })
   const theirs = card('theirs', 25, { reportsTo: 'lead-2' })
   assert.deepEqual(lines(pastCrews(floor([]), [hire, first, second, theirs])), ['LEAD', '  THEIRS', 'LEAD', 'HIRE'])
+})
+
+test('a hire whose hirer is on duty is drawn under it, and under whoever on duty that hirer reports to; they count as no past worker', () => {
+  const chief = card('chief', 5, { onDuty: true })
+  const lead = card('lead', 10, { onDuty: true, reportsTo: 'chief' })
+  const idle = card('idle', 12, { onDuty: true, reportsTo: 'chief' })
+  const hire = card('hire', 20, { reportsTo: 'lead' })
+  const reviewer = card('reviewer', 30, { reportsTo: 'hire' })
+  const crews = pastCrews(floor([chief, lead, idle]), [hire, reviewer])
+  assert.deepEqual(lines(crews), ['CHIEF', '  LEAD', '    HIRE', '      REVIEWER'])
+  assert.equal(pastSize(crews), 2)
+  assert.deepEqual(lines(pastMatching(crews, ['reviewer'])), ['REVIEWER'])
+  assert.deepEqual(lines(pastMatching(crews, ['lead'])), [], 'a hirer on duty stays only over a crew that matches')
 })
 
 test('a filter keeps the crew order: a matching hire of a worker that does not match takes its place', () => {
