@@ -13,6 +13,7 @@
     "client.selection.js#FORMATS",
     "client.selection.js#PARTS",
     "client.selection.js#gestures",
+    "client.selection.js#keptName",
     "client.selection.js#picker",
     "client.selection.js#runsOf",
     "client.selection.js#tally",

@@ -39,13 +39,24 @@ const claimed = (s: NonNullable<View['subjects']>[number]) => {
 }
 const names = (people: Party[]) => people.map((p) => p.name).join(', ')
 
-const letter = (m: View, home: string, clock: Clock): Letter => ({
+/** The words each message's review field says, by its number, as the reviews extension gives them; none while it doesn't run. */
+type Fields = Record<string, string[]>
+
+const fieldsOf = async (ctx: CallCtx, messages: View[]): Promise<Fields | ApiError> => {
+  const read = ctx.deps.reviews?.read.fields
+  if (!read || !messages.length) return {}
+  const got = await read({}, { ids: messages.map((m) => m.n).join(',') }) as { fields: Fields } | ApiError
+  return isApiError(got) ? got : got.fields
+}
+
+const letter = (m: View, home: string, clock: Clock, fields: Fields): Letter => ({
   author: m.author.name, n: m.n, threadSize: m.threadSize, direct: m.home.startsWith('inbox:'), root: m.root, at: Date.parse(m.at), text: m.text,
   home,
   heading: [m.author.name, m.home.startsWith('inbox:') && m.home !== 'inbox:' + m.author.w ? 'To ' + home : 'In ' + home, 'm' + m.n, m.re && 'reply to m' + m.re + ' in m' + m.root].filter(Boolean).join(' · '),
   notes: [
     ...(m.addressed ? ['To ' + names(m.addressed)] : []),
     ...(m.reached.length ? ['Reached ' + names(m.reached)] : []),
+    ...(fields[m.n] ?? []),
     ...(m.refs ?? []).map((r) => 'Source: ' + source(r, m.subjects)),
     ...(m.subjects ?? []).filter((s) => s.link !== undefined).map(claimed),
     ...(m.reactions ?? []).map((r) => r.emoji + ' ' + names(r.by)),
@@ -60,7 +71,9 @@ const activity = async (ctx: CallCtx, clock: Clock, query: Record<string, string
   for (;;) {
     const page = await ctx.read('messaging/activity', {}, { ...query, after: String(after), limit: '500' }) as Page | ApiError
     if (isApiError(page)) return page
-    for (const m of page.messages) lines.push(letter(m, page.names[m.home], clock))
+    const fields = await fieldsOf(ctx, page.messages)
+    if (isApiError(fields)) return fields
+    for (const m of page.messages) lines.push(letter(m, page.names[m.home], clock, fields))
     if (page.messages.length < 500) return lines
     after = page.messages.at(-1)!.n
   }

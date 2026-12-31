@@ -9,17 +9,26 @@ const VERDICT_WORDS = new Set(['ship', 'fix first', 'rethink'])
 
 const when = (at: string | number) => stamp(new Date(at))
 
-/** What a message is beside its words: what it answers, its field, and its marks. */
-const headOf = (m: HomeMessage, side: Set<string>): string => {
+/**
+ * What a message's review field says, as words: its finding (`finding risk`), or its verdict, the heads it read and why it doesn't count
+ * when it doesn't, or that a field no reviews verb wrote counts for nothing; none for a message with no field. `side`:
+ * the author's side of its round, by worker key.
+ */
+export const fieldWords = (m: Pick<HomeMessage, 'w' | 'x' | 'via'>, side: ReadonlySet<string>): string[] => {
   const field = fieldOf(m)
-  const parts = [`m${m.n}`, m.author.name, when(m.at)]
-  if (m.re !== undefined && m.re !== m.root) parts.push(`re m${m.re}`)
-  if (field && 'finding' in field) parts.push(field.finding)
+  if (field && 'finding' in field) return [`finding ${field.finding}`]
   if (field && 'verdict' in field) {
     const counts = side.has(m.w) ? ": from the author's side, it doesn't count" : m.w === USER && field.verdict === 'ship' ? ": the user's ship doesn't count, only a hold" : ''
-    parts.push(`verdict ${field.verdict}${field.heads.length ? ` on ${field.heads.map((h) => `${h.repo} ${h.sha}`).join(', ')}` : ', every head'}${counts}`)
+    return [`verdict ${field.verdict}${field.heads.length ? ` on ${field.heads.map((h) => `${h.repo} ${h.sha}`).join(', ')}` : ', every head'}${counts}`]
   }
-  if (!field && m.x?.reviews !== undefined) parts.push('x.reviews not written by a reviews verb: not counted')
+  return m.x?.reviews !== undefined ? ['x.reviews not written by a reviews verb: not counted'] : []
+}
+
+/** What a message is beside its words: what it answers, its field, and its marks. */
+const headOf = (m: HomeMessage, side: Set<string>): string => {
+  const parts = [`m${m.n}`, m.author.name, when(m.at)]
+  if (m.re !== undefined && m.re !== m.root) parts.push(`re m${m.re}`)
+  parts.push(...fieldWords(m, side))
   const resolved = resolvedBy(m)
   if (resolved) parts.push(`resolved by ${resolved.by.name}`)
   for (const l of m.labels ?? []) if (l.word !== RESOLVED) parts.push(`label ${l.word}${VERDICT_WORDS.has(l.word) ? ' (a label, not a verdict: `tower x reviews verdict` gives one)' : ''}`)
