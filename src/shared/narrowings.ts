@@ -109,6 +109,14 @@ const shapeNarrowings = (before: Schema, after: Schema, at: string): Narrowing[]
   ]
 }
 
+/** A schema with one of its branches joined in: the branch's members and required ones beside its own. */
+const withBranch = (schema: Schema, branch: Schema): Schema => ({
+  ...schema,
+  ...branch,
+  ...((isObject(schema.properties) || isObject(branch.properties)) && { properties: { ...(isObject(schema.properties) ? schema.properties : {}), ...(isObject(branch.properties) ? branch.properties : {}) } }),
+  ...((Array.isArray(schema.required) || Array.isArray(branch.required)) && { required: [...(Array.isArray(schema.required) ? schema.required : []), ...(Array.isArray(branch.required) ? branch.required : [])] }),
+})
+
 /**
  * Every way `after` takes less than `before`, at `at` and below it. A later schema that grows by branches (`anyOf` or
  * `oneOf`, one value growing to one or many) where the earlier had none takes what it took when one branch, with the
@@ -118,7 +126,7 @@ export const narrowings = (before: Schema, after: Schema, at = ''): Narrowing[] 
   const branches = branchesOf(after).filter(isObject)
   const { anyOf: _, oneOf: __, ...rest } = after
   const shaped = branches.length && !branchesOf(before).length
-    ? branches.map((branch) => shapeNarrowings(before, { ...rest, ...branch }, at)).reduce((least, each) => (each.length < least.length ? each : least))
+    ? branches.map((branch) => shapeNarrowings(before, withBranch(rest, branch), at)).reduce((least, each) => (each.length < least.length ? each : least))
     : shapeNarrowings(before, after, at)
   return [...valueNarrowings(before, after, at), ...shaped]
 }
