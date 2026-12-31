@@ -2206,7 +2206,9 @@ test("server: reviews/landing judges each repo's head on the current round as a 
   const inside = await command('spawn', { project: 'lab', callsign: 'QUILL-07' })
   assert.equal((await post('reviews/verdict', { project: 'lab', on: 'main', verdict: 'ship', heads: [head] }, callerHeaders(inside.id))).status, 200)
   assert.deepEqual((await landing()).repos.map((r) => r.problems.map((p) => p.t)), [['no-ship']], 'a worker in the checkout is on the author\'s side')
-  assert.equal((await post('reviews/verdict', { project: 'lab', on: 'main', verdict: 'fix first', heads: [head] })).status, 200)
+  const hold = JSON.parse((await post('reviews/verdict', { project: 'lab', on: 'main', verdict: 'fix first' })).body) as { n: number }
+  const stampedHold = (await roundAt('lab', 'main')).current!.messages.find((m) => m.n === hold.n)!.x!.reviews
+  assert.deepEqual(stampedHold, { verdict: 'fix first', heads: [{ repo: 'lab', sha: head }] }, "the user's hold names the heads it held")
   assert.deepEqual((await landing()).repos.map((r) => r.problems.map((p) => p.t)), [['held']], "the user's verdict holds")
   assert.equal((await post('messaging/ack', { ids: [fixed.n] })).status, 200, "the author's answer waited for the user")
 })
