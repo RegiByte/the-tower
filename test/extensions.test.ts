@@ -646,6 +646,15 @@ test("a later schema narrows an earlier one where it takes less: a member gone, 
   assert.deepEqual(narrowings({ enum: ['a', 'b'] }, { type: 'string', enum: ['a', 'b'] }), [])
   assert.deepEqual(narrowings({ anyOf: [{ type: 'string' }, { type: 'number' }] }, { type: ['string', 'number'] }), [])
   assert.deepEqual(narrowings({ anyOf: [{ type: 'string' }, { type: 'number' }] }, { type: 'string' }), [{ at: '', words: 'changes type from string or number to string' }])
+  const one = { type: 'object', properties: { key: { type: 'string' }, role: { type: 'string' } } }
+  assert.deepEqual(narrowings(one, { anyOf: [one, { type: 'array', items: one }] }), [])
+  assert.deepEqual(narrowings({ type: 'object', properties: { assignee: one } }, { type: 'object', properties: { assignee: { anyOf: [one, { type: 'array', items: one }] } } }), [])
+  assert.deepEqual(narrowings({ type: 'string', maxLength: 200 }, { anyOf: [{ type: 'string', maxLength: 200 }, { type: 'array', items: { type: 'string' } }] }), [])
+  assert.deepEqual(narrowings(one, { anyOf: [{ type: 'object', properties: {} }, { type: 'array', items: one }] }), [
+    { at: 'key', words: 'is gone (removed or renamed)' },
+    { at: 'role', words: 'is gone (removed or renamed)' },
+  ])
+  assert.deepEqual(narrowings({ type: 'string' }, { anyOf: [{ const: 'a' }, { type: 'string' }] }), [])
   const map = (priority: object) => ({ type: 'object', additionalProperties: { type: 'object', properties: { priority } } })
   assert.deepEqual(narrowings(map({ type: 'string' }), map({ type: 'number' })), [{ at: '{}.priority', words: 'changes type from string to number' }])
 })

@@ -94,6 +94,10 @@ type Shapes = { provides: string; major: number; schemas: Record<string, Record<
 
 const ShapesFile = z.looseObject({ provides: z.string(), major: z.int().nonnegative(), schemas: z.record(z.string(), z.record(z.string(), z.unknown())) })
 
+/** The `x` names of a manifest's projections: each is the schema of the fact it projects, compared under the fact's own name. */
+const projectedNames = (manifest: Manifest): Set<string> =>
+  new Set(Object.entries(manifest.folds ?? {}).flatMap(([at, spec]) => Object.values(spec.project ?? {}).map((p) => `x.${at}.${p!.from.slice('fact:'.length)}`)))
+
 /** Where a shape's schema sits in its manifest, from its contract name: `streams.log.a` at `streams.log.facts.a.schema`. */
 const shapePath = (name: string): string => {
   const [kind, ...rest] = name.split('.')
@@ -122,11 +126,12 @@ export const frozenShapes = (manifest: Manifest, held: Shapes | undefined): { sh
   const major = versionOf(manifest.version)[0]
   const before = held && held.major === major && held.provides === capabilityOf(manifest) ? held.schemas : {}
   const narrowed: string[] = []
+  const projected = projectedNames(manifest)
   const schemas = Object.fromEntries(
     Object.entries(shapesOf(manifest)).map(([name, schema]) => {
       const was = before[name]
       const lost = was ? narrowings(was, schema) : []
-      narrowed.push(...lost.map((n) => `${n.at ? `${name}.${n.at}` : name} ${n.words}`))
+      if (!projected.has(name)) narrowed.push(...lost.map((n) => `${n.at ? `${name}.${n.at}` : name} ${n.words}`))
       return [name, lost.length ? was : schema]
     }),
   )
@@ -139,7 +144,9 @@ export const frozenShapes = (manifest: Manifest, held: Shapes | undefined): { sh
  */
 const narrowedShapes = (manifest: Manifest, shapes: Shapes, whose: string): LoadProblem[] => {
   if (versionOf(manifest.version)[0] !== shapes.major || capabilityOf(manifest) !== shapes.provides) return []
+  const projected = projectedNames(manifest)
   return Object.entries(shapesOf(manifest)).flatMap(([name, schema]) => {
+    if (projected.has(name)) return []
     const was = shapes.schemas[name]
     const lost = was ? narrowings(was, schema) : []
     return lost.length
