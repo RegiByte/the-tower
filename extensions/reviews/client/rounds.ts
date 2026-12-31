@@ -235,6 +235,9 @@ export const landingProblems = (round: Round, side: string[], head: Head, { carr
   ]
 }
 
+/** Why a `resolved` mark leaves a hold standing, in the words a refusal and a view both use: the user's hold, or a reviewer's. */
+export const keptHoldWhy = (user: boolean): string => (user ? "only the user takes back the user's hold" : "the author's side can't clear a reviewer's hold")
+
 /** What a refusal says of one problem: what is missing, and who can act. */
 export const landingProblemText = (p: RoundProblem): string => {
   switch (p.t) {
@@ -244,7 +247,7 @@ export const landingProblemText = (p: RoundProblem): string => {
         ...p.missing.map((m) => `m${m.m} names ${m.sha} in ${p.repo}, which this clone does not hold: fetch it, or ask for a ship of ${p.head}.`),
       ].join('\n')
     case 'held':
-      return `Held by ${p.verdict} m${p.m} (${p.by}) on this change: a later ship from a reviewer, or its \`resolved\` mark by ${p.user ? 'the user' : "someone outside the author's side"}, clears it.${p.ignored ? ` Its \`resolved\` mark by ${p.ignored} doesn't withdraw it: ${p.user ? "only the user takes back the user's hold" : "the author's side can't clear a reviewer's hold"}.` : ''} Once the fixes are in, answering it (\`tower x reviews note --re m${p.m}\`) reaches its writer for a re-check; a reviewer no longer on duty needs a fresh review.`
+      return `Held by ${p.verdict} m${p.m} (${p.by}) on this change: a later ship from a reviewer, or its \`resolved\` mark by ${p.user ? 'the user' : "someone outside the author's side"}, clears it.${p.ignored ? ` Its \`resolved\` mark by ${p.ignored} doesn't withdraw it: ${keptHoldWhy(p.user === true)}.` : ''} Once the fixes are in, answering it (\`tower x reviews note --re m${p.m}\`) reaches its writer for a re-check; a reviewer no longer on duty needs a fresh review.`
     case 'unanswered':
       return `m${p.m} ${p.severity} by ${p.by} has no answer from the author's side: \`tower x reviews note --re m${p.m}\`, or mark it resolved (\`tower x reviews resolve m${p.m}\`).`
     case 'open':
