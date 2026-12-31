@@ -531,6 +531,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `MenuPin` | `/lib/palette.js` | A line a region can draw beside the menu's subject, by the id the layout pins it by. |
 | `menuPins` | `/lib/palette.js` | The lines of `m` a region holding `holds` can draw, each once, by the id its layout pins it by: an extension's action by its own id (`actionId`) where the region holds its kind, any other line by the line's id. |
 | `MenuSub` | `/lib/palette.js` | Lines under one name, drawn as a submenu. |
+| `messageFields` | `/lib/board.js` | The fields of a message's own blocks: one per member of each block the read rules `checked`, its schema the one its place declares, served as `<cap>/message.<at>`, with the implementation that wrote it and the message's time. |
 | `messageReferences` | `/lib/view.js` | Message numbers (`m412`) in rendered text outside links and code, with their offsets. |
 | `messageSubject` | `/lib/board.js` | A message of the tower's messaging as a renderer draws it, a viewer subject, never on the board, a child of its thread: its number `n`, its thread's `root`, its `home` and its author's key, and its words as written, markdown, as its `body`, so what reads a subject's text reads them. |
 | `mixOklab` | `/lib/design.js` | `color-mix(in oklab, a percent%, b)` of two `#rrggbb` colours, for surfaces that can't take CSS (canvas, WebGL). |

@@ -977,5 +977,13 @@ export const messagingDesk = (deps: DeskDeps) => {
   }
 
   const documentFile = (home: string, checkout: string | undefined) => documentCopy({ home, checkout }, checkouts(), documentHolders(workers().cards))?.file
-  return { open, close, verbs, reads, live, state, userMail, pendingCounts, onChange, documentFile }
+  /** Message `n` as a read of messages gives it, or why it can't be read. */
+  const messageView = (n: number): MessageView | ApiError => {
+    const w = writer()
+    if (isError(w)) return w
+    const state = w.state()
+    return state.msgs.has(n) ? viewsOf(state, [n])[0]! : apiError('not_found', `${messageLabel(n)} is no message: \`tower m pending\` or \`tower m read #<channel>\` show message numbers`)
+  }
+
+  return { open, close, verbs, reads, live, state, userMail, pendingCounts, onChange, documentFile, messageView }
 }

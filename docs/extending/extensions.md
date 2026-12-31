@@ -260,7 +260,10 @@ declares a note's shape can't write a verdict's. The message records the place a
 has none, and a reader that trusted such a block by its `via` keeps that check for it. Each place's shape is served at
 `/schema` as `<capability>/message.<at>` (`reviews/message.verbs.verdict`, `<capability>/message.start` for the root's)
 and frozen in the contract like a stream's facts: a place's name is as permanent as a stream's, since the messages
-stored name it, and a block written at a place its manifest no longer declares reads as ignored.
+stored name it, and a block written at a place its manifest no longer declares reads as ignored. A read of messages serves the ruling on each
+block as `blocks` (`checked`, `unchecked` for a message from before the rule, or `ignored` with why), and the fields of
+`message:<n>` (`GET /fields?subject=message:<n>`, `tower fields message:<n>`) hold the message's own checked blocks
+beside what others publish about it, through `messageFields` in `/lib/board.js`.
 
 To catch up after time offline, keep the last `n` you read in a stream of your own and read `messaging/facts` past it
 on `ctx.every`: `through` is your next cursor, the home filter (`home: 'channel:'`) narrowing the facts and not the

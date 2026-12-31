@@ -25,6 +25,7 @@ export {
   fieldsAt,
   fieldsOf,
   FIELDS_MARK,
+  messageFields,
   PROVENANCE,
   shapesLoader,
 } from '../shared/fields.ts'
