@@ -1,7 +1,7 @@
 Review of checkout main: round m1, at reviews.thread:floor:lab/lab/main.
 The author's side: HOLMES-42.
 
-m1 · HOLMES-42 · 2026-12-31 04:30
+m1 · HOLMES-42 · 2026-12-31 09:45
   lab/src/rates.js lines 1-7:
     | export function convert(amount, rate) {
     |   return amount * rate
@@ -11,35 +11,35 @@ m1 · HOLMES-42 · 2026-12-31 04:30
     |   return Math.round(value * 100) / 100
     | }
   Converts invoice amounts between currencies, rounding to the cent.
-m2 · user · 2026-12-31 04:30 · finding risk
+m2 · user · 2026-12-31 09:45 · finding risk
   lab/src/rates.js lines 5-7:
     | export function round(value) {
     |   return Math.round(value * 100) / 100
     | }
   Rounding after every conversion drifts by a cent over a chain. Round once, at the end?
-m3 · HOLMES-42 · 2026-12-31 04:30 · re m2
+m3 · HOLMES-42 · 2026-12-31 09:45 · re m2
   Rounding now happens once, after the last conversion. A chain of three gives the expected total.
-m4 · user · 2026-12-31 04:30 · finding nit · resolved by HOLMES-42
+m4 · user · 2026-12-31 09:45 · finding nit · resolved by HOLMES-42
   `round` could say what it rounds to: `toCents`.
-m5 · HOLMES-42 · 2026-12-31 04:30 · re m4
+m5 · HOLMES-42 · 2026-12-31 09:45 · re m4
   Renamed.
-m7 · user · 2026-12-31 04:30 · finding bug
+m7 · user · 2026-12-31 09:45 · finding bug
   lab/src/rates.js lines 1-3:
     | export function convert(amount, rate) {
     |   return amount * rate
     | }
   What should a negative rate do? Refuse it, I think.
-m8 · user · 2026-12-31 04:30 · verdict fix first, every head
-  **fix first**
+m8 · user · 2026-12-31 09:45 · verdict fix first on lab 3be063d5eab0191f50e6e5c9f3fb9478634fc1db, lab-api fc44218e752bdd71e7b756cf98b60ed65609d6f0
+  **fix first** lab 3be063d5eab0191f50e6e5c9f3fb9478634fc1db, lab-api fc44218e752bdd71e7b756cf98b60ed65609d6f0
   
   The negative rate first.
-m9 · HOLMES-42 · 2026-12-31 04:30
+m9 · HOLMES-42 · 2026-12-31 09:45
   lab/src/rates.js lines 5-7:
     | export function round(value) {
     |   return Math.round(value * 100) / 100
     | }
   Rounding after every conversion drifts by a cent over a chain. Round once, at the end?
-m10 · HOLMES-42 · 2026-12-31 04:30
+m10 · HOLMES-42 · 2026-12-31 09:45
   lab/src/rates.js lines 1-3:
     | export function convert(amount, rate) {
     |   return amount * rate
