@@ -17,7 +17,7 @@ import { undeclaredIn } from '../shared/json-schema.ts'
 import { containedText, createItem, deleteItem, itemPath, itemsIn, itemText, putItem, renameItem, writeItem } from '../collections.ts'
 import type { OutsideError } from '../inside.ts'
 import { hostRequest } from '../machine.ts'
-import { streamFolder, type FoldCtx, type Item, type ParsedItem, type StartCtx, type Started, type StreamAt, type StreamFact } from '../shared/extensions.ts'
+import { stampOf, streamFolder, type FoldCtx, type Item, type ParsedItem, type StartCtx, type Started, type StreamAt, type StreamFact } from '../shared/extensions.ts'
 import type { OwnAt } from '../bridge/folds.ts'
 import { projectStreamPath, systemStreamPath } from '../shared/paths.ts'
 import { TOWER_WIDE, type CollectionItem } from '../shared/model.ts'
@@ -162,7 +162,7 @@ export const storesOf = (
         const own = ownFact(a, name, code, fact)
         if (own.t === 'unknown') throw new Error(`${name} declares no fact code ${code}`)
         if (own.t === 'off') throw new Error(`${own.what}: ${issueWords(own.issues)}`)
-        appendFact(dir, stream, Date.now(), code, own.value, `${a.id}@${manifest.version}`)
+        appendFact(dir, stream, Date.now(), code, own.value, stampOf(a.id, manifest.version))
         const members = undeclaredIn(declared.facts[code].schema, own.value)
         if (members.length) undeclared(provides, name, code, members)
       },

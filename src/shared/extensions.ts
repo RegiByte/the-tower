@@ -1496,6 +1496,12 @@ export const messageShapes = (manifest: Manifest): [at: string, shape: Record<st
   ]
 }
 
+/**
+ * The implementation that writes a stream line or a message, as both record it: `<extension id>@<version>`, the
+ * version resolved (`triage-pro@1.2`). @since 2.%NEXT:tower%
+ */
+export const stampOf = (id: string, version: string): `${string}@${string}` => `${id}@${version}`
+
 /** The capability an extension provides: its `provides`, or its id. */
 export const capabilityOf = (manifest: Pick<Manifest, 'id' | 'provides'>): string => manifest.provides ?? manifest.id
 

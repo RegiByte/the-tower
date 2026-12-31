@@ -20,7 +20,7 @@ import { rendererRegions } from './renderers.ts'
 import { runProcess } from './run.ts'
 import { claudeOnlyIn, skillsIn } from './skills.ts'
 import { API_VERSION } from './shared/api.ts'
-import { BUNDLED, capabilityOf, Manifest, meets, type ExtensionView, type RunResult } from './shared/extensions.ts'
+import { BUNDLED, capabilityOf, Manifest, meets, stampOf, type ExtensionView, type RunResult } from './shared/extensions.ts'
 import type { Config } from './shared/model.ts'
 
 /** The running tower an extension is checked against: its extensions, and its board, which the folds run on. */
@@ -150,7 +150,7 @@ export const loadedIn = (dir: string): Loaded => {
   const read = readOne(found, { path: dir }, API_VERSION)
   const errors = read.problems.filter((p) => p.level === 'error')
   if (!read.manifest || !read.schemas || !read.reads || errors.length) throw new CliError(`${dir} doesn't load: ${errors.map((p) => (p.path ? `${p.path}: ${p.message}` : p.message)).join('; ')}`, 'tower extensions check <dir> says each problem')
-  return { id, provides: capabilityOf(read.manifest), stamp: `${read.manifest.id}@${read.manifest.version}`, manifest: read.manifest, schemas: read.schemas, reads: read.reads, settings: read.settings }
+  return { id, provides: capabilityOf(read.manifest), stamp: stampOf(read.manifest.id, read.manifest.version), manifest: read.manifest, schemas: read.schemas, reads: read.reads, settings: read.settings }
 }
 
 /** Each stream folder below `dir` (`<cap>.<stream>/`, as a system's or a project's streams hold them) with its facts in order. */

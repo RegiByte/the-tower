@@ -11,7 +11,7 @@ import { z } from 'zod'
 import { offOn } from '../bridge/stores.ts'
 import { thrownWords } from '../shared/thrown.ts'
 import { apiError, HOOK_DEADLINE, HOOKS, isApiError, refusal, type ApiError, type HookName } from '../shared/api.ts'
-import { qualifiedOf, tooDeep, type Answered, type Caller } from '../shared/extensions.ts'
+import { qualifiedOf, stampOf, tooDeep, type Answered, type Caller } from '../shared/extensions.ts'
 import type { Config } from '../shared/model.ts'
 import type { ExtensionsResource } from './extensions.ts'
 
@@ -93,7 +93,7 @@ export const chainCalls = (holder: ExtensionsResource, readConfig: () => Config,
       const given = structuredClone(xOf(value))
       const next = async (value: unknown) => {
         const checked = schemas.input.safeParse(value)
-        const writer = isDeepStrictEqual(given, xOf(checked.data)) ? by : { ...by, as: { cap, at: `around.${target}`, writer: `${live.a.id}@${live.a.manifest.version}` } }
+        const writer = isDeepStrictEqual(given, xOf(checked.data)) ? by : { ...by, as: { cap, at: `around.${target}`, writer: stampOf(live.a.id, live.a.manifest.version) } }
         passedOn = checked.success ? await step(i + 1, checked.data, writer) : failed('invalid', `passed on an input ${target} doesn't take: ${refusal(schemas.input, checked.error)}`)
         return passedOn
       }
