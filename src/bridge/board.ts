@@ -475,13 +475,21 @@ export type WaitReason = 'blocked' | 'asks' | 'failed' | 'done'
  * author's worker key (`w`, the user's or an extension's when none is a worker) and name; `text`, its first line, cut
  * at `MAIL_PREVIEW` characters: `messaging/thread` reads the whole. @since 2.194
  */
-export type BoardMail = { id: string; m: number; at: number; author: { w: string; name: string }; text: string }
+export type BoardMail = {
+  id: string
+  m: number
+  at: number
+  author: { w: string; name: string }
+  text: string
+  /** The home of its thread, where it was written: a channel, an inbox, a document, a subject's home (a checkout's review). @since 2.%NEXT:tower% */
+  home: string
+}
 
 /** How many characters of a pending message's first line the board carries. */
 export const MAIL_PREVIEW = 160
 
-/** A message pending for the user as messaging gives it: its number, when (epoch ms), its author's worker key, its first line. */
-export type PendingMail = { m: number; at: number; w: string; text: string }
+/** A message pending for the user as messaging gives it: its number, when (epoch ms), its author's worker key, its first line, its thread's home. */
+export type PendingMail = { m: number; at: number; w: string; text: string; home: string }
 
 /** Each worker's pending messages counted by the home of their thread, by worker key, as messaging holds them. */
 export type PendingCounts = Map<string, Record<string, number>>
@@ -498,7 +506,7 @@ const workersPending = (counts: PendingCounts, cards: Card[]): Record<string, Re
  */
 const boardMail = (mail: PendingMail[], cards: Card[], user: string): BoardMail[] => {
   const latest = new Map(cards.filter((c) => !c.continuedBy).map((c) => [workerKeyOf(c), c.callsign]))
-  return mail.map(({ m, at, w, text }) => ({ id: `m${m}`, m, at, author: { w, name: w === USER ? user : (latest.get(w) ?? w) }, text }))
+  return mail.map(({ m, at, w, text, home }) => ({ id: `m${m}`, m, at, author: { w, name: w === USER ? user : (latest.get(w) ?? w) }, text, home }))
 }
 
 /**

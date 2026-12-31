@@ -942,7 +942,8 @@ export const messagingDesk = (deps: DeskDeps) => {
         .sort((a, b) => a - b)
         .map((m): PendingMail => {
           const fact = read(m)
-          return { m, at: Date.parse(fact.at), w: now.msgs.get(m)!.w, text: fact.text.split('\n', 1)[0].slice(0, MAIL_PREVIEW) }
+          const msg = now.msgs.get(m)!
+          return { m, at: Date.parse(fact.at), w: msg.w, text: fact.text.split('\n', 1)[0].slice(0, MAIL_PREVIEW), home: msg.home }
         })
       userMailHeld = { state: now, mail }
     }

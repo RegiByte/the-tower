@@ -43,7 +43,8 @@ same events:
 - [`waitsOnYouOf`](ref:hub/src/shared/waits.ts#waitsOnYouOf)`(board)`: what waits on you, the one derivation every
   renderer counts and draws (the page's Waiting on you and desk, the phone's Inbox, the board summary). **Needs** are
   what holds until you act: waits other than `done`, the extensions' asks and offers, workers stranded on duty, and
-  `board.mail`, the messages pending for you in messaging. **Finished** is `board.finished`
+  `board.mail`, the messages pending for you in messaging, each with its thread's home: the page's row for one written
+  at a subject's home (a checkout's review) names that subject as messaging does and opens it. **Finished** is `board.finished`
   ([`finishedOf`](ref:hub/src/bridge/board.ts#finishedOf)): a worker's answer you haven't seen, worth a look, nothing
   stuck, drawn apart and not counted. Typing into the worker ends its `done` wait, and opening it on any device marks
   it seen (`marks/seen`, fired by the shared attention machine on the page and in Tower 3D, by `seenCall` on the

@@ -1,4 +1,4 @@
-import { type Board, findCard, projectOfKey, workerKeyOf } from '/lib/board.js'
+import { type Board, findCard, isSubjectHome, projectOfKey, subjectAt, threadKinds, workerKeyOf } from '/lib/board.js'
 import { attentionKeys, type Attended, DISMISS_ASK_TITLE, DISMISS_OFFER_TITLE, DISMISS_TITLE, dismissedOn, drawnTitle, gistLine, headOf, isAsk, lampOf, needsCount, snoozeCall, type SnoozeChoice, snoozeSaid, type Stranded, WAKE, WAIT_SAID, wakeCall, waitsOnYouOf } from '/lib/cards.js'
 import { menuHtml } from '/lib/elements.js'
 import type { BoardMail } from '/lib/board.js'
@@ -11,7 +11,8 @@ import { esc, span } from '/lib/words.js'
  * renderer shows: the workers' screens, questions and failures, the extensions' asks and offers, the workers stranded
  * on duty, the messages pending for you. Under them, quieter and uncounted, the workers that finished and wait for a
  * look. What the user dismissed on any device is left out. A row opens its worker, goes where its ask opens, or opens
- * the message's author. Its act, shown while the pointer is over the row or focus is in it and always on a touch screen,
+ * the subject a message was written at the home of (a checkout's review), named as messaging names it, else the
+ * message's author. Its act, shown while the pointer is over the row or focus is in it and always on a touch screen,
  * dismisses it on every device, marks a finished answer seen, or acknowledges the message; focus then moves to the row
  * that took its place. A worker's row also snoozes it, from a menu of how long (`snoozeItems`); the workers snoozed are
  * listed last, folded, each with when it wakes and a Wake.
@@ -33,6 +34,8 @@ const STYLE = viewCss(
   & .call { font: var(--name-weight) var(--fs-s)/1 var(--display); letter-spacing: var(--name-tracking); overflow: hidden; text-overflow: ellipsis; }
   & .call.titled { min-width: 0; white-space: nowrap; letter-spacing: 0; font: 600 var(--fs-s)/1.2 var(--ui); }
   & .why { flex: none; }
+  & .why.in { flex: 0 1 auto; min-width: 0; }
+  & .mail .call { flex: none; }
   & .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   & .floor { flex: none; color: var(--muted); font-size: var(--fs-xs); }
   & .why { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
@@ -137,15 +140,37 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
   /** The author's latest card, when the message's author is a worker the board holds. */
   const authorCard = (mail: BoardMail) => board.floors.flatMap((f) => f.cards).find((c) => !c.continuedBy && workerKeyOf(c) === mail.author.w)
 
+  /** The subject whose home the message was written at, when the board holds it: a checkout's review. */
+  const homeOf = (mail: BoardMail) => (isSubjectHome(mail.home, threadKinds(board)) && subjectAt(board, mail.home) ? mail.home : undefined)
+
+  /** The subject homes' names as messaging gives them (`messaging/subjects`), each asked once while this view is mounted. */
+  const homeNames = new Map<string, string>()
+  const asked = new Set<string>()
+  const nameHomes = (rows: Row[]) => {
+    const keys = [...new Set(rows.flatMap((r) => (r.t === 'mail' ? (homeOf(r.mail) ?? []) : [])))].filter((k) => !asked.has(k))
+    if (!keys.length) return
+    for (const k of keys) asked.add(k)
+    tower.get(`messaging/subjects?keys=${encodeURIComponent(keys.join('\n'))}` as 'messaging/subjects').then(
+      ({ subjects }) => {
+        for (const v of subjects) homeNames.set(v.key, v.name)
+        draw()
+      },
+      (err: Error) => kit.toast(err.message),
+    )
+  }
+
   const rowHtml = (r: Row, at: number, here: string | undefined) => {
     if (r.t === 'stranded') return cardRowHtml(r.s.id, r.s.key, 'stranded', r.s.since, 'dismiss', DISMISS_STRANDED_TITLE, at, here)
     if (r.t === 'mail') {
       const { mail } = r
       const card = authorCard(mail)
-      const current = card && here === `card:${card.id}` ? ' aria-current="true"' : ''
+      const home = homeOf(mail)
+      const opens = home ?? (card && `card:${card.id}`)
+      const current = opens && here === opens ? ' aria-current="true"' : ''
       const key = keyOf(r)
-      return `<li class="wait needs" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go"${card ? ` data-card="${esc(card.id)}"` : ''} data-tip="${esc(`m${mail.m}: ${mail.text}`)}">
-        <span class="line"><span class="lamp"></span><span class="call">${esc(mail.author.name)}</span>${card ? floorHtml(board, card.project) : ''}<span class="why">wrote you</span>${ageHtml(mail.at, at)}</span>
+      const name = home && homeNames.get(home)
+      return `<li class="wait needs mail" id="${esc(domId('waiting', key))}" data-key="${esc(key)}"${current}><button class="go"${card ? ` data-card="${esc(card.id)}"` : ''} data-tip="${esc(`m${mail.m}: ${mail.text}`)}">
+        <span class="line"><span class="lamp"></span><span class="call">${esc(mail.author.name)}</span>${card ? floorHtml(board, card.project) : ''}${name ? `<span class="why in">wrote you in ${esc(name)}</span>` : '<span class="why">wrote you</span>'}${ageHtml(mail.at, at)}</span>
         <span class="gist">${esc(mail.text)}</span></button>${actHtml(key, `Acknowledge ${mail.author.name}'s message m${mail.m}`, ACK_TITLE, ICON.close)}</li>`
     }
     const { a } = r
@@ -182,6 +207,7 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
 
   const draw = () => {
     const rows = needs()
+    nameHomes(rows)
     const done = finished()
     const here = openSubject()
     const at = now()
@@ -207,6 +233,8 @@ export const mount: Mount = (host, { tower, board: first, kit }) => {
   const goTo = (r: Row) => {
     if (r.t === 'stranded') return kit.display(`card:${r.s.id}`)
     if (r.t === 'mail') {
+      const home = homeOf(r.mail)
+      if (home) return kit.display(home)
       const card = authorCard(r.mail)
       return card && kit.display(`card:${card.id}`)
     }
