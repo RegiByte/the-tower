@@ -3,8 +3,8 @@
  * Each `snap` is a stage: `state()` (without the real-time fps and frame ms, and what the last frame drew) and `shot()`. A step that throws is
  * recorded as `<name>:error` and the walk goes on, so a missing thing shows up as a difference rather than a crash.
  *
- * Extend it at the end, so older recordings still line up stage by stage; a recording made before the change has
- * fewer stages, and `compare` reports the extra ones as new.
+ * Give each new stage a name of its own: `compare` matches stages by name, so a recording made before the change
+ * lacks the new ones and `compare` says they are only in the newer one.
  */
 (async () => {
   const t = window.tower3d

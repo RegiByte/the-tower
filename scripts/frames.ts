@@ -13,12 +13,14 @@
  *   npm run tool:frames -- record before          builds the bundle, walks every board twice (a scenario that does
  *                                                 not repeat is refused, both walks kept under
  *                                                 TOWER_FRAMES/before-unsteady), keeps the walk under TOWER_FRAMES/before
- *   npm run tool:frames -- record before panels   the same for the scenarios named alone
+ *   npm run tool:frames -- record before panels   the same for the scenarios named alone, replacing only their part
+ *                                                 of the recording: the rest of `before` stays as it was
  *   …change the code…
  *   npm run tool:frames -- record after
  *   npm run tool:frames -- compare before after   each stage's state fields, PNG, panels and events, of every scenario
- *                                                 both hold; exits 1 on any difference and prints the PNGs and panel
- *                                                 markup to look at
+ *                                                 both hold, stages matched by name: one only one side holds is said
+ *                                                 so and the rest still compared; exits 1 on any difference and prints
+ *                                                 the PNGs and panel markup to look at
  *   npm run tool:frames -- list                   the recordings kept
  *
  * The sandbox it reads is the one this checkout's own `up` started (a worker's is `/tmp/tower-<callsign>`): with none,
@@ -100,13 +102,23 @@ function keepUnsteady(label: string, sc: Scenario, board: string, unsteady: stri
   return dir
 }
 
+/**
+ * Removes a scenario's part of a recording: everything under its directory but the directories of the scenarios kept
+ * inside it (the walk's is the recording's root, which holds `panels/`).
+ */
+function forget(dir: string, sc: Scenario) {
+  if (!existsSync(dir)) return
+  const inside = SCENARIOS.map((other) => path.relative(sc.dir, other.dir).split(path.sep)[0]).filter((first) => first && first !== '..')
+  for (const entry of readdirSync(dir)) if (!inside.includes(entry)) rmSync(path.join(dir, entry), { recursive: true, force: true })
+}
+
 async function record(label: string, scenarios: Scenario[]) {
   const answers = await fetch(`${TOWER}/origins`).then(() => true, () => false)
   if (!answers) throw new Error(`no tower at ${TOWER}: npm run sandbox -- up`)
   execFileSync('npm', ['run', '-s', 'tower3d'], { cwd: REPO, stdio: 'ignore' })
-  rmSync(path.join(ROOT, label), { recursive: true, force: true })
   for (const sc of scenarios) {
     const dir = path.join(ROOT, label, sc.dir)
+    forget(dir, sc)
     for (const board of sc.boards) {
       const [first, second] = [await walk(sc, board), await walk(sc, board)]
       const unsteady = differing(first, second)
@@ -150,6 +162,18 @@ function stageDiff(x: Stage, y: Stage, files: (label: 'a' | 'b', file: string | 
   ]
 }
 
+/** A recording's stages by name, in order; a name the walk took again is told apart by its count, `<name> (2)`. */
+const byName = (stages: Stage[]) => {
+  const seen = new Map<string, number>()
+  return new Map(
+    stages.map((stage) => {
+      const n = (seen.get(stage.name) ?? 0) + 1
+      seen.set(stage.name, n)
+      return [n > 1 ? `${stage.name} (${n})` : stage.name, stage]
+    }),
+  )
+}
+
 function compare(a: string, b: string) {
   let changed = 0
   for (const sc of SCENARIOS) {
@@ -162,20 +186,16 @@ function compare(a: string, b: string) {
       const [before, after] = [load(a, sc, board), load(b, sc, board)]
       const files = (label: 'a' | 'b', file: string | undefined) => file && path.join(ROOT, label === 'a' ? a : b, sc.dir, board, file)
       const lines: string[] = []
-      for (let i = 0; i < Math.max(before.length, after.length); i++) {
-        const [x, y] = [before[i], after[i]]
-        if (!x || !y) {
-          lines.push(`  ${(x ?? y).name}: only in ${x ? a : b}`)
-          continue
-        }
-        if (x.name !== y.name) {
-          lines.push(`  stage ${i}: ${x.name} in ${a}, ${y.name} in ${b}: the scenario changed between them`)
-          continue
-        }
+      const [byA, byB] = [byName(before), byName(after)]
+      for (const name of byA.keys()) if (!byB.has(name)) lines.push(`  ${name}: only in ${a}`)
+      for (const name of byB.keys()) if (!byA.has(name)) lines.push(`  ${name}: only in ${b}`)
+      for (const [name, x] of byA) {
+        const y = byB.get(name)
+        if (!y) continue
         const what = stageDiff(x, y, files)
         const pictured = x.png?.sha !== y.png?.sha
         if (!what.length && !pictured) continue
-        lines.push(`  ${x.name}${pictured ? `: picture differs (${files('a', x.png?.file)} vs ${files('b', y.png?.file)})` : ''}`)
+        lines.push(`  ${name}${pictured ? `: picture differs (${files('a', x.png?.file)} vs ${files('b', y.png?.file)})` : ''}`)
         for (const w of what) lines.push(`    ${w}`)
       }
       changed += lines.length
