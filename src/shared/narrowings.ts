@@ -9,7 +9,7 @@ import { zodOf } from './json-schema.ts'
 
 type Schema = Record<string, unknown>
 
-/** One way a later schema takes less than an earlier one, at a path of members (`priority`, `tags[]`, `''` the root). */
+/** One way a later schema takes less than an earlier one, at a path of members (`priority`, `tags[]`, `fields{}` a map's values, `''` the root). */
 export type Narrowing = { at: string; words: string }
 
 const isObject = (value: unknown): value is Schema => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -87,5 +87,6 @@ export const narrowings = (before: Schema, after: Schema, at = ''): Narrowing[] 
       return isObject(schema) && isObject(later) ? narrowings(schema, later, below(at, name)) : []
     }),
     ...(isObject(before.items) && isObject(after.items) ? narrowings(before.items, after.items, `${at}[]`) : []),
+    ...(isObject(before.additionalProperties) && isObject(after.additionalProperties) ? narrowings(before.additionalProperties, after.additionalProperties, `${at}{}`) : []),
   ]
 }
