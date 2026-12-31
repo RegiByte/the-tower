@@ -19,7 +19,7 @@ import { discardNote } from './filing.ts'
 import { anchorLine, parseAnchor, quotedAnchor } from './quoting.ts'
 import { checkoutDirs, MAIN_CHECKOUT, repoName } from '/lib/files.js'
 import { cardPart, floorThreads, reviewHistory, threadFileOf, type CardPart, type FloorPart, type ThreadFile } from './threads.ts'
-import { addressees, anchorOfRef, fieldOf, glanceProblems, linesKey, RESOLVED, USER, type Finding, type Head } from './client/rounds.ts'
+import { addressees, anchorOfRef, fieldOf, verdictLine, glanceProblems, linesKey, RESOLVED, USER, type Finding, type Head } from './client/rounds.ts'
 import { roundOf, sideOf, type RoundRead, type Review, type SideMember } from './round-reads.ts'
 import { roundText } from './round-text.ts'
 
@@ -519,7 +519,7 @@ const start: Start = (ctx) => {
         const got = await roundFor(c, project, checkout)
         if (isApiError(got)) return got
         const { round } = got
-        const text = [`**${verdict}**${heads.length ? ` ${heads.map((h) => `${h.repo} ${h.sha}`).join(', ')}` : ''}`, ...(body.trim() ? ['', body.trim()] : [])].join('\n')
+        const text = [verdictLine({ verdict, heads }), ...(body.trim() ? ['', body.trim()] : [])].join('\n')
         const done = await writeRound(c, floor, round, card, { re: typed === undefined ? undefined : messageNumber(typed), anchors: [], x: { [CAP]: { verdict, heads } }, also: tellLead(c, card), text })
         if (isApiError(done)) return done
         const said = roundSaid(`Gave ${verdict} as`, checkout, done)

@@ -84,6 +84,13 @@ export const fieldOf = (m: Pick<RoundMessage, 'x' | 'via'>): ReviewField | undef
 /** Whether a message is a discard's recovery note, as only the reviews answer to a discard writes it: its round ended with its checkout. */
 export const isDiscardNote = (m: Pick<RoundMessage, 'x' | 'via'>): boolean => (m.x?.reviews as { discarded?: unknown } | undefined)?.discarded === true && m.via?.at(-1) === DISCARD_ANSWER
 
+/**
+ * The line a verdict's text opens with, so it reads as one wherever only text is shown: `**ship** lab <sha>, …`. A
+ * view that draws the field itself drops a first line equal to it.
+ */
+export const verdictLine = ({ verdict, heads }: { verdict: Verdict; heads: Head[] }): string =>
+  `**${verdict}**${heads.length ? ` ${heads.map((h) => `${h.repo} ${h.sha}`).join(', ')}` : ''}`
+
 /** Who set `resolved` on a message last, when it has it. */
 export const resolvedBy = (m: Pick<RoundMessage, 'labels'>): { by: Party; at: string } | undefined => m.labels?.find((l) => l.word === RESOLVED)
 
