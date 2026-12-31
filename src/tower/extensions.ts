@@ -280,6 +280,10 @@ export const extensions = defineResource({
         const providerOf = (cap: string) => [...held.resolved.accepted.values()].find((a) => a.provides === cap)
         const rulings = blockRulings(x, caller.as, providerOf)
         for (const r of rulings) if (r.t === 'warned') record(r.id, { lane: laneAt(r.path), level: 'warn', code: 'invalid', message: r.message, path: r.path, at: Date.now() })
+        for (const r of rulings) {
+          const link = r.t === 'refused' && r.link && providerOf(r.link.cap)
+          if (link && r.t === 'refused') record(link.id, { lane: 'around', level: 'error', code: 'invalid', message: r.error.message, path: r.link!.path, at: Date.now() })
+        }
         return rulings.find((r) => r.t === 'refused')?.error
       },
       /** The URLs the running extensions' own subject kinds claim, in resolved order. */

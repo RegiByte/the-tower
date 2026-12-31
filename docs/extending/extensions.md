@@ -250,7 +250,11 @@ declares the block's shape as `message`, a JSON Schema, and the root's `message`
 
 A block off its place's shape, or written where none is declared, is refused (`invalid`) once the manifest requires
 this tower or a later one; below that it is a warning on the extension, at the place's `message`, and the write goes
-through. So a reader of `x.<capability>` reads data its capability wrote, in a shape it declared, and a verb that
+through. A link around `messaging/post` or `messaging/reply` that changes the `x` it passes on, in place or by a new
+object, adding, changing or dropping a block, wrote it: the post then runs as the link's code
+(`around.<target>`), so a message holds one capability's block, and a link that adds its own beside another's has
+the whole post refused, said on the link's extension too. A link passes `x` on as it was given; data of its own
+about a message is published keyed by the message. So a reader of `x.<capability>` reads data its capability wrote, in a shape it declared, and a verb that
 declares a note's shape can't write a verdict's. The message records the place as `as`; one written before the rule
 has none, and a reader that trusted such a block by its `via` keeps that check for it.
 

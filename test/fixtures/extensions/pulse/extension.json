@@ -120,7 +120,7 @@
     }
   },
   "answers": { "pulse/beat.kept": {}, "tower/tidy.apply": {} },
-  "around": { "chime/ring": {}, "tower/collection/create": {} },
+  "around": { "chime/ring": {}, "tower/collection/create": {}, "tower/messaging/post": {} },
   "facts": {
     "beat": { "description": "A beat a session took.", "schema": { "type": "integer", "minimum": 1 } }
   },

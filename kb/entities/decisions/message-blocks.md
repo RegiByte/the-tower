@@ -10,6 +10,7 @@
   "refs": [
     "hub/src/messaging/blocks.ts#blockRulings",
     "hub/src/messaging/blocks.ts#MESSAGE_SHAPES",
+    "hub/src/tower/chains.ts#chainCalls",
     "hub/src/shared/extensions.ts#Boundary",
     "hub/src/shared/extensions.ts#Caller",
     "hub/src/shared/extensions.ts#messageShapeAt",
@@ -50,13 +51,16 @@ it is written, as stream facts, fold `x` and session facts already are.
   write it. A block off its place's shape, or from a place declaring none, is `invalid` for a manifest requiring
   [`MESSAGE_SHAPES`](ref:hub/src/messaging/blocks.ts#MESSAGE_SHAPES) or later, and below it a warning on the
   extension at the place's `message`, the write going through.
+- *A link that changes `x` wrote it.* A link around a verb that passes on an `x` other than the one it was given
+  (compared with a copy taken before it ran, so a change in place counts, a dropped block included) makes the rest
+  of the call its own: what runs inside it runs as the link's code, at `around.<target>`
+  ([`chainCalls`](ref:hub/src/tower/chains.ts#chainCalls)). So a message has one writing place and holds one capability's
+  block: a link adding its block beside another's, or rewriting it, has the post refused, also recorded as a problem
+  on the link's extension. A third party's data about a message belongs in its own fields, keyed by the message.
 - *The record.* A message an extension's code wrote records `as` ([`PostFact`](ref:hub/src/messaging/facts.ts#PostFact)),
   beside `via`, whose meaning is unchanged: what was written is checked against the shape declared at `as`. A message
   from before the rule has no `as`, and still reads as a message; a reader that trusted its block by `via`, as
   reviews' `fieldOf` does, keeps that check.
-- Reviews declares its six writers: `verbs.note` (`{finding, heads}`), `verbs.verdict` (`{verdict, heads}`),
-  `verbs.hire` and `verbs.review` (`{hired}`), `answers.tower/discard.record` (`{discarded}`) and `triggers.board`
-  (`{moved, of, thread}`, the mail a reviewer moved up a crew gets).
 
 **Alternatives considered.**
 - *The last `via` entry as the writer.* It names no code for a board trigger or a slot, and only the hook for an

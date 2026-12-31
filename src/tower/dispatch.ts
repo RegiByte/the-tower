@@ -429,12 +429,12 @@ export const dispatch = defineResource({
     const wrapped = async (name: string, q: { cap: string; name: string }, input: unknown, caller: Caller): Promise<Answer> => {
       if (q.cap === 'tower') {
         if (!isVerb(q.name)) return apiError('not_found', `No verb "${q.name}"`)
-        return (await chains.wrap(name, ROUTES[q.name], input, caller, (value) => callCore(q.name, value, caller))).reply as Answer
+        return (await chains.wrap(name, ROUTES[q.name], input, caller, (value, by) => callCore(q.name, value, by))).reply as Answer
       }
       if (q.name.startsWith(FACT_DOOR)) return (await extension.door(q.cap, q.name.slice(FACT_DOOR.length), input, caller)) as Answer
       const verb = extension.verbOf(q.cap, q.name)
       if ('t' in verb) return verb
-      return (await chains.wrap(name, verb, input, caller, (value) => extension.verb(q.cap, q.name, value, caller))).reply as Answer
+      return (await chains.wrap(name, verb, input, caller, (value, by) => extension.verb(q.cap, q.name, value, by))).reply as Answer
     }
 
     /**

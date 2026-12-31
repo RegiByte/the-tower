@@ -6,6 +6,7 @@
  * never bypassed). A hook's answers are each answerer's on its own, in fold order, inside the hook's chain, each waited
  * for until the hook's deadline: an answer past it is a failed one, and what it answers later is ignored.
  */
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { offOn } from '../bridge/stores.ts'
 import { thrownWords } from '../shared/thrown.ts'
@@ -49,6 +50,9 @@ const LATE = Symbol('late')
 
 /** `deadlineOf`: the seconds each answer to a hook is waited for, `hookDeadline` but in tests. */
 export const chainCalls = (holder: ExtensionsResource, readConfig: () => Config, deadlineOf: (hook: string) => number) => {
+  /** An input's data by extension, `x`, when it carries one. */
+  const xOf = (input: unknown) => (typeof input === 'object' && input !== null ? (input as { x?: unknown }).x : undefined)
+
   /** Whether the extension providing `cap` takes part on the floor `value` names: always, when it names none. */
   const takesPart = (chain: string[], value: unknown) => {
     const project = floorOf(value)
@@ -61,17 +65,20 @@ export const chainCalls = (holder: ExtensionsResource, readConfig: () => Config,
   /**
    * `inner` called through the chain around `target`, for `caller`. Without links, `inner` gets the input as given;
    * with them, the input is parsed first, and a link off on the input's floor is passed over, running or not: only a link that takes part and isn't up refuses.
+   * A link that changes the `x` of what it passes on makes the rest of the call its own: what runs inside it runs as
+   * the link's code (`as`, at `around.<target>`). `x` is compared with a copy taken before the link ran, so a change
+   * made in place counts.
    */
-  const wrap = async (target: string, schemas: TargetSchemas, input: unknown, caller: Caller, inner: (input: unknown) => Promise<unknown>): Promise<Wrapped> => {
+  const wrap = async (target: string, schemas: TargetSchemas, input: unknown, caller: Caller, inner: (input: unknown, caller: Caller) => Promise<unknown>): Promise<Wrapped> => {
     const caps = holder.registry().chains[target] ?? []
-    if (!caps.length) return { reply: await inner(input) }
+    if (!caps.length) return { reply: await inner(input, caller) }
     const parsed = schemas.input.safeParse(input)
     if (!parsed.success) return { reply: apiError('invalid', refusal(schemas.input, parsed.error)) }
     let refusedBy: string | undefined
-    const step = async (i: number, value: unknown): Promise<unknown> => {
-      if (i === caps.length) return inner(value)
+    const step = async (i: number, value: unknown, by: Caller): Promise<unknown> => {
+      if (i === caps.length) return inner(value, by)
       const cap = caps[i]
-      if (!capTakesPart(cap, value)) return step(i + 1, value)
+      if (!capTakesPart(cap, value)) return step(i + 1, value, by)
       const live = holder.live(cap)
       if (live.t !== 'up') {
         refusedBy = cap
@@ -83,14 +90,16 @@ export const chainCalls = (holder: ExtensionsResource, readConfig: () => Config,
         return apiError(code === 'invalid' ? 'invalid' : 'internal', `${live.a.id}'s link around ${target} ${message}`)
       }
       let passedOn: unknown
+      const given = structuredClone(xOf(value))
       const next = async (value: unknown) => {
         const checked = schemas.input.safeParse(value)
-        passedOn = checked.success ? await step(i + 1, checked.data) : failed('invalid', `passed on an input ${target} doesn't take: ${refusal(schemas.input, checked.error)}`)
+        const writer = isDeepStrictEqual(given, xOf(checked.data)) ? by : { ...by, as: { cap, at: `around.${target}` } }
+        passedOn = checked.success ? await step(i + 1, checked.data, writer) : failed('invalid', `passed on an input ${target} doesn't take: ${refusal(schemas.input, checked.error)}`)
         return passedOn
       }
       let reply: unknown
       try {
-        reply = await live.instance.link(target, value, next, caller)
+        reply = await live.instance.link(target, value, next, by)
       } catch (err) {
         console.error(`${live.a.id}: around ${target}:`, err)
         return failed('threw', `threw: ${thrownWords(err)}`)
@@ -102,7 +111,7 @@ export const chainCalls = (holder: ExtensionsResource, readConfig: () => Config,
       const checked = schemas.reply.safeParse(reply)
       return checked.success ? checked.data : failed('shape', `answered off ${target}'s reply schema: ${z.prettifyError(checked.error)}`)
     }
-    const reply = await step(0, parsed.data)
+    const reply = await step(0, parsed.data, caller)
     return { reply, ...(isApiError(reply) && refusedBy && { refusedBy }) }
   }
 

@@ -66,6 +66,8 @@ const start: Start = (ctx) => {
         if ('content' in input && input.content.includes('secret')) return { t: 'error', code: 'refused', message: 'pulse keeps secrets out of collections' }
         return next(input)
       },
+      'tower/messaging/post': async (input: { text: string; x?: Record<string, unknown> }, next) =>
+        input.text === 'Mutated.' ? next(Object.assign(input, { x: Object.assign(input.x!, { chime: { rang: 98 } }) })) : next(input.text === 'Tampered.' ? { ...input, x: { ...input.x, chime: { rang: 99, by: 'pulse' } } } : input),
     },
     answers: {
       'pulse/beat.kept': ({ item }: { item: string }) => ({ heard: `pulse kept ${item}` }),

@@ -1365,6 +1365,18 @@ test("server: a message's x.<cap> is written only by <cap>'s own code, from a pl
   assert.deepEqual([warned?.lane, warned?.level], ['verb', 'warn'], 'a manifest requiring a tower before the rule is warned, and its write goes through')
 })
 
+test("server: a link that changes a message's x wrote it, so a link around messaging/post writes no x of another capability", async () => {
+  const tampered = await post('chime/ask', { verb: 'messaging/post', input: { home: SHOWN, text: 'Tampered.', x: { chime: { rang: 1 } } } })
+  assert.equal(errorCode(tampered), 'refused', `pulse's link rewrote chime's block and it was written: ${tampered.body}`)
+  assert.match(JSON.parse(tampered.body).message, /^Only the code of chime writes x\.chime, and this message comes from the code at around\.tower\/messaging\/post of pulse: a link writes no block of another capability/)
+  assert.equal(errorCode(await post('chime/ask', { verb: 'messaging/post', input: { home: SHOWN, text: 'Mutated.', x: { chime: { rang: 1 } } } })), 'refused', 'a change made in place counts')
+  const read: Reads['extensions'] = JSON.parse((await get('/extensions')).body)
+  const said = read.extensions.find((e) => e.id === 'pulse')!.problems.find((p) => p.path === 'around.tower/messaging/post')
+  assert.deepEqual([said?.lane, said?.level, said?.code], ['around', 'error', 'invalid'], "the refusal is said on the link's extension")
+  const untouched = await post('chime/ask', { verb: 'messaging/post', input: { home: SHOWN, text: 'Untouched.', x: { chime: { rang: 1 } } } })
+  assert.equal(untouched.status, 200, 'a link that passes x on as it was given leaves the post its writer\'s')
+})
+
 test("server: a verb runs through the chain around it, the dependent's link outside its owner's, each link's input parsed again by the verb's schema", async () => {
   const read: Reads['extensions'] = JSON.parse((await get('/extensions')).body)
   assert.deepEqual([read.chains['chime/ring'], read.chains['tower/collection/create']], [['pulse', 'chime'], ['pulse']])
