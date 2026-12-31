@@ -996,8 +996,8 @@ export const thread: Mount = async (host, ctx) => {
         mounted.update(board, subject)
       },
       (err: Error & { code?: string }) => {
-        if (err.code !== 'not_found') return ctx.kit.toast(err.message)
-        inner.innerHTML = `<style>${viewLayer(STYLE)}</style><p class="gone">No thread m${root} in the tower's messages: it may have been written on another tower.</p>`
+        const said = err.code === 'not_found' ? `No thread m${root} in the tower's messages: it may have been written on another tower.` : `Thread m${root} couldn't be read: ${err.message}`
+        inner.innerHTML = `<style>${viewLayer(STYLE)}</style><p class="gone">${esc(said)}</p>`
       },
     )
   }
