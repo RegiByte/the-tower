@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { branchOf, carriesTo, checkoutOf, checkoutsOfBranch, holdsTo, type Pull } from '../scripts/land.ts'
+import { branchOf, carriesTo, checkoutOf, checkoutsOfBranch, holdsTo, reviewedAtAll, reviewRefusals, type Pull } from '../scripts/land.ts'
 
 const head = 'a'.repeat(40)
 
@@ -182,4 +182,10 @@ test('landing: a finding holds a head that carries every patch of the commit it 
   const other = commit('b', 'b\n')
   assert.equal(holdsTo(main, other)(read), 'other', 'another pull request of the checkout')
   assert.equal(holdsTo(main, other)('f'.repeat(40)), 'missing')
+})
+
+test('landing: a review home holding only talk no reviews verb opened is refused, never read as unreviewed', () => {
+  const review = { checkout: 'odin-42', home: 'reviews.thread:floor:t/t/odin-42', roots: [], talk: 1, file: false }
+  assert.equal(reviewedAtAll(review), true)
+  assert.throws(() => reviewRefusals(review, { repo: 'r', sha: head }, { carries: () => 'same', holds: () => 'holds' }), /no reviews verb opened, and no round: .*Open a round with a note/)
 })
