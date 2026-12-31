@@ -639,6 +639,13 @@ test("a later schema narrows an earlier one where it takes less: a member gone, 
   ])
   assert.deepEqual(narrowings({ type: 'string' }, { type: 'string', enum: ['a'] }), [{ at: '', words: 'takes only "a"' }])
   assert.deepEqual(narrowings({ type: 'integer' }, { type: 'number' }), [])
+  const open = { anyOf: [{ const: 'open' }, { type: 'string' }] }
+  assert.deepEqual(narrowings(open, { enum: ['open'] }), [{ at: '', words: 'takes only "open"' }])
+  assert.deepEqual(narrowings(open, { anyOf: [{ const: 'open' }] }), [{ at: '', words: 'takes only "open"' }])
+  assert.deepEqual(narrowings(open, { anyOf: [{ const: 'open' }, { const: 'done' }, { type: 'string' }] }), [])
+  assert.deepEqual(narrowings({ enum: ['a', 'b'] }, { type: 'string', enum: ['a', 'b'] }), [])
+  assert.deepEqual(narrowings({ anyOf: [{ type: 'string' }, { type: 'number' }] }, { type: ['string', 'number'] }), [])
+  assert.deepEqual(narrowings({ anyOf: [{ type: 'string' }, { type: 'number' }] }, { type: 'string' }), [{ at: '', words: 'changes type from string or number to string' }])
   const map = (priority: object) => ({ type: 'object', additionalProperties: { type: 'object', properties: { priority } } })
   assert.deepEqual(narrowings(map({ type: 'string' }), map({ type: 'number' })), [{ at: '{}.priority', words: 'changes type from string to number' }])
 })
@@ -658,6 +665,8 @@ test("a stored shape that takes less than one frozen at its major is warned agai
   )
   const wider = { ...mine, text: ext('mine', { provides: 'tasks', version: '1.2', streams: log({ type: ['string', 'number'] }) }).text }
   assert.deepEqual(resolved([wider]).accepted.get('mine')!.problems, [])
+  const broken = { ...wider, shapes: '{"provides":' }
+  assert.deepEqual(resolved([broken]).accepted.get('mine')!.problems.map((p) => [p.level, p.code]), [['warn', 'contract']])
   const manifest = (priority: object, version = '1.2') => JSON.parse(ext('mine', { provides: 'tasks', version, streams: log(priority) }).text!)
   const held = JSON.parse(shapes('tasks', { type: 'string' }))
   assert.deepEqual(frozenShapes(manifest({ type: 'number' }), held), { shapes: held, narrowed: ['streams.log.a.priority changes type from string to number'] })

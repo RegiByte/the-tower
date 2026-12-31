@@ -155,11 +155,20 @@ const narrowedShapes = (manifest: Manifest, shapes: Shapes, whose: string): Load
   })
 }
 
-/** What a found folder's `contract.schemas.json` narrows in `manifest`, said as `whose`; nothing when it has none or it doesn't read. */
+/** What a found folder's `contract.schemas.json` narrows in `manifest`, said as `whose`; nothing when it has none or it doesn't read, which its own load says. */
 const shapesProblems = (manifest: Manifest, found: Found, whose: string): LoadProblem[] => {
   if (found.shapes === undefined) return []
   const shapes = parseShapes(found.shapes)
   return typeof shapes === 'string' ? [] : narrowedShapes(manifest, shapes, whose)
+}
+
+/** Why an extension's own `contract.schemas.json` doesn't hold: unreadable, or a shape narrowed against it. A warning, bundled or not. */
+const ownShapesProblems = (found: Found, manifest: Manifest): LoadProblem[] => {
+  if (found.shapes === undefined) return []
+  const shapes = parseShapes(found.shapes)
+  return typeof shapes === 'string'
+    ? [warn('contract', `contract.schemas.json is no shapes file, so its stored shapes go unchecked: ${shapes}. Run tower extensions freeze again once it is fixed or deleted`)]
+    : narrowedShapes(manifest, shapes, 'its own contract.schemas.json')
 }
 
 /** A `contract.json` as a contract, or why it is none. */
@@ -188,7 +197,7 @@ const ownContractProblems = (found: Found, manifest: Manifest): LoadProblem[] =>
   const gone = goneFrom(contract, manifest, found.client)
   return [
     ...(gone.length ? [level('contract', `${gone.join(', ')} ${gone.length === 1 ? 'is' : 'are'} in contract.json at ${contract.provides} ${contract.major}.x and gone from its manifest: put ${gone.length === 1 ? 'it' : 'them'} back, or move its major and say what to use instead`)] : []),
-    ...shapesProblems(manifest, found, 'its own contract.schemas.json'),
+    ...ownShapesProblems(found, manifest),
   ]
 }
 
