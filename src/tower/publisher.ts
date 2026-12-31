@@ -18,6 +18,7 @@ import { allCards, archiveOf, boardOf as boardFrom, withDismissed, callsignLooku
 import { MARKS_STREAM, marksStep, NO_MARKS, seenTurns, type Marks, type Snooze, type Snoozing, type Waking } from '../bridge/marks.ts'
 import { appendFact } from '../streams.ts'
 import { systemStreamPath } from '../shared/paths.ts'
+import { stepsEvery } from '../system.ts'
 import { foldBoard, SLOW_MS } from '../bridge/folds.ts'
 import { bucketStart } from '../bridge/stats.ts'
 import { API_VERSION, apiError, type ApiError } from '../shared/api.ts'
@@ -182,7 +183,7 @@ export const publisher = defineResource({
     }
 
     /** The user's marks, folded from the tower's own stream as its facts arrive. */
-    const marks = system.foldStream({ stream: MARKS_STREAM, scope: 'system', init: NO_MARKS, step: (state, fact) => marksStep(state as Marks, fact), label: 'tower/marks' })
+    const marks = system.foldStream({ stream: MARKS_STREAM, scope: 'system', init: NO_MARKS, step: (state, fact) => marksStep(state as Marks, fact), readsPast: stepsEvery, label: 'tower/marks' })
     /** Writes that the user dismissed `keys`: the stream's fold moves, and the board with it. */
     const dismiss = (keys: string[]) => appendFact(systemStreamPath(paths, MARKS_STREAM), MARKS_STREAM, Date.now(), 'd', { keys })
     /** The turns the user saw of the worker keyed `workerKey`, as the marks stand. */

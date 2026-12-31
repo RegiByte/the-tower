@@ -367,7 +367,10 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   always its extension's: only its ctx appends, each fact checked by its code's schema, and its closed months are
   archived as the core's are ([[log-retention]]). ctx carries `streams`, `facts` (logged through the host's `fact`,
   [[let-go]]), `collections` and `own` ([`storesOf`](ref:hub/src/tower/stores.ts#storesOf)): each `reduce` folded by
-  [[live-system]] as its stream grows ([`foldOn`](ref:hub/src/system.ts#foldOn)), each `parse` cached by the item's
+  [[live-system]] as its stream grows ([`foldOn`](ref:hub/src/system.ts#foldOn)), stepping only the facts that hold
+  to its own manifest's schema for their code: the stream is the capability's, shared by its implementations, so a
+  fact another wrote to its own schema is read past, counted as a `read-past` problem (a note for an unknown code, a
+  warning for one off its schema) and never edited, each `parse` cached by the item's
   version, and a session's facts over its lineage
   ([`sessionFacts`](ref:hub/src/bridge/stores.ts#sessionFacts)), all frozen. Handlers and folds read the same state,
   so `FoldCtx.own` is built from those accessors, never a second fold.

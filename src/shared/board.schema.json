@@ -3841,7 +3841,8 @@
         "hook",
         "paused",
         "contract",
-        "cli"
+        "cli",
+        "read-past"
       ]
     },
     "ExtensionVerb": {
