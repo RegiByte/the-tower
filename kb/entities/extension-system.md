@@ -21,6 +21,7 @@
     "hub/src/bridge/extensions.ts#registry",
     "hub/src/bridge/extensions.ts#contractOf",
     "hub/src/bridge/extensions.ts#boundProblem",
+    "hub/src/bridge/extensions.ts#siblingContractProblems",
     "hub/src/tower/extensions.ts#runExtensions",
     "hub/src/tower/extensions.ts#resourceOf",
     "hub/src/tower/extensions.ts#startExtension",
@@ -97,7 +98,13 @@ flowchart LR
      or hook it wraps, a subject kind it folds, offers commands or views on or sets a region over, a collection its
      items join, a client module its own import from `/x/<cap>/`) is a warning at that key, and that part stays idle
      while the rest runs, under `requires` as under `wants`. The level is decided in one place
-     ([`boundProblem`](ref:hub/src/bridge/extensions.ts#boundProblem)).
+     ([`boundProblem`](ref:hub/src/bridge/extensions.ts#boundProblem));
+   - a provider is held to `contract.json`, the names its capability promised at a major
+     ([`contractOf`](ref:hub/src/bridge/extensions.ts#contractOf)): replacing a bundled one, it must hold all of the
+     bundled one's or it is refused; any other implementation the config names, off or not, at its major and a
+     version no later than its own, gives a warning for each name it lacks
+     ([`siblingContractProblems`](ref:hub/src/bridge/extensions.ts#siblingContractProblems)). A field renamed inside
+     an entry of a list stays invisible to both.
 4. **Started.** [`runExtensions`](ref:hub/src/tower/extensions.ts#runExtensions) makes each accepted extension the
    braided resource `x:<cap>`, after the core and the `x:` resources it requires ([[spine]]).
    [`startExtension`](ref:hub/src/tower/extensions.ts#startExtension) imports the server module fresh and calls its

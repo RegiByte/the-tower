@@ -8,9 +8,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Board } from './bridge/board.ts'
-import { contractOf, goneFrom, parseContract, readOne, rendererLayoutProblems, replacementProblem, type LoadProblem } from './bridge/extensions.ts'
+import { contractOf, goneFrom, parseContract, readOne, rendererLayoutProblems, replacementProblem, siblingContractProblems, type LoadProblem } from './bridge/extensions.ts'
 import { CliError } from './cli-error.ts'
-import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, foundIn, MANIFEST_FILE } from './extensions.ts'
+import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, discover, foundIn, MANIFEST_FILE } from './extensions.ts'
 import { readStamps } from './shared/versions.ts'
 import { rendererRegions } from './renderers.ts'
 import { runProcess } from './run.ts'
@@ -86,7 +86,7 @@ const startProblems = async (dir: string, settings: unknown, running: Running | 
 
 /**
  * Every problem the tower would find in the folder: its manifest and settings (the config's, when it names the
- * extension), what in its skills only Claude understands, a layout of a region a renderer declares, its contract and, replacing a bundled capability, the bundled one's; against the
+ * extension), what in its skills only Claude understands, a layout of a region a renderer declares, its contract and, replacing a bundled capability, the bundled one's, else each other implementation's the config names; against the
  * registry of the tower that runs, when one does; then its start, and its folds on that tower's board. A manifest that doesn't load isn't started; one that does is answered with them.
  */
 export const checkFolder = async (dir: string, config: Config, running: Running | undefined): Promise<{ id: string; problems: LoadProblem[]; manifest?: Manifest }> => {
@@ -98,7 +98,10 @@ export const checkFolder = async (dir: string, config: Config, running: Running 
   if (!read.manifest || read.problems.some((p) => p.level === 'error')) return { id, problems: read.problems }
   const cap = capabilityOf(read.manifest)
   const replaced = (BUNDLED as readonly string[]).includes(cap) ? replacementProblem(read.manifest, found, foundIn(cap, true, path.join(BUNDLED_DIR, cap))) : undefined
-  const problems = [...read.problems, ...claudeOnlyProblems(dir, read.manifest), ...rendererLayoutProblems(read.manifest, rendererRegions(config, contributedIn(config))), ...(replaced ? [replaced] : []), ...(running ? runningProblems(read.manifest, id, running.views) : [])]
+  const siblings = discover(config)
+    .filter((f) => f.contract !== undefined && f.id !== id)
+    .map((f) => ({ found: f, manifest: readOne(f, config.extensions?.[f.id], API_VERSION).manifest }))
+  const problems = [...read.problems, ...claudeOnlyProblems(dir, read.manifest), ...rendererLayoutProblems(read.manifest, rendererRegions(config, contributedIn(config))), ...(replaced ? [replaced] : siblingContractProblems(read.manifest, found, siblings)), ...(running ? runningProblems(read.manifest, id, running.views) : [])]
   return { id, problems: [...problems, ...(await startProblems(dir, read.settings, running))], manifest: read.manifest }
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chainOrder, mismatchOf, registry, resolve, settingsOn, withRendererLayouts, type Found, type Link, type Outcome, type Resolved } from '../src/bridge/extensions.ts'
+import { chainOrder, contractOf, goneFrom, mismatchOf, registry, resolve, settingsOn, withRendererLayouts, type Found, type Link, type Outcome, type Resolved } from '../src/bridge/extensions.ts'
 import { floorSettingsOf, matchRead, MAX_DEPTH, nestedIn, qualifiedOf, settingsOf, tooDeep, type Caller, type ExtensionView } from '../src/shared/extensions.ts'
 import { extensionFactOf, type Session } from '../src/bridge/facts.ts'
 import { collectionItems, contributedTo, floorCollections, ownedRefusal, sessionFacts } from '../src/bridge/stores.ts'
@@ -553,6 +553,34 @@ test("a name another capability's provider lacks leaves only that part idle, wit
   const outOfRange = resolved([kanban, ext('old', { requires: { tasks: '2.0' }, answers: { 'tasks/added': {} } })])
   assert.deepEqual(codes(outOfRange, 'old'), ['unmet'], 'a provider out of range is unmet, as before, and its names are not read')
   assert.match(resolved([ext('mine', { answers: { 'tower/nothing': {} } })]).refused.get('mine')!.problems[0].message, /tower has no hook nothing/, "the core's names stay an error")
+})
+
+test("a contract names a manifest's hooks, subject kinds, regions and its folds' top-level x; a kind of name this tower doesn't derive is read past", () => {
+  const LIST = { type: 'object', properties: { threads: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] } }, open: { type: 'integer' } } }
+  const manifest = {
+    id: 'reviews',
+    version: '2.1',
+    title: 'Reviews',
+    requires: { tower: TOWER },
+    hooks: { noted: { failure: 'reported', payload: { type: 'object' }, answer: { type: 'object' } } },
+    folds: { floor: { x: LIST }, card: { adds: ['badges'] } },
+    subjects: { thread: { in: 'floor', list: 'threads' } },
+    regions: { 'reviews.round': { subject: 'reviews.thread', holds: ['view'] } },
+  } as never
+  const contract = contractOf(manifest, undefined)
+  assert.deepEqual(contract.names, ['hooks.noted', 'subjects.thread', 'regions.reviews.round', 'x.floor.threads', 'x.floor.open'])
+  assert.deepEqual(goneFrom({ ...contract, names: [...contract.names, 'x.floor.rounds', 'shapes.thread'] }, manifest, undefined), ['x.floor.rounds'])
+})
+
+test("a provider lacking a name another implementation of its capability froze at its major is warned, never refused; a later sibling's names, another major's and a bundled one's are not its", () => {
+  const sibling = (id: string, version: string, names: string[]) => ({ ...ext(id, { provides: 'tasks', version }), contract: JSON.stringify({ provides: 'tasks', major: Number(version.split('.')[0]), names }) })
+  const mine = ext('mine', { provides: 'tasks', version: '1.2', verbs: { add: { scope: 'system', input: { type: 'object' }, reply: { type: 'object' } } } })
+  const found = [mine, sibling('ours', '1.1', ['verbs.add', 'verbs.archive']), sibling('newer', '1.4', ['verbs.later']), sibling('next', '2.0', ['verbs.other'])]
+  const r = resolved(found, { extensions: { ...added(found), ours: { path: '/ext/ours', off: true }, newer: { path: '/ext/newer', off: true }, next: { path: '/ext/next', off: true } } })
+  assert.deepEqual(
+    r.accepted.get('mine')!.problems.map((p) => [p.level, p.code, p.message]),
+    [['warn', 'contract', "mine provides tasks 1.2 but has no verbs.archive, which the contract of ours (tasks 1.x) holds: whatever used it there finds nothing here"]],
+  )
 })
 
 test("items into a collection of a capability it wants are a note while that capability doesn't run, and a warning when it runs without the collection", () => {
