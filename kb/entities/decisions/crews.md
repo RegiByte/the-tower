@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Crews: who reports to whom is derived, drawn as a tree on duty and in the archive, and sent home together",
   "summary": "Each worker's current card says whom it reports to (card.reportsTo): the worker a launch contributor named in tower.reports-to at its spawn (a reviewer's author, by reviews), else its hirer, followed through resumes. Renderers and the worker directory that tower agents reads fold it into crews (crewTree), and every worker offers send-home: a kill per running worker under it and itself, the deepest first, the only way the renderers end a worker. Both archives list past workers by crew the same way (pastCrews).",
@@ -40,6 +40,7 @@
     "hub/src/shared/past.ts#pastSize",
     "hub/src/shared/past.ts#pastOf",
     "hub/extensions/tower3d/renderer/src/ui.ts#archiveListHtml",
+    "hub/extensions/phone/renderer/workers.js#goneRowsHtml",
     "hub/test/past.test.ts",
     "hub/test/crew-order.test.ts",
     "hub/test/send-home.test.ts"
@@ -134,11 +135,16 @@ coordinator handing out work, or a conversation that just says hi. The model is 
 - *The archive by crew.* [`pastCrews`](ref:hub/src/shared/past.ts#pastCrews) groups `pastOf`'s cards (the board's
   off-duty ones and the archive read, [[board-archive]], so a crew split between them stays whole) into the same tree:
   archived cards carry `reportsTo` because `withCrews` runs over every card before the past ones are picked. A worker
-  heads a crew when it reports to no past worker; its hires follow in the order they were hired (a resumed hire by its
+  heads a crew when it reports to no past worker and to no worker on duty; one on duty that a past worker reports to,
+  directly or through others on duty, is drawn over that crew as its hirer, said to be on duty, with no conversations
+  and no crew of its own beyond them, so a hire that went home while its lead works still shows who hired it. A hirer on
+  duty is no past worker: [`pastSize`](ref:hub/src/shared/past.ts#pastSize) leaves it out of the count. Its hires follow in the order they were hired (a resumed hire by its
   first life's start), each leading its own sub-crew; crews go by their latest start, the newest first. A worker's
   earlier lives follow its latest one and its crew at the same depth. [`pastMatching`](ref:hub/src/shared/past.ts#pastMatching)
   filters by words: a worker that does not match leaves its place to its crew, so an indent always means "reports to
-  the worker it hangs from". Both renderers draw it; Tower 3D's filing cabinet's drawers stay by day.
+  the worker it hangs from", and a hirer on duty stays only over a crew that matches. The page's archive view, Tower
+  3D's archive panel and the phone's gone-home list draw it, the phone indenting each hire under the worker it reports
+  to (three steps at most); Tower 3D's filing cabinet's drawers stay by day.
 
 **Alternatives considered.**
 - *A derived `tasks` list on the board.* Rejected by the user: nothing in the hierarchy says what is a task, and a
