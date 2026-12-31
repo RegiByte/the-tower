@@ -548,7 +548,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
   }
 
   /** `caller` for a call its code makes at `at` of its manifest (`verbs.<name>`, `start`): the tower's, never a request's. */
-  const runAt = (caller: Caller, at: string): Caller => ({ ...caller, as: { cap: a.provides, at } })
+  const runAt = (caller: Caller, at: string): Caller => ({ ...caller, as: { cap: a.provides, at, writer: `${a.id}@${a.manifest.version}` } })
 
   /** The capability's jobs: always its own, whoever a handler answers, and nested in the caller's `within`. */
   const jobsOf = (within: string[], at: string): StartCtx['jobs'] => {

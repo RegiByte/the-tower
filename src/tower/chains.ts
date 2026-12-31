@@ -93,7 +93,7 @@ export const chainCalls = (holder: ExtensionsResource, readConfig: () => Config,
       const given = structuredClone(xOf(value))
       const next = async (value: unknown) => {
         const checked = schemas.input.safeParse(value)
-        const writer = isDeepStrictEqual(given, xOf(checked.data)) ? by : { ...by, as: { cap, at: `around.${target}` } }
+        const writer = isDeepStrictEqual(given, xOf(checked.data)) ? by : { ...by, as: { cap, at: `around.${target}`, writer: `${live.a.id}@${live.a.manifest.version}` } }
         passedOn = checked.success ? await step(i + 1, checked.data, writer) : failed('invalid', `passed on an input ${target} doesn't take: ${refusal(schemas.input, checked.error)}`)
         return passedOn
       }

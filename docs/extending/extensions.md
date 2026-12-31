@@ -237,7 +237,8 @@ const start: Start = (ctx) => {
 **A message's extension data** (since 2.%NEXT:tower%). A message's `x.<capability>` is that capability's, and only
 its own code writes it: a post by hand, by a script or by another extension's code that carries it is refused
 (`refused`), naming the verbs that write it. Each call an extension's code makes carries where that code runs,
-`ctx.caller.as` (`{cap, at}`), set by the tower and never taken from a request: `at` is the manifest's place of the
+`ctx.caller.as` (`{cap, at, writer}`), set by the tower and never taken from a request, `writer` the implementation
+that runs it (`<extension id>@<version>`), recorded with the message so it says whose it was after a replacement: `at` is the manifest's place of the
 handler (`verbs.<name>`, `reads.<path>`, `answers.<hook>`, `around.<target>`, `triggers.board`, `slots.<name>`), or
 `start` for start code and what it registers (`on`, `every`), a `call` captured at start included. That place
 declares the block's shape as `message`, a JSON Schema, and the root's `message` is start code's:

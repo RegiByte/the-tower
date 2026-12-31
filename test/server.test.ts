@@ -1287,9 +1287,9 @@ test("server: a writable fact's door logs the value and its writer for the write
 test("server: an extension's verb is called for the caller the CLI's headers claim, its own calls one step deeper and made as its code there", async () => {
   const asWorker = await post('pulse/ping', { project: 'lab', times: 2 }, { 'tower-session': SESSION, 'tower-client': 'cli' })
   assert.equal(asWorker.status, 200, asWorker.body)
-  assert.deepEqual(JSON.parse(asWorker.body), { project: 'lab', chimed: { rang: 4, caller: { t: 'worker', id: SESSION, via: 'cli', within: ['pulse/ping'], as: { cap: 'pulse', at: 'verbs.ping' } }, trail: ['pulse', 'chime'] } })
+  assert.deepEqual(JSON.parse(asWorker.body), { project: 'lab', chimed: { rang: 4, caller: { t: 'worker', id: SESSION, via: 'cli', within: ['pulse/ping'], as: { cap: 'pulse', at: 'verbs.ping', writer: 'pulse@1.0' } }, trail: ['pulse', 'chime'] } })
   const asUser = JSON.parse((await post('pulse/ping', { project: 'lab' })).body)
-  assert.deepEqual(asUser.chimed, { rang: 2, caller: { t: 'user', via: 'http', within: ['pulse/ping'], as: { cap: 'pulse', at: 'verbs.ping' } }, trail: ['pulse', 'chime'] })
+  assert.deepEqual(asUser.chimed, { rang: 2, caller: { t: 'user', via: 'http', within: ['pulse/ping'], as: { cap: 'pulse', at: 'verbs.ping', writer: 'pulse@1.0' } }, trail: ['pulse', 'chime'] })
   assert.equal(errorCode(await post('pulse/ping', { times: 1 })), 'invalid')
   assert.equal(errorCode(await post('pulse/ping', { project: 'nowhere' })), 'not_found')
   assert.equal(errorCode(await post('pulse/nothing', {})), 'not_found')
@@ -1359,7 +1359,7 @@ test("server: a message's x.<cap> is written only by <cap>'s own code, from a pl
   const undeclared = await post('chime/ask', { verb: 'messaging/post', input: { ...home, x: { chime: { rang: 1 } } } })
   assert.equal(undeclared.status, 200, undeclared.body)
   const written = JSON.parse((await get(`/messaging/thread/m${JSON.parse(undeclared.body).n}`)).body).messages[0]
-  assert.deepEqual([written.x, written.as], [{ chime: { rang: 1 } }, { cap: 'chime', at: 'verbs.ask' }], 'the message says the code that wrote it')
+  assert.deepEqual([written.x, written.as], [{ chime: { rang: 1 } }, { cap: 'chime', at: 'verbs.ask', writer: 'chime@1.0' }], 'the message says the code that wrote it, and which implementation')
   const read: Reads['extensions'] = JSON.parse((await get('/extensions')).body)
   const warned = read.extensions.find((e) => e.id === 'chime')!.problems.find((p) => p.path === 'verbs.ask.message')
   assert.deepEqual([warned?.lane, warned?.level], ['verb', 'warn'], 'a manifest requiring a tower before the rule is warned, and its write goes through')
