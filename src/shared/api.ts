@@ -1032,7 +1032,7 @@ export const QUERIES = {
   fields: z
     .object({ subject: z.string().min(1).optional().describe("Only this subject's fields, by its key: `tasks.task:floor:lab/T-12`.") })
     .describe(
-      "Every field the board holds: each value a running extension publishes about a subject in a map its fold's x marks with `x-tower-fields`, with its capability, member, label, schema and, when its contributor recorded it, who wrote it and when (`Field` in `/lib/board.js`), as `fieldsOf` reads them on every surface. @since 2.%NEXT:tower%",
+      "Every field the board holds: each value a running extension publishes about a subject in a map its fold's x marks with `x-tower-fields`, with its capability, member, label, schema and, when its contributor recorded it, who wrote it and when (`Field` in `/lib/board.js`), as `fieldsOf` reads them on every surface. For a message, `message:<n>`, also its own blocks the read rules `checked`, by the shape their place declares (`messageFields`). @since 2.%NEXT:tower%",
     ),
   'board/summary': z
     .object({ project: id.optional().describe('Only this floor, `not_found` when the board has none of its id.') })

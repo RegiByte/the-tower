@@ -84,6 +84,28 @@ const entryFields = ({ capability, members }: FieldMap, subject: string, entry: 
   })
 }
 
+/** What `messageFields` reads of a message, as a read of messages serves it. */
+type MessageFieldsView = { n: number; at: string; x?: Record<string, unknown>; as?: { at: string; writer?: string }; blocks?: Record<string, { t: string }> }
+
+/**
+ * The fields of a message's own blocks: one per member of each block the read rules `checked`, its schema the one
+ * its place declares, served as `<cap>/message.<at>`, with the implementation that wrote it and the message's time.
+ * A block `unchecked` or `ignored` gives none: its ruling, in `blocks`, is what a surface counts and says. Beside
+ * `fieldsAt` of `message:<n>`, which gives what others publish about the message. @since 2.%NEXT:tower%
+ */
+export const messageFields = (view: MessageFieldsView, shapes: Record<string, FieldSchema>): Field[] =>
+  Object.entries(view.blocks ?? {}).flatMap(([capability, ruling]): Field[] => {
+    const shape = view.as && shapes[`${capability}/message.${view.as.at}`]
+    const block = view.x?.[capability]
+    if (ruling.t !== 'checked' || !shape || !isObject(shape.properties) || !isObject(block)) return []
+    const writer = view.as!.writer
+    return Object.entries(shape.properties as Record<string, FieldSchema>).flatMap(([member, schema]): Field[] => {
+      if (block[member] === undefined) return []
+      const label = typeof schema.title === 'string' && schema.title ? schema.title : member
+      return [{ subject: `message:${view.n}`, capability, member, label, schema, value: block[member], ...(writer && { writer }), at: Date.parse(view.at) }]
+    })
+  })
+
 /** A field's column, its label qualified by its capability: `Priority · triage`. @since 2.%NEXT:tower% */
 export const fieldColumn = (field: Pick<Field, 'label' | 'capability'>): string => `${field.label} · ${field.capability}`
 

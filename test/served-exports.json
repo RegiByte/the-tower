@@ -946,6 +946,9 @@
           "since": "2.0",
           "stability": "provisional"
         },
+        "messageFields": {
+          "since": "2.%NEXT:tower%"
+        },
         "messageSubject": {
           "since": "2.190"
         },
