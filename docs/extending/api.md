@@ -70,7 +70,7 @@ callsign reuse. Reasons are evidence of participation and do not establish autho
 - **What waits on the user** (since 2.194): `waitsOnYouOf(board)` of `/lib/cards.js` is the one derivation
   every renderer draws. `needs` is what holds until the user acts: the workers' screens, questions and failures, the
   extensions' asks and offers, the workers stranded on duty, and `board.mail`, the messages pending for the user (each
-  one's first line). `finished` is the workers whose answer nobody has typed into since. `needsCount` is the count to
+  one's first line, and since 2.%NEXT:tower% its thread's `home`, so a message at a checkout's review opens the review). `finished` is the workers whose answer nobody has typed into since. `needsCount` is the count to
   show, and `GET /board/summary` gives it as `needs`. A dismissal is the user's, not one device's: `POST /marks/dismiss
   {keys}` writes it to the tower's stream `tower.marks`, and the board's `dismissed` lists the keys still standing, which
   `waitsOnYouOf` leaves out. A wait's key names that one wait, so the worker's next wait comes back. A key nothing on the
