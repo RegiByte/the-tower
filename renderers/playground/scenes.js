@@ -2,6 +2,7 @@ import { scene as cardHead } from './scenes/card-head.js'
 import { scene as picker } from './scenes/picker.js'
 import { scene as composer } from './scenes/composer.js'
 import { scene as discussions } from './scenes/discussions.js'
+import { scene as reviewRound } from './scenes/review-round.js'
 import { scene as references } from './scenes/references.js'
 import { scene as mentionLinks } from './scenes/mention-links.js'
 import { scene as ask } from './scenes/ask.js'
@@ -59,4 +60,4 @@ import { scene as viewport } from './scenes/viewport.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, popoverSheet, workerCard, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, glance, marks, discussions, references, mentionLinks, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, briefLong, fit, framePress, escapeOut, menuInDialog, viewport]
+export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, popoverSheet, workerCard, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, glance, marks, discussions, reviewRound, references, mentionLinks, shelf, shown, slots, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, briefLong, fit, framePress, escapeOut, menuInDialog, viewport]

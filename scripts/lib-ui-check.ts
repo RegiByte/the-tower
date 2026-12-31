@@ -1327,6 +1327,21 @@ const PICKER = (): Step[] => [
   act('picker', 'check'),
 ]
 
+const REVIEW_ROUND = (): Step[] => [
+  READY,
+  act('review-round', 'ready'),
+  act('review-round', 'focusFold'),
+  { key: 'Enter' },
+  { wait: 100 },
+  act('review-round', 'opened'),
+  act('review-round', 'focusRethink'),
+  { key: ' ' },
+  { wait: 100 },
+  act('review-round', 'rethinkPressed'),
+  act('review-round', 'pick'),
+  act('review-round', 'send'),
+]
+
 /** `followViewport`: the root holds the viewport's measures, the whole-screen dialog fills it, and stopping clears them. */
 const VIEWPORT = (shots: (name: string) => Step[]): Step[] => {
   const v = (step: string, ...args: unknown[]) => act('viewport', step, ...args)
@@ -1336,7 +1351,7 @@ const VIEWPORT = (shots: (name: string) => Step[]): Step[] => {
 /** Messages draws `m412` and `#channel` as links exactly where `referencedIn` reads them, the definition `messaging/refs` counts by. */
 const MENTION_LINKS = (shots: (name: string) => Step[]): Step[] => [READY, act('mention-links', 'agree'), ...shots('mention-links')]
 
-const RUNS = { 'mention-links': MENTION_LINKS, viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'popover-sheet': POPOVER_SHEET, 'worker-card': WORKER_CARD, 'card-head': CARD_HEAD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
+const RUNS = { 'mention-links': MENTION_LINKS, viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, 'review-round': REVIEW_ROUND, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'popover-sheet': POPOVER_SHEET, 'worker-card': WORKER_CARD, 'card-head': CARD_HEAD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
 
 /**
  * Runs the steps in headless Chrome, a failed check throwing. The page says it is on a Mac wherever Chrome runs, as the
