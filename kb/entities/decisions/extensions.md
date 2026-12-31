@@ -8,6 +8,7 @@
   "status": "accepted",
   "date": "2026-10-22",
   "refs": [
+    "hub/src/shared/fields.ts#fieldsOf",
     "hub/src/bridge/extensions.ts#closedFacts",
     "hub/src/bridge/launch.ts#startedFromFacts",
     "hub/extensions/drafts/server.ts",
@@ -402,8 +403,17 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   card, `asks`, `slots` on a floor or the board); the loader refuses an own kind not declared, another's of a
   capability it doesn't declare, a subject list that isn't a keyed array of its fold's `x`, an `x` on what holds none
   (an item's is its collection's extension's), and a command's `accepts` with no `on` to narrow
-  ([`compileFolds`](ref:hub/src/bridge/extensions.ts#compileFolds)), and `start` must return a fold per kind. The
-  core's board is built, then [`foldBoard`](ref:hub/src/bridge/folds.ts#foldBoard) runs, pure, over a frozen copy:
+  ([`compileFolds`](ref:hub/src/bridge/extensions.ts#compileFolds)), and `start` must return a fold per kind.
+  **Fields.** One extension's data about another's subject (a priority on a task) lives in its own floor or board part,
+  never in the owner's entries: a top-level property of its `x` marked `x-tower-fields` is a map keyed by subject key,
+  its entries' members the fields, each entry holding at `@` who wrote each field and when (`{writer, at}`), which its
+  fold fills from the stream line it took. The loader refuses a marked map off a floor or the board, not an object of
+  open object entries, or with a member named `@`; a fold's part fails on a key that isn't a subject key or a
+  provenance of another shape. One pure reader, [`fieldsOf`](ref:hub/src/shared/fields.ts#fieldsOf) in `/lib/board.js`,
+  joins the board with the served shapes into `(subject, capability, member, label, schema, value, writer, at)`, for
+  every surface and the core read `/fields`, and a column is qualified by its capability, never merged. Grafting the
+  contributions into the owner's entries was rejected: it overwrote an owner's own member of the same name and couldn't
+  reach a subject on no list. The core's board is built, then [`foldBoard`](ref:hub/src/bridge/folds.ts#foldBoard) runs, pure, over a frozen copy:
   each running extension in resolved order folds its kinds in a fixed order, on floors where it is on, each fold seeing
   the subject with only its own parts and its requires' and wants' (an undeclared read can't hide in the order). A
   part is checked against the manifest ([`checkPart`](ref:hub/src/bridge/folds.ts#checkPart): only what it declares,

@@ -169,6 +169,11 @@ export const CLI_VERBS = {
     usage: 'machine',
     help: "the machine now: memory in use and swap, the kernel's memory pressure, free space on the volumes of the system root and the floors, and whose memory and CPU the processes are (each worker, its sandbox included; jobs, shells, the tower, the rest), heaviest first. Read it before hiring on a busy machine",
   },
+  fields: {
+    of: 'worker',
+    usage: 'fields [subject]',
+    help: "every field the extensions publish about subjects (a task's priority from one, its estimate from another), or one subject's by its key, each as `<label> · <capability>` with who wrote it and when, as every screen reads them",
+  },
   api: { of: 'worker', usage: 'api [name]', help: "the API's verbs and reads, one line each, or one in full as JSON Schema" },
   launch: {
     of: 'worker',

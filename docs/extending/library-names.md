@@ -271,6 +271,12 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `failureAt` | `/lib/machine.js` | Why a slot's read failed, while it holds nothing read at `key`. |
 | `failureOf` | `/lib/machine.js` | Why a slot's read failed, while it holds nothing. |
 | `fenceText` | `/lib/markdown.js` | The code of the fence a `data-copy-code` button sits in, as written. |
+| `Field` | `/lib/board.js` | One field of one subject: the capability that contributed it, its member's name and schema, its label (the schema's `title`, else its name) and its value, with who wrote it and when when its contributor recorded that. |
+| `fieldColumn` | `/lib/board.js` | A field's column, its label qualified by its capability: `Priority · triage`. |
+| `FIELDS_MARK` | `/lib/board.js` | The keyword that marks a fold's `x` property as a map of fields by subject key. |
+| `fieldsAt` | `/lib/board.js` | The fields of one subject, as `fieldsOf` reads them. |
+| `FieldSchema` | `/lib/board.js` | A JSON Schema as `/schema` serves a shape. |
+| `fieldsOf` | `/lib/board.js` | Every field the board holds, by the shapes `/schema` serves (`shapes`, or each capability's from `/schema/shapes/<cap>`): one per member of each entry of every marked map, in the shapes' order then the map's. |
 | `fileButtonsHtml` | `/lib/view.js` | Quiet buttons that show a file or folder in Finder and open it in the user's editor, at `line` when given. |
 | `fileCall` | `/lib/view.js` | The call a click on a `data-reveal` or `data-edit` element makes: none when the click was elsewhere. |
 | `fileKey` | `/lib/changes.js` | A changed file's key: its repo's directory and its path. |
@@ -662,6 +668,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `previewContributions` | `/lib/extension.js` | What a manifest would contribute before installation, with its defaults and the skill names read beside it. |
 | `projectOfKey` | `/lib/board.js` | The floor a subject key is on, as the board holds it now; none for the board's and one the board no longer holds. |
 | `projectTones` | `/lib/design.js` | A project's tones in a scheme from its `#rrggbb` colour, as `projectMix` gives them to pages through `color-mix`. |
+| `Provenance` | `/lib/board.js` | A field's provenance as its contributor recorded it: the implementation and version that wrote it (`triage-pro@1.2`), and the epoch ms of the fact it took. |
+| `PROVENANCE` | `/lib/board.js` | The member of an entry of a fields map that says who wrote each of its fields and when: `{ "<member>": { writer, at } }`. |
 | `pushOnLinks` | `/lib/history.js` | Turns a press on a link to a hash of this page under `root` into `place.push`, so the screen left is saved before the viewer moves: a link the browser followed itself would change the entry before anything could be saved on it. |
 | `RAIL_PLACES_KEY` | `/lib/layout.js` | @deprecated 2.116: read by nothing, since each host keeps its places apart: use `railPlacesKey(host)`. |
 | `RAIL_REGION` | `/lib/layout.js` | The region a renderer declares to host the rail (`railHost`). |
@@ -795,6 +803,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `settingWrite` | `/lib/settings.js` | The config verb that sets extension `id`'s `key` on the system to `value`, as `config` holds it now: `config/set` from the value it holds, else `config/add`, which makes the objects on the way. |
 | `settledHtml` | `/lib/view.js` | Where work that no longer goes on stands, said once at the top of a panel: nothing beside it takes a note. |
 | `settleEntries` | `/lib/brief.js` | Lets the browser skip the entries drawn in `root` while they are out of view, each once it has been laid out at its real size: run after each draw. |
+| `shapesLoader` | `/lib/board.js` | A loader of the shapes the board's running extensions declare, through `get` (`tower.get`): each call gives every running capability's shapes, merged as `/schema`'s `shapes` holds them, and fetches only those whose `shapesFingerprint` moved since it last did, so restarting one extension refetches that one alone. |
 | `SHELF_ICON` | `/lib/view.js` | A shelf entry's icon by its kind. |
 | `ShelfEntry` | `/lib/board.js` | Something kept on a project's shelf, to read or use beside its sessions: a page the project builds (`html`), a set of markdown files (`md`, a glob, in name order or `desc`), a web page shown in place (`url`), such as a local server's UI, or one opened in a new tab (`link`), for pages that refuse to be framed, such as claude.ai artifacts, a declared renderer framed as a page (`renderer`, its name), or an item of one of the project's collections (`item`, `<collection>/<id>`, the id its file name): a markdown item is read like an `md` entry's file, any other is framed like an `html` entry's page, alone. |
 | `shelfKind` | `/lib/cards.js` | How a shelf entry is drawn and opened: an `item` entry is read as markdown when it is one, framed as a page otherwise. |

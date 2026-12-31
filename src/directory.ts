@@ -19,6 +19,7 @@ import { ORIGIN_WORDS, type Brief, type Turn } from './bridge/turns.ts'
 import type { Shown } from './bridge/facts.ts'
 import { callerHeaders, type Replies } from './shared/api.ts'
 import type { Flow, OpenStage, Stage } from './shared/flows.ts'
+import { fieldColumn } from './shared/fields.ts'
 import { nextSlot, ruleWords, slotWords } from './shared/slots.ts'
 import { capabilityOf, FACT_DOOR, type Deprecated, type ExtensionView } from './shared/extensions.ts'
 import { addressed, MESSAGING_WORDS, namesBare, type OnDuty, printed, requestOf, wordHelp, wordsHelp } from './messaging/words.ts'
@@ -992,7 +993,22 @@ const showFact =
     console.log(`${label} ${shown.target}`)
   }
 
+/** What `tower fields` prints: each subject's key, then each of its fields as its column names it, with who wrote it and when. */
+export const fieldLines = (fields: Reads['fields']): string[] =>
+  fields.length
+    ? [...Map.groupBy(fields, (f) => f.subject)].flatMap(([subject, held]) => [
+        subject,
+        ...held.map((f) => `  ${fieldColumn(f)}: ${typeof f.value === 'string' ? f.value : JSON.stringify(f.value)}  (${f.writer === undefined ? 'writer unknown' : `${f.writer}${f.at === undefined ? '' : `, ${new Date(f.at).toISOString()}`}`})`),
+      ])
+    : ['No extension publishes fields on these subjects.']
+
 export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
+  fields: async (args) => {
+    if (args.length > 1) throw new CliError(usageLine('fields'))
+    const read: Reads['fields'] | Failure = await (await towerGet(`/fields${args[0] ? `?${new URLSearchParams({ subject: args[0] })}` : ''}`)).json()
+    if (isFailure(read)) throw new CliError(read.message)
+    console.log(fieldLines(read).join('\n'))
+  },
   machine: async (args) => {
     if (args.length) throw new CliError(usageLine('machine'))
     const read: Reads['machine'] | Failure = await (await towerGet('/machine')).json()
