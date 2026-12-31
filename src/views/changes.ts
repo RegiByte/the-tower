@@ -1,16 +1,18 @@
-import { type Board, type Card, type Lines, linesAt, linesSubject } from '/lib/board.js'
+import { type Board, type Card, cardsOf, type Lines, linesAt, linesSubject, workerKeyOf } from '/lib/board.js'
 import { changedFiles, type ChangesEvent, changesFailure, changesHandlers, changesOf, changesPath, type ChangesScope, type DiffFile, type DiffLayout, fileKey, isFolded, keepingFileTop, keepingViewedFileTop, type LinePick, livePick, marksToggled, noChanges, picked, readChanges, type RepoChanges, scopeOf, spanned, spotSelector, watchPickDrag } from '/lib/changes.js'
 import { addedActions, marksOf, viewsOf } from '/lib/layout.js'
 import { loop, reading, timers } from '/lib/machine.js'
 import { fileCall, morphPanel, type Mount, panelsCss, type RegionHandle, type Tab, componentsLayer, viewLayer } from '/lib/view.js'
 import { VIEWER_KEYS } from '/lib/viewer.js'
+import { repoName } from '/lib/files.js'
+import type { Mark } from '/lib/extension.js'
 import { changedIn } from '../shared/checkouts.ts'
 import { linesSpot, markedChangesHtml, type NamedLines, pickedLines, viewedCount } from '../shared/panels.ts'
 
 /**
  * What a worker changed in its repos, as git reads it (`/lib/changes.js`): read while the view is seen, files viewed (marks
  * every renderer in this browser shares through `tower.store`) and folded, lines marked by what extensions add to its
- * card (`marks`), and lines picked with the mouse, a `lines` subject, under which the renderer draws what acts on them
+ * card (`marks`) and by every message that quotes them (`messaging/refs`), and lines picked with the mouse, a `lines` subject, under which the renderer draws what acts on them
  * (`lines.acts`). Handed lines (`show`), it unfolds their file and scrolls to them.
  */
 
@@ -26,6 +28,53 @@ const anyLines = (c: Card) => linesSubject({ card: c.id, project: c.project, rep
  */
 const actsOnLines = (board: Board, c: Card) =>
   viewsOf(board).some((v) => v.on.includes('lines') && v.scales.includes('row') && !v.off?.includes(c.project)) || addedActions(board, anyLines(c)).length > 0
+
+/** A mark on a worker's changed lines, by who put it there. */
+type AddedMark = Mark & { cap: string }
+
+/** A row of `messaging/refs`, cut to what marks read: a message and the ways it points. */
+type NotedRow = { m: number; author: { name: string }; ways: { how: string; key: string }[] }
+
+/** The most a `messaging/refs` call's keys may hold, in characters. */
+const KEYS_MAX = 12000
+
+/** The workers whose lines a message on the checkout of `c` quotes: every worker that worked in it, by worker key. */
+const checkoutWorkers = (board: Board, c: Card): string[] => [...new Set([workerKeyOf(c), ...cardsOf(board).filter((o) => o.project === c.project && o.checkout === c.checkout).map(workerKeyOf)])]
+
+/** The keys messages quoting a checkout's changed lines are found under: each changed file, by each of its workers, in calls that fit. */
+const notedKeys = (workers: string[], repos: RepoChanges[]): string[][] => {
+  const keys = workers.flatMap((w) => changedFiles(repos).map(([repo, f]) => `file:${w}/${repoName(repo.dir)}/${f.path}`))
+  const calls: string[][] = []
+  let size = KEYS_MAX
+  for (const key of keys) {
+    if (size + key.length + 1 > KEYS_MAX) (calls.push([]), (size = 0))
+    calls.at(-1)!.push(key)
+    size += key.length + 1
+  }
+  return calls
+}
+
+const LINES_KEY = /^lines:([^/]+)\/([^/]+)\/(.+)#(\d+)-(\d+)$/
+
+/**
+ * The marks messages put on the lines of `workers` they quote, as a source or an inline link: one per message and lines,
+ * `m412`, said "noted in m412 by <author>". A review note's anchor is such a source.
+ */
+const notedMarks = (rows: NotedRow[], workers: string[]): AddedMark[] => {
+  const seen = new Set<string>()
+  return rows.flatMap((row) =>
+    row.ways.flatMap((way): AddedMark[] => {
+      const lines = way.how === 'source' || way.how === 'inline' ? LINES_KEY.exec(way.key) : null
+      if (!lines || !workers.includes(lines[1]) || seen.has(`${row.m}|${way.key}`)) return []
+      seen.add(`${row.m}|${way.key}`)
+      const [, , repo, path, from, to] = lines
+      return [{ cap: 'messaging', repo, path, line: Number(from), ...(to !== from && { to: Number(to) }), label: `m${row.m}`, hint: `noted in m${row.m} by ${row.author.name}` }]
+    }),
+  )
+}
+
+/** How long messages settle before the marks are read again. */
+const NOTED_SETTLE_MS = 300
 
 const CSS = `:where([data-view="${ID}"]) {
   position: absolute; inset: 0; container-type: size;
@@ -71,6 +120,45 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, scope: m
       keep: ({ key, marks }) => tower.store.set(key, marks),
     },
   })
+
+  /**
+   * The marks messages put on the worker's changed lines, read while the view is seen: again when the changed files or
+   * the checkout's workers change, and when a message that may quote them is written.
+   */
+  const noted: { asked: string; marks: AddedMark[] } = { asked: '', marks: [] }
+  let notedSoon: ReturnType<typeof setTimeout> | undefined
+  function readNoted(force = false) {
+    const shown = read()
+    if (!seen || !shown) return
+    const workers = checkoutWorkers(board, card)
+    const calls = notedKeys(workers, shown.repos)
+    const asked = JSON.stringify(calls)
+    if (!force && asked === noted.asked) return
+    noted.asked = asked
+    void Promise.all(calls.map((keys) => tower.get(`messaging/refs?keys=${encodeURIComponent(keys.join('\n'))}` as 'messaging/refs') as Promise<{ refs: { rows: NotedRow[] }[] }>)).then(
+      (answers) => {
+        if (noted.asked !== asked) return
+        noted.marks = notedMarks(answers.flatMap((a) => a.refs.flatMap((r) => r.rows)), workers)
+        draw()
+      },
+      (err: Error) => kit.toast(`The lines messages quote aren't marked: ${err.message}`),
+    )
+  }
+  const notedChanged = () => {
+    if (notedSoon !== undefined) clearTimeout(notedSoon)
+    notedSoon = setTimeout(() => ((notedSoon = undefined), readNoted(true)), NOTED_SETTLE_MS)
+  }
+  /** Whether a messaging fact may quote the checkout's lines: a message naming a `lines:` key of one of its workers. */
+  const quotesHere = (fact: unknown) => {
+    const text = JSON.stringify(fact)
+    return text.includes('lines:') && checkoutWorkers(board, card).some((w) => text.includes(`lines:${w}/`))
+  }
+  let unwatchNoted = () => {}
+  let closed = false
+  void tower.get('messaging/facts?after=0&limit=1' as 'messaging/facts').then(({ last }) => {
+    if (closed) return
+    unwatchNoted = tower.messaging(last, (msg) => void (msg.t === 'fact' && quotesHere(msg.fact) && notedChanged()))
+  }, (err: Error) => kit.toast(err.message))
 
   const scope = () => scopeOf(changeReads.state(), card.id)
   const read = () => changesOf(changeReads.state(), card.id)
@@ -127,13 +215,14 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, scope: m
     morphPanel(
       el,
       markedChangesHtml({
-        mount: mountScope, card: card.id, read: shown, failed, folds, pick: desk.pick, picking: desk.picking, marks: marksOf(board, card.id), checkout: card.checkout,
+        mount: mountScope, card: card.id, read: shown, failed, folds, pick: desk.pick, picking: desk.picking, marks: [...marksOf(board, card.id), ...noted.marks], checkout: card.checkout,
         state: card.checkoutState, pickable: card.checkoutState.is === 'live' && actsOnLines(board, card), layout, scope: scope(), tree, treeFolds,
       }),
     )
     placeActs()
     fitHead()
     retally()
+    readNoted()
     if (desk.jump && shown) jump()
   }
 
@@ -269,9 +358,13 @@ export const mount: Mount = (host, { tower, board: first, subject, kit, scope: m
       seen = on
       follow()
       retally()
+      readNoted()
     },
     tab: tally,
     close() {
+      closed = true
+      unwatchNoted()
+      if (notedSoon !== undefined) clearTimeout(notedSoon)
       resized.disconnect()
       offStore()
       picks?.region.close()
