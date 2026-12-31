@@ -1,5 +1,5 @@
 /**
- * The ctx an extension is started with outside any tower, by `tower extensions check` and `answers`: every member that
+ * The ctx an extension is started with outside any tower, by `tower extensions check` and `replies`: every member that
  * would reach a tower refuses, and `scratch`, the throwaway process's own root, holds its cache and the installations,
  * so that what start writes there reaches no real system. `start` is run as the tower runs it, within its own 10 s.
  */
