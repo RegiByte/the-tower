@@ -208,7 +208,7 @@ type Folded = { state: unknown; count: number; past: ReadonlyMap<string, PastTal
  * holds fewer facts (a month removed by hand) is folded again from `init`. A step that throws stops the fold before
  * that fact, to be tried again when the stream grows.
  */
-const foldOn = (fold: StreamFold, facts: StreamFact[], held: Folded | undefined): Folded => {
+export const foldOn = (fold: StreamFold, facts: StreamFact[], held: Folded | undefined): Folded => {
   const from = held && facts.length >= held.count ? held : { state: frozen(fold.init), count: 0, past: new Map() }
   let { state, count } = from
   const past = new Map(from.past)

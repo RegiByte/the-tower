@@ -6,6 +6,7 @@
   "summary": "watchSystem: every session log folded and tailed, every stream an extension folds kept current, every collection's items and review threads (the policies extension's runs and approvals among the streams), the host's live set, the terms daemon's shells, the jobs log and the jobs daemon's jobs, leftover processes, the peer names of running Claudes and every project dir's git, read as it changes, with an onChange for renderers.",
   "in": "bridge",
   "refs": [
+    "hub/src/bridge/own-facts.ts#offOwnSchema",
     "hub/src/system.ts#watchSystem",
     "hub/src/replay.ts#replayArchives",
     "hub/src/replay-worker.ts",
@@ -102,7 +103,7 @@ again once a write settles: only facts past where it stood are stepped, from `in
 ([`foldOn`](ref:hub/src/system.ts#foldOn)); a step that throws stops the fold before that fact, kept with why
 (`threw`, a `threw` problem on the extension at its next board), and the state is frozen ([[extensions]]). A fact the
 fold's `readsPast` names is never stepped: an extension's is one off its own manifest's schema for the fact's code
-([`storesOf`](ref:hub/src/tower/stores.ts#storesOf)), since a stream is shared by every implementation of its
+([`offOwnSchema`](ref:hub/src/bridge/own-facts.ts#offOwnSchema)), since a stream is shared by every implementation of its
 capability. Those are counted by code with why the first was (`readPast`, a `read-past` problem), counted
 again from none when the fold starts over from `init`. A stream file at the same size, and a `reviews` item at the same `modifiedAt` (an extension's collection item: its
 `parse`, cached the same way), is not read again. The messaging log's folder, `messaging/`, is watched too, only for a month file made or archived, which moves the
