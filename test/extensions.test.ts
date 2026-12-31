@@ -639,6 +639,8 @@ test("a later schema narrows an earlier one where it takes less: a member gone, 
   ])
   assert.deepEqual(narrowings({ type: 'string' }, { type: 'string', enum: ['a'] }), [{ at: '', words: 'takes only "a"' }])
   assert.deepEqual(narrowings({ type: 'integer' }, { type: 'number' }), [])
+  const map = (priority: object) => ({ type: 'object', additionalProperties: { type: 'object', properties: { priority } } })
+  assert.deepEqual(narrowings(map({ type: 'string' }), map({ type: 'number' })), [{ at: '{}.priority', words: 'changes type from string to number' }])
 })
 
 test("a stored shape that takes less than one frozen at its major is warned against its own freeze, the bundled one it replaces and its siblings, never refused; freeze keeps the shape first frozen", () => {

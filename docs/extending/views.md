@@ -593,7 +593,7 @@ narrows, and says so: a value's type is fixed when it is first declared. At load
 freeze's, than the bundled one's it replaces, or than a sibling's at the same major is a `contract` warning at its
 schema, naming each way: a member gone (removed or renamed, which a schema can't tell apart), another type, a member
 newly required, a value it no longer takes, or a `pattern`, `format` or bound added or tightened. Nothing is refused
-for it. The check compares `properties`, `items`, `required`, `type`, `enum`, `const` and an open enum's `anyOf` of
+for it. The check compares `properties`, `items`, `additionalProperties` (a map's values), `required`, `type`, `enum`, `const` and an open enum's `anyOf` of
 `const`s; a narrowing inside `allOf`, `if`, `not` or a `$ref` goes unseen, and neither the shape check nor the names
 one sees a changed meaning under the same shape. At a new major it may leave a client file out, and the tower page
 goes on without what that file drew.
