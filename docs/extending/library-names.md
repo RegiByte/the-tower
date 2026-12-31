@@ -697,6 +697,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `reducedMotion` | `/lib/viewer.js` | Whether the page moves less: as the viewer set it on the root (`data-motion`), or else as the system does. |
 | `REF_SCHEME` | `/lib/board.js` | The scheme an inline reference's link carries. |
 | `referenceCss` | `/lib/view.js` | Nested rules for reference links and document buttons. |
+| `referencedIn` | `/lib/view.js` | The message numbers and channel names a message's words name where a reader links them: `m412` and `#releases` in its prose (`proseOf`), outside code, fences and links, each once in the order first written. |
 | `RefLinks` | `/lib/view.js` | A link's attributes to what a reference in a message's words names: a channel by its name, a message by its number; none for one that names nothing the user can open. |
 | `refreshRead` | `/lib/machine.js` | Reads `slot` at `key` now, holding what it holds until the read lands. |
 | `refusalSaid` | `/lib/answer.js` | A refusal of `ask/answer` or `ask/trust` in words, by its code: what can be done where the viewer is. |

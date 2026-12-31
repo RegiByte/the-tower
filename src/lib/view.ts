@@ -191,6 +191,7 @@ export {
   /** @provisional */ linkSubjects,
   /** @provisional */ messageReferences,
   /** @provisional */ referenceCss,
+  /** @provisional */ referencedIn,
   /** @provisional */ sourcesHtml,
   /** @provisional */ subjectBadgeHtml,
   /** @provisional */ subjectLabelHtml,

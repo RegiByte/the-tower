@@ -3,7 +3,7 @@ import type { DocumentInfo, SubjectView } from '../messaging/reads.ts'
 import type { Badge } from './extensions.ts'
 import { esc } from './format.ts'
 import { ICON } from './icons.ts'
-import { safeHref } from './markdown.ts'
+import { proseOf, safeHref } from './markdown.ts'
 import { isBadKey, placeWords, subjectKey, type SubjectKey } from './subject-keys.ts'
 import type { Tower } from './shelf-page.ts'
 
@@ -19,6 +19,21 @@ export const channelReferences = (text: string) =>
 
 /** Message numbers (`m412`) in rendered text outside links and code, with their offsets. */
 export const messageReferences = (text: string) => text.matchAll(/(?<![\p{L}\p{N}_@#./\\?&=:%-])m([1-9]\d*)(?![\p{L}\p{N}_-])/gu)
+
+/**
+ * The message numbers and channel names a message's words name where a reader links them: `m412` and `#releases` in its
+ * prose (`proseOf`), outside code, fences and links, each once in the order first written. A reader links one only when
+ * it names a message or a channel there is. One definition for the page's links and the tower's reads of what points at
+ * a message or a channel. @since 2.%NEXT:tower%
+ */
+export const referencedIn = (text: string): { messages: number[]; channels: string[] } => {
+  if (!/#|m[1-9]/.test(text)) return { messages: [], channels: [] }
+  const runs = proseOf(text)
+  return {
+    messages: [...new Set(runs.flatMap((run) => [...messageReferences(run)].map((m) => Number(m[1])).filter(Number.isSafeInteger)))],
+    channels: [...new Set(runs.flatMap((run) => [...channelReferences(run)].map((m) => m[1]!)))],
+  }
+}
 
 /**
  * The place a thread belongs to, by its root, as Messages names places: its home, except a direct message's, which

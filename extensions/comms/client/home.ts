@@ -17,7 +17,7 @@ import { failureOf } from '/lib/machine.js'
 import { clientOf } from '/lib/client.js'
 import { reducedMotion } from '/lib/viewer.js'
 import { popoverButtonHtml, popoverHtml } from '/lib/elements.js'
-import { copyLabel, type DocumentLink, labelledSubjects, linkReferences, linkSubjects, messageReferences, referenceCss, type RefLinks, sourcesHtml, subjectLabelHtml, threadHome } from '/lib/view.js'
+import { copyLabel, type DocumentLink, labelledSubjects, linkReferences, linkSubjects, referenceCss, referencedIn, type RefLinks, sourcesHtml, subjectLabelHtml, threadHome } from '/lib/view.js'
 import { markdownCss, markdownLined, markdownMentionsLined } from '/lib/markdown.js'
 import { composerTools } from '/lib-ui/composer.js'
 import type { ComposerSend } from '/lib-ui/composer.js'
@@ -1473,7 +1473,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   const placesOfMessages = new Map<number, Place | null>()
   const placeMessages = async (read: Read) => {
     const named = new Set(shownMessages(read).flatMap((m) => [
-      ...[...messageReferences(m.text)].map((r) => Number(r[1])),
+      ...referencedIn(m.text).messages,
       ...(m.subjects ?? []).filter((s) => !s.gone && (s.kind === 'message' || s.kind === 'thread')).map((s) => Number(s.key.slice(s.kind.length + 1))),
     ]))
     const unread = [...named].filter((n) => Number.isSafeInteger(n) && !placesOfMessages.has(n))
