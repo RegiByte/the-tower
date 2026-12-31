@@ -600,7 +600,7 @@
                 ],
                 "words": {
                   "label": "Reviews",
-                  "hint": "the review thread of the worker's checkout: notes from you, its workers and reviewers"
+                  "hint": "the review of the worker's checkout: its current round, notes and verdicts from you, its workers and reviewers"
                 }
               },
               {
@@ -619,7 +619,22 @@
                 ],
                 "words": {
                   "label": "Review thread",
-                  "hint": "a checkout's review thread: notes from you, its workers and reviewers"
+                  "hint": "a checkout's review: its current round, notes and verdicts from you, its workers and reviewers"
+                }
+              },
+              {
+                "id": "reviews/glance",
+                "module": "thread.js",
+                "export": "glance",
+                "on": [
+                  "reviews.thread"
+                ],
+                "scales": [
+                  "glance"
+                ],
+                "words": {
+                  "label": "Review glance",
+                  "hint": "whether a checkout's current review round can land, and who is on each side"
                 }
               },
               {
@@ -1451,7 +1466,7 @@
                 ],
                 "words": {
                   "label": "Reviews",
-                  "hint": "the review thread of the worker's checkout: notes from you, its workers and reviewers"
+                  "hint": "the review of the worker's checkout: its current round, notes and verdicts from you, its workers and reviewers"
                 }
               },
               {
@@ -1470,7 +1485,22 @@
                 ],
                 "words": {
                   "label": "Review thread",
-                  "hint": "a checkout's review thread: notes from you, its workers and reviewers"
+                  "hint": "a checkout's review: its current round, notes and verdicts from you, its workers and reviewers"
+                }
+              },
+              {
+                "id": "reviews/glance",
+                "module": "thread.js",
+                "export": "glance",
+                "on": [
+                  "reviews.thread"
+                ],
+                "scales": [
+                  "glance"
+                ],
+                "words": {
+                  "label": "Review glance",
+                  "hint": "whether a checkout's current review round can land, and who is on each side"
                 }
               },
               {
@@ -2496,7 +2526,7 @@
                 ],
                 "words": {
                   "label": "Reviews",
-                  "hint": "the review thread of the worker's checkout: notes from you, its workers and reviewers"
+                  "hint": "the review of the worker's checkout: its current round, notes and verdicts from you, its workers and reviewers"
                 }
               },
               {
@@ -2515,7 +2545,22 @@
                 ],
                 "words": {
                   "label": "Review thread",
-                  "hint": "a checkout's review thread: notes from you, its workers and reviewers"
+                  "hint": "a checkout's review: its current round, notes and verdicts from you, its workers and reviewers"
+                }
+              },
+              {
+                "id": "reviews/glance",
+                "module": "thread.js",
+                "export": "glance",
+                "on": [
+                  "reviews.thread"
+                ],
+                "scales": [
+                  "glance"
+                ],
+                "words": {
+                  "label": "Review glance",
+                  "hint": "whether a checkout's current review round can land, and who is on each side"
                 }
               },
               {
@@ -3524,7 +3569,7 @@
                 ],
                 "words": {
                   "label": "Reviews",
-                  "hint": "the review thread of the worker's checkout: notes from you, its workers and reviewers"
+                  "hint": "the review of the worker's checkout: its current round, notes and verdicts from you, its workers and reviewers"
                 }
               },
               {
@@ -3543,7 +3588,22 @@
                 ],
                 "words": {
                   "label": "Review thread",
-                  "hint": "a checkout's review thread: notes from you, its workers and reviewers"
+                  "hint": "a checkout's review: its current round, notes and verdicts from you, its workers and reviewers"
+                }
+              },
+              {
+                "id": "reviews/glance",
+                "module": "thread.js",
+                "export": "glance",
+                "on": [
+                  "reviews.thread"
+                ],
+                "scales": [
+                  "glance"
+                ],
+                "words": {
+                  "label": "Review glance",
+                  "hint": "whether a checkout's current review round can land, and who is on each side"
                 }
               },
               {
@@ -4472,7 +4532,7 @@
                 ],
                 "words": {
                   "label": "Reviews",
-                  "hint": "the review thread of the worker's checkout: notes from you, its workers and reviewers"
+                  "hint": "the review of the worker's checkout: its current round, notes and verdicts from you, its workers and reviewers"
                 }
               },
               {
@@ -4491,7 +4551,22 @@
                 ],
                 "words": {
                   "label": "Review thread",
-                  "hint": "a checkout's review thread: notes from you, its workers and reviewers"
+                  "hint": "a checkout's review: its current round, notes and verdicts from you, its workers and reviewers"
+                }
+              },
+              {
+                "id": "reviews/glance",
+                "module": "thread.js",
+                "export": "glance",
+                "on": [
+                  "reviews.thread"
+                ],
+                "scales": [
+                  "glance"
+                ],
+                "words": {
+                  "label": "Review glance",
+                  "hint": "whether a checkout's current review round can land, and who is on each side"
                 }
               },
               {

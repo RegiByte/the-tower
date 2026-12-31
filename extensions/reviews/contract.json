@@ -100,6 +100,7 @@
     "client.rounds.js#opensRound",
     "client.rounds.js#resolvedBy",
     "client.rounds.js#verdictLine",
+    "client.thread.js#glance",
     "client.thread.js#mount",
     "client.thread.js#mountThread",
     "client.thread.js#tab",

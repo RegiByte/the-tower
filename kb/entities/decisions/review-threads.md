@@ -8,7 +8,6 @@
   "status": "accepted",
   "date": "2026-10-06",
   "refs": [
-    "hub/extensions/reviews/client/thread.ts#threadMount",
     "hub/extensions/reviews/extension.json",
     "hub/extensions/reviews/server.ts",
     "hub/src/bridge/checkouts.ts#checkoutState",
@@ -110,10 +109,9 @@ checkout's unlanded work, sometimes pointing at code. One primitive covers all o
   unknown `re`, a note with neither body nor anchor, and a body that would break the parse (a heading outside a
   fence, a fence left open). Authorship is declared in the heading: same-user processes are trusted. This narrows
   [[workers-edit-kept-items]] for this collection: anyone appends, nobody rewrites.
-- *A narrow thread writes in a sheet* (reviews 2.1): under 560 px the thread view tightens, puts a note's reply and
-  resolve on a row of their own, and writes a reply or a new note in a bottom sheet (`<tower-drawer>`,
-  [`threadMount`](ref:hub/extensions/reviews/client/thread.ts#threadMount)), through the same `reviews/append`. A
-  renderer with history gives the sheet an entry, so Back closes it.
+- *A narrow thread writes in a sheet* (reviews 2.1, until rounds): under 560 px the thread view tightened, put a
+  note's reply and resolve on a row of their own, and wrote a reply or a new note in a bottom sheet (`<tower-drawer>`),
+  through the same `reviews/append`. The review view now draws rounds ([[review-views]]).
 - *No states but resolved, and it is a note.* No status or kinds: "fixed in 3f2a" is a reply, and a reviewer's
   finding is a note. `reviews/resolve` (the reviews collection's edit door) appends a note like any other whose body
   opens `**Resolved:** n3, n4` ([`resolvesOf`](ref:hub/extensions/reviews/client/reviews.ts#resolvesOf)), so a thread holding one
@@ -170,8 +168,7 @@ checkout's unlanded work, sometimes pointing at code. One primitive covers all o
   `reviews.thread:<project>/<checkout>` others may contribute to; the core's floor has no copy. The view
   `reviews/checkout-thread` draws such a subject where no worker's view is
   ([`mountThread`](ref:hub/extensions/reviews/client/thread.ts#mountThread)): the same view as a worker's Reviews tab,
-  over the place [`floorThread`](ref:hub/extensions/reviews/client/panel.ts#floorThread) gives it, read as the worker on
-  duty in the checkout, so a note's lines and where its anchors stand are reached only while one is.
+  its place read from the subject's key, drawing the checkout's review round ([[review-views]]).
 - *Workers:* reviews' words under `tower x reviews` ([[cli-words]]). `thread [checkout]` is the read `thread/<project>`: the thread, the notes new to the caller and the repos an anchor can name. `note [--on <checkout>] [--re <k>] [--at repo:path:<line>[-<line>] …]` is the verb `reviews/note`, the text form of `append`: it requires nonblank text on stdin or in `--body` even with anchors, signs with the calling worker's callsign and quotes each anchor from the checkout's files where the tower runs, from the caller's own copy when it is a fork of that checkout. `resolve <k> … [--on <checkout>]` fills the checkout and author from its caller. A checkout is always a name (`daniel-16`, `main`): the schema of `thread`, `note` and `resolve` refuses anything else, a path included, and the refusal carries the field's description, which says what to pass; a path would otherwise read as a thread nobody wrote. Both take a note's number as `3` or `n3`, which is how workers type it first. `send <CALLSIGN> [--on <checkout>] [--cc <CALLSIGN> …]` is Send for workers, mail signed by its caller. `review` and `send` find their worker on any floor.
 - *One file per note, threads worked out from replies naming their parent:* nobody can read the thread as one file.
 - *A thread per branch or per repo:* one ticket spanning repos would split into several threads.
