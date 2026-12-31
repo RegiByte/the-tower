@@ -1,6 +1,6 @@
 {
   "id": "policies",
-  "version": "2.%NEXT:policies%",
+  "version": "2.4",
   "title": "Policies",
   "description": "Schedule recurring work. Each policy is a markdown file with a JSON header for the schedule and instructions in the body.",
   "requires": {

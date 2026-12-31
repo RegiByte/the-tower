@@ -804,7 +804,7 @@ export function viewHost(deps: HostDeps) {
     failed,
     /**
      * Resolves once no view it mounted is on its way: each mounted, failed or closed, those mounted inside a view's
-     * regions on its way included. A view mounted after it resolved is waited on by the next call. @since 2.%NEXT:tower%
+     * regions on its way included. A view mounted after it resolved is waited on by the next call. @since 2.208
      */
     settled: async (): Promise<void> => {
       while (arriving.size) await Promise.all(arriving)

@@ -734,7 +734,7 @@ export type StartCtx = {
  * A stream's fold: `step` takes each fact in order, from `init`. The state it gets is frozen, shared by every reader:
  * it returns a new one. A stream is its capability's, so it may hold facts another implementation wrote: `step` gets
  * only those that hold to its own manifest's schema for their code, and the rest are read past, counted as a
- * `read-past` problem. @since 2.%NEXT:tower%
+ * `read-past` problem. @since 2.208
  */
 export type Reduce = { init: unknown; step(state: any, fact: StreamFact): unknown }
 
