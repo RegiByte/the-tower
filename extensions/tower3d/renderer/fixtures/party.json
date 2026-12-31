@@ -2966,6 +2966,7 @@
         "finishedDays": 3,
         "dismissed": [],
         "mail": [],
+        "pending": {},
         "archiveAt": 0,
         "limits": [
           {
@@ -3022,7 +3023,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "2.7",
+            "version": "3.%NEXT:reviews%",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
