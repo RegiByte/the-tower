@@ -40,9 +40,11 @@ const MODULE_FILE = /^(?!.*\.d\.ts$).*\.(js|ts)$/
 /** The path a client source is served at below `/x/<cap>/`. */
 export const servedAs = (file: string) => file.replace(/\.ts$/, '.js')
 
-/** The names a module exports, read without running it. */
-const exportsOf = (file: string): string[] =>
-  Object.values(buildSync({ entryPoints: [file], format: 'esm', write: false, metafile: true, logLevel: 'silent' }).metafile.outputs)[0].exports
+/** The names a module exports, and what it imports below `/x/` (static, and dynamic by a literal), read without running it. */
+const shapeOf = (file: string): { exports: string[]; imports: string[] } => {
+  const output = Object.values(buildSync({ entryPoints: [file], format: 'esm', write: false, metafile: true, logLevel: 'silent' }).metafile.outputs)[0]
+  return { exports: output.exports, imports: [...new Set(output.imports.map((i) => i.path).filter((spec) => spec.startsWith('/x/')))] }
+}
 
 /** Every module of the client folder `dir`, by the path it is served at; a `.js` beside a `.ts` of the same name is the one served. */
 const clientModules = (dir: string): Map<string, string> =>
@@ -59,12 +61,14 @@ const clientSvgs = (dir: string): string[] =>
     .filter((file) => file.endsWith('.svg'))
     .map((file) => file.split(path.sep).join('/'))
 
-/** What a client folder exports, module by module, why a module that doesn't parse can't be read, and its SVGs. */
+/** What a client folder exports and imports from other extensions, module by module, why a module that doesn't parse can't be read, and its SVGs. */
 const clientRead = (dir: string): ClientRead => {
-  const read: ClientRead = { exports: {}, unreadable: {}, svgs: clientSvgs(dir) }
+  const read: ClientRead = { exports: {}, imports: {}, unreadable: {}, svgs: clientSvgs(dir) }
   for (const [module, file] of clientModules(dir)) {
     try {
-      read.exports[module] = exportsOf(file)
+      const shape = shapeOf(file)
+      read.exports[module] = shape.exports
+      if (shape.imports.length) read.imports[module] = shape.imports
     } catch (err) {
       read.unreadable[module] = (err as Error).message.split('\n')[0]
     }

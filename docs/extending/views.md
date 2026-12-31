@@ -572,6 +572,16 @@ and an extension replacing a bundled capability must hold every name of the bund
 it claims, or it is refused. At a new major it may leave a client file out, and the tower page goes on without what
 that file drew.
 
+**What it takes from others.** The names a manifest takes from another capability are checked against its running
+provider as the extensions resolve: the hooks it answers and the verbs or hooks it wraps, and the subject kinds its
+folds and commands name, of a provider in the range it requires or wants; the kinds its views mount on and its
+regions sit over (a subject kind, or a region over that kind), of whatever provides that capability; the collections
+its `items` join; and the `/x/<cap>/<module>` its client modules import, statically or by a literal `import()`. One
+the provider lacks is a warning at the key that names it, and only that part stays idle: an answer no hook raises, a
+fold or view on a kind no subject has, a client file whose import fails in the page. The rest of the extension runs,
+under `requires` as under `wants`. A provider absent or out of range is `requires`' and `wants`' to say, and the
+core's names and the extension's own stay errors.
+
 A bundled extension's id is its capability's: no other extension takes it. A new bundled extension that does nothing
 until its settings turn it on arrives at an API minor, and the release's notes name it: a user's extension of that id
 is refused from then on, until it is renamed or sets `provides` to replace the bundled one on purpose. One that acts

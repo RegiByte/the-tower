@@ -33,9 +33,10 @@ export type Found = { id: string; bundled: boolean; offUntilOn?: true; dir?: str
 
 /**
  * A client folder's modules as discovery read them: each by the path it is served at below `/x/<cap>/` (a `.ts` as
- * `.js`), with the names it exports, and each module that couldn't be read, with why; `svgs`, its SVG files' paths.
+ * `.js`), with the names it exports, and each module that couldn't be read, with why; `imports`, the `/x/` paths each
+ * module that imports any imports; `svgs`, its SVG files' paths.
  */
-export type ClientRead = { exports: Record<string, string[]>; unreadable: Record<string, string>; svgs: string[] }
+export type ClientRead = { exports: Record<string, string[]>; imports: Record<string, string[]>; unreadable: Record<string, string>; svgs: string[] }
 
 /** What `contract.json` holds: the names of a capability's contract at a major, which leave only when the major moves. */
 type Contract = { provides: string; major: number; names: string[] }
@@ -524,7 +525,10 @@ const itemsRefusal = (a: Accepted, collection: string, accepted: Accepted[], con
     : `no extension or config entry declares a collection ${collection}`
 }
 
-/** Each accepted extension with the items it may contribute, and a warning for each collection it may not add to. */
+/**
+ * Each accepted extension with the items it may contribute, and a problem for each collection it may not add to: a
+ * note while the capability it wants, whose name the collection carries, doesn't run, else the bound name it lacks.
+ */
 const withContributions = (accepted: Map<string, Accepted>, config: Config): Map<string, Accepted> => {
   const all = [...accepted.values()]
   return new Map(
@@ -535,7 +539,13 @@ const withContributions = (accepted: Map<string, Accepted>, config: Config): Map
       })
       if (!refusals.length) return [a.id, a]
       const contributed = Object.fromEntries(Object.entries(a.contributed).filter(([c]) => !refusals.some((r) => r.collection === c)))
-      return [a.id, { ...a, contributed, problems: [...a.problems, ...refusals.map(({ collection, why }) => warn('invalid', `items.${collection} joins no collection: ${why}`, `items.${collection}`))] }]
+      const problem = ({ collection, why }: { collection: string; why: string }): LoadProblem => {
+        const cap = collection.split('.')[0]
+        const path = `items.${collection}`
+        if (Object.hasOwn(a.manifest.wants ?? {}, cap) && !a.wants.includes(cap)) return { lane: 'load', level: 'info', code: 'unmet', message: `items.${collection} joins no collection while ${cap}, which it wants, doesn't run`, path }
+        return boundProblem(a.manifest, { cap, code: 'invalid', path, message: `items.${collection} joins no collection: ${why}` })
+      }
+      return [a.id, { ...a, contributed, problems: [...a.problems, ...refusals.map(problem)] }]
     }),
   )
 }
@@ -857,6 +867,73 @@ const missingTarget = (lane: TargetLane, cap: string, name: string, verbs: strin
   return verbs.includes(name) || hooks.includes(name) ? undefined : `${cap} has no verb or hook ${name}`
 }
 
+/** A name a manifest takes from another capability that its provider doesn't declare: the key that takes it, and why. */
+type BoundMiss = { cap: string; code: 'unmet' | 'invalid'; path: string; message: string }
+
+/** The provider of a capability as a dependent reads it: its id, the capability and version, for a miss to name. */
+const providerWords = (provider: Read) => `${provider.found.id} provides ${capabilityOf(provider.manifest!)} ${provider.manifest!.version}, which`
+
+/** Whether `provider` declares `kind` as a subject kind of its own, or, where `regions` counts, a region over `<cap>.<kind>`. */
+const declaresKind = (provider: Read, cap: string, kind: string, regions: boolean): boolean =>
+  Object.hasOwn(provider.manifest!.subjects ?? {}, kind) || (regions && Object.values(provider.manifest!.regions ?? {}).some((region) => region.subject === `${cap}.${kind}`))
+
+/** Each `/x/<cap>/<module>` a client folder's modules import, by the key it is said at: `client.<module>`. */
+const clientImportsOf = (client: ClientRead | undefined): { path: string; cap: string; module: string }[] =>
+  Object.entries(client?.imports ?? {}).flatMap(([from, imports]) =>
+    imports.flatMap((spec) => {
+      const match = /^\/x\/([^/]+)\/(.+)$/.exec(spec)
+      return match ? [{ path: `client.${from}`, cap: match[1], module: match[2] }] : []
+    }),
+  )
+
+/**
+ * Every name `r`'s manifest takes from another capability that the capability's provider lacks, in five lanes: the
+ * verbs and hooks it wraps and answers, the subject kinds it folds and offers commands on (both of a capability it
+ * requires or wants, in range), the kinds its views mount on and its regions sit over, and the client modules its own
+ * import from `/x/<cap>/`. `provider` is the capability's provider while it may run; a lane on one with none names
+ * nothing, since `requires` and `wants` say that. Views, regions and imports add no edge to the graph: they are checked
+ * against whatever provides the capability.
+ */
+const boundMisses = (r: Read, provider: (cap: string) => Read | undefined): BoundMiss[] => {
+  const manifest = r.manifest!
+  const own = capabilityOf(manifest)
+  const declared = (cap: string) => {
+    const p = provider(cap)
+    const range = manifest.requires[cap] ?? manifest.wants?.[cap]
+    return p && range !== undefined && meets(p.manifest!.version, range) ? p : undefined
+  }
+  const other = (cap: string) => cap !== 'tower' && cap !== own
+  const targets = targetsOf(manifest).flatMap(({ lane, target, cap, name }): BoundMiss[] => {
+    const p = other(cap) ? declared(cap) : undefined
+    if (!p || !missingTarget(lane, cap, name, Object.keys(p.manifest!.verbs ?? {}), Object.keys(p.manifest!.hooks ?? {}))) return []
+    const lacks = lane === 'answers' ? `hook ${name}, so this answer` : `verb or hook ${name}, so this link`
+    return [{ cap, code: 'unmet', path: `${lane}.${target}`, message: `${providerWords(p)} has no ${lacks} stays idle until it does` }]
+  })
+  const kinds = (named: [path: string, kinds: string[]][], of: (cap: string) => Read | undefined, regions: boolean, part: string): BoundMiss[] =>
+    named.flatMap(([path, list]) =>
+      list.flatMap((kind): BoundMiss[] => {
+        const split = ownKindOf(kind)
+        const p = split && other(split.cap) ? of(split.cap) : undefined
+        return p && !declaresKind(p, split!.cap, split!.kind, regions) ? [{ cap: split!.cap, code: 'unmet', path, message: `${providerWords(p)} has no subject kind ${split!.kind}, so ${part} stays idle until it does` }] : []
+      }),
+    )
+  const folds = kinds(Object.keys(manifest.folds ?? {}).map((kind) => [`folds.${kind}`, [kind]]), declared, false, 'this fold')
+  const commands = kinds(Object.entries(manifest.commands ?? {}).map(([name, c]) => [`commands.${name}.on`, c.on ?? []]), declared, true, 'this command')
+  const views = kinds(Object.entries(manifest.views ?? {}).map(([name, v]) => [`views.${name}.on`, v.on]), provider, true, 'this view')
+  const regions = kinds(Object.entries(manifest.regions ?? {}).map(([id, region]) => [`regions.${id}.subject`, [region.subject]]), provider, true, 'this region')
+  const imports = clientImportsOf(r.found.client).flatMap(({ path, cap, module }): BoundMiss[] => {
+    const p = other(cap) ? provider(cap) : undefined
+    return p && !Object.hasOwn(p.found.client?.exports ?? {}, module) ? [{ cap, code: 'unmet', path, message: `imports /x/${cap}/${module}, and ${providerWords(p)} serves no client module ${module}: what uses it fails in the page` }] : []
+  })
+  return [...targets, ...folds, ...commands, ...views, ...regions, ...imports]
+}
+
+/**
+ * What a bound name its provider lacks costs the extension of `manifest`: a warning, and the part that names it idle
+ * while the rest runs, under `requires` as under `wants`. The one place its level is decided.
+ */
+const boundProblem = (_manifest: Manifest, miss: BoundMiss): LoadProblem => warn(miss.code, miss.message, miss.path)
+
 /** The core's verbs and hooks by name, as a target names them after `tower/`. */
 const CORE_VERBS = Object.keys(VERBS)
 const CORE_HOOKS = Object.keys(HOOKS)
@@ -1166,14 +1243,12 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
       }
       return meets(provider.manifest!.version, version) ? [] : [error('unmet', `requires ${cap} ${version}; ${provider.found.id} provides ${provider.manifest!.version}`, `requires.${cap}`)]
     })
-    const missing = targetsOf(r.manifest!).flatMap(({ lane, target, cap, name }): LoadProblem[] => {
+    const bound = boundMisses(r, (cap) => {
       const provider = providers.get(cap)
-      const range = r.manifest!.requires[cap] ?? r.manifest!.wants?.[cap]
-      if (cap === 'tower' || cap === capabilityOf(r.manifest!) || !provider || !meets(provider.manifest!.version, range!)) return []
-      const why = missingTarget(lane, `${cap} ${provider.manifest!.version}`, name, Object.keys(provider.manifest!.verbs ?? {}), Object.keys(provider.manifest!.hooks ?? {}))
-      return why ? [error('unmet', why, `${lane}.${target}`)] : []
-    })
-    if (unmet.length || missing.length) refuse(r, 'refused', [...r.problems, ...unmet, ...missing])
+      return provider && !refused.has(provider.found.id) ? provider : undefined
+    }).map((miss) => boundProblem(r.manifest!, miss))
+    if (unmet.length || bound.some((p) => p.level === 'error')) refuse(r, 'refused', [...r.problems, ...unmet, ...bound])
+    else r.problems = [...r.problems, ...bound]
   }
 
   const remaining = () => candidates.filter((r) => !refused.has(r.found.id))
