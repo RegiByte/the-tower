@@ -70,3 +70,29 @@ export const blockRulings = (x: Record<string, unknown>, as: Boundary | undefine
     if (reaches(provider.manifest.requires.tower, MESSAGE_SHAPES)) return [{ t: 'refused', error: apiError('invalid', problem) }]
     return [{ t: 'warned', id: provider.id, path: declaredAt(as.at), message: `${problem}. A manifest requiring tower ${MESSAGE_SHAPES} or later is refused the write` }]
   })
+
+/**
+ * What a reader may make of a message's `x.<cap>`: `checked`, written by `<cap>`'s code and on the shape the place it
+ * names declares in `<cap>`'s manifest now; `unchecked`, from a message written before the rule (no `as`), for the
+ * reader to trust by its own `via` check as it did; `ignored` for typed use, and why: written by other code
+ * (`elsewhere`), `<cap>` doesn't run now (`not-running`), its place declares no shape now (`undeclared`), or the block
+ * is off it (`off-shape`). The message reads as a message whatever its block is.
+ */
+export type Block =
+  | { t: 'checked'; block: unknown }
+  | { t: 'unchecked'; block: unknown; via?: string[] }
+  | { t: 'ignored'; why: 'elsewhere' | 'not-running' | 'undeclared' | 'off-shape' }
+
+/** The block `x.<cap>` of `message` for typed use, by `Block`'s rule, or `undefined` when it carries none; `providerOf` names the extension that provides a capability. */
+export const messageBlock = (message: { x?: Record<string, unknown>; as?: Boundary; via?: string[] }, cap: string, providerOf: (cap: string) => Provider | undefined): Block | undefined => {
+  if (!message.x || !Object.hasOwn(message.x, cap)) return undefined
+  const block = message.x[cap]
+  if (!message.as) return { t: 'unchecked', block, ...(message.via && { via: message.via }) }
+  if (message.as.cap !== cap) return { t: 'ignored', why: 'elsewhere' }
+  const provider = providerOf(cap)
+  if (!provider) return { t: 'ignored', why: 'not-running' }
+  const shape = messageShapeAt(provider.manifest, message.as.at)
+  const schema = shape && zodOf(shape)
+  if (!schema || typeof schema === 'string') return { t: 'ignored', why: 'undeclared' }
+  return schema.safeParse(block).success ? { t: 'checked', block } : { t: 'ignored', why: 'off-shape' }
+}

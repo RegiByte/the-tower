@@ -10,6 +10,7 @@
   "refs": [
     "hub/src/messaging/blocks.ts#blockRulings",
     "hub/src/messaging/blocks.ts#MESSAGE_SHAPES",
+    "hub/src/messaging/blocks.ts#messageBlock",
     "hub/src/tower/chains.ts#chainCalls",
     "hub/src/shared/extensions.ts#Boundary",
     "hub/src/shared/extensions.ts#Caller",
@@ -61,6 +62,14 @@ it is written, as stream facts, fold `x` and session facts already are.
   beside `via`, whose meaning is unchanged: what was written is checked against the shape declared at `as`. A message
   from before the rule has no `as`, and still reads as a message; a reader that trusted its block by `via`, as
   reviews' `fieldOf` does, keeps that check.
+- *The read.* [`messageBlock`](ref:hub/src/messaging/blocks.ts#messageBlock) is the one rule for typed use of a
+  message's block: `checked` when `<cap>`'s code wrote it on the shape its place declares in the running manifest,
+  `unchecked` with its `via` for a message from before the rule, and `ignored` with why when the block was written
+  elsewhere, its capability doesn't run, its place declares no shape now, or it fails it, so a reader can count and
+  say what it read past. An ignored block is never an error, and its message reads as any other. The shared field reader calls it for `message:` keys.
+- Reviews declares its six writers: `verbs.note` (`{finding, heads}`), `verbs.verdict` (`{verdict, heads}`),
+  `verbs.hire` and `verbs.review` (`{hired}`), `answers.tower/discard.record` (`{discarded}`) and `triggers.board`
+  (`{moved, of, thread}`, the mail a reviewer moved up a crew gets).
 
 **Alternatives considered.**
 - *The last `via` entry as the writer.* It names no code for a board trigger or a slot, and only the hook for an
