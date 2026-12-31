@@ -713,7 +713,7 @@ export const VERBS = {
           .describe("Each repo's worktree as the board showed it: its HEAD and its count of uncommitted files. Refused when any moved."),
       })
       .describe(
-        "Throw away a worktree whose work never landed (`at-risk`), in every repo: first the floor's recovery record (reviews, when on) names each repo's branch and tip (uncommitted files committed on top, on no branch), recoverable with `git branch <name> <tip>` until git collects it, by the answers to `tower/discard.record`; then each worktree is removed with force and its branch deleted, and `tower/discard.done` is raised (reviews files the thread). Refused on a floor where nothing answers `tower/discard.record`, since nothing would record what is thrown away.",
+        "Throw away a worktree whose work never landed (`at-risk`), in every repo: first the floor's recovery record (reviews, when on) names each repo's branch and tip (uncommitted files committed on top, on no branch), recoverable with `git branch <name> <tip>` until git collects it, by the answers to `tower/discard.record`; then each worktree is removed with force and its branch deleted, and `tower/discard.done` is raised. Refused on a floor where nothing answers `tower/discard.record`, since nothing would record what is thrown away.",
       ),
     reply: z.object({
       t: z.literal('discarded'),
