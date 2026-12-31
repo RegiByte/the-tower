@@ -1,0 +1,90 @@
+{
+  "provides": "floors",
+  "major": 1,
+  "schemas": {
+    "streams.clones.s": {
+      "type": "object",
+      "required": [
+        "job",
+        "id",
+        "name",
+        "url",
+        "into"
+      ],
+      "properties": {
+        "job": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "into": {
+          "type": "string"
+        }
+      }
+    },
+    "streams.clones.a": {
+      "type": "object",
+      "required": [
+        "job",
+        "project"
+      ],
+      "properties": {
+        "job": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        }
+      }
+    },
+    "streams.clones.r": {
+      "type": "object",
+      "required": [
+        "job",
+        "message"
+      ],
+      "properties": {
+        "job": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "streams.clones.d": {
+      "type": "object",
+      "required": [
+        "job"
+      ],
+      "properties": {
+        "job": {
+          "type": "string"
+        }
+      }
+    },
+    "x.board.clones": {
+      "type": "array",
+      "description": "Floors' clones whose job the board holds, newest first: each the floor it is for, what its job came to (running, cloned, failed, cancelled, lost) and what floors did about it.",
+      "items": {
+        "type": "object",
+        "required": [
+          "job",
+          "id",
+          "name",
+          "url",
+          "into",
+          "startedAt",
+          "outcome"
+        ]
+      }
+    }
+  }
+}

@@ -582,7 +582,20 @@ implementation of its capability the config names, turned off or not, at the sam
 its own, a name it lacks is a `contract` warning naming both: what workers' briefs and pages used of the one it
 replaced, while that one is still in the config (since 2.208). A name of a kind the reading tower doesn't derive, from a newer
 tower's freeze, is read past. The contract holds names only: a field renamed inside each entry of a list (`days` to
-`duration`) changes no name, and no check sees it. At a new major it may leave a client file out, and the tower page
+`duration`) changes no name, and no check sees it.
+
+**Frozen shapes** (since 2.%NEXT:tower%). Beside `contract.json` the freeze writes `contract.schemas.json`: the JSON Schema
+of each stored shape, by its name, as first frozen at the major: each stream code's (`streams.log.a`), each session
+fact's (`facts.title`) and each top-level property of its folds' `x` (`x.floor.threads`). What an extension stored
+outlives it, and the next implementation reads it, so a shape may widen (a new member, another enum value, another
+type beside its own) but should not take less. Freezing again keeps the earlier schema of a shape the manifest now
+narrows, and says so: a value's type is fixed when it is first declared. At load a shape that takes less than its own
+freeze's, than the bundled one's it replaces, or than a sibling's at the same major is a `contract` warning at its
+schema, naming each way: a member gone (removed or renamed, which a schema can't tell apart), another type, a member
+newly required, a value it no longer takes, or a `pattern`, `format` or bound added or tightened. Nothing is refused
+for it. The check compares `properties`, `items`, `required`, `type`, `enum`, `const` and an open enum's `anyOf` of
+`const`s; a narrowing inside `allOf`, `if`, `not` or a `$ref` goes unseen, and neither the shape check nor the names
+one sees a changed meaning under the same shape. At a new major it may leave a client file out, and the tower page
 goes on without what that file drew.
 
 **What it takes from others** (since 2.208). The names a manifest takes from another capability are checked against its running

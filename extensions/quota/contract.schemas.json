@@ -1,0 +1,200 @@
+{
+  "provides": "quota",
+  "major": 1,
+  "schemas": {
+    "streams.reads.u": {
+      "type": "object",
+      "required": [
+        "ms",
+        "answer",
+        "limits",
+        "unavailable"
+      ],
+      "properties": {
+        "ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answer": {
+          "type": "object"
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "percentUsed"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "percentUsed": {
+                "type": "number"
+              },
+              "resetsAt": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "extraUsage": {
+          "type": "object"
+        },
+        "unavailable": {
+          "type": "boolean",
+          "description": "The answer says the account has no rate limits to read."
+        },
+        "command": {
+          "type": "string",
+          "description": "The `argv` command it read; none in a single-command system."
+        }
+      }
+    },
+    "streams.reads.f": {
+      "type": "object",
+      "required": [
+        "ms",
+        "error"
+      ],
+      "properties": {
+        "ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string",
+          "description": "The `argv` command it read; none in a single-command system."
+        }
+      }
+    },
+    "streams.reads.p": {
+      "type": "object",
+      "required": [
+        "reads",
+        "ms",
+        "ok"
+      ],
+      "properties": {
+        "reads": {
+          "const": "claude.usage"
+        },
+        "ms": {
+          "type": "integer"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "answer": {},
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "x.board.every": {
+      "type": "integer",
+      "description": "How often it reads while nothing else holds it, ms."
+    },
+    "x.board.state": {
+      "enum": [
+        "new",
+        "ok",
+        "failing",
+        "backoff",
+        "unavailable"
+      ]
+    },
+    "x.board.lastAt": {
+      "type": "number",
+      "description": "When it last read, answered or not."
+    },
+    "x.board.error": {
+      "type": "string",
+      "description": "Why its last read has no answer."
+    },
+    "x.board.answeredAt": {
+      "type": "number",
+      "description": "When a read last answered."
+    },
+    "x.board.failsInRow": {
+      "type": "integer"
+    },
+    "x.board.wait": {
+      "type": "integer",
+      "description": "How long it waits after its last read, ms: every, longer while backing off or unavailable."
+    },
+    "x.board.nextAt": {
+      "type": "number",
+      "description": "When it reads next: a moment past means at the next tick."
+    },
+    "x.board.held": {
+      "type": "boolean",
+      "description": "nextAt is set by a session's turn, which read every limit it reads."
+    },
+    "x.board.commands": {
+      "type": "array",
+      "description": "Each command's status, in `argv`'s order, the default first.",
+      "items": {
+        "type": "object",
+        "required": [
+          "every",
+          "state",
+          "failsInRow",
+          "wait",
+          "nextAt",
+          "held"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "Its name in `argv`; none in a single-command system."
+          },
+          "every": {
+            "type": "integer",
+            "description": "How often it reads while nothing else holds it, ms."
+          },
+          "state": {
+            "enum": [
+              "new",
+              "ok",
+              "failing",
+              "backoff",
+              "unavailable"
+            ]
+          },
+          "lastAt": {
+            "type": "number",
+            "description": "When it last read, answered or not."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why its last read has no answer."
+          },
+          "answeredAt": {
+            "type": "number",
+            "description": "When a read last answered."
+          },
+          "failsInRow": {
+            "type": "integer"
+          },
+          "wait": {
+            "type": "integer",
+            "description": "How long it waits after its last read, ms: every, longer while backing off or unavailable."
+          },
+          "nextAt": {
+            "type": "number",
+            "description": "When it reads next: a moment past means at the next tick."
+          },
+          "held": {
+            "type": "boolean",
+            "description": "nextAt is set by a session's turn, which read every limit it reads."
+          }
+        }
+      }
+    }
+  }
+}

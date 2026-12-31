@@ -1,0 +1,194 @@
+{
+  "provides": "inbox",
+  "major": 2,
+  "schemas": {
+    "streams.marks.s": {
+      "type": "object",
+      "required": [
+        "workers"
+      ],
+      "properties": {
+        "workers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "streams.marks.a": {
+      "type": "object",
+      "required": [
+        "workers"
+      ],
+      "properties": {
+        "workers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "streams.marks.h": {
+      "type": "object",
+      "required": [
+        "homes"
+      ],
+      "properties": {
+        "homes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "streams.marks.m": {
+      "type": "object",
+      "required": [
+        "home"
+      ],
+      "properties": {
+        "home": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "streams.marks.u": {
+      "type": "object",
+      "required": [
+        "home"
+      ],
+      "properties": {
+        "home": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "streams.marks.c": {
+      "type": "object",
+      "required": [
+        "home",
+        "through"
+      ],
+      "properties": {
+        "home": {
+          "type": "string",
+          "minLength": 1
+        },
+        "through": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "streams.marks.d": {
+      "type": "object",
+      "required": [
+        "keys"
+      ],
+      "properties": {
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "x.card.unread": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The worker's turns the user hasn't read."
+    },
+    "x.board.homes": {
+      "type": "object",
+      "required": [
+        "since",
+        "seen",
+        "muted",
+        "closed"
+      ],
+      "description": "How far the user read each place of messaging, from the first `h` fact on: `seen`, each place's mark by its key, the number of the latest message seen there; `since`, the first `h` fact's time (epoch ms), before which every message is no news; `muted`, the places the user muted, where nothing is news; `closed`, the places the user closed, each by the number of the latest message seen when they closed it, left out of the lists that name them until a message past it is written there. Absent until that fact is written.",
+      "properties": {
+        "muted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "since": {
+          "type": "number"
+        },
+        "seen": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "closed": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "x.board.items": {
+      "type": "array",
+      "description": "The Inbox but the extensions' asks (board.asks), which `inboxOf` in /x/inbox/inbox.js adds: what needs the user first, then what is new, newest first, but what a worker gone home the board's `finishedDays` ago showed, unless pinned (the worker, or the document it showed). `t`: ask, failed, stranded, answer (a finished worker of the core's `board.finished`, `unread` of its `turns`), shown. `subject`: the subject opening it shows. `key`: what `done` takes, and `id` the same.",
+      "items": {
+        "type": "object",
+        "required": [
+          "t",
+          "key",
+          "id",
+          "at",
+          "subject"
+        ],
+        "properties": {
+          "t": {
+            "enum": [
+              "ask",
+              "failed",
+              "stranded",
+              "answer",
+              "shown"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "description": "The same as `key`, by which a list of items is diffed item by item."
+          },
+          "at": {
+            "type": "number"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "turns": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

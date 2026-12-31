@@ -1093,7 +1093,8 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
     if (!['restart', 'check', 'freeze'].includes(sub) || !arg || rest.length) throw new CliError(usageLine('extensions'))
     if (sub === 'freeze') {
       const frozen = freezeFolder(path.resolve(arg))
-      console.log(`Wrote ${frozen.file}: ${frozen.names} names of ${frozen.provides} at major ${frozen.major}.`)
+      console.log(`Wrote ${frozen.file}: ${frozen.names} names of ${frozen.provides} at major ${frozen.major}, and the schemas of its ${frozen.shapes} stored shapes beside it.`)
+      for (const narrowed of frozen.narrowed) console.log(`Kept as first frozen: ${narrowed}. The tower warns on it until it takes what it took before.`)
       return
     }
     if (sub === 'check') {

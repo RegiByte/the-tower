@@ -1,0 +1,10 @@
+{
+  "provides": "titles",
+  "major": 1,
+  "schemas": {
+    "facts.title": {
+      "type": "string",
+      "maxLength": 200
+    }
+  }
+}

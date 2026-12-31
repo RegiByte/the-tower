@@ -1,0 +1,105 @@
+{
+  "provides": "reviews",
+  "major": 3,
+  "schemas": {
+    "facts.of": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*-\\d+$"
+    },
+    "facts.tell": {
+      "const": true
+    },
+    "facts.on": {
+      "type": "string",
+      "minLength": 1
+    },
+    "x.card.thread": {
+      "type": "string",
+      "description": "The checkout its review is about: a reviewer's is its author's."
+    },
+    "x.card.threadState": {
+      "type": "object",
+      "required": [
+        "is"
+      ],
+      "properties": {
+        "is": {
+          "enum": [
+            "live",
+            "landed",
+            "gone"
+          ]
+        }
+      },
+      "description": "Where the work its review is about stands."
+    },
+    "x.card.unseen": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Its messages waiting at that checkout's review home (`board.pending`), while that work is live and some wait."
+    },
+    "x.card.of": {
+      "type": "string",
+      "description": "The callsign of the worker whose work this one reviews."
+    },
+    "x.card.tell": {
+      "const": true,
+      "description": "A reviewer that delivers its notes to its author as it writes them: without it, they go to whoever hired it. @since 3.0"
+    },
+    "x.card.note": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "reviews/append"
+        },
+        {
+          "type": "object",
+          "required": [
+            "project",
+            "checkout"
+          ]
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "The call that adds a note to its review while that work is live: the renderer adds the author and what the note says."
+    },
+    "x.floor.homes": {
+      "type": "array",
+      "description": "The review home of every checkout git knows (main, each worktree, each kept branch), by name: the floor's reviews.thread subjects. @since 3.0",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "id",
+          "checkout",
+          "state",
+          "actions"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "<project>/<checkout>: its subject is reviews.thread:floor:<project>/<project>/<checkout>."
+          },
+          "id": {
+            "type": "string",
+            "description": "The same as `key`, by which the board diffs the list item by item."
+          },
+          "checkout": {
+            "type": "string"
+          },
+          "state": {
+            "type": "object",
+            "required": [
+              "is"
+            ]
+          },
+          "actions": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  }
+}
