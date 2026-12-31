@@ -141,7 +141,7 @@ export type RoundProblem =
   | { t: 'open'; m: number; by: string; line: string }
 
 /** A verdict as the rule reads it; `ignored`, who marked a hold `resolved` without withdrawing it. */
-type Ruled = { m: RoundMessage; verdict: Verdict; heads: Head[]; ignored?: string }
+export type Ruled = { m: RoundMessage; verdict: Verdict; heads: Head[]; ignored?: string }
 
 const firstLine = (m: RoundMessage) => m.text.split('\n', 1)[0]
 
@@ -149,8 +149,9 @@ const firstLine = (m: RoundMessage) => m.text.split('\n', 1)[0]
  * The verdicts that count, oldest first: those from outside the author's side and from no extension, a ship only from
  * a worker and naming a head, a hold until a `resolved` mark withdraws it. The user's hold is withdrawn only by the
  * user's own mark, since nobody else may take back the user's word; a worker's, by a mark from anyone outside the side.
+ * A view folds a verdict only when a later one of these replaces it for the same repo.
  */
-const countedVerdicts = (round: Round, inside: Set<string>): Ruled[] =>
+export const countedVerdicts = (round: Round, inside: Set<string>): Ruled[] =>
   round.messages.flatMap((m): Ruled[] => {
     const field = fieldOf(m)
     if (!field || !('verdict' in field) || inside.has(m.w) || m.w.startsWith('x:')) return []
