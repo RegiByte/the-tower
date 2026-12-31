@@ -1,7 +1,7 @@
 import { cardSubject, subjectAt, type Board, type Card, type Renderer, type Subject } from '/lib/board.js'
 import { regionsOf, viewsOf, type Layout } from '/lib/layout.js'
 import { contributionRegions, tabRegions, viewHost, type CommandKit, type Hosted, type Pane, type ViewHost } from '/lib/view.js'
-import { SUBJECT_MENU, subjectMenuHtml } from '/lib/elements.js'
+import { SUBJECT_MENU, subjectButtonHtml, subjectMenuHtml } from '/lib/elements.js'
 import { subjectMenus, type SubjectMenusDeps } from '/lib/palette.js'
 import type { TermViewHandle } from '/lib/terminal.js'
 import type { Tower } from './api.ts'
@@ -70,6 +70,7 @@ export function viewHosting(deps: HostingDeps) {
       board,
       opened: () => [],
       origins: () => ({}),
+      held: (key) => deps.kit.bus.at(key),
       beside: (_, place, m) => (place ? regions.beside(place, m) : {}),
       pin: () => {},
       screen: () => {},
@@ -79,7 +80,7 @@ export function viewHosting(deps: HostingDeps) {
     const host = viewHost({
       ...common,
       tower: deps.tower,
-      lent: { ...deps.kit, terminal: deps.terminal, now: deps.now },
+      lent: { ...deps.kit, terminal: deps.terminal, now: deps.now, menuButton: subjectButtonHtml },
       fills: { contributions: regions.contributions, tabs: rows.tabs },
     })
     host.onArrival(() => (rows.arrived(), deps.redraw()))

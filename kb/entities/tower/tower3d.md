@@ -176,7 +176,10 @@ floor panel and directory, the desk panel (the page's `tower/card`: its head and
 showing, each the page's view, mounted through the library's view host,
 [`deskCard`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#deskCard), [[tower3d-desk]]) and the reader (a checkout's review thread where no
 worker is on duty: the reviews extension's `reviews/checkout-thread` view, mounted through the same view host,
-[`readerView`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#readerView)). What is drawn into the scene keeps one palette with them, and the building's
+[`readerView`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#readerView)). The view host lends views the subject
+menu's ⋯ (`menuButton`, the page's `subjectButtonHtml`), and the panels' one subject menu reads what views publish on
+Tower 3D's bus (`held`), so a view's ⋯ on its own subject (a document's head, the Files tab's open file, a message)
+opens the same menu as on the page ([`viewHosting`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#viewHosting)). What is drawn into the scene keeps one palette with them, and the building's
 signage is the panels' floor sign painted on canvas
 ([`paintSign`](ref:hub/extensions/tower3d/renderer/src/sign.ts#paintSign),
 [`paintDirectory`](ref:hub/extensions/tower3d/renderer/src/world.ts#paintDirectory)).
