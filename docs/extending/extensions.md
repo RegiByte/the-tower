@@ -264,7 +264,7 @@ fact another implementation writes with one more field would be read past whole:
 once its `requires.tower` reaches that version, and a warning naming the same fix below it. A reader that
 wants strictness keeps it in its fold. zod's `toJSONSchema` writes `additionalProperties: false` for a `z.object`: write
 a fact's schema from `z.looseObject`, or drop the key. A member an appended fact holds that its schema doesn't name
-is written, and said once as a note (`contract`, at the code's schema, since 2.%NEXT:tower%): declare it, so its type is
+is written, and said once per code until the extension restarts, as a note naming the members of the first such fact (`contract`, at the code's schema, since 2.%NEXT:tower%): declare it, so its type is
 fixed by the first implementation to name it, before another writes it as something else.
 
 **Each fact names its writer** (since 2.%NEXT:tower%). The tower stamps every line `ctx.streams.append` writes with the

@@ -155,6 +155,8 @@ export const extensions = defineResource({
     let moving = new Set<string>()
     /** The problems calls found, by extension id, newest first: kept until the extension starts again. */
     let calls = new Map<string, ExtensionProblem[]>()
+    /** The stream codes, by extension id, whose undeclared members were said since it last started: each is said once. */
+    const undeclaredSaid = new Map<string, Set<string>>()
     let shown: Registry = NO_EXTENSIONS
     /** The problems the latest board's folds found, by extension id: each dated by the first build of a run that found it. */
     let folded = new Map<string, ExtensionProblem[]>()
@@ -355,6 +357,7 @@ export const extensions = defineResource({
         foldReadings(next.resolved)
         moving = new Set()
         calls = new Map([...calls].filter(([id]) => !started.includes(id)))
+        for (const id of started) undeclaredSaid.delete(id)
         changed()
       },
       /** The extensions the latest reconcile accepted: what `/schema` lists. */
@@ -384,18 +387,18 @@ export const extensions = defineResource({
         record(a.id, { lane: 'read', level: 'error', code: 'invalid', message: err.message, at: Date.now(), path: `items.${collection}` })
       },
       /**
-       * Members a fact the extension providing `cap` appended to `stream` holds that its code's schema doesn't name: a
-       * note per member, said once until it restarts, since the stream's every append may hold it. The schema is open,
-       * so the fact was written; naming the member reserves its type before another implementation types it otherwise.
+       * Members a fact the extension providing `cap` appended to `stream` holds that its code's schema doesn't name: one
+       * note per stream code, naming those of the first such append, said once until it restarts, since the stream's
+       * every append may hold them and the problems shown are few. The schema is open, so the fact was written; naming
+       * a member reserves its type before another implementation types it otherwise.
        */
       undeclared: (cap: string, stream: string, code: string, members: string[]) => {
         const a = [...held.resolved.accepted.values()].find((x) => x.provides === cap)
-        if (!a) return
         const path = `streams.${stream}.facts.${code}.schema`
-        for (const member of members) {
-          const message = `writes ${member} in ${stream} ${code}, which its schema doesn't declare: declare it, so its type is fixed before another implementation of ${cap} gives it another`
-          if (!calls.get(a.id)?.some((p) => p.message === message)) record(a.id, { lane: 'load', level: 'info', code: 'contract', message, at: Date.now(), path })
-        }
+        if (!a || undeclaredSaid.get(a.id)?.has(path)) return
+        undeclaredSaid.set(a.id, new Set(undeclaredSaid.get(a.id)).add(path))
+        const named = members.length === 1 ? members[0] : `${members.slice(0, -1).join(', ')} and ${members.at(-1)}`
+        record(a.id, { lane: 'load', level: 'info', code: 'contract', message: `writes ${named} in ${stream} ${code}, which its schema doesn't declare: declare ${members.length === 1 ? 'it' : 'them'}, so each type is fixed before another implementation of ${cap} gives it another`, at: Date.now(), path })
       },
       /** Calls `listener` after each `set` and each problem, until the returned function is called. */
       onChange: (listener: () => void) => {
