@@ -2203,7 +2203,7 @@ test("server: reviews/landing judges each repo's head on the current round as a 
   assert.ok((await pendingOf()).includes(bug.n), 'the bug reached the author')
   const fixed = JSON.parse((await post('reviews/note', { project: 'lab', on: 'main', re: `m${bug.n}`, body: 'Fixed.' }, asWorker)).body) as { n: number }
   assert.ok(!(await pendingOf()).includes(bug.n), 'answering it with --re clears it, as tower m reply does')
-  const inside = await command('spawn', { project: 'lab' })
+  const inside = await command('spawn', { project: 'lab', callsign: 'QUILL-07' })
   assert.equal((await post('reviews/verdict', { project: 'lab', on: 'main', verdict: 'ship', heads: [head] }, callerHeaders(inside.id))).status, 200)
   assert.deepEqual((await landing()).repos.map((r) => r.problems.map((p) => p.t)), [['no-ship']], 'a worker in the checkout is on the author\'s side')
   assert.equal((await post('reviews/verdict', { project: 'lab', on: 'main', verdict: 'fix first', heads: [head] })).status, 200)
