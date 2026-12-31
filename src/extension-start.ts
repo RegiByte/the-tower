@@ -8,19 +8,14 @@
  */
 import { readFileSync, writeSync } from 'node:fs'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
 import './lent-modules.ts'
 import { compileFolds, mismatchOf } from './bridge/extensions.ts'
 import type { Folded, Folding, Running, StartVerdict } from './extension-check.ts'
 import { MANIFEST_FILE } from './extensions.ts'
 import { readStamps } from './shared/versions.ts'
 import { foldProblems } from './fold-check.ts'
-import { API_VERSION, apiError } from './shared/api.ts'
-import { capabilityOf, Manifest, type StartCtx, type Started } from './shared/extensions.ts'
-import { thrownWords } from './shared/thrown.ts'
-
-const START_MS = 10_000
-const NO_TOWER = 'tower extensions check starts it with no tower: its ctx reaches nothing'
+import { noTowerCtx, startIn } from './no-tower-ctx.ts'
+import { capabilityOf, Manifest, type Started } from './shared/extensions.ts'
 
 console.log = console.error
 const [dir, settingsJson, scratch] = process.argv.slice(2)
@@ -29,49 +24,7 @@ const settings: unknown = JSON.parse(settingsJson)
 const input = readFileSync(0, 'utf8')
 const running: Running | undefined = input ? JSON.parse(input) : undefined
 const controller = new AbortController()
-const refuse = async (): Promise<never> => {
-  throw new Error(NO_TOWER)
-}
-
-const ctx: StartCtx = {
-  id: manifest.id,
-  provides: capabilityOf(manifest),
-  version: manifest.version,
-  dir,
-  installationsDir: path.join(scratch, 'installations'),
-  cacheDir: path.join(scratch, 'cache', 'x', capabilityOf(manifest)),
-  tower: { version: API_VERSION },
-  settings,
-  settingsOf: () => settings,
-  on: () => true,
-  every: () => {},
-  log: (message) => console.error(message),
-  signal: controller.signal,
-  board: () => {
-    throw new Error(NO_TOWER)
-  },
-  runtime: () => {
-    throw new Error(NO_TOWER)
-  },
-  commands: () => {
-    throw new Error(NO_TOWER)
-  },
-  jobs: { start: refuse, cancel: refuse },
-  call: async () => apiError('unavailable', NO_TOWER),
-  read: async () => apiError('unavailable', NO_TOWER),
-  raise: async () => [],
-  deps: Object.fromEntries([...Object.keys(manifest.requires), ...Object.keys(manifest.wants ?? {})].filter((cap) => cap !== 'tower').map((cap) => [cap, undefined])),
-  streams: {
-    append: refuse,
-    read: () => ({
-      [Symbol.asyncIterator]: () => ({ next: refuse }),
-    }),
-  },
-  facts: { append: refuse },
-  collections: { list: () => [], read: refuse, create: refuse, write: refuse, put: refuse, rename: refuse, delete: refuse },
-  own: { streams: () => undefined, collections: () => [], facts: () => [] },
-  run: refuse,
-}
+const ctx = noTowerCtx(manifest, dir, settings, scratch, controller.signal)
 
 /** Says where the folds stand, at once: one that never returns lets nothing be written after it. */
 const say = (line: Folding | Folded) => void writeSync(1, `${JSON.stringify(line)}\n`)
@@ -88,23 +41,11 @@ const foldsOf = (started: Started) => {
 /** What `start` returned, held to the manifest, and its folds run; the verdict once its halt ran. */
 const verdict = async (): Promise<StartVerdict> => {
   if (!manifest.server) return { folds: [] }
-  let module: { default?: unknown }
-  try {
-    module = await import(pathToFileURL(path.join(dir, manifest.server)).href)
-  } catch (err) {
-    return { unloadable: thrownWords(err) }
-  }
-  if (typeof module.default !== 'function') return { mismatch: `${manifest.server} has no default export: its start`, folds: [] }
-  let timer: NodeJS.Timeout | undefined
-  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`start didn't settle within ${START_MS / 1000} s`)), START_MS)))
-  let started: unknown
-  try {
-    started = await Promise.race([Promise.resolve().then(() => (module.default as (ctx: unknown) => unknown)(ctx)), late])
-  } catch (err) {
-    return { threw: thrownWords(err) }
-  } finally {
-    clearTimeout(timer)
-  }
+  const outcome = await startIn({ ...manifest, server: manifest.server }, dir, ctx)
+  if ('unloadable' in outcome) return { unloadable: outcome.unloadable }
+  if ('threw' in outcome) return { threw: outcome.threw }
+  if ('noStart' in outcome) return { mismatch: outcome.noStart, folds: [] }
+  const { started } = outcome
   const mismatch = mismatchOf(started, manifest)
   const folds = mismatch ? [] : foldsOf((started ?? {}) as Started)
   try {
