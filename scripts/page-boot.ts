@@ -7,7 +7,7 @@
  *
  * Then, over a second system holding one worker the host stopped mid-turn, its card opened on its Reviews tab: every
  * module loads once on the page. A served module and the file it re-exports are one instance (`pressing`, `drawPanel`);
- * a press through `/lib/view.js` holds a request open, and a click on the Reviews tab's Add note, a control of the same
+ * a press through `/lib/view.js` holds a request open, and a click on the Reviews tab's Resolve, a control of the same
  * identity wired through the reviews client's own import, is ignored, sending nothing; and no file below `src/` or package is fetched twice, at its URL or at its hashed one.
  *
  *   npm run test:page-boot
@@ -109,13 +109,19 @@ function seedWorker(root: string) {
   return config
 }
 
+/** Opens the main checkout's review round with one note from the user, so the Reviews tab draws a Resolve. */
+async function openRound(url: string) {
+  const res = await fetch(`${url}/reviews/note`, { method: 'POST', headers: { origin: url, 'content-type': 'application/json' }, body: JSON.stringify({ project: 'lab', on: 'main', body: 'A note to resolve.' }) })
+  if (!res.ok) throw new Error(`reviews/note refused the round page-boot opens: ${res.status} ${await res.text()}`)
+}
+
 /** In the page: what says each module loaded once, with the card view and the Reviews tab mounted. */
 const ONCE = `(async () => {
   const same = async (served, file, name) => (await import(served))[name] === (await import(file))[name]
   const identical = { pressing: await same('/lib/view.js', '/shared/press.js', 'pressing'), drawPanel: await same('/lib/view.js', '/shared/panel-kit.js', 'drawPanel') }
   const library = await Promise.allSettled(${JSON.stringify(libraryUrls())}.map((url) => import(url)))
   const unloaded = ${JSON.stringify(libraryUrls())}.filter((_, n) => library[n].status === 'rejected')
-  const add = document.querySelector('[data-view="reviews/thread"] [data-note-add]')
+  const add = document.querySelector('[data-view="reviews/thread"] [data-resolve]')
   const twin = add.cloneNode(true)
   twin.hidden = true
   document.body.append(twin)
@@ -137,24 +143,24 @@ const ONCE = `(async () => {
 type Once = { identical: Record<string, boolean>; unloaded: string[]; busy: boolean; fetched: number; twice: string[] }
 
 /**
- * The notes the page sent between the two marker requests ONCE fetches around its click, the second after a round trip
- * to the tower that follows the click. The page's requests reach the driver in the order it sent them, so an append the
+ * The resolves the page sent between the two marker requests ONCE fetches around its click, the second after a round trip
+ * to the tower that follows the click. The page's requests reach the driver in the order it sent them, so a resolve the
  * click sends within that round trip is counted; one sent later is not.
  */
-async function appendsDuringPress(requests: string[]) {
+async function resolvesDuringPress(requests: string[]) {
   const at = (marker: string) => requests.findIndex((url) => url.endsWith(`/config?${marker}`))
   for (const end = Date.now() + DRAWN_MS; at('after-press') < 0; await new Promise((r) => setTimeout(r, 20))) {
-    if (Date.now() > end) throw new Error(`the driver saw no /config?after-press request after the click on the Reviews tab's Add note: waited ${DRAWN_MS} ms`)
+    if (Date.now() > end) throw new Error(`the driver saw no /config?after-press request after the click on the Reviews tab's Resolve: waited ${DRAWN_MS} ms`)
   }
-  return requests.slice(at('before-press'), at('after-press')).filter((url) => new URL(url).pathname.endsWith('/append')).length
+  return requests.slice(at('before-press'), at('after-press')).filter((url) => new URL(url).pathname.endsWith('/resolve')).length
 }
 
 /** What a page loading each module once fails to show, in words. */
-const onceProblems = (o: Once, appends: number, errors: string[]) => [
+const onceProblems = (o: Once, resolves: number, errors: string[]) => [
   ...Object.entries(o.identical).flatMap(([name, same]) => (same ? [] : [`${name} is two instances: the library's is not its file's`])),
   ...(o.unloaded.join() === SERVER_ONLY.join() ? [] : [`the library modules a browser couldn't load are ${o.unloaded.join(', ') || 'none'}, not ${SERVER_ONLY.join(', ')} alone`]),
-  ...(o.busy ? [] : ["the Reviews tab's Add note isn't busy while a control of its identity is pressed through /lib/view.js"]),
-  ...(appends === 0 ? [] : [`the Reviews tab's Add note sent ${appends} note(s) while a control of its identity was in flight`]),
+  ...(o.busy ? [] : ["the Reviews tab's Resolve isn't busy while a control of its identity is pressed through /lib/view.js"]),
+  ...(resolves === 0 ? [] : [`the Reviews tab's Resolve sent ${resolves} resolve(s) while a control of its identity was in flight`]),
   ...(o.fetched ? [] : ['the page fetched no /shared/, /src/ or /vendor/ module']),
   ...o.twice.map((url) => `${url} was fetched twice`),
   ...errors,
@@ -163,13 +169,14 @@ const onceProblems = (o: Once, appends: number, errors: string[]) => [
 /** The second check: one worker's card on its Reviews tab, every module loaded once. */
 async function once() {
   await withTower('page-once', seedWorker, async (url) => {
-    const { result, appends, errors } = await withPage(`${url}/#v/tower/card/${encodeURIComponent(`card:${WORKER}`)};reviews/thread`, {}, async (page) => {
-      await page.eval(until('[data-view="tower/card"]', '[data-view="reviews/thread"] [data-note-add]'))
+    await openRound(url)
+    const { result, resolves, errors } = await withPage(`${url}/#v/tower/card/${encodeURIComponent(`card:${WORKER}`)};reviews/thread`, {}, async (page) => {
+      await page.eval(until('[data-view="tower/card"]', '[data-view="reviews/thread"] [data-resolve]'))
       const result = (await page.eval(ONCE)) as Once
-      return { result, appends: await appendsDuringPress(page.requests), errors: page.errors }
+      return { result, resolves: await resolvesDuringPress(page.requests), errors: page.errors }
     })
-    console.log(`loaded once: ${JSON.stringify({ ...result, appends })}`)
-    const failed = onceProblems(result, appends, errors)
+    console.log(`loaded once: ${JSON.stringify({ ...result, resolves })}`)
+    const failed = onceProblems(result, resolves, errors)
     if (failed.length) throw new Error(`the tower page did not load each module once:\n  ${failed.join('\n  ')}`)
   })
 }

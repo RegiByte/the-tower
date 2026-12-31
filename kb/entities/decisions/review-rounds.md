@@ -96,5 +96,5 @@ is only what messaging can't know: which messages count for landing, and who the
 
 **Impact.** The reviews extension moves to a major (`landingProblems`' input type changes). Tidy no longer files
 threads, the thread file format is no longer written, and old files stay readable as kept items. The board gains each
-worker's pending count by home, and the card's `unseen` adds it. The floor fold, the Changes marks and the panes still
-read files until the screens move to rounds, which lands next.
+worker's pending count by home, and the card's `unseen` adds it. The panes draw rounds ([[review-views]]); the floor
+fold and the Changes marks still read files until they move to rounds.
