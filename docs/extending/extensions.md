@@ -245,8 +245,8 @@ on, or with `"scope": "system"` are one tower-wide collection that `ctx.collecti
 where its tray sorts among the floor's (both since 2.85). A collection the config already keeps may be declared too, when
 it is named by the capability: its declaration merges with the config's, and its items are read in place, never copied,
 each parsed by the extension's `parse` and given an `x` by its `item.<collection>` fold. A board over a floor's own
-collection is such an extension: one providing `tasks` declares a floor's `tasks` collection and folds each item's
-fields into its `x`. One marked `owned` declares its five `doors`, each a verb or read of its own manifest, not deprecated, a read
+collection is such an extension: one providing `ideas` declares a floor's `ideas` collection and folds what it parsed
+of each item into its `x`. One marked `owned` declares its five `doors`, each a verb or read of its own manifest, not deprecated, a read
 of the core's such as `tower/board`, or `{ "none": "<why the domain has no such act>" }`; the generic writes
 (`collection/*`, `tower keep`) are refused there, naming its create door. `streams` live at
 `streams/{system|projects/<p>}/<cap>.<name>/`, written only by the extension. `facts` are session facts logged as
