@@ -24,7 +24,8 @@
   of a floor's repo, else `path:<absolute path>` with symlinks left unresolved
   ([`documentHome`](ref:hub/src/messaging/documents.ts#documentHome), [`placeOf`](ref:hub/src/messaging/keys.ts#placeOf)),
   and a *subject home*: the key of a subject whose own kind (`<cap>.<kind>`) a running extension declares `"threads":
-  true` on, whole, with no `#place` ([`notHome`](ref:hub/src/messaging/check.ts#notHome),
+  true` on, whole, with no `#place`, in its kind's form (where its subjects sit, then its entry; any other shape is
+  `malformed`) ([`notHome`](ref:hub/src/messaging/check.ts#notHome),
   [`threadKinds`](ref:hub/src/shared/homes.ts#threadKinds)). Only extension kinds declare it, `reviews.thread` the
   first; whether the subject still exists is never asked, and the fold never reads declarations, so an extension
   turned off refuses new posts and follows there while its threads stay and read. The tower's own kinds hold no

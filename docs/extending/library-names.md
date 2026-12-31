@@ -389,7 +389,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `isModule` | `/lib/modules.js` | Whether a script's attributes make it a module script. |
 | `isOnScreen` | `/lib/layout.js` | Whether a region's buttons are on screen under `entry` (`LayoutEntry.onScreen`). |
 | `isSharedHome` | `/lib/board.js` | Whether `home` is shared by every reader, so anyone can follow it and mark it seen: a channel, a document, a path or a subject home of `kinds`; never an inbox, a thread or the direct messages with a worker. |
-| `isSubjectHome` | `/lib/board.js` | Whether `key` is a subject home: a key of one of `kinds` that reads, naming its subject whole, with no `#place`. |
+| `isSubjectHome` | `/lib/board.js` | Whether `key` is a subject home: a key of one of `kinds` that reads, naming its subject whole, with no `#place`, in its kind's form: where its subjects sit, then its entry. |
 | `isZone` | `/lib/time.js` | Whether a zone is one the tower's clock reads: an IANA zone, like Europe/Lisbon. |
 | `itemFile` | `/lib/view.js` | The file of an item on disk, for Finder and the editor. |
 | `itemGroupsHtml` | `/lib/view.js` | The rows matching `query`, by month, `open` the key of the row shown; `empty` said when none match. |
@@ -920,7 +920,8 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `ThemeApi` | `/lib/client.js` | `tower.theme`: which base theme this renderer draws, the viewer's choice on this screen over the config's. |
 | `ThemePick` | `/lib/client.js` | A theme as a choice names it: the id of one an extension offers the renderer (`board.offeredThemes`), or `null` for the renderer's own look. |
 | `threadHome` | `/lib/view.js` | The place a thread belongs to, by its root, as Messages names places: its home, except a direct message's, which lives in an inbox and belongs to the direct messages with the worker on the other side, `@<worker key>`, as messaging pairs them: a thread in the user's inbox with the worker its root is from or to, one in a worker's inbox that the worker opened. |
-| `threadKinds` | `/lib/board.js` | The own kinds, `<cap>.<kind>`, whose subjects are homes: each started extension's that declares `threads`. |
+| `threadKinds` | `/lib/board.js` | The own kinds whose subjects are homes: each started extension's that declares `threads`. |
+| `ThreadKinds` | `/lib/board.js` | The own kinds, `<cap>.<kind>`, whose subjects are homes, each with where its subjects sit (`in`). |
 | `threadSubject` | `/lib/board.js` | A messaging thread by its root message number. |
 | `THUMBNAIL_TYPES` | `/lib/files.js` | The image types the tower draws a thumbnail of (`thumbnail/<id>/<path>`): what `sips` reads among `MEDIA_TYPES`. |
 | `tickSince` | `/lib/brief.js` | Ticks the live timers drawn in `root` to `now`. |

@@ -163,6 +163,9 @@ export {
   isSubjectHome,
   threadKinds,
 } from '../shared/homes.ts'
+export type {
+  ThreadKinds,
+} from '../shared/homes.ts'
 export {
   inlineRef,
   isBadKey,

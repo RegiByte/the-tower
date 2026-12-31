@@ -6,7 +6,7 @@ import type { Fact, Message, Ref } from './facts.ts'
 import { isWorkerInbox, placeIn, type State } from './fold.ts'
 import { messageLabel, placeOf, USER } from './keys.ts'
 import { documentReference } from '../shared/document-key.ts'
-import { isSubjectHome } from '../shared/homes.ts'
+import { homeForm, isSubjectHome, type ThreadKinds } from '../shared/homes.ts'
 import { isBadKey, subjectKey, type SubjectKey } from '../shared/subject-keys.ts'
 import { inlineKeysIn } from './subjects.ts'
 
@@ -18,7 +18,7 @@ export type Refusal = { code: RefusalCode; message: string }
  * What the writer asks of the system beyond the log: the worker a key names (its lineage's first session), `undefined`
  * when it names no session at all, and the own kinds whose subjects are homes now (`threadKinds`).
  */
-export type World = { workerOf: (key: string) => string | undefined; threadKinds: () => ReadonlySet<string> }
+export type World = { workerOf: (key: string) => string | undefined; threadKinds: () => ThreadKinds }
 
 const refusal = (code: RefusalCode, message: string): Refusal => ({ code, message })
 
@@ -75,11 +75,13 @@ const CHANNEL_TALK: Record<string, string> = {
 }
 
 /** Why a key no place of messaging names isn't a subject home, with where to post instead. */
-const subjectRefusal = (world: World, home: string): Refusal => {
+const subjectRefusal = (world: World, kinds: ThreadKinds, home: string): Refusal => {
   const read = subjectKey(home)
   if (isBadKey(read)) return refusal('not-home', `${home} is no home: post at a channel, an inbox, a document, a path or an extension's subject that holds threads`)
   if (!read.kind.includes('.') || read.kind.startsWith('item.')) return refusal('not-home', `${home} is no home: ${homeOfCoreKind(world, read)}`)
   if (read.place !== undefined) return refusal('not-home', `${home} is no home: a subject home is the subject whole, so post at ${read.subject} and link the place in the words`)
+  const at = kinds.get(read.kind)
+  if (at !== undefined) return refusal('malformed', `${home} doesn't fit its kind: a ${read.kind} home is ${homeForm(read.kind, at)}`)
   return refusal('not-home', `${home} is no home: no running extension declares threads on ${read.kind}. Post at a channel, linking it in the words as [its name](tower:${home})`)
 }
 
@@ -93,7 +95,8 @@ const notHome = (state: State, world: World, home: string): Refusal | undefined 
   if (place.t === 'inbox') return notWorker(world, place.owner)
   if (place.t === 'doc' || place.t === 'path') return undefined
   if (place.t === 'thread') return refusal('not-home', `${home} is no home: a thread is answered, so reply to m${place.root}`)
-  return isSubjectHome(home, world.threadKinds()) ? undefined : subjectRefusal(world, home)
+  const kinds = world.threadKinds()
+  return isSubjectHome(home, kinds) ? undefined : subjectRefusal(world, kinds, home)
 }
 
 /**
