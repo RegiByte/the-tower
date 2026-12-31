@@ -1,7 +1,7 @@
 /**
  * The wake engine: after each board, it logs a `tower.wake` in the session of every worker that is due one
  * (`wakeDue`), through the host, as the tower logs its other facts (decision `messaging-wakes`). Each message written
- * publishes a board, and so does the wake clock, so the cards it reads are the board's: a config the tower can't take
+ * asks for a board, and so does the wake clock, so the cards it reads are the board's: a config the tower can't take
  * leaves no board and wakes no one, and the board says why. The session's tower mod or plugin then takes the notice
  * from `GET /messaging/notice`.
  */
@@ -88,10 +88,12 @@ export const wakes = defineResource({
     }
 
     const offBoard = publisher.onRefresh((board) => run(cardsOf(board)))
+    const offMessages = messaging.onChange(publisher.refresh)
     return {
       stop: () => {
         clock.dispatch({ type: 'stop' })
         offBoard()
+        offMessages()
       },
     }
   },
