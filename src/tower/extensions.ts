@@ -134,23 +134,23 @@ export const extensions = defineResource({
   dependencies: ['core:system'],
   start: ({ 'core:system': live }: { 'core:system': SystemResource }) => {
     let held: Held = { resolved: NO_RESOLVED, outcomes: new Map(), at: 0, resources: {}, system: {}, read: new Map() }
-    /** The core's fold of each stream of rate-limit readings the resolved manifests declare, by folder. */
-    const readingFolds = new Map<string, ReturnType<SystemResource['foldStream']>>()
+    /** The core's fold of each stream of rate-limit readings the resolved manifests declare, by folder, with the extension and stream it was declared by. */
+    const readingFolds = new Map<string, { fold: ReturnType<SystemResource['foldStream']>; id: string; stream: string }>()
     /** Folds what the manifests now declare, and stops folding what they no longer do. */
     const foldReadings = (resolved: Resolved) => {
       const streams = readingStreams(declaredBy(resolved))
-      for (const [folder, fold] of readingFolds) {
+      for (const [folder, { fold }] of readingFolds) {
         if (streams.some((s) => s.folder === folder)) continue
         fold.stop()
         readingFolds.delete(folder)
       }
-      for (const { folder, reading, readsPast } of streams) {
+      for (const { folder, id, stream, reading, readsPast } of streams) {
         if (readingFolds.has(folder)) continue
         const step = (state: unknown, [at, code, fact]: StreamFact) => {
           const read = reading(code, fact)
           return read ? streamLimitsStep(state as LimitFacts[], at, read) : state
         }
-        readingFolds.set(folder, live.foldStream({ stream: folder, scope: 'system', init: [], step, readsPast, label: 'tower/rate-limits' }))
+        readingFolds.set(folder, { fold: live.foldStream({ stream: folder, scope: 'system', init: [], step, readsPast, label: 'tower/rate-limits' }), id, stream })
       }
     }
     /** The capabilities the reconcile under way starts or restarts. */
@@ -240,10 +240,10 @@ export const extensions = defineResource({
           }))
       },
       /** Each stream of rate-limit readings the resolved manifests declare, folded per command, whether its extension runs or not. */
-      readings: (): LimitFacts[] => [...readingFolds.values()].flatMap((fold) => fold.state() as LimitFacts[]),
+      readings: (): LimitFacts[] => [...readingFolds.values()].flatMap(({ fold }) => fold.state() as LimitFacts[]),
       /** Stops folding the readings. */
       stop: () => {
-        for (const fold of readingFolds.values()) fold.stop()
+        for (const { fold } of readingFolds.values()) fold.stop()
         readingFolds.clear()
       },
       /** The running extensions' launch contributors on a floor where each is on, in resolved order. */
@@ -320,7 +320,8 @@ export const extensions = defineResource({
         new Map(running().flatMap(({ a }) => Object.entries(a.manifest.subjects ?? {}).map(([kind, decl]) => [`${a.provides}.${kind}`, decl] as const))),
       /**
        * Every extension as the board shows it once a build's folds found `problems` (`now`, when), with each stream fold
-       * stopped by a throwing step: a problem found by the build before keeps its date, and none of it notifies a change.
+       * stopped by a throwing step, the core's fold of its rate-limit readings too: a problem found by the build before
+       * keeps its date, and none of it notifies a change.
        */
       folded: (problems: FoldProblem[], now: number): ExtensionView[] => {
         const reduces = running().flatMap(({ a, instance }) =>
@@ -329,9 +330,12 @@ export const extensions = defineResource({
             ...instance.readPast().map(({ stream, project, code, ...tally }): FoldProblem => ({ id: a.id, problem: readPastProblem(stream, project, code, tally) })),
           ],
         )
+        const limits = [...readingFolds.values()].flatMap(({ fold, id, stream }) =>
+          fold.threw().map(({ message }): FoldProblem => ({ id, problem: { lane: 'fold', level: 'error', code: 'threw', message: `the tower's rate limits from it stopped: ${message}. The step is the tower's own, so this is a tower bug to report`, path: `streams.${stream}` } })),
+        )
         const same = (p: ExtensionProblem, q: FoldProblem['problem']) => p.code === q.code && p.path === q.path && p.subject === q.subject && (p.code === 'slow' || p.message === q.message)
         folded = new Map(
-          [...Map.groupBy([...problems, ...reduces], (p) => p.id)].map(([id, found]) => [
+          [...Map.groupBy([...problems, ...reduces, ...limits], (p) => p.id)].map(([id, found]) => [
             id,
             found.map(({ problem }) => ({ ...problem, at: folded.get(id)?.find((p) => same(p, problem))?.at ?? now, count: 1 })),
           ]),
