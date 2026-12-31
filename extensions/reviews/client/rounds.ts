@@ -193,9 +193,10 @@ const unsettled = (round: Round): RoundProblem[] => {
  * side wrote, every message must be resolved. Otherwise the latest verdict from outside that side that applies to the
  * repo must be a ship: one naming this repo's head, or a head `carries` says holds the same change, or a hold that
  * names no head. A worker's verdict counts either way; the user's counts only as a hold, never as a ship; an
- * extension's never. A hold stops counting once someone outside the author's side marks it `resolved`, the user's hold only once the
- * user does; a ship is
- * withdrawn only by a later verdict. Every `bug` or `risk` written from outside the side against a head this one holds
+ * extension's never. A hold stops counting once someone outside the author's side marks it `resolved`; a ship is
+ * withdrawn only by a later verdict. The user's hold is lifted only by the user's own mark, or by new work: no later
+ * ship outranks it while it applies, since a ship on a head carrying the held change is a re-ship of what the user held,
+ * and the user's hold names the heads it held, so a head with new commits leaves it behind. Every `bug` or `risk` written from outside the side against a head this one holds
  * (or against no head) needs a reply from inside it or a `resolved` mark from anyone. Nits never hold.
  */
 export const landingProblems = (round: Round, side: string[], head: Head, { carries, holds }: Judge): RoundProblem[] => {
@@ -206,7 +207,9 @@ export const landingProblems = (round: Round, side: string[], head: Head, { carr
   const outside = (m: RoundMessage) => !inside.has(m.w) && !m.w.startsWith('x:')
   const verdicts = countedVerdicts(round, inside)
   const named = (v: Ruled) => v.heads.find((h) => h.repo === head.repo)
-  const latest = verdicts.findLast((v) => (v.heads.length ? named(v) !== undefined && carried(named(v)!.sha) === 'same' : v.verdict !== 'ship'))
+  const applies = (v: Ruled) => (v.heads.length ? named(v) !== undefined && carried(named(v)!.sha) === 'same' : v.verdict !== 'ship')
+  const userHold = verdicts.findLast((v) => v.m.w === USER && v.verdict !== 'ship' && applies(v))
+  const latest = userHold ?? verdicts.findLast(applies)
   const answered = new Set(round.messages.filter((m) => inside.has(m.w) && m.re !== undefined).map((m) => m.re))
   const findings = round.messages.flatMap((m): RoundProblem[] => {
     const field = fieldOf(m)
@@ -247,7 +250,7 @@ export const landingProblemText = (p: RoundProblem): string => {
         ...p.missing.map((m) => `m${m.m} names ${m.sha} in ${p.repo}, which this clone does not hold: fetch it, or ask for a ship of ${p.head}.`),
       ].join('\n')
     case 'held':
-      return `Held by ${p.verdict} m${p.m} (${p.by}) on this change: a later ship from a reviewer, or its \`resolved\` mark by ${p.user ? 'the user' : "someone outside the author's side"}, clears it.${p.ignored ? ` Its \`resolved\` mark by ${p.ignored} doesn't withdraw it: ${keptHoldWhy(p.user === true)}.` : ''} Once the fixes are in, answering it (\`tower x reviews note --re m${p.m}\`) reaches its writer for a re-check; a reviewer no longer on duty needs a fresh review.`
+      return `${p.user ? `Held by the user's ${p.verdict} m${p.m}: the head is unchanged since; the user resolves it, or new commits get a ship.` : `Held by ${p.verdict} m${p.m} (${p.by}) on this change: a later ship from a reviewer, or its \`resolved\` mark by someone outside the author's side, clears it.`}${p.ignored ? ` Its \`resolved\` mark by ${p.ignored} doesn't withdraw it: ${keptHoldWhy(p.user === true)}.` : ''} Once the fixes are in, answering it (\`tower x reviews note --re m${p.m}\`) reaches its writer for a re-check; a reviewer no longer on duty needs a fresh review.`
     case 'unanswered':
       return `m${p.m} ${p.severity} by ${p.by} has no answer from the author's side: \`tower x reviews note --re m${p.m}\`, or mark it resolved (\`tower x reviews resolve m${p.m}\`).`
     case 'open':
