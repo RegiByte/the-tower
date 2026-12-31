@@ -269,6 +269,17 @@ test("review round: the user's verdict holds, the user's ship never counts, and 
   assert.deepEqual(ruled(roundOf(verdict('ship', [HEAD]), finding('bug', [HEAD], { via: [VERDICT_VERB] }))), [], 'a finding the verdict verb wrote is none')
 })
 
+test("review round: only the user's own mark withdraws the user's hold, and the refusal names a mark that didn't (D-L1-15)", () => {
+  const sequence = [verdict('ship', [HEAD]), verdict('fix first', [], { w: 'user' }), verdict('ship', [HEAD], { w: 'user' })]
+  const byReviewer = roundOf(sequence[0], { ...sequence[1], ...resolved(R, 1) }, sequence[2])
+  const refused = roundProblems(byReviewer, ['a'], HEAD, judge())
+  assert.deepEqual(refused.map((p) => p.t), ['held'], "a reviewer's mark on the user's hold leaves it standing")
+  assert.match(roundProblemText(refused[0]), /Its `resolved` mark by R-SESSION doesn't withdraw it: only the user takes back the user's hold\./)
+  assert.deepEqual(ruled(roundOf(sequence[0], { ...sequence[1], ...resolved('user', 1) }, sequence[2])), [], "the user's own mark withdraws it")
+  assert.deepEqual(ruled(roundOf(sequence[0], { ...sequence[1], ...resolved(R, 1) }, sequence[2], verdict('ship', [HEAD]))), [], "a reviewer's later ship releases it")
+  assert.match(roundProblemText(roundProblems(roundOf({ text: 'Root.' }, verdict('fix first', [HEAD], resolved('a', 1))), ['a'], HEAD, judge())[0]), /the author's side can't clear a reviewer's hold/)
+})
+
 test('review round: a ship carries to a head with the same patches, a finding holds only a head holding the commit it read (S-19, m13889)', () => {
   const a = SHA('1')
   const b = { repo: 'lab', sha: SHA('2') }
