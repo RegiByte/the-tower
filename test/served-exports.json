@@ -3984,6 +3984,10 @@
           "since": "2.193",
           "stability": "provisional"
         },
+        "linksIn": {
+          "since": "2.%NEXT:tower%",
+          "stability": "provisional"
+        },
         "messageReferences": {
           "since": "2.167",
           "stability": "provisional"

@@ -6,7 +6,7 @@ import { esc } from '/lib/words.js'
 import { NO_KIT } from '../shared/run-command.ts'
 import { viewsOf } from '../shared/views.ts'
 import { pathsIn } from '../shared/document-paths.ts'
-import { type DocumentLink, linkReferences, referencedIn, threadHome } from '../shared/references.ts'
+import { type DocumentLink, linkReferences, linksIn, referencedIn, threadHome } from '../shared/references.ts'
 
 export const posted = await clientOf<{
   attachedHtml(html: string, board: Board, images: readonly { src: string; w: number; h: number }[]): string
@@ -114,7 +114,7 @@ export const briefReferences = ({ tower, kit }: ViewCtx, cwd: string, redraw: ()
         const path = word.split('#', 1)[0].replace(/:\d+(?::\d+)?$/, '')
         names.set(word, path.startsWith('.') ? `${cwd}/${path}` : path)
       }
-      const linked = documents.length || /#|m[1-9]/.test(text) ? linkReferences(html, links, documents) : html
+      const linked = documents.length || /#|m[1-9]/.test(text) ? linkReferences(html, linksIn(text, links), documents) : html
       cache.set(text, linked)
       return linked
     }

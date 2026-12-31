@@ -36,6 +36,19 @@ export const referencedIn = (text: string): { messages: number[]; channels: stri
 }
 
 /**
+ * `links` for the words of one message: each opens only a message or channel `referencedIn` reads in `text`, so what a
+ * reader draws as a link is what the tower's reads count as a mention. Pass it to `linkReferences` for that text.
+ * @since 2.%NEXT:tower%
+ */
+export const linksIn = (text: string, links: RefLinks): RefLinks => {
+  const { messages, channels } = referencedIn(text)
+  return {
+    message: (n) => (messages.includes(n) ? links.message(n) : undefined),
+    channel: (name) => (channels.includes(name) ? links.channel(name) : undefined),
+  }
+}
+
+/**
  * The place a thread belongs to, by its root, as Messages names places: its home, except a direct message's, which
  * lives in an inbox and belongs to the direct messages with the worker on the other side, `@<worker key>`, as
  * messaging pairs them: a thread in the user's inbox with the worker its root is from or to, one in a worker's inbox

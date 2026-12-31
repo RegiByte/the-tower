@@ -189,6 +189,7 @@ export {
   /** @provisional */ copyLabel,
   /** @provisional */ linkReferences,
   /** @provisional */ linkSubjects,
+  /** @provisional */ linksIn,
   /** @provisional */ messageReferences,
   /** @provisional */ referenceCss,
   /** @provisional */ referencedIn,
