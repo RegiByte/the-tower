@@ -271,7 +271,8 @@ export const landingProblemText = (p: RoundProblem): string => {
 
 /**
  * What a glance asks of git that needs no notion of one change: whether the repository holds a commit, and whether a
- * commit is a strict ancestor of the head being judged (`git merge-base --is-ancestor`).
+ * commit is a strict ancestor of the head being judged with only plain commits between them, neither a merge nor empty
+ * (`git merge-base --is-ancestor`, `git rev-list`), so a landing can tell them apart patch by patch.
  */
 export type GlanceGit = { present: (sha: string) => boolean; behind: (sha: string) => boolean }
 
