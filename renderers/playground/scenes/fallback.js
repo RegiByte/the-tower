@@ -28,7 +28,7 @@ export const scene = {
   css: `body { padding: var(--sp-l); } section { margin-bottom: var(--sp-l); } h3 { font-size: var(--fs-s); margin: 0 0 var(--sp-xs); }
     .place { position: relative; border: 1px dashed var(--line); border-radius: var(--radius-card); padding: var(--sp-s); }
     .pane { height: 150px; overflow: hidden; } pre { margin: 0; font-size: var(--fs-s); }`,
-  html: () => `<section><h3>A block, nothing offered</h3><div class="place" id="block"><pre>${BLOCK.value.body}</pre></div></section>
+  html: () => `<section><h3>A block, nothing offered</h3><div class="place" id="block"><pre>${BLOCK.value.body}</pre><code>tide</code> <em>harbor</em></div></section>
     <section><h3>A block, no fallback</h3><div class="place" id="bare-row"></div></section>
     <section><h3>A worker’s page, its view offered</h3><div class="place pane" id="page"><p id="own">The page’s address, drawn by the host.</p></div></section>`,
   async wire(doc) {
@@ -54,6 +54,9 @@ export const scene = {
     const el = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id))
     const card = cardSubject(/** @type {any} */ (CARD))
     const own = el('own')
+    /** Every change to the block's children and text from before it asks for its region: none while nothing is offered. */
+    let touched = 0
+    new MutationObserver((records) => (touched += records.length)).observe(el('block'), { childList: true, subtree: true, characterData: true })
     const block = host.region(el('block'), 'lab.block', /** @type {any} */ (BLOCK), {})
     host.region(el('bare-row'), 'lab.block', /** @type {any} */ (BLOCK), {})
     const page = host.region(el('page'), 'card.foot', card, {})
@@ -73,6 +76,8 @@ export const scene = {
         await until(() => mounted()?.querySelector('.item'), 'tower/shown in the page’s pane')
         const row = el('block')
         if (row.hidden || !row.querySelector('pre')) fail('a row with a fallback should draw it', { hidden: row.hidden })
+        const words = row.textContent?.slice(BLOCK.value.body.length)
+        if (touched || words !== 'tide harbor') fail('a fallback nothing replaces should be left as drawn', { touched, words })
         if (!el('bare-row').hidden) fail('an empty row nothing is offered in should be hidden', { text: el('bare-row').textContent })
         if (own.isConnected) fail('a view offered should be drawn over the fallback', { view: Boolean(mounted()) })
         return { block: row.textContent?.trim() }
@@ -92,7 +97,7 @@ export const scene = {
       close: () => {
         page.close()
         block.close()
-        const left = own.parentElement === el('page') && el('block').querySelector('pre') !== null
+        const left = own.parentElement === el('page') && el('block').querySelector('pre') !== null && el('block').textContent?.endsWith('tide harbor') && !touched
         if (!left || mounted()) fail('a closed region should leave its fallback', { left })
         return { left }
       },

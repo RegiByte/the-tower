@@ -495,14 +495,17 @@ export function viewHost(deps: HostDeps) {
 
   /**
    * A region holding one view on its subject, the one the layout picks among those it offers, picked again on every
-   * update and mounted again when the pick changes. What `host` held when the region was asked for, its elements and
-   * text past whitespace, is its fallback: drawn at any scale while no view is offered, set aside whole from the moment
-   * one is picked, and left in the host as the region closes. A view offered that fails says so in its place. Without a
+   * update and mounted again when the pick changes. What `host` held when the region was asked for is its fallback when
+   * it holds an element or text past whitespace: left as it is, at any scale, while no view is offered, set aside whole
+   * from the moment one is picked, put back as it was when none is again, and left in the host as the region closes. A view offered that fails says so in its place. Without a
    * fallback, a row with none to draw is hidden, as a row beside contributions is: a pane with none says so.
    */
   function one(host: HTMLElement, region: Region, subject: Subject, options: Record<string, Record<string, unknown>>): RegionHandle {
     host.dataset.region = region.id
-    const fallback = [...host.childNodes].filter((n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && n.textContent?.trim()))
+    const own = [...host.childNodes]
+    const fallback = own.some((n) => n.nodeType === Node.ELEMENT_NODE || (n.nodeType === Node.TEXT_NODE && n.textContent?.trim()))
+    /** The host's own nodes back in it, as it drew them, where a view or a line took their place. */
+    const restore = () => void (own.some((n) => n.parentNode !== host) && host.replaceChildren(...own))
     let at = subject
     let asked = options
     let seen = true
@@ -519,8 +522,8 @@ export function viewHost(deps: HostDeps) {
     }
 
     function none() {
-      host.hidden = !fallback.length && region.scale === 'row'
-      if (fallback.length) return host.replaceChildren(...fallback)
+      host.hidden = !fallback && region.scale === 'row'
+      if (fallback) return restore()
       const el = root()
       if (!host.hidden) failed(el, region.id, `nothing here draws ${at.key}`)
     }
@@ -552,7 +555,7 @@ export function viewHost(deps: HostDeps) {
       },
       show: (s) => held.hosted?.show(s) ?? false,
       visible: (on) => ((seen = on), held.hosted?.visible(on)),
-      close: () => (held.hosted?.close(), host.replaceChildren(...fallback), (host.hidden = false), delete host.dataset.region, delete host.dataset.subject),
+      close: () => (held.hosted?.close(), fallback ? restore() : host.replaceChildren(...own), (host.hidden = false), delete host.dataset.region, delete host.dataset.subject),
     }
   }
 
