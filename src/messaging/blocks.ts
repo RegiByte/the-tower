@@ -23,7 +23,7 @@ export type Ruling =
   | { t: 'warned'; id: string; path: string; message: string }
 
 /** Where a place's `message` is declared in a manifest: the root's for `start`. */
-const declaredAt = (at: string) => (at === 'start' ? 'message' : `${at}.message`)
+export const declaredAt = (at: string) => (at === 'start' ? 'message' : `${at}.message`)
 
 /** Whether `version` is `since` or later, at any major. */
 const reaches = (version: string, since: string): boolean => {

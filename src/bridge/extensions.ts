@@ -26,6 +26,7 @@ import { FACT_KINDS } from '../shared/rate-limits.ts'
 import type { Config, ExtensionConfig } from '../shared/model.ts'
 import type { Reads } from '../shared/shelf-page.ts'
 import { offOn, type ContributedItems, type ExtensionStores } from './stores.ts'
+import { declaredAt, MESSAGE_SHAPES } from '../messaging/blocks.ts'
 import { issueWords } from './own-facts.ts'
 import type { Card } from './board.ts'
 
@@ -125,10 +126,11 @@ export const parseShapes = (text: string): Shapes | string => {
 
 /**
  * How a stored shape narrows an earlier one, as a load says it: but for a fact's object it closes, since `closedFacts`
- * says each closed object of a stream fact, a session fact and a spawn field on its own, so it isn't said twice.
+ * says each closed object of a stream fact, a session fact, a spawn field and a message block on its own, so it isn't
+ * said twice.
  */
 const loadNarrowings = (name: string, was: Record<string, unknown>, schema: Record<string, unknown>) =>
-  narrowings(was, schema).filter((n) => !(n.words.startsWith(CLOSES) && /^(streams|facts|spawn)\./.test(name)))
+  narrowings(was, schema).filter((n) => !(n.words.startsWith(CLOSES) && /^(streams|facts|spawn|message)\./.test(name)))
 
 /**
  * The shapes `tower extensions freeze` writes beside the contract: each stored shape's schema as the manifest declares
@@ -899,19 +901,21 @@ const closedFactProblem = (required: string, since: string, why: string) => (at:
 const closedIn = (schema: unknown, at: string, problem: (at: string) => LoadProblem): LoadProblem[] => closedAt(schema).map((closed) => problem(`${at}${closed ? `.${closed}` : ''}`))
 
 /**
- * Each place a fact's schema closes an object to keys it doesn't name: a stream's facts, a session's facts and the
- * spawn fields logged as them are their capability's, read by every implementation of it, so a fact one writes with a
- * field another doesn't name must still hold to the other's schema.
+ * Each place a fact's schema closes an object to keys it doesn't name: a stream's facts, a session's facts, the spawn
+ * fields logged as them and the message blocks its places write are their capability's, read by every implementation
+ * of it, so a fact one writes with a field another doesn't name must still hold to the other's schema.
  */
 const closedFacts = (manifest: Manifest): LoadProblem[] => {
   const required = manifest.requires.tower
   const stream = closedFactProblem(required, OPEN_FACTS, "a stream fact's schema is open, since every implementation of its capability reads the stream")
   const session = closedFactProblem(required, OPEN_SESSION_FACTS, "a session fact's schema is open, since every implementation of its capability reads the session's facts")
   const field = closedFactProblem(required, OPEN_SESSION_FACTS, "a spawn field's schema is open, since its value is logged as a session fact every implementation of its capability reads")
+  const block = closedFactProblem(required, MESSAGE_SHAPES, "a message block's shape is open, since every implementation of its capability reads the messages its places wrote")
   return [
     ...Object.entries(manifest.streams ?? {}).flatMap(([name, s]) => Object.entries(s.facts).flatMap(([code, f]) => closedIn(f.schema, `streams.${name}.facts.${code}.schema`, stream))),
     ...Object.entries(manifest.facts ?? {}).flatMap(([name, f]) => closedIn(f!.schema, `facts.${name}.schema`, session)),
     ...Object.entries(manifest.spawn?.fields ?? {}).flatMap(([name, f]) => closedIn(f.schema, `spawn.fields.${name}.schema`, field)),
+    ...messageShapes(manifest).flatMap(([at, shape]) => closedIn(shape, declaredAt(at), block)),
   ]
 }
 
@@ -1334,7 +1338,7 @@ export const readOne = (found: Found, entry: ExtensionConfig | undefined, tower:
 const messageShapeProblems = (manifest: Manifest): LoadProblem[] =>
   messageShapes(manifest).flatMap(([at, shape]) => {
     const schema = zodOf(shape)
-    return typeof schema === 'string' ? [error('invalid', `no JSON Schema the tower reads: ${schema}`, at === 'start' ? 'message' : `${at}.message`)] : []
+    return typeof schema === 'string' ? [error('invalid', `no JSON Schema the tower reads: ${schema}`, declaredAt(at))] : []
   })
 
 /**

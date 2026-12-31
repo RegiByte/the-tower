@@ -808,3 +808,15 @@ test("a session fact's and a spawn field's schema are open as a stream fact's: c
   const warned = resolved(closed(TOWER)).accepted.get('closed')!.problems
   assert.deepEqual(warned.map((p) => [p.level, p.code, p.path]), at.map((a) => ['warn', ...a]))
 })
+
+test("a message block's shape is open as a fact's: closed at the root or a place, warned below the tower of the message rule and refused from it", () => {
+  const closedObject = { type: 'object', properties: { verdict: { type: 'string' } }, additionalProperties: false }
+  const verb = { scope: 'system', input: { type: 'object' }, reply: { type: 'object' }, message: { type: 'object', properties: { by: closedObject } } }
+  const closed = (tower: string) => [ext('closed', { requires: { tower }, message: closedObject, verbs: { verdict: verb } })]
+  const at = [['invalid', 'message'], ['invalid', 'verbs.verdict.message.properties.by']]
+  const refused = resolve(closed(API_VERSION), config({ extensions: added(closed(API_VERSION)) }), API_VERSION).refused.get('closed')!.problems
+  assert.deepEqual(refused.map((p) => [p.level, p.code, p.path]), at.map((a) => ['error', ...a]))
+  assert.match(refused[0].message, /^a message block's shape is open/)
+  const warned = resolved(closed(TOWER)).accepted.get('closed')!.problems
+  assert.deepEqual(warned.map((p) => [p.level, p.code, p.path]), at.map((a) => ['warn', ...a]))
+})

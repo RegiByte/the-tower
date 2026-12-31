@@ -70,6 +70,10 @@ it is written, as stream facts, fold `x` and session facts already are.
   elsewhere, its capability doesn't run, its place declares no shape now, or it fails it, so a reader can count and
   say what it read past. An ignored block is never an error, and its message reads as any other. Each place's shape is a contract name, `message.<at>`, served at `/schema` as `<cap>/message.<at>`
   ([`shapesOf`](ref:hub/src/bridge/shapes.ts#shapesOf)) and frozen like a stream's facts, so a place's name is permanent.
+  A shape is open, as a stream fact's is: one that closes an object is refused once a manifest requires the rule's
+  version and warned below it ([`closedFacts`](ref:hub/src/bridge/extensions.ts#closedFacts)), since another
+  implementation of the capability may write one more member. A block is read by the members its place declares, so
+  a member it doesn't declare is carried and never read as that place's data.
 - *Served.* A read of messages serves each block's ruling beside it as `blocks`
   ([`blockViews`](ref:hub/src/messaging/blocks.ts#blockViews)), computed on the server where the manifests are, so no
   surface holds a validator; [`messageFields`](ref:hub/src/shared/fields.ts#messageFields) turns a `checked` block into
