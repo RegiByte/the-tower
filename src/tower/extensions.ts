@@ -162,6 +162,8 @@ export const extensions = defineResource({
     /** The problems the latest board's folds found, by extension id: each dated by the first build of a run that found it. */
     let folded = new Map<string, ExtensionProblem[]>()
     const listeners = new Set<() => void>()
+    /** The extension providing `cap` as the tower holds it now, running or restarting. */
+    const providerOf = (cap: string): Accepted | undefined => [...held.resolved.accepted.values()].find((a) => a.provides === cap)
     /** The running extensions, in resolved order, each with its instance. */
     const running = () =>
       held.resolved.order.flatMap((id) => {
@@ -272,12 +274,12 @@ export const extensions = defineResource({
           for (const message of lacks) if (!a.problems.some((p) => p.message === message)) record(a.id, { lane: 'launch', level: 'warn', code: 'invalid', message, at: Date.now(), path: 'skills' })
           return skills.map((s) => ({ cap: a.provides, ...s }))
         }),
+      providerOf,
       /**
        * Why a message's extension data written by `caller` is refused, by the rule of `messaging/blocks.ts`, or
        * `undefined` when it may be written: a warning the rule gives instead is recorded as its writer's problem.
        */
       messageBlocks: (x: Record<string, unknown>, caller: Caller): ApiError | undefined => {
-        const providerOf = (cap: string) => [...held.resolved.accepted.values()].find((a) => a.provides === cap)
         const rulings = blockRulings(x, caller.as, providerOf)
         for (const r of rulings) if (r.t === 'warned') record(r.id, { lane: laneAt(r.path), level: 'warn', code: 'invalid', message: r.message, path: r.path, at: Date.now() })
         for (const r of rulings) {

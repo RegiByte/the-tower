@@ -1360,6 +1360,7 @@ test("server: a message's x.<cap> is written only by <cap>'s own code, from a pl
   assert.equal(undeclared.status, 200, undeclared.body)
   const written = JSON.parse((await get(`/messaging/thread/m${JSON.parse(undeclared.body).n}`)).body).messages[0]
   assert.deepEqual([written.x, written.as], [{ chime: { rang: 1 } }, { cap: 'chime', at: 'verbs.ask', writer: 'chime@1.0' }], 'the message says the code that wrote it, and which implementation')
+  assert.deepEqual(written.blocks, { chime: { t: 'ignored', why: 'undeclared' } }, 'a block its place declares no shape for is written under the warning, and read as ignored')
   const read: Reads['extensions'] = JSON.parse((await get('/extensions')).body)
   const warned = read.extensions.find((e) => e.id === 'chime')!.problems.find((p) => p.path === 'verbs.ask.message')
   assert.deepEqual([warned?.lane, warned?.level], ['verb', 'warn'], 'a manifest requiring a tower before the rule is warned, and its write goes through')
