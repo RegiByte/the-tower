@@ -420,7 +420,8 @@ the board's changes then carry the one entry that moved.
 gives for the board, which refetches only the capability whose fingerprint moved. Fields of two capabilities are never
 merged, even under one name: draw a column as `fieldColumn` names it, `Priority · triage`. Workers read the same
 through `GET /fields?subject=<key>` and `tower fields [subject]`. A fold that depends on a contributor reads its part
-directly, through `requires` or `wants`, as it reads any part.
+directly, through `requires` or `wants`, as it reads any part. A message holds only its writer's own block, so a third
+party's data about a message goes in its own fields map, keyed by the message's key (`message:412`).
 
 **Links a message makes** (since 2.196) can be an extension's subjects. An own kind that declares `links`,
 URLs with `:name` segments (`"pr": { "in": "board", "links": ["https://github.com/:owner/:repo/pull/:n"] }`),
