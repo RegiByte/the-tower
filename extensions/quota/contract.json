@@ -27,6 +27,16 @@
     "words.probes",
     "words.probes.print.line",
     "words.limits",
-    "words.limits.print.lines"
+    "words.limits.print.lines",
+    "x.board.every",
+    "x.board.state",
+    "x.board.lastAt",
+    "x.board.error",
+    "x.board.answeredAt",
+    "x.board.failsInRow",
+    "x.board.wait",
+    "x.board.nextAt",
+    "x.board.held",
+    "x.board.commands"
   ]
 }

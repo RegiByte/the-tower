@@ -108,6 +108,9 @@
     "words.runs.--policy",
     "words.runs.--limit",
     "words.runs.positional.0.policy",
-    "words.runs.print.lines"
+    "words.runs.print.lines",
+    "x.card.run",
+    "x.floor.policies",
+    "x.floor.offers"
   ]
 }

@@ -1,5 +1,11 @@
 {
   "provides": "autotidy",
   "major": 1,
-  "names": []
+  "names": [
+    "x.floor.reap",
+    "x.floor.worktrees",
+    "x.floor.branches",
+    "x.floor.extensions",
+    "x.floor.going"
+  ]
 }

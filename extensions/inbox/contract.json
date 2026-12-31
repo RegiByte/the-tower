@@ -72,6 +72,9 @@
     "words.clear.--workers",
     "words.clear.print.said",
     "words.list",
-    "words.list.print.said"
+    "words.list.print.said",
+    "x.card.unread",
+    "x.board.homes",
+    "x.board.items"
   ]
 }

@@ -28,6 +28,8 @@
     "words.pin-shown.print.said",
     "words.unpin-shown",
     "words.unpin-shown.--session",
-    "words.unpin-shown.print.said"
+    "words.unpin-shown.print.said",
+    "x.board.pins",
+    "x.board.shown"
   ]
 }
