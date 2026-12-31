@@ -9,7 +9,7 @@
   "items": { "guides": "guides" },
   "wants": {
     "guides": "1.0",
-    "reviews": "2.0",
+    "reviews": "3.%NEXT:reviews%",
     "pins": "1.1"
   },
   "server": "server.ts",

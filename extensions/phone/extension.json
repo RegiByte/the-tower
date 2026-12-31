@@ -8,7 +8,7 @@
     "guides": "1.0",
     "inbox": "1.1",
     "comms": "1.8",
-    "reviews": "2.0"
+    "reviews": "3.%NEXT:reviews%"
   },
   "items": { "guides": "guides" },
   "renderers": {

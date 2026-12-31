@@ -6,7 +6,7 @@
   "requires": { "tower": "2.194" },
   "wants": {
     "drafts": "1.2",
-    "reviews": "2.2"
+    "reviews": "3.%NEXT:reviews%"
   },
   "renderers": {
     "tower3d": { "root": "renderer/out" },
