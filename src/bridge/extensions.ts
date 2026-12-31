@@ -5,6 +5,7 @@
  * resolved and how each start went.
  */
 import { contributionsOf, previewContributions } from './contributions.ts'
+import { xProperties } from './shapes.ts'
 import { offeredSettings } from '../shared/settings-offered.ts'
 import { closedAt, zodOf } from '../shared/json-schema.ts'
 import { readStamps } from '../shared/versions.ts'
@@ -57,13 +58,6 @@ const wordContractNames = (word: Word): string[] => {
   ]
 }
 
-/** Where a fold's `x` sits, as an `x.<at>.<property>` contract name says it: `card`, `floor`, `board` or `item.<collection>`. */
-const X_AT = /^(card|floor|board|item\.[a-z][a-z0-9.-]*)$/
-
-/** The top-level properties of the `x` a manifest's own fold of `kind` declares: its schema's, or a projection's facts. */
-const xProperties = (spec: NonNullable<Manifest['folds']>[string]): string[] =>
-  spec.project ? [...new Set(Object.values(spec.project).map((p) => p!.from.slice('fact:'.length)))] : Object.keys((spec.x?.properties as Record<string, unknown> | undefined) ?? {})
-
 /**
  * The names of a manifest's contract, each by its kind: `verbs.<name>`, `reads.<path>`, `facts.<name>`,
  * `streams.<name>.<code>`, `collections.<name>`, its client modules' exports, `client.<module>#<export>`, its words,
@@ -81,9 +75,7 @@ const contractNames = (manifest: Manifest, client: ClientRead | undefined): stri
   ...Object.keys(manifest.hooks ?? {}).map((name) => `hooks.${name}`),
   ...Object.keys(manifest.subjects ?? {}).map((kind) => `subjects.${kind}`),
   ...Object.keys(manifest.regions ?? {}).map((id) => `regions.${id}`),
-  ...Object.entries(manifest.folds ?? {})
-    .filter(([at]) => X_AT.test(at))
-    .flatMap(([at, spec]) => xProperties(spec).map((property) => `x.${at}.${property}`)),
+  ...xProperties(manifest).map(({ at, property }) => `x.${at}.${property}`),
 ]
 
 /** The kinds of contract name this tower derives: a newer tower's contract may hold kinds it doesn't, which it reads past. */

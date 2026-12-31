@@ -384,7 +384,9 @@ nothing of an extension can still label, type and draw what it writes. `GET /sch
 running extension, the JSON Schema of each stream fact (`<cap>/streams.<stream>.<code>`), session fact
 (`<cap>/facts.<name>`), spawn field (`<cap>/spawn.<field>`) and top-level property of the `x` its folds make
 (`<cap>/x.<kind>.<property>`, a projection's facts included), each named as `tower extensions freeze` names it in the
-contract. Each entry of `board.extensions` carries `shapesFingerprint`, which moves when any of its shapes does, and
+contract. A kind may hold dots (`item.asks`), so a reader splits such a name on the kinds it knows (`card`, `floor`,
+`board`, `item.<collection>`), never at a dot. Each shape is served alone: one that refers to its manifest's root
+(`$ref`) can't be resolved. Each entry of `board.extensions` carries `shapesFingerprint`, which moves when any of its shapes does, and
 `GET /schema/shapes/<cap>` gives one capability's: a reader keeps what it fetched by capability and fingerprint, and
 refetches only the capability whose fingerprint moved, so restarting one extension never makes a reader drop
 another's.
