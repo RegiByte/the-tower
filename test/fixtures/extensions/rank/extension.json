@@ -1,0 +1,51 @@
+{
+  "id": "rank",
+  "version": "1.0",
+  "title": "Rank",
+  "description": "Ranks any subject by priority and publishes the ranks as fields on its floor: the contributor the fields read, the sandbox and the bench have.",
+  "requires": { "tower": "2.%NEXT:tower%" },
+  "server": "server.ts",
+  "streams": {
+    "ranks": {
+      "scope": "project",
+      "description": "Each rank set: the subject by its key, its priority, and a note.",
+      "facts": {
+        "r": {
+          "schema": {
+            "type": "object",
+            "required": ["subject", "priority"],
+            "properties": { "subject": { "type": "string", "minLength": 1 }, "priority": { "type": "integer", "minimum": 0 }, "note": { "type": "string" } }
+          }
+        }
+      }
+    }
+  },
+  "verbs": {
+    "set": {
+      "scope": "project",
+      "input": {
+        "type": "object",
+        "required": ["project", "subject", "priority"],
+        "properties": { "project": { "type": "string" }, "subject": { "type": "string", "minLength": 1 }, "priority": { "type": "integer", "minimum": 0 }, "note": { "type": "string" } }
+      },
+      "reply": { "type": "object" }
+    }
+  },
+  "folds": {
+    "floor": {
+      "x": {
+        "type": "object",
+        "properties": {
+          "ranks": {
+            "type": "object",
+            "x-tower-fields": true,
+            "additionalProperties": {
+              "type": "object",
+              "properties": { "priority": { "type": "integer", "title": "Priority" }, "note": { "type": "string", "title": "Note" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}
