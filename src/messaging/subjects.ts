@@ -139,7 +139,8 @@ const boardName = (subject: Subject, read: SubjectKey): string => {
 /**
  * The subject `read` names, as a reader draws and opens it now, or undefined for a kind nothing here knows: an
  * extension's own kind no running extension declares. One of a kind that only claims links, which the board holds
- * none of, is named and badged by its kind's `views`, else by its key below where it sits, as a claimed link by its URL.
+ * none of, is named and badged by its kind's `views`, else by its key below where it sits, as a claimed link by its URL;
+ * one of an own kind the board no longer holds, by its key below where it sat.
  */
 export const subjectViewOf = (read: SubjectKey, reads: SubjectReads): SubjectView | undefined => {
   const { kind, subject } = read
@@ -199,7 +200,7 @@ export const subjectViewOf = (read: SubjectKey, reads: SubjectReads): SubjectVie
     }
   }
   const found = subjectAt(board, subject)
-  if (!found) return view(rest || subject, { gone: kind.startsWith('item.') ? 'it is no longer kept' : 'the board no longer holds it' })
+  if (!found) return view(isOwnKind(kind) ? rest.slice(rest.indexOf('/') + 1) : rest || subject, { gone: kind.startsWith('item.') ? 'it is no longer kept' : 'the board no longer holds it' })
   const tag = kind.startsWith('item.') ? (found.value as { tag: string }).tag : undefined
   return view(boardName(found, read), tag ? { open: `tower read ${tag}` } : {})
 }
