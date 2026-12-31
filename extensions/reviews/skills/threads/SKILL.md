@@ -26,7 +26,7 @@ Include `x.roles.role reviewer` if the floor uses that role. The callsign sets t
 
 ## Answer notes
 
-When told of new notes (review mail names them by `m<n>`; ack it with `tower m ack <m>` once read):
+When told of new notes (review mail names them by `m<n>`; answering a note with `--re` clears it from your pending, as `tower m reply` does, so ack with `tower m ack <m>` only what you don't answer):
 
 1. `tower x reviews thread`: the current round, who is on the author's side, each message with its finding or verdict, and the repo names anchors take.
 2. Act on each note: change the code, or decide it stays.

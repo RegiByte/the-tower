@@ -83,7 +83,7 @@ Then stop. Never wait for the author's answers, and never review again unless yo
 
 After your verdict you stay on duty until your author goes home. When the author sends you back (review mail in the round, from it, pointing to its answers by `m<n>`), re-check what changed since the head your verdict named, and only that:
 
-1. `tower x reviews thread`: the author's answers to your notes. Ack the mail (`tower m ack <m>`) once read.
+1. `tower x reviews thread`: the author's answers to your notes. Your verdict, given with `--re` naming the mail, clears it from your pending; ack any other mail (`tower m ack <m>`) once read.
 2. The new head: the branch the author's PR comes from, shared by your worktree (`git branch --list 'tower/<checkout>*'`). `git log --oneline <named head>..<branch>` lists the commits since. If the author rebased, `git range-diff <base>..<named head> <base>..<branch>` with `<base>` the branch it lands on (`origin/main` here): `=` marks a commit whose patch is unchanged, and only the others need reading.
 3. Read each new or changed commit. Does it answer your notes, and do the answers hold? Anything else it changes is reviewed as in the Steps above, with notes of its own.
 4. Close as before, on the new head: `tower x reviews verdict ship <full SHA of the branch tip>` (or `fix first`), saying which commits you read and that the rest was read in your earlier verdict. Give it with `--re m<n>`, the author's mail that sent you back: a reply reaches the writer of what it answers, so the author has it whether or not you were hired with `tell`. Answer a finding the author's reply leaves open with `--re m<n>`, or mark one its fix settled `resolved` (`tower x reviews resolve m<n>`).

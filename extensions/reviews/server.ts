@@ -280,7 +280,8 @@ const start: Start = (ctx) => {
   /**
    * A message on a checkout's round, written as the caller: a reply in its current round, to `re` or else to its root,
    * or the root of a new round, about the worker in the checkout (the writer when it is one, else the one on duty there),
-   * whose card it names as its source. Addressed by `audienceOf`, or to `to` when given. `anchors` are quoted from the
+   * whose card it names as its source. Addressed by `audienceOf`, or to `to` when given. A reply acknowledges what it
+   * answers when that reached the writer (addressed to it, or a reply to its own message), as `tower m reply` does. `anchors` are quoted from the
    * author's copy by the author's worker key.
    */
   const writeRound = async (
@@ -305,7 +306,10 @@ const start: Start = (ctx) => {
     if (current) {
       const re = note.re ?? current.root
       if (!current.messages.some((m) => m.n === re)) return apiError('not_found', `m${re} is no message of the current review round of checkout ${round.checkout}, m${current.root}: \`tower x reviews thread ${round.checkout}\` lists its messages`)
-      const reply = (await c.call('messaging/reply', { re, ...carried, ...(refs.length && { refs }) })) as Written | ApiError
+      const answered = current.messages.find((m) => m.n === re)!
+      const parent = answered.re === undefined ? undefined : current.messages.find((m) => m.n === answered.re)
+      const reachedWriter = answered.w !== writer && ((answered.to ?? []).includes(writer) || parent?.w === writer)
+      const reply = (await c.call('messaging/reply', { re, ...carried, ...(refs.length && { refs }), ...(reachedWriter && { ack: [re] }) })) as Written | ApiError
       return isApiError(reply) ? reply : { ...reply, root: current.root }
     }
     const sources = [...(author === undefined ? [] : [{ t: 'subject' as const, id: `card:${author}` }]), ...oldThread(floor.id, round), ...refs]
