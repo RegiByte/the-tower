@@ -8,7 +8,7 @@
  * pending mail. Pure.
  */
 import type { Board, Card, CardShown, FinishedWait } from '/lib/board.js'
-import { cardsOf, workerKeyOf } from '/lib/board.js'
+import { cardsOf, isSubjectHome, workerKeyOf, type ThreadKinds } from '/lib/board.js'
 import { shownKey, waitsOnYouOf } from '/lib/cards.js'
 import { isNews, readSince, type Marks, type Read } from './marks.ts'
 import { latestOf, workerCard, type Forgotten } from './retention.ts'
@@ -20,13 +20,14 @@ import { latestOf, workerCard, type Forgotten } from './retention.ts'
  * its wait's. `failed`: its turn failed. `offer`: an extension asks, `key` the ask's (`<cap>:<key>`). `stranded`: a
  * worker on duty stopped while nobody meant it to. `answer`: a finished worker (`board.finished`), `unread` its turns
  * the viewer hasn't seen, up to `turns`. `shown`: a document a worker showed after the viewer last read it. `mail`: a message `m` still pending for the user in the tower's
- * messaging, by `author` (a callsign, the user's name or an extension's), its `text`; `subject` its author's card, or
- * the message's own key where its author has none.
+ * messaging, by `author` (a callsign, the user's name or an extension's), its `text`, `where` its place as messaging
+ * names it (a subject home by its subject's name); `subject` the subject its place is the home of (a checkout's
+ * review), else its author's card, else the message's own key.
  */
 export type InboxItem = Keyed &
   (
     | { t: 'ask' | 'failed' | 'offer' | 'stranded' | 'shown'; at: number; subject: string }
-    | { t: 'mail'; at: number; subject: string; m: number; author: string; text: string }
+    | { t: 'mail'; at: number; subject: string; m: number; author: string; text: string; where: string }
     | { t: 'answer'; at: number; subject: string; unread: number; turns: number }
   )
 
@@ -40,9 +41,9 @@ export const needsYou = (item: InboxItem) => item.t === 'ask' || item.t === 'fai
 
 /**
  * A message pending for the user, as messaging's `messaging/pending` read gives it (`worker: @user`): what the Inbox
- * reads of it.
+ * reads of it, `home` the place it was written at.
  */
-export type Mail = { n: number; at: string; text: string; author: { w: string; name: string } }
+export type Mail = { n: number; at: string; text: string; home: string; author: { w: string; name: string } }
 
 /** A mail item's key: Done on it acknowledges the message in messaging, which keeps what is pending. */
 export const mailKey = (m: number) => `mail:${m}`
@@ -53,11 +54,22 @@ export const mailOf = (key: string): number | undefined => {
   return m ? Number(m[1]) : undefined
 }
 
-/** The user's pending message `msg` as an Inbox item, opening `card`, its author's latest, when there is one. */
-export const mailItemOf = (msg: Mail, card: Card | undefined): InboxItem => ({ t: 'mail', ...keyed(mailKey(msg.n)), at: Date.parse(msg.at), subject: card ? cardKey(card) : `m${msg.n}`, m: msg.n, author: msg.author.name, text: msg.text })
+/**
+ * What the user's pending message `msg` opens: the subject its home is the home of, of one of `kinds` (a review round
+ * opens its checkout's review), else `card`, its author's latest, else the message itself.
+ */
+export const mailSubjectOf = (msg: Mail, card: Card | undefined, kinds: ThreadKinds): string =>
+  isSubjectHome(msg.home, kinds) ? msg.home : card ? cardKey(card) : `m${msg.n}`
 
-/** The user's pending messages as Inbox items, oldest first, each opening its author's card when it has one in `cards`. */
-export const mailItemsOf = (mail: Mail[], cards: Card[]): InboxItem[] => mail.map((msg) => mailItemOf(msg, cards.find((c) => workerKeyOf(c) === msg.author.w && !c.continuedBy)))
+/** The user's pending message `msg` as an Inbox item, opening `subject`, its place named by `names`, as messaging names homes. */
+export const mailItemOf = (msg: Mail, subject: string, names: Record<string, string>): InboxItem => ({ t: 'mail', ...keyed(mailKey(msg.n)), at: Date.parse(msg.at), subject, m: msg.n, author: msg.author.name, text: msg.text, where: names[msg.home] })
+
+/**
+ * The user's pending messages as Inbox items, oldest first, each opening what `mailSubjectOf` finds among `cards` and the
+ * board's thread kinds, `kinds`; `names`, messaging's names of their homes, as `messaging/pending` answers them.
+ */
+export const mailItemsOf = (mail: Mail[], cards: Card[], kinds: ThreadKinds, names: Record<string, string>): InboxItem[] =>
+  mail.map((msg) => mailItemOf(msg, mailSubjectOf(msg, cards.find((c) => workerKeyOf(c) === msg.author.w && !c.continuedBy), kinds), names))
 
 /**
  * `items` with the user's pending messages, `mail`, among what needs them: after the workers' and extensions' asks and

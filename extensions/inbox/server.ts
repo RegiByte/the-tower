@@ -12,7 +12,7 @@ import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/li
 import { plural } from '/lib/words.js'
 import { snoozeSaid } from '/lib/cards.js'
 import { inboxOf } from './client/inbox.ts'
-import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, mailItemOf, mailOf, needsYou, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
+import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, mailItemOf, mailOf, mailSubjectOf, needsYou, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, type Marks } from './marks.ts'
 import { forgottenOf, latestOf, workerCard, type CardReads, type Pinned } from './retention.ts'
 
@@ -42,7 +42,7 @@ const seeInCore = async (c: CallCtx, workers: Record<string, number>): Promise<A
 /** One line of the Inbox as `tower x inbox list` prints it: what it is, whose, and the key Done takes. */
 const lineOf = (board: Board, item: InboxItem) => {
   const card = board.floors.flatMap((f) => f.cards).find((c) => item.subject === `card:${c.id}` || item.subject.startsWith(`shown:${c.id}/`))
-  if (item.t === 'mail') return `! ${item.author}  m${item.m}: ${item.text.split('\n')[0]}  ${item.key}`
+  if (item.t === 'mail') return `! ${item.author} in ${item.where}  m${item.m}: ${item.text.split('\n')[0]}  ${item.key}`
   const what = item.t === 'answer' ? `${plural(item.unread, 'answer')} unread` : item.t
   return `${needsYou(item) ? '!' : ' '} ${card?.callsign ?? item.subject}  ${what}  ${item.key}`
 }
@@ -65,10 +65,10 @@ type ApiErrorValue = { t: 'error'; code: string; message: string }
 
 const isError = (value: unknown): value is ApiErrorValue => (value as ApiErrorValue | undefined)?.t === 'error'
 
-/** The user's pending messages, read from messaging as `c`'s caller; why not, when messaging can't answer now. */
-const userMail = async (c: CallCtx): Promise<Mail[] | ApiErrorValue> => {
+/** The user's pending messages and messaging's names of their homes, read from messaging as `c`'s caller; why not, when messaging can't answer now. */
+const userMail = async (c: CallCtx): Promise<{ messages: Mail[]; names: Record<string, string> } | ApiErrorValue> => {
   const got = await c.read('messaging/pending', {}, { worker: '@user' })
-  return isError(got) ? got : (got as { messages: Mail[] }).messages
+  return isError(got) ? got : (got as { messages: Mail[]; names: Record<string, string> })
 }
 
 /**
@@ -223,7 +223,9 @@ const start: Start = (ctx) => {
       list: async (_req: unknown, c: CallCtx) => {
         const board = c.board()
         const mail = await userMail(c)
-        const items = withMail(inboxOf(board), isError(mail) ? [] : mail.map((msg) => mailItemOf(msg, latestOf(c.card, workerCard(c.card, msg.author.w)))))
+        const kinds = threadKinds(board)
+        const itemOf = (msg: Mail, names: Record<string, string>) => mailItemOf(msg, mailSubjectOf(msg, latestOf(c.card, workerCard(c.card, msg.author.w)), kinds), names)
+        const items = withMail(inboxOf(board), isError(mail) ? [] : mail.messages.map((msg) => itemOf(msg, mail.names)))
         const empty = isError(mail) ? 'Nothing else waits on the user, and nothing is new to them' : 'The Inbox is empty: nothing waits on the user, and nothing is new to them'
         const lines = [...(items.length ? items.map((i) => lineOf(board, i)) : [empty]), ...snoozedLines(board, Date.now())]
         const unlisted = isError(mail) ? [`The user's messages aren't listed: ${mail.message}`] : []
