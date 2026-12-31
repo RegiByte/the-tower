@@ -9,7 +9,7 @@ import { type Mount, type RefLinks, type Tab, componentsLayer, panelsCss, pressi
 import { esc, plural } from '/lib/words.js'
 import { cardReviews, threadCheckout } from './panel.ts'
 import { checkoutOfHome, repoName, reviewHome, stamp } from './reviews.ts'
-import { type Finding, type RoundMessage, type GlanceProblem, type Ruled, countedVerdicts, fieldOf, keptHoldWhy, RESOLVED, resolvedBy, USER, verdictLine } from './rounds.ts'
+import { type Finding, type RoundMessage, type GlanceProblem, type Head, type Ruled, countedVerdicts, fieldOf, keptHoldWhy, RESOLVED, resolvedBy, USER, VERDICT_VERB, verdictLine } from './rounds.ts'
 import type { RoundRead, Review as ReviewRead } from '../round-reads.ts'
 import type { Verdict } from './reviews.ts'
 
@@ -57,6 +57,16 @@ const homePlace = (key: string): Place => ({ project: key.slice('reviews.thread:
 
 const VERDICTS: Verdict[] = ['ship', 'fix first', 'rethink']
 
+/**
+ * The verdicts the picker offers: those the landing rule counts when the user gives them on `heads`, so a suggestion
+ * never writes what releases or holds nothing (the user's ship).
+ */
+const userVerdicts = (heads: Head[]) =>
+  VERDICTS.filter((verdict) => countedVerdicts({ root: 0, messages: [probe(verdict, heads)] }, new Set()).length)
+
+/** A verdict as the user would give it through its verb, to ask the landing rule whether it counts. */
+const probe = (verdict: Verdict, heads: Head[]) =>
+  ({ n: 0, root: 0, at: new Date(0).toISOString(), w: USER, by: USER, author: { w: USER, name: USER }, text: '', x: { reviews: { verdict, heads } }, via: [VERDICT_VERB] }) as unknown as RoundMessage
 const FINDINGS: Finding[] = ['bug', 'risk', 'nit']
 
 const reviewOf = async (tower: { get(path: never): Promise<unknown> }, { project, checkout }: Place): Promise<Review> => {
@@ -158,10 +168,10 @@ const withoutVerdictLine = <M extends RoundMessage>(m: M): M => {
 }
 
 /** The landing line: one lamp and one word, then what decides it. */
-const landingHtml = (round: RoundView, landing: Landing | Error, toMessage: MessageName): string => {
+const landingHtml = (round: RoundView, landing: Landing | Error, toMessage: MessageName, lift: string): string => {
   const current = round.current!
   const byUser = (n: number) => current.messages.some((m) => m.n === n && m.w === USER)
-  const line = (lamp: string, word: string, rest: string) => `<p class="landing"><span class="dot ${lamp}" aria-hidden="true"></span><b>${word}</b>${rest ? `<span class="why">${rest}</span>` : ''}</p>`
+  const line = (lamp: string, word: string, rest: string) => `<p class="landing"><span class="dot ${lamp}" aria-hidden="true"></span><b>${word}</b>${rest ? `<span class="why">${rest}</span>` : ''}${lift}</p>`
   if (landing instanceof Error) return line('quiet', 'Unknown', `whether it lands couldn't be read: ${esc(landing.message)}`)
   const problems = landing.repos.flatMap((l) => l.problems.map((p) => ({ ...p, repo: l.repo, head: l.head })))
   if (!landing.repos.length) return line('quiet', 'Nothing to land', `${esc(round.checkout)} has no head of its own`)
@@ -218,11 +228,11 @@ const headsHtml = (floor: Floor | undefined, checkout: string): string => {
 }
 
 /** The glance of a checkout's current round: its name and heads, who is on each side, whether it can land, and its findings. */
-const glanceHtml = ({ round, landing }: Review, floor: Floor | undefined, toMessage: MessageName): string => {
+const glanceHtml = ({ round, landing }: Review, floor: Floor | undefined, toMessage: MessageName, lift: string): string => {
   const heads = headsHtml(floor, round.checkout)
   const top = `<p class="name"><b>${esc(round.checkout)}</b>${heads ? ` <span class="heads">${heads}</span>` : ''}</p>`
   if (!round.current) return `<div class="glance-body">${top}<p class="sides">${round.file ? 'Its review is still its thread file.' : 'No review yet.'}</p></div>`
-  return `<div class="glance-body">${top}${sidesHtml(round)}${landingHtml(round, landing, toMessage)}${countsHtml(round)}</div>`
+  return `<div class="glance-body">${top}${sidesHtml(round)}${landingHtml(round, landing, toMessage, lift)}${countsHtml(round)}</div>`
 }
 
 /** How an earlier round ended, as one line: who opened it, when, how it ended and how much it holds. */
@@ -272,7 +282,7 @@ const CSS = `:where([data-view="reviews/thread"], [data-view="reviews/checkout-t
   & .pick button[aria-pressed="true"] { background: var(--selected-fill); color: var(--ink); font-weight: 700; }
   & .pick button:focus-visible, & .answering button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   & .answering { display: flex; align-items: center; gap: var(--sp-xs); color: var(--muted); font-size: var(--fs-s); }
-  @media (pointer: coarse) { & :is(.pick, .answering) button, & .earlier .act { min-height: 44px; } }
+  @media (pointer: coarse) { & :is(.pick, .answering) button, & .landing .lift, & .earlier .act { min-height: 44px; } }
   @container (max-width: 559px) { & .glance-body, & .earlier { padding-inline: var(--sp-m); } & .composer { margin-inline: var(--sp-m); } }
 }`
 
@@ -282,11 +292,22 @@ const GLANCE_VIEW_CSS = `:where([data-view="reviews/glance"]) { display: block; 
 const sendWords = (verdict: Verdict | undefined, finding: Finding | undefined, re: number | undefined) =>
   verdict ? `Send ${verdict}` : finding ? `Note a ${finding}` : re ? 'Reply' : 'Note'
 
+/** The user's holds the landing counts now, all of them: lifting only the one that stands would bring an earlier one back. */
+const userHolds = (counted: Ruled[]) => counted.filter((v) => v.m.w === USER && v.verdict !== 'ship').map((v) => v.m.n)
+
+/** Whether the landing line names a hold of the user's as what stands, or as undecided on a rebased head: only then is there one to lift. */
+const heldByUser = (landing: Landing | Error, byUser: (m: number) => boolean) =>
+  !(landing instanceof Error) && landing.repos.some((l) => l.problems.some((p) => (p.t === 'held' && p.user) || (p.t === 'undecided' && byUser(p.m))))
+
+/** The way to take back the user's holds, beside the landing line that names them. */
+const liftHtml = (holds: number[]) =>
+  holds.length ? `<button type="button" class="act lift" data-lift="${holds.join(' ')}" data-tip="${esc(`Resolves ${holds.map((n) => `m${n}`).join(', ')}: ${keptHoldWhy(true)}`)}">Lift my hold</button>` : ''
+
 /** The composer's suggestions: a finding or a verdict for what it sends, one pressed at a time, and what it answers. */
-const pickersHtml = (finding: Finding | undefined, verdict: Verdict | undefined, re: number | undefined) => `
+const pickersHtml = (finding: Finding | undefined, verdict: Verdict | undefined, re: number | undefined, verdicts: Verdict[]) => `
   ${re ? `<span class="answering">Answering m${re}<button type="button" data-unanswer aria-label="Stop answering m${re}">✕</button></span>` : ''}
   <span class="pick" role="group" aria-label="Finding"><span>Finding</span>${FINDINGS.map((f) => `<button type="button" data-finding="${f}" aria-pressed="${finding === f}">${f}</button>`).join('')}</span>
-  <span class="pick" role="group" aria-label="Verdict"><span>Verdict</span>${VERDICTS.map((v) => `<button type="button" data-verdict="${v}" aria-pressed="${verdict === v}">${v}</button>`).join('')}</span>`
+  <span class="pick" role="group" aria-label="Verdict"><span>Verdict</span>${verdicts.map((v) => `<button type="button" data-verdict="${v}" aria-pressed="${verdict === v}">${v}</button>`).join('')}</span>`
 
 /** A Reviews tab on a worker where reviews is on, its tally the worker's messages waiting at its review home. */
 export const tab: Tab = (board, subject) => {
@@ -368,7 +389,7 @@ const roundMount = (placeOf: (board: Board, subject: Subject) => Place): Mount =
 
   const drawPickers = () => {
     const heads = headsOf(floor(), place().checkout)
-    morph(pickers, pickersHtml(finding, verdict, re))
+    morph(pickers, pickersHtml(finding, verdict, re, userVerdicts(heads.map((h) => ({ repo: h.repo, sha: h.sha })))))
     composer.setAttribute('label', sendWords(verdict, finding, re))
     composer.toggleAttribute('allow-empty', verdict !== undefined)
     if (verdict === 'ship' && !heads.length) composer.setAttribute('held', `${place().checkout} has no head of its own to ship`)
@@ -382,9 +403,9 @@ const roundMount = (placeOf: (board: Board, subject: Subject) => Place): Mount =
       const why = round.file
         ? `The review of ${esc(round.checkout)} is still its thread file. A note here opens its first round.`
         : `No review of ${esc(round.checkout)} yet. A note here opens its first round, or hire a reviewer: <code>tower x reviews review &lt;CALLSIGN&gt; --tell</code>.`
-      return `${glanceHtml(review, floor(), toMessage)}<p class="none">${why}</p>${earlierHtml(round)}`
+      return `${glanceHtml(review, floor(), toMessage, '')}<p class="none">${why}</p>${earlierHtml(round)}`
     }
-    if (!drawing.messageHtml || !drawing.repliesHtml) return `${glanceHtml(review, floor(), toMessage)}<p class="none">Messages is off, so the round's messages aren't drawn: <code>tower x reviews thread ${esc(round.checkout)}</code> reads them.</p>`
+    if (!drawing.messageHtml || !drawing.repliesHtml) return `${glanceHtml(review, floor(), toMessage, '')}<p class="none">Messages is off, so the round's messages aren't drawn: <code>tower x reviews thread ${esc(round.checkout)}</code> reads them.</p>`
     const side = sideOf(round)
     const shown = new Set(current.messages.map((m) => m.n))
     const refLinks = { channel: () => undefined, message: (m: number) => (shown.has(m) ? `href="#m${m}" data-to-message="${m}"` : undefined) }
@@ -398,7 +419,7 @@ const roundMount = (placeOf: (board: Board, subject: Subject) => Place): Mount =
     const settled = foldOf(side, counted, review.landing instanceof Error ? [] : review.landing.repos.map((l) => l.repo))
     const keeps = (m: RoundMessage) => fieldOf(m) !== undefined && settled(m) === undefined
     const rows = drawing.repliesHtml(root.n, replies, { one, sameRun, foldOf: settled, keeps, opened: unfolded })
-    return `${glanceHtml(review, floor(), toMessage)}<div class="msgs">${one(root, true)}${rows.map((r) => r.html).join('')}</div>${earlierHtml(round)}`
+    return `${glanceHtml(review, floor(), toMessage, liftHtml(heldByUser(review.landing, (n) => current.messages.some((m) => m.n === n && m.w === USER)) ? userHolds(counted) : []))}<div class="msgs">${one(root, true)}${rows.map((r) => r.html).join('')}</div>${earlierHtml(round)}`
   }
 
   const draw = () => {
@@ -456,7 +477,7 @@ const roundMount = (placeOf: (board: Board, subject: Subject) => Place): Mount =
   })
 
   host.addEventListener('click', (e) => {
-    const at = (e.target as Element).closest<HTMLElement>('[data-finding],[data-verdict],[data-unanswer],[data-reply-to],[data-resolve],[data-why],[data-unfold],[data-to-message],[data-open-round],[data-subject-ref],[data-label-subject],[data-label-m],[data-copy-id]')
+    const at = (e.target as Element).closest<HTMLElement>('[data-finding],[data-verdict],[data-unanswer],[data-reply-to],[data-resolve],[data-why],[data-lift],[data-unfold],[data-to-message],[data-open-round],[data-subject-ref],[data-label-subject],[data-label-m],[data-copy-id]')
     if (!at) return
     const d = at.dataset
     if (d.finding) return ((finding = finding === d.finding ? undefined : (d.finding as Finding)), (verdict = undefined), drawPickers())
@@ -464,6 +485,11 @@ const roundMount = (placeOf: (board: Board, subject: Subject) => Place): Mount =
     if (d.unanswer !== undefined) return ((re = undefined), drawPickers(), composer.box.focus())
     if (d.replyTo) return ((re = Number(d.replyTo)), drawPickers(), composer.box.focus())
     if (d.why) return kit.toast(d.why)
+    if (d.lift) {
+      const { project, checkout } = place()
+      const holds = d.lift.split(' ').map((n) => `m${n}`)
+      return void pressing(at, () => call('reviews/resolve', { project, on: checkout, resolves: holds })).then(() => (kit.toast(`Lifted your hold (${holds.join(', ')})`), watch.read()), failed)
+    }
     if (d.resolve) {
       const { project, checkout } = place()
       return void pressing(at, () => call('reviews/resolve', { project, on: checkout, resolves: [`m${d.resolve}`] })).then(() => (kit.toast(`m${d.resolve} is resolved`), watch.read()), failed)
@@ -519,7 +545,7 @@ export const glance: Mount = (host, { tower, board: first, subject }) => {
   host.inert = true
   host.innerHTML = `<style>${viewLayer(GLANCE_VIEW_CSS)}</style><div data-glance-body></div>`
   const el = host.querySelector<HTMLElement>('[data-glance-body]')!
-  const draw = () => morph(el, got === undefined ? '' : got instanceof Error ? `<p>${esc(got.message)}</p>` : glanceHtml(got, board.floors.find((f) => f.id === place.project), (n) => `m${n}`))
+  const draw = () => morph(el, got === undefined ? '' : got instanceof Error ? `<p>${esc(got.message)}</p>` : glanceHtml(got, board.floors.find((f) => f.id === place.project), (n) => `m${n}`, ''))
   const watch = watchRound(tower, () => place, (r: Review | Error) => ((got = r), draw()))
   return {
     update(next) {
