@@ -7,7 +7,7 @@
 import { contributionsOf, previewContributions } from './contributions.ts'
 import { shapesOf, xProperties } from './shapes.ts'
 import { FIELDS_MARK, PROVENANCE } from '../shared/fields.ts'
-import { isBadKey, subjectKey } from '../shared/subject-keys.ts'
+import { isBadKey, keyOf, subjectKey } from '../shared/subject-keys.ts'
 import { offeredSettings } from '../shared/settings-offered.ts'
 import { closedAt, zodOf } from '../shared/json-schema.ts'
 import { narrowings } from '../shared/narrowings.ts'
@@ -702,6 +702,7 @@ const withFields = (x: z.ZodType, properties: string[]): z.ZodType =>
       for (const [key, entry] of Object.entries(map)) {
         const read = subjectKey(key)
         if (isBadKey(read)) ctx.addIssue({ code: 'custom', path: [property, key], message: `a fields map's keys are subject keys: ${read.message}, ${read.fix}` })
+        else if (keyOf(read.subject, read.place) !== key) ctx.addIssue({ code: 'custom', path: [property, key], message: `a fields map's key is spelled as its subject's key is written, so every reader finds it: write ${keyOf(read.subject, read.place)}` })
         const provenance = (entry as Record<string, unknown> | null)?.[PROVENANCE]
         if (provenance === undefined) continue
         const checked = ProvenanceShape.safeParse(provenance)

@@ -412,7 +412,9 @@ screen can say who set a value after its writer is replaced or gone. A value the
 capability, at the time of the latest fact it read. Leave a field out of `@` when the line names no writer: it reads as
 "writer unknown". The loader refuses a marked map anywhere but a floor or the board, one that isn't an object of open
 object entries, and a field named `@`. A fold whose map holds a key that isn't a subject key, or a provenance of
-another shape, fails its part on that floor as any other bad shape does. Keep a map an object, never an array of rows:
+another shape, fails its part on that floor as any other bad shape does, and so does a key spelled otherwise than its
+subject's key is written (`keyOf`, `doc:lab/lab/my%20plan.md`, never with a raw space). Keep a subject's fields on one
+floor: a subject keyed in two floors' maps of one capability shows a row from each. Keep a map an object, never an array of rows:
 the board's changes then carry the one entry that moved.
 
 `fieldsOf(board, shapes)` in `/lib/board.js` reads every field, `fieldsAt` one subject's, as

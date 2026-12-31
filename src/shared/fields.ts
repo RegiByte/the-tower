@@ -4,6 +4,7 @@
  * by subject key, and marks that property's schema with `x-tower-fields`. Its entries' members are the fields, typed
  * and labelled by the schema `/schema` serves for it (`<cap>/x.<kind>.<property>`).
  */
+import { isBadKey, keyOf, subjectKey } from './subject-keys.ts'
 
 /** The keyword that marks a fold's `x` property as a map of fields by subject key. @since 2.%NEXT:tower% */
 export const FIELDS_MARK = 'x-tower-fields'
@@ -67,8 +68,15 @@ export const fieldsOf = (board: FieldsBoard, shapes: Record<string, FieldSchema>
     })
   })
 
-/** The fields of one subject, as `fieldsOf` reads them. @since 2.%NEXT:tower% */
-export const fieldsAt = (board: FieldsBoard, shapes: Record<string, FieldSchema>, subject: string): Field[] => fieldsOf(board, shapes).filter((f) => f.subject === subject)
+/**
+ * The fields of one subject, as `fieldsOf` reads them, its key read in any spelling `subjectKey` takes: a map holds
+ * each key as its subject's key is written (`keyOf`). @since 2.%NEXT:tower%
+ */
+export const fieldsAt = (board: FieldsBoard, shapes: Record<string, FieldSchema>, subject: string): Field[] => {
+  const read = subjectKey(subject)
+  const key = isBadKey(read) ? subject : keyOf(read.subject, read.place)
+  return fieldsOf(board, shapes).filter((f) => f.subject === key)
+}
 
 /** A field's column, its label qualified by its capability: `Priority · triage`. @since 2.%NEXT:tower% */
 export const fieldColumn = (field: Pick<Field, 'label' | 'capability'>): string => `${field.label} · ${field.capability}`
