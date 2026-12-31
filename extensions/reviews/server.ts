@@ -365,6 +365,22 @@ const start: Start = (ctx) => {
   }
 
   /**
+   * The commits a finding on a checkout was written against, per repo: what the writer read. A reviewer working in a
+   * fork of the checkout read its fork, where a `Snapshot of …` tip only adds the author's uncommitted work to the commit
+   * it read; anyone else read the checkout as it is now.
+   */
+  const readHeads = async (c: CallCtx, floor: Floor, checkout: string, card: Card | undefined): Promise<Head[]> => {
+    if (!card || card.worktree?.from !== checkout) return (await checkoutHeads(c, floor, checkout)).map(({ repo, sha }) => ({ repo, sha }))
+    const heads: Head[] = []
+    for (const { repo, sha, dir } of await checkoutHeads(c, floor, card.checkout)) {
+      const tip = await c.run(['git', 'log', '-1', '--format=%s%n%P', sha], { cwd: dir })
+      const [subject, parent] = tip.stdout.trim().split('\n')
+      heads.push({ repo, sha: subject === `Snapshot of ${checkout} for ${card.checkout}` && parent ? parent : sha })
+    }
+    return heads
+  }
+
+  /**
    * A reviewer's verdict on its author's checkout settles the crew edge its hire gave it: it stayed to finish the review
    * when its author went home, and reports to its lead from now on.
    */
@@ -502,7 +518,7 @@ const start: Start = (ctx) => {
           if (isApiError(quoted)) return quoted
           anchors.push(quoted)
         }
-        const x = finding && { [CAP]: { finding, heads: (await checkoutHeads(c, got.floor, checkout)).map(({ repo, sha }) => ({ repo, sha })) } }
+        const x = finding && { [CAP]: { finding, heads: await readHeads(c, got.floor, checkout, card) } }
         const done = await writeRound(c, got.floor, got.round, card, { re: typed === undefined ? undefined : messageNumber(typed), anchors, ...(x && { x }), text: body.trim() })
         if (isApiError(done)) return done
         return { t: 'written', n: done.n, root: done.root, reached: done.reached, said: roundSaid(finding ? `Noted a ${finding} as` : 'Noted as', checkout, done) }

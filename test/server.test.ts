@@ -2148,6 +2148,15 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
   await boardWhen((b) => cardIn(b, hired.id)?.worktree?.from === author.checkout)
   const note = await post('reviews/note', { project: 'lab', body: 'Ready to recheck.' }, callerHeaders(LAB_AUTHOR))
   assert.equal(note.status, 200, note.body)
+  const [subject, parent] = gitIn(c.cwd, 'log', '-1', '--format=%s%n%P').trim().split('\n')
+  const read = subject.startsWith('Snapshot of ') ? parent : gitIn(c.cwd, 'rev-parse', 'HEAD').trim()
+  writeFileSync(path.join(author.cwd, 'later.md'), 'after the fork')
+  gitIn(author.cwd, 'add', 'later.md')
+  gitIn(author.cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'later')
+  const bug = JSON.parse((await post('reviews/note', { project: 'lab', finding: 'bug', body: 'Off by one.' }, callerHeaders(hired.id))).body) as { n: number }
+  const stamped = (await roundAt('lab', author.checkout)).current!.messages.find((m) => m.n === bug.n)!.x!.reviews as { heads: { sha: string }[] }
+  assert.deepEqual(stamped.heads.map((h) => h.sha), [read], "a reviewer's finding names the commit it read in its fork, not the author's later head")
+  assert.equal((await post('reviews/resolve', { project: 'lab', checkout: author.checkout, notes: [bug.n] })).status, 200)
   gitIn(c.cwd, 'switch', '--quiet', '--detach', 'HEAD')
   await boardWhen((b) => {
     const tree = cardIn(b, hired.id)?.worktree
