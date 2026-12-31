@@ -68,7 +68,7 @@ is only what messaging can't know: which messages count for landing, and who the
   only when the message's `via` ends in the verb that writes it, so a hand post, a raw `x.reviews` or a `ship` label
   counts for nothing, and messaging's schema refuses a raw `via`. `resolved` is the one label: anyone's settles a
   finding, a mark from outside the author's side withdraws a hold (the user's hold only the user's own mark, or a ship of new commits since it: the user's
-  hold names the heads it held, and no later ship of those outranks it), and nothing but a later verdict withdraws a ship.
+  hold names the heads it held and holds every head within them, whatever ship comes after), and nothing but a later verdict withdraws a ship.
 - *The author's side.* Every worker whose card worked in the checkout since the generation began, on duty or gone home,
   plus the round's author (`sideOf`). Its verdicts never count, so a successor can't ship work it took over. The user's
   verdict counts only as a hold.

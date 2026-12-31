@@ -214,7 +214,7 @@ const verdict = (verdict: Verdict, heads: Head[], more: Partial<RoundMessage> = 
 const finding = (finding: Finding, heads: Head[], more: Partial<RoundMessage> = {}): Partial<RoundMessage> => ({ x: { reviews: { finding, heads } }, via: [NOTE_VERB], ...more })
 const resolved = (w: string, minute: number) => ({ labels: [{ word: RESOLVED, by: { w, name: w.toUpperCase() }, at: new Date(Date.UTC(2026, 11, 31, 11, minute)).toISOString() }] })
 /** git as the landing sees it: every head named carries to `HEAD` unless `changed` names it, and holds its patches. */
-const judge = (changed: string[] = []): Judge => ({ carries: (sha) => (sha === HEAD.sha || !changed.includes(sha) ? 'same' : 'changed'), holds: (sha) => (changed.includes(sha) ? 'other' : 'holds') })
+const judge = (changed: string[] = []): Judge => ({ carries: (sha) => (sha === HEAD.sha || !changed.includes(sha) ? 'same' : 'changed'), holds: (sha) => (changed.includes(sha) ? 'other' : 'holds'), within: (sha) => (changed.includes(sha) ? 'beyond' : 'within') })
 const ruled = (round: Round, side = ['a'], head = HEAD, git = judge()) => roundProblems(round, side, head, git).map((p) => p.t)
 
 test('review round: a hold and an unanswered finding refuse, an answer and a later ship land (S-01)', () => {
@@ -285,9 +285,13 @@ test("review round: a reviewer's re-ship of the head the user held leaves the ho
   const refused = roundProblems(held, ['a'], HEAD, judge())
   assert.deepEqual(refused.map((p) => p.t), ['held'], 'sent back, the reviewer re-ships the same head: still held')
   assert.match(roundProblemText(refused[0]), /^Held by the user's fix first m2: the head is unchanged since; the user resolves it, or new commits get a ship\./)
-  const newWork: Judge = { carries: (sha) => (sha === next.sha ? 'same' : 'changed'), holds: () => 'holds' }
+  const newWork: Judge = { carries: (sha) => (sha === next.sha ? 'same' : 'changed'), holds: () => 'holds', within: (sha) => (sha === next.sha ? 'within' : 'beyond') }
   assert.deepEqual(roundProblems(held, ['a'], next, newWork).map((p) => p.t), ['no-ship'], 'new commits leave the hold behind, and need a ship of their own')
   assert.deepEqual(roundProblems(roundOf(...held.messages, verdict('ship', [next])), ['a'], next, newWork), [], 'a ship of the new head lands')
+  const ahead = SHA('c')
+  const behind = roundOf(verdict('fix first', [{ repo: 'lab', sha: ahead }], { w: 'user' }), verdict('ship', [HEAD]))
+  const atA: Judge = { carries: (sha) => (sha === HEAD.sha ? 'same' : 'changed'), holds: () => 'holds', within: () => 'within' }
+  assert.deepEqual(roundProblems(behind, ['a'], HEAD, atA).map((p) => p.t), ['held'], "a hold stamped with the author's later head still holds the pull request behind it")
 })
 
 test('review round: a ship carries to a head with the same patches, a finding holds only a head holding the commit it read (S-19, m13889)', () => {
@@ -295,8 +299,8 @@ test('review round: a ship carries to a head with the same patches, a finding ho
   const b = { repo: 'lab', sha: SHA('2') }
   const round = roundOf(verdict('ship', [{ repo: 'lab', sha: a }]), finding('risk', [{ repo: 'lab', sha: a }]))
   assert.deepEqual(ruled(round), ['unanswered'], "a rebased head of the same PR carries the ship and holds the risk")
-  assert.deepEqual(ruled(round, ['a'], b, { carries: () => 'changed', holds: () => 'other' }), ['no-ship'], "another PR of the checkout needs its own ship, and a's risk doesn't hold it")
-  assert.deepEqual(roundProblems(round, ['a'], b, { carries: () => 'missing', holds: () => 'missing' }).map((p) => p.t), ['no-ship', 'unanswered'], 'a commit the clone lacks holds, failing closed')
+  assert.deepEqual(ruled(round, ['a'], b, { carries: () => 'changed', holds: () => 'other', within: () => 'beyond' }), ['no-ship'], "another PR of the checkout needs its own ship, and a's risk doesn't hold it")
+  assert.deepEqual(roundProblems(round, ['a'], b, { carries: () => 'missing', holds: () => 'missing', within: () => 'missing' }).map((p) => p.t), ['no-ship', 'unanswered'], 'a commit the clone lacks holds, failing closed')
 })
 
 test("review round: a generation's round is its first root, so a root posted later by hand moves no hold out of sight (S-16)", () => {

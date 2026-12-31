@@ -53,8 +53,18 @@ export type ReviewField = { finding: Finding; heads: Head[] } | { verdict: Verdi
  */
 export type Holds = (sha: string) => 'holds' | 'other' | 'missing'
 
-/** What the rule asks git of the head being landed: whether a commit carries the same change, and whether it holds it. */
-export type Judge = { carries: Carries; holds: Holds }
+/**
+ * Whether the head being landed is within the change a commit names, as the caller's git says: `within` when every patch
+ * of the head's own is among that commit's own, `beyond` when the head brings one it lacks (new work since), `missing`
+ * when the repository holds no such commit.
+ */
+export type Within = (sha: string) => 'within' | 'beyond' | 'missing'
+
+/**
+ * What the rule asks git of the head being landed: whether a commit carries the same change, whether the head holds the
+ * change a commit names, and whether the head is within it.
+ */
+export type Judge = { carries: Carries; holds: Holds; within: Within }
 
 /** Who wrote or set something, as messaging's reads name a party. */
 export type Party = { w: string; name: string }
@@ -194,12 +204,12 @@ const unsettled = (round: Round): RoundProblem[] => {
  * repo must be a ship: one naming this repo's head, or a head `carries` says holds the same change, or a hold that
  * names no head. A worker's verdict counts either way; the user's counts only as a hold, never as a ship; an
  * extension's never. A hold stops counting once someone outside the author's side marks it `resolved`; a ship is
- * withdrawn only by a later verdict. The user's hold is lifted only by the user's own mark, or by new work: no later
- * ship outranks it while it applies, since a ship on a head carrying the held change is a re-ship of what the user held,
- * and the user's hold names the heads it held, so a head with new commits leaves it behind. Every `bug` or `risk` written from outside the side against a head this one holds
+ * withdrawn only by a later verdict. The user's hold is lifted only by the user's own mark, or by new work: it holds
+ * every head `within` the heads it names (no new commit since it), whatever ship comes after, and leaves behind a head
+ * that brings one; a user's hold naming no head, or none for this repo, holds every head. Every `bug` or `risk` written from outside the side against a head this one holds
  * (or against no head) needs a reply from inside it or a `resolved` mark from anyone. Nits never hold.
  */
-export const landingProblems = (round: Round, side: string[], head: Head, { carries, holds }: Judge): RoundProblem[] => {
+export const landingProblems = (round: Round, side: string[], head: Head, { carries, holds, within }: Judge): RoundProblem[] => {
   const inside = new Set(side)
   if (round.messages.every((m) => inside.has(m.w))) return unsettled(round)
   const known = new Map<string, ReturnType<Carries>>([[head.sha, 'same']])
@@ -208,7 +218,8 @@ export const landingProblems = (round: Round, side: string[], head: Head, { carr
   const verdicts = countedVerdicts(round, inside)
   const named = (v: Ruled) => v.heads.find((h) => h.repo === head.repo)
   const applies = (v: Ruled) => (v.heads.length ? named(v) !== undefined && carried(named(v)!.sha) === 'same' : v.verdict !== 'ship')
-  const userHold = verdicts.findLast((v) => v.m.w === USER && v.verdict !== 'ship' && applies(v))
+  const holdsUser = (v: Ruled) => !v.heads.length || named(v) === undefined || within(named(v)!.sha) !== 'beyond'
+  const userHold = verdicts.findLast((v) => v.m.w === USER && v.verdict !== 'ship' && holdsUser(v))
   const latest = userHold ?? verdicts.findLast(applies)
   const answered = new Set(round.messages.filter((m) => inside.has(m.w) && m.re !== undefined).map((m) => m.re))
   const findings = round.messages.flatMap((m): RoundProblem[] => {
@@ -263,12 +274,16 @@ export type GlanceProblem = RoundProblem | { t: 'undecided'; m: number; by: stri
 
 /**
  * The landing rule as a view can judge it with no notion of one change: a ship counts only on the exact head, and a
- * finding on any head the repository holds holds. Every counted verdict on another head of the repo since the latest
+ * finding, or the user's hold, on any head the repository holds holds. Every counted verdict on another head of the repo since the latest
  * ship on this one is `undecided`, so a glance never says ready where a landing, which compares patches, might refuse.
  * `present` says whether the repository holds a commit.
  */
 export const glanceProblems = (round: Round, side: string[], head: Head, present: (sha: string) => boolean): GlanceProblem[] => {
-  const judge: Judge = { carries: (sha) => (sha === head.sha ? 'same' : present(sha) ? 'changed' : 'missing'), holds: (sha) => (present(sha) ? 'holds' : 'missing') }
+  const judge: Judge = {
+    carries: (sha) => (sha === head.sha ? 'same' : present(sha) ? 'changed' : 'missing'),
+    holds: (sha) => (present(sha) ? 'holds' : 'missing'),
+    within: (sha) => (present(sha) ? 'within' : 'missing'),
+  }
   const problems: GlanceProblem[] = landingProblems(round, side, head, judge)
   const verdicts = countedVerdicts(round, new Set(side))
   const shipped = verdicts.findLastIndex((v) => v.verdict === 'ship' && v.heads.some((h) => h.repo === head.repo && h.sha === head.sha))
