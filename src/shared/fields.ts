@@ -97,12 +97,13 @@ type ShapesReply = { provides: string; shapesFingerprint?: string; shapes: Recor
  * A loader of the shapes the board's running extensions declare, through `get` (`tower.get`): each call gives every
  * running capability's shapes, merged as `/schema`'s `shapes` holds them, and fetches only those whose
  * `shapesFingerprint` moved since it last did, so restarting one extension refetches that one alone. A capability
- * whose shapes can't be fetched is left out until a later call fetches them, said on the console; the others are
- * given all the same. @since 2.%NEXT:tower%
+ * whose shapes can't be fetched is left out until a later call fetches them, said on the console once until they are
+ * fetched or its fingerprint moves; the others are given all the same. @since 2.%NEXT:tower%
  */
 export const shapesLoader = (get: (path: string) => Promise<unknown>): ((board: { extensions: readonly ShapedExtension[] }) => Promise<Record<string, FieldSchema>>) => {
   const held = new Map<string, { fingerprint: string; shapes: Record<string, FieldSchema> }>()
   const asked = new Map<string, Promise<void>>()
+  const failedAt = new Map<string, string>()
   const fetch = (cap: string, fingerprint: string) => {
     const key = `${cap}@${fingerprint}`
     const pending =
@@ -117,7 +118,13 @@ export const shapesLoader = (get: (path: string) => Promise<unknown>): ((board: 
     const running = extensions.filter((e): e is ShapedExtension & { shapesFingerprint: string } => e.state === 'started' && e.shapesFingerprint !== undefined)
     const moved = running.filter((e) => held.get(e.provides)?.fingerprint !== e.shapesFingerprint)
     const settled = await Promise.allSettled(moved.map((e) => fetch(e.provides, e.shapesFingerprint)))
-    settled.forEach((r, n) => r.status === 'rejected' && console.error(`the shapes of ${moved[n]!.provides} can't be read, so its fields aren't drawn:`, r.reason))
+    settled.forEach((r, n) => {
+      const { provides, shapesFingerprint } = moved[n]!
+      if (r.status === 'fulfilled') return void failedAt.delete(provides)
+      if (failedAt.get(provides) === shapesFingerprint) return
+      failedAt.set(provides, shapesFingerprint)
+      console.error(`the shapes of ${provides} can't be read, so its fields aren't drawn:`, r.reason)
+    })
     return Object.assign({}, ...running.flatMap((e) => (held.get(e.provides)?.fingerprint === e.shapesFingerprint ? [held.get(e.provides)!.shapes] : [])))
   }
 }
