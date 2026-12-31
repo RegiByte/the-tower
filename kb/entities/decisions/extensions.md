@@ -127,7 +127,7 @@
     "hub/test/launch.test.ts",
     "hub/test/fixtures/extensions/roles/extension.json",
     "hub/src/directory.ts#extensionCallLines",
-    "hub/src/bridge/extensions.ts#projectedFold",
+    "hub/src/bridge/extensions.ts#projectionOf",
     "hub/examples/extensions/tabline/extension.json",
     "hub/src/bridge/extensions.ts#guidanceOf",
     "hub/src/directory.ts#guidanceLines",
@@ -657,9 +657,10 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   refused, and the capability off on the session's floor refuses it. A spawn's field facts carry `by` the same way. A
   verb's name holds no `/`, so `facts/<name>` takes no verb's. No `around` link wraps a door: `around` names verbs and
   hooks, and a door is neither, a stated limit. `folds.card.project.lines: {from: 'fact:<name>', pick: 'last'}` is the
-  fold the manifest writes ([`projectedFold`](ref:hub/src/bridge/extensions.ts#projectedFold)): the newest value of
+  fold the manifest writes ([`projectionOf`](ref:hub/src/bridge/extensions.ts#projectionOf)): the newest value of
   that fact over the card's lineage, none when blank or `null`, as one line, and the projected values as the
-  extension's part `x`, by their facts' names and schemas. Publishing the part is what lets another extension compose
+  extension's part `x`, by their facts' names and schemas; a value its fact's schema no longer takes still shows and
+  stays out of `x`, said as one warning per fact by the board's fold ([`foldBoard`](ref:hub/src/bridge/folds.ts#foldBoard)). Publishing the part is what lets another extension compose
   on a manifest-only one through `requires`/`wants`, the one way a fold sees another's data, with no copy kept and no
   server code written; reading the provider's facts directly was rejected, since it couples the reader to how the
   provider stores them. It is one rule and nothing more; anything that computes is a server fold.

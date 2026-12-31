@@ -192,3 +192,12 @@ test("an own kind's entry is keyed by the subject it was found in, never by its 
   const thread = subjectAt(b, 'reviews.thread:floor:lab/main') as Subject
   assert.deepEqual([thread.project, thread.value, parentOf(thread), projectOfKey(b, thread.key)], ['lab', { key: 'main' }, 'floor:lab', 'lab'])
 })
+
+test("a projection's value its fact's schema no longer takes still shows, and is one warning per fact at its schema, its first card the subject", () => {
+  const projected = () => ({ part: { lines: ['too long a line'] }, outside: [{ name: 'line', why: 'line: Too big' }] })
+  const tabline = folderOf('tabline', { card: () => ({}) }, { specs: new Map([['card', { adds: ['lines'], projected }]]) })
+  const b = core()
+  const { board: folded, problems } = fold([tabline], b)
+  assert.deepEqual(folded.adds[`card:${CARD(b).id}`]?.lines, [{ text: 'too long a line', cap: 'tabline' }])
+  assert.deepEqual(problems, [{ id: 'tabline', problem: { lane: 'fold', level: 'warn', code: 'shape', message: "facts.line.schema doesn't take its newest value on one card, the first failing at line: Too big: it shows, but stays out of x until the schema takes it again", path: 'facts.line.schema', subject: `card:${CARD(b).id}` } }])
+})

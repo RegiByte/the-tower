@@ -17,7 +17,7 @@
     "hub/src/bridge/board.ts#Card",
     "hub/src/bridge/conversation.ts#Conversation",
     "hub/src/bridge/folds.ts#foldBoard",
-    "hub/src/bridge/extensions.ts#projectedFold",
+    "hub/src/bridge/extensions.ts#projectionOf",
     "hub/src/bridge/workers.ts#workerDirectory",
     "hub/extensions/titles/extension.json",
     "hub/src/views/card.ts",
