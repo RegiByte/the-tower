@@ -3,6 +3,7 @@
  * `checkoutState`): nothing about a thread is stored but its file.
  */
 import { type Card, type CheckoutState, type CheckoutsRead, type Floor, type LandedState, checkoutLanded, checkoutState, landedByRecord } from '/lib/board.js'
+import { MAIN_CHECKOUT } from '/lib/files.js'
 import { tagOf } from '/lib/words.js'
 import { checkoutOfId, landedOfId, resolvedIn, stamp, threadId, unseenBy, verdictOf, type Message, type ReviewThread, type Verdict } from './client/reviews.ts'
 
@@ -53,8 +54,18 @@ export type CardPart = {
   tell?: true
 }
 
-/** The reviews part of a floor: the thread of each checkout that has one, in id order. */
-export type FloorPart = { threads: FloorThread[] }
+/**
+ * A checkout's review home on the board, its `reviews.thread` subject: `key`, `<project>/<checkout>`; where its work
+ * stands; and `note` offered while that work is live. @since 2.%NEXT:reviews%
+ */
+export type ReviewHome = { key: string; checkout: string; state: CheckoutState } & NoteOffers
+
+/**
+ * The reviews part of a floor: the thread file of each checkout that has one, in id order, and the review home of every
+ * checkout git knows or a thread file names, by name, its thread where it has one (`homes`, since 2.%NEXT:reviews%), its
+ * subjects.
+ */
+export type FloorPart = { threads: FloorThread[]; homes: (ReviewHome | FloorThread)[] }
 
 /** What a floor's checkouts are read from, as the core's board holds them. */
 export const checkoutsOf = (floor: Floor): CheckoutsRead => ({ worktrees: floor.worktrees, branches: floor.branches, ...(floor.main && { main: floor.main }) })
@@ -156,6 +167,24 @@ export const floorThreads = (floor: Floor, files: ThreadFile[]): FloorThread[] =
         },
       ]
     })
+}
+
+/** The checkouts of a floor git knows: `main`, each worktree and each kept branch, by name. */
+const checkoutNames = (floor: Floor): string[] => [MAIN_CHECKOUT, ...floor.worktrees.map((w) => w.name), ...floor.branches.map((b) => b.name)]
+
+/**
+ * A floor's review homes, one per checkout git knows or a live thread file names (`<checkout>.md`), by name: a
+ * checkout's thread (`threads`) where it has a file, else its home alone.
+ */
+export const floorHomes = (floor: Floor, threads: FloorThread[]): (ReviewHome | FloorThread)[] => {
+  const read = checkoutsOf(floor)
+  const filed = new Map(threads.map((t) => [t.checkout, t]))
+  return [...new Set([...checkoutNames(floor), ...filed.keys()])].sort().map((checkout) => {
+    const thread = filed.get(checkout)
+    if (thread) return thread
+    const state = checkoutState(checkout, read)
+    return { key: `${floor.id}/${checkout}`, checkout, state, ...noteOffers(floor.id, checkout, state.is === 'live') }
+  })
 }
 
 /** A thread as history: `landed`, when Tidy filed it (a message heading's time); none while its work is unlanded. */

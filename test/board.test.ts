@@ -15,7 +15,7 @@ import type { BranchRead, RepoRead, TreeRead } from '../src/bridge/worktrees.ts'
 import { HOST_PROTOCOL, type HostLive } from '../src/shared/protocol.ts'
 import { tagOf } from '../src/shared/tags.ts'
 import { CARRY_ON } from '../src/shared/launch.ts'
-import { cardPart, floorThreads, type ThreadFile } from '../extensions/reviews/threads.ts'
+import { cardPart, floorHomes, floorThreads, type ThreadFile } from '../extensions/reviews/threads.ts'
 import { fixture } from './replay.ts'
 import { keptRead, reposOf, repoRead, treeRead } from './repos.ts'
 import { viewOf } from './view.ts'
@@ -571,6 +571,7 @@ test('review threads: each checkout’s on its floor, what each worker hasn’t 
     state: { is: 'live' }, actions: [{ verb: 'note', call: note }],
   }])
   assert.deepEqual(threadsOn(lab).map((t) => [t.checkout, t.landed, t.state, verbsOf(t)]), [['odin-42', true, { is: 'landed' }, []]])
+  assert.deepEqual(floorHomes(lab, threadsOn(lab)).map((h) => [h.key, h.state, verbsOf(h), 'tag' in h]), [['lab/main', { is: 'live' }, ['note'], false], ['lab/odin-42', { is: 'landed' }, [], true]], 'every checkout git knows has a review home, its thread where it has a file')
   assert.deepEqual(threadsOn(floors(0, false)[1]).map((t) => [t.state, verbsOf(t)]), [[{ is: 'live' }, ['note']]])
   assert.ok(verbsOf(lab).includes('tidy'))
   const [dirtyTower, unmergedLab] = floors(1, false)
