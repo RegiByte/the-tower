@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "external",
   "name": "Codex",
   "summary": "The Codex CLI's TUI, the tower's third runtime: one session per worker in a real PTY, configured by -c overrides alone and read through hooks the tower declares and trusts per session.",
