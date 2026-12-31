@@ -82,8 +82,9 @@ kinds of state.
   note on it done, written by the server's start when the stream is empty: without it, "nothing marked" has to mean
   "read up to now", and now slides forward so nothing is ever unread.
 - **Places of messaging seen**: `h` facts mark a place (a home every reader shares, a channel, a document's or path's
-  home or a subject home, by the rule messaging's writer applies (`isSharedHome`), or `@<worker key>` for the direct
-  messages with a worker, each as `messaging/history` takes it) seen up to a message's number; a mark never
+  home or a subject home, by the rule messaging's writer applies (`isSharedHome`), a home messaging holds threads at,
+  as an extension's subject keeps its threads once that extension is off, or `@<worker key>` for the direct messages
+  with a worker, each as `messaging/history` takes it) seen up to a message's number; a mark never
   moves back, and there is one per place, never one number for all of messaging. The first `h` fact is their baseline,
   holding no place, written by the server's start when the stream has none: a message written before it is no news,
   so a tower that had messaging before the mark doesn't open with every channel unread. The board part carries them
