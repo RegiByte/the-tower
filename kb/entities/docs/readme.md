@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "doc",
   "name": "README",
   "summary": "The repository's front page takes a new user from installation to a first worker, a crew and ways to extend the tower. Check the requirements, runtime table and examples against their sources when those change.",
