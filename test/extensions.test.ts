@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { undeclaredIn } from '../src/shared/json-schema.ts'
 import { chainOrder, contractOf, goneFrom, mismatchOf, registry, resolve, settingsOn, withRendererLayouts, type Found, type Link, type Outcome, type Resolved } from '../src/bridge/extensions.ts'
 import { floorSettingsOf, matchRead, MAX_DEPTH, nestedIn, qualifiedOf, settingsOf, tooDeep, type Caller, type ExtensionView } from '../src/shared/extensions.ts'
 import { extensionFactOf, type Session } from '../src/bridge/facts.ts'
@@ -589,6 +590,14 @@ test("a provider lacking a name another implementation of its capability froze a
     r.accepted.get('mine')!.problems.map((p) => [p.level, p.code, p.message]),
     [['warn', 'contract', "mine provides tasks 1.2 but has no verbs.archive, which the contract of ours (tasks 1.x) holds: whatever used it there finds nothing here"]],
   )
+})
+
+test("the members a fact holds that its schema doesn't name are found below declared properties and through items, never where the schema gives the rest a schema", () => {
+  const schema = { type: 'object', properties: { key: { type: 'string' }, steps: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' } } } }, meta: { type: 'object', additionalProperties: { type: 'string' } }, any: {} } }
+  const fact = { key: 'a1', priority: 'high', steps: [{ title: 'one', owner: 'x' }, { title: 'two', owner: 'y', due: 1 }], meta: { free: 'yes' }, any: { whatever: 1 } }
+  assert.deepEqual(undeclaredIn(schema, fact), ['priority', 'steps[].owner', 'steps[].due'])
+  assert.deepEqual(undeclaredIn(schema, { key: 'a2' }), [])
+  assert.deepEqual(undeclaredIn({ type: 'object' }, { anything: 1 }), [])
 })
 
 test("items into a collection of a capability it wants are a note while that capability doesn't run, and a warning when it runs without the collection", () => {

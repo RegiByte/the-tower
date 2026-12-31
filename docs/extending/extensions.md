@@ -263,7 +263,9 @@ keys it names (`additionalProperties` or `unevaluatedProperties` false) is `inva
 fact another implementation writes with one more field would be read past whole: an error that refuses the extension
 once its `requires.tower` reaches that version, and a warning naming the same fix below it. A reader that
 wants strictness keeps it in its fold. zod's `toJSONSchema` writes `additionalProperties: false` for a `z.object`: write
-a fact's schema from `z.looseObject`, or drop the key.
+a fact's schema from `z.looseObject`, or drop the key. A member an appended fact holds that its schema doesn't name
+is written, and said once as a note (`contract`, at the code's schema, since 2.%NEXT:tower%): declare it, so its type is
+fixed by the first implementation to name it, before another writes it as something else.
 
 **Each fact names its writer** (since 2.%NEXT:tower%). The tower stamps every line `ctx.streams.append` writes with the
 extension that wrote it and its version, `<id>@<version>` from its manifest (`triage-pro@1.2`), so who wrote a fact

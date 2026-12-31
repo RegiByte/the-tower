@@ -383,6 +383,20 @@ export const extensions = defineResource({
         if (!a || calls.get(a.id)?.some((p) => p.message === err.message)) return
         record(a.id, { lane: 'read', level: 'error', code: 'invalid', message: err.message, at: Date.now(), path: `items.${collection}` })
       },
+      /**
+       * Members a fact the extension providing `cap` appended to `stream` holds that its code's schema doesn't name: a
+       * note per member, said once until it restarts, since the stream's every append may hold it. The schema is open,
+       * so the fact was written; naming the member reserves its type before another implementation types it otherwise.
+       */
+      undeclared: (cap: string, stream: string, code: string, members: string[]) => {
+        const a = [...held.resolved.accepted.values()].find((x) => x.provides === cap)
+        if (!a) return
+        const path = `streams.${stream}.facts.${code}.schema`
+        for (const member of members) {
+          const message = `writes ${member} in ${stream} ${code}, which its schema doesn't declare: declare it, so its type is fixed before another implementation of ${cap} gives it another`
+          if (!calls.get(a.id)?.some((p) => p.message === message)) record(a.id, { lane: 'load', level: 'info', code: 'contract', message, at: Date.now(), path })
+        }
+      },
       /** Calls `listener` after each `set` and each problem, until the returned function is called. */
       onChange: (listener: () => void) => {
         listeners.add(listener)
@@ -478,7 +492,7 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
   const controller = new AbortController()
   const timers = new Set<NodeJS.Timeout>()
   const on = (project: string) => !offOn(config.read(), project, a.chain)
-  const stores = storesOf(a, config, live, on, () => holder.registry().stores, holder.itemOutside)
+  const stores = storesOf(a, config, live, on, () => holder.registry().stores, holder.itemOutside, holder.undeclared)
   let unheard = () => {}
   const dispose = () => {
     unheard()

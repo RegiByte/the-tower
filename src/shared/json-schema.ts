@@ -62,3 +62,17 @@ export const zodOfProperty = (schema: Record<string, unknown>, key: string): z.Z
   if (typeof root === 'string') return root
   return root instanceof z.ZodObject && key in root.shape ? (root.shape[key] as z.ZodType) : `the schema has no property ${key}`
 }
+
+/**
+ * Where `value` holds a member `schema` doesn't declare, as paths (`priority`, `steps[].owner`): below an object whose
+ * schema names its `properties` and gives no schema for the rest (`additionalProperties`, `patternProperties`), and
+ * through `items`. An open schema takes such a member; naming it is how a writer reserves its type.
+ */
+export const undeclaredIn = (schema: unknown, value: unknown, at = ''): string[] => {
+  if (!isObject(schema)) return []
+  const below = (key: string) => (at ? `${at}.${key}` : key)
+  if (Array.isArray(value)) return isObject(schema.items) ? [...new Set(value.flatMap((v) => undeclaredIn(schema.items, v, `${at}[]`)))] : []
+  if (!isObject(value) || !isObject(schema.properties) || isObject(schema.additionalProperties) || schema.patternProperties !== undefined) return []
+  const declared = schema.properties
+  return Object.entries(value).flatMap(([key, v]) => (Object.hasOwn(declared, key) ? undeclaredIn(declared[key], v, below(key)) : [below(key)]))
+}
