@@ -2160,6 +2160,10 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
   const stamped = (await roundAt('lab', author.checkout)).current!.messages.find((m) => m.n === bug.n)!.x!.reviews as { heads: { sha: string }[] }
   assert.deepEqual(stamped.heads.map((h) => h.sha), [read], "a reviewer's finding names the commit its fork started from, not the author's later head nor its own proof")
   assert.equal((await post('reviews/resolve', { project: 'lab', checkout: author.checkout, notes: [bug.n] })).status, 200)
+  const back = JSON.parse((await post('reviews/send', { to: c.callsign, on: author.checkout }, callerHeaders(LAB_AUTHOR))).body) as { n: number }
+  const sentBack = (JSON.parse((await get(`/messaging/thread/m${back.n}`)).body).messages as { n: number; text: string }[]).find((m) => m.n === back.n)!.text
+  assert.match(sentBack, /sends you back to checkout .*re-check the commits since your verdict/, sentBack)
+  assert.doesNotMatch(sentBack, /your lead/, 'a reviewer sent back has no lead to report to in it')
   gitIn(c.cwd, 'switch', '--quiet', '--detach', 'HEAD')
   await boardWhen((b) => {
     const tree = cardIn(b, hired.id)?.worktree
