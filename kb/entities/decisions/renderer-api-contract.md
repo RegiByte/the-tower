@@ -98,6 +98,10 @@ went wrong, and know which changes can break it.
   or an older minor; a page that names none moves with the tower. `tower.version` is the full version. A new
   reserved first segment ([`RESERVED`](ref:hub/src/shared/extensions.ts#RESERVED)) is an addition too: a user's
   extension of that name is refused until renamed, the refusal and the release's notes saying so (`config`, 1.147).
+  An extension others contribute to holds its own version to the same rule from the other side: at a minor it may
+  accept more of what they supply (answers to its hooks, items in its collections, views in its regions), and asking
+  more of them is a major of that extension, never of the tower. Nothing checks it; the tower's refusal of a dependent
+  whose required major doesn't match enforces it once the author keeps it ([[extensions]]).
 - **The version moves once per release.** Renderers see releases, so the minor moves once for all a release adds, and
   no pull request writes a number. One that adds sets [`API_STAMP`](ref:hub/src/shared/api.ts#API_STAMP) pending, the
   major then `.%NEXT:tower%`, and stamps what it adds the same way: a `@since`, a doc's "since", a manifest's

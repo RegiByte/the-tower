@@ -595,6 +595,13 @@ fold or view on a kind no subject has, a client file whose import fails in the p
 under `requires` as under `wants`. A provider absent or out of range is `requires`' and `wants`' to say, and the
 core's names and the extension's own stay errors.
 
+**What others give it.** Your extension's version also covers what other extensions supply to it: the answers to its
+hooks, the items they add to its collections, the views they offer in its regions. At a minor you may accept more
+from them, such as a new optional field in an answer or an item. Requiring more, such as a field every item must now
+carry, is your next major. An extension that requires yours at `1.0` then works with every `1.x`, and at your `2.0` it
+is refused with both versions named until its author updates it. This is about your extension's own version, never
+the tower's.
+
 A bundled extension's id is its capability's: no other extension takes it. A new bundled extension that does nothing
 until its settings turn it on arrives at an API minor, and the release's notes name it: a user's extension of that id
 is refused from then on, until it is renamed or sets `provides` to replace the bundled one on purpose. One that acts
