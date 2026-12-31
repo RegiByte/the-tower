@@ -15,9 +15,11 @@ import { SCENES } from './scenes.js'
  * coordinates are the scene's.
  *
  * A door for agents, `window.playground`:
- *   playground.ready()                    resolves once every frame has loaded and wired its scene
+ *   playground.ready()                    resolves once every frame has loaded and wired its scene; rejects once each has
+ *                                         settled if any failed, a line per frame failed naming it
  *   playground.scenes()                   each scene drawn: its id, title and the steps it offers
  *   playground.cells()                    each frame drawn: its scene, theme and scheme
+ *   playground.errors()                   what each frame threw or left unhandled so far, with its scene, theme and scheme
  *   playground.cell(scene, theme, scheme) the frame's document (theme `default` and scheme `light` when left out)
  *   playground.act(scene, step, ...args)  runs a scene's step in each of its frames drawn, awaited: what each returned,
  *                                         with its theme and scheme; a step that throws fails the call, naming its frame.
@@ -76,9 +78,17 @@ const checkFiles = (/** @type {Scene[]} */ scenes) =>
 /** The theme's stylesheet, the page's themes picking it: none alone, where no tower serves them. */
 const themeLink = (/** @type {Theme} */ theme) => (alone ? '' : `<link rel="stylesheet" href="/renderers/page/themes.css?theme=${encodeURIComponent(theme.id ?? '')}">`)
 
-/** A frame's document: the design, the theme, the scene's markup, then its module wiring it, `steps` set at once so a failed import rejects it. */
+/**
+ * A frame's document: what it throws heard from the start, the design, the theme, the scene's markup, then its module
+ * wiring it, `steps` set at once so a failed import rejects it.
+ */
 const cellDoc = (/** @type {Scene} */ scene, /** @type {Theme} */ theme, /** @type {string} */ scheme) => `<!doctype html>
 <html lang="en" data-scheme="${scheme}"><meta charset="utf-8">
+<script>
+window.heard = []
+addEventListener('error', (e) => heard.push(e.error?.message ?? e.message))
+addEventListener('unhandledrejection', (e) => heard.push(e.reason?.message ?? String(e.reason)))
+</script>
 <link rel="stylesheet" href="/design.css">${themeLink(theme)}
 <style>@layer tower.page { body { margin: 0; padding: var(--sp-l); background: var(--bg); color: var(--ink); font: var(--fs-s)/1.4 var(--ui); } ${scene.css ?? ''} }</style>
 <body>${scene.html()}
@@ -87,7 +97,7 @@ window.steps = import(${JSON.stringify(sceneUrl(scene))}).then(({ scene }) => sc
 </script>`
 
 const themeKey = (/** @type {Theme} */ t) => t.id ?? 'default'
-const label = (/** @type {Cell} */ c) => `${c.scene.id} in ${c.theme.title}, ${c.scheme}`
+const label = (/** @type {Cell} */ c) => `${c.scene.id} in ${themeKey(c.theme)}, ${c.scheme}`
 const root = /** @type {HTMLElement} */ (document.getElementById('grid'))
 
 /** @type {Cell[]} */
@@ -165,9 +175,16 @@ const drawn = draw().catch((/** @type {Error} */ err) => {
 })
 
 window.playground = {
-  ready: async () => (await drawn, await Promise.all(cells.map((c) => c.steps)), true),
+  ready: async () => {
+    await drawn
+    const failed = (await Promise.allSettled(cells.map((c) => c.steps))).flatMap((r) => (r.status === 'rejected' ? [/** @type {Error} */ (r.reason).message] : []))
+    if (failed.length) throw new Error(failed.join('\n'))
+    return true
+  },
   scenes: async () => (await drawn, Promise.all(scenes.map(async (s) => ({ id: s.id, title: s.title, steps: Object.keys((await cells.find((c) => c.scene === s)?.steps) ?? {}) })))),
   cells: () => cells.map((c) => ({ scene: c.scene.id, theme: themeKey(c.theme), scheme: c.scheme })),
+  errors: () =>
+    cells.flatMap((c) => (/** @type {Window & { heard?: string[] }} */ (c.frame.contentWindow).heard ?? []).map((error) => ({ scene: c.scene.id, theme: themeKey(c.theme), scheme: c.scheme, error }))),
   cell: (scene, theme = 'default', scheme = 'light') => {
     const found = cells.find((c) => c.scene.id === scene && themeKey(c.theme) === theme && c.scheme === scheme)
     if (!found) throw new Error(`No frame draws ${scene} in ${theme}, ${scheme}: playground.cells() lists those drawn`)
