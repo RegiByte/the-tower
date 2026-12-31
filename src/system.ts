@@ -193,7 +193,6 @@ export type StreamFold = {
 /** A fold that steps every fact its stream holds. */
 export const stepsEvery = (): undefined => undefined
 
-
 /**
  * Where a fold stands on one stream: its state after `count` facts, those read past among them by code, and why the
  * fact after them threw, while it does.
@@ -214,7 +213,7 @@ export const foldOn = (fold: StreamFold, facts: StreamFact[], held: Folded | und
     const readPast = fold.readsPast(fact)
     if (readPast) {
       const tally = past.get(fact[1])
-      past.set(fact[1], tally ? { ...tally, count: tally.count + 1 } : { count: 1, first: readPast, ...(fact[3] !== undefined && { writer: fact[3] }) })
+      past.set(fact[1], { count: (tally?.count ?? 0) + 1, first: tally?.first ?? readPast, ...((tally?.writer ?? fact[3]) !== undefined && { writer: tally?.writer ?? fact[3] }) })
       count++
       continue
     }

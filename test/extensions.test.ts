@@ -637,13 +637,17 @@ test("a stream another implementation wrote to folds as the reader's own facts a
         ['info', 'read-past', 'streams.log'],
       ],
     )
-    assert.match(problems[0].message, /^2 facts of code a read past, off its schema \(the first written by tasks-prio@2\.1, at priority: /)
-    assert.match(problems[1].message, /^1 fact of code t read past: its manifest declares no such code \(the first written by tasks-prio@2\.1\)/)
+    assert.match(problems[0].message, /^2 facts of code a read past, off its schema \(the first at priority: .*; the first stamped written by tasks-prio@2\.1\)$/)
+    assert.match(problems[1].message, /^1 fact of code t read past: its manifest declares no such code \(the first stamped written by tasks-prio@2\.1\)$/)
     assert.deepEqual(readFileSync(mixed), bytes)
-    const unstamped = streamFacts(`${JSON.stringify({ stream: 'tasks.log', startedAt: at, version: 1 })}\n[2,"a",{"key":"p2","title":"four","priority":3}]\n`).facts
+    const header = JSON.stringify({ stream: 'tasks.log', startedAt: at, version: 1 })
+    const unstamped = streamFacts(`${header}\n[2,"a",{"key":"p2","title":"four","priority":3}]\n`).facts
     assert.deepEqual(unstamped, [[at + 2000, 'a', { key: 'p2', title: 'four', priority: 3 }]])
     const [[, before]] = foldOn(fold, unstamped, undefined).past
-    assert.match(readPastProblem('log', undefined, 'a', before).message, /\(the first written unstamped, its writer unknown, at priority: /)
+    assert.match(readPastProblem('log', undefined, 'a', before).message, /; each written unstamped, its writer unknown\)$/)
+    const thenStamped = streamFacts(`${header}\n[2,"a",{"key":"p2","title":"four","priority":3}]\n[3,"a",{"key":"p3","title":"five","priority":4},"tasks-prio@2.1"]\n`).facts
+    const [[, after]] = foldOn(fold, thenStamped, undefined).past
+    assert.match(readPastProblem('log', undefined, 'a', after).message, /^2 facts .*\(the first at priority: .*; the first stamped written by tasks-prio@2\.1\)$/)
   } finally {
     rmSync(dir, { recursive: true })
   }

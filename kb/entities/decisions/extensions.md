@@ -377,7 +377,7 @@ extension can't be enters the core, in the order [[renderer-is-disposable]] give
   [[live-system]] as its stream grows ([`foldOn`](ref:hub/src/system.ts#foldOn)), stepping only the facts that hold
   to its own manifest's schema for their code: the stream is the capability's, shared by its implementations, so a
   fact another wrote to its own schema is read past, counted as a `read-past` problem (a note for an unknown code, a
-  warning for one off its schema, each naming the first's writer) and never edited, each `parse` cached by the item's
+  warning for one off its schema, each naming the first stamped one's writer) and never edited, each `parse` cached by the item's
   version, and a session's facts over its lineage
   ([`sessionFacts`](ref:hub/src/bridge/stores.ts#sessionFacts)), all frozen. Handlers and folds read the same state,
   so `FoldCtx.own` is built from those accessors, never a second fold.

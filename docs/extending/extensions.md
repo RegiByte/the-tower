@@ -269,7 +269,7 @@ a fact's schema from `z.looseObject`, or drop the key.
 extension that wrote it and its version, `<id>@<version>` from its manifest (`triage-pro@1.2`), so who wrote a fact
 outlives the writer once another implementation replaces it or it is removed. A `step` and `ctx.streams.read` get it as
 the fact's fourth element, `[at, code, fact, writer]`; a line written before writers were stamped has none, and its
-writer is unknown. A `read-past` problem names the writer of the first fact it read past.
+writer is unknown. A `read-past` problem names the writer of the first stamped fact it read past.
 
 **Folders.** Two folders of the system root are named on the ctx (since 2.139), and the tower makes
 neither: create one before writing to it. `ctx.cacheDir`, `<root>/cache/x/<cap>/`, is the extension's own cache: what

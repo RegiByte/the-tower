@@ -48,7 +48,7 @@ const parsed = (line: string): unknown => {
  */
 export type ReadPast = { t: 'unknown' } | { t: 'off'; why: string }
 
-/** The facts a fold read past under one code: how many, why the first was, and who wrote it unless that is unknown. */
+/** The facts a fold read past under one code: how many, why the first was, and the writer of the first stamped one, unless none was. */
 export type PastTally = { count: number; first: ReadPast; writer?: Writer }
 
 /** A fact read past for the first of the `issues` its reader's schema found. */
