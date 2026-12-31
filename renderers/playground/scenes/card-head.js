@@ -20,7 +20,7 @@ export const scene = {
   size: [1180, 550],
   css: '.worker { position: relative; display: flex; flex-direction: column; height: 170px; } .worker:not(:nth-child(2)) { width: 390px; }',
   html: () => cards.map(({ id }) => `<div class="worker" id="${id}"></div>`).join(''),
-  async wire(doc) {
+  async wire(doc, win) {
     const { viewHost, panelsCss, rendererLayer, tabRegions, tabRegionsCss, contributionRegions, contributionsCss, componentsLayer } = await import('/lib/view.js')
     const { viewsOf } = await import('/lib/layout.js')
     const { cardSubject } = await import('/lib/board.js')
@@ -84,6 +84,8 @@ export const scene = {
       closed.add(key)
       for (const card of cards) tabs(card.id)?.update(cardSubject(/** @type {any} */ (card)))
     })
+    /** The page's tower as far as the worker's details read it: the board, whose extensions publish no fields. */
+    Object.assign(win, { tower: { subscribe: (/** @type {(board: any) => void} */ fn) => (fn(board), noop), get: async () => fail('the details read shapes, though no extension declares any', null) } })
     const view = /** @type {import('/lib/view.js').View} */ (viewsOf(board).find((v) => v.id === 'tower/card'))
     await Promise.all(cards.map((card) => host.mountView(view, root(card.id), cardSubject(/** @type {any} */ (card)), { scale: 'pane', options: {} }).settled()))
     const drawAll = () => cards.forEach((card) => tabs(card.id)?.update(cardSubject(/** @type {any} */ (card))))
