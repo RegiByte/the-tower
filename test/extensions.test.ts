@@ -644,8 +644,9 @@ test("a stream another implementation wrote to folds as the reader's own facts a
     rmSync(dir, { recursive: true })
   }
   const closed = (tower: string) => [ext('closed', { requires: { tower }, streams: { log: { scope: 'system', facts: { a: { schema: { type: 'object', properties: { at: { anyOf: [{ type: 'object', additionalProperties: false }, { type: 'string' }] } } } } } } } })]
-  const refused = resolve(closed(API_VERSION), config({ extensions: added(closed(API_VERSION)) }), API_VERSION).refused.get('closed')!.problems
-  assert.deepEqual(refused.map((p) => [p.level, p.code, p.path]), [['error', 'invalid', 'streams.log.facts.a.schema.properties.at.anyOf.0']])
+  const refusedAt = (tower: string) => resolve(closed(tower), config({ extensions: added(closed(tower)) }), tower).refused.get('closed')!.problems.map((p) => [p.level, p.code, p.path])
+  const nextMajor = `${Number(API_VERSION.split('.')[0]) + 1}.0`
+  for (const tower of [API_VERSION, nextMajor]) assert.deepEqual(refusedAt(tower), [['error', 'invalid', 'streams.log.facts.a.schema.properties.at.anyOf.0']])
   const warned = resolved(closed(TOWER)).accepted.get('closed')!.problems
   assert.deepEqual(warned.map((p) => [p.level, p.code, p.path]), [['warn', 'invalid', 'streams.log.facts.a.schema.properties.at.anyOf.0']])
 })
