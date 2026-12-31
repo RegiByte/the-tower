@@ -3,19 +3,19 @@
   "scenes": [
     {
       "name": "card", "open": "#$WORKER_1", "size": "1180x400",
-      "steps": [{ "until": ".bar .pane-tab", "text": "new" }, { "until": ".bar .pill span", "text": "s" }],
+      "steps": [{ "until": ".bar .pane-tab", "text": "new" }],
       "crop": ".bar"
     },
     {
       "name": "thread", "open": "#$WORKER_1", "size": "1400x1000",
-      "steps": [{ "click": ".pane-tab", "text": "Reviews" }, { "until": "[data-view=\"reviews/thread\"] [data-note=\"4\"]" }],
+      "steps": [{ "click": ".pane-tab", "text": "Reviews" }, { "until": "[data-view=\"reviews/thread\"] .landing" }],
       "crop": "[data-view=\"reviews/thread\"]", "pad": 0
     },
     {
       "name": "composer", "open": "#$WORKER_1", "size": "1180x800",
       "steps": [
         { "click": ".pane-tab", "text": "Changes" },
-        { "click": "td.ln.noted", "text": "6" },
+        { "click": "td.ln", "text": "6" },
         { "until": "[data-view=\"reviews/composer\"] textarea" },
         { "type": "Half a cent rounds up here: is that what the invoices expect?" },
         { "hover": ".changes-head" },
