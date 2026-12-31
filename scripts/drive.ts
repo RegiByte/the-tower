@@ -2,12 +2,13 @@
  * A headless Chrome driven over CDP (`src/headless.ts`), for checking renderers: page errors printed as they happen.
  * Steps run in order:
  *
- *   npm run drive -- <url> [--size 1280x800] [--scheme light|dark] [--motion reduce] [--touch] [--throttle 40,20000] [--flag <chrome flag>]… step…
+ *   npm run drive -- <url> [--size 1280x800] [--scheme light|dark] [--motion reduce] [--touch] [--throttle 40,20000] [--flag=<chrome flag>]… step…
  *     --touch         a finger for a pointer, from before the navigation: `(pointer: coarse)` and `(hover: none)` match,
  *                     --hover positions the finger, --down left touches, --hover moves it and --up left lifts it
  *     --throttle <latencyMs>,<downKbps>   emulate a slower network from before the navigation: the latency added to
  *                     every request and the download rate in kilobits a second (40,20000 is 40 ms and 20 Mbit/s)
- *     --flag <f>      pass a flag of Chrome's own, after the driver's; repeat for several (--flag=--lang=pt-BR)
+ *     --flag=<f>      pass a flag of Chrome's own, after the driver's; repeat for several (--flag=--lang=pt-BR). Write it
+ *                     with =, since every Chrome flag starts with -- and a value after a space that does is refused
  *     --eval '<js>'   evaluate in the page, awaited; prints the result as JSON (fails the run on a throw)
  *     --frame-eval '<js>'   like --eval in the first child frame, including a sandboxed renderer. Use --wait for a frame the page adds later.
  *     --shot <file>   save a PNG of the page, DOM panels included
@@ -49,7 +50,7 @@ function parse(argv: string[]) {
     options: { size: { type: 'string', default: '1280x800' }, scheme: { type: 'string' }, motion: { type: 'string' }, touch: { type: 'boolean' }, throttle: { type: 'string' }, flag: { type: 'string', multiple: true, default: [] }, ...Object.fromEntries(STEPS.map((s) => [s, { type: 'string', multiple: true }])) },
   })
   const url = tokens.find((t) => t.kind === 'positional')?.value
-  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--touch] [--throttle latencyMs,downKbps] [--flag chromeFlag]… [--eval js | --frame-eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file | --choose file]…')
+  if (!url) throw new Error('usage: npm run drive -- <url> [--size WxH] [--scheme light|dark] [--motion reduce] [--touch] [--throttle latencyMs,downKbps] [--flag=chromeFlag]… [--eval js | --frame-eval js | --shot file | --wait ms | --hover css | --wheel dy | --down b | --up b | --key chord | --type text | --drop file | --choose file]…')
   const steps: Step[] = tokens.flatMap((t) => (t.kind === 'option' && (STEPS as readonly string[]).includes(t.name) ? [{ kind: t.name as Step['kind'], value: t.value! }] : []))
   const [width, height] = values.size.split('x').map(Number)
   return { url, steps, width, height, scheme: values.scheme, motion: values.motion, touch: values.touch === true, flags: values.flag, throttle: values.throttle === undefined ? undefined : throttleOf(values.throttle) }
