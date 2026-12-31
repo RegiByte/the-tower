@@ -47,9 +47,10 @@ import { mediaTypeOf } from './shared/media.ts'
 import { contributedRefusal } from './bridge/stores.ts'
 import { isMidTurn } from './bridge/status.ts'
 import { CliError, isSandboxed, sandboxRefused } from './cli-error.ts'
-import { checkFolder, freezeFolder, replayFolders, type Replay } from './extension-check.ts'
+import { checkFolder, freezeFolder, replayFolders, repliesOfFolders, type Replay, type ReplyComparison } from './extension-check.ts'
 import { plural, when, ago, sizeOf, base, modelName, sliceWhole } from './shared/format.ts'
 import type { LaunchPart, LaunchText } from './shared/launch.ts'
+import type { Ask, Replied } from './bridge/replay.ts'
 import type { MachineRead } from './shared/api.ts'
 import { jobsLeftWords } from './shared/duty.ts'
 import { workerKeyOf, exemptionWords, findCard, hiresOf, sentHome, holdersOf, workerAt } from './shared/crews.ts'
@@ -1096,6 +1097,12 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       console.log(replayLines(replay).join('\n'))
       return
     }
+    if (sub === 'replies') {
+      if (rest.length !== 2 || !arg) throw new CliError(usageLine('extensions'))
+      const replies = await repliesOfFolders(path.resolve(arg), path.resolve(rest[0]), path.resolve(rest[1]))
+      console.log(repliesLines(replies).join('\n'))
+      return
+    }
     if (!['restart', 'check', 'freeze'].includes(sub) || !arg || rest.length) throw new CliError(usageLine('extensions'))
     if (sub === 'freeze') {
       const frozen = freezeFolder(path.resolve(arg))
@@ -1392,3 +1399,43 @@ const replayLines = ({ a, b, aReading, bReading, elsewhere }: Replay): string[] 
   ]
   return [...way(a, aReading), ...way(b, bReading), ...(elsewhere ? [`${elsewhere} stream${elsewhere === 1 ? '' : 's'} of other capabilities read past.`] : []), 'This compares the facts each manifest reads, not what each fold answers: a meaning changed under the same shape shows only in the answers you expect of it.']
 }
+
+/** An ask as it is typed: its read, then its params and query. */
+const askWords = ({ read, params = {}, query = {} }: Ask): string => {
+  const pairs = [...Object.entries(params), ...Object.entries(query)].map(([k, v]) => `${k}=${v}`)
+  return pairs.length ? `${read} (${pairs.join(', ')})` : read
+}
+
+/** How an implementation answered, when it answered no reply to compare. */
+const repliedWords = (r: Replied): string =>
+  r.t === 'reply' ? 'a reply' : r.t === 'refused' ? `refused it (${r.code}: ${r.message})` : r.t === 'off' ? `replied off its schema (${r.why})` : r.t === 'threw' ? `threw (${r.why})` : r.t === 'unknown' ? 'declares no such read' : r.why
+
+const valueWords = (v: unknown): string => (v === undefined ? 'nothing' : JSON.stringify(v))
+
+/** Replies compared, in words: each ask that differs or couldn't be compared, each expectation missed, each fold that stopped, then what the comparison proves. */
+const repliesLines = (replies: ReplyComparison): string[] => {
+  const { a, b, elsewhere } = replies
+  const limit = 'This compares what each answers to these asks over this log, no more: a reply that moves by itself (the time, an age) differs on every run, and belongs in replies.json with an expect on the members that matter.'
+  const past = elsewhere ? [`${elsewhere} stream${elsewhere === 1 ? '' : 's'} of other capabilities read past.`] : []
+  if ('none' in replies) return [`${replies.none.stamp} gave no replies: ${replies.none.why}`, ...past]
+  const { compared, folds } = replies
+  const at = (path: string) => ` at $${path && !path.startsWith('[') ? '.' : ''}${path}`
+  const lines = compared.flatMap((c): string[] => {
+    if (c.t === 'same') return []
+    if (c.t === 'uncompared') return [`  ${askWords(c.ask)}: not compared, ${c.stamp}: ${c.why}`]
+    if (c.parting) return [`  ${askWords(c.ask)}: differ${at(c.parting.path)}: ${a} ${valueWords(c.parting.a)}, ${b} ${valueWords(c.parting.b)}`]
+    return [`  ${askWords(c.ask)}: differ: ${a} ${repliedWords(c.a)}, ${b} ${repliedWords(c.b)}`]
+  })
+  const missed = compared.flatMap((c) => c.missed.map((m) => `  ${askWords(c.ask)}: ${m.stamp} expected${at(m.parting.path)} ${valueWords(m.parting.a)}, got ${valueWords(m.parting.b)}`))
+  const stopped = folds.flatMap(({ stamp, notes }) => notes.flatMap((n) => [...(n.threw ? [`  ${stamp} ${n.stream}: ${n.threw}`] : []), ...(n.readPast ? [`  ${stamp} ${n.stream}: ${plural(n.readPast, 'fact')} read past, off its schema or of a code it doesn't declare`] : [])]))
+  const same = compared.filter((c) => c.t === 'same').length
+  return [
+    `${a} and ${b}, ${plural(compared.length, 'ask')}: ${same} the same, ${compared.filter((c) => c.t === 'differ').length} differ, ${compared.filter((c) => c.t === 'uncompared').length} not compared.`,
+    ...lines,
+    ...(missed.length ? ['Expected in replies.json, and missed:', ...missed] : []),
+    ...(stopped.length ? ['Their folds of the log:', ...stopped] : []),
+    ...past,
+    limit,
+  ]
+}
+

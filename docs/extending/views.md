@@ -609,7 +609,22 @@ two versions of one extension replay too; streams of other capabilities are read
 (one, then the other, then the first again) to read both ways what each wrote. It reports and refuses nothing. It
 proves what the log holds and no more, and it compares the facts each manifest reads, not what each fold answers: a
 meaning changed under the same shape (a priority whose 1 starts meaning low) shows only in the answers an author
-expects of the fold. At a new major it may leave a client file out, and the tower page
+expects of the fold.
+
+**The replies** (since 2.%NEXT:tower%). `tower extensions replies <dir> <other-dir> <streams-dir>` asks what each
+of the two answers. It starts each in a throwaway process, as `check` does, whose ctx reaches nothing but the
+capability's streams in the folder: each `reduce` its start returns folds them as the tower would, reading past a fact
+off its own schema, and `own.streams` and `streams.read` answer from them. Then it calls the reads: first those
+`replies.json` beside the stream folders names, `[{read, params?, query?, expect?}]` (`read` a path below the
+capability, `task/<key>`; every param and query value a string), then every other read either declares, with no
+params and an empty query. Each query is parsed and each reply held to its schema as the tower holds them. It says where
+the two replies first part (`$[0].priority`), and each reply that misses its `expect`: an object there names the members
+that matter, walked into, and anything else is matched whole. A read it couldn't ask is said, with why: params or a
+query it needs and the file doesn't give, a file or bytes it serves, or a call past its own streams (the board, a
+collection, another capability), which the throwaway start doesn't give. A reply that moves by itself (the time, an
+age) differs on every run: give its read an `expect` on the members that matter. It reports and refuses nothing, and
+proves what the log and the asks hold, no more: the expected replies are what catch a meaning changed under the same
+shape. At a new major it may leave a client file out, and the tower page
 goes on without what that file drew.
 
 **What it takes from others** (since 2.208). The names a manifest takes from another capability are checked against its running

@@ -101,8 +101,8 @@ export const CLI_VERBS = {
   },
   extensions: {
     of: 'worker',
-    usage: 'extensions [restart <id> | check <dir> | freeze <dir> | replay <dir> <other-dir> <streams-dir>]',
-    help: "every extension the tower found, bundled first: its state, the floors it is off on, its slots and each problem at its path; `restart` reads an extension's folder again and restarts it, with what depends on it; `check` reads a folder as the tower would, resolves it against the running tower and starts it in a throwaway process; `freeze` writes its contract.json and, beside it, its stored shapes' schemas (contract.schemas.json); `replay` reads a folder of streams through two implementations of one capability, from their manifests, and says what each no longer sees of the facts: a stream, a code, a fact off its schema, a member it doesn't declare, one it declares that the other's facts never hold",
+    usage: 'extensions [restart <id> | check <dir> | freeze <dir> | replay <dir> <other-dir> <streams-dir> | replies <dir> <other-dir> <streams-dir>]',
+    help: "every extension the tower found, bundled first: its state, the floors it is off on, its slots and each problem at its path; `restart` reads an extension's folder again and restarts it, with what depends on it; `check` reads a folder as the tower would, resolves it against the running tower and starts it in a throwaway process; `freeze` writes its contract.json and, beside it, its stored shapes' schemas (contract.schemas.json); `replay` reads a folder of streams through two implementations of one capability, from their manifests, and says what each no longer sees of the facts: a stream, a code, a fact off its schema, a member it doesn't declare, one it declares that the other's facts never hold; `replies` starts each in a throwaway process, folds the streams with its own reduce, asks its reads (and those replies.json beside the streams names) and says where their replies differ or miss what is expected",
   },
   show: { of: 'worker', usage: 'show <file|url> [title]', help: 'put a file this session wrote, or a web page, in front of the user beside this session' },
   look: {
