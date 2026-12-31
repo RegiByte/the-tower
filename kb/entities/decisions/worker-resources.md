@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Memory and CPU per worker: the core measures, a person acts",
   "summary": "The core reads each process's memory and CPU in the scan it already runs and credits them to their owner (each worker with its own Claude and its sandbox, jobs, shells, the tower, the rest); `GET /machine` and `tower machine` give the numbers, read fresh when asked. Nothing is killed or held: CPU is busy, not pressure.",
