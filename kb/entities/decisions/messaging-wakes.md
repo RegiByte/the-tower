@@ -59,8 +59,8 @@ named in the worker's log before it lands ([[worker-prompts]]).
 
 **How.**
 - *The engine* ([`core:wakes`](ref:hub/src/tower/wakes.ts#wakes)) runs on each debounced publisher refresh, and
-  reads the board's cards. Each fact the writer writes, by any path, publishes a board (the desk's `onChange`, which
-  the publisher hears for the user's mail), and so does the wake clock's tick (`refresh`), so the engine never builds
+  reads the board's cards. Each fact the writer writes, by any path, asks for a board (the engine hears the desk's
+  `onChange` and calls the publisher's `refresh`), and so does the wake clock's tick, so the engine never builds
   cards of its own outside the board: a config the tower can't take leaves no board, wakes no one until it is mended,
   and is said on the board, never a crash in a listener nothing answers. Even an identical board can hide a
   config edit or a notice taken while new mail arrived, so refresh listeners run after deduplication too.
