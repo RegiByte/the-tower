@@ -761,9 +761,9 @@ const overviewLines = async (kept: KeptIn[], now: number): Promise<string[]> => 
 
 type NamedItem = { collection: KeptIn; item: FloorItem }
 
-/** Every item whose tag or id is `name`. */
+/** Every item whose tag or id is `name`, or its id after its collection's, `<collection>/<id>`, as a shared tag's refusal names it. */
 const itemsCalled = (kept: KeptIn[], name: string): NamedItem[] =>
-  kept.flatMap((collection) => collection.items.filter((i) => i.id === name || i.tag === name).map((item) => ({ collection, item })))
+  kept.flatMap((collection) => collection.items.filter((i) => i.id === name || i.tag === name || `${collection.id}/${i.id}` === name).map((item) => ({ collection, item })))
 
 /** Why `name` names no one item: none has it, or it is the tag two items share. */
 const unnamedWhy = (floor: Floor, name: string, found: NamedItem[]): string | undefined =>

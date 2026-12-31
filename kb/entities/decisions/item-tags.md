@@ -10,6 +10,7 @@
   "refs": [
     "hub/src/shared/tags.ts#tagOf",
     "hub/src/shared/hash.ts",
+    "hub/src/directory.ts#itemsCalled",
     "hub/src/bridge/board.ts#FloorItem",
     "hub/src/bridge/board.ts#FloorCollection",
     "hub/src/directory.ts#itemNamed",
@@ -32,7 +33,9 @@ often differ only in their time's last digits, and a cork note is read from acro
 - Every renderer shows it beside the item's title.
 - `tower keep` prints the tag, title and path; `tower kept` leads each line with the tag and gives the file;
   `tower read` and `tower unkeep` take a tag or an id, as `tower hire` does for the item it starts a worker on ([[hiring-limits]]). The brief and the skill tell workers to name items by tag and title.
-- Two items can share a tag, rarely: both show it, and `tower read` refuses a shared tag and lists both ids.
+- Two items can share a tag, rarely: both show it, and `tower read` refuses a shared tag and lists both as
+  `<collection>/<id>`, the name every verb taking `<tag|id>` (`read`, `unkeep`, `own`, …) takes for one of them
+  ([`itemsCalled`](ref:hub/src/directory.ts#itemsCalled)).
 
 **Alternatives considered.**
 - *Show the id, or its time part.* Unreadable at a distance and indistinguishable within a batch.
