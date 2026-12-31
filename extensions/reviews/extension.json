@@ -1056,6 +1056,25 @@
       },
       "cli": { "word": "landing", "positional": ["checkout"] }
     },
+    "fields": {
+      "scope": "system",
+      "description": "The review fields of messages as words, for a reader to show beside them, as `tower x reviews thread` says them: a finding (`finding risk`), a verdict with the heads it read and why it doesn't count when it doesn't, or that a field no reviews verb wrote counts for nothing. By message number; a message not at a review home, or with no field, has none. A message of the current round is judged by its round's author's side, one of an earlier round by that round's author alone. @since 2.%NEXT:reviews%",
+      "query": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ids"],
+        "properties": {
+          "ids": { "type": "string", "pattern": "^[1-9][0-9]*(,[1-9][0-9]*)*$", "description": "Comma-separated message numbers." }
+        }
+      },
+      "reply": {
+        "type": "object",
+        "required": ["fields"],
+        "properties": {
+          "fields": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+        }
+      }
+    },
     "round/<project>": {
       "scope": "project",
       "description": "A checkout's review as it stands, for a lander or a renderer to read: its home, when its current generation of work began (`start`, its branch's creation, epoch ms) while git still says, every round at the home by its root (a root a reviews verb opened, as its `via` says), oldest first, with how many replies it holds and `ended: \"discarded\"` once a discard's recovery note closed it, and the current round (the first root posted since `start`, the first of all without one: a later root at the home is no round the rule reads) with its author, the author's side (every worker in the checkout since `start`, on duty or not) and its messages as `messaging/history` gives them. `file`: the checkout still has a live thread file from before review rounds, which no landing reads. No checkout named, the caller's: a reviewer's is its author's. @since 3.%NEXT:reviews%",

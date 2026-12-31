@@ -17,6 +17,7 @@ const letters = [
 ] as const
 const targets = ['/lab/site/index.md', '/lab/demo/index.md']
 const ctx = {
+  deps: {},
   run: async ([, command]: string[]) => ({ exit: 0, stdout: command === 'describe' ? 'v1' : 'https://example.org/repo.git' }),
   cards: () => [{ id: 's1', callsign: 'REEF-24', project: 'lab', lineage: [{ id: 's1' }] },
     { id: 's2', callsign: 'WAVE-11', project: 'other', lineage: [{ id: 's2' }] }],
