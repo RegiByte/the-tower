@@ -839,14 +839,13 @@ const waitAct = async (c, act) => {
 const docLabel = (s) => (s.kind === 'shown' ? shownTitle(/** @type {CardShown} */ (s.value)) : String(/** @type {{ path?: string, title?: string }} */ (s.value).path ?? s.key).split('/').pop() ?? s.key)
 
 /**
- * Opens files of the document's type in the view `id` from now on, on every renderer, or leaves them to the tower's
- * pick where `id` is the tower's own, as "Open with" in the page's menu does.
- * @param {Subject} s @param {string} id
+ * Opens files of the document's type in the view `id` from now on, on every renderer, or, with none, leaves them to
+ * the tower's pick, as "Open with" in the page's menu does.
+ * @param {Subject} s @param {string | undefined} id
  */
 const openWith = async (s, id) => {
-  const choice = openWithChoices(board(), viewsOf(board()), s).find((c) => c.view.id === id)
-  if (!choice) return toast('That view no longer draws this file')
-  const write = openWithCall(board(), { t: 'open-with', type: /** @type {string} */ (/** @type {{ type?: string }} */ (s.value).type), view: choice.fallback ? undefined : id })
+  if (id !== undefined && !openWithChoices(board(), viewsOf(board()), s).some((c) => c.view.id === id)) return toast('That view no longer draws this file')
+  const write = openWithCall(board(), { t: 'open-with', type: /** @type {string} */ (/** @type {{ type?: string }} */ (s.value).type), view: id })
   if (write) await tower.run(write).catch((/** @type {Error} */ err) => toast(err.message))
 }
 
@@ -861,6 +860,7 @@ const menuAct = (act) => {
   const on = c ? cardSubject(c) : s
   if (on && act.startsWith('added:')) return void moving(() => place.closeSheet()).then(() => runAdded(on, act.slice('added:'.length))).catch((/** @type {Error} */ err) => toast(err.message))
   place.closeSheet()
+  if (s && act === 'open-with') void openWith(s, undefined)
   if (s && act.startsWith('open-with:')) void openWith(s, act.slice('open-with:'.length))
   if (c && act === 'copy-id') void copyTelling(c.id, 'its id', toast)
   if (c?.worktree?.branch && act === 'copy-branch') void copyTelling(c.worktree.branch, 'its branch', toast)

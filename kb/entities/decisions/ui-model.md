@@ -358,7 +358,9 @@ and a framed document's section are the same thing.
   otherwise. "Open with", a group in the menu of a document, a showing and a kept item
   ([`openWithChoices`](ref:hub/src/shared/views.ts#openWithChoices)), lists every view on the subject's kind that draws its
   type at `pane` scale, and a pick writes `openWith.<type>` with one config edit read against the board
-  ([`openWithCall`](ref:hub/src/shared/subject-menu.ts#openWithCall)); picking the tower's own removes the key. One map
+  ([`openWithCall`](ref:hub/src/shared/subject-menu.ts#openWithCall)); its first line, "As the tower picks", ticked while
+  there is no pick, removes the key. No line names the tower's own view, since what the tower picks depends on the place:
+  the Files tab orders `files/code` first, so a `.json` there is Code where a region with no order draws Text. One map
   for the whole tower, so a pick reaches every region and renderer; a pick that can't apply in a region is passed over.
   [`coreViewOf`](ref:hub/src/shared/views.ts#coreViewOf) is the core's view for a type alone. A subject bearing no type (a
   floor, a collection) is drawn by the order's first, then the view of the extension declaring its collection when

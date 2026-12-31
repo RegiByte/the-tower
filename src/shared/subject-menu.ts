@@ -115,23 +115,27 @@ const addedLines = (board: Board, subject: Subject): MenuLine[] =>
 const groups = (...all: MenuGroup[]): MenuGroup[] => all.filter((g) => g.lines.length)
 
 /**
- * "Open with": a line for each view that draws the subject's type (`openWithChoices`), ticked on the one its files open
- * in, the user's pick or else the tower's. Picking the tower's own removes the user's pick, so the config holds only
- * what the user chose. Empty with fewer than two views to choose between.
+ * "Open with": "As the tower picks", ticked while the user has picked no view for the subject's type, whose pick
+ * removes theirs; then a line for each view that draws the type (`openWithChoices`), ticked on the user's pick, whose
+ * pick writes that view. What the tower picks depends on the place (a region's order, a renderer's kit, a scale), so
+ * no line names it. Empty with fewer than two views to choose between.
  */
 const openWithGroup = (board: Board, subject: Subject): MenuGroup => {
   const choices = openWithChoices(board, viewsOf(board), subject)
+  if (!choices.length) return { label: 'Open with', lines: [] }
   const type = (subject.value as { type?: string }).type as string
-  const picked = choices.some((c) => c.picked)
   return {
     label: 'Open with',
-    lines: choices.map(({ view, picked: mine, fallback }) => ({
-      id: `open-with:${view.id}`,
-      label: view.words.label,
-      hint: fallback ? `${view.words.hint ?? view.id} · the tower's pick for ${type}` : (view.words.hint ?? view.id),
-      open: picked ? mine : fallback,
-      does: { t: 'open-with' as const, type, view: fallback ? undefined : view.id },
-    })),
+    lines: [
+      { id: 'open-with', label: 'As the tower picks', hint: `Each place opens ${type} in the view it picks`, open: !choices.some((c) => c.picked), does: { t: 'open-with', type, view: undefined } },
+      ...choices.map(({ view, picked }) => ({
+        id: `open-with:${view.id}`,
+        label: view.words.label,
+        hint: view.words.hint ?? view.id,
+        open: picked,
+        does: { t: 'open-with' as const, type, view: view.id },
+      })),
+    ],
   }
 }
 
