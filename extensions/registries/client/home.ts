@@ -668,7 +668,7 @@ export const mount: Mount = (host, ctx) => {
   const descriptionOf = (row: Row) => (row.t === 'builtIn' ? undefined : row.offer?.entry.description)
 
   const extensionPane = (part: Part, p: Placed, tab: Tab) =>
-    `${headHtml(part, p)}<div class="xh-body">${descriptionOf(p.row) ? `<p class="xh-desc">${esc(descriptionOf(p.row))}</p>` : ''}<div class="xh-lines">${linesOf(part, p)}${toggleLineOf(part, p)}</div>${p.row.t === 'offered' ? '' : extensionProblemsHtml(p.row.ext?.problems ?? [])}${tabsHtml(
+    `${headHtml(part, p)}<div class="xh-body">${descriptionOf(p.row) ? `<p class="xh-desc">${esc(descriptionOf(p.row))}</p>` : ''}<div class="xh-lines">${linesOf(part, p)}${toggleLineOf(part, p)}</div>${p.row.t !== 'offered' && p.row.ext ? extensionProblemsHtml(p.row.ext) : ''}${tabsHtml(
       `${ctx.scope}/tabs`,
       `${p.row.title}`,
       TABS.map((t) => ({ value: t, label: TAB_LABEL[t] })),

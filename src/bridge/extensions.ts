@@ -1608,6 +1608,20 @@ export const resolve = (found: Found[], config: Config, tower: string): Resolved
 /** The most problems an extension shows. */
 export const PROBLEMS_SHOWN = 20
 
+const LEVEL_RANK: Record<ExtensionProblem['level'], number> = { error: 0, warn: 1, info: 2 }
+
+/**
+ * An extension's problems as the board shows them: errors, then warnings, then notes, each level in the order given,
+ * cut to `PROBLEMS_SHOWN`, and how many of each level the cut left out, so a note never pushes out a warning.
+ */
+export const shownProblems = (problems: readonly ExtensionProblem[]): Pick<ExtensionView, 'problems' | 'problemsLeft'> => {
+  const ordered = problems.toSorted((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level])
+  const left = ordered.slice(PROBLEMS_SHOWN)
+  if (!left.length) return { problems: ordered }
+  const counted = Map.groupBy(left, (p) => p.level)
+  return { problems: ordered.slice(0, PROBLEMS_SHOWN), problemsLeft: Object.fromEntries([...counted].map(([level, of]) => [level, of.length])) }
+}
+
 /** A halt that threw: the tower cleared what ctx opened all the same. */
 const haltProblems = (outcome: Outcome | undefined): ExtensionProblem[] =>
   outcome?.halt !== undefined ? [{ lane: 'halt', level: 'error', code: 'failed', message: outcome.halt, at: outcome.at, count: 1 }] : []
@@ -1755,7 +1769,7 @@ export const registry = (
       ...(a.schema && { settings: a.settings }),
       ...(Object.keys(a.floorSettings).length && { floorSettings: a.floorSettings }),
       ...contributionsOf(a.manifest, a.skills),
-      problems: [...(calls.get(id) ?? []), ...startProblems, ...stamp(a.problems, now)].slice(0, PROBLEMS_SHOWN),
+      problems: [...(calls.get(id) ?? []), ...startProblems, ...stamp(a.problems, now)],
       ...(a.guidance && { guidance: a.guidance }),
     }
   })
@@ -1769,7 +1783,7 @@ export const registry = (
       ...(r.offUntilOn && { offUntilOn: true }),
       ...(r.dir && { path: r.dir }),
       state: r.state,
-      problems: [...haltProblems(outcomes.get(r.id)), ...stamp(r.problems, now)].slice(0, PROBLEMS_SHOWN),
+      problems: [...haltProblems(outcomes.get(r.id)), ...stamp(r.problems, now)],
       ...contributionsOf(r.manifest, r.skills),
       ...(r.manifest?.guidance && { guidance: r.manifest.guidance }),
     }),
@@ -1783,7 +1797,7 @@ export const registry = (
     resolved.order.filter((id) => states.get(id) === 'started').map((id) => resolved.accepted.get(id)!),
     now,
   )
-  const views = started.map((view) => (wrapping.problems.has(view.id) ? { ...view, problems: [...wrapping.problems.get(view.id)!, ...view.problems].slice(0, PROBLEMS_SHOWN) } : view))
+  const views = started.map((view) => (wrapping.problems.has(view.id) ? { ...view, problems: [...wrapping.problems.get(view.id)!, ...view.problems] } : view))
   const launchers = resolved.order.flatMap((id) => {
     const { provides, manifest } = resolved.accepted.get(id)!
     return states.get(id) === 'started' && manifest.spawn?.launch === true ? [provides] : []

@@ -11,7 +11,7 @@
  */
 import type { Attention } from '../bridge/life.ts'
 import type { ExtensionPreview, ExtensionProblem, ExtensionView } from './extensions.ts'
-import { EXTENSION_ATTENTION, PROBLEM_FIX, problemLine, stateName } from './extension-words.ts'
+import { EXTENSION_ATTENTION, PROBLEM_FIX, problemLine, problemsLeftLine, stateName } from './extension-words.ts'
 import { domId } from './dom-id.ts'
 import { esc, plural } from './format.ts'
 
@@ -37,13 +37,8 @@ export const extensionsSummary = (extensions: readonly ExtensionView[]): string 
 /** The id of an extension's entry in the full panel. */
 export const extensionAnchor = (id: string) => `extension-${id}`
 
-const LEVEL_RANK: Record<ExtensionProblem['level'], number> = { error: 0, warn: 1, info: 2 }
-
-/** Its problems in the order they ask for the user: errors, then warnings, then notes, each level as the board has it. */
-const byLevel = (problems: readonly ExtensionProblem[]): ExtensionProblem[] => problems.toSorted((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level])
-
 /** Its problems worth showing in a line: errors and warnings. */
-const shownProblems = (e: ExtensionView): ExtensionProblem[] => byLevel(e.problems.filter((p) => p.level !== 'info'))
+const shownProblems = (e: ExtensionView): ExtensionProblem[] => e.problems.filter((p) => p.level !== 'info')
 
 const problemTone = (p: ExtensionProblem) => (p.level === 'error' ? 'broken' : p.level === 'warn' ? 'working' : 'quiet')
 const timesHtml = (p: ExtensionProblem) => (p.count > 1 ? ` <span class="times">×${p.count}</span>` : '')
@@ -54,16 +49,16 @@ const problemHtml = (p: ExtensionProblem) =>
 
 /**
  * An extension's problems in full, each with its fix: errors and warnings in a list, then its notes folded under them,
- * opened by a press on how many there are. Empty when it has none.
+ * opened by a press on how many there are, and how many the board left out. Empty when it has none.
  * @since 2.%NEXT:tower%
  */
-export const extensionProblemsHtml = (problems: readonly ExtensionProblem[]): string => {
-  const loud = byLevel(problems.filter((p) => p.level !== 'info'))
-  const notes = problems.filter((p) => p.level === 'info')
+export const extensionProblemsHtml = (e: Pick<ExtensionView, 'problems' | 'problemsLeft'>): string => {
+  const loud = e.problems.filter((p) => p.level !== 'info')
+  const notes = e.problems.filter((p) => p.level === 'info')
   if (!loud.length && !notes.length) return ''
   return `<div class="extension-problems">${loud.length ? `<ul class="problems">${loud.map(problemHtml).join('')}</ul>` : ''}${
     notes.length ? `<details class="notes"><summary>${plural(notes.length, 'note')}</summary><ul class="problems">${notes.map(problemHtml).join('')}</ul></details>` : ''
-  }</div>`
+  }${e.problemsLeft ? `<p class="left">${esc(problemsLeftLine(e.problemsLeft))}</p>` : ''}</div>`
 }
 
 /** Names in a sentence: `Exports, Phone and Tower 3D`. */
@@ -131,7 +126,7 @@ const entryHtml = (e: ExtensionView) => {
   ${e.changedOnDisk ? onDiskHtml(e) : ''}
   ${e.guidance ? `<p class="brief">${esc(e.guidance.brief)}</p>` : ''}
   ${declared ? `<div class="declared">${esc(declared)}</div>` : ''}
-  ${extensionProblemsHtml(e.problems)}
+  ${extensionProblemsHtml(e)}
 </section>`
 }
 

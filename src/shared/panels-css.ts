@@ -22,6 +22,7 @@ export const extensionProblemsCss = `
 .extension-problems .problem { color: var(--c-text); overflow-wrap: anywhere; }
 .extension-problems .problem .fix { display: block; color: var(--muted); }
 .extension-problems .times { color: var(--faint); }
+.extension-problems .left { margin: 0; color: var(--faint); font-size: var(--fs-s); }
 .extension-problems .notes > summary { width: fit-content; color: var(--muted); font-size: var(--fs-s); cursor: pointer; border-radius: var(--radius-control); }
 .extension-problems .notes > summary:hover { color: var(--ink); }
 .extension-problems .notes > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
