@@ -30,7 +30,14 @@ What the schema leaves to say:
   `renderer.json`, the config's and the viewer's (`layoutOf` and `declaredLayout` in `/lib/layout.js`). Pins, the form
   and budgets are the user's: a manifest naming them is refused. An extension lays out only its own regions: a layout
   of a region a renderer declares (`card.head`, `card.panes`) is left off the board, and `tower extensions check` and
-  the board warn about it.
+  the board warn about it. In a region of one view that holds only views, what the element you hand `kit.region`
+  already holds (its elements and text past whitespace) is your fallback (since 2.%NEXT:tower%): it is drawn while no
+  view is offered there, at any scale, set aside whole while one is, and drawn again when that view goes (its extension
+  turned off). So a Markdown preview draws a code block's source in the block's region, and a diagram view offered
+  there replaces it. An element holding nothing says "nothing here draws…" instead, or is hidden at `row` scale.
+  Closing the region leaves the element its fallback, so empty an element that holds a placeholder before asking.
+  While a view is mounted the fallback is out of the page: to change it, keep its nodes and change those, and never
+  rewrite the element while the region holds it.
 - `keys`: on a view that is a worker's tab (`on` holds `card`, `scales` holds `pane`), a bound chord makes the tab a
   pane (`panesOf` in `/lib/keys.js`), opened from a terminal too, on the worker in focus, else the main pane's. With
   no worker on screen it does nothing, unless focus is on another subject the view is on. A renderer that draws no

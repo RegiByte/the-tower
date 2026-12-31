@@ -199,6 +199,11 @@ export const busOf = (): Bus => {
 export type Kit = {
   /** `job/<id>`: a job's screen, read only, following the job's size (@since 1.150). */
   terminal(host: HTMLElement, path: `terminal/${string}` | `shell/${string}` | `job/${string}`): TermViewHandle
+  /**
+   * The region `id` drawn in `host` on `subject`. In a region holding one view, what `host` holds as it is asked for is
+   * its fallback: drawn while no view is offered there, set aside while one is, and left in `host` as the region closes
+   * (@since 2.%NEXT:tower%).
+   */
   region(host: HTMLElement, id: string, subject: Subject, options?: RegionOptions): RegionHandle
   run(command: string, on?: Subject): Promise<boolean>
   display(subject: Subject | string, opts?: DisplayOpts): void
