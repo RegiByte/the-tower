@@ -73,6 +73,12 @@
   width, not on touch or on a region the renderer declares, so one render path serves every host. A read that
   failed keeps the list, where its error is drawn. The discussion dialog's thread always takes its pane's whole width,
   so it draws the same head at every width.
+- Messages draws each message through one drawing published as `/x/comms/thread.js`
+  ([`messageHtml`](ref:hub/extensions/comms/client/thread.ts#messageHtml)), which the reviews view hosts too
+  ([[review-views]]): in a thread, a reply to a reply sits one level under the message it answers, and a message
+  labelled `resolved` folds to one line that opens whole. At a subject home whose kind has a pane view (a review's),
+  the head offers Open in that view where the renderer can display it (`kit.displays`), the home's `board.glance` region sits at the top, and the column lists such homes
+  the user follows, has waiting or wrote in under Subjects.
 - A document path in a history or thread opens a [discussion](ref:hub/extensions/comms/client/home.ts#discussion)
   over the current place. The path in a document thread's header opens the document with its top-level
   discussion. Switching threads within it keeps the document mounted, including an HTML page's sandboxed

@@ -9,8 +9,8 @@ import '/lib-ui/popover.js'
 import '/lib-ui/menu.js'
 import '/lib-ui/toolbar.js'
 import '/lib-ui/split.js'
-import { type Board, type Subject, cardSubject, directSubject, isBadKey, isSharedHome, linesSubject, messageSubject, subjectKey, threadSubject, threadKinds, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
-import { actionId, actionWords, addedActions, glyphHtml, glyphOf } from '/lib/layout.js'
+import { type Board, type Subject, cardSubject, directSubject, isBadKey, isSharedHome, isSubjectHome, linesSubject, messageSubject, subjectKey, threadSubject, threadKinds, subjectAt, workerCardOf, workerKeyOf } from '/lib/board.js'
+import { actionId, actionWords, addedActions, glyphHtml, glyphOf, viewsOf } from '/lib/layout.js'
 import { type MenuLine, type MenuPick, menuItemOf, subjectMenu } from '/lib/palette.js'
 import { archivedWorker, lampOf, pastReadsOf, statusWord } from '/lib/cards.js'
 import { failureOf } from '/lib/machine.js'
@@ -150,6 +150,8 @@ tower-dialog.image-preview {
     & .comms .detail { border-inline-start: 0; }
     ${ONE_COLUMN_HEAD}
   }
+  & .home-glance { flex: none; max-height: 40cqh; overflow: hidden; border-block-end: 1px solid var(--line); }
+  & .home-glance[hidden] { display: none; }
   & .pane { --shot-limit: 50cqh; display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: size; }
   & .detail { border-inline-start: 1px solid var(--line); }
   & .head { display: flex; align-items: center; gap: var(--sp-l); min-height: 52px; padding: var(--sp-s) var(--sp-l) var(--sp-s) var(--sp-xl);
@@ -366,15 +368,28 @@ const commandsHtml = (board: Board, subject: Subject) =>
     return `<button type="button" class="icon-btn" data-message-command="${esc(actionId(action))}" data-on="${esc(subject.key)}" aria-label="${label}" data-tip="${label}">${glyph ? glyphHtml(glyph) : ICON.extensions}</button>`
   }).join('')
 
+/**
+ * The way from a subject's home to the subject's own view, where the board holds the subject and a view at pane scale
+ * is on its kind: a review home opens its review. What is written here stays a plain message; the subject's own view
+ * is where its extension's words (a finding, a verdict) are written. Offered only where the renderer can display it.
+ */
+const openHomeHtml = (board: Board, home: string, displays: (subject: Subject) => boolean) => {
+  const subject = isSubjectHome(home, threadKinds(board)) ? subjectAt(board, home) : undefined
+  if (!subject || !displays(subject)) return ''
+  const kind = home.slice(0, home.indexOf(':'))
+  const view = viewsOf(board).find((v) => v.on.includes(kind) && v.scales.includes('pane'))
+  return view ? `<button type="button" class="act" data-open-home="${esc(home)}">Open in ${esc(view.words.label.toLowerCase())}</button>` : ''
+}
+
 /** `menu`: the ⋯ of the document a discussion is about, opening its subject menu, given its key. */
-const homeHeadHtml = (board: Board, place: Place, read: Read, menu: (key: string) => string) => {
+const homeHeadHtml = (board: Board, place: Place, read: Read, menu: (key: string) => string, displays: (subject: Subject) => boolean) => {
   const card = read.with && workerCardOf(board, read.with.w)
   const lamp = card ? `<span class="lamp ${lampOf(card)}"></span>` : ''
   const about = card ? `${esc(statusWord(card))} · <button class="act" data-worker="${esc(card ? workerKeyOf(card) : '')}">Open worker</button>` : esc(read.about ?? '')
   const edit = read.channel === undefined ? '' : `<button type="button" class="icon-btn" data-edit-channel aria-label="Edit channel" data-tip="Edit channel" aria-haspopup="dialog">${ICON.draft}</button>`
   const doc = documentWords(place.home)
   const face = doc ? ICON.doc : lamp
-  return `<h2${doc ? ` title="${esc(doc.where)}"` : ''}>${face}${esc(read.title)}</h2><span class="about">${about}</span>${edit}${directCommands(board, read)}${clearHtml(read.here, 'here')}${muteHtml(board, place.home)}${isSharedHome(place.home, threadKinds(board)) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}${read.document ? menu(read.document) : ''}`
+  return `<h2${doc ? ` title="${esc(doc.where)}"` : ''}>${face}${esc(read.title)}</h2><span class="about">${about}</span>${openHomeHtml(board, place.home, displays)}${edit}${directCommands(board, read)}${clearHtml(read.here, 'here')}${muteHtml(board, place.home)}${isSharedHome(place.home, threadKinds(board)) ? followHtml(board, place.home, read.follows.has(place.home)) : ''}${read.document ? menu(read.document) : ''}`
 }
 
 /** Keeps each separator inside the messages it labels, so the next group scrolls it away. */
@@ -967,7 +982,9 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
    * dialog, the document is beside it.
    */
   const subjectHome = !inside && place.home.startsWith('doc:') ? place.home : undefined
-  const listPane = `<section class="pane">${subjectHome ? '<div class="subject-slot"></div>' : ''}<div class="msgs" data-list></div>${feed || inside?.preview.t === 'image' ? '' : composerHtml('home', 'Message')}</section>`
+  /** A subject's home (a review's) shows a glance of its subject at its top, drawn by the view its kind offers there. */
+  const glanced = !inside && isSubjectHome(place.home, threadKinds(board))
+  const listPane = `<section class="pane">${subjectHome ? '<div class="subject-slot"></div>' : ''}${glanced ? '<div class="home-glance"></div>' : ''}<div class="msgs" data-list></div>${feed || inside?.preview.t === 'image' ? '' : composerHtml('home', 'Message')}</section>`
   const detailPane = `<section class="pane detail"><header class="head" data-thead></header><div class="msgs" data-tlist></div>${composerHtml('thread', 'Reply in the thread')}</section>`
   host.innerHTML = `<style>${viewLayer(STYLE)}${componentsLayer(markdownCss + badgeCss)}</style>
   <div class="comms"><header class="head" data-head></header>${inside && split ? listPane + detailPane : split ? `<tower-split step="0" label="Resize message list" default-size="${feed ? '36%' : '60%'}" min="min(280px, 45%)" max="calc(100% - min(320px, 45%))"${size} data-owned="children">${listPane}${detailPane}</tower-split>` : listPane}</div>${popoverHtml(picker, 'Add reaction', { align: 'end' }, 'picker')}<tower-menu id="${touchMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-menu id="${documentMenuId(picker)}" presentation="auto" data-owned="children"></tower-menu><tower-worker-card id="${who}" acts="open message" data-owned="children"></tower-worker-card>`
@@ -1055,13 +1072,15 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   }
   /** The list the user just sent in, so the draw that shows what they sent scrolls it to the end wherever it was. */
   let toEnd: HTMLElement | null = null
+  /** Whether this renderer can show a subject where it shows subjects, so a way to it is drawn only where it leads. */
+  const canDisplay = (subject: Subject) => kit.displays?.(subject) ?? false
   const documentMenu = (key: string) => {
     const label = `${documentWords(place.home)?.name ?? key}: menu`
     return kit.menuButton?.(`${ctx.scope}/head`, key, label) ?? `<tower-menu-button for="${documentMenuId(picker)}" payload="${esc(key)}" label="${esc(label)}" data-owned="children"></tower-menu-button>`
   }
   const head = (read: Read) => inside?.preview.t === 'document'
-    ? homeHeadHtml(board, place, { ...read, title: 'Discussion' }, documentMenu)
-    : feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read, documentMenu)
+    ? homeHeadHtml(board, place, { ...read, title: 'Discussion' }, documentMenu, canDisplay)
+    : feed ? waitingHeadHtml(read) : homeHeadHtml(board, place, read, documentMenu, canDisplay)
   /** The ⋯ on a message, opening its subject menu: its markdown copied, extensions' actions on it. */
   const menu: MenuOf = (m) => kit.menuButton?.('comms/message', `message:${m.n}`, `m${m.n}: menu`) ?? ''
   /** The messages drawn, each published on the page's bus, by key, as a subject its menu and passages are on. */
@@ -1097,6 +1116,17 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
   const subject = subjectSlot && subjectHome ? subjectBlock(subjectSlot, ctx, subjectHome, `${picker}-glance`, () => void previewDocument(subjectHome, subjectHome).catch(failed)) : undefined
   /** The document at the top drawn as the board has it now, once the read has said which copy it is. */
   const drawSubject = (read: Read) => subject?.show(read.document ? subjectAt(board, read.document) : undefined)
+  const glanceSlot = host.querySelector<HTMLElement>('.home-glance')
+  let homeGlance: RegionHandle | undefined
+  /** The home's subject glanced at as the board holds it now, none while the board doesn't. */
+  const drawGlance = () => {
+    const at = glanceSlot && subjectAt(board, place.home)
+    glanceSlot?.toggleAttribute('hidden', !at)
+    if (!at) return void (homeGlance?.close(), (homeGlance = undefined))
+    if (homeGlance) homeGlance.update(at)
+    else homeGlance = kit.region(glanceSlot!, 'board.glance', at)
+  }
+  drawGlance()
   const draw = () => {
     const now = kit.now?.() ?? Date.now()
     const stick = [list, tlist].map((el) => !!el && (el === toEnd || !placed || atBottom(el)))
@@ -1523,9 +1553,13 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       const img = opener.querySelector('img')!
       return show({ t: 'image', message: n, src: img.src, name: img.alt || 'Attached image' }, { home: homeOf(m), open: m.root })
     }
-    const at = (e.target as Element).closest<HTMLElement>('[data-message-command],[data-go],[data-clear],[data-react],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id],[data-label-m],[data-label-subject],[data-subject-ref],[data-reply-to],[data-unfold]')
+    const at = (e.target as Element).closest<HTMLElement>('[data-message-command],[data-go],[data-clear],[data-react],[data-emoji-pick],[data-follow],[data-mute],[data-worker],[data-copy-id],[data-label-m],[data-label-subject],[data-subject-ref],[data-reply-to],[data-unfold],[data-open-home]')
     if (!at) return
     const d = at.dataset
+    if (d.openHome) {
+      const subject = subjectAt(board, d.openHome)
+      return subject ? kit.display(subject) : kit.toast(`${d.openHome} is not on the board now.`)
+    }
     if (d.unfold) return (unfolded.add(Number(d.unfold)), draw(), host.querySelector<HTMLElement>(`[data-tlist] .msg[data-row="${d.unfold}"]`)?.focus())
     if (d.replyTo) return replyTo(Number(d.replyTo))
     if (d.messageCommand) return void kit.run(d.messageCommand, subjectAt(board, d.on!)!).catch(failed)
@@ -1669,6 +1703,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
       const before = read && { commands: headCommands(board, read), lamps: lampsOf(board, read), authors: authorsKeyOf(board, read), muted: inbox.isMuted(board, place.home), marks: !!inbox.homesSeenOn(board) }
       board = next
       for (const offer of offers) offer.refresh()
+      drawGlance()
       if (read) drawSubject(read)
       if (read && before) {
         if (headCommands(board, read) !== before.commands || authorsKeyOf(board, read) !== before.authors || !!inbox.homesSeenOn(board) !== before.marks) draw()
@@ -1684,6 +1719,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, inside: Inside | undefi
     close() {
       closed = true
       subject?.close()
+      homeGlance?.close()
       for (const p of passages) p.close()
       publish([])
       owner?.close()
