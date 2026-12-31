@@ -2164,6 +2164,7 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
   const sentBack = (JSON.parse((await get(`/messaging/thread/m${back.n}`)).body).messages as { n: number; text: string }[]).find((m) => m.n === back.n)!.text
   assert.match(sentBack, /sends you back to checkout .*re-check the commits since your verdict/, sentBack)
   assert.doesNotMatch(sentBack, /your lead/, 'a reviewer sent back has no lead to report to in it')
+  assert.match(sentBack, /--re m<this mail's number>/, 'its verdict answers the mail, so it reaches the sender')
   gitIn(c.cwd, 'switch', '--quiet', '--detach', 'HEAD')
   await boardWhen((b) => {
     const tree = cardIn(b, hired.id)?.worktree
