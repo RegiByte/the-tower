@@ -3,8 +3,8 @@
  * system stream, so every renderer on every device reads the same marks. A renderer marks a worker seen up to the turns it
  * showed (`seen`) and marks items done (`done`); the board fold lists the Inbox, a card fold each worker's unread turns.
  * A worker's answers are the core's finished: seeing or reading one marks it seen in the core (`marks/seen`). What a
- * worker gone home the core's `finishedDays` ago showed, and its checkout's review notes, are forgotten unless the pins
- * extension holds a pin on it, or on the document it showed.
+ * worker gone home the core's `finishedDays` ago showed is forgotten unless the pins extension holds a pin on it, or on
+ * the document it showed.
  */
 import type { Board, Card } from '/lib/board.js'
 import { cardsOf, isSharedHome, threadKinds, workerKeyOf } from '/lib/board.js'
@@ -12,7 +12,7 @@ import { apiError, type CallCtx, type FoldCtx, type Part, type Start } from '/li
 import { plural } from '/lib/words.js'
 import { snoozeSaid } from '/lib/cards.js'
 import { inboxOf } from './client/inbox.ts'
-import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, mailItemOf, mailOf, needsYou, noteKeysOf, threadKeysOf, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
+import { answerHeld, answerRead, clearingInputOf, clearingOf, itemsOf, mailItemOf, mailOf, needsYou, withMail, type Clearing, type InboxItem, type Mail } from './inbox.ts'
 import { baselineOf, isNews, MARKS, NO_MARKS, step, type Marks } from './marks.ts'
 import { forgottenOf, latestOf, workerCard, type CardReads, type Pinned } from './retention.ts'
 
@@ -23,7 +23,7 @@ const pinnedOn = (board: Board): Pinned => {
 }
 
 /** What the Inbox on `board` forgets at `now`, reading the cards it needs with `reads`. */
-const forgottenOn = (board: Board, reads: CardReads, now: number) => forgottenOf(cardsOf(board), threadKeysOf(board), reads, pinnedOn(board), now, board.finishedDays)
+const forgottenOn = (board: Board, reads: CardReads, now: number) => forgottenOf(cardsOf(board), reads, pinnedOn(board), now, board.finishedDays)
 
 /** The turns of the worker on `card` the user hasn't seen while it is finished on `board`; 0 when it isn't. */
 const unseenOn = (board: Board, card: Card) => board.finished.find((w) => w.id === card.id)?.unseen ?? 0
@@ -42,10 +42,9 @@ const seeInCore = async (c: CallCtx, workers: Record<string, number>): Promise<A
 /** One line of the Inbox as `tower x inbox list` prints it: what it is, whose, and the key Done takes. */
 const lineOf = (board: Board, item: InboxItem) => {
   const card = board.floors.flatMap((f) => f.cards).find((c) => item.subject === `card:${c.id}` || item.subject.startsWith(`shown:${c.id}/`))
-  const who = item.t === 'note' ? `${item.author} on ${item.subject.split('/').slice(-1)[0]}` : (card?.callsign ?? item.subject)
   if (item.t === 'mail') return `! ${item.author}  m${item.m}: ${item.text.split('\n')[0]}  ${item.key}`
-  const what = item.t === 'answer' ? `${plural(item.unread, 'answer')} unread` : item.t === 'note' ? `note n${item.n}` : item.t
-  return `${needsYou(item) ? '!' : ' '} ${who}  ${what}  ${item.key}`
+  const what = item.t === 'answer' ? `${plural(item.unread, 'answer')} unread` : item.t
+  return `${needsYou(item) ? '!' : ' '} ${card?.callsign ?? item.subject}  ${what}  ${item.key}`
 }
 
 /** One line per snoozed worker as `tower x inbox list` prints them last: `z`, whose, until when, and what `wake` takes. */
@@ -73,19 +72,14 @@ const userMail = async (c: CallCtx): Promise<Mail[] | ApiErrorValue> => {
 }
 
 /**
- * The first fact ever written: every worker now on the board seen up to its turns, and every review note now on it done
- * with, so a tower that never ran the extension starts with an Inbox holding only what needs the viewer. Then the
+ * The first fact ever written: every worker now on the board seen up to its turns, so a tower that never ran the
+ * extension starts with an Inbox holding only what needs the viewer. Then the
  * places' baseline, the first `h` fact, holding no place: what messaging held before it is no news.
  */
 const baseline = async (ctx: Parameters<Start>[0]) => {
   const codes = new Set<string>()
   for await (const [, code] of ctx.streams.read(MARKS, {})) codes.add(code)
-  if (!codes.size) {
-    const board = ctx.board()
-    await ctx.streams.append(MARKS, {}, 's', baselineOf(board))
-    const notes = noteKeysOf(board)
-    if (notes.length) await ctx.streams.append(MARKS, {}, 'd', { keys: notes })
-  }
+  if (!codes.size) await ctx.streams.append(MARKS, {}, 's', baselineOf(ctx.board()))
   if (!codes.has('h')) await ctx.streams.append(MARKS, {}, 'h', { homes: {} })
 }
 
@@ -206,9 +200,9 @@ const start: Start = (ctx) => {
         if (news.length) await c.streams.append(MARKS, {}, 'd', { keys: news })
         return { said: [keys.length ? `${plural(keys.length, 'item')} done` : '', messages.length ? `${plural(messages.length, 'message')} acknowledged` : ''].filter(Boolean).join(', ') }
       },
-      clear: async ({ workers: seeing = {}, notes: closing = [] }: Partial<Clearing>, c: CallCtx) => {
+      clear: async ({ workers: seeing = {} }: Partial<Clearing>, c: CallCtx) => {
         const board = c.board()
-        const asked: Clearing = { workers: seeing, notes: closing }
+        const asked: Clearing = { workers: seeing }
         const over = Object.entries(asked.workers).flatMap(([key, turns]) => {
           const card = latestOf(c.card, workerCard(c.card, key))
           return card && turns > card.turns ? [`${card.callsign} has run ${card.turns} turns, fewer than ${turns}`] : []
@@ -216,14 +210,13 @@ const start: Start = (ctx) => {
         if (over.length) return apiError('invalid', `${over.join('; ')}: clear up to the turns the board gave`)
         const finishedKeys = new Set(cardsOf(board).filter((card) => unseenOn(board, card) > 0).map(workerKeyOf))
         const finished = Object.fromEntries(Object.entries(asked.workers).filter(([key]) => finishedKeys.has(key)))
-        const { seen, notes } = clearingOf(board, marks(), forgottenOn(board, c, Date.now()), asked)
+        const seen = clearingOf(board, marks(), asked)
         const workers = new Set([...Object.keys(seen.workers), ...Object.keys(finished)]).size
-        if (!workers && !notes.length) return { said: 'Nothing to clear: what was asked is no news any more' }
+        if (!workers) return { said: 'Nothing to clear: what was asked is no news any more' }
         const unseen = await seeInCore(c, finished)
         if (unseen) return unseen
         if (Object.keys(seen.workers).length) await c.streams.append(MARKS, {}, 's', seen)
-        if (notes.length) await c.streams.append(MARKS, {}, 'd', { keys: notes })
-        return { said: `${plural(workers, 'worker')} seen, ${plural(notes.length, 'review note')} done` }
+        return { said: `${plural(workers, 'worker')} seen` }
       },
     },
     reads: {
