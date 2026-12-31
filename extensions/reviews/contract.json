@@ -86,6 +86,7 @@
     "client.rounds.js#addressees",
     "client.rounds.js#anchorOfRef",
     "client.rounds.js#authorOf",
+    "client.rounds.js#countedVerdicts",
     "client.rounds.js#currentRound",
     "client.rounds.js#fieldOf",
     "client.rounds.js#glanceProblemText",
