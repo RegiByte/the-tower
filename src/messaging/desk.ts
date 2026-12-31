@@ -63,6 +63,8 @@ type DeskDeps = {
   now: () => Date
   /** Calls `listener` after anything the system holds changes, until the returned function is called. */
   onChange: (listener: () => void) => () => void
+  /** Why a message's extension data written by `caller` is refused (`messaging/blocks.ts`), or `undefined` when it may be written. */
+  blocks: (x: Record<string, unknown>, caller: Caller) => ApiError | undefined
 }
 
 type Answer<T> = T | ApiError
@@ -73,6 +75,9 @@ const isError = (value: unknown): value is ApiError => (value as ApiError)?.t ==
 
 /** The extension verbs a message's call was made inside, outermost first: a handler speaks for its caller, through them. */
 const viaOf = ({ within }: Caller): { via?: string[] } => (within.length ? { via: within } : {})
+
+/** Where the extension code that writes a message runs, when it is an extension's. */
+const asOf = ({ as }: Caller) => (as ? { as } : {})
 
 /** The page a read asks for: before or after a cursor, else the latest. */
 const pageOf = ({ before, after, limit }: { before?: number; after?: number; limit: number }): Page =>
@@ -462,6 +467,7 @@ export const messagingDesk = (deps: DeskDeps) => {
     'messaging/describe': async ({ channel, name, about }: RouteInput['messaging/describe'], caller: Caller) =>
       factAnswer(await written(caller, (_, a) => ({ t: 'describe', ...a, channel, name, about }))),
     'messaging/post': async ({ home, to, ...carried }: RouteInput['messaging/post'], caller: Caller) =>
+      (carried.x && deps.blocks(carried.x, caller)) ||
       messageAnswer(
         await written(
           caller,
@@ -472,18 +478,19 @@ export const messagingDesk = (deps: DeskDeps) => {
             if (isError(at)) return at
             const ws = sendAddresses(a.w, to, carried.text)
             if (isError(ws)) return ws
-            return postAt(home, at, { ...a, ...carried, ...(ws && { to: ws }), ...viaOf(caller) })
+            return postAt(home, at, { ...a, ...carried, ...(ws && { to: ws }), ...viaOf(caller), ...asOf(caller) })
           },
           (fact, state) => (fact.t === 'post' ? authorFollow(state, fact) : undefined),
         ),
       ),
     'messaging/reply': async ({ re, to, ...carried }: RouteInput['messaging/reply'], caller: Caller) =>
+      (carried.x && deps.blocks(carried.x, caller)) ||
       messageAnswer(
         await written(
           caller,
           (_, a) => {
             const ws = sendAddresses(a.w, to, carried.text)
-            return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }), ...viaOf(caller) }
+            return isError(ws) ? ws : { t: 'reply', ...a, re, ...carried, ...(ws && { to: ws }), ...viaOf(caller), ...asOf(caller) }
           },
           (fact, state) => (fact.t === 'reply' ? authorFollow(state, fact) : undefined),
         ),

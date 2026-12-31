@@ -17,6 +17,8 @@ import { openWriter } from '../src/messaging/writer.ts'
 import { addresseesOf, authorFollow, isSettled, suggestionNames } from '../src/messaging/desk.ts'
 import { absolutePath, documentHome, type Checkout } from '../src/messaging/documents.ts'
 import { mentionsIn } from '../src/shared/mentions.ts'
+import { blockRulings, MESSAGE_SHAPES, type Provider } from '../src/messaging/blocks.ts'
+import type { Manifest } from '../src/shared/extensions.ts'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'messaging')
 const S = '20261221-080102-a1b2'
@@ -386,4 +388,18 @@ test("a message's addressees are each worker once, its author never: a self-ment
   assert.deepEqual(addresseesOf(S, [M, S, M, 'user']), [M, 'user'])
   assert.deepEqual(addresseesOf('user', ['user', M]), [M])
   assert.equal(addresseesOf(S, []), undefined)
+})
+
+test("messaging: a message's x block off the shape its place declares, or where it declares none, is refused from the rule's tower on and warned below", () => {
+  const shape = { type: 'object', required: ['verdict'], properties: { verdict: { enum: ['ship', 'rethink'] } } }
+  const manifest = (tower: string): Manifest => ({ id: 'reviews', version: '1.0', title: 'Reviews', requires: { tower }, verbs: { verdict: { input: {}, reply: {}, scope: 'system', message: shape } } }) as Manifest
+  const at = (tower: string) => (cap: string): Provider | undefined => (cap === 'reviews' ? { id: 'reviews', manifest: manifest(tower) } : undefined)
+  const verdict = { cap: 'reviews', at: 'verbs.verdict' }
+  const now = at(MESSAGE_SHAPES)
+  assert.deepEqual(blockRulings({ reviews: { verdict: 'ship' } }, verdict, now), [], 'a block on its shape, from its place')
+  assert.deepEqual(blockRulings({ reviews: { verdict: 'maybe' } }, verdict, now).map((r) => r.t === 'refused' && r.error.code), ['invalid'])
+  assert.deepEqual(blockRulings({ reviews: { verdict: 'ship' } }, { cap: 'reviews', at: 'verbs.note' }, now).map((r) => r.t === 'refused' && r.error.code), ['invalid'], 'a place declaring no message writes none')
+  const old = blockRulings({ reviews: { verdict: 'maybe' } }, verdict, at('2.0'))
+  assert.deepEqual(old.map((r) => r.t === 'warned' && [r.id, r.path]), [['reviews', 'verbs.verdict.message']])
+  assert.deepEqual(blockRulings({ reviews: { verdict: 'ship' } }, { cap: 'chime', at: 'start' }, at('2.0')).map((r) => r.t === 'refused' && r.error.code), ['refused'], 'whatever its manifest requires, no other code writes it')
 })

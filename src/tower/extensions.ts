@@ -19,6 +19,7 @@ import { skillsIn } from '../skills.ts'
 import { escapesIn, escapeWords, type OutsideError } from '../inside.ts'
 import type { Skill } from '../shared/skills.ts'
 import { claimOf, type Claim } from '../messaging/subjects.ts'
+import { blockRulings } from '../messaging/blocks.ts'
 import { importFresh } from '../fresh-imports.ts'
 import { rendererRegions } from '../renderers.ts'
 import '../lent-modules.ts'
@@ -271,6 +272,16 @@ export const extensions = defineResource({
           for (const message of lacks) if (!a.problems.some((p) => p.message === message)) record(a.id, { lane: 'launch', level: 'warn', code: 'invalid', message, at: Date.now(), path: 'skills' })
           return skills.map((s) => ({ cap: a.provides, ...s }))
         }),
+      /**
+       * Why a message's extension data written by `caller` is refused, by the rule of `messaging/blocks.ts`, or
+       * `undefined` when it may be written: a warning the rule gives instead is recorded as its writer's problem.
+       */
+      messageBlocks: (x: Record<string, unknown>, caller: Caller): ApiError | undefined => {
+        const providerOf = (cap: string) => [...held.resolved.accepted.values()].find((a) => a.provides === cap)
+        const rulings = blockRulings(x, caller.as, providerOf)
+        for (const r of rulings) if (r.t === 'warned') record(r.id, { lane: laneAt(r.path), level: 'warn', code: 'invalid', message: r.message, path: r.path, at: Date.now() })
+        return rulings.find((r) => r.t === 'refused')?.error
+      },
       /** The URLs the running extensions' own subject kinds claim, in resolved order. */
       claims: (): Claim[] =>
         running().flatMap(({ a }) =>
@@ -695,6 +706,12 @@ async function startExtension(a: Accepted, hash: string, deps: Deps): Promise<In
     dispose()
     throw asError(err)
   }
+}
+
+/** The lane of a problem with the `message` declared at `path` of a manifest: of the place whose code writes it. */
+const laneAt = (path: string): ProblemLane => {
+  const lanes: Record<string, ProblemLane> = { verbs: 'verb', reads: 'read', answers: 'hook', around: 'around', triggers: 'trigger', slots: 'trigger' }
+  return path === 'message' ? 'start' : lanes[path.slice(0, path.indexOf('.'))]!
 }
 
 /**

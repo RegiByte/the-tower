@@ -3,6 +3,8 @@
  * JSON object per line, tagged by `t`, numbered by `n`, one counter over the whole log: a message's id is its `n`.
  */
 
+import type { Boundary } from '../shared/extensions.ts'
+
 /** A reference inside a message: it points at something and adds nobody to its audience. */
 export type Ref =
   | { t: 'message'; m: number; quote?: string }
@@ -20,10 +22,12 @@ type Carried = {
   to?: string[]
   /** The author's own pending messages this one clears, published together with it. */
   ack?: number[]
-  /** Author data by extension, carried and never read. */
+  /** Data by extension, `x.<cap>` written only by `<cap>`'s own code (`messaging/blocks.ts`). */
   x?: Record<string, unknown>
   /** The extension verbs a nested call passed through. */
   via?: string[]
+  /** Where the extension code that wrote it runs, when an extension's did: what its `x` block is checked against. */
+  as?: Boundary
 }
 
 export type ChannelFact = Stamped & { t: 'channel'; name: string; about: string }

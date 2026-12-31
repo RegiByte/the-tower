@@ -237,7 +237,7 @@ const carried = {
   refs,
   to: z.array(id).optional().describe('Who it is addressed to: `@CALLSIGN` (the one worker on duty holding it, else the one worker that ever held it), `@user`, or a worker key. Each gets it in their pending.'),
   ack: z.array(messageNumber).optional().describe("Messages of the caller's own pending this one clears, published with it or not at all. One already cleared is no error; one that never reached the caller is."),
-  x: z.record(z.string(), z.unknown()).optional().describe('Data by extension, carried and never read by the tower.'),
+  x: z.record(z.string(), z.unknown()).optional().describe("Data by extension, `x.<cap>` written only by `<cap>`'s own code, on the shape the place it runs at declares as `message`: refused from anyone else (since 2.%NEXT:tower%)."),
 }
 
 /** Who a message reached, by worker: its name now, whether it is on duty and whether its session runs, so a sender sees mail to a worker that isn't running for what it is. */

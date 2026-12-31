@@ -234,6 +234,26 @@ const start: Start = (ctx) => {
 }
 ```
 
+**A message's extension data** (since 2.%NEXT:tower%). A message's `x.<capability>` is that capability's, and only
+its own code writes it: a post by hand, by a script or by another extension's code that carries it is refused
+(`refused`), naming the verbs that write it. Each call an extension's code makes carries where that code runs,
+`ctx.caller.as` (`{cap, at}`), set by the tower and never taken from a request: `at` is the manifest's place of the
+handler (`verbs.<name>`, `reads.<path>`, `answers.<hook>`, `around.<target>`, `triggers.board`, `slots.<name>`), or
+`start` for start code and what it registers (`on`, `every`), a `call` captured at start included. That place
+declares the block's shape as `message`, a JSON Schema, and the root's `message` is start code's:
+
+```json
+"verbs": { "verdict": { "message": { "type": "object", "required": ["verdict"], "properties": { "verdict": { "enum": ["ship", "rethink"] } } }, … } },
+"triggers": { "board": { "message": { "type": "object", "required": ["moved"], "properties": { "moved": { "type": "string" } } } } },
+"message": { "type": "object", "properties": { "phase": { "type": "string" } } }
+```
+
+A block off its place's shape, or written where none is declared, is refused (`invalid`) once the manifest requires
+this tower or a later one; below that it is a warning on the extension, at the place's `message`, and the write goes
+through. So a reader of `x.<capability>` reads data its capability wrote, in a shape it declared, and a verb that
+declares a note's shape can't write a verdict's. The message records the place as `as`; one written before the rule
+has none, and a reader that trusted such a block by its `via` keeps that check for it.
+
 To catch up after time offline, keep the last `n` you read in a stream of your own and read `messaging/facts` past it
 on `ctx.every`: `through` is your next cursor, the home filter (`home: 'channel:'`) narrowing the facts and not the
 cursor. Derive what you already did from the log, not your cursor: your own messages are `messaging/sent` (a reply's

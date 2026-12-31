@@ -1347,6 +1347,24 @@ test('server: an extension reaches only the core and what it declares', async ()
   assert.equal(errorCode(await post('chime/ask', { verb: 'tower/nothing' })), 'not_found')
 })
 
+test("server: a message's x.<cap> is written only by <cap>'s own code, from a place declaring its shape, which a manifest older than the rule is warned of", async () => {
+  const asWorker = { 'tower-session': SESSION, 'tower-client': 'cli' }
+  const home = { home: SHOWN, text: 'Shipped.' }
+  const forged = await post('messaging/post', { ...home, x: { reviews: { verdict: 'ship', heads: [] } } }, asWorker)
+  assert.equal(errorCode(forged), 'refused', 'a post by hand writes no x')
+  assert.match(JSON.parse(forged.body).message, /^Only the code of reviews writes x\.reviews: leave x\.reviews out, or write it with a verb of reviews that does: .*`tower x reviews verdict`/)
+  const borrowed = await post('chime/ask', { verb: 'messaging/post', input: { ...home, x: { reviews: { verdict: 'ship', heads: [] } } } })
+  assert.equal(errorCode(borrowed), 'refused', "another extension's code writes no x of reviews")
+  assert.match(JSON.parse(borrowed.body).message, /this message comes from the code at verbs\.ask of chime/)
+  const undeclared = await post('chime/ask', { verb: 'messaging/post', input: { ...home, x: { chime: { rang: 1 } } } })
+  assert.equal(undeclared.status, 200, undeclared.body)
+  const written = JSON.parse((await get(`/messaging/thread/m${JSON.parse(undeclared.body).n}`)).body).messages[0]
+  assert.deepEqual([written.x, written.as], [{ chime: { rang: 1 } }, { cap: 'chime', at: 'verbs.ask' }], 'the message says the code that wrote it')
+  const read: Reads['extensions'] = JSON.parse((await get('/extensions')).body)
+  const warned = read.extensions.find((e) => e.id === 'chime')!.problems.find((p) => p.path === 'verbs.ask.message')
+  assert.deepEqual([warned?.lane, warned?.level], ['verb', 'warn'], 'a manifest requiring a tower before the rule is warned, and its write goes through')
+})
+
 test("server: a verb runs through the chain around it, the dependent's link outside its owner's, each link's input parsed again by the verb's schema", async () => {
   const read: Reads['extensions'] = JSON.parse((await get('/extensions')).body)
   assert.deepEqual([read.chains['chime/ring'], read.chains['tower/collection/create']], [['pulse', 'chime'], ['pulse']])
