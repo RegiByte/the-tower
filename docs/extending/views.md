@@ -258,8 +258,9 @@ when its work is done. [`extensions/titles`](../../extensions/titles/) is a shor
 
 **The glance region.** `board.glance` (since 2.205) holds one view at `glance` scale: a block whose height
 the view asking for it sets, showing the top of a subject as a picture, cut at the block's foot, with nothing in it to
-press, pick or read about. Messages asks for one at the top of a document's or an image's discussion,
-`kit.region(el, 'board.glance', subject)`, so the discussion shows what it is about. The core's views by type draw it:
+press, pick or read about. Messages asks for one at the top of a document's or an image's discussion, and of a
+subject's home (a checkout's review, drawn by the reviews extension's `glance`), `kit.region(el, 'board.glance', subject)`,
+so the discussion shows what it is about. It takes a view on any subject's kind. The core's views by type draw it:
 a markdown document's first screen faded at the cut, a page framed with a hard edge, an image fitted whole, text as
 written, a video's first frame. A view of yours lands there by declaring `"scales": ["glance"]` and reading
 `ctx.scale === 'glance'` to draw its subject's body alone: no head, toolbar, notes or regions of its own. The block is
