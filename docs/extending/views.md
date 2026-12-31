@@ -37,7 +37,9 @@ What the schema leaves to say:
   source in the block's region, and a diagram view offered there replaces it. An element holding nothing says "nothing
   here draws…" instead, or is hidden at `row` scale. Closing the region leaves the element its fallback, so empty an
   element that holds a placeholder before asking. While a view is mounted the fallback is out of the page: to change
-  it, keep its nodes and change those, and never rewrite the element while the region holds it.
+  it, keep its nodes and change those, and never rewrite the element while the region holds it. The region picks
+  again only when you `update` its handle: update it with each board, or it keeps what it first picked through an
+  "Open with" pick or an extension turned off.
 - `keys`: on a view that is a worker's tab (`on` holds `card`, `scales` holds `pane`), a bound chord makes the tab a
   pane (`panesOf` in `/lib/keys.js`), opened from a terminal too, on the worker in focus, else the main pane's. With
   no worker on screen it does nothing, unless focus is on another subject the view is on. A renderer that draws no
