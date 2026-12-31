@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import type { DiffFile, RepoChanges } from '../src/shared/repo-changes.ts'
 import { anchorState, appended, bodyProblem, givesVerdict, landingProblems, landingProblemText, nextNumber, parseThread, printThread, THE_USER, unseenBy, type Anchor, type Carries, type Message } from '../extensions/reviews/client/reviews.ts'
+import { glanceProblems, glanceProblemText, landingProblems as roundProblems, landingProblemText as roundProblemText, NOTE_VERB, RESOLVED, VERDICT_VERB, type Finding, type Head, type Judge, type Round, type RoundMessage } from '../extensions/reviews/client/rounds.ts'
+import type { Verdict } from '../extensions/reviews/client/reviews.ts'
 
 /** Written by `review/append` on the sandbox: an anchored note, a reply, a diff quote beside a plain one, a bare anchor. */
 const text = readFileSync(new URL('./fixtures/review-thread.md', import.meta.url), 'utf8')
@@ -196,4 +198,102 @@ test('review mail: a send closes a round only when the notes it points to hold t
   assert.equal(givesVerdict(thread, [1], REVIEWER), false, 'notes without a verdict copy no hirer')
   assert.equal(givesVerdict(thread, [3], REVIEWER), false, 'another worker\'s verdict is not the sender\'s')
   assert.equal(givesVerdict(thread, [4], REVIEWER), false, 'a verdict mentioned in prose is none')
+})
+
+const R = 'r-session'
+const SHA = (c: string) => c.repeat(40)
+const HEAD = { repo: 'lab', sha: SHA('a') }
+const EARLIER = SHA('e')
+
+/** A round's messages built in order, numbered from 1, each a minute after the last. */
+const roundOf = (...made: Partial<RoundMessage>[]): Round => ({
+  root: 1,
+  messages: made.map((m, i) => ({ n: i + 1, w: R, at: new Date(Date.UTC(2026, 11, 31, 10, i)).toISOString(), text: `m${i + 1}`, ...m, author: m.author ?? { w: m.w ?? R, name: (m.w ?? R).toUpperCase() } })),
+})
+const verdict = (verdict: Verdict, heads: Head[], more: Partial<RoundMessage> = {}): Partial<RoundMessage> => ({ x: { reviews: { verdict, heads } }, via: [VERDICT_VERB], ...more })
+const finding = (finding: Finding, heads: Head[], more: Partial<RoundMessage> = {}): Partial<RoundMessage> => ({ x: { reviews: { finding, heads } }, via: [NOTE_VERB], ...more })
+const resolved = (w: string, minute: number) => ({ labels: [{ word: RESOLVED, by: { w, name: w.toUpperCase() }, at: new Date(Date.UTC(2026, 11, 31, 11, minute)).toISOString() }] })
+/** git as the landing sees it: every head named carries to `HEAD` unless `changed` names it, and holds its patches. */
+const judge = (changed: string[] = []): Judge => ({ carries: (sha) => (sha === HEAD.sha || !changed.includes(sha) ? 'same' : 'changed'), holds: (sha) => (changed.includes(sha) ? 'other' : 'holds') })
+const ruled = (round: Round, side = ['a'], head = HEAD, git = judge()) => roundProblems(round, side, head, git).map((p) => p.t)
+
+test('review round: a hold and an unanswered finding refuse, an answer and a later ship land (S-01)', () => {
+  const held = roundOf({ text: 'Root.' }, finding('bug', [{ repo: 'lab', sha: EARLIER }], { re: 1 }), verdict('fix first', [{ repo: 'lab', sha: EARLIER }], { re: 1 }))
+  assert.deepEqual(ruled(held, ['a'], HEAD, judge([EARLIER])), ['no-ship'], 'a finding on an earlier head whose patches the head no longer holds holds nothing')
+  assert.deepEqual(ruled(held), ['held', 'unanswered'])
+  const answered = roundOf(...held.messages, { w: 'a', re: 2, text: 'Fixed in the head.' }, verdict('ship', [HEAD]))
+  assert.deepEqual(ruled(answered), [])
+  assert.match(roundProblemText(roundProblems(held, ['a'], HEAD, judge())[1]), /^m2 bug by R-SESSION has no answer from the author's side: `tower x reviews note --re m2`/)
+})
+
+test("review round: the author's side never ships its own work, whoever on it writes the verdict (S-04, S-09)", () => {
+  const own = roundOf({ text: 'Root.' }, verdict('ship', [HEAD], { w: 's' }))
+  assert.deepEqual(ruled(own, ['a', 's']), ['no-ship'], "a successor's ship doesn't count")
+  assert.deepEqual(ruled(roundOf(...own.messages, verdict('ship', [HEAD])), ['a', 's']), [])
+  const two = roundOf(verdict('ship', [HEAD]), verdict('rethink', [HEAD], { w: 'b' }))
+  assert.deepEqual(ruled(two), ['held'], 'the latest verdict from outside the side wins')
+  const again = roundOf(...two.messages, verdict('ship', [HEAD]), verdict('ship', [HEAD], { w: 'a' }), verdict('fix first', [HEAD], { w: 'a' }))
+  assert.deepEqual(ruled(again), [], "the author's verdicts never count")
+})
+
+test('review round: a verdict names a head per repo, and each repo lands on its own (S-05)', () => {
+  const api = { repo: 'lab-api', sha: SHA('b') }
+  const both = roundOf(verdict('ship', [HEAD, api]))
+  assert.deepEqual([ruled(both), ruled(both, ['a'], api)], [[], []])
+  const moved = { repo: 'lab-api', sha: SHA('c') }
+  const refused = roundProblems(both, ['a'], moved, judge([api.sha]))
+  assert.deepEqual(refused.map((p) => p.t), ['no-ship'])
+  assert.doesNotMatch(roundProblemText(refused[0]), /fetch/, 'nothing asks to fetch another repo')
+  assert.deepEqual(ruled(roundOf(verdict('ship', [{ repo: 'lab', sha: SHA('d') }])), ['a'], api), ['no-ship'], "a ship of one repo says nothing of another's head")
+})
+
+test("review round: only a mark from outside the author's side withdraws a hold, and nothing but a later verdict withdraws a ship (S-06, S-07)", () => {
+  const hold = (marks: object = {}) => roundOf({ text: 'Root.' }, verdict('fix first', [HEAD], marks))
+  assert.deepEqual(ruled(hold(resolved('a', 1))), ['held'], "the author can't clear a reviewer's hold")
+  assert.deepEqual(ruled(hold(resolved('user', 1))), ['no-ship'], 'a resolution never stands in for a ship')
+  assert.deepEqual(ruled(hold()), ['held'], 'taking the mark off brings the hold back')
+  const shipped = roundOf(verdict('ship', [HEAD], resolved('user', 1)))
+  assert.deepEqual(ruled(shipped), [], '`resolved` on a ship changes nothing')
+  const second = roundOf(...shipped.messages, verdict('fix first', [HEAD]))
+  assert.deepEqual(ruled(second), ['held'])
+  assert.deepEqual(ruled(roundOf(...shipped.messages, verdict('fix first', [HEAD], resolved('user', 2)))), [], 'once the hold is withdrawn the earlier ship is the latest again')
+})
+
+test("review round: the user's verdict holds, the user's ship never counts, and a field no reviews verb wrote counts for nothing (S-08, S-16)", () => {
+  const shipped = roundOf(verdict('ship', [HEAD]), verdict('fix first', [], { w: 'user' }))
+  assert.deepEqual(ruled(shipped), ['held'], "a hold naming no head holds every head")
+  assert.deepEqual(ruled(roundOf(...shipped.messages, verdict('ship', [HEAD], { w: 'user' }))), ['held'])
+  assert.deepEqual(ruled(roundOf(...shipped.messages, verdict('ship', [HEAD]))), [])
+  assert.deepEqual(ruled(roundOf(verdict('ship', [HEAD], { via: ['messaging/post'] }))), ['no-ship'], 'a ship posted by hand')
+  assert.deepEqual(ruled(roundOf(verdict('ship', [HEAD], { w: 'x:pulse' }))), ['no-ship'], "an extension's ship")
+  assert.deepEqual(ruled(roundOf(verdict('ship', [HEAD]), finding('bug', [HEAD], { via: [VERDICT_VERB] }))), [], 'a finding the verdict verb wrote is none')
+})
+
+test('review round: a ship carries to a head with the same patches, a finding holds only a head holding the commit it read (S-19, m13889)', () => {
+  const a = SHA('1')
+  const b = { repo: 'lab', sha: SHA('2') }
+  const round = roundOf(verdict('ship', [{ repo: 'lab', sha: a }]), finding('risk', [{ repo: 'lab', sha: a }]))
+  assert.deepEqual(ruled(round), ['unanswered'], "a rebased head of the same PR carries the ship and holds the risk")
+  assert.deepEqual(ruled(round, ['a'], b, { carries: () => 'changed', holds: () => 'other' }), ['no-ship'], "another PR of the checkout needs its own ship, and a's risk doesn't hold it")
+  assert.deepEqual(roundProblems(round, ['a'], b, { carries: () => 'missing', holds: () => 'missing' }).map((p) => p.t), ['no-ship', 'unanswered'], 'a commit the clone lacks holds, failing closed')
+})
+
+test('review round: where only the author wrote, every message must be resolved', () => {
+  const alone = roundOf({ w: 'a', text: 'A risk left for the next reader.' }, { w: 'a', re: 1, text: 'And another.' })
+  assert.deepEqual(roundProblems(alone, ['a'], HEAD, judge()), [
+    { t: 'open', m: 1, by: 'A', line: 'A risk left for the next reader.' },
+    { t: 'open', m: 2, by: 'A', line: 'And another.' },
+  ])
+  assert.deepEqual(ruled(roundOf({ w: 'a', text: 'Note.', ...resolved('a', 5) }, { w: 'a', re: 1, text: 'Before the mark.' })), [], 'a reply settled with what it answers')
+})
+
+test('review round: a glance calls a head ready only on a ship of exactly it, leaving a verdict on another head to the lander', () => {
+  const present = () => true
+  const on = (sha: string) => [{ repo: 'lab', sha }]
+  assert.deepEqual(glanceProblems(roundOf(verdict('ship', [HEAD])), ['a'], HEAD, present), [])
+  assert.deepEqual(glanceProblems(roundOf(verdict('ship', on(EARLIER))), ['a'], HEAD, present).map((p) => p.t), ['no-ship', 'undecided'])
+  const later = glanceProblems(roundOf(verdict('ship', [HEAD]), verdict('fix first', on(EARLIER))), ['a'], HEAD, present)
+  assert.deepEqual(later, [{ t: 'undecided', m: 2, by: 'R-SESSION', verdict: 'fix first', sha: EARLIER }], 'a later hold on another head may carry')
+  assert.match(glanceProblemText(later[0]), /tool:land decides/)
+  assert.deepEqual(glanceProblems(roundOf(verdict('ship', [HEAD]), finding('bug', on(EARLIER))), ['a'], HEAD, present).map((p) => p.t), ['unanswered'], 'a finding on any head the repository holds holds')
 })
