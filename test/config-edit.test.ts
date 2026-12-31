@@ -108,6 +108,7 @@ test('an edit bringing a new problem is refused, a warning included; problems th
   refused(checkedEdit(CONFIG, { t: 'add', key: ['extentions'], value: {} }), 'config')
   refused(checkedEdit(CONFIG, { t: 'add', key: ['projects', 'lab', 'colour'], value: 'red' }), 'config')
   refused(checkedEdit(CONFIG, { t: 'set', key: ['projects', 'lab', 'hub'], value: '/no/such/folder', was: HUB }), 'config')
+  refused(checkedEdit(CONFIG, { t: 'add', key: ['extensions', 'ghost'], value: { path: '/no/such/ext' } }), 'config')
   const failing = { ...CONFIG, projects: { ...CONFIG.projects, broken: { name: 'Broken', hub: '/no/such/folder', repos: [] } } }
   const warned = { ...failing, colour: 'red' } as Config
   const done = ok(checkedEdit(warned, { t: 'add', key: ['projects', 'new'], value: { name: 'New', hub: HUB, repos: [] } }))
