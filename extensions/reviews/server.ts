@@ -262,12 +262,12 @@ const start: Start = (ctx) => {
    * A hire `--on` another checkout, written on that checkout's round as the hirer, addressed to nobody: the reviews field
    * that puts the worker reviewed on the round's author's side (`hiredOf`), read by every round read and landing.
    */
-  const writeHire = async (c: CallCtx, author: Card, reviewerId: string, worktree: string, on: string | undefined): Promise<ApiError | undefined> => {
+  const writeHire = async (c: CallCtx, author: Card, reviewerId: string, on: string | undefined): Promise<ApiError | undefined> => {
     if (on === undefined || on === author.checkout) return undefined
     const got = await roundFor(c, author.project, on)
     if (isApiError(got)) return got
     const reviewer = c.cards().find((x) => x.id === reviewerId)!
-    const hired: Hired = { reviewer: workerKeyOf(reviewer), of: workerKeyOf(author), worktree }
+    const hired: Hired = { reviewer: workerKeyOf(reviewer), of: workerKeyOf(author), worktree: author.checkout }
     const text = `${reviewer.callsign} reviews ${author.callsign}'s work, done in worktree ${author.checkout}, on this round, so ${author.callsign} is on its author's side here.`
     const done = await writeRound(c, got.floor, got.round, callerCard(c.caller), { anchors: [], to: [], x: { [CAP]: { hired } }, text })
     return isApiError(done) ? done : undefined
@@ -519,7 +519,7 @@ const start: Start = (ctx) => {
         if (refused) return refused
         const hired = await hireReviewer({ project, of, by, tell, on, launch }, c.call, c.cards())
         if (isApiError(hired)) return hired
-        return (await writeHire(c, hired.author, hired.reply.id, hired.reply.cut.name, on)) ?? hired.reply
+        return (await writeHire(c, hired.author, hired.reply.id, on)) ?? hired.reply
       },
       review: async ({ of, tell, on, cwd, cut, prompt, project, ...launch }: Pick<Hire, 'of' | 'tell' | 'on'> & Launch & Pinned, c: CallCtx) => {
         const { call, caller, cards } = c
@@ -528,7 +528,7 @@ const start: Start = (ctx) => {
         const hired = await hireReviewer({ project: callerCard(caller)?.project, of, tell, on, by: caller.t === 'worker' ? caller.id : undefined, launch }, call, cards())
         if (isApiError(hired)) return hired
         const { reply, author } = hired
-        const unwritten = await writeHire(c, author, reply.id, reply.cut.name, on)
+        const unwritten = await writeHire(c, author, reply.id, on)
         if (unwritten) return unwritten
         const reviewer = cards().find((x) => x.id === reply.id)!
         const elsewhere = on !== undefined && on !== author.checkout ? ` It writes on checkout ${on}'s review.` : ''
