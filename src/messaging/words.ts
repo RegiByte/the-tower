@@ -33,6 +33,10 @@ const CARRIED = [
 
 const ON = field('on', 'string', 'A thread by any message number of its root (`m412`), `#channel`, `./path` or an absolute path (that document), or a home key.', { required: true })
 
+/** How send reads the arguments after its home: the rule `addressed` keeps. */
+const RECIPIENTS =
+  "The arguments right after the home that name workers (`@CALLSIGN`, `@user`, a worker key, or bare: the callsign of a worker on duty, the user's name) are each a --to, so `tower m send @ARYA-50 @JEEVES-79 <<'EOF' … EOF` is one message both get and answer under. The first argument that names no one starts the text; text that is only a callsign goes on stdin or after `--`."
+
 const RECOVER_SEND = 'If the command says "Send unconfirmed", check `tower m sent` before sending again: a second send may post twice.'
 
 /** How every word recovers from the refusals any of them can meet: said once, after the words. */
@@ -48,8 +52,8 @@ const word = ({ description, ...w }: Omit<Word, 'scope' | 'positional'> & { posi
 /** Every word of `tower m`, in the order `tower m` lists them. `name` is the verb or read it calls. */
 export const MESSAGING_WORDS: Word[] = [
   word({ kind: 'read', name: 'pending', word: 'pending', fields: [field('worker', 'string', "Whose: `@CALLSIGN`, `@user` or a worker key. Yours when left out.")], description: 'What still waits for you, oldest first, each with why it reached you. Clear what you have dealt with, or every later look lists it again: reply to one that asks something of you, `tower m ack` or react to one that asks nothing.' }),
-  word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox; the user writing to `@CALLSIGN` writes from their own inbox to that worker), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED, field('dry-run', 'boolean', 'Preview recipients and mentions without sending. Use a message number as the home to preview a reply.')], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is off duty or not running. Opening one at a channel or a document follows its thread, so every answer in it reaches you. ${RECOVER_SEND}` }),
-  word({ kind: 'verb', name: 'reply', word: 'reply', positional: ['m', 'text'], stdin: 'text', fields: [MESSAGE, ...CARRIED, field('keep', 'boolean', 'Leave the message you answer in your pending; by default the reply clears it when it is there.')], description: `Answer a message in its thread; its author gets it. ${RECOVER_SEND}` }),
+  word({ kind: 'verb', name: 'post', word: 'send', positional: ['home', 'text'], stdin: 'text', fields: [field('home', 'string', 'Where the thread opens: `#channel`, `@CALLSIGN` or `@user` (their inbox; the user writing to `@CALLSIGN` writes from their own inbox to that worker; a callsign on duty or the user\'s name can be written bare), `./path` or an absolute path (that document), or a home key.', { required: true }), ...CARRIED, field('dry-run', 'boolean', 'Preview recipients and mentions without sending. Use a message number as the home to preview a reply.')], description: `Open a thread. It reaches the home's followers, an inbox's owner and each --to, never you; the answer names who it reached and whether each is off duty or not running. Opening one at a channel or a document follows its thread, so every answer in it reaches you. ${RECIPIENTS} ${RECOVER_SEND}` }),
+  word({ kind: 'verb', name: 'reply', word: 'reply', positional: ['m', 'text'], stdin: 'text', fields: [MESSAGE, ...CARRIED, field('keep', 'boolean', 'Leave the message you answer in your pending; by default the reply clears it when it is there.')], description: `Answer a message in its thread; its author gets it. The arguments after the message that name workers each reach one, as --to does: \`tower m reply m412 @JEEVES-79 <<'EOF' … EOF\`, read as \`tower m send\` reads them. ${RECOVER_SEND}` }),
   word({ kind: 'read', name: 'read', word: 'read', positional: ['what'], fields: [field('what', 'string', '`m412` (its thread, who it reached and who hasn\'t cleared it, and why), `#channel`, `@CALLSIGN` or `@user` (your direct messages with them; the user naming themself reads their inbox), a path, or a home key.', { required: true }), ...PAGE], description: 'Read a thread, a home or a conversation, in order, times in this machine\'s time with how long ago.' }),
   word({ kind: 'read', name: 'threads', word: 'threads', positional: ['q'], fields: [
     field('q', 'string', 'Text anywhere in a thread, ignoring case. Digits also find a post or reply by number first. Prefix with m for just that thread.'),
@@ -159,6 +163,91 @@ const carriedOf = (input: Record<string, unknown>, cwd: string): Record<string, 
 const query = (input: Record<string, unknown>, names: string[]) => {
   const q = new URLSearchParams(names.filter((n) => input[n] !== undefined).map((n) => [n, String(input[n])])).toString()
   return q ? `?${q}` : ''
+}
+
+/** Whom a bare name addresses: the callsigns of the workers on duty, and the user's name, as the board has them now. */
+export type OnDuty = { callsigns: ReadonlySet<string>; user: string }
+
+/** A name as callsigns are minted: capitals, a dash and its number. */
+const CALLSIGN = /^[A-Z][A-Z0-9_]*-\d+$/
+
+/** One word that could name someone bare, which only the board can tell. */
+const BARE = /^[\w-]+$/
+
+/** The words that address someone by their own shape: `@CALLSIGN`, `@user`, `@<worker key>`, `#channel`. */
+const ADDRESS = /^(?:@[\w-]+|#[a-z0-9-]+)$/
+
+/** The argument an option takes, so the words after it are counted rightly as an option's or a free one. */
+const takesValue = (w: Word, arg: string) => !arg.includes('=') && w.fields.find((f) => f.name === arg.slice(2))?.takes !== 'boolean'
+
+/** The address a bare name is, the user's name as `@user`; a callsign no worker on duty holds is refused with the fix. */
+const bareAddress = (word: string, onDuty: OnDuty, asText: string): string | undefined | Bad => {
+  if (onDuty.callsigns.has(word)) return `@${word}`
+  if (word.toLowerCase() === onDuty.user.toLowerCase()) return '@user'
+  if (CALLSIGN.test(word)) return { t: 'bad', message: `No worker on duty is named ${word}`, fix: `\`@${word}\` addresses a worker off duty too; \`tower agents --all\` lists those on duty${asText}` }
+  return undefined
+}
+
+/** Whether a send's or a reply's leading arguments hold a bare word that the workers on duty decide (`addressed`). */
+export const namesBare = (w: Word, args: string[]): boolean => {
+  if (w.name !== 'post' && w.name !== 'reply') return false
+  let free = 0
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    if (arg === '--') return false
+    if (arg.startsWith('--')) {
+      if (takesValue(w, arg)) i++
+      continue
+    }
+    if ((free > 0 || w.name === 'post') && BARE.test(arg)) return true
+    if (free > 0 && !ADDRESS.test(arg)) return false
+    free++
+  }
+  return false
+}
+
+/**
+ * A send's or a reply's arguments with its recipients made options: the free arguments right after the home (or the
+ * message answered) that name someone are each a `--to`, up to the first that names no one, which starts the text, or
+ * `--`. A bare callsign of a worker on duty names it, and the user's name names `@user`, at the home too. A thread
+ * opens at one home, so a channel named after the home is refused.
+ */
+export const addressed = (w: Word, args: string[], onDuty: OnDuty): string[] | Bad => {
+  if (w.name !== 'post' && w.name !== 'reply') return args
+  const out: string[] = []
+  let free = 0
+  let home = ''
+  let leading = true
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    if (arg === '--') {
+      out.push(...args.slice(i))
+      break
+    }
+    if (arg.startsWith('--')) {
+      out.push(arg)
+      if (takesValue(w, arg) && i + 1 < args.length) out.push(args[++i])
+      continue
+    }
+    if (free++ === 0) {
+      const named = w.name === 'post' && BARE.test(arg) ? bareAddress(arg, onDuty, '') : undefined
+      if (isBad(named)) return named
+      home = named ?? arg
+      out.push(home)
+      continue
+    }
+    const to = !leading ? undefined : ADDRESS.test(arg) ? arg : BARE.test(arg) ? bareAddress(arg, onDuty, `; to send "${arg}" as the text, put \`--\` before it`) : undefined
+    if (isBad(to)) return to
+    if (to === undefined) {
+      leading = false
+      out.push(arg)
+    } else if (to.startsWith('#')) {
+      return w.name === 'post'
+        ? { t: 'bad', message: `A thread opens at one home, and ${to} came after ${home}`, fix: `name the channel first and the workers after it: tower m send '${to}' @CALLSIGN …` }
+        : { t: 'bad', message: `A reply stays in the thread it answers: ${to} can't be added to it`, fix: `open a thread there instead: tower m send '${to}' …` }
+    } else out.push('--to', to)
+  }
+  return out
 }
 
 /** A path a document is named by, made absolute against `cwd`: the tower runs elsewhere. */

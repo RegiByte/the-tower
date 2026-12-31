@@ -21,7 +21,7 @@ import { callerHeaders, type Replies } from './shared/api.ts'
 import type { Flow, OpenStage, Stage } from './shared/flows.ts'
 import { nextSlot, ruleWords, slotWords } from './shared/slots.ts'
 import { capabilityOf, FACT_DOOR, type Deprecated, type ExtensionView } from './shared/extensions.ts'
-import { MESSAGING_WORDS, printed, requestOf, wordHelp, wordsHelp } from './messaging/words.ts'
+import { addressed, MESSAGING_WORDS, namesBare, type OnDuty, printed, requestOf, wordHelp, wordsHelp } from './messaging/words.ts'
 import { helpLines, jsonArgument, jsonRefusal, missingLine, parseWord, printedOf, readUrl, stdinConflict, unknownWordLines, usageOf, wordNamed, type Word } from './shared/cli-words.ts'
 import { renderersOf } from './renderers.ts'
 import { contributedIn } from './extensions.ts'
@@ -122,6 +122,11 @@ const boardWhere = async (holds: (board: Board) => boolean, signal: AbortSignal 
 
 /** The board the tower published last. */
 const readBoard = (): Promise<Board> => boardWhere(() => true, undefined)
+
+/** Whom a bare name in `tower m send` or `reply` can address, read from the board. */
+const onDutyOf = (board: Board): OnDuty => ({ callsigns: new Set(board.floors.flatMap((f) => f.cards).filter((c) => c.onDuty).map((c) => c.callsign)), user: board.user.name })
+
+const NO_ONE: OnDuty = { callsigns: new Set(), user: '' }
 
 /** How long `tower hire` waits for a board that shows its new worker: the tower publishes one within its debounce of tracking the session. */
 const HIRED_CARD_WAIT_MS = 10_000
@@ -1164,7 +1169,9 @@ export const WORKER_RUNS: Record<VerbOf<'worker'>, Run> = {
       const { fix } = unknownWordLines('m', MESSAGING_WORDS, name)
       throw new CliError(`tower m has no word "${name}"`, fix.replace('`tower x m`', '`tower m`'))
     }
-    const parsed = parseWord('tower m', word, args)
+    const given = addressed(word, args, namesBare(word, args) ? onDutyOf(await readBoard()) : NO_ONE)
+    if (!Array.isArray(given)) throw new CliError(given.message, given.fix)
+    const parsed = parseWord('tower m', word, given)
     if (parsed.t === 'bad') throw new CliError(parsed.message, parsed.fix)
     if (parsed.t === 'help') {
       console.log(wordHelp(helpLines('tower m', word)))
