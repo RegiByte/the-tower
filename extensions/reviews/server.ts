@@ -14,7 +14,7 @@ import { type Board, type Card, type CheckoutTip, type Floor, workerKeyOf, worke
 import type { RepoChanges } from '/lib/changes.js'
 import { type ApiError, type CallCtx, type FoldCtx, type LaunchParts, type LaunchRequest, type Part, type Start, type TriggerCall, apiError, isApiError } from '/lib/extension.js'
 import { threadMarks } from './client/anchors.ts'
-import { anchorStates, appended, bodyProblem, givesVerdict, landedThreadId, nextNumber, parseThread, resolutionBody, resolveProblem, REVIEWS, reviewerOf, rulingOf, sendText, THE_USER, stamp, threadCheckoutOf, threadId, unseenBy, type Anchor, type AppendInput, type Appended, type ReviewThread } from './client/reviews.ts'
+import { anchorStates, appended, bodyProblem, givesVerdict, landedThreadId, nextNumber, parseThread, resolutionBody, resolveProblem, REVIEWS, reviewerOf, reviewHomeName, rulingOf, sendText, THE_USER, stamp, threadCheckoutOf, threadId, unseenBy, type Anchor, type AppendInput, type Appended, type ReviewThread } from './client/reviews.ts'
 import { discardNote, tidyEntries } from './filing.ts'
 import { anchorLine, parseAnchor, quotedAnchor } from './quoting.ts'
 import { cardPart, floorThreads, reviewHistory, threadFileOf, type CardPart, type FloorPart, type ThreadFile } from './threads.ts'
@@ -278,6 +278,7 @@ const start: Start = (ctx) => {
 
   return {
     parse: { [REVIEWS]: (text: string): ReviewThread => parseThread(text) },
+    views: { thread: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, { name: reviewHomeName(key) }])) },
     folds: {
       card: (card: Card, ctx: FoldCtx): Part => {
         const { board, own } = ctx
