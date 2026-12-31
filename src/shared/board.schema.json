@@ -3238,6 +3238,10 @@
         },
         "text": {
           "type": "string"
+        },
+        "home": {
+          "type": "string",
+          "description": "The home of its thread, where it was written: a channel, an inbox, a document, a subject's home (a checkout's review)."
         }
       },
       "required": [
@@ -3245,7 +3249,8 @@
         "m",
         "at",
         "author",
-        "text"
+        "text",
+        "home"
       ],
       "additionalProperties": false,
       "description": "A message pending for the user: `id`, `m<n>`, and `m` its number; `at`, when it was written (epoch ms); `author`, its author's worker key (`w`, the user's or an extension's when none is a worker) and name; `text`, its first line, cut at `MAIL_PREVIEW` characters: `messaging/thread` reads the whole."
