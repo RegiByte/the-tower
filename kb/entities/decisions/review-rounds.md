@@ -3,7 +3,7 @@
   "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Review rounds: a checkout's review is a messaging thread at its subject home",
-  "summary": "A checkout's review is a round: a messaging thread at `reviews.thread:floor:<project>/<project>/<checkout>`, one per generation of work (the newest root since the checkout's branch was created). Findings and verdicts are fields of a message, `x.reviews`, counted only when the reviews verb that writes them wrote it (`via`); `resolved` is the round's one label. The author's side is every worker that worked in the checkout during the round, and it never counts. Notes are addressed through messaging, so they wait in pending like any mail. Thread files from before rounds stay kept, read by no landing.",
+  "summary": "A checkout's review is a round: a messaging thread at `reviews.thread:floor:<project>/<project>/<checkout>`, one per generation of work (the first root since the checkout's branch was created). Findings and verdicts are fields of a message, `x.reviews`, counted only when the reviews verb that writes them wrote it (`via`); `resolved` is the round's one label. The author's side is every worker that worked in the checkout during the round, and it never counts. Notes are addressed through messaging, so they wait in pending like any mail. Thread files from before rounds stay kept, read by no landing.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-31",
@@ -57,8 +57,10 @@ is only what messaging can't know: which messages count for landing, and who the
   checkout still has a thread file from before rounds, that file (`item.reviews:<project>/<checkout>.md`); every later
   note is a reply. Quoted lines are `lines:<author key>/<repo>/<path>#a-b` sources with their words, read in the
   author's copy by its first session's key, which a resume keeps.
-- *Generations.* The current round is the newest root posted since the checkout's branch was created
-  (`generationStart`, from the reflog's creation, `createdAt` on worktree and branch reads). A reused checkout name
+- *Generations.* The current round is the first root posted since the checkout's branch was created
+  (`generationStart`, from the reflog's creation, `createdAt` on worktree and branch reads), and a root is a round only
+  when a reviews verb opened it (`opensRound`, by its `via`): any other post at the home is talk there, which the rule
+  never reads and which can't move a hold out of its sight. A home holding only talk is refused at landing. A reused checkout name
   opens a new round and inherits nothing; with no root since then, a landing fails closed and names the older rounds.
 - *Fields counted through `via`.* `reviews/note --finding bug|risk|nit` writes `x.reviews = {finding, heads}`, the
   heads what the writer read per repo (the commit a reviewer's fork started from, as its cut recorded it in `towerFork`, under its `Snapshot of …` commit the

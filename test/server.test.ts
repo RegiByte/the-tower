@@ -1470,6 +1470,9 @@ test("reviews: resolve labels messages of the checkout's current round `resolved
   assert.deepEqual([checked.w, checked.re, checked.text], [SESSION, fixed.n, 'Checked.'])
   assert.deepEqual(messages.find((m) => m.n === fixed.n)!.labels!.find((l) => l.word === 'resolved'), { word: 'resolved', by: checked.author, at: messages.find((m) => m.n === fixed.n)!.labels![0].at, ref: { t: 'message', m: checked.n } })
   assert.equal((await post('messaging/ack', { ids: [fixed.n] })).status, 200, "the author's answer waited for the user, who wrote the note it answers")
+  await command('messaging/post', { home: 'reviews.thread:floor:lab/lab/resolving', text: 'A root by hand.' })
+  const after = await roundAt('lab', 'resolving')
+  assert.deepEqual([after.current?.root, after.roots.map((r) => r.m), after.talk], [why.n, [why.n], 1], 'a root posted by hand is talk at the home, no round')
 })
 
 test('reviews: on a floor keeping no threads, Tidy lists and files no thread, and a discard, which nothing there records, is refused and touches nothing', async () => {

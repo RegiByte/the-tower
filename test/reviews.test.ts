@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import type { DiffFile, RepoChanges } from '../src/shared/repo-changes.ts'
 import { anchorState, appended, bodyProblem, givesVerdict, landingProblems, landingProblemText, nextNumber, parseThread, printThread, THE_USER, unseenBy, type Anchor, type Carries, type Message } from '../extensions/reviews/client/reviews.ts'
-import { glanceProblems, glanceProblemText, landingProblems as roundProblems, landingProblemText as roundProblemText, NOTE_VERB, RESOLVED, VERDICT_VERB, type Finding, type Head, type Judge, type Round, type RoundMessage } from '../extensions/reviews/client/rounds.ts'
+import { currentRound, DISCARD_ANSWER, opensRound, glanceProblems, glanceProblemText, landingProblems as roundProblems, landingProblemText as roundProblemText, NOTE_VERB, RESOLVED, VERDICT_VERB, type Finding, type Head, type Judge, type Round, type RoundMessage } from '../extensions/reviews/client/rounds.ts'
 import type { Verdict } from '../extensions/reviews/client/reviews.ts'
 
 /** Written by `review/append` on the sandbox: an anchored note, a reply, a diff quote beside a plain one, a bare anchor. */
@@ -287,6 +287,27 @@ test('review round: a ship carries to a head with the same patches, a finding ho
   assert.deepEqual(ruled(round), ['unanswered'], "a rebased head of the same PR carries the ship and holds the risk")
   assert.deepEqual(ruled(round, ['a'], b, { carries: () => 'changed', holds: () => 'other' }), ['no-ship'], "another PR of the checkout needs its own ship, and a's risk doesn't hold it")
   assert.deepEqual(roundProblems(round, ['a'], b, { carries: () => 'missing', holds: () => 'missing' }).map((p) => p.t), ['no-ship', 'unanswered'], 'a commit the clone lacks holds, failing closed')
+})
+
+test("review round: a generation's round is its first root, so a root posted later by hand moves no hold out of sight (S-16)", () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 11, 31, 10, minute)).toISOString()
+  const roots = [{ n: 1, at: at(0) }, { n: 89, at: at(5) }, { n: 158, at: at(9) }]
+  assert.equal(currentRound(roots, Date.parse(at(3)))?.n, 89, 'the first since the branch was created')
+  assert.equal(currentRound(roots, undefined)?.n, 1, 'with no known start, the first of all')
+  assert.equal(currentRound(roots, Date.parse(at(10))), undefined, 'none since: an earlier generation')
+})
+
+test('review round: a root no reviews verb opened is talk, so an author posting one and resolving it is still held (S-16)', () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 11, 31, 10, minute)).toISOString()
+  const threads = [
+    { n: 89, at: at(1), via: [NOTE_VERB] },
+    { n: 158, at: at(8), via: undefined },
+  ]
+  const round = currentRound(threads.filter(opensRound), Date.parse(at(0)))
+  assert.equal(round?.n, 89, 'the stray root opens no round')
+  const held = roundOf({ text: 'Root.' }, verdict('fix first', [HEAD]))
+  assert.deepEqual(ruled(held), ['held'], 'the hold in round m89 still stands')
+  assert.equal(opensRound({ via: ['reviews/note'] }) && opensRound({ via: [DISCARD_ANSWER] }) && !opensRound({ via: ['messaging/post'] }) && !opensRound({}), true)
 })
 
 test('review round: where only the author wrote, every message must be resolved', () => {
