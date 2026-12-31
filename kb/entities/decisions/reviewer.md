@@ -18,6 +18,7 @@
     "hub/extensions/reviews/server.ts#pinnedRefusal",
     "hub/extensions/reviews/server.ts#readsFork",
     "hub/extensions/reviews/server.ts#alsoReviewing",
+    "hub/extensions/reviews/client/rounds.ts#hiredOf",
     "hub/extensions/reviews/server.ts#settleReviewer",
     "hub/extensions/reviews/extension.json",
     "hub/src/bridge/board.ts#withReports",
@@ -103,8 +104,13 @@ and how its findings reach the author.
   spawn) makes that checkout its card's thread: its default for `thread`, `note`, `verdict` and `resolve`, the
   checkout a `send` to it names, the one its moved-crew mail points to, and the one its verdict settles its crew edge
   on ([`settleReviewer`](ref:hub/extensions/reviews/server.ts#settleReviewer)). It still reads and quotes from its
-  fork there ([`readsFork`](ref:hub/extensions/reviews/server.ts#readsFork)). The worker it reviews is on no side of
-  that round, so a reviewer hired with `tell` also addresses it while it is on duty. A name git doesn't know on the
+  fork there ([`readsFork`](ref:hub/extensions/reviews/server.ts#readsFork)). The hire writes itself on that round, as
+  its hirer and addressed to nobody: a message whose reviews field `hired` (the reviewer, the worker it reviews by
+  worker key, that worker's worktree) only the hire verbs write
+  ([`hiredOf`](ref:hub/extensions/reviews/client/rounds.ts#hiredOf), by its `via`). The round read puts each worker
+  a hire names on the round's author's side ([[review-rounds]]), so the successor's answers settle findings there and
+  its own verdict can't clear its pull request. The side is read from the round, never from a card's part: the cards a
+  round read gets are the core's, and a reviewer leaves the board. A name git doesn't know on the
   author's floor is refused.
 - *Direct hires.* A custom brief with `tower hire x.reviews.of <CALLSIGN>` establishes the same crew edge.
   Without a snapshot fork, reviews takes the checkout from the author's card by the session `reportsTo` names,
