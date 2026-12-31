@@ -726,7 +726,7 @@ const storeSchemas = (manifest: Manifest): { schemas: StoreSchemas; problems: Lo
 }
 
 /** The tower version stream fact schemas are open from: what a manifest must require to be refused a closed one. */
-const OPEN_FACTS = readStamps('2.%NEXT:tower%')
+const OPEN_FACTS = readStamps('2.208')
 
 /** Whether `version` is `since` or later, at any major. */
 const reaches = (version: string, since: string): boolean => {

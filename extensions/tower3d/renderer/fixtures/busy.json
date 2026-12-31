@@ -1899,7 +1899,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "3.%NEXT:reviews%",
+            "version": "3.1",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -4086,7 +4086,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "3.%NEXT:reviews%",
+            "version": "3.1",
             "title": "Review threads",
             "bundled": true,
             "state": "started",
@@ -6296,7 +6296,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "3.%NEXT:reviews%",
+            "version": "3.1",
             "title": "Review threads",
             "bundled": true,
             "state": "started",

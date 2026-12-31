@@ -568,17 +568,17 @@ that throws is a warning, since the check's empty ctx may be why; one the board 
 tower running, no fold is run. `tower extensions freeze <dir>` writes its `contract.json`: its verbs, reads,
 facts, stream codes, collections, client modules' exports (`client.<module>#<export>`), words, hooks
 (`hooks.<name>`), subject kinds (`subjects.<kind>`), regions (`regions.<id>`) and each top-level property of the `x`
-its own folds declare (`x.floor.threads`; those four since 2.%NEXT:tower%), at its major. At load, a name listed there and gone from the manifest at
+its own folds declare (`x.floor.threads`; those four since 2.208), at its major. At load, a name listed there and gone from the manifest at
 the same major is a `contract` warning (an error for a bundled extension). An extension replacing a bundled capability
 must hold every name of the bundled one's `contract.json` at the major it claims, or it is refused. Against any other
 implementation of its capability the config names, turned off or not, at the same major and a version no later than
 its own, a name it lacks is a `contract` warning naming both: what workers' briefs and pages used of the one it
-replaced, while that one is still in the config (since 2.%NEXT:tower%). A name of a kind the reading tower doesn't derive, from a newer
+replaced, while that one is still in the config (since 2.208). A name of a kind the reading tower doesn't derive, from a newer
 tower's freeze, is read past. The contract holds names only: a field renamed inside each entry of a list (`days` to
 `duration`) changes no name, and no check sees it. At a new major it may leave a client file out, and the tower page
 goes on without what that file drew.
 
-**What it takes from others** (since 2.%NEXT:tower%). The names a manifest takes from another capability are checked against its running
+**What it takes from others** (since 2.208). The names a manifest takes from another capability are checked against its running
 provider as the extensions resolve: the hooks it answers and the verbs or hooks it wraps, and the subject kinds its
 folds and commands name, of a provider in the range it requires or wants; the kinds its views mount on and its
 regions sit over (a subject kind, or a region over that kind), of whatever provides that capability; the collections

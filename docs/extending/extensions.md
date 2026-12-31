@@ -253,12 +253,12 @@ before that fact, and an item whose `parse` throws is held with `parsed` undefin
 tower's log.
 
 **A stream is its capability's,** not one implementation's: a replacement reads what the extension before it wrote,
-and what it writes is read by the next. Since 2.%NEXT:tower%, a `reduce`'s `step` gets only the facts that hold to its
+and what it writes is read by the next. Since 2.208, a `reduce`'s `step` gets only the facts that hold to its
 own manifest's schema for their code. The rest are read past, never edited, and counted on the extension as a
 `read-past` problem: a note at `streams.<name>` for a code its manifest doesn't declare, and a warning at
 `streams.<name>.facts.<code>`, with the first place that fails, for a fact off that code's schema. So a major that narrows a code's schema reads past its own older
 facts: keep the old code readable with a schema at least as wide, or write the narrower shape under a new code.
-For the same reason a fact's schema is open (since 2.%NEXT:tower%): one that closes an object anywhere in it to the
+For the same reason a fact's schema is open (since 2.208): one that closes an object anywhere in it to the
 keys it names (`additionalProperties` or `unevaluatedProperties` false) is `invalid` at that object's path, since a
 fact another implementation writes with one more field would be read past whole: an error that refuses the extension
 once its `requires.tower` reaches that version, and a warning naming the same fix below it. A reader that
