@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-29",
+  "reviewed": "2026-12-31",
   "type": "decision",
   "name": "Dependencies stay replaceable: behind our names, pinned when they move",
   "summary": "A dependency sits behind names of the tower's own, so the contract renderers and extensions rely on never includes a library's API; a prerelease is pinned exactly and bumped in a commit of its own; a large dependency is not taken on for a sliver of what it does.",
