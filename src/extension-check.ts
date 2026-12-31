@@ -9,7 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { z } from 'zod'
 import type { Board } from './bridge/board.ts'
-import { contractOf, frozenShapes, goneFrom, type Accepted, parseContract, parseShapes, readOne, rendererLayoutProblems, replacedShapesProblems, replacementProblem, siblingContractProblems, type LoadProblem } from './bridge/extensions.ts'
+import { type Contract, contractOf, frozenShapes, goneFrom, type Accepted, parseContract, parseShapes, readOne, rendererLayoutProblems, replacedShapesProblems, replacementProblem, siblingContractProblems, type LoadProblem } from './bridge/extensions.ts'
 import { CliError } from './cli-error.ts'
 import { BUNDLED_DIR, contributedIn, CONTRACT_FILE, discover, foundIn, MANIFEST_FILE, SHAPES_FILE } from './extensions.ts'
 import { readStamps } from './shared/versions.ts'
@@ -111,19 +111,22 @@ export const checkFolder = async (dir: string, config: Config, running: Running 
   return { id, problems: [...problems, ...(await startProblems(dir, read.settings, running))], manifest: read.manifest }
 }
 
+/** What a freeze of a folder writes: each file's path and its text, what it freezes, and the shapes kept as first frozen. */
+export type Frozen = { contract: Contract; files: { path: string; text: string }[]; shapes: number; narrowed: string[] }
+
 /**
- * Writes the folder's `contract.json`: its capability's names at its major, its client modules' exports among them;
- * and beside it `contract.schemas.json`, its stored shapes' schemas, each kept as first frozen at the major where the
- * manifest's now takes less (`narrowed`). Refused while a link leads out of the folder, while its manifest or a client
- * module doesn't parse, or while the contract there holds names gone from it at the same major.
+ * What `freezeFolder` would write for the folder, with nothing written: its `contract.json`, its capability's names at
+ * its major, its client modules' exports among them; and beside it `contract.schemas.json`, its stored shapes'
+ * schemas, each kept as first frozen at the major where the manifest's now takes less (`narrowed`). Refused while a
+ * link leads out of the folder, while its manifest or a client module doesn't parse, or while the contract there holds
+ * names gone from it at the same major.
  */
-export const freezeFolder = (dir: string): { file: string; names: number; major: number; provides: string; shapes: number; narrowed: string[] } => {
+export const frozenIn = (dir: string): Frozen => {
   const found = foundIn(path.basename(dir), false, dir)
   if (found.escapes) throw new CliError(found.escapes.map((e) => `${e.key}: ${e.message}`).join('\n'), 'tower extensions check <dir> says each problem')
   const parsed = Manifest.safeParse(JSON.parse(readStamps(readFileSync(path.join(dir, MANIFEST_FILE), 'utf8'))))
   if (!parsed.success) throw new CliError(`${MANIFEST_FILE} doesn't parse: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`, 'tower extensions check <dir> says each problem')
   const manifest = parsed.data
-  const file = path.join(dir, CONTRACT_FILE)
   const { contract: held, client } = found
   const unreadable = Object.keys(client?.unreadable ?? {})
   if (unreadable.length) throw new CliError(`${unreadable.join(', ')} doesn't parse, so its exports can't be frozen`, 'tower extensions check <dir> says why')
@@ -134,9 +137,18 @@ export const freezeFolder = (dir: string): { file: string; names: number; major:
   const heldShapes = found.shapes === undefined ? undefined : parseShapes(found.shapes)
   if (typeof heldShapes === 'string') throw new CliError(`${SHAPES_FILE} is no shapes file: ${heldShapes}`, `fix it, or delete it to freeze the shapes afresh`)
   const { shapes, narrowed } = frozenShapes(manifest, heldShapes)
-  writeFileSync(file, `${JSON.stringify(contract, null, 2)}\n`)
-  writeFileSync(path.join(dir, SHAPES_FILE), `${JSON.stringify(shapes, null, 2)}\n`)
-  return { file, names: contract.names.length, major: contract.major, provides: contract.provides, shapes: Object.keys(shapes.schemas).length, narrowed }
+  const files = [
+    { path: path.join(dir, CONTRACT_FILE), text: `${JSON.stringify(contract, null, 2)}\n` },
+    { path: path.join(dir, SHAPES_FILE), text: `${JSON.stringify(shapes, null, 2)}\n` },
+  ]
+  return { contract, files, shapes: Object.keys(shapes.schemas).length, narrowed }
+}
+
+/** Writes what `frozenIn` says a freeze of the folder holds. */
+export const freezeFolder = (dir: string): { file: string; names: number; major: number; provides: string; shapes: number; narrowed: string[] } => {
+  const { contract, files, shapes, narrowed } = frozenIn(dir)
+  for (const f of files) writeFileSync(f.path, f.text)
+  return { file: files[0].path, names: contract.names.length, major: contract.major, provides: contract.provides, shapes, narrowed }
 }
 
 /** An implementation as `replay` and `replies` read it: what the tower would accept of its folder, and its writer stamp, `<id>@<version>`. */
