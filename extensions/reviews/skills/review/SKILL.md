@@ -47,7 +47,7 @@ EOF
 
 - **On Codex**, which asks for approval before a heredoc, pass the note in single quotes, one command per note, with ’ for every apostrophe in it: `tower x reviews note --finding bug --at <repo>:<path>:<from>-<to> --body '…'`.
 - `--finding` is the severity, and only it counts: **bug** (wrong behavior), **risk** (breaks under conditions worth naming), **nit** (worth a line, not a blocker). A bug or a risk holds the work until the author's side answers that message or someone marks it resolved; a nit never holds it. A severity typed only in the text counts for nothing. Put the category in the text: correctness, goal, tests, simplification, efficiency. A remark with no `--finding` is a plain note.
-- A finding records the head of each repo of your own worktree, the commit you read (under a `Snapshot of …` tip, the commit it sits on), so it holds every pull request whose head carries those patches, never another pull request from the same checkout.
+- A finding records, per repo, the commit your fork started from (under its `Snapshot of …` commit, the commit that sits on), whatever you commit there since, so it holds every pull request whose head carries those patches, never another pull request from the same checkout.
 - The lines are quoted from your fork, the version you read. Anchor the smallest range that shows the problem.
 - The first note opens the round; every later one is a reply in it, to the round's root unless `--re m<n>` names a message.
 

@@ -366,16 +366,20 @@ const start: Start = (ctx) => {
 
   /**
    * The commits a finding on a checkout was written against, per repo: what the writer read. A reviewer working in a
-   * fork of the checkout read its fork, where a `Snapshot of …` tip only adds the author's uncommitted work to the commit
-   * it read; anyone else read the checkout as it is now.
+   * fork of the checkout read what its fork started from, its branch's creation, whatever it commits there since; when
+   * that is the fork's `Snapshot of …` commit, which only adds the author's uncommitted work, the commit under it.
+   * Anyone else read the checkout as it is now.
    */
-  const readHeads = async (c: CallCtx, floor: Floor, checkout: string, card: Card | undefined): Promise<Head[]> => {
+  const readHeads = async (c: CallCtx, floor: Floor, checkout: string, card: Card | undefined): Promise<Head[] | ApiError> => {
     if (!card || card.worktree?.from !== checkout) return (await checkoutHeads(c, floor, checkout)).map(({ repo, sha }) => ({ repo, sha }))
     const heads: Head[] = []
-    for (const { repo, sha, dir } of await checkoutHeads(c, floor, card.checkout)) {
-      const tip = await c.run(['git', 'log', '-1', '--format=%s%n%P', sha], { cwd: dir })
-      const [subject, parent] = tip.stdout.trim().split('\n')
-      heads.push({ repo, sha: subject === `Snapshot of ${checkout} for ${card.checkout}` && parent ? parent : sha })
+    for (const dir of checkoutDirs(floor, card.checkout)) {
+      const branch = `refs/heads/${floor.branchPrefix}${card.checkout}`
+      const created = (await c.run(['git', 'reflog', 'show', '--format=%H %gs', branch], { cwd: dir })).stdout.trim().split('\n').at(-1) ?? ''
+      const [start] = created.split(' ', 1)
+      if (!created.includes(' branch: Created from ')) return apiError('refused', `Can't tell what your fork started from in ${repoName(dir)}: git no longer holds the creation of ${branch}, so a finding can't name the commit you read. Write it without --finding`)
+      const tip = (await c.run(['git', 'log', '-1', '--format=%s%n%P', start], { cwd: dir })).stdout.trim().split('\n')
+      heads.push({ repo: repoName(dir), sha: tip[0] === `Snapshot of ${checkout} for ${card.checkout}` && tip[1] ? tip[1] : start })
     }
     return heads
   }
@@ -518,7 +522,9 @@ const start: Start = (ctx) => {
           if (isApiError(quoted)) return quoted
           anchors.push(quoted)
         }
-        const x = finding && { [CAP]: { finding, heads: await readHeads(c, got.floor, checkout, card) } }
+        const read = finding && (await readHeads(c, got.floor, checkout, card))
+        if (read && isApiError(read)) return read
+        const x = finding && read && { [CAP]: { finding, heads: read } }
         const done = await writeRound(c, got.floor, got.round, card, { re: typed === undefined ? undefined : messageNumber(typed), anchors, ...(x && { x }), text: body.trim() })
         if (isApiError(done)) return done
         return { t: 'written', n: done.n, root: done.root, reached: done.reached, said: roundSaid(finding ? `Noted a ${finding} as` : 'Noted as', checkout, done) }

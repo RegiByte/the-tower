@@ -2153,9 +2153,12 @@ test("server: reviews/hire starts a reviewer in a fork of its author's checkout,
   writeFileSync(path.join(author.cwd, 'later.md'), 'after the fork')
   gitIn(author.cwd, 'add', 'later.md')
   gitIn(author.cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'later')
+  writeFileSync(path.join(c.cwd, 'proof.md'), 'a proof the reviewer commits')
+  gitIn(c.cwd, 'add', 'proof.md')
+  gitIn(c.cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'proof')
   const bug = JSON.parse((await post('reviews/note', { project: 'lab', finding: 'bug', body: 'Off by one.' }, callerHeaders(hired.id))).body) as { n: number }
   const stamped = (await roundAt('lab', author.checkout)).current!.messages.find((m) => m.n === bug.n)!.x!.reviews as { heads: { sha: string }[] }
-  assert.deepEqual(stamped.heads.map((h) => h.sha), [read], "a reviewer's finding names the commit it read in its fork, not the author's later head")
+  assert.deepEqual(stamped.heads.map((h) => h.sha), [read], "a reviewer's finding names the commit its fork started from, not the author's later head nor its own proof")
   assert.equal((await post('reviews/resolve', { project: 'lab', checkout: author.checkout, notes: [bug.n] })).status, 200)
   gitIn(c.cwd, 'switch', '--quiet', '--detach', 'HEAD')
   await boardWhen((b) => {
