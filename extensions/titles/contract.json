@@ -3,6 +3,7 @@
   "major": 1,
   "names": [
     "facts.title",
+    "client.form.js#mount",
     "client.titles.js#set",
     "x.card.title"
   ]
