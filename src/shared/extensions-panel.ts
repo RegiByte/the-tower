@@ -50,7 +50,7 @@ const problemHtml = (p: ExtensionProblem) =>
 /**
  * An extension's problems in full, each with its fix: errors and warnings in a list, then its notes folded under them,
  * opened by a press on how many there are, and how many the board left out. Empty when it has none.
- * @since 2.%NEXT:tower%
+ * @since 2.210
  */
 export const extensionProblemsHtml = (e: Pick<ExtensionView, 'problems' | 'problemsLeft'>): string => {
   const loud = e.problems.filter((p) => p.level !== 'info')
@@ -71,7 +71,7 @@ const listed = (names: readonly string[]) => (names.length < 2 ? names.join('') 
  * gone can't be told from any other change, and turned on no extension is said to run with it. `provides`: the
  * capability it provides; `titleOf` names an extension by id. Undefined when it changes no other extension and would
  * start.
- * @since 2.%NEXT:tower%
+ * @since 2.210
  */
 export const toggleLine = (preview: ExtensionPreview, off: boolean, provides: string, titleOf: (id: string) => string): string | undefined => {
   const named = (keep: (a: ExtensionPreview['affected'][number]) => boolean) => preview.affected.filter(keep).map((a) => titleOf(a.id))

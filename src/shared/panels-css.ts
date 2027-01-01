@@ -14,7 +14,7 @@ a.badge:hover { background: color-mix(in oklab, var(--c) 12%, transparent); }
 /**
  * An extension's `.extension-problems`, as `extensionProblemsHtml` draws them: each problem toned by its level with its
  * fix under it, its notes folded under a muted `<summary>`. In `panelsCss`, and alone for a view that draws them and no
- * panel. @since 2.%NEXT:tower%
+ * panel. @since 2.210
  */
 export const extensionProblemsCss = `
 .extension-problems { display: grid; gap: var(--sp-xs); margin-top: var(--sp-s); }

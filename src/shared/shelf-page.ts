@@ -86,7 +86,7 @@ export type Reads = MessagingReads & {
   'schema/shapes/<cap>': ShapesRead
   /** A candidate extension resolved with the config as it is now, nothing started, `extensions/preview?id&path&entry` (`Queries['extensions/preview']`). @since 2.137 */
   'extensions/preview': ExtensionPreview
-  /** One extension turned off or on, resolved with the config as it is now, nothing started, `extensions/preview/toggle?id&off` (`Queries['extensions/preview/toggle']`). @since 2.%NEXT:tower% */
+  /** One extension turned off or on, resolved with the config as it is now, nothing started, `extensions/preview/toggle?id&off` (`Queries['extensions/preview/toggle']`). @since 2.210 */
   'extensions/preview/toggle': ExtensionPreview
   /** Every renderer the tower serves at `/r/<name>/`, built-ins first, and `default`, the name of the one `/` opens, which is none of them while nothing serves it. */
   renderers: { default: string; renderers: Renderer[] }
