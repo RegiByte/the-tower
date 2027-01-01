@@ -152,7 +152,7 @@ its subjects' keys (@since 2.206).
  */
 export type ExtensionSubject = { kind: string; in: 'board' | 'floor' | 'card'; list?: string; threads?: true }
 
-/** How many of an extension's problems the board left out, by level. @since 2.%NEXT:tower% */
+/** How many of an extension's problems the board left out, by level. @since 2.210 */
 export type ProblemsLeft = Partial<Record<ExtensionProblem['level'], number>>
 
 /** One of an extension's slots as the board shows it: `slots.ts` says its rule in words and finds its next slot. */
@@ -161,7 +161,7 @@ export type ExtensionSlot = { name: string; scope: Scope; when: When }
 /**
  * An extension as the board shows it. `id` names the implementation, `provides` the capability every outward name is
  * qualified by. `off`: the floors it is off on, set there or because a capability it requires is. `problems`: errors,
- * then warnings, then notes, each level newest first, at most 20 (ordered by level @since 2.%NEXT:tower%).
+ * then warnings, then notes, each level newest first, at most 20 (ordered by level @since 2.210).
  */
 export type ExtensionView = {
   id: string
@@ -185,7 +185,7 @@ export type ExtensionView = {
   /** The settings its schema marks with `x-settings`, drawn in that tab of the settings dialog. @since 2.47 */
   offeredSettings?: OfferedSetting[]
   problems: ExtensionProblem[]
-  /** How many problems of each level `problems` left out, when it left any out. @since 2.%NEXT:tower% */
+  /** How many problems of each level `problems` left out, when it left any out. @since 2.210 */
   problemsLeft?: ProblemsLeft
   /** Its manifest's verbs, by qualified name. @since 1.82 */
   verbs: ExtensionVerb[]

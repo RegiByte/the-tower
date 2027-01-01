@@ -52,7 +52,7 @@ export const problemLine = (p: Pick<ExtensionProblem, 'code' | 'path' | 'subject
 
 const LEVEL_NOUN: Record<ExtensionProblem['level'], string> = { error: 'error', warn: 'warning', info: 'note' }
 
-/** What the board left out of an extension's problems, in a line: `and 12 more not shown: 2 warnings, 10 notes`. @since 2.%NEXT:tower% */
+/** What the board left out of an extension's problems, in a line: `and 12 more not shown: 2 warnings, 10 notes`. @since 2.210 */
 export const problemsLeftLine = (left: ProblemsLeft): string => {
   const levels = (['error', 'warn', 'info'] as const).filter((level) => left[level])
   const total = levels.reduce((n, level) => n + left[level]!, 0)

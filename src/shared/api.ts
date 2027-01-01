@@ -10,7 +10,7 @@ import type { Restored } from './launch.ts'
 import { readStamps } from './versions.ts'
 
 /** `API_VERSION` as this tree writes it: the last release's, or pending once a pull request adds to the API. */
-export const API_STAMP = '2.%NEXT:tower%'
+export const API_STAMP = '2.210'
 
 /**
  * `<major>.<minor>`. The minor moves when the API adds something an older renderer reads past: a board field, a verb,
@@ -1080,7 +1080,7 @@ export const QUERIES = {
       off: z.stringbool().describe('`true` for it turned off, `false` for it turned on: the value `extensions.<id>.off` would take.'),
     })
     .describe(
-      "What turning one extension off or on would do, resolved as the tower resolves the config and started nothing: its outcome with `extensions.<id>.off` set to `off`, and each other extension whose outcome it would change, in the answer of `extensions/preview`. An extension that requires it stops (`refused`, or `skipped` further along), one that wants it stays accepted with an `unmet` note on `wants.<cap>`. Asking what the config already says changes nothing: `affected` is empty. An id the tower didn't find is refused (`invalid`). @since 2.%NEXT:tower%",
+      "What turning one extension off or on would do, resolved as the tower resolves the config and started nothing: its outcome with `extensions.<id>.off` set to `off`, and each other extension whose outcome it would change, in the answer of `extensions/preview`. An extension that requires it stops (`refused`, or `skipped` further along), one that wants it stays accepted with an `unmet` note on `wants.<cap>`. Asking what the config already says changes nothing: `affected` is empty. An id the tower didn't find is refused (`invalid`). @since 2.210",
     ),
   'runtimes/claude/launch': launchQuery.describe(
     "The text a Claude worker spawned now on the floor would be launched with, each part with its size in UTF-8 bytes: the appended system prompt as Claude is given it, then by part the tower's brief and what each launch contributor of the floor's running extensions adds to it, what they add after the first prompt, and each skill's description, which Claude lists to the worker in every request. Read as a spawn in the floor's main checkout with no prompt, by the user or as a hire, with the spawn fields `x` gives: a worker in a worktree is also told its worktree. Each contributor's `launch` is called as for that spawn, and nothing is started or logged. @since 2.196",
