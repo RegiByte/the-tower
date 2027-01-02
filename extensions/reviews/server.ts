@@ -1,7 +1,7 @@
 /**
  * The reviews extension (decision `review-rounds`): a checkout's review is a round, a messaging thread at its review
- * home, written through the verbs here so a finding or a verdict is a field reviews wrote (`x.reviews`, counted through
- * `via`). Each card's part and each floor's review homes are folded from the core's checkouts and the board's pending
+ * home, written through the verbs here so a finding or a verdict is a field reviews wrote (`x.reviews`, counted where
+ * reviews' code wrote it, `writtenAt`). Each card's part and each floor's review homes are folded from the core's checkouts and the board's pending
  * counts; reads say a round as the CLI prints it, whether it lands, a message's field in words, and where a card's
  * anchors stand among its worker's changes. A discarded checkout's recovery note is left on its round before anything
  * goes (`tower/discard.record`). The thread files from before rounds stay in the `reviews` collection as plain
@@ -606,7 +606,7 @@ const start: Start = (ctx) => {
         if (!notes.length) return apiError('not_found', `Every note of checkout ${checkout}'s review round m${round.current.root} reached ${target.callsign} already`)
         const signer = sender?.callsign ?? THE_USER
         const lead = target.reportsTo === undefined ? undefined : c.cards().find((x) => x.id === target.reportsTo)
-        const verdictIn = notes.some((m) => m.w === writerOf(sender) && (m.x?.[CAP] as { verdict?: string } | undefined)?.verdict !== undefined)
+        const verdictIn = notes.some((m) => m.w === writerOf(sender) && 'verdict' in (fieldOf(m) ?? {}))
         const copied = [...cc.map((name) => workerOf(target.project, name, c.cards())), ...(lead && lead.callsign !== signer && verdictIn ? [lead] : [])].filter((x): x is Card => x !== undefined)
         const listed = notes.map((m) => `m${m.n}`).join(', ')
         const text = ofCard(target)

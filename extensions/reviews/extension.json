@@ -671,7 +671,7 @@
                 "said": { "type": "string" }
               }
             },
-      "description": "Give a verdict on a checkout's work, signed by the calling worker or the user: on its review round, a message carrying `x.reviews: {verdict, heads}`, which only this verb writes, so the landing rule counts it through the message's `via`; addressed as a note is. The latest verdict from outside the author's side that applies to a head decides it; the user's counts only as a hold. A reviewer's verdict on its author's checkout settles the crew edge its hire gave it. @since 3.0",
+      "description": "Give a verdict on a checkout's work, signed by the calling worker or the user: on its review round, a message carrying `x.reviews: {verdict, heads}`, which only this verb writes, so the landing rule counts it where the tower checked this verb wrote it (by the message's `via` for one from before the tower checked blocks); addressed as a note is. The latest verdict from outside the author's side that applies to a head decides it; the user's counts only as a hold. A reviewer's verdict on its author's checkout settles the crew edge its hire gave it. @since 3.0",
       "cli": {
         "positional": ["verdict", "heads"],
         "stdin": "body",
