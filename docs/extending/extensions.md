@@ -548,8 +548,9 @@ A renderer draws and runs a subject's contributions with the library:
   (`/lib/layout.js`), whose every member fails, naming itself. `bus` is the page's viewer subjects
   ([the bus](views.md#views)): a command on a section reads its document's other sections with
   `bus.under(target.value.of, 'section')`.
-  The page and Tower 3D lend `kit.hire({ prompt, project, from, started })` (since 2.212). Check for
-  `kit.hire` on other renderers. It opens the usual editable new-worker dialog and leaves the viewer where they
+  The page and Tower 3D lend `kit.hire({ prompt, project, from, started })` (since 2.212), and the phone through its
+  new-worker sheet (since 2.%NEXT:tower%). Check for `kit.hire` on other renderers; a renderer of your own lends the
+  `hire` of `hiring` in `/lib/spawn.js` around its `spawnIn`. It opens the usual editable new-worker dialog and leaves the viewer where they
   are. Omit `project` to ask for a floor. Optional `from` names the source, for example
   `{ subject: target.key, title: 'Review' }`. A busy form or unavailable floor returns false without replacing
   anything. On true, `started(id)` runs after each successful hire, including repeated Start and stay. The

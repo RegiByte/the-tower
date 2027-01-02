@@ -3601,6 +3601,9 @@
           "since": "2.1",
           "stability": "provisional"
         },
+        "hiring": {
+          "since": "2.%NEXT:tower%"
+        },
         "shellPlaces": {
           "since": "2.0"
         },

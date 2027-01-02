@@ -486,12 +486,12 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
 }
 
 /**
- * Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc and a press on its backdrop as Cancel. The `cancel` of
- * Attach's file input, its picker closed with nothing picked, bubbles to the dialog too, and is not Esc.
- * Lend the returned `hire` to commands to open this same dialog and route their starts through `startedBehind`
- * (@since 2.212).
+ * The new-worker form `make` runs in its shell, given `io`, with `hire` to lend commands: it opens the form on an
+ * editable prompt, on a floor or asking for one, and routes the starts it makes through `startedBehind`, each said to
+ * its `started`, so the renderer stays where it is. It refuses (false) while the form is open or where no floor can
+ * start a worker. @since 2.%NEXT:tower%
  */
-export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> & Required<Pick<CommandKit, 'hire'>> {
+export function hiring<D, I, K extends KeptDraft>(io: SpawnIo<D, I, K>, make: (io: SpawnIo<D, I, K>) => Loop<Spawning<D>, SpawnEvent<D>>): Loop<Spawning<D>, SpawnEvent<D>> & Required<Pick<CommandKit, 'hire'>> {
   let report: ((id: string) => void) | undefined
   const hire: NonNullable<CommandKit['hire']> = ({ prompt, project, from, started }) => {
     if (machine.state().t !== 'closed') return false
@@ -507,7 +507,7 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
     io.startedBehind?.(id, on, from)
     tell?.(id)
   }
-  const machine = spawnIn<D, I, K>({ root: dialog, open: () => dialog.showModal(), close: () => dialog.close(), focus: (prompt) => prompt.focus() }, {
+  const machine = make({
     ...io,
     started: (id, on, from) => report ? behind(id, on, from) : io.started(id, on, from),
     startedBehind: behind,
@@ -516,6 +516,16 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
       io.dismissed?.()
     },
   })
+  return { ...machine, hire }
+}
+
+/**
+ * Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc and a press on its backdrop as Cancel. The `cancel` of
+ * Attach's file input, its picker closed with nothing picked, bubbles to the dialog too, and is not Esc.
+ * Lend the returned `hire` to commands (`hiring`, @since 2.212).
+ */
+export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> & Required<Pick<CommandKit, 'hire'>> {
+  const machine = hiring(io, (wrapped) => spawnIn<D, I, K>({ root: dialog, open: () => dialog.showModal(), close: () => dialog.close(), focus: (prompt) => prompt.focus() }, wrapped))
   dialog.addEventListener('cancel', (e) => {
     if (e.target !== dialog) return
     e.preventDefault()
@@ -523,5 +533,5 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
   })
   onBackdropPress(dialog, () => machine.dispatch({ type: 'cancel' }))
   dialog.addEventListener('close', () => machine.dispatch(closedIn(dialog)))
-  return { ...machine, hire }
+  return machine
 }

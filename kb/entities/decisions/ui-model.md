@@ -243,8 +243,9 @@ and a framed document's section are the same thing.
   no host ([`CommandKit`](ref:hub/src/shared/views.ts#CommandKit)) through
   [`runCommandWith`](ref:hub/src/shared/run-command.ts#runCommandWith); a renderer that lends no kit passes
   [`NO_KIT`](ref:hub/src/shared/run-command.ts#NO_KIT).
-- *Hiring from a command*: the page and Tower 3D lend `kit.hire` (API 2.212) through their existing
-  new-worker dialog. It takes an editable prompt, optionally a floor and source, and reports each worker started
+- *Hiring from a command*: the page, Tower 3D and the phone lend `kit.hire` (API 2.212; the phone since the next
+  minor) through their existing new-worker form, the phone's in its sheet, each wrapped in
+  [`hiring`](ref:hub/src/shared/spawn.ts#hiring). It takes an editable prompt, optionally a floor and source, and reports each worker started
   without moving the viewer. A busy dialog keeps its own request.
 - *Spawning from a view*: `run('spawn', subject)` opens the renderer's new-worker form on a floor, or on the text
   of a subject that has one to prompt with ([`spawnSource`](ref:hub/src/shared/spawn.ts#spawnSource): markdown or plain
