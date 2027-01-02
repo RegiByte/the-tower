@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "flow",
   "name": "Bring-up",
   "summary": "tower up starts the host, the terms daemon, the jobs daemon and the tower detached, each only if this system's own does not already answer where it serves, and records their pids, and says which daemons run from another checkout, and when a running daemon runs other code than its checkout holds now; tower down stops what it started. Either takes daemons by name.",
@@ -51,7 +51,7 @@ sequenceDiagram
   end
   opt a daemon was already up
     M->>T: the tower: GET /board, its first message's served.id, against the same hash over its checkout now
-    M->>M: host, terms, jobs: the files of their code written after their socket was made
+    M->>M: host, terms, jobs: the files of their code written after their socket was made, except predicted stamp changes
     alt one differs
       M-->>O: say so on stderr, with the command that restarts it alone and what that ends: up restarts nothing
     end
@@ -99,7 +99,10 @@ sequenceDiagram
   the daemon's checkout now ([`staleCode`](ref:hub/src/machine.ts#staleCode)): the tower by the id it publishes as
   `served.id` ([[stale-page]]) against the same hash over the checkout; the host, terms and jobs, which have no id, by
   the files their code is built from (esbuild's import graph) written after they made their socket
-  ([`changedSince`](ref:hub/src/machine.ts#changedSince), which `tower update` uses too, [[releases]]). It says each
+  ([`changedSince`](ref:hub/src/machine.ts#changedSince), which `tower update` uses too, [[releases]]). When it starts
+  one of those three, `bringUp` caches hashes of files with pending stamps as the release would write them. A file
+  written during startup gets no prediction. A later write matching that start's prediction is skipped. A manual
+  start or a deleted cache leaves the time check alone. It says each
   stale one on stderr, naming `tower down <name> && tower up <name>` and what that ends (every session, shell or
   running job; the tower none). It restarts nothing: the real system is the user's to restart. `served.id` covers
   `renderers/` too, so a renderer-only change is said as well, which is true of the pages the tower serves. The files'

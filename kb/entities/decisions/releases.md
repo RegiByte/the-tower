@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Releases, their notes, and tower update",
   "summary": "A release is an annotated tag vX.Y.Z cut by hand, its message holding the notes that flag what it asks of the user (host restart, API major, config), with a CI check on the tag; CHANGELOG.md is frozen history; tower update moves a checkout to the newest release, restarts the tower and never the host, says when the running host is older than the checkout, and refuses while the tower or the jobs daemon runs from another checkout.",
@@ -121,13 +121,15 @@ their sessions; an update has to tell them what it asks of them, and never end t
   6. never touches the host. When the host runs and a file its code is built from
      ([`sourcesOf`](ref:hub/src/machine.ts#sourcesOf): the imports of `src/host/main.ts`, read by esbuild) was
      written after the host started (its control socket's modification time, set when it was made, [`changedSince`](ref:hub/src/machine.ts#changedSince)),
-     it names the files and says to restart the host when no session is mid-turn.
+     it excludes exact stamp replacements as described below, names any remaining files and says to restart the host when no session is mid-turn.
 
   Neither file every release rewrites (`src/shared/released.ts`, `src/shared/api.ts`) may be in the host's, terms' or
   jobs' import graph, or every release would read that daemon as stale: `npm test` walks each graph with the same
   esbuild read ([`importsOf`](ref:hub/src/machine.ts#importsOf)) and names the import chain
-  ([`daemon-sources.test.ts`](ref:hub/test/daemon-sources.test.ts)). A pending stamp in a module a daemon imports,
-  such as an `@since` in `src/shared/model.ts`, still moves that daemon on the release that writes its number.
+  ([`daemon-sources.test.ts`](ref:hub/test/daemon-sources.test.ts)). For a module with pending stamps such as an `@since` in
+  `src/shared/model.ts`, [[bring-up]] caches the hash of the source with those stamps resolved at startup. The hash
+  includes the file path and the socket's inode and modification time. Only a match for that start exempts a newer
+  file, so a wrong number or an edit alongside a stamp still counts.
 
 **Alternatives considered.**
 - The notes in `CHANGELOG.md`, an entry per release: the file grows without end, and an entry needs a commit of its own
@@ -135,6 +137,7 @@ their sessions; an update has to tell them what it asks of them, and never end t
 - A GitHub release per merge with generated notes: a release no one chose to cut, and notes that flag nothing.
 - The host check as the diff between the commits this update crosses: a host left running through two updates would
   be warned about once. Times on disk see every update since the host started, a `git pull` too.
+- Git history for the startup text: commit dates do not date local checkouts, and a daemon may load uncommitted edits.
 - The board's `hostOutdated`: it moves only with `HOST_PROTOCOL`, not with every change to the host's code.
 - Restarting the host when no session is live: a shell or a worker about to be resumed may still matter; the user
   decides.
