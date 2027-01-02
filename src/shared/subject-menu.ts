@@ -465,7 +465,7 @@ const cardAt = (board: Board, id: string, ctx: MenuContext): Card | undefined =>
  * holds (`message:<n>`, `ctx.held`, @since 2.190) its markdown copied and extensions' actions; a checkout file the
  * renderer holds (`file:<card>/<repo>/<path>`, `ctx.held`, @since 2.209) its file in Finder and the editor, its
  * path copied, "Open with" and extensions' actions. A worker the board left out, and its showings, are found among
- * what the renderer holds (`card:<id>` through `ctx.held`, @since 2.%NEXT:tower%). A menu never offers what a click
+ * what the renderer holds (`card:<id>` through `ctx.held`, @since 2.211). A menu never offers what a click
  * on its subject does already. Ticks (`open`) for what `ctx.open` holds.
  * Each line's id is its own in the menu, and a menu that would hold two alike throws. Undefined for a key the board
  * doesn't hold, or of another kind, and for a held file with nothing to offer.

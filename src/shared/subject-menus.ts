@@ -29,7 +29,7 @@ export type SubjectMenusDeps = {
   screen: (region: string, on: boolean) => void
   /**
    * The subjects the page holds, by key, for a subject the board doesn't carry: a viewer subject never on it (a message),
-   * @since 2.190, or a worker the board left out that the page read from its floor's archive, @since 2.%NEXT:tower%.
+   * @since 2.190, or a worker the board left out that the page read from its floor's archive, @since 2.211.
    */
   held?: (key: string) => Subject | undefined
 }
