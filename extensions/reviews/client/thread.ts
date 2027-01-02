@@ -133,19 +133,18 @@ const markOf = (m: RoundMessage, side: Set<string>, counted: Ruled[], chip: Chip
 /**
  * Why a message of the round is settled, to draw it folded: a counted verdict but the user's hold, which only the user's
  * own resolve or new commits lift and which no later verdict replaces, that a later counted one replaces in each
- * head it names (the heads the landing judges for a hold naming none), a hold its resolution withdrew,
+ * head it names (only another headless hold can replace a headless hold), a hold its resolution withdrew,
  * a resolved finding; a verdict the landing still counts stays open, even resolved. Which verdicts count is the landing
  * rule's (`countedVerdicts`).
  */
-const foldOf = (side: Set<string>, counted: Ruled[], heads: Head[]) => {
+const foldOf = (side: Set<string>, counted: Ruled[]) => {
   return (m: RoundMessage) => {
     const marks = markOf(m, side, counted, quietChip)
     const ruled = counted.find((v) => v.m.n === m.n)
     if (ruled) {
       if (ruled.m.w === USER && ruled.verdict !== 'ship') return undefined
-      const over = ruled.heads.length ? ruled.heads : heads
       const later = counted.filter((o) => o.m.n > m.n)
-      const by = over.length ? over.map((head) => later.find((o) => verdictApplies(o, head, () => 'changed'))) : [later.find((o) => !o.heads.length)]
+      const by = ruled.heads.length ? ruled.heads.map((head) => later.find((o) => verdictApplies(o, head, () => 'changed'))) : [later.find((o) => !o.heads.length)]
       if (by.every(Boolean)) return { settled: `superseded by m${Math.max(...by.map((o) => o!.m.n))}`, marks }
       return undefined
     }
@@ -415,7 +414,7 @@ const roundMount = (placeOf: (board: Board, subject: Subject) => Place): Mount =
     const one = (m: RoundMessage, top: boolean) =>
       drawing.messageHtml!(board, picker, who, m, refLinks, top, { marks: markOf(m, side, counted, reasonChip), actions: { html: acts(m), pane: 'thread' } })
     const sameRun = (a: RoundMessage, b: RoundMessage) => a.author.w === b.author.w && stamp(new Date(a.at)).slice(0, 10) === stamp(new Date(b.at)).slice(0, 10)
-    const settled = foldOf(side, counted, review.landing instanceof Error ? [] : review.landing.repos.map((l) => ({ repo: l.repo, sha: l.head })))
+    const settled = foldOf(side, counted)
     const keeps = (m: RoundMessage) => fieldOf(m) !== undefined && settled(m) === undefined
     const rows = drawing.repliesHtml(root.n, replies, { one, sameRun, foldOf: settled, keeps, opened: unfolded })
     return `${glanceHtml(review, floor(), toMessage, liftHtml(heldByUser(review.landing, (n) => current.messages.some((m) => m.n === n && m.w === USER)) ? userHolds(counted) : []))}<div class="msgs">${one(root, true)}${rows.map((r) => r.html).join('')}</div>${earlierHtml(round)}`

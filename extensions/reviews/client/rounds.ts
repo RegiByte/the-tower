@@ -306,7 +306,7 @@ export type GlanceProblem = RoundProblem | { t: 'undecided'; m: number; by: stri
  * The landing rule as a view can judge it with no notion of one change: a ship counts only on the exact head, and a
  * finding on any head the repository holds holds, and the user's hold holds the head it names and lets go of one that
  * descends from it (new commits on top), as a landing does; on a rebased or diverged head, which only patches tell
- * apart, it is `undecided`. After an exact ship, only a hold on another head could change a landing to a refusal.
+ * apart, it is `undecided`. While an exact ship stands, only a hold on another head could change a landing to a refusal.
  * Without an exact ship the lander must also judge whether another head's ship carries.
  * `present` says whether the repository holds a commit.
  */
@@ -323,8 +323,9 @@ export const glanceProblems = (round: Round, side: string[], head: Head, { prese
     return held && held.sha !== head.sha && present(held.sha) && !behind(held.sha) && p.t === 'held' ? { t: 'undecided', m: p.m, by: p.by, verdict: p.verdict, sha: held.sha } : p
   })
   const shipped = verdicts.findLastIndex((v) => v.verdict === 'ship' && verdictApplies(v, head, () => 'changed'))
+  const standingShip = shipped >= 0 && !problems.some((p) => p.t === 'held')
   const undecided = verdicts.slice(shipped + 1).flatMap((v): GlanceProblem[] => {
-    if (shipped >= 0 && v.verdict === 'ship') return []
+    if (standingShip && v.verdict === 'ship') return []
     const named = v.heads.find((h) => h.repo === head.repo)
     return named && named.sha !== head.sha ? [{ t: 'undecided', m: v.m.n, by: v.m.author.name, verdict: v.verdict, sha: named.sha }] : []
   })
