@@ -489,7 +489,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
  * The new-worker form `make` runs in its shell, given `io`, with `hire` to lend commands: it opens the form on an
  * editable prompt, on a floor or asking for one, and routes the starts it makes through `startedBehind`, each said to
  * its `started`, so the renderer stays where it is. It refuses (false) while the form is open or where no floor can
- * start a worker. @since 2.%NEXT:tower%
+ * start a worker. @since 2.213
  */
 export function hiring<D, I, K extends KeptDraft>(io: SpawnIo<D, I, K>, make: (io: SpawnIo<D, I, K>) => Loop<Spawning<D>, SpawnEvent<D>>): Loop<Spawning<D>, SpawnEvent<D>> & Required<Pick<CommandKit, 'hire'>> {
   let report: ((id: string) => void) | undefined
