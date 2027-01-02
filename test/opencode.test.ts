@@ -53,7 +53,17 @@ test('opencode: a turn a prompt delivered in the same execution follows is answe
   assert.ok(turns[counted + 1].answer?.startsWith('Replied to `m10`'))
   assert.ok(turns[counted].answeredAt! < turns[counted + 1].startedAt)
   // Prompts delivered before anything was said leave their turns unanswered, the execution's answer on the last.
-  assert.deepEqual(turnsOf(fixture('opencode-queued')).map((t) => t.answer !== undefined), [false, false, true])
+  const queued = fixture('opencode-queued')
+  assert.deepEqual(turnsOf(queued).map((t) => t.answer !== undefined), [false, false, true])
+  // Words said before the turn's calls answer it, and are drawn once: as the answer, not again among its steps.
+  const saidAt = queued.events.findIndex((e) => 'unreadable' in e || e[0] > 8)
+  type Said = [number, 'h', { hook_event_name: string; data: Record<string, unknown> }]
+  const [, , said] = queued.events.find((e) => !('unreadable' in e) && e[1] === 'h' && e[2].hook_event_name === 'session.text.ended') as Said
+  const spoken = { ...queued, events: queued.events.toSpliced(saidAt, 0, [8, 'h', { ...said, data: { ...said.data, text: 'I will read README.' } }] as LogEvent) }
+  const first = turnsOf(spoken)[0]
+  assert.equal(first.answer, 'I will read README.')
+  assert.deepEqual(stepWords(first.steps), ['read ok: README.md', 'write ok: notes.txt'])
+  assert.ok(!first.steps.some((step) => step.t === 'text'))
 })
 
 test('opencode: an ask holds the session until it is answered, whatever its other calls do meanwhile; a reject leaves it idle', () => {

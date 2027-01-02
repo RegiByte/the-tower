@@ -182,11 +182,12 @@ type Words = Pick<ToolFormat, 'line' | 'arg' | 'clipped'>
 
 /**
  * A turn's steps from its work: a step's words come before the calls it made, which Claude logs first since they run
- * while it streams, or after the step when a call waits for another to end; the turn's answer, its last words, is left out. A turn that ended aborted (an Esc, a denial)
+ * while it streams, or after the step when a call waits for another to end; the turn's answer is left out, its last words or, in a turn
+ * answered before it ended, the words it was answered by. A turn that ended aborted (an Esc, a denial)
  * abandoned the calls it left running, for a runtime that names none as it interrupts (Codex). A message to another worker is a `sent` step and
  * its `SendMessage` call is not drawn again; one to a subagent is the call, its address no worker's.
  */
-const stepsOf = ({ work, answer }: Opened, agents: Agents, words: Words): Step[] => {
+const stepsOf = ({ work, answer, answeredAt }: Opened, agents: Agents, words: Words): Step[] => {
   const calls = new Map<string, ToolStep>()
   const read = work.reduce<{ done: Step[]; pending: Step[] }>(({ done, pending }, [at, happening]) => {
     switch (happening.t) {
@@ -234,8 +235,9 @@ const stepsOf = ({ work, answer }: Opened, agents: Agents, words: Words): Step[]
     }
   }, { done: [], pending: [] })
   const steps = [...read.done, ...read.pending]
-  const last = steps.at(-1)
-  const said = answer !== undefined && last?.t === 'text' && last.text === answer ? steps.slice(0, -1) : steps
+  // The answer's words: the last step, or, for a turn answered before it ended, the words said when it was answered.
+  const answered = answer === undefined ? -1 : steps.findLastIndex((s, i) => s.t === 'text' && s.text === answer && (i === steps.length - 1 || s.at === answeredAt))
+  const said = answered === -1 ? steps : steps.toSpliced(answered, 1)
   return said.map((s) => {
     if (s.t !== 'tool') return s
     const agentSteps = agents.stepsOf(s.id)

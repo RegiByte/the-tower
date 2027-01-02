@@ -143,7 +143,7 @@ renderer can draw the brief alike, inline.
   another of its message to end is logged after its step, so it joins the next step's calls; but a step that stopped
   for anything but tool use (`turn.step`'s `stopReason`, the answer's step among them) asked for none, so what is still
   pending goes before its words. A `SendMessage` after a slow `Bash` in one message would otherwise put the message
-  after the answer's words, which were then drawn as a step and again as the answer. The answer is not a step. A subagent's events stay out, its steps counted on the `Agent` call that started it (`agent.spawn`). A call
+  after the answer's words, which were then drawn as a step and again as the answer. The answer is not a step: its last words, or in a turn answered before it ended the words it was answered by, even with calls after them. A subagent's events stay out, its steps counted on the `Agent` call that started it (`agent.spawn`). A call
   reads in full on demand at `GET /conversations/<id>/tool/<call>` ([`toolCallOf`](ref:hub/src/bridge/turns.ts#toolCallOf),
   [`toolCall`](ref:hub/src/tower/http-reads.ts#toolCall)): its input as logged, its permission check, how it ended, its
   error. The tool's output is not in the log (the host leaves it out), so it is not served. A question dialog
