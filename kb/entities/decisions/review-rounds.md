@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Review rounds: a checkout's review is a messaging thread at its subject home",
   "summary": "A checkout's review is a round: a messaging thread at `reviews.thread:floor:<project>/<project>/<checkout>`, one per generation of work (the first root since the checkout's branch was created). Findings and verdicts are fields of a message, `x.reviews`, counted only when the reviews verb that writes them wrote it (`via`); `resolved` is the round's one label. The author's side is every worker that worked in the checkout during the round, and it never counts. Notes are addressed through messaging, so they wait in pending like any mail. Thread files from before rounds stay kept, read by no landing.",

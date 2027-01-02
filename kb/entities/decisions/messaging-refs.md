@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "What points at this: a read of the log, never an index",
   "summary": "`messaging/refs` and `tower m refs <key>...` answer what points at each key from the messaging log at read time: threads homed on it, sources, inline `tower:` links, current labels' refs, and plain-text mentions exactly where a reader draws them as links, by one definition the page shares; each row names the keys it points at, so a caller walks one hop per call.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Review threads: one conversation per checkout, once kept as a markdown file",
   "summary": "Before review rounds, notes about unlanded work lived in one append-only markdown thread per checkout (a tower worktree across every repo of its project, or the main checkouts as `main`), kept in the `reviews` collection. Those files stay there as plain kept markdown, read as documents: no parser, fold, read or landing reads them, and a round on such a checkout names its file as a source ([[review-rounds]]).",

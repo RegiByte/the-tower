@@ -390,6 +390,40 @@ test("a message's addressees are each worker once, its author never: a self-ment
   assert.equal(addresseesOf(S, []), undefined)
 })
 
+test("a reply reaches everyone on its thread's root to list (never its own author), not a later reply's --to, and keeps reaching one retired", () => {
+  const C = '20261221-090000-0c0c'
+  const D = '20261221-090500-0d0d'
+  const at = '2026-12-21T12:00:00.000Z'
+  const facts: Fact[] = [
+    { n: 1, at, t: 'channel', by: 'user', w: 'user', name: 'wave', about: 'wave talk' },
+    { n: 2, at, t: 'post', by: S, w: S, home: 'channel:1', text: 'start', to: [M, C] },
+    { n: 3, at, t: 'follow', by: S, w: S, on: 'thread:2' },
+    // Replier on the root's list: reaches the other on root's to list and the root's author, never itself.
+    { n: 4, at, t: 'reply', by: M, w: M, re: 2, text: 'from M', ack: [2] },
+    // A later reply adds a --to (D): reaches D for that reply only, plus root's list (M, not C) and root's follower (S).
+    { n: 5, at, t: 'reply', by: C, w: C, re: 4, text: 'bringing D in', to: [D], ack: [2, 4] },
+    // A follow-up after that does not keep D from m5's --to, only root's to list (M, C).
+    { n: 6, at, t: 'reply', by: S, w: S, re: 2, text: 'author follow-up' },
+    // Retiring C ends follows, not root-to reach: replies still reach C and wait in C's pending.
+    { n: 7, at, t: 'retire', by: 'tower', w: C, session: C, end: 'exit' },
+    { n: 8, at, t: 'reply', by: M, w: M, re: 6, text: 'after C went home', ack: [5, 6] },
+    // The user replying to their own direct message reaches everyone on its to list.
+    { n: 9, at, t: 'post', by: 'user', w: 'user', home: 'inbox:user', text: 'both look', to: [M, C] },
+    { n: 10, at, t: 'reply', by: 'user', w: 'user', re: 9, text: 'one more thing' },
+    { n: 11, at, t: 'reply', by: M, w: M, re: 9, text: 'on it' },
+  ]
+  const state = fold(asLines(facts))
+  const reachOfN = (n: number) => enriched(state, facts[n - 1]!).reach
+  assert.deepEqual(reachOfN(4), { [S]: ['follow thread:2', 'reply'], [C]: ['to'] })
+  assert.deepEqual(reachOfN(5), { [S]: ['follow thread:2'], [D]: ['to'], [M]: ['to', 'reply'] })
+  assert.deepEqual(reachOfN(6), { [M]: ['to'], [C]: ['to'] })
+  assert.deepEqual(reachOfN(8), { [S]: ['follow thread:2', 'reply'], [C]: ['to'] })
+  assert.deepEqual(reachOfN(10), { [M]: ['to'], [C]: ['to'] })
+  assert.deepEqual(reachOfN(11), { user: ['direct', 'reply'], [C]: ['to'] })
+  assert.deepEqual(pending(state, C).map(({ m }) => m), [6, 8, 9, 10, 11])
+  assert.deepEqual(pending(state, D).map(({ m }) => m), [5])
+})
+
 test("messaging: a message's x block off the shape its place declares, or where it declares none, is refused from the rule's tower on and warned below", () => {
   const shape = { type: 'object', required: ['verdict'], properties: { verdict: { enum: ['ship', 'rethink'] } } }
   const manifest = (tower: string): Manifest => ({ id: 'reviews', version: '1.0', title: 'Reviews', requires: { tower }, verbs: { verdict: { input: {}, reply: {}, scope: 'system', message: shape } } }) as Manifest

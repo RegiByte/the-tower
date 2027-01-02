@@ -2599,6 +2599,21 @@ test("server: messaging posts at a channel and an inbox, a worker's reply clears
   assert.deepEqual(retired.ends, [`thread:${hold.n}`], 'a retire ends the follows left and nothing else')
   assert.deepEqual(JSON.parse((await request('/messaging/follows', { headers: asWorker })).body).follows, [])
   assert.equal(errorCode(await post('messaging/retire', { worker: SESSION })), 'refused', 'an assignment ends once')
+
+  const group = await command('messaging/post', { home: '#releases', text: 'Check together.', to: [SESSION, DESK_SESSIONS.author] })
+  const groupPreview = await preview({ home: `m${group.n}` }, asWorker)
+  assert.deepEqual(
+    groupPreview.reached.map((p) => [p.w, p.reasons]),
+    [['user', [`follow thread:${group.n}`, 'reply']], [DESK_SESSIONS.author, ['to']]],
+  )
+  const groupReply = JSON.parse((await post('messaging/reply', { re: group.n, text: 'My half is ready.', ack: [group.n] }, asWorker)).body) as { n: number; reached: { w: string; onDuty: boolean }[] }
+  assert.deepEqual(groupReply.reached.map((p) => [p.w, p.onDuty]), [['user', true], [DESK_SESSIONS.author, false]])
+  const sentByWorker = JSON.parse((await request('/messaging/sent', { headers: asWorker })).body).messages as { n: number; reach: { reached: { w: string }[]; pending: { w: string; held?: { t: string } }[] } }[]
+  const sentReply = sentByWorker.find((m) => m.n === groupReply.n)!
+  assert.deepEqual(sentReply.reach.reached.map((p) => p.w), ['user', DESK_SESSIONS.author])
+  assert.deepEqual(sentReply.reach.pending.map((p) => [p.w, p.held?.t]), [['user', undefined], [DESK_SESSIONS.author, 'off-duty']])
+  const authorPending = JSON.parse((await get(`/messaging/pending?worker=${DESK_SESSIONS.author}`)).body).messages as { n: number; reasons: string[] }[]
+  assert.deepEqual(authorPending.find((m) => m.n === groupReply.n)?.reasons, ['to'])
 })
 
 test('server: a dependency turned off and on loads nothing of its dependent, whose changed folder stays noted', async () => {
@@ -2707,14 +2722,18 @@ test("server: review mail names the recipient's lead, the one a crew move put it
     const sent = await post('reviews/send', { to: card.callsign, on: 'odin-1' }, asReviewer)
     assert.equal(sent.status, 200, sent.body)
     const { n, reached } = JSON.parse(sent.body) as { n: number; reached: { name: string }[] }
-    const mail = (JSON.parse((await get(`/messaging/thread/m${n}`)).body).messages as { n: number; text: string }[]).find((m) => m.n === n)!
-    return { names: reached.map((r) => r.name).sort(), text: mail.text }
+    const mail = (JSON.parse((await get(`/messaging/thread/m${n}`)).body).messages as { n: number; text: string; addressed?: { name: string }[] }[]).find((m) => m.n === n)!
+    return { addressed: (mail.addressed ?? []).map((p) => p.name).sort(), reached: reached.map((r) => r.name).sort(), text: mail.text }
   }
+  const lark = deskCallsign(DESK_SESSIONS.lark)
   const notes = await mailed('reviews/note', { body: 'A note.' })
-  assert.deepEqual(notes.names, [card.callsign], "notes without the sender's verdict reach the recipient alone")
+  assert.deepEqual(notes.addressed, [card.callsign], "notes without the sender's verdict address the recipient alone")
+  assert.deepEqual(notes.reached, [card.callsign, lark].sort(), "the reply also reaches lark from odin-1's round root to list")
   assert.match(notes.text, new RegExp(`report to ${AUTHOR}, your lead:`))
   const head = gitIn(DESK, 'rev-parse', 'HEAD').trim()
-  assert.deepEqual((await mailed('reviews/verdict', { verdict: 'ship', heads: [head] })).names, [card.callsign, AUTHOR].sort(), 'a send carrying its verdict copies its lead, never its hirer')
+  const verdict = await mailed('reviews/verdict', { verdict: 'ship', heads: [head] })
+  assert.deepEqual(verdict.addressed, [card.callsign, AUTHOR].sort(), 'a send carrying its verdict copies its lead, never its hirer')
+  assert.deepEqual(verdict.reached, [card.callsign, AUTHOR, lark].sort())
 })
 
 test('server: a message written while the config is one the tower cannot take wakes no one, the board says the config, and the tower stays up', async () => {
