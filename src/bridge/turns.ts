@@ -88,9 +88,16 @@ const withLatest = (tally: Tally, change: (turn: Opened) => Opened): Tally => {
   return turns?.length ? { ...tally, byConversation: { ...tally.byConversation, [tally.current!]: [...turns.slice(0, -1), change(turns.at(-1)!)] } } : tally
 }
 
-/** The tally with `turn` opened in the current conversation, when a prompt opened one there. */
-const withOpened = (tally: Tally, turn: Opened | undefined): Tally =>
-  turn && tally.current ? { ...tally, byConversation: { ...tally.byConversation, [tally.current]: [...(tally.byConversation[tally.current] ?? []), turn] } } : tally
+/**
+ * The tally with `turn` opened in the current conversation, when a prompt opened one there. A runtime that delivers a
+ * prompt inside the running execution (opencode) ends no turn before it: the turn it follows is answered by what the
+ * main loop said last in it (`answeredBefore`).
+ */
+const withOpened = (tally: Tally, turn: Opened | undefined): Tally => {
+  if (!turn || !tally.current) return tally
+  const turns = tally.byConversation[tally.current] ?? []
+  return { ...tally, byConversation: { ...tally.byConversation, [tally.current]: [...turns.slice(0, -1), ...turns.slice(-1).map(answeredBefore), turn] } }
+}
 
 /**
  * How the tower's messaging notice opens, in each wording it has had: its text is fixed, Claude takes it with no
@@ -140,13 +147,22 @@ const outcomeAfter = (outcome: ToolOutcome, happening: Happening): ToolOutcome =
 
 type ToolStep = Extract<Step, { t: 'tool' }>
 
-/** What the main loop said last since its last turn ended: the answer of a runtime that logs a turn's text apart from its end. */
-const lastSaid = (work: Opened['work']): string | undefined => {
-  for (const [, happening] of work.toReversed()) {
+/**
+ * What the main loop said last since its last turn ended, with when: the answer of a runtime that logs a turn's text
+ * apart from its end.
+ */
+const lastSaid = (work: Opened['work']): { at: number; text: string } | undefined => {
+  for (const [at, happening] of work.toReversed()) {
     if (happening.t === 'turn.ended') return undefined
-    if (happening.t === 'said') return happening.text
+    if (happening.t === 'said') return { at, text: happening.text }
   }
   return undefined
+}
+
+/** A turn another prompt follows before it ended, answered by what the main loop said last in it. */
+const answeredBefore = (turn: Opened): Opened => {
+  const said = turn.answer === undefined ? lastSaid(turn.work) : undefined
+  return said ? { ...turn, answer: said.text, answeredAt: said.at } : turn
 }
 
 /**
@@ -265,7 +281,7 @@ export const turnsByConversation = (log: SessionLog): Record<string, Turn[]> => 
       case 'turn.ended': {
         if (data.agent !== undefined) break
         return withLatest({ ...tally, running: false }, (turn) => {
-          const answer = data.answer ?? lastSaid(turn.work)
+          const answer = data.answer ?? lastSaid(turn.work)?.text
           const error = data.reason === 'error' ? failedWith(turn.work) : undefined
           return { ...turn, ...(answer && { answer, answeredAt: at }), ...(error !== undefined && { error }), work: [...turn.work, [at, data]] }
         })
