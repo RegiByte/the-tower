@@ -62,8 +62,8 @@ it is written, as stream facts, fold `x` and session facts already are.
   beside `via`, whose meaning is unchanged: what was written is checked against the shape declared at `as`. `as`
   also names the implementation that wrote it, `writer` (`<extension id>@<version>`), so a block still says whose it
   was once another implementation of the capability replaces it; the rule never reads it. A message
-  from before the rule has no `as`, and still reads as a message; a reader that trusted its block by `via`, as
-  reviews' `fieldOf` does, keeps that check.
+  from before the rule has no `as`, and still reads as a message; a reader that trusted its block by `via` keeps that
+  check for it alone, as reviews does ([[review-rounds]]).
 - *The read.* [`messageBlock`](ref:hub/src/messaging/blocks.ts#messageBlock) is the one rule for typed use of a
   message's block: `checked` when `<cap>`'s code wrote it on the shape its place declares in the running manifest,
   `unchecked` with its `via` for a message from before the rule, and `ignored` with why when the block was written

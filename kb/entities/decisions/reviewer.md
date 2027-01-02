@@ -107,7 +107,7 @@ and how its findings reach the author.
   fork there ([`readsFork`](ref:hub/extensions/reviews/server.ts#readsFork)). The hire writes itself on that round, as
   its hirer and addressed to nobody: a message whose reviews field `hired` (the reviewer, the worker it reviews by
   worker key, that worker's worktree) only the hire verbs write
-  ([`hiredOf`](ref:hub/extensions/reviews/client/rounds.ts#hiredOf), by its `via`). The round read puts each worker
+  ([`hiredOf`](ref:hub/extensions/reviews/client/rounds.ts#hiredOf), by where reviews' code wrote it, [[review-rounds]]). The round read puts each worker
   a hire names on the round's author's side ([[review-rounds]]), so the successor's answers settle findings there and
   its own verdict can't clear its pull request. The side is read from the round, never from a card's part: the cards a
   round read gets are the core's, and a reviewer leaves the board. A name git doesn't know on the
