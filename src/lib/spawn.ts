@@ -9,6 +9,7 @@ export {
 } from '../shared/spawn-form.ts'
 export {
   closedIn,
+  hiring,
   spawnIn,
   spawnSource,
   startedFrom,

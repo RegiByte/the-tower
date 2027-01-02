@@ -355,6 +355,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `highlightLines` | `/lib/view.js` | Lines of code in a fence language, as html with their syntax marked: one pass over them all. |
 | `hireBlocked` | `/lib/spawn.js` | Why a hire using the floor's default cannot start in its own worktree, or `undefined` if it can proceed. |
 | `hiresBy` | `/lib/board.js` | Each worker's hires by first start, `cards` indexed once: the lookup `hiresOf` makes per worker, linear over a floor's workers. |
+| `hiring` | `/lib/spawn.js` | The new-worker form `make` runs in its shell, given `io`, with `hire` to lend commands: it opens the form on an editable prompt, on a floor or asking for one, and routes the starts it makes through `startedBehind`, each said to its `started`, so the renderer stays where it is. |
 | `HistoryEntry` | `/lib/history.js` | One entry as the tower keeps it. |
 | `HistoryWindow` | `/lib/history.js` | The window parts a place stands on: `globalThis` in a page, a fake in a test. |
 | `Hold` | `/lib/layout.js` | What a region can hold. |

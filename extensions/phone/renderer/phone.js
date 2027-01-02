@@ -30,7 +30,7 @@ import { subjectMenu, subjectMenus } from '/lib/palette.js'
 import { SUBJECT_MENU, subjectAreaHtml, subjectButtonHtml, subjectMenuHtml } from '/lib/elements.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
-import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
+import { closedIn, hiring, spawnIn, spawnSource } from '/lib/spawn.js'
 import { hueProperties, NO_HUE, sendHome, allFloorsRow, deleteAsk, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { inboxLine, needsHtml, snoozedHtml, TERMINAL } from './inbox.js'
@@ -305,6 +305,7 @@ const kit = {
   },
   go: (at) => afterClose(() => goTo(at)),
   href: (at) => ('kind' in at ? docHash(at.key) : hrefOf(at)),
+  hire: (request) => spawning.hire(request),
   menuArea: subjectAreaHtml,
   menuButton: subjectButtonHtml,
   bus,
@@ -1127,16 +1128,11 @@ spawnSheet.body.append(spawnRoot)
 
 /**
  * The new-worker form (`spawnIn`) in its sheet, an entry of its own (`spawn`). Once a worker starts the phone opens it,
- * in place of the screen of what it was started from, which may go with its start: Back finds nothing gone.
+ * in place of the screen of what it was started from, which may go with its start: Back finds nothing gone. A start a
+ * command asked for (`kit.hire`, `hiring`) leaves the phone where it is and is told to the command.
  * Opened, it leaves the caret alone, so the keyboard rises only once the viewer taps a field.
  */
-const spawning = spawnIn(
-  {
-    root: spawnRoot,
-    open: () => (place.entry().sheet === 'spawn' ? draw() : place.openSheet('spawn')),
-    close: () => place.entry().sheet === 'spawn' && ((closing = true), place.closeSheet()),
-    focus: () => {},
-  },
+const spawning = hiring(
   {
     board,
     run: (call, body) => tower.run(call, body),
@@ -1151,6 +1147,16 @@ const spawning = spawnIn(
     region: hosting.region,
     bus,
   },
+  (io) =>
+    spawnIn(
+      {
+        root: spawnRoot,
+        open: () => (place.entry().sheet === 'spawn' ? draw() : place.openSheet('spawn')),
+        close: () => place.entry().sheet === 'spawn' && ((closing = true), place.closeSheet()),
+        focus: () => {},
+      },
+      io,
+    ),
 )
 
 /**
