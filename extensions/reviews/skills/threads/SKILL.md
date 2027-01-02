@@ -41,4 +41,4 @@ A second, independent review is a hire: when the user or your lead asks for one 
 
 ## Landing
 
-A landing reads the current round: the latest verdict from outside the author's side must be a ship naming each repo's head (or a rebase of it with the same patches), and every bug or risk needs an answer or a `resolved` mark. `tower x reviews landing [checkout]` says, per repo, what still stands in the way; an `undecided` verdict there names another head, which the lander judges. A review that is only a thread file from before rounds is refused: open a round with a note and have the head shipped.
+A landing reads the current round: for each head, the latest verdict from outside the author's side that applies to it must be a ship (a rebase keeping the same patches counts), and every bug or risk needs an answer or a `resolved` mark. `tower x reviews landing [checkout]` says, per repo, what still stands in the way; an `undecided` verdict there names another head, which the lander judges. A review that is only a thread file from before rounds is refused: open a round with a note and have the head shipped.

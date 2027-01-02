@@ -61,7 +61,7 @@ side, and whether a head lands.
   carries a "resolved · doesn't count" mark in place of Messages' plain label. Each such mark says why in the gate's
   own words (`keptHoldWhy` and the rule's reasons), in its accessible name and on a press, so a touch or a key reaches
   it as a hover does. A resolved finding, a hold its resolution withdrew, and a verdict a later counted
-  one replaces in every repo it applies to fold to one line; which verdicts count is the landing rule's own
+  one replaces on every head it names fold to one line; which verdicts count is the landing rule's own
   `countedVerdicts`, so a hold the landing still counts is never folded. The line `reviews/verdict` opens a verdict's text with (`verdictLine`) is left out where
   the mark already says it ([`withoutVerdictLine`](ref:hub/extensions/reviews/client/thread.ts#withoutVerdictLine)).
   Earlier rounds at the home are one line each: who opened it, when, `work discarded` or `ended`, and its replies.

@@ -183,7 +183,7 @@ const firstLine = (m: RoundMessage) => m.text.split('\n', 1)[0]
  * The verdicts that count, oldest first: those from outside the author's side and from no extension, a ship only from
  * a worker and naming a head, a hold until a `resolved` mark withdraws it. The user's hold is withdrawn only by the
  * user's own mark, since nobody else may take back the user's word; a worker's, by a mark from anyone outside the side.
- * A view folds a verdict only when a later one of these replaces it for the same repo.
+ * A view folds a verdict only when a later one of these replaces it on every head it names.
  */
 export const countedVerdicts = (round: Round, inside: Set<string>): Ruled[] =>
   round.messages.flatMap((m): Ruled[] => {
@@ -195,6 +195,14 @@ export const countedVerdicts = (round: Round, inside: Set<string>): Ruled[] =>
     if (withdraws) return []
     return [{ m, verdict: field.verdict, heads: field.heads, ...(resolution && { ignored: resolution.by.name }) }]
   })
+
+/**
+ * Whether a counted verdict applies to a head. A view knows only exact heads. A lander can also recognize the
+ * same change after a rebase. A hold without heads applies everywhere.
+ * @since 3.%NEXT:reviews%
+ */
+export const verdictApplies = (v: Ruled, head: Head, carries: Carries) =>
+  v.heads.length ? v.heads.some((h) => h.repo === head.repo && (h.sha === head.sha || carries(h.sha) === 'same')) : v.verdict !== 'ship'
 
 /**
  * The messages left open where only the author's side wrote: every one but those resolved, a reply to a resolved
@@ -217,7 +225,7 @@ const unsettled = (round: Round): RoundProblem[] => {
  * The reviews extension's landing rule for one repo's head on a round, `side` the worker keys of the author's side
  * (every worker that worked in the checkout during the round), which is a project's to adopt. Where only the author's
  * side wrote, every message must be resolved. Otherwise the latest verdict from outside that side that applies to the
- * repo must be a ship: one naming this repo's head, or a head `carries` says holds the same change, or a hold that
+ * head must be a ship: one naming this repo's head, or a head `carries` says holds the same change, or a hold that
  * names no head. A worker's verdict counts either way; the user's counts only as a hold, never as a ship; an
  * extension's never. A hold stops counting once someone outside the author's side marks it `resolved`; a ship is
  * withdrawn only by a later verdict. The user's hold is lifted only by the user's own mark, or by new work: it holds
@@ -233,10 +241,9 @@ export const landingProblems = (round: Round, side: string[], head: Head, { carr
   const outside = (m: RoundMessage) => !inside.has(m.w) && !m.w.startsWith('x:')
   const verdicts = countedVerdicts(round, inside)
   const named = (v: Ruled) => v.heads.find((h) => h.repo === head.repo)
-  const applies = (v: Ruled) => (v.heads.length ? named(v) !== undefined && carried(named(v)!.sha) === 'same' : v.verdict !== 'ship')
   const holdsUser = (v: Ruled) => !v.heads.length || named(v) === undefined || within(named(v)!.sha) !== 'beyond'
   const userHold = verdicts.findLast((v) => v.m.w === USER && v.verdict !== 'ship' && holdsUser(v))
-  const latest = userHold ?? verdicts.findLast(applies)
+  const latest = userHold ?? verdicts.findLast((v) => verdictApplies(v, head, carried))
   const answered = new Set(round.messages.filter((m) => inside.has(m.w) && m.re !== undefined).map((m) => m.re))
   const findings = round.messages.flatMap((m): RoundProblem[] => {
     const field = fieldOf(m)
@@ -299,8 +306,8 @@ export type GlanceProblem = RoundProblem | { t: 'undecided'; m: number; by: stri
  * The landing rule as a view can judge it with no notion of one change: a ship counts only on the exact head, and a
  * finding on any head the repository holds holds, and the user's hold holds the head it names and lets go of one that
  * descends from it (new commits on top), as a landing does; on a rebased or diverged head, which only patches tell
- * apart, it is `undecided`. Every counted verdict on another head of the repo since the latest
- * ship on this one is `undecided`, so a glance never says ready where a landing, which compares patches, might refuse.
+ * apart, it is `undecided`. After an exact ship, only a hold on another head could change a landing to a refusal.
+ * Without an exact ship the lander must also judge whether another head's ship carries.
  * `present` says whether the repository holds a commit.
  */
 export const glanceProblems = (round: Round, side: string[], head: Head, { present, behind }: GlanceGit): GlanceProblem[] => {
@@ -315,8 +322,9 @@ export const glanceProblems = (round: Round, side: string[], head: Head, { prese
     const held = heldOn(p)
     return held && held.sha !== head.sha && present(held.sha) && !behind(held.sha) && p.t === 'held' ? { t: 'undecided', m: p.m, by: p.by, verdict: p.verdict, sha: held.sha } : p
   })
-  const shipped = verdicts.findLastIndex((v) => v.verdict === 'ship' && v.heads.some((h) => h.repo === head.repo && h.sha === head.sha))
+  const shipped = verdicts.findLastIndex((v) => v.verdict === 'ship' && verdictApplies(v, head, () => 'changed'))
   const undecided = verdicts.slice(shipped + 1).flatMap((v): GlanceProblem[] => {
+    if (shipped >= 0 && v.verdict === 'ship') return []
     const named = v.heads.find((h) => h.repo === head.repo)
     return named && named.sha !== head.sha ? [{ t: 'undecided', m: v.m.n, by: v.m.author.name, verdict: v.verdict, sha: named.sha }] : []
   })

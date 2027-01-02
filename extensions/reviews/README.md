@@ -95,7 +95,8 @@ the message's `x.reviews` field (`{finding, heads}` or `{verdict, heads}`), coun
 with the verb that writes it (`reviews/note`, `reviews/verdict`), so a plain post can't forge one. `resolved` is the
 round's one label. The landing rule, `landingProblems` in [`client/rounds.ts`](client/rounds.ts), reads the round,
 and `tower x reviews round <checkout>` gives it as JSON for a lander; `tower x reviews landing <checkout>` judges each
-repo's head as a view can, leaving a verdict on another head to the lander.
+repo's head as a view can. Each verdict stands on the heads it names. A later ship on another head leaves
+an exact ship standing. The lander compares patches when a later hold or a ship on another head might matter.
 
 The thread files from before review rounds, `collections/<project>/reviews/<checkout>.md`, are kept as they were, as
 plain markdown: no fold, read or landing parses them, and the archive shows them as documents, not threads
