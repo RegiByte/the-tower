@@ -20,7 +20,7 @@
       "on": ["board"],
       "shows": ["thread", "direct", "message"],
       "scales": ["pane"],
-      "needs": ["region", "display", "toast", "bus"],
+      "needs": ["region", "display", "go", "toast", "bus"],
       "regions": ["card.author"],
       "words": { "label": "Messages", "hint": "Messages for you, channels, documents and direct messages with workers" }
     },
