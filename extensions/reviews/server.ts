@@ -607,13 +607,18 @@ const start: Start = (ctx) => {
         const signer = sender?.callsign ?? THE_USER
         const lead = target.reportsTo === undefined ? undefined : c.cards().find((x) => x.id === target.reportsTo)
         const verdictIn = notes.some((m) => m.w === writerOf(sender) && 'verdict' in (fieldOf(m) ?? {}))
-        const copied = [...cc.map((name) => workerOf(target.project, name, c.cards())), ...(lead && lead.callsign !== signer && verdictIn ? [lead] : [])].filter((x): x is Card => x !== undefined)
+        const copied = cc.map((name) => workerOf(target.project, name, c.cards())).filter((x): x is Card => x !== undefined).map(workerKeyOf)
+        if (lead && lead.callsign !== signer && verdictIn) {
+          const { side, author } = round.current
+          const w = workerKeyOf(lead)
+          if (!side.some((s) => s.w === w) || addressees(writerOf(sender), side, author).includes(w)) copied.push(w)
+        }
         const listed = notes.map((m) => `m${m.n}`).join(', ')
         const text = ofCard(target)
           ? `${signer} sends you back to checkout ${checkout}, pointing to ${listed}. Read them with \`tower x reviews thread ${checkout}\`, re-check the commits since your verdict, and give a verdict on the new head as a reply to this mail, so it reaches ${signer}: \`tower x reviews verdict <ship|fix first|rethink> <full SHA> --on ${checkout} --re m<this mail's number>\`.`
           : `Review notes from ${signer} on checkout ${checkout}: ${listed}. Read them with \`tower x reviews thread ${checkout}\`, act on them, and answer each with \`tower x reviews note --on ${checkout} --re m<n>\`.${lead ? ` Once you have answered them, report to ${lead.callsign}, your lead: what changed and whether the work is ready.` : ''}`
         const re = (notes.findLast((m) => m.w === writerOf(sender)) ?? notes.at(-1)!).n
-        const done = await writeRound(c, floor, round, sender, { re, anchors: [], refs: notes.map((m) => ({ t: 'message', m: m.n })), to: [...new Set([key, ...copied.map(workerKeyOf)])], text })
+        const done = await writeRound(c, floor, round, sender, { re, anchors: [], refs: notes.map((m) => ({ t: 'message', m: m.n })), to: [key, ...copied], text })
         if (isApiError(done)) return done
         return { n: done.n, reached: done.reached, said: roundSaid(`Sent ${target.callsign} ${notes.map((m) => `m${m.n}`).join(', ')} with`, checkout, done) }
       },

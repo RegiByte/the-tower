@@ -86,6 +86,8 @@ is only what messaging can't know: which messages count for landing, and who the
   hired with `--tell` addresses the side on duty, else the round's author; one hired without it addresses its hirer
   (a worker, else the user), who forwards with `reviews/send`: one reply in the round, `to` the target and any `--cc`,
   copying the target's lead when the notes hold the sender's verdict, with the notes it hadn't had as message refs.
+  A lead on the author's side gets that implicit copy only if `addressees` includes it for this sender. The
+  reply target and explicit copies are independent of this rule.
 - *Reads.* `reviews/round` gives the round as JSON (roots with replies and `ended: 'discarded'`, the current round,
   the side, `file`); `reviews/thread` words it; `reviews/landing` judges each repo's head as a view can
   (`glanceProblems`). The view and lander share `verdictApplies`. A verdict folds only once a later verdict applies
