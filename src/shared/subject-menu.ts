@@ -203,7 +203,10 @@ const shownLine = (c: Card, s: CardShown, ctx: MenuContext): MenuLine => {
 /** A verb's icon as a line carries it, where its words name one. */
 const iconOfVerb = (id: VerbId): { icon?: IconName } => (VERB_WORDS[id].icon ? { icon: VERB_WORDS[id].icon } : {})
 
-/** Its processes are one line, `End 3 processes…`, which asks with them listed; none while it works (`listedCardActions`). */
+/**
+ * A worker's menu: its verbs, its branch and its id to copy, then its showings, earlier conversations and extensions'
+ * actions. Its processes are one line, `End 3 processes…`, which asks with them listed; none while it works (`listedCardActions`).
+ */
 const cardMenu = (board: Board, c: Card, ctx: MenuContext): SubjectMenu => {
   const key = `card:${c.id}`
   const verbs = listedCardActions(c).map((a): MenuLine => {
@@ -220,10 +223,14 @@ const cardMenu = (board: Board, c: Card, ctx: MenuContext): SubjectMenu => {
     ...iconOfVerb(verbId('conversation', a.verb)),
     does: { t: 'action', subject: 'conversation', verb: a.verb, id: c.id, conversation: v.id },
   })))
+  const copies: MenuLine[] = [
+    ...(c.worktree?.branch ? [{ id: 'copy-branch', label: 'Copy its branch', hint: c.worktree.branch, icon: 'branch' as const, does: { t: 'copy' as const, text: c.worktree.branch, what: 'its branch' } }] : []),
+    { id: 'copy-id', label: 'Copy its id', hint: c.id, icon: 'copy', does: { t: 'copy', text: c.id, what: 'its id' } },
+  ]
   return {
     title: c.callsign,
     groups: groups(
-      { label: c.callsign, lines: verbs },
+      { label: c.callsign, lines: [...verbs, ...copies] },
       { label: 'Shown', lines: c.shown.map((s) => shownLine(c, s, ctx)).reverse() },
       { label: 'Earlier conversations', lines: earlier },
       { label: 'Extensions', lines: addedLines(board, cardSubject(c)) },
@@ -458,7 +465,7 @@ const cardAt = (board: Board, id: string, ctx: MenuContext): Card | undefined =>
  * `item.<collection>:<project>/<id>`, a floor's collection's `collection:<project>/<id>`, @since 2.188, a document's
  * `doc:<project>/<repo>/<path>` or its copy's `doc-copy:<checkout>/<project>/<repo>/<path>`, @since 2.190) as the board holds it now:
  * its verbs, each run with the call the board offers; then what it holds: a floor its archive, collections, shelf,
- * repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its showings, earlier
+ * repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its branch and id to copy (@since 2.%NEXT:tower%), its showings, earlier
  * conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions'
  * actions; a kept item its file, a browser tab, deleting it and extensions' actions; a collection every item, its
  * folder and extensions' actions; a document a browser tab, its file and extensions' actions; a message the renderer
