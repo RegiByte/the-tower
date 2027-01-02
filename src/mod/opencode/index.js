@@ -133,43 +133,50 @@ export default {
     let noticing = false
     /** The number of the last wake whose notice was steered: until `tower.noticed` folds back, the tower still gives it. */
     let submitted = 0
-    /** What the main session's inbox holds until opencode delivers it, by inbox id: how it is delivered, and the wake a notice answers. */
+    /**
+     * What each root session's inbox holds until opencode delivers or cancels it, by inbox id: its session, how it is
+     * delivered, and the wake a notice answers.
+     */
     const inbox = new Map()
     /**
-     * Where the main session stands after the user interrupted it with only the tower's notices steered: `stopped` until
-     * the execution the interrupt restarts begins, `restarted` until it delivers its first item.
+     * Where each root session stands after the user interrupted it with only the tower's notices steered: `stopped`
+     * until the execution the interrupt restarts begins, `restarted` until it delivers its first item.
      */
-    let stop
+    const stops = new Map()
     const towerNotice = ({ type, payload }) => (type === 'synthetic' && payload.metadata?.tower === 'notice' ? payload.metadata : undefined)
     const inboxAfter = async (event) => {
-      const id = event.data.inboxID
-      const was = stop
-      stop = undefined
+      const { sessionID, inboxID: id } = event.data
+      const was = stops.get(sessionID)
+      stops.delete(sessionID)
       switch (event.type) {
         case 'session.inbox.enqueued':
-          inbox.set(id, { delivery: event.data.item.delivery, notice: towerNotice(event.data.item) })
+          inbox.set(id, { sessionID, delivery: event.data.item.delivery, notice: towerNotice(event.data.item) })
           return
         case 'session.inbox.delivery.changed':
           if (inbox.has(id)) inbox.set(id, { ...inbox.get(id), delivery: event.data.delivery })
           return
-        case 'session.inbox.cancelled':
+        case 'session.inbox.cancelled': {
+          const notice = inbox.get(id)?.notice
           inbox.delete(id)
+          // A notice cancelled undelivered is refused: its wake is no longer outstanding, and its mail waits for the next prompt.
+          if (notice !== undefined) await post('tower.noticed', { through: notice.through, wake: notice.wake, drop: "cancelled in opencode's inbox before it was delivered" })
           return
+        }
         case 'session.inbox.delivered': {
           const notice = inbox.get(id)?.notice
           inbox.delete(id)
           if (notice === undefined) return
           await post('tower.noticed', { through: notice.through, wake: notice.wake })
-          if (was === 'restarted') await ctx.session.interrupt({ sessionID: main, resume: false })
+          if (was === 'restarted') await ctx.session.interrupt({ sessionID, resume: false })
           return
         }
         case 'session.execution.interrupted': {
-          const steered = [...inbox.values()].filter((item) => item.delivery === 'steer')
-          if (event.data.reason === 'user' && steered.length > 0 && steered.every((item) => item.notice)) stop = 'stopped'
+          const steered = [...inbox.values()].filter((item) => item.sessionID === sessionID && item.delivery === 'steer')
+          if (event.data.reason === 'user' && steered.length > 0 && steered.every((item) => item.notice)) stops.set(sessionID, 'stopped')
           return
         }
         case 'session.execution.started':
-          if (was === 'stopped') stop = 'restarted'
+          if (was === 'stopped') stops.set(sessionID, 'restarted')
       }
     }
     const takeNotice = async (tower) => {
@@ -211,7 +218,7 @@ export default {
         await parentOf(sessionOf(event))
         const line = withTotal(withSpawned(withStepModel(steps, withoutOutput(event))))
         await post(event.type, await withParent(sessionOf(event), line))
-        if (sessionOf(event) === main && /^session\.(inbox|execution)\./.test(event.type)) await inboxAfter(event)
+        if (/^session\.(inbox|execution)\./.test(event.type) && (await parentOf(sessionOf(event))) === undefined) await inboxAfter(event)
         if (event.type === 'session.step.ended' || event.type === 'session.step.failed') steps.delete(event.data.assistantMessageID)
         if (event.type === 'mcp.status.changed') {
           const server = (await ctx.mcp.list()).data.find((s) => s.name === event.data.server)
