@@ -205,6 +205,19 @@ export const verdictApplies = (v: Ruled, head: Head, carries: Carries) =>
   v.heads.length ? v.heads.some((h) => h.repo === head.repo && (h.sha === head.sha || carries(h.sha) === 'same')) : v.verdict !== 'ship'
 
 /**
+ * The message that completes the replacement of a counted verdict across all its heads, as a view can tell.
+ * A hold on every head still applies to heads the checkout has yet to name. Only another such hold covers it.
+ * @since 3.%NEXT:reviews%
+ */
+export const supersededBy = (ruled: Ruled, counted: Ruled[]): number | undefined => {
+  if (ruled.m.w === USER) return undefined
+  const later = counted.filter((v) => v.m.n > ruled.m.n)
+  if (!ruled.heads.length) return later.find((v) => !v.heads.length)?.m.n
+  const by = ruled.heads.map((head) => later.find((v) => verdictApplies(v, head, () => 'changed')))
+  return by.every(Boolean) ? Math.max(...by.map((v) => v!.m.n)) : undefined
+}
+
+/**
  * The messages left open where only the author's side wrote: every one but those resolved, a reply to a resolved
  * message counting as settled when it came before the resolution.
  */

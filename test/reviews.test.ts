@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { DiffFile, RepoChanges } from '../src/shared/repo-changes.ts'
 import { anchorState, type Anchor } from '../extensions/reviews/client/reviews.ts'
-import { currentRound, DISCARD_ANSWER, opensRound, glanceProblems, glanceProblemText, landingProblems as roundProblems, landingProblemText as roundProblemText, NOTE_VERB, RESOLVED, VERDICT_VERB, type Finding, type Head, type Judge, type Round, type RoundMessage } from '../extensions/reviews/client/rounds.ts'
+import { countedVerdicts, supersededBy, verdictApplies, currentRound, DISCARD_ANSWER, opensRound, glanceProblems, glanceProblemText, landingProblems as roundProblems, landingProblemText as roundProblemText, NOTE_VERB, RESOLVED, VERDICT_VERB, type Finding, type Head, type Judge, type Round, type RoundMessage } from '../extensions/reviews/client/rounds.ts'
 import type { Verdict } from '../extensions/reviews/client/reviews.ts'
 
 const file = (path: string, lines: string[]): DiffFile => ({
@@ -180,4 +180,27 @@ test('review round: a glance calls a head ready only on a ship of exactly it, le
   assert.deepEqual(glanceProblems(held, ['a'], HEAD, { present: () => true, behind: (sha) => sha === EARLIER }), [], "new commits on top of the head the user held leave the hold behind, and a ship of them is ready")
   assert.deepEqual(glanceProblems(held, ['a'], HEAD, present).map((p) => p.t), ['undecided'], 'on a rebased or diverged head, tool:land decides')
   assert.deepEqual(glanceProblems(roundOf(verdict('fix first', [HEAD], { w: 'user' }), verdict('ship', [HEAD])), ['a'], HEAD, present).map((p) => p.t), ['held'], 'the head the user held stays held')
+})
+
+test('review round: ships on separate heads stand together until replaced on their own head', () => {
+  const other = { repo: HEAD.repo, sha: EARLIER }
+  const git = judge([EARLIER])
+  const view = { present: () => true, behind: () => false }
+  const both = roundOf(verdict('ship', [HEAD]), verdict('ship', [other]))
+  const ships = countedVerdicts(both, new Set())
+  assert.equal(verdictApplies(ships[1], HEAD, git.carries), false)
+  assert.equal(verdictApplies(ships[1], HEAD, judge().carries), true)
+  assert.equal(supersededBy(ships[0], ships), undefined)
+  assert.deepEqual(glanceProblems(both, ['a'], HEAD, view), [])
+  assert.deepEqual(ruled(both, ['a'], HEAD, git), [])
+
+  for (const heads of [[HEAD], []]) {
+    const held = roundOf(verdict('ship', [HEAD]), verdict('fix first', heads), verdict('ship', [other]))
+    const counted = countedVerdicts(held, new Set())
+    assert.equal(supersededBy(counted[0], counted), 2)
+    assert.equal(supersededBy(counted[1], counted), undefined)
+    assert.deepEqual(ruled(held, ['a'], HEAD, git), ['held'])
+    assert.deepEqual(ruled(held, ['a'], other, git), [])
+    assert.deepEqual(glanceProblems(held, ['a'], HEAD, view).map((p) => p.t), ['held', 'undecided'])
+  }
 })

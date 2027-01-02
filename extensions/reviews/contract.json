@@ -61,6 +61,7 @@
     "client.rounds.js#linesKey",
     "client.rounds.js#opensRound",
     "client.rounds.js#resolvedBy",
+    "client.rounds.js#supersededBy",
     "client.rounds.js#verdictApplies",
     "client.rounds.js#verdictLine",
     "client.thread.js#glance",
