@@ -505,6 +505,7 @@ const roundMount = (placeOf: (board: Board, subject: Subject) => Place): Mount =
     if (d.openRound) return kit.display(threadSubject(Number(d.openRound)))
     const key = d.subjectRef ?? d.labelSubject
     if (key) {
+      if (at.getAttribute('aria-disabled') === 'true') return kit.toast(at.dataset.tip ?? `${key} is gone`)
       const found = subjectAt(board, key)
       return found ? kit.display(found) : kit.toast(at.dataset.tip ?? `${key} is not on the board now`)
     }

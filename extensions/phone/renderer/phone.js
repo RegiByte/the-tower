@@ -24,7 +24,7 @@ import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, drawnTitle, h
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
-import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, dialogLabel, isCommand, layoutKey, layoutOf, offeredIn, openWithChoices, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, dialogLabel, displayed, isCommand, layoutKey, layoutOf, offeredIn, openWithChoices, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
 import { openWithCall } from '/lib/palette.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
@@ -210,25 +210,28 @@ const floorHtml = (project) => {
 }
 
 /**
- * The hash of the screen that shows `subject` in the view `opts` names, or in the screen's own when it names none: a
- * worker on its Brief or on the segment that view is, the Inbox for the board, a collection or a markdown shelf entry as its list, a document in the
- * view picked for it. Undefined where the phone has none.
- * @param {Subject | string} subject @param {DisplayOpts} [opts] @returns {string | undefined}
+ * What the phone's `display` puts on a screen for `subject` in `opts.view` (or the phone's pick): its route hash, and
+ * `show` when the view mounted on an ancestor (`comms/home` on `board` for a `thread`, `direct` or `message`) is handed
+ * `subject` through `show(subject)`. Undefined where the phone has no screen for it.
+ * @param {Subject | string} subject @param {DisplayOpts} [opts] @returns {{ hash: string, show?: Subject } | undefined}
  */
-const screenOf = (subject, opts = {}) => {
+const screenTarget = (subject, opts = {}) => {
   const key = typeof subject === 'string' ? subject : subject.key
   const allows = (/** @type {string} */ view) => opts.view === undefined || opts.view === view
   if (key.startsWith('card:')) {
     const id = key.slice('card:'.length)
-    if (allows(BRIEF)) return workerHash(id, undefined)
+    if (allows(BRIEF)) return { hash: workerHash(id, undefined) }
     const c = cardOf(id)
-    return c && panesOn(cardSubject(c)).some((v) => v.id === opts.view) ? workerHash(id, opts.view) : undefined
+    return c && panesOn(cardSubject(c)).some((v) => v.id === opts.view) ? { hash: workerHash(id, opts.view) } : undefined
   }
-  if (key === 'board') return opts.view === undefined ? '' : undefined
-  const at = subjectOf(key)
-  if (at && opts.view === undefined && (at.kind === 'collection' || (at.kind === 'shelf' && shelfKind(/** @type {ShelfEntry} */ (at.value)) === 'md'))) return listHash(key)
+  if (key === 'board') return opts.view === undefined ? { hash: '' } : undefined
+  const at = typeof subject === 'string' ? subjectOf(key) : subject
+  if (at && opts.view === undefined && (at.kind === 'collection' || (at.kind === 'shelf' && shelfKind(/** @type {ShelfEntry} */ (at.value)) === 'md'))) return { hash: listHash(key) }
   const view = at && viewFor(at)
-  return view && allows(view.id) ? docHash(key) : undefined
+  if (view) return allows(view.id) ? { hash: docHash(key) } : undefined
+  const hosted = at && displayed({ board: board(), views: viewsOf(board()), regions: regions(), layout: layout(), kit: declared.kit ?? [], main: SCREEN }, at, opts.view)
+  if (!hosted || hosted.pane) return undefined
+  return { hash: hrefOf(hosted), ...(at.key !== (hosted.subject ?? 'board') && { show: at }) }
 }
 
 /**
@@ -254,17 +257,22 @@ const afterClose = (fn) => (closing ? void arrivals.push(fn) : fn())
 
 /**
  * Displays a subject: in the sheet over the screen, where `opts` names a view the sheet offers on it or a subject it is
- * of; else on its screen, the sheet closed first. One the phone has no screen for is said so.
+ * of; else on its screen, the sheet closed first, handing `show` to a view mounted on an ancestor. One the phone has no
+ * screen for is said so.
  * @param {Subject | string} subject @param {DisplayOpts} [opts]
  */
 const display = (subject, opts) =>
   afterClose(() => {
     const over = overFor(subject, opts)
     if (over) return void openOver(over.view, over.subject, opts?.options).catch((/** @type {Error} */ err) => toast(err.message))
-    const hash = screenOf(subject, opts)
-    if (hash === undefined) return toast('The phone has no screen for this: open it in the tower page.')
-    if (place.entry().sheet === 'dialog') void moving(() => place.closeSheet()).then(() => place.push(hash))
-    else place.push(hash)
+    const target = screenTarget(subject, opts)
+    if (target === undefined) return toast('The phone has no screen for this: open it in the tower page.')
+    const open = () => {
+      place.push(target.hash)
+      if (target.show && !drawn.hosted?.show(target.show)) toast(`${target.show.key} isn't there any more`)
+    }
+    if (place.entry().sheet === 'dialog') void moving(() => place.closeSheet()).then(open)
+    else open()
   })
 
 /**
@@ -287,7 +295,7 @@ const goTo = (at) => {
 /** What the phone lends the commands it runs and the views it hosts. @type {CommandKit & Required<Pick<Kit, 'displays' | 'go' | 'href'>>} */
 const kit = {
   display,
-  displays: (subject, opts) => overFor(subject, opts) !== undefined || screenOf(subject, opts) !== undefined,
+  displays: (subject, opts) => overFor(subject, opts) !== undefined || screenTarget(subject, opts) !== undefined,
   toast: (text, action) => toast(text, action),
   notice: (text, action) => notice(text, action, () => {}),
   confirm: (text, verb) => confirm(text, verb),

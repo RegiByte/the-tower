@@ -325,6 +325,10 @@ export const threadHeadHtml = (f: Floor, checkout: string, worker: Card | undefi
   `${swatch(f.color ?? NO_BAND)}<span class="call">Thread</span><span class="meta">${esc(f.name)} · ${esc(checkout)} · ${worker ? `${esc(worker.callsign)} works there` : 'nobody works there now'}</span>
     <span class="acts">${closeButton}</span>`
 
+/** The reader's head for a messaging thread opened by `display` (`comms/thread`). */
+export const messagesHeadHtml = (root: number) =>
+  `<span class="call">Thread</span><span class="meta">m${root}</span><span class="acts">${closeButton}</span>`
+
 /**
  * A showing in the desk panel: a file framed from the tower, sandboxed; a web page framed at its address; markdown
  * set in the scheme, once its text is read; a link as one button, since a browser opens no tab without a click.
