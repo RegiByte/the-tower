@@ -44,6 +44,18 @@ test('opencode: prompts sent mid-turn open their turns where the running turn ta
   assert.deepEqual([facts.turns, facts.prompts.length, facts.failures.length], [1, 3, 1])
 })
 
+test('opencode: a turn a prompt delivered in the same execution follows is answered by what it said last', () => {
+  // The worker says COUNTED, and the execution goes on with the tower's notice opencode delivered after it.
+  const turns = turnsOf(fixture('opencode-wake'))
+  const counted = turns.findIndex((t) => t.answer === 'COUNTED')
+  assert.ok(turns[counted].prompt.startsWith('Run the shell command'))
+  assert.equal(turns[counted + 1].origin, 'notice')
+  assert.ok(turns[counted + 1].answer?.startsWith('Replied to `m10`'))
+  assert.ok(turns[counted].answeredAt! < turns[counted + 1].startedAt)
+  // Prompts delivered before anything was said leave their turns unanswered, the execution's answer on the last.
+  assert.deepEqual(turnsOf(fixture('opencode-queued')).map((t) => t.answer !== undefined), [false, false, true])
+})
+
 test('opencode: an ask holds the session until it is answered, whatever its other calls do meanwhile; a reject leaves it idle', () => {
   const log = fixture('opencode-permission')
   assert.deepEqual(timeline(log), [

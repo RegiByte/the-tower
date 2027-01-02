@@ -107,7 +107,10 @@ renderer can draw the brief alike, inline.
   latest main-loop answer before the next prompt. Every prompt opens its own turn: Claude takes the tower's notice with no
   `prompt.submit` of the mod's, so the notice is known by its fixed text, and without a turn of its own the work it
   woke ran on in the turn before, whose answer was then drawn again among the steps that followed; a turn
-  with no answer is still being worked on, or ended without one. A turn that failed holds what it failed with (`error`,
+  with no answer is still being worked on, or ended without one. A runtime that delivers the next prompt inside the
+  running execution (opencode: a steered or queued prompt, the tower's notice among them) ends no turn between them, so
+  the earlier turn's answer is what its main loop said last before the prompt was delivered, and stays none when it
+  said nothing. A turn that failed holds what it failed with (`error`,
   since 2.83), for a runtime whose log says: drawn as a "Turn stopped" line with what it failed with in words (the message an API error's JSON carries, else its first line, [`stoppedWords`](ref:hub/src/shared/brief-stream.ts#stoppedWords)), and on the latest turn a way to ask it to carry on.
   [`turnsByConversation`](ref:hub/src/bridge/turns.ts#turnsByConversation)
   reads them from the log, and [`turnsOf`](ref:hub/src/bridge/turns.ts#turnsOf) continues a resumed conversation into
