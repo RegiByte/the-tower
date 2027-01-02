@@ -967,7 +967,70 @@ export const discussSection = ({ target, kit }: { target: Subject; kit: Pick<Vie
   go(heading ?? title)
 }
 
-export const mount: Mount = (host, ctx) => messages(host, ctx, { t: 'page' })
+export const mount: Mount = async (host, ctx) => {
+  let board = ctx.board
+  let subject = ctx.subject!
+  let seen = true
+  let closed = false
+  let drawn: Awaited<ReturnType<Mount>> | undefined
+  let switching = 0
+
+  const open = async (args: string[] | undefined) => {
+    const seq = ++switching
+    drawn?.close()
+    drawn = undefined
+    const mounted = await messages(host, { ...ctx, board, subject, args }, { t: 'page' })
+    if (closed || seq !== switching || !host.isConnected) return mounted.close()
+    drawn = mounted
+    if (!seen) mounted.visible?.(false)
+    mounted.update(board, subject)
+  }
+
+  const showPlace = (to: Place) => {
+    const nextArgs = argsOf(to)
+    ctx.kit.go({ view: ID, subject: 'board', args: nextArgs })
+    void open(nextArgs)
+  }
+
+  await open(ctx.args)
+  return {
+    update(next, nextSubject) {
+      board = next
+      if (nextSubject) subject = nextSubject
+      drawn?.update(next, subject)
+    },
+    visible(on) {
+      seen = on
+      drawn?.visible?.(on)
+    },
+    show(target) {
+      if (target.kind === 'direct') {
+        showPlace({ home: `@${(target.value as { worker: string }).worker}` })
+        return true
+      }
+      if (target.kind !== 'thread' && target.kind !== 'message') return false
+      const n = target.kind === 'thread' ? (target.value as { root: number }).root : (target.value as { n: number }).n
+      const seq = ++switching
+      void ctx.tower.get(`messaging/locations?ids=${n}` as 'messaging/locations').then(
+        ({ locations: [at] }) => {
+          if (closed || seq !== switching || !host.isConnected) return
+          if (!at) return ctx.kit.toast(`m${n} is no message.`)
+          showPlace({ home: threadHome(at.home, at.author, at.peers[0]), open: at.root, at: at.n })
+        },
+        (err: Error) => {
+          if (!closed && seq === switching && host.isConnected) ctx.kit.toast(err.message)
+        },
+      )
+      return true
+    },
+    close() {
+      closed = true
+      ++switching
+      drawn?.close()
+      drawn = undefined
+    },
+  }
+}
 
 /**
  * The thread a region on `thread` holds (a whiteboard frame), drawn and answered as Messages draws its open thread: the
@@ -1315,9 +1378,15 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, frame: Frame): Promise<
   const to: To = (p) => `href="${esc(kit.href?.(locationOf(p)) ?? '#')}" data-go="${esc(JSON.stringify(argsOf(p)))}"`
   const link: Link = (root) => to({ home: place.home, open: root })
   /** Goes to a place as a link to it would, since this view reads its place once and a renderer's `go` may follow it in place. */
+  const leavePlace = (p: Place) => {
+    if (p.open !== undefined) return kit.display(threadSubject(p.open))
+    const target = subjectAt(board, p.home)
+    return target ? kit.display(target) : kit.toast('Open Messages in the tower page to view this place.')
+  }
   const goTo = (p: Place) => {
     const href = kit.href?.(locationOf(p))
     if (href) return location.assign(href)
+    if (partOfPlace) return leavePlace(p)
     kit.go(locationOf(p))
   }
   const call = (verb: string, body: unknown) => (tower.call as (v: string, b: unknown) => Promise<unknown>)(verb, body)
@@ -1666,7 +1735,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, frame: Frame): Promise<
       if (here || !kit.href) e.preventDefault()
       if (here && goes.at !== undefined) return arrive(goes.at)
       if (here) return void host.querySelector<HTMLTextAreaElement>('[data-composer="thread"] textarea')?.focus()
-      if (!kit.href) kit.go(locationOf(goes))
+      if (!kit.href) partOfPlace ? leavePlace(goes) : kit.go(locationOf(goes))
       return
     }
     if (d.clear) return void call('messaging/ack', { ids: d.clear.split(',').map(Number) }).then(markSeen, failed)

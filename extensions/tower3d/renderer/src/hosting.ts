@@ -174,7 +174,7 @@ export function limitsFoot(deps: { declared: () => Renderer | undefined }, hosti
   }
 }
 
-/** The reader's view: a checkout's review thread where no desk is, `reviews/checkout-thread` on its subject. */
+/** The reader's view: a review thread (`reviews/checkout-thread`) or a messaging thread (`comms/thread`) on its subject. */
 export function readerView(deps: { board: () => Board }, hosting: Hosting) {
   let held: { key: string; hosted: Hosted } | undefined
 
@@ -185,10 +185,10 @@ export function readerView(deps: { board: () => Board }, hosting: Hosting) {
   }
 
   return {
-    /** The thread `key` names in `into`, mounted afresh. */
-    open(into: HTMLElement, key: string) {
+    /** The subject `key` names in `into`, drawn by `viewId` (`reviews/checkout-thread` by default), mounted afresh. */
+    open(into: HTMLElement, key: string, viewId = CHECKOUT_THREAD) {
       close()
-      const view = viewsOf(deps.board()).find((v) => v.id === CHECKOUT_THREAD)!
+      const view = viewsOf(deps.board()).find((v) => v.id === viewId)!
       const el = document.createElement('div')
       el.className = 'view-root'
       into.append(el)

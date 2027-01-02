@@ -656,9 +656,11 @@ export const shownOf = (pane: Pane & { shows: string }, project: string | undefi
 
 /**
  * Where display puts `subject` (§9 of the UI model): up its chain, itself first, to the nearest level whose main view
- * hosts the level below as a tab, else the first level with a main view of its own; that view mounted on that level,
- * the tab opened, on the subject it shows when it hosts it (`shows`). `view` narrows the walk: the deepest level offering it, as a tab before as the main view. `undefined`
- * when no level offers what was asked. A renderer hands the main view `show(subject)` when it is on a subject above it.
+ * hosts the level below as a tab, else `subject` itself when a main view is on it, else the nearest level up its chain
+ * with a main view that `shows` the level below; that view mounted on that level, the tab opened, on the subject it
+ * shows when it hosts it (`shows`). `view` narrows the walk: the deepest level offering it, as a tab before as the main
+ * view. `undefined` when no level offers what was asked. A renderer hands the main view `show(subject)` when it is on a
+ * subject above it.
  */
 export const displayed = (p: Placing, subject: Subject, view?: string): Location | undefined => {
   const chain = chainOf(p.board, subject)
@@ -682,8 +684,14 @@ export const displayed = (p: Placing, subject: Subject, view?: string): Location
     if (tab) return { view: main!.id, subject: level.key, pane: tab }
   }
   for (let n = 0; n < chain.length; n++) {
-    const { level, main } = hostAt(n)
-    if (main) return { view: main.id, subject: level.key }
+    const { level, offered, main } = hostAt(n)
+    if (n === 0) {
+      if (main) return { view: main.id, subject: level.key }
+      continue
+    }
+    const hosting = offered.filter((v) => onKind(v.shows ?? [], chain[n - 1].kind))
+    const picked = hosting.length ? pickView(p.board, hosting, p.layout[p.main.id]?.order, level) : undefined
+    if (picked) return { view: picked.id, subject: level.key }
   }
   return undefined
 }

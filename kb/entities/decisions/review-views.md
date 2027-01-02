@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Review views: a round drawn by Messages' own thread drawing",
   "summary": "Every surface that shows a review (a worker's Reviews tab on the page and the phone, Tower 3D's desk pane, a checkout's review thread, Messages at its review home) draws the round with the one thread drawing comms publishes at `/x/comms/thread.js`: findings and verdicts as quiet marks beside their writers, settled ones folded to a line, quoted lines as numbered code, earlier rounds one line each. A glance on `reviews.thread` says who wrote and who reviews it, whether its heads can land and how many findings it holds; the Reviews tab counts the worker's waiting messages at its review home; the composer writes findings and verdicts only through the reviews verbs.",

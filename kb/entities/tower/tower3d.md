@@ -175,7 +175,8 @@ draw on them, [`limitsFoot`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#
 floor panel and directory, the desk panel (the page's `tower/card`: its head and its tabs, Terminal, Brief, Changes, Reviews and a tab per
 showing, each the page's view, mounted through the library's view host,
 [`deskCard`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#deskCard), [[tower3d-desk]]) and the reader (a checkout's review thread where no
-worker is on duty: the reviews extension's `reviews/checkout-thread` view, mounted through the same view host,
+worker is on duty: the reviews extension's `reviews/checkout-thread` view, and a messaging thread opened through
+`display`: `comms/thread`, both mounted through the same view host,
 [`readerView`](ref:hub/extensions/tower3d/renderer/src/hosting.ts#readerView)). The view host lends views the subject
 menu's ⋯ (`menuButton`, the page's `subjectButtonHtml`), and the panels' one subject menu reads what views publish on
 Tower 3D's bus (`held`), so a view's ⋯ on its own subject (a document's head, the Files tab's open file, a message)

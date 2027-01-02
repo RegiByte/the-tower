@@ -20,7 +20,7 @@ import type { Board, Brief, Card, Floor, ShelfSelf, Tower } from './api.ts'
 import type { Archived, Drawer } from './archive.ts'
 import type { Act, Held, Verb } from './acts.ts'
 import type { Pet } from './pet.ts'
-import type { Layout } from '/lib/layout.js'
+import { viewsOf, type Layout } from '/lib/layout.js'
 import { VIEWER_DEFAULT, type Viewer } from '/lib/viewer.js'
 import type { LogbookTab } from './ui.ts'
 import type { Pane } from '/lib/view.js'
@@ -60,6 +60,8 @@ export type Panel =
   | { kind: 'draft'; project: string }
   /** A checkout's review thread read away from any desk, nobody working there now. */
   | { kind: 'thread'; project: string; checkout: string }
+  /** A messaging thread opened in the reader (`comms/thread`). */
+  | { kind: 'messages'; root: number }
   /** The Stats panel in the reader. */
   | { kind: 'stats' }
   | GamePanel
@@ -582,6 +584,7 @@ function subjectLeft(panel: Panel | undefined, board: Board, plan: Plan, reads: 
       const t = f && reads.homesOf(f).find((t) => t.checkout === panel.checkout)
       return !t || !subjectAt(board, threadSubjectKey(panel.project, t.key))
     }
+    case 'messages': return !viewsOf(board).some((v) => v.id === 'comms/thread')
     default: return false
   }
 }

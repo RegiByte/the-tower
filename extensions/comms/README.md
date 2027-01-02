@@ -29,8 +29,9 @@ extension and `messaging` is the core's.
 - **A thread as a view** (`comms/thread`, since 1.16): any region on a thread at `pane` scale, such as a
   whiteboard's frame, draws it as Messages draws its open thread, through the same code: its messages, reactions and
   folds, and a box to reply that keeps the same draft as that thread's in Messages. Its head's link to the thread's home
-  opens Messages there. A root the log doesn't hold says so. It opts out of `board.main`, so displaying a thread opens
-  what it opened before; a user who orders it there gets it.
+  opens Messages there. A root the log doesn't hold says so. It opts out of `board.main`, so displaying a thread on the
+  page or the phone opens it in Messages (`comms/home`, which declares `shows` for `thread`, `direct` and `message`),
+  while Tower 3D mounts `comms/thread` in its reader; a user who orders `comms/thread` in `board.main` gets it there.
 - **React**: the picker offers the user's four most recent emoji outside its fixed eight, read from their own reactions
   in the log, then the eight, then **More**: every emoji, searched by name or keyword (`fire` finds 🔥), the arrow keys
   moving through the grid from the search box and Enter reacting. The emoji and their keywords are `client/emoji.json`,

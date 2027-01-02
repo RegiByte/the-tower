@@ -9,8 +9,8 @@ import { fenceText } from '/lib/markdown.js'
 import { frameLook } from '/lib/design.js'
 import { claimDrawnLinks, chooseSnooze, type SnoozeMenu, sendHome, copyTelling, deleteAsk, pressingAs, morphPanel, keepingFocus, failedHtml, fileCall, pressing, type Press, itemKind, itemPath, keptOf, readsText, writeSince } from '/lib/view.js'
 import { readViewer, seenOf } from '/lib/viewer.js'
-import { runAdded, offeredIds, layoutKey, type Layout } from '/lib/layout.js'
-import { cardSubject, linesSubject, shownSubject, subjectAt, type Lines, type Subject } from '/lib/board.js'
+import { runAdded, offeredIds, layoutKey, viewsOf, type Layout } from '/lib/layout.js'
+import { cardSubject, linesSubject, shownSubject, subjectAt, threadSubject, type Lines, type Subject } from '/lib/board.js'
 import type { MenuPick } from '/lib/palette.js'
 import { esc } from '/lib/words.js'
 import { menuHtml } from '/lib/elements.js'
@@ -27,7 +27,7 @@ import { isMarkdown, type Pictures, type Shown } from './showing.ts'
 import { shellIo, type TowerIo } from '/lib/terminal.js'
 import { pastIo as pastIoOf } from './term.ts'
 import { mdPage } from './md-page.ts'
-import { activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookTabsHtml, sessionsHtml, stampHtml, directoryHtml, shellPickHtml, docHeadHtml, statsHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, threadHeadHtml, type LogbookTab } from './ui.ts'
+import { activityHtml, keptFileHtml, keptHeadHtml, keptTextHtml, archiveListHtml, archiveSideHtml, drawerSideHtml, logbookBriefHtml, logbookHeadHtml, logbookTabsHtml, messagesHeadHtml, sessionsHtml, stampHtml, directoryHtml, shellPickHtml, docHeadHtml, statsHeadHtml, docHtml, relayedFrameHtml, draftHeadHtml, draftNoteHtml, floorHtml, gameHeadHtml, gameHtml, pictureHeadHtml, shellHeadHtml, shownHtml, threadHeadHtml, type LogbookTab } from './ui.ts'
 import { commandOf, panesOf } from '/lib/keys.js'
 import type { Clock } from './clock.ts'
 import type { Sim } from './sim.ts'
@@ -58,6 +58,7 @@ const TERMINAL = 'tower/terminal'
 const BRIEF = 'tower/brief'
 const CHANGES = 'tower/changes'
 const THREAD = 'reviews/thread'
+const COMMS_THREAD = 'comms/thread'
 const DESK_PANES: Record<string, string> = { screen: TERMINAL, brief: BRIEF, changes: CHANGES, reviews: THREAD }
 
 /** What the panels resource is started with. */
@@ -95,8 +96,9 @@ export function startPanels(started: PanelsDeps) {
 
   /**
    * Places a subject a mounted view hands Tower 3D (the kit's `display`): the board walks away from the desk, a worker
-   * opens its desk, a thing it showed opens in its desk's tab, a worker's lines show in its desk's Changes, at the open desk or by going to the worker's; anything
-   * else is said in a toast, as the page says what it can't place.
+   * opens its desk, a thing it showed opens in its desk's tab, a thread opens in the reader (`comms/thread`), a
+   * worker's lines show in its desk's Changes, at the open desk or by going to the worker's; anything else is said in a
+   * toast, as the page says what it can't place.
    */
   function display(target: Subject | string) {
     const key = typeof target === 'string' ? target : target.key
@@ -109,6 +111,10 @@ export function startPanels(started: PanelsDeps) {
     if (subject?.kind === 'shown') {
       const sh = subject.value as { card: string; target: string }
       return goShown(sh.card, sh.target)
+    }
+    if (subject?.kind === 'thread') {
+      if (!viewsOf(boardNow()!).some((v) => v.id === COMMS_THREAD)) return toast(`Nothing here shows ${key}`)
+      return go({ kind: 'messages', root: (subject.value as { root: number }).root })
     }
     if (typeof target === 'string' || target.kind !== 'lines') return toast(`Nothing here shows ${key}`)
     const lines = target.value as Lines
@@ -184,6 +190,10 @@ export function startPanels(started: PanelsDeps) {
       const worker = workerIn(f!, panel.checkout)
       $('doc-head').innerHTML = threadHeadHtml(f!, panel.checkout, worker?.onDuty ? worker : undefined)
     }
+    if (panel.kind === 'messages') {
+      if (!reader.update(board)) return
+      $('doc-head').innerHTML = messagesHeadHtml(panel.root)
+    }
     if (panel.kind === 'stats') {
       $('doc-head').innerHTML = statsHeadHtml()
       const projects = board.floors.map((f) => ({ id: f.id, label: f.name, color: f.color }))
@@ -251,7 +261,7 @@ export function startPanels(started: PanelsDeps) {
 
   function closeDoc() {
     const open = panelNow()
-    if (open?.kind === 'doc' || open?.kind === 'kept' || open?.kind === 'picture' || open?.kind === 'thread' || open?.kind === 'stats' || open?.kind === 'logbook') go(undefined)
+    if (open?.kind === 'doc' || open?.kind === 'kept' || open?.kind === 'picture' || open?.kind === 'thread' || open?.kind === 'messages' || open?.kind === 'stats' || open?.kind === 'logbook') go(undefined)
   }
 
   /** The reader closed as `open` leaves it, the logbook's screen among it. */
@@ -859,7 +869,7 @@ export function startPanels(started: PanelsDeps) {
     elevator: closesItself,
     'shell-pick': closesItself, drawer: sideLeft,
     game: gameLeft, draft: draftLeft,
-    stats: readerLeft, logbook: readerLeft, doc: readerLeft, kept: readerLeft, picture: readerLeft, thread: readerLeft,
+    stats: readerLeft, logbook: readerLeft, doc: readerLeft, kept: readerLeft, picture: readerLeft, thread: readerLeft, messages: readerLeft,
   }
 
   /** What entering a panel does, by its kind, `from` the one open before; the panels the app doesn't move yet open themselves. */
@@ -871,7 +881,7 @@ export function startPanels(started: PanelsDeps) {
     elevator: opensItself,
     drawer: opensItself,
     tv: tvEntered, game: gameEntered, draft: draftEntered,
-    stats: statsEntered, thread: threadEntered, logbook: logbookEntered,
+    stats: statsEntered, thread: threadEntered, messages: messagesEntered, logbook: logbookEntered,
     doc: (panel, from) => void docEntered(panel, from),
     kept: (panel, from) => void keptEntered(panel, from),
     picture: (panel, from) => void pictureEntered(panel, from),
@@ -1224,6 +1234,12 @@ export function startPanels(started: PanelsDeps) {
     const { project, checkout } = panel
     const t = floorHomesOf(floorOf(project)).find((t) => t.checkout === checkout)!
     reader.open($('doc-body'), threadSubjectKey(project, t.key))
+  }
+
+  /** Entering a messaging thread opened by display: `comms/thread` mounted in the reader. */
+  function messagesEntered(panel: Extract<Panel, { kind: 'messages' }>, from: Panel | undefined) {
+    readerEntered(panel, from)
+    reader.open($('doc-body'), threadSubject(panel.root).key, COMMS_THREAD)
   }
 
   /**

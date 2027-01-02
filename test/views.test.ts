@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Board, Card, CardShown } from '../src/bridge/board.ts'
 import { mediaTypeOf } from '../src/shared/media.ts'
 import { KIT_MEMBERS, type Region } from '../src/shared/regions.ts'
-import { ADDRESS_TYPE, fileSubject, linesAt, linesSubject, shownSubject, subjectAt, type Subject } from '../src/shared/subjects.ts'
+import { ADDRESS_TYPE, directSubject, fileSubject, linesAt, linesSubject, messageSubject, shownSubject, subjectAt, threadSubject, type Subject } from '../src/shared/subjects.ts'
 import { CORE_VIEWS, coreViewOf, declaredLayout, displayed, hashOf, layoutOf, locationOf, offeredIn, pickView, shownOf, viewOn, type Location, type Placing, type View } from '../src/shared/views.ts'
 
 const board = { openWith: {}, floors: [{ id: 'p', cards: [{ id: 'w1', shown: [{ kind: 'file', at: 100, target: 'a.md' }, { kind: 'file', at: 200, target: 'a.md' }] }] }] } as unknown as Board
@@ -208,4 +208,20 @@ test('views: a lines subject a location names by its key alone is read back from
   const { project, ...named } = lines
   assert.deepEqual(linesAt(linesSubject(lines).key), named)
   assert.equal(linesAt('file:w1/r/a.md'), undefined)
+})
+
+test('views: displayed walks up to a main view declaring shows for the subject below, and returns undefined when none does', () => {
+  const board = { openWith: {}, floors: [], extensions: [] } as unknown as Board
+  const main: Region = { id: 'board.main', subject: 'board', holds: ['views'], scale: 'pane', arity: 'one' }
+  const home: View = { id: 'comms/home', cap: 'comms', on: ['board'], shows: ['thread', 'direct', 'message'], scales: ['pane'], words: { label: 'Messages' } }
+  const threadView: View = { id: 'comms/thread', cap: 'comms', on: ['thread'], scales: ['pane'], optsOut: ['board.main'], words: { label: 'Thread' } }
+  const base: Placing = { board, views: [...CORE_VIEWS], regions: [main], layout: {}, kit: KIT_MEMBERS, main }
+  assert.equal(displayed(base, threadSubject(2)), undefined, 'without a view showing threads, displayed refuses rather than falling back to the skyline')
+  assert.equal(displayed(base, directSubject('20261229-053623-01bd')), undefined)
+  const withComms: Placing = { ...base, views: [...CORE_VIEWS, home, threadView], layout: { 'board.main': { hidden: ['comms/thread'] } } }
+  assert.deepEqual(displayed(withComms, threadSubject(2)), { view: 'comms/home', subject: 'board' })
+  assert.deepEqual(displayed(withComms, directSubject('20261229-053623-01bd')), { view: 'comms/home', subject: 'board' })
+  assert.deepEqual(displayed(withComms, messageSubject({ n: 5, root: 2, home: 'channel:1', author: 'user', text: 'hi' })), { view: 'comms/home', subject: 'board' })
+  const orderedThread: Placing = { ...withComms, layout: { 'board.main': { order: ['comms/thread'] } } }
+  assert.deepEqual(displayed(orderedThread, threadSubject(2)), { view: 'comms/thread', subject: 'thread:2' }, 'ordering comms/thread in board.main still mounts it directly')
 })
