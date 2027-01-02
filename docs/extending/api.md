@@ -213,5 +213,6 @@ holds how the viewer likes to read, across renderers; **`tower.store`** holds vi
 B=http://127.0.0.1:4317
 curl -s -XPOST $B/spawn -H "origin: $B" -H 'content-type: application/json' \
   -d '{"project":"my-app","prompt":"Run the test suite and list the tests that fail."}'
-curl -sN -m 2 $B/board | grep -m1 '^data:'      # the board, once: /board is a stream that never ends
+# From the tower checkout, print the first complete JSON message from the board stream.
+npm run -s tool:sse -- "$B/board"
 ```

@@ -45,7 +45,7 @@
  *   tower agents --all; tower extensions                                                     the sandbox's workers, extensions
  *   curl -s -XPOST $TOWER_URL/spawn -H "origin: $TOWER_URL" -H 'content-type: application/json' -d '{"project":"lab","cwd":"'$TOWER_SANDBOX/lab'"}'
  *   curl -s -XPOST $TOWER_URL/kill  -H "origin: $TOWER_URL" -H 'content-type: application/json' -d '{"id":"<id>"}'    a finished session
- *   curl -sN -m 2 $TOWER_URL/board | grep -m1 '^data:'                                          {v, board}, once
+ *   npm run -s tool:sse -- "$TOWER_URL/board"                                                   {v, board}, once
  *   curl -s $TOWER_URL/conversations/<id>                                                       what its brief shows
  *   npm run drive -- "$TOWER_URL/#<id>" --wait 1500 --eval '<js>' --shot <file>               the tower page on it
  *   curl -s --unix-socket $TOWER_SANDBOX/hooks.sock -d '{"hook_event_name":"tower.claude","version":"9.9.9"}' \
