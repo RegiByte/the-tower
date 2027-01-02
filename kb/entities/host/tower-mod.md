@@ -51,7 +51,8 @@ resumed conversation that has raised none yet, the one its launch names (the plu
 console). Each posts `tower.noticed` once its runtime took or refused it, with the runtime's reason when refused:
 Claude refuses one after a stop with no input since, and drops one still queued when its turn is stopped. The plugin
 posts it when opencode delivers the item to the model (`session.inbox.delivered`), so the wake stays outstanding while
-the item waits and the session holds one notice at most. opencode's Esc interrupts with `resume: true`, which runs
+the item waits and the session holds one notice at most; one cancelled before delivery is posted refused. It reads each
+root session's inbox apart, since the TUI can run several. opencode's Esc interrupts with `resume: true`, which runs
 whatever is steered at once; when the only items steered at the user's interrupt are the tower's notices and the
 execution it restarts delivers one first, the plugin interrupts that execution too (`resume: false`). The log then
 reads as a notice taken into a turn the user stopped, opened and stopped within milliseconds, which the fold undoes
