@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "library",
   "name": "The tower's elements (/lib-ui/)",
   "summary": "The tower-* custom elements a page or an extension's client draws as tags, served at /lib-ui/<module>.js: each builds the UI SDK's ui-* parts inside itself, so menus, comboboxes, the dialog, the drawer, the split, popovers, the toolbar and the collapsible get the SDK's keyboard, focus, placement and dismissal while views keep drawing html as strings through the morph; the markdown editor stands on an engine of its own, CodeMirror, bundled the same way.",
@@ -132,6 +132,10 @@ bubble either, is fired again on the menu with the item chosen; the owner writes
 - **A menu from the page's own button.** A `<tower-menu-button>` drawn with a `<button>` inside binds that button as the
   SDK's trigger instead of drawing its ⋯: the SDK writes its marks and anchor on it, its look and text stay the page's
   (the ⋯ look is scoped to the element's own button), and the page leaves it out of any redraw.
+- **A menu as a sheet.** `<tower-menu presentation="sheet">`, opened from a trigger (a context opening stays a popover,
+  the SDK's rule), rises from the foot as a bottom `<tower-drawer>` does: the width up to 40rem, centred, its grip over its
+  rows, each row a finger's height (44 px), its hints as lines under their labels. The phone hosts the shared subject
+  menu so ([menu sheet scene](ref:hub/renderers/playground/scenes/menu-sheet.js)).
 - **One SDK core.** `/lib-ui/sdk.js` is internal: the SDK entries in use bundled once, packages inlined, minified
   ([`bundledModule`](ref:hub/src/tower/served.ts#bundledModule), one of
   [`LIB_UI_BUNDLES`](ref:hub/src/tower/served.ts#LIB_UI_BUNDLES)), never through `/vendor/`, since popups on two cores
@@ -435,8 +439,8 @@ inner regions' included, mounted or failed) before its wire answers, so `ready()
 and the check reads the frames then, with no quiet window to time.
 
 The SDK's own docs and skill ship in `node_modules` at the pinned version (AGENTS.md says where); their rules on
-tests, JSDoc and agent-readiness yield to PRINCIPLES.md. Not yet tried: a touch device's long press, VoiceOver, the
-sheet presentation, Firefox. A known SDK gap: the SDK gives the trigger that opened the menu
+tests, JSDoc and agent-readiness yield to PRINCIPLES.md. Not yet tried: a touch device's long press, VoiceOver,
+Firefox; the menu's sheet presentation is tried in iOS Safari, Chrome and WebKit. A known SDK gap: the SDK gives the trigger that opened the menu
 its id (`<menu>--ui-trigger`) and names the menu by it, and with no trigger (a right-click on an area) every ⋯ holds
 that id and the menu is named by the page's first; its `open` takes no trigger to name. The subject's title is still
 said, as the menu's first group label, and no id the tower spells or reads is affected.

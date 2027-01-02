@@ -366,6 +366,11 @@ const MENU_IN_DIALOG = (shots: (name: string) => Step[]): Step[] => {
     { key: 'Escape' }, { wait: 500 }, d('menuClosed'), { key: 'Escape' }, { wait: 500 }, d('dialogClosed')]
 }
 
+const MENU_SHEET = (shots: (name: string) => Step[]): Step[] => {
+  const m = (step: string, ...args: unknown[]) => act('menu-sheet', step, ...args)
+  return [READY, m('focusMore'), { key: 'Enter' }, { wait: 700 }, m('sheet'), ...shots('menu-sheet'), { key: 'Escape' }, { wait: 700 }, m('closed')]
+}
+
 const POPOVER = (shots: (name: string) => Step[]): Step[] => {
   const p = (step: string, ...args: unknown[]) => act('popover', step, ...args)
   return [
@@ -1351,7 +1356,7 @@ const VIEWPORT = (shots: (name: string) => Step[]): Step[] => {
 /** Messages draws `m412` and `#channel` as links exactly where `referencedIn` reads them, the definition `messaging/refs` counts by. */
 const MENTION_LINKS = (shots: (name: string) => Step[]): Step[] => [READY, act('mention-links', 'agree'), ...shots('mention-links')]
 
-const RUNS = { 'mention-links': MENTION_LINKS, viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, 'review-round': REVIEW_ROUND, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, popover: POPOVER, 'popover-sheet': POPOVER_SHEET, 'worker-card': WORKER_CARD, 'card-head': CARD_HEAD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
+const RUNS = { 'mention-links': MENTION_LINKS, viewport: VIEWPORT, picker: PICKER, composer: COMPOSER, 'review-round': REVIEW_ROUND, combobox: COMBOBOX, 'trigger-menu': TRIGGER_MENU, menu: MENU, split: SPLIT, 'escape-out': ESCAPE_OUT, 'menu-in-dialog': MENU_IN_DIALOG, 'menu-sheet': MENU_SHEET, popover: POPOVER, 'popover-sheet': POPOVER_SHEET, 'worker-card': WORKER_CARD, 'card-head': CARD_HEAD, toolbar: TOOLBAR, collapsible: COLLAPSIBLE, toasts: TOASTS, choice: CHOICE, listbox: LISTBOX, tabs: TABS, 'markdown-editor': MARKDOWN_EDITOR, settings: SETTINGS, document: DOCUMENT, defined: DEFINED, brief: BRIEF, 'brief-messages': BRIEF_MESSAGES, 'brief-long': BRIEF_LONG, zoom: ZOOM }
 
 /**
  * Runs the steps in headless Chrome, a failed check throwing. The page says it is on a Mac wherever Chrome runs, as the

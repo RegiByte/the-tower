@@ -115,6 +115,35 @@
     rotate: 180deg;
   }
 
+  /*
+   * Presented as a sheet, it looks as a bottom `<tower-drawer>` does: the screen's width from its foot, its grip over its
+   * rows, and each row a finger's height. The SDK places and moves it; it is sized here.
+   */
+  tower-menu [data-slot="menu-content"][data-presentation="sheet"] {
+    width: min(40rem, 100vw);
+    max-width: none;
+    max-height: 85dvh;
+    margin-inline: auto;
+    padding: 0 var(--sp-s) calc(var(--sp-s) + env(safe-area-inset-bottom));
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    box-shadow: 0 40px 0 var(--ui-background), 0 80px 0 var(--ui-background), 0 120px 0 var(--ui-background), var(--ui-shadow);
+
+    &::before {
+      display: block;
+      width: 36px;
+      height: 4px;
+      margin: var(--sp-s) auto;
+      border-radius: 2px;
+      background: var(--line-strong);
+      content: "";
+    }
+
+    & :is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-trigger"]) {
+      min-height: 44px;
+    }
+  }
+
   tower-menu [data-slot="menu-content"] [data-slot="menu-radio-item"] {
     position: relative;
     padding-inline-start: calc(var(--ui-spacing) * 3.5 + 1em);
