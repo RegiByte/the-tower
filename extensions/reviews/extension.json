@@ -737,7 +737,7 @@
           }
         }
       },
-      "description": "Forward to a worker the notes of a checkout's current review round it hasn't had (since 3.0): one reply in the round, signed by the caller, addressed to the worker and each `cc`, carrying those notes as message refs. It waits in the worker's pending, and the tower's notice wakes it, never typing into its composer. A reviewer receives the notes on its author's checkout. When the notes include the caller's own verdict, the worker's lead is copied too. A lead on the author's side gets that copy only if the round would address it on a note from the caller.",
+      "description": "Forward to a worker the notes of a checkout's current review round it hasn't had (since 3.0): one reply in the round, signed by the caller, addressed to the worker and each `cc`, carrying those notes as message refs. It waits in the worker's pending, and the tower's notice wakes it, never typing into its composer. A reviewer receives the notes on its author's checkout. When the notes include the caller's own verdict, the worker's lead is copied too. A lead on the author's side gets this copy only for callers outside that side. The lead must be on duty, or be the round's author when nobody on that side is on duty.",
       "cli": {
         "positional": [
           "to"
