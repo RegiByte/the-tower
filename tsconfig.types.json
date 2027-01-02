@@ -8,6 +8,9 @@
     "allowJs": false,
     "checkJs": false,
     "paths": {
+      "/x/registries/*.js": [
+        "./extensions/registries/client/*.ts"
+      ],
       "/lib/*.js": [
         "./src/lib/*.ts"
       ],
