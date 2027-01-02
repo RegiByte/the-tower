@@ -139,8 +139,9 @@ export function startSpawn(started: SpawnDeps) {
   const spawning = wireSpawn<Held, never, never>(spawn, {
     board: () => boardNow()!,
     run: async (call, body) => {
-      const reply = await tower.run(call, body)
       const project = call[1].project!
+      if (hiring.state()[project]) throw new Error(`Already hiring a worker on ${floorOf(project).name}: wait for its desk`)
+      const reply = await tower.run(call, body)
       hiring.dispatch({ type: 'arriving', project, name: floorOf(project).name, id: reply.id })
       hiring.dispatch({ type: 'board', board: boardNow()! })
       return reply
@@ -159,7 +160,7 @@ export function startSpawn(started: SpawnDeps) {
     bus: started.views.kit.bus,
   })
 
-  started.views.kit.hire = spawning.hire
+  started.views.kit.hire = (request) => (request.project === undefined || !hiring.state()[request.project]) && spawning.hire(request)
   spawning.subscribe(events.listen('spawning'))
 
   /** A draft as the form opens on it. */

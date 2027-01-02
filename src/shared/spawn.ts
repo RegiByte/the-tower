@@ -495,7 +495,8 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
   let report: ((id: string) => void) | undefined
   const hire: NonNullable<CommandKit['hire']> = ({ prompt, project, from, started }) => {
     if (machine.state().t !== 'closed') return false
-    if (project !== undefined && !io.board().floors.some((f) => f.id === project && can(f, 'spawn'))) return false
+    if (!io.board().floors.some((f) => (project === undefined || f.id === project) && can(f, 'spawn'))) return false
+    if (typeof started !== 'function') throw new TypeError('hire requires a started callback')
     report = started
     machine.dispatch({ type: 'open', project, on: undefined, text: prompt, ...(from && { from: { ...from, text: prompt } }) })
     return true
