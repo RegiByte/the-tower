@@ -9,7 +9,7 @@ import { type Mount, type RefLinks, type Tab, componentsLayer, panelsCss, pressi
 import { esc, plural } from '/lib/words.js'
 import { cardReviews, threadCheckout } from './panel.ts'
 import { checkoutOfHome, repoName, reviewHome, stamp } from './reviews.ts'
-import { type Finding, type RoundMessage, type GlanceProblem, type Head, type Ruled, countedVerdicts, fieldOf, keptHoldWhy, RESOLVED, resolvedBy, USER, VERDICT_VERB, verdictApplies, verdictLine } from './rounds.ts'
+import { type Finding, type RoundMessage, type GlanceProblem, type Head, type Ruled, countedVerdicts, fieldOf, keptHoldWhy, RESOLVED, resolvedBy, supersededBy, USER, VERDICT_VERB, verdictApplies, verdictLine } from './rounds.ts'
 import type { RoundRead, Review as ReviewRead } from '../round-reads.ts'
 import type { Verdict } from './reviews.ts'
 
@@ -142,11 +142,8 @@ const foldOf = (side: Set<string>, counted: Ruled[]) => {
     const marks = markOf(m, side, counted, quietChip)
     const ruled = counted.find((v) => v.m.n === m.n)
     if (ruled) {
-      if (ruled.m.w === USER && ruled.verdict !== 'ship') return undefined
-      const later = counted.filter((o) => o.m.n > m.n)
-      const by = ruled.heads.length ? ruled.heads.map((head) => later.find((o) => verdictApplies(o, head, () => 'changed'))) : [later.find((o) => !o.heads.length)]
-      if (by.every(Boolean)) return { settled: `superseded by m${Math.max(...by.map((o) => o!.m.n))}`, marks }
-      return undefined
+      const by = supersededBy(ruled, counted)
+      return by === undefined ? undefined : { settled: `superseded by m${by}`, marks }
     }
     const resolved = drawing.resolvedFold?.(m)
     return resolved && { ...resolved, marks }
