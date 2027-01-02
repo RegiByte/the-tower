@@ -602,7 +602,7 @@
           {
             "id": "reviews",
             "provides": "reviews",
-            "version": "3.%NEXT:reviews%",
+            "version": "3.3",
             "title": "Review threads",
             "bundled": true,
             "state": "started",

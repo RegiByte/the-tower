@@ -465,7 +465,7 @@ const cardAt = (board: Board, id: string, ctx: MenuContext): Card | undefined =>
  * `item.<collection>:<project>/<id>`, a floor's collection's `collection:<project>/<id>`, @since 2.188, a document's
  * `doc:<project>/<repo>/<path>` or its copy's `doc-copy:<checkout>/<project>/<repo>/<path>`, @since 2.190) as the board holds it now:
  * its verbs, each run with the call the board offers; then what it holds: a floor its archive, collections, shelf,
- * repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its branch and id to copy (@since 2.%NEXT:tower%), its showings, earlier
+ * repos (a shell, the editor and the web page of each) and what extensions offer on it; a worker its branch and id to copy (@since 2.213), its showings, earlier
  * conversations and extensions' actions, its processes one verb; a showing a browser tab, its worker's tab and extensions'
  * actions; a kept item its file, a browser tab, deleting it and extensions' actions; a collection every item, its
  * folder and extensions' actions; a document a browser tab, its file and extensions' actions; a message the renderer

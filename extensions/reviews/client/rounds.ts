@@ -95,11 +95,11 @@ export type Round = { root: number; messages: RoundMessage[] }
 /**
  * Why the tower's read set a message's `x.reviews` aside, as it serves the ruling in `blocks`: written by other code
  * (`elsewhere`), reviews doesn't run (`not-running`), the place that wrote it declares no shape (`undeclared`), or the
- * block is off it (`off-shape`). @since 3.%NEXT:reviews%
+ * block is off it (`off-shape`). @since 3.3
  */
 export type IgnoredWhy = 'elsewhere' | 'not-running' | 'undeclared' | 'off-shape'
 
-/** The tower's ruling on a message's block of one capability, as a read of messages serves it beside `x`. @since 3.%NEXT:reviews% */
+/** The tower's ruling on a message's block of one capability, as a read of messages serves it beside `x`. @since 3.3 */
 export type BlockRuling = { t: 'checked' } | { t: 'unchecked' } | { t: 'ignored'; why: IgnoredWhy }
 
 /** The place of reviews' manifest whose code writes a block, by the verb a message from before the tower checked blocks names last in its `via`. */
@@ -115,7 +115,7 @@ const PLACE_OF_VERB: Readonly<Record<string, string>> = {
  * Where reviews' code wrote a message's `x.reviews`, and the block: the place the tower checked it against when its
  * ruling is `checked`; for a message from before the tower checked blocks (`unchecked`), the place of the verb its
  * `via` names last, none when no reviews verb wrote it. None for an `ignored` block, which counts for nothing. Every
- * read of a round's fields goes through it, so the landing rule and the round's views can't disagree. @since 3.%NEXT:reviews%
+ * read of a round's fields goes through it, so the landing rule and the round's views can't disagree. @since 3.3
  */
 export const writtenAt = (m: Pick<RoundMessage, 'x' | 'via' | 'as' | 'blocks'>): { at: string; block: Record<string, unknown> } | undefined => {
   const block = m.x?.reviews as Record<string, unknown> | undefined
@@ -125,13 +125,13 @@ export const writtenAt = (m: Pick<RoundMessage, 'x' | 'via' | 'as' | 'blocks'>):
   return at === undefined ? undefined : { at, block }
 }
 
-/** Why the tower set a message's `x.reviews` aside, when it did. @since 3.%NEXT:reviews% */
+/** Why the tower set a message's `x.reviews` aside, when it did. @since 3.3 */
 export const ignoredOf = (m: Pick<RoundMessage, 'blocks'>): IgnoredWhy | undefined => {
   const ruling = m.blocks?.reviews
   return ruling?.t === 'ignored' ? ruling.why : undefined
 }
 
-/** What a round says of a block the tower set aside, by why. @since 3.%NEXT:reviews% */
+/** What a round says of a block the tower set aside, by why. @since 3.3 */
 export const IGNORED_WORDS: Readonly<Record<IgnoredWhy, string>> = {
   elsewhere: "written by code other than reviews'",
   'not-running': "reviews didn't run when it was read",
@@ -254,7 +254,7 @@ export const countedVerdicts = (round: Round, inside: Set<string>): Ruled[] =>
 /**
  * Whether a counted verdict applies to a head. A view knows only exact heads. A lander can also recognize the
  * same change after a rebase. A hold without heads applies everywhere.
- * @since 3.%NEXT:reviews%
+ * @since 3.3
  */
 export const verdictApplies = (v: Ruled, head: Head, carries: Carries) =>
   v.heads.length ? v.heads.some((h) => h.repo === head.repo && (h.sha === head.sha || carries(h.sha) === 'same')) : v.verdict !== 'ship'
@@ -262,7 +262,7 @@ export const verdictApplies = (v: Ruled, head: Head, carries: Carries) =>
 /**
  * The message that completes the replacement of a counted verdict across all its heads, as a view can tell.
  * A hold on every head still applies to heads the checkout has yet to name. Only another such hold covers it.
- * @since 3.%NEXT:reviews%
+ * @since 3.3
  */
 export const supersededBy = (ruled: Ruled, counted: Ruled[]): number | undefined => {
   if (ruled.m.w === USER) return undefined

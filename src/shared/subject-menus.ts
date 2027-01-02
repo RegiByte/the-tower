@@ -63,7 +63,7 @@ export type Beside = { first?: AsideGroup[], omit?: (line: MenuLine) => boolean,
 
 /**
  * A line the page adds: `run` what picking it does; one without is said, not picked. `pin`: the id its row pins by
- * (`Pinning`'s `rows`). `icon` and `hint` are drawn as a subject's own lines draw theirs. @since 2.%NEXT:tower% for `icon`, `hint`
+ * (`Pinning`'s `rows`). `icon` and `hint` are drawn as a subject's own lines draw theirs. @since 2.213 for `icon`, `hint`
  */
 export type AsideLine = { label: string, destructive?: boolean, run?: () => void, pin?: string, icon?: IconName, hint?: string }
 
