@@ -27,7 +27,10 @@ export type SubjectMenusDeps = {
   beside: (key: string, place: string | undefined, menu: SubjectMenu) => Beside
   pin: (region: string, pin: string, on: boolean) => void
   screen: (region: string, on: boolean) => void
-  /** The viewer subjects the page's views hold, by key, for a subject never on the board (a message). @since 2.190 */
+  /**
+   * The subjects the page holds, by key, for a subject the board doesn't carry: a viewer subject never on it (a message),
+   * @since 2.190, or a worker the board left out that the page read from its floor's archive, @since 2.%NEXT:tower%.
+   */
   held?: (key: string) => Subject | undefined
 }
 

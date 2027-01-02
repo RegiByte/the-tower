@@ -443,6 +443,17 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
 }
 
 /**
+ * The worker `id` names: the board's, else one the renderer holds (`ctx.held`), a worker the board left out that its
+ * floor's archive still has, whose card and showings the renderer draws.
+ */
+const cardAt = (board: Board, id: string, ctx: MenuContext): Card | undefined => {
+  const onBoard = board.floors.flatMap((f) => f.cards).find((c) => c.id === id)
+  if (onBoard) return onBoard
+  const held = ctx.held?.(`card:${id}`)
+  return held?.kind === 'card' ? (held.value as Card) : undefined
+}
+
+/**
  * The menu of the subject `key` names (`floor:<project>`, `card:<id>`, `shown:<card>/<at>`, a kept item's
  * `item.<collection>:<project>/<id>`, a floor's collection's `collection:<project>/<id>`, @since 2.188, a document's
  * `doc:<project>/<repo>/<path>` or its copy's `doc-copy:<checkout>/<project>/<repo>/<path>`, @since 2.190) as the board holds it now:
@@ -453,7 +464,8 @@ const unique = (key: string, m: SubjectMenu): SubjectMenu => {
  * folder and extensions' actions; a document a browser tab, its file and extensions' actions; a message the renderer
  * holds (`message:<n>`, `ctx.held`, @since 2.190) its markdown copied and extensions' actions; a checkout file the
  * renderer holds (`file:<card>/<repo>/<path>`, `ctx.held`, @since 2.209) its file in Finder and the editor, its
- * path copied, "Open with" and extensions' actions. A menu never offers what a click
+ * path copied, "Open with" and extensions' actions. A worker the board left out, and its showings, are found among
+ * what the renderer holds (`card:<id>` through `ctx.held`, @since 2.%NEXT:tower%). A menu never offers what a click
  * on its subject does already. Ticks (`open`) for what `ctx.open` holds.
  * Each line's id is its own in the menu, and a menu that would hold two alike throws. Undefined for a key the board
  * doesn't hold, or of another kind, and for a held file with nothing to offer.
@@ -483,14 +495,13 @@ export const subjectMenu = (board: Board, key: string, ctx: MenuContext): Subjec
     const subject = subjectAt(board, key)
     return subject && unique(key, documentMenu(board, key, subject, ref.checkout))
   }
-  const cards = board.floors.flatMap((f) => f.cards)
   if (kind === 'card') {
-    const c = cards.find((d) => d.id === rest)
+    const c = cardAt(board, rest, ctx)
     return c && unique(key, cardMenu(board, c, ctx))
   }
   if (kind === 'shown') {
     const slash = rest.lastIndexOf('/')
-    const c = cards.find((d) => d.id === rest.slice(0, slash))
+    const c = cardAt(board, rest.slice(0, slash), ctx)
     const s = c?.shown.find((t) => String(t.at) === rest.slice(slash + 1))
     return c && s && unique(key, shownMenu(board, c, s))
   }
