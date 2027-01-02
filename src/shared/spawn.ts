@@ -489,7 +489,7 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
  * Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc and a press on its backdrop as Cancel. The `cancel` of
  * Attach's file input, its picker closed with nothing picked, bubbles to the dialog too, and is not Esc.
  * Lend the returned `hire` to commands to open this same dialog and route their starts through `startedBehind`
- * (@since 2.%NEXT:tower%).
+ * (@since 2.212).
  */
 export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> & Required<Pick<CommandKit, 'hire'>> {
   let report: ((id: string) => void) | undefined

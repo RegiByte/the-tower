@@ -250,7 +250,7 @@ export type RegionHandle = { update(subject: Subject): void; show?(subject: Subj
  * What a renderer lends a command as `ctx.kit`. Where offered, `hire` opens its new-worker dialog with an editable
  * prompt, on a floor or asking for one, without navigating. `from` names the source recorded on the hire. Returns
  * false if the form is busy or the floor unavailable. Calls `started` once per successful start, including each
- * Start and stay, until the dialog closes. Dismissal starts nothing. @since 2.%NEXT:tower% for hire
+ * Start and stay, until the dialog closes. Dismissal starts nothing. @since 2.212 for hire
  */
 export type CommandKit = Pick<Kit, 'display' | 'toast' | 'notice' | 'confirm' | 'run' | 'bus'> & {
   hire?(request: { prompt: string; project?: string; from?: Omit<SpawnSource, 'text'>; started(id: string): void }): boolean
