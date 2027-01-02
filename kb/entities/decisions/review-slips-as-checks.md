@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-30",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "A repeated review slip becomes a check",
   "summary": "A slip reviews catch again and again, that a machine finds without false positives, becomes a tell in tool:tells, run in CI.",

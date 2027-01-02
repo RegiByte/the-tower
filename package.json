@@ -46,6 +46,7 @@
     "test:morph-webkit": "tsx scripts/morph-check.ts webkit",
     "tool:contrast": "tsx scripts/contrast.ts",
     "tool:emoji-data": "tsx scripts/emoji-data.ts",
+    "tool:sse": "node scripts/sse.ts",
     "tool:tells": "tsx scripts/tells.ts",
     "tool:stamps": "tsx scripts/stamps.ts",
     "tool:land": "tsx --import ./src/lent-modules.ts scripts/land.ts",

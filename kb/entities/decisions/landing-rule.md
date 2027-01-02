@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "One landing rule, the reviews extension's, adopted by a project",
   "summary": "Whether a review lets a head land is one pure function of the reviews extension, `landingProblems` over a checkout's current review round: the latest verdict from outside the author's side on a head carrying the same change is a ship, and every bug or risk written from outside it against a head this one holds has a reply from the side or a `resolved` mark, and no resolution stands in for that ship; a round only the author's side wrote lands once every message is resolved. The caller's git says which heads carry the same change and which hold a finding's commit. The rule blocks nothing by itself: this project's tool:land adopts it as its policy, and every other text points at it instead of restating it.",

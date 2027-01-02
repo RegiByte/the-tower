@@ -101,8 +101,8 @@ also says how to act as a worker there).
   or discard reaches nothing real. Its `main` is your HEAD as of the last `up`, so it shows commits and never
   uncommitted work, and `down` removes it. What must outlive a restart goes on `lab`.
 - Stop only what you started: `down`, or a PID you saved. Never `pkill`, `killall` or `tower reap`.
-- curl: every `POST` needs `-H "origin: $TOWER_URL"`; `/board` and `/screen/<id>` are SSE, so read one event
-  (`curl -sN -m 2 … | grep -m1 '^data:'`).
+- Every curl `POST` needs `-H "origin: $TOWER_URL"`. For SSE streams such as `/board` and `/screen/<id>`, read one
+  complete JSON message with `npm run -s tool:sse -- "$TOWER_URL/board"` inside `sandbox -- run sh`.
 - `npm run drive -- <url> --eval … --shot …` drives headless Chrome; look at every shot.
 - The sandbox serves the playground at `/r/playground/`: every `tower-*` element and shared behavior as a scene from
   fixtures, in each theme and scheme, with a door for agents (`window.playground`, `renderers/playground/playground.js`).
