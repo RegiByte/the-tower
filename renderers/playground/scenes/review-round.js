@@ -6,14 +6,19 @@ const REVIEWER = { w: 'odysseus', name: 'ODYSSEUS-90' }
 const USER = { w: 'user', name: 'Ada' }
 const HEAD = 'd734bcd6da5236f00c8b6ec8dfeb0a260d47e393'
 
-/** A message of the round as `reviews/round/<project>` gives it. */
-const message = (/** @type {Record<string, unknown> & { n: number, author: { w: string, name: string } }} */ m) => ({
-  root: 901, at: '2026-12-31T05:28:00.000Z', t: m.n === 901 ? 'post' : 'reply', home: HOME, w: m.author.w, by: m.author.w, ...m,
+/** @type {Record<string, string>} The place of reviews' manifest each of its verbs writes a block from. */
+const PLACES = { 'reviews/note': 'verbs.note', 'reviews/verdict': 'verbs.verdict' }
+
+/** A message of the round as `reviews/round/<project>` gives it: a block its verb wrote, as the tower checked it. */
+const message = (/** @type {Record<string, unknown> & { n: number, author: { w: string, name: string }, via?: string[] }} */ m) => ({
+  root: 901, at: '2026-12-31T05:28:00.000Z', t: m.n === 901 ? 'post' : 'reply', home: HOME, w: m.author.w, by: m.author.w,
+  ...(m.via && { as: { cap: 'reviews', at: PLACES[m.via.at(-1) ?? ''] }, blocks: { reviews: { t: 'checked' } } }),
+  ...m,
 })
 
 const ROUND = {
   checkout: 'beowulf-07', home: HOME, start: Date.parse('2026-12-31T05:00:00.000Z'), file: false,
-  roots: [{ m: 412, at: '2026-12-12T15:30:00.000Z', by: 'BEOWULF-07', replies: 14, ended: 'discarded' }, { m: 901, at: '2026-12-31T05:28:00.000Z', by: 'BEOWULF-07', replies: 9 }],
+  roots: [{ m: 412, at: '2026-12-12T15:30:00.000Z', by: 'BEOWULF-07', replies: 14, ended: 'discarded' }, { m: 901, at: '2026-12-31T05:28:00.000Z', by: 'BEOWULF-07', replies: 10 }],
   current: {
     root: 901, author: AUTHOR.w, side: [{ ...AUTHOR, onDuty: true }],
     messages: [
@@ -26,6 +31,7 @@ const ROUND = {
       message({ n: 907, re: 901, author: USER, text: '**ship** lab ' + HEAD + '\nLooks right to me.', x: { reviews: { verdict: 'ship', heads: [{ repo: 'lab', sha: HEAD }] } }, via: ['reviews/verdict'] }),
       message({ n: 909, re: 904, author: AUTHOR, text: 'Renamed in the next commit: please re-check.' }),
       message({ n: 910, re: 909, author: REVIEWER, text: '**ship** lab-api ' + HEAD + '\nRe-checked: the rename reads right.', x: { reviews: { verdict: 'ship', heads: [{ repo: 'lab-api', sha: HEAD }] } }, via: ['reviews/verdict'] }),
+      message({ n: 911, re: 901, author: REVIEWER, text: '**ship** lab ' + HEAD, x: { reviews: { verdict: 'yes', heads: [{ repo: 'lab', sha: HEAD }] } }, via: ['reviews/verdict'], blocks: { reviews: { t: 'ignored', why: 'off-shape' } } }),
       message({ n: 908, re: 901, author: USER, text: '**fix first**\nNot before the clock test.', x: { reviews: { verdict: 'fix first', heads: [] } }, via: ['reviews/verdict'], labels: [{ word: 'resolved', by: REVIEWER, at: '2026-12-31T05:31:00.000Z' }] }),
     ],
   },
@@ -88,6 +94,10 @@ export const scene = {
         if (!superseded?.includes('superseded by m908')) fail("the reviewer's fix first should fold under the user's counted hold m908, never under the user's ship m907", { superseded })
         const ship = host.querySelector('.msg[data-row="907"] .review-mark.uncounted')?.textContent
         if (!ship?.includes('doesn’t count')) fail("the user's ship should say it doesn't count", { ship })
+        const ignored = host.querySelector('.msg[data-row="911"] button.review-mark.uncounted')
+        if (!ignored?.textContent?.includes('ignored · doesn’t count') || !ignored.getAttribute('aria-label')?.includes('off the shape')) fail('a block the tower ignored should say so beside its writer, and why in its name', { html: ignored?.outerHTML })
+        const counts = host.querySelector('.counts')?.textContent
+        if (!counts?.includes('1 ignored')) fail('the glance should count the blocks the tower ignored', { counts })
         const hold = host.querySelector('.msg[data-row="908"]')
         if (!hold || hold.querySelector('.labels') || ![...hold.querySelectorAll('button.review-mark.uncounted')].some((b) => b.textContent?.includes('resolved · doesn’t count') && b.getAttribute('aria-label')?.includes("only the user takes back the user's hold"))) fail("a reviewer's resolved on the user's hold should say, in its name, that it doesn't count and why, with no plain resolved label", { html: hold?.innerHTML.slice(0, 200) })
         if (!host.querySelector('.landing .lift[data-lift="908"]') || host.querySelector('[data-verdict="ship"]')) fail('beside the landing line the user should be offered lifting their own hold, and the picker no ship', {})

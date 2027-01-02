@@ -3,7 +3,7 @@
  * `reviews.thread:floor:<project>/<project>/<checkout>` (`reviewHome`), one thread per generation of work on the
  * checkout. A round's root is its first note, a post addressed to the author's side with the author's card as its
  * source; every later note is a reply in it. A verdict and a finding are fields of a message, `x.reviews`, counted only
- * on a message the reviews verb that writes them wrote (its `via`), so neither can be forged by a plain post, edited or
+ * where the reviews code that writes them wrote them (`writtenAt`), so neither can be forged by a plain post, edited or
  * taken back. `resolved` is the round's one label: anyone may set it, and it withdraws only a hold. Nothing marks a
  * round done: the current one is the first root posted since the checkout's branch was created (`currentRound`).
  * Pure over what messaging's reads give. The reviews extension's client, served at `/x/reviews/rounds.js`.
@@ -81,6 +81,10 @@ export type RoundMessage = {
   to?: string[]
   x?: Record<string, unknown>
   via?: string[]
+  /** Where the code that wrote it runs, for a message written since the tower checked blocks: the place of its manifest. */
+  as?: { cap: string; at: string }
+  /** The tower's ruling on each block of `x`, by capability. */
+  blocks?: Record<string, BlockRuling>
   refs?: ({ t: 'subject'; id: string; quote?: string } | { t: 'message'; m: number } | { t: 'link'; href: string })[]
   labels?: { word: string; by: Party; at: string }[]
 }
@@ -88,12 +92,59 @@ export type RoundMessage = {
 /** A round: its root's number and its messages, the root first. */
 export type Round = { root: number; messages: RoundMessage[] }
 
-/** The field a message carries, when the verb that writes it wrote it. */
-export const fieldOf = (m: Pick<RoundMessage, 'x' | 'via'>): ReviewField | undefined => {
-  const field = m.x?.reviews as Partial<{ finding: Finding; verdict: Verdict; heads: Head[] }> | undefined
-  const verb = m.via?.at(-1)
-  if (field?.verdict !== undefined && verb === VERDICT_VERB) return { verdict: field.verdict, heads: field.heads ?? [] }
-  if (field?.finding !== undefined && verb === NOTE_VERB) return { finding: field.finding, heads: field.heads ?? [] }
+/**
+ * Why the tower's read set a message's `x.reviews` aside, as it serves the ruling in `blocks`: written by other code
+ * (`elsewhere`), reviews doesn't run (`not-running`), the place that wrote it declares no shape (`undeclared`), or the
+ * block is off it (`off-shape`). @since 3.%NEXT:reviews%
+ */
+export type IgnoredWhy = 'elsewhere' | 'not-running' | 'undeclared' | 'off-shape'
+
+/** The tower's ruling on a message's block of one capability, as a read of messages serves it beside `x`. @since 3.%NEXT:reviews% */
+export type BlockRuling = { t: 'checked' } | { t: 'unchecked' } | { t: 'ignored'; why: IgnoredWhy }
+
+/** The place of reviews' manifest whose code writes a block, by the verb a message from before the tower checked blocks names last in its `via`. */
+const PLACE_OF_VERB: Readonly<Record<string, string>> = {
+  [NOTE_VERB]: 'verbs.note',
+  [VERDICT_VERB]: 'verbs.verdict',
+  'reviews/review': 'verbs.review',
+  'reviews/hire': 'verbs.hire',
+  [DISCARD_ANSWER]: 'answers.tower/discard.record',
+}
+
+/**
+ * Where reviews' code wrote a message's `x.reviews`, and the block: the place the tower checked it against when its
+ * ruling is `checked`; for a message from before the tower checked blocks (`unchecked`), the place of the verb its
+ * `via` names last, none when no reviews verb wrote it. None for an `ignored` block, which counts for nothing. Every
+ * read of a round's fields goes through it, so the landing rule and the round's views can't disagree. @since 3.%NEXT:reviews%
+ */
+export const writtenAt = (m: Pick<RoundMessage, 'x' | 'via' | 'as' | 'blocks'>): { at: string; block: Record<string, unknown> } | undefined => {
+  const block = m.x?.reviews as Record<string, unknown> | undefined
+  const ruling = m.blocks?.reviews
+  if (block === undefined || ruling === undefined || ruling.t === 'ignored') return undefined
+  const at = ruling.t === 'checked' ? m.as?.at : PLACE_OF_VERB[m.via?.at(-1) ?? '']
+  return at === undefined ? undefined : { at, block }
+}
+
+/** Why the tower set a message's `x.reviews` aside, when it did. @since 3.%NEXT:reviews% */
+export const ignoredOf = (m: Pick<RoundMessage, 'blocks'>): IgnoredWhy | undefined => {
+  const ruling = m.blocks?.reviews
+  return ruling?.t === 'ignored' ? ruling.why : undefined
+}
+
+/** What a round says of a block the tower set aside, by why. @since 3.%NEXT:reviews% */
+export const IGNORED_WORDS: Readonly<Record<IgnoredWhy, string>> = {
+  elsewhere: "written by code other than reviews'",
+  'not-running': "reviews didn't run when it was read",
+  undeclared: 'written from a place of reviews that declares no block',
+  'off-shape': 'off the shape its place of reviews declares',
+}
+
+/** The field a message carries, when the reviews code that writes it wrote it (`writtenAt`). */
+export const fieldOf = (m: Pick<RoundMessage, 'x' | 'via' | 'as' | 'blocks'>): ReviewField | undefined => {
+  const written = writtenAt(m)
+  const field = written?.block as Partial<{ finding: Finding; verdict: Verdict; heads: Head[] }> | undefined
+  if (field?.verdict !== undefined && written?.at === 'verbs.verdict') return { verdict: field.verdict, heads: field.heads ?? [] }
+  if (field?.finding !== undefined && written?.at === 'verbs.note') return { finding: field.finding, heads: field.heads ?? [] }
   return undefined
 }
 
@@ -102,19 +153,23 @@ export const HIRE_VERBS: readonly string[] = ['reviews/review', 'reviews/hire']
 
 /**
  * A reviewer hired `--on` a checkout, as its hire wrote it on that checkout's round: the reviewer and the worker whose
- * work it reviews, by worker key, and that worker's worktree. Only a hire verb writes it (its `via`), so the worker it
+ * work it reviews, by worker key, and that worker's worktree. Only a hire verb writes it (`writtenAt`), so the worker it
  * names is on the round's author's side, as the worker that made the pull request is. @since 3.2
  */
 export type Hired = { reviewer: string; of: string; worktree: string }
 
 /** The hire a message records, when a hire verb wrote it. @since 3.2 */
-export const hiredOf = (m: Pick<RoundMessage, 'x' | 'via'>): Hired | undefined => {
-  const hired = (m.x?.reviews as { hired?: Hired } | undefined)?.hired
-  return hired && HIRE_VERBS.includes(m.via?.at(-1) ?? '') ? hired : undefined
+export const hiredOf = (m: Pick<RoundMessage, 'x' | 'via' | 'as' | 'blocks'>): Hired | undefined => {
+  const written = writtenAt(m)
+  const hired = (written?.block as { hired?: Hired } | undefined)?.hired
+  return hired && (written?.at === 'verbs.review' || written?.at === 'verbs.hire') ? hired : undefined
 }
 
 /** Whether a message is a discard's recovery note, as only the reviews answer to a discard writes it: its round ended with its checkout. */
-export const isDiscardNote = (m: Pick<RoundMessage, 'x' | 'via'>): boolean => (m.x?.reviews as { discarded?: unknown } | undefined)?.discarded === true && m.via?.at(-1) === DISCARD_ANSWER
+export const isDiscardNote = (m: Pick<RoundMessage, 'x' | 'via' | 'as' | 'blocks'>): boolean => {
+  const written = writtenAt(m)
+  return written?.at === 'answers.tower/discard.record' && written.block.discarded === true
+}
 
 /**
  * The line a verdict's text opens with, so it reads as one wherever only text is shown: `**ship** lab <sha>, …`. A

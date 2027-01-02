@@ -1,6 +1,6 @@
 /** A checkout's review round as `tower x reviews thread` prints it for a worker: who is on each side, then each message. */
 import { stamp } from './client/reviews.ts'
-import { anchorOfRef, fieldOf, hiredOf, RESOLVED, resolvedBy, USER } from './client/rounds.ts'
+import { anchorOfRef, fieldOf, hiredOf, IGNORED_WORDS, ignoredOf, RESOLVED, resolvedBy, USER } from './client/rounds.ts'
 import { tagOf } from '/lib/words.js'
 import { threadId } from './client/reviews.ts'
 import type { HomeMessage, Review } from './round-reads.ts'
@@ -11,10 +11,10 @@ const when = (at: string | number) => stamp(new Date(at))
 
 /**
  * What a message's review field says, as words: its finding (`finding risk`), or its verdict, the heads it read and why it doesn't count
- * when it doesn't, a reviewer's hire, or that a field no reviews verb wrote counts for nothing; none for a message with no field. `side`:
+ * when it doesn't, a reviewer's hire, or that a field the tower ignored or no reviews verb wrote counts for nothing; none for a message with no field. `side`:
  * the author's side of its round, by worker key.
  */
-export const fieldWords = (m: Pick<HomeMessage, 'w' | 'x' | 'via'>, side: ReadonlySet<string>): string[] => {
+export const fieldWords = (m: Pick<HomeMessage, 'w' | 'x' | 'via' | 'as' | 'blocks'>, side: ReadonlySet<string>): string[] => {
   const field = fieldOf(m)
   if (field && 'finding' in field) return [`finding ${field.finding}`]
   if (field && 'verdict' in field) {
@@ -22,6 +22,8 @@ export const fieldWords = (m: Pick<HomeMessage, 'w' | 'x' | 'via'>, side: Readon
     return [`verdict ${field.verdict}${field.heads.length ? ` on ${field.heads.map((h) => `${h.repo} ${h.sha}`).join(', ')}` : ', every head'}${counts}`]
   }
   if (hiredOf(m)) return ["a reviewer's hire: the worker it reviews is on the author's side"]
+  const ignored = ignoredOf(m)
+  if (ignored) return [`x.reviews ignored, ${IGNORED_WORDS[ignored]}: not counted`]
   return m.x?.reviews !== undefined ? ['x.reviews not written by a reviews verb: not counted'] : []
 }
 
@@ -56,9 +58,11 @@ export const roundText = (round: Review): string => {
   if (!current)
     return `No review round on checkout ${round.checkout}${sinceCut}.${earlierLine}${talkLine}${round.file ? ` Its review before rounds is the kept file ${tagOf(threadId(round.checkout))} (\`tower read ${tagOf(threadId(round.checkout))}\`), which no landing reads; the round's first note sources it.` : ''} \`tower x reviews note\` opens one, at ${round.home}.`
   const side = new Set(current.side.map((s) => s.w))
+  const ignored = current.messages.filter((m) => ignoredOf(m))
   return [
     `Review of checkout ${round.checkout}: round m${current.root}, at ${round.home}.${since}${earlierLine}${talkLine}`,
     `The author's side: ${current.side.map((s) => `${s.name}${s.onDuty ? '' : ' (off duty)'}`).join(', ') || 'nobody yet'}.`,
+    ...(ignored.length ? [`Not counted: ${ignored.length} x.reviews block${ignored.length === 1 ? '' : 's'} the tower ignored (${ignored.map((m) => `m${m.n}`).join(', ')}).`] : []),
     '',
     ...current.messages.map((m) => messageText(m, side)),
     '',

@@ -91,8 +91,10 @@ A checkout's review lives in messaging at its home, `reviews.thread:floor:<proje
 generation of work on the checkout (since its branch was created) has one round: a thread whose root names the
 author's card as a source, and the checkout's old thread file when it has one, with every later note a reply in it.
 A quoted anchor is a `lines:<author>/<repo>/<path>#<from>-<to>` source carrying its quote. A finding or a verdict is
-the message's `x.reviews` field (`{finding, heads}` or `{verdict, heads}`), counted only on a message whose `via` ends
-with the verb that writes it (`reviews/note`, `reviews/verdict`), so a plain post can't forge one. `resolved` is the
+the message's `x.reviews` field (`{finding, heads}` or `{verdict, heads}`), counted only where the verb that writes it
+wrote it (`reviews/note`, `reviews/verdict`), so a plain post can't forge one: by the tower's ruling on the block that
+every read serves (`checked` at that verb's place), or by the message's `via` for one written before the tower ruled
+on blocks. A block the tower ignored counts for nothing, and the round's text and view say so. `resolved` is the
 round's one label. The landing rule, `landingProblems` in [`client/rounds.ts`](client/rounds.ts), reads the round,
 and `tower x reviews round <checkout>` gives it as JSON for a lander; `tower x reviews landing <checkout>` judges each
 repo's head as a view can. Each verdict stands on the heads it names. A later ship on another head leaves

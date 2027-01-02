@@ -9,7 +9,7 @@ import { type Mount, type RefLinks, type Tab, componentsLayer, panelsCss, pressi
 import { esc, plural } from '/lib/words.js'
 import { cardReviews, threadCheckout } from './panel.ts'
 import { checkoutOfHome, repoName, reviewHome, stamp } from './reviews.ts'
-import { type Finding, type RoundMessage, type GlanceProblem, type Head, type Ruled, countedVerdicts, fieldOf, keptHoldWhy, RESOLVED, resolvedBy, supersededBy, USER, VERDICT_VERB, verdictApplies, verdictLine } from './rounds.ts'
+import { type Finding, type RoundMessage, type GlanceProblem, type Head, type Ruled, countedVerdicts, fieldOf, IGNORED_WORDS, ignoredOf, keptHoldWhy, RESOLVED, resolvedBy, supersededBy, USER, VERDICT_VERB, verdictApplies, verdictLine } from './rounds.ts'
 import type { RoundRead, Review as ReviewRead } from '../round-reads.ts'
 import type { Verdict } from './reviews.ts'
 
@@ -66,7 +66,7 @@ const userVerdicts = (heads: Head[]) =>
 
 /** A verdict as the user would give it through its verb, to ask the landing rule whether it counts. */
 const probe = (verdict: Verdict, heads: Head[]) =>
-  ({ n: 0, root: 0, at: new Date(0).toISOString(), w: USER, by: USER, author: { w: USER, name: USER }, text: '', x: { reviews: { verdict, heads } }, via: [VERDICT_VERB] }) as unknown as RoundMessage
+  ({ n: 0, root: 0, at: new Date(0).toISOString(), w: USER, by: USER, author: { w: USER, name: USER }, text: '', x: { reviews: { verdict, heads } }, via: [VERDICT_VERB], as: { cap: 'reviews', at: 'verbs.verdict' }, blocks: { reviews: { t: 'checked' } } }) as unknown as RoundMessage
 const FINDINGS: Finding[] = ['bug', 'risk', 'nit']
 
 const reviewOf = async (tower: { get(path: never): Promise<unknown> }, { project, checkout }: Place): Promise<Review> => {
@@ -116,11 +116,13 @@ const NOT_COUNTED = ' · doesn’t count'
 
 /**
  * A finding's or a verdict's mark beside its writer, drawn as Messages draws a label: a verdict names the head it read (a count of several, each in its tip)
- * and says when it doesn't count; a hold the landing still counts though resolved says the resolution doesn't count.
+ * and says when it doesn't count; a hold the landing still counts though resolved says the resolution doesn't count; a
+ * block the tower ignored says why it counts for nothing.
  */
 const markOf = (m: RoundMessage, side: Set<string>, counted: Ruled[], chip: Chip): string => {
   const field = fieldOf(m)
-  if (!field) return ''
+  const ignored = ignoredOf(m)
+  if (!field) return ignored ? chip(`ignored${NOT_COUNTED}`, 'Review data the tower ignored', IGNORED_WORDS[ignored]) : ''
   if ('finding' in field) return chip(field.finding, `A ${field.finding} found by ${m.author.name}`)
   const heads = field.heads.length > 1 ? `${field.heads.length} heads` : field.heads.map((h) => short(h.sha)).join('')
   const why = uncounted(m, side, field.verdict, field.heads)
@@ -200,15 +202,16 @@ const sidesHtml = (round: RoundView): string => {
   return `<p class="sides">${authors ? `${esc(authors)} wrote it` : 'Nobody worked in it yet'}${reviewers.length ? ` · ${esc(reviewers.join(', '))} ${reviewers.length === 1 && reviewers[0] !== 'you' ? 'reviews' : 'review'} it` : ''}</p>`
 }
 
-/** How many findings the round holds, and how many are settled. */
+/** How many findings the round holds, how many are settled, and how many blocks the tower ignored. */
 const countsHtml = (round: RoundView): string => {
   const findings = round.current!.messages.filter((m) => {
     const f = fieldOf(m)
     return f && 'finding' in f
   })
-  if (!findings.length) return ''
+  const ignored = round.current!.messages.filter((m) => ignoredOf(m)).length
   const settled = findings.filter((m) => resolvedBy(m)).length
-  return `<p class="counts">${plural(findings.length, 'finding')}${settled ? ` · ${settled} resolved` : ''}</p>`
+  const counts = [...(findings.length ? [plural(findings.length, 'finding')] : []), ...(settled ? [`${settled} resolved`] : []), ...(ignored ? [`${ignored} ignored`] : [])]
+  return counts.length ? `<p class="counts">${counts.join(' · ')}</p>` : ''
 }
 
 /** The checkout's heads, one per repo holding a commit of its own, as the floor's worktrees read them: its repo and commit. */

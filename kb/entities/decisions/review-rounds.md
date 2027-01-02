@@ -3,7 +3,7 @@
   "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Review rounds: a checkout's review is a messaging thread at its subject home",
-  "summary": "A checkout's review is a round: a messaging thread at `reviews.thread:floor:<project>/<project>/<checkout>`, one per generation of work (the first root since the checkout's branch was created). Findings and verdicts are fields of a message, `x.reviews`, counted only when the reviews verb that writes them wrote it (`via`); `resolved` is the round's one label. The author's side is every worker that worked in the checkout during the round, and it never counts. Notes are addressed through messaging, so they wait in pending like any mail. Thread files from before rounds stay kept, read by no landing.",
+  "summary": "A checkout's review is a round: a messaging thread at `reviews.thread:floor:<project>/<project>/<checkout>`, one per generation of work (the first root since the checkout's branch was created). Findings and verdicts are fields of a message, `x.reviews`, counted only where the reviews code that writes them wrote them, by the tower's served ruling on the block (by `via` for messages from before the ruling); `resolved` is the round's one label. The author's side is every worker that worked in the checkout during the round, and it never counts. Notes are addressed through messaging, so they wait in pending like any mail. Thread files from before rounds stay kept, read by no landing.",
   "in": "tower",
   "status": "accepted",
   "date": "2026-12-31",
@@ -13,6 +13,7 @@
     "hub/extensions/reviews/client/rounds.ts#glanceProblems",
     "hub/extensions/reviews/client/rounds.ts#verdictApplies",
     "hub/extensions/reviews/client/rounds.ts#fieldOf",
+    "hub/extensions/reviews/client/rounds.ts#writtenAt",
     "hub/extensions/reviews/client/rounds.ts#currentRound",
     "hub/extensions/reviews/client/rounds.ts#addressees",
     "hub/extensions/reviews/client/rounds.ts#linesKey",
@@ -63,14 +64,17 @@ is only what messaging can't know: which messages count for landing, and who the
   when a reviews verb opened it (`opensRound`, by its `via`): any other post at the home is talk there, which the rule
   never reads and which can't move a hold out of its sight. A home holding only talk is refused at landing. A reused checkout name
   opens a new round and inherits nothing; with no root since then, a landing fails closed and names the older rounds.
-- *Fields counted through `via`.* `reviews/note --finding bug|risk|nit` writes `x.reviews = {finding, heads}`, the
+- *Fields counted where reviews' code wrote them.* `reviews/note --finding bug|risk|nit` writes `x.reviews = {finding, heads}`, the
   heads what the writer read per repo (the commit a reviewer's fork started from, as its cut recorded it in `towerFork`, under its `Snapshot of …` commit the
-  one it sits on; anyone else's the checkout's HEAD); `reviews/verdict` writes `{verdict, heads}`. `fieldOf` counts a field
-  only when the message's `via` ends in the verb that writes it, so a hand post, a raw `x.reviews` or a `ship` label
-  counts for nothing, and messaging's schema refuses a raw `via`. Since the message write rule, messaging itself refuses
-  `x.reviews` from anything but reviews' own code, and each writing verb, the discard answer and the board trigger
-  declare their block's shape in the manifest ([[message-blocks]]); `fieldOf` keeps its `via` check for the messages
-  written before it. `resolved` is the one label: anyone's settles a
+  one it sits on; anyone else's the checkout's HEAD); `reviews/verdict` writes `{verdict, heads}`. Since the message
+  write rule, messaging refuses `x.reviews` from anything but reviews' own code, each writing verb, the discard answer
+  and the board trigger declare their block's shape in the manifest, and every read serves the tower's ruling on the
+  block ([[message-blocks]]). [`writtenAt`](ref:hub/extensions/reviews/client/rounds.ts#writtenAt) is the one reading
+  of it, behind `fieldOf`, `hiredOf` and the discard note, so the landing rule and the round's views can't disagree: a
+  `checked` block was written at the place its `as` names, and counts only as that place's field (a verdict from
+  `verbs.verdict`, a finding from `verbs.note`); an `unchecked` one, from before the rule, by the verb its `via` ends
+  in, so a hand post, a raw `x.reviews` or a `ship` label counts for nothing; an `ignored` one counts for nothing, and
+  the round's text and view say each one and how many (`ignoredOf`). `resolved` is the one label: anyone's settles a
   finding, a mark from outside the author's side withdraws a hold (the user's hold only the user's own mark, or a ship of new commits since it: the user's
   hold names the heads it held and holds every head within them, whatever ship comes after), and nothing but a later verdict withdraws a ship.
 - *The author's side.* Every worker whose card worked in the checkout since the generation began, on duty or gone home,
