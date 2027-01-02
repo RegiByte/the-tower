@@ -77,7 +77,9 @@ the one press its state calls for and the rest under ⋯. The rail's badge count
 on, the sidebar foot's Extensions opens it in place of the core panel. Every press is one of the verbs above or the
 config's `extensions.<id>.off`, so a worker reaches all of it; a review started from the view with no `reviewFloor`
 asks for one once and writes it. Each source's catalog is read once per source and again only when the board says
-what it depends on changed. The phone draws none of it yet.
+what it depends on changed. Choose **Check again** in a source’s pane to look for releases immediately, or
+**Check all sources** at the top of the column to check every source and see which were already busy.
+The phone draws none of it yet.
 
 ## Add it
 

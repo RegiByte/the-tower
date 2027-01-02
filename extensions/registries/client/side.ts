@@ -2,7 +2,7 @@ import type { Board } from '/lib/board.js'
 import { morph } from '/lib/morph.js'
 import { type Mount, type TabWords, ICON, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { catalogsNow, onCatalogs, syncCatalogs } from './catalogs.ts'
+import { catalogsNow, checkSource, onCatalogs, syncCatalogs } from '/x/registries/catalogs.js'
 import { MARK_CSS, markIconHtml } from './marks.ts'
 import { HEALTH, MARKS, type GroupKey, type Part, type Placed, badKey, defaultFocus, placedAt, groupTitle, groupsOf, healthOf, needsCount, partOf, placeOf, rowsOf, sourceKey } from './model.ts'
 
@@ -91,11 +91,24 @@ export const mount: Mount = (host, ctx) => {
     if (kept) folds = kept as Folds
     draw()
   })
-  host.innerHTML = `<style>${viewLayer(STYLE)}</style><div class="xs-head"><h1>Extensions</h1></div>
+  host.innerHTML = `<style>${viewLayer(STYLE)}</style><div class="xs-head"><h1>Extensions</h1><button type="button" data-check-all hidden>Check all sources</button></div>
     <label class="xs-filter">${ICON.search}<input type="search" placeholder="Filter" aria-label="Filter extensions by name"></label>
     <nav class="xs-list" aria-label="Extensions" data-list></nav>`
   const list = host.querySelector<HTMLElement>('[data-list]')!
   const input = host.querySelector<HTMLInputElement>('input')!
+
+  const checkAll = host.querySelector<HTMLButtonElement>('[data-check-all]')!
+  checkAll.addEventListener('click', async () => {
+    const part = partOf(board)
+    if (!part) return
+    checkAll.disabled = true
+    try {
+      const results = await Promise.all(part.sources.map((s) => checkSource(tower, s)))
+      kit.toast(results.filter(Boolean).join(' ') || 'Checked all sources.')
+    } finally {
+      checkAll.disabled = false
+    }
+  })
 
   const focusOf = () => {
     const at = kit.location?.()
@@ -132,6 +145,7 @@ export const mount: Mount = (host, ctx) => {
   const draw = () => {
     if (hidden) return
     const part = partOf(board)
+    checkAll.hidden = !part?.sources.length
     if (!part) return morph(list, '<div class="xs-none">Registries isn\u2019t running.</div>')
     const placed = rowsOf(part, board.extensions, catalogsNow()).map((r) => placeOf(part, r))
     const named = focusOf() ?? (kit.location?.()?.view === HOME ? defaultFocus(part, placed) : undefined)
