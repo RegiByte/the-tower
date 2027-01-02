@@ -141,6 +141,7 @@ tower-dialog.image-preview {
 }
 :where([data-view="${ID}"]) {
   display: flex; min-height: 0; font: var(--fs-l)/1.5 var(--ui); color: var(--ink);
+  & > [data-view="${ID}"] { flex: 1; min-width: 0; }
   ${SUBJECT_CSS}
   & .comms { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); background: var(--panel);
     border: var(--fit-hair) solid var(--line); border-radius: var(--fit-outer); overflow: hidden; container: comms / inline-size; }
@@ -979,8 +980,11 @@ export const mount: Mount = async (host, ctx) => {
     const seq = ++switching
     drawn?.close()
     drawn = undefined
-    const mounted = await messages(host, { ...ctx, board, subject, args }, { t: 'page' })
-    if (closed || seq !== switching || !host.isConnected) return mounted.close()
+    const inner = document.createElement('div')
+    inner.dataset.view = ID
+    host.replaceChildren(inner)
+    const mounted = await messages(inner, { ...ctx, board, subject, args }, { t: 'page' })
+    if (closed || seq !== switching || !inner.isConnected) return mounted.close()
     drawn = mounted
     if (!seen) mounted.visible?.(false)
     mounted.update(board, subject)
@@ -1611,7 +1615,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, frame: Frame): Promise<
     const message = messageOf(shown.read, Number(trigger.dataset.pick))
     picking = message && { message, trigger }
     picks.offer(page.recent, (emoji) => !!message && mineOf(message, emoji))
-  }, true)
+  }, { capture: true, signal: composerListeners.signal })
 
   /**
    * A message's ⋯ on touch: its toolbar's own buttons, each pressed for it as a click would, then its subject menu's
@@ -1748,7 +1752,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, frame: Frame): Promise<
     if (d.mute) return void call(...(d.muted === 'true' ? inbox.unmuteCall(d.mute) : inbox.muteCall(d.mute))).catch(failed)
     if (d.follow) return void call(d.following === 'true' ? 'messaging/unfollow' : 'messaging/follow', { on: d.follow }).catch(failed)
     if (d.worker) return void openWorker(d.worker)
-  })
+  }, { signal: composerListeners.signal })
 
   /**
    * Displays the worker a key names, where the renderer displays a worker: on the board, else its latest session in its
@@ -1808,7 +1812,7 @@ const messages = async (host: HTMLElement, ctx: ViewCtx, frame: Frame): Promise<
     const direct = { home: `@${worker}` }
     if (direct.home === place.home) return void host.querySelector<HTMLTextAreaElement>('[data-composer="home"] textarea')?.focus()
     goTo(direct)
-  })
+  }, { signal: composerListeners.signal })
 
   const previewDocument = async (home: string, key: string) => {
     const { documents } = await tower.get(`messaging/documents?names=${q(key)}` as 'messaging/documents')
