@@ -532,8 +532,8 @@ const cacheStampChanges = async (daemon: Daemon, beforeSpawn: number): Promise<v
     // A write during startup may already differ from what the daemon loaded.
     return statSync(source).mtimeMs < beforeSpawn ? stampPrediction(socket, file, text) : []
   })
-  if (!predictions.length) return
   const cache = stampCache(daemon)
+  if (!predictions.length) return rmSync(cache, { force: true })
   mkdirSync(path.dirname(cache), { recursive: true })
   writeFileSync(cache, predictions.join('\n'))
 }
