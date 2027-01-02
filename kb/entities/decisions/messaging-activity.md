@@ -39,9 +39,10 @@
   messages, which are not on the board.
 - *Activity.* `messaging/activity` pages by number over a worker's sent and reached messages (clearing changes
   nothing), a direct pair or a thread, within an optional half-open time window. Each message carries its reached
-  parties, its thread's size and the same document data as history ([[messaging-documents]]), and each reached party
-  that cleared it carries when (`clearedAt`): the fold keeps, per message and worker, the time of the message, ack,
-  reaction or label that took it out of their pending ([`clearedAt`](ref:hub/src/messaging/fold.ts#clearedAt)). It is
+  parties (each with `reasons`, `reachOf`'s reasons, since 2.%NEXT:tower%, so a Brief tells direct reach from follows
+  even on a partial read), its thread's size and the same document data as history ([[messaging-documents]]), and each
+  reached party that cleared it carries when (`clearedAt`): the fold keeps, per message and worker, the time of the
+  message, ack, reaction or label that took it out of their pending ([`clearedAt`](ref:hub/src/messaging/fold.ts#clearedAt)). It is
   derived from the log like the rest of the index, so a Brief can say when a message was cleared without anything new
   stored. A worker's activity is read from the fold's index of the messages each worker wrote or was reached by
   (`involved`), not a walk of every message, since an open Brief reads it again as messages touching its worker

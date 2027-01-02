@@ -97,44 +97,27 @@ const inboxOwner = (home: string) => (home.startsWith('inbox:') ? home.slice('in
 const authorOf = (m: ActivityMessage, worker: string): Author =>
   m.w === worker ? { t: 'self' } : m.w === USER ? { t: 'you' } : { t: 'peer', callsign: m.author.name }
 
+/** Whether a recipient was reached directly (addressed, inbox, direct or reply), not only through a follow. */
+const isDirectReach = (reasons: readonly string[]) => reasons.some((r) => !r.startsWith('follow '))
+
 /**
- * Whom a message went to: the author of the message it answers (`answers`), an inbox's owner (when another wrote there),
- * those it addressed and, on a reply, those its thread's root addressed, each once without its own author; with none of
- * those, from an inbox's owner, those it reached; anywhere else no one by name.
+ * Whom a message went to: everyone it reached directly (addressed on the message or its thread's root, an inbox's
+ * owner or opener, or the author of the message it answers), with the answered author first; followers left out.
  */
-const toOf = (
-  m: ActivityMessage,
-  names: Names,
-  answers: { w: string; name: string } | undefined,
-  rootTo: { w: string; name: string }[] | undefined,
-): { w: string; name: string }[] => {
-  const owner = inboxOwner(m.home)
-  const inbox = owner !== undefined && owner !== m.w ? [m.reached.find((p) => p.w === owner) ?? { w: owner, name: (names[m.home] ?? owner).replace(/^@/, '') }] : []
-  const seen = new Set<string>()
-  const named = [...(answers ? [answers] : []), ...inbox, ...(m.addressed ?? []), ...(rootTo ?? [])].filter(
-    (p) => p.w !== m.w && !seen.has(p.w) && seen.add(p.w),
-  )
-  if (named.length) return named
-  return owner === m.w ? m.reached : []
+const toOf = (m: ActivityMessage): { w: string; name: string }[] => {
+  const direct = m.reached.filter((p) => isDirectReach(p.reasons))
+  const replied = direct.find((p) => p.reasons.includes('reply'))
+  return replied ? [replied, ...direct.filter((p) => p.w !== replied.w)] : direct
 }
 
 /**
  * A message read from the activity, as the stream holds it, for the worker `worker`; `answered`, whether the worker
- * wrote in its thread after it; `asked`, whether it reached the worker as one it should answer (addressed to it on the
- * message or its thread's root, in its inbox, a reply in an inbox thread it opened, or a reply to its own), not only
- * through a follow: only those wait on it; `answers`, the author of the message it answers, when the read holds it;
- * `rootTo`, whom its thread's root addressed on a reply, when the read holds it.
+ * wrote in its thread after it. A received message waits on the worker when it reached it directly (`isDirectReach`),
+ * not only through a follow, and hasn't been cleared.
  */
-export const streamMessage = (
-  m: ActivityMessage,
-  read: Pick<BriefMessages, 'worker' | 'names'>,
-  answered: boolean,
-  asked: boolean,
-  answers?: { w: string; name: string },
-  rootTo?: { w: string; name: string }[],
-): StreamMessage => {
+export const streamMessage = (m: ActivityMessage, read: Pick<BriefMessages, 'worker' | 'names'>, answered: boolean): StreamMessage => {
   const sent = m.w === read.worker
-  const to = toOf(m, read.names, answers, rootTo)
+  const to = toOf(m)
   const others = sent ? to.filter((p) => p.w !== read.worker) : [m.author]
   const mine = m.reached.find((p) => p.w === read.worker)
   const clears = m.reached.map((p) => p.clearedAt)
@@ -150,7 +133,7 @@ export const streamMessage = (
     reactions: (m.reactions ?? []).filter((r) => r.by.length).map((r) => ({ emoji: r.emoji, by: r.by.map((p) => p.name) })),
     labels: (m.labels ?? []).map((l) => l.word),
     ...(cleared !== undefined && { cleared }),
-    waiting: !sent && asked && mine !== undefined && mine.clearedAt === undefined,
+    waiting: !sent && mine !== undefined && isDirectReach(mine.reasons) && mine.clearedAt === undefined,
     acknowledged: !sent && mine?.clearedAt !== undefined && !answered,
     opens: [threadHome(m.home, m.w, read.worker), `m${m.root}`, `m${m.n}`],
   }
@@ -161,23 +144,7 @@ export const streamMessages = (read: BriefMessages): StreamMessage[] => {
   const lastSent = new Map<number, number>()
   for (const m of read.messages) if (m.w === read.worker) lastSent.set(m.root, Math.max(lastSent.get(m.root) ?? 0, m.n))
   const answered = (m: ActivityMessage) => (lastSent.get(m.root) ?? 0) > m.n
-  const byNumber = new Map(read.messages.map((m) => [m.n, m]))
-  const rootOf = (m: ActivityMessage) => (m.t === 'reply' ? byNumber.get(m.root) : undefined)
-  const asked = (m: ActivityMessage) => {
-    const root = rootOf(m)
-    return (
-      !!m.addressed?.some((p) => p.w === read.worker) ||
-      inboxOwner(m.home) === read.worker ||
-      (m.t === 'reply' &&
-        (byNumber.get(m.re)?.w === read.worker ||
-          !!root?.addressed?.some((p) => p.w === read.worker) ||
-          (inboxOwner(m.home) !== undefined && root?.w === read.worker)))
-    )
-  }
-  const answers = (m: ActivityMessage) => (m.t === 'reply' ? byNumber.get(m.re)?.author : undefined)
-  return read.messages
-    .map((m) => streamMessage(m, read, answered(m), asked(m), answers(m), rootOf(m)?.addressed))
-    .sort((a, b) => a.at - b.at || a.n - b.n)
+  return read.messages.map((m) => streamMessage(m, read, answered(m))).sort((a, b) => a.at - b.at || a.n - b.n)
 }
 
 /** A call where the join looks: its key (`<session>:<call>`), its session, its command, and when it started and ended. */

@@ -2614,6 +2614,11 @@ test("server: messaging posts at a channel and an inbox, a worker's reply clears
   assert.deepEqual(sentReply.reach.pending.map((p) => [p.w, p.held?.t]), [['user', undefined], [DESK_SESSIONS.author, 'off-duty']])
   const authorPending = JSON.parse((await get(`/messaging/pending?worker=${DESK_SESSIONS.author}`)).body).messages as { n: number; reasons: string[] }[]
   assert.deepEqual(authorPending.find((m) => m.n === groupReply.n)?.reasons, ['to'])
+  const activity = JSON.parse((await get(`/messaging/activity?thread=m${group.n}`)).body).messages as { n: number; reached: { w: string; reasons: string[] }[] }[]
+  assert.deepEqual(
+    activity.find((m) => m.n === groupReply.n)?.reached.map((p) => [p.w, p.reasons]),
+    [['user', [`follow thread:${group.n}`, 'reply']], [DESK_SESSIONS.author, ['to']]],
+  )
 })
 
 test('server: a dependency turned off and on loads nothing of its dependent, whose changed folder stays noted', async () => {

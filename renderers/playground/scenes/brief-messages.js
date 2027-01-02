@@ -33,7 +33,7 @@ const message = (/** @type {number} */ n, /** @type {{ w: string, name: string }
     n, t: more.re ? 'reply' : 'message', ...(more.re && { re: more.re }), w: author.w, by: author.w === ME.w ? COORD.id : `s-${author.w}`, author,
     at: new Date(at).toISOString(), root: more.root ?? n, home: more.home ?? `inbox:${to.w}`, text,
     ...(more.home ? {} : { addressed: [to] }),
-    reached: [{ ...to, ...(more.cleared !== undefined && { clearedAt: more.cleared }) }],
+    reached: [{ ...to, reasons: more.reasons ?? [more.re ? 'reply' : more.home ? 'to' : 'inbox'], ...(more.cleared !== undefined && { clearedAt: more.cleared }) }],
     threadSize: more.threadSize ?? 1, reactions: more.reactions ?? [], labels: (more.labels ?? []).map((/** @type {string} */ word) => ({ word })),
   }
 }
