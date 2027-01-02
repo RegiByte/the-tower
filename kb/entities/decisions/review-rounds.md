@@ -85,7 +85,7 @@ is only what messaging can't know: which messages count for landing, and who the
 - *Reads.* `reviews/round` gives the round as JSON (roots with replies and `ended: 'discarded'`, the current round,
   the side, `file`); `reviews/thread` words it; `reviews/landing` judges each repo's head as a view can
   (`glanceProblems`). The view and lander share `verdictApplies`. A verdict folds only once a later verdict applies
-  to each head it names. Folding by repo would hide a standing ship on another pull request. After an exact ship,
+  to each head it names. Folding by repo would hide a standing ship on another pull request. Only another headless hold supersedes a hold naming no head. While an exact ship stands,
   another head's ship leaves that head ready, but a later hold on another head is `undecided` until the lander
   compares patches. Without an exact ship it must judge other heads' ships too. A glance never
   says ready where tool:land, which compares patches, would refuse.
