@@ -91,7 +91,9 @@ and how its findings reach the author.
   they wait in pending. A send is one reply in the round, `to` the target, carrying the notes the target hadn't had as
   message refs; its text names the target's lead to report to once they are answered (its `reportsTo`: its crew lead,
   otherwise its hirer), and the send copies that lead when the notes hold the sender's own verdict, so the lead knows
-  the review is in even if the author stalls. An author hiring its own reviewer passes `tell`. The author, once it has
+  the review is in even if the author stalls. A lead on the author's side gets this implicit copy only when
+  `addressees` includes it: a successor sending its reviewer back after its own verdict leaves the stopped author
+  out. An explicit `--cc` still reaches that author. An author hiring its own reviewer passes `tell`. The author, once it has
   answered the notes, reports to its lead what changed and whether the work is ready (the `reviews:threads` skill).
 - *A hire.* `tower x reviews review` calls `reviews/review`, which shares `reviews/hire`'s function, with the calling worker as `by`, a spawn with `hire` like `tower hire`, so the tower logs
   `tower.hire` in the hirer's log and the reviewer's card names who hired it; the floor's hiring limits never refuse a
