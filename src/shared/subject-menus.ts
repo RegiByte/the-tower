@@ -2,7 +2,7 @@ import type { Board } from '../bridge/board.ts'
 import type { Press } from './press.ts'
 import type { Subject } from './subjects.ts'
 import { glyphHtml, glyphOf } from './adds.ts'
-import { ICON } from './icons.ts'
+import { ICON, type IconName } from './icons.ts'
 import type { Call } from './api.ts'
 import { linePin, openWithCall, subjectMenu, type MenuLine, type MenuPick, type Opened, type SubjectMenu } from './subject-menu.ts'
 
@@ -61,8 +61,11 @@ const menuPicks = ({ board, display, file, dir, unkeep, copy, call, pane, pick }
  */
 export type Beside = { first?: AsideGroup[], omit?: (line: MenuLine) => boolean, pinning?: Pinning }
 
-/** A line the page adds: `run` what picking it does; one without is said, not picked. `pin`: the id its row pins by (`Pinning`'s `rows`). */
-export type AsideLine = { label: string, destructive?: boolean, run?: () => void, pin?: string }
+/**
+ * A line the page adds: `run` what picking it does; one without is said, not picked. `pin`: the id its row pins by
+ * (`Pinning`'s `rows`). `icon` and `hint` are drawn as a subject's own lines draw theirs. @since 2.%NEXT:tower% for `icon`, `hint`
+ */
+export type AsideLine = { label: string, destructive?: boolean, run?: () => void, pin?: string, icon?: IconName, hint?: string }
 
 /** A named group of lines beside a subject. */
 export type AsideGroup = { label: string, lines: AsideLine[] }
@@ -183,7 +186,7 @@ export function subjectMenus(menu: HTMLElement & { items: unknown }, deps: Subje
     const asideItems = separated(first, (g) => ({
       type: 'group' as const,
       label: g.label,
-      items: g.lines.map((l) => ({ value: `${ASIDE}${aside.indexOf(l)}`, label: l.label, ...(!l.run && { disabled: true }), ...(l.destructive && { destructive: true }), ...pinOf(rows, l.pin) })),
+      items: g.lines.map((l) => ({ value: `${ASIDE}${aside.indexOf(l)}`, label: l.label, ...(!l.run && { disabled: true }), ...(l.destructive && { destructive: true }), ...(l.hint && { hint: l.hint }), ...(l.icon && { icon: ICON[l.icon] }), ...pinOf(rows, l.pin) })),
     }))
     const pins = pinning && pinsItem(pinning)
     menu.items = [...asideItems, ...(asideItems.length ? [{ type: 'separator' as const }] : []), ...itemsOf(board(), m, omit, rows), ...(pins?.items.length ? [{ type: 'separator' as const }, pins] : [])]
