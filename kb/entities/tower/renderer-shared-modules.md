@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "library",
   "name": "Renderer shared modules",
   "summary": "The TypeScript modules of src/shared that hold what every renderer draws alike (cards, the Changes and Stats panels, a worker's brief, icons, terminal keys), reached by renderers through the library's names (/lib/), each source file served once at its own internal URL so a page holds one instance of every module.",
@@ -214,7 +214,7 @@ behavior ([[renderer-is-disposable]]):
   of `/lib/view.js` gives a view host its contributions fill and the menu groups for each place. One frame
   prepares, measures and fits all its rows, including the page's navigation. `fit.ts` measures their room and gaps.
 - `subject-menus.ts`: [`subjectMenus`](ref:hub/src/shared/subject-menus.ts#subjectMenus) of `/lib/palette.js` fills one
-  subject menu from the current board and the renderer's open views, adding what the region tucked and its pin
+  subject menu from the current board, the renderer's open views and the subjects it holds (a message, an archived worker), adding what the region tucked and its pin
   choices. The renderer lends the menu element and runners. A pinned line uses the same press as its menu entry.
 - `elements.ts`: the html of the tower's elements (`/lib/elements.js`): a `<tower-combobox>`, the page's one subject
   menu and a subject's place to open it, as strings a core view writes, marked as the morph must leave them; the

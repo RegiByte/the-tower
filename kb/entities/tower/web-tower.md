@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "container",
   "name": "Tower page",
   "summary": "The tower page, the renderer / opens by default: projects as floors, sessions as terminals, shells docked as tabs, and each project's shelf.",
@@ -243,7 +243,10 @@ the page's bus ([`messageSubject`](ref:hub/src/shared/subjects.ts#messageSubject
 (`MenuContext.held`), and offers its markdown as written onto the clipboard, then extensions' actions on it. A
 checkout file (`file:<card>/<repo>/<path>`) the view that opens it publishes on the bus the same way has one: its file in
 Finder and the editor and its path copied, from the builders a shown file's lines use, "Open with", then extensions'
-actions; a file key nobody publishes has none. A
+actions; a file key nobody publishes has none. A worker the board left out, exited before today and read from its
+floor's archive, keeps its menus and its showings' as the board's workers have them: the page hands the menu its
+[`subjectOf`](ref:hub/renderers/page/page.js#subjectOf) as `MenuContext.held`, which finds the archived card, and
+`subjectMenu` looks there for a `card:` or `shown:` key's worker the board doesn't carry. A
 menu's line ids are each its own, and `subjectMenu` throws on two alike. Their ids follow the id rule: `sign:floor:<p>`,
 `row:card:<id>`, `<scope>/tab:shown:<card>/<at>`, each ⋯ its place's `/menu`. The open shown tab draws, before its ⋯, what
 its layout pins in `shown.tab` of its menu, an extension's command or one of the menu's own lines run as the menu
