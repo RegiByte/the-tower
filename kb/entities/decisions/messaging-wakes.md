@@ -110,8 +110,10 @@ named in the worker's log before it lands ([[worker-prompts]]).
   ([`codexSession`](ref:hub/src/codex-session.ts#codexSession), [[codex]]) asks the same way and starts a turn on the
   thread its TUI shows, `turn/start` with no input and the notice as the output of a tool named `tower_notice`: on an
   idle thread a turn of its own, on a running one added at its next tool boundary. Claude takes it as the mod's own prompt (`wait: false`: into a running
-  turn at its next tool boundary, or a turn of its own); opencode as the plugin's synthetic inbox item, queued, resuming
-  an idle session. Neither touches the composer. Each remembers the last wake it submitted, so a tick before the fact folds back
+  turn at its next tool boundary, or a turn of its own); opencode as the plugin's synthetic inbox item, steered (into
+  a running execution at its next step), resuming an idle session, and taken once opencode delivers it, so the one
+  outstanding wake is the one notice opencode holds; a user's Esc, which runs what is steered, is undone by the plugin
+  stopping the restart ([[tower-mod]]). Neither touches the composer. Each remembers the last wake it submitted, so a tick before the fact folds back
   doesn't submit it again, then posts `tower.noticed {through, wake, drop?}`, or `tower.notice-failed {message}` when asking
   or taking failed ([[tower-mod]]).
 - *Never the user's.* Claude raises no prompt to a mod for its own submission; opencode's tagged item reads as the
@@ -139,6 +141,11 @@ named in the worker's log before it lands ([[worker-prompts]]).
   facts. The notice read carries later arrivals instead (`through` as read), which writes nothing.
 - *A notice covering its mail once submitted*: the user's Esc can drop it from the queue, or Claude refuse it after
   the stop, and the mail then waited for unrelated new mail (stress critique, S1).
+- *opencode's notice queued, taken once queued*: a queued item waits for the prompt the execution runs to finish,
+  however long, while the tower counted it taken, so every wake of a long turn queued another. They then ran one by
+  one inside the same execution after it, each its own turn, and held off `tower home` until they drained.
+- *opencode's notice queued, taken once delivered*: one at a time, but a busy worker still reads no mail until its
+  prompt finishes, and one stale notice could still follow `tower home`.
 - *A wake after a busy turn ends without reading the mail*: it would land on top of the worker's closing message and
   could pull it off waiting for the user. Mail a worker saw and didn't read stays pending until the next wake.
 
