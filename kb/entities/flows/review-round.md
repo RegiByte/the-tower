@@ -73,8 +73,9 @@ sequenceDiagram
   once it has gone home, a re-review is a new hire. The author answers with
   `tower x reviews note --re m<n>`; a message once dealt with is marked `resolved` (`tower x reviews resolve m<n>`).
 - **The loop closes at the hirer.** When the author was hired, the send carrying the reviewer's verdict copies the
-  author's lead by itself (`reviews/send`). For a lead on the author's side, the copy follows the same addressing
-  rule as a note from the sender ([[review-rounds]]), and the author, once it has answered every note, reports to its hirer what changed and whether the work
+  author's lead by itself (`reviews/send`). A lead on the author's side gets the copy only when
+  `addressees` includes it for this sender ([[review-rounds]]). Once the author has answered every note, it reports
+  to its hirer what changed and whether the work
   is ready: a round reaches only whom it addresses (the `review` skill and the `reviews:threads` skill). The reviewer reports to its author, so sending the author home sends it too once it has
   given its verdict ([[crews]]); before that, it moves up to the author's lead ([[reviewer]]); the round ends with its generation of work, and nothing is filed.
 - **Failure.** `tower x reviews review` fails when the hire is refused, saying which of those is missing, or when the
