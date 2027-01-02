@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "A message's extension data is written only by its own capability's code, in the shape its place declares",
   "summary": "A message's `x.<cap>` is `<cap>`'s: messaging accepts it only from code the tower runs as `<cap>`, which every call carries as `Caller.as` (`{cap, at}`, `at` the manifest's place of the handler or `start`), and only on the shape that place declares as `message`. A post by hand or by another extension's code is refused for everyone; a block off its shape, or from a place declaring none, is refused from the release the rule arrived in and warned below it. The message records `as`, and readers of older messages keep their `via` checks.",

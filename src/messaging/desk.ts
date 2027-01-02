@@ -761,9 +761,9 @@ export const messagingDesk = (deps: DeskDeps) => {
         return (q.since === undefined || at >= q.since) && (q.until === undefined || at < q.until)
       })
       const messages = pageViews(state, paged(within, pageOf(q))).map((m) => ({
-        ...m, reached: [...state.msgs.get(m.n)!.reach.keys()].map((w) => {
+        ...m, reached: [...state.msgs.get(m.n)!.reach].map(([w, reasons]) => {
           const at = clearedAt(state, m.n, w)
-          return { ...partyOf(w), ...(at !== undefined && { clearedAt: at }) }
+          return { ...partyOf(w), reasons, ...(at !== undefined && { clearedAt: at }) }
         }), threadSize: state.threads.get(m.root)!.length,
       }))
       return { messages, names: namesOf(state, messages.map((m) => m.home)) }

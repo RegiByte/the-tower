@@ -119,8 +119,9 @@ export type MessagingReads = {
   /**
    * Activity in message order with all recipients, including followers who cleared it. @since 2.165 Each recipient
    * that cleared it says when (`clearedAt`, epoch ms): by a reply, an ack, a reaction or a label. @since 2.172
+   * Each recipient says why it was reached (`reasons`, `reachOf`'s reasons). @since 2.%NEXT:tower%
    */
-  'messaging/activity': { messages: (MessageView & { reached: (Party & { clearedAt?: number })[]; threadSize: number })[]; names: Names }
+  'messaging/activity': { messages: (MessageView & { reached: (Party & { reasons: string[]; clearedAt?: number })[]; threadSize: number })[]; names: Names }
   /** One entry per worker or author. goneAt is epoch ms. @since 2.171 */
   'messaging/participants': { home: string; participants: Participant[] }
   /** Document homes and paths by the name requested, including path: homes since 2.171. @since 2.161 */

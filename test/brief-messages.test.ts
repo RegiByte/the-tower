@@ -51,25 +51,35 @@ test('a command worded in part, a later line or its end cut, stays a call; a quo
   assert.equal(absorbed(worded('tower m send @A-1 "done; next" ; ls', 'e'), `${S}:e`, new Set([`${S}:e`])), false)
 })
 
-test("brief messages: a reply reaching a worker via its thread's root to list waits on it and names everyone in its inbox thread", () => {
+test("brief messages: direct reach reasons drive waiting and inbox recipients, even on a partial activity read without the root", () => {
   const A = { w: 'a', name: 'ALPHA-01', onDuty: true, live: true }
   const B = { w: 'b', name: 'BETA-02', onDuty: true, live: true }
-  const U = { w: 'user', name: 'User', onDuty: true, live: true }
+  const C = { w: 'c', name: 'GAMMA-03', onDuty: true, live: true }
+  const D = { w: 'd', name: 'DELTA-04', onDuty: true, live: true }
+  const F = { w: 'f', name: 'FOXTROT-05', onDuty: true, live: true }
   const msg = (m: Partial<ActivityMessage> & Pick<ActivityMessage, 'n' | 't' | 'root' | 'home' | 'author' | 'text' | 'reached'>): ActivityMessage => ({
     at: `2027-01-02T10:0${m.n}:00.000Z`,
     by: m.author.w,
     w: m.author.w,
-    threadSize: 2,
+    threadSize: 3,
     ...m,
   }) as ActivityMessage
-  const messages: ActivityMessage[] = [
-    msg({ n: 1, t: 'post', root: 1, home: 'inbox:user', author: U, text: 'both check', addressed: [A, B], reached: [{ ...A, clearedAt: 100 }, { ...B, clearedAt: 100 }] }),
-    msg({ n: 2, t: 'reply', re: 1, root: 1, home: 'inbox:user', author: A, text: 'my half is in', reached: [U, B] }),
-  ]
-  const forB = streamMessages({ worker: B.w, messages, names: { 'inbox:user': '@User' } })
-  assert.equal(forB[1]!.waiting, true, 'reply via root to list still waits on B until B clears it')
-  assert.deepEqual(forB[1]!.to, ['User', 'BETA-02'])
-  const forA = streamMessages({ worker: A.w, messages, names: { 'inbox:user': '@User' } })
-  assert.deepEqual(forA[1]!.to, ['User', 'BETA-02'])
-  assert.equal(forA[1]!.other, undefined, 'a reply reaching both the user and a peer has no single other')
+  // A opens B's inbox addressed to C; B replies to A adding D; C replies to B.
+  const m1 = msg({ n: 1, t: 'post', root: 1, home: 'inbox:b', author: A, text: 'start', addressed: [C], reached: [{ ...C, reasons: ['to'], clearedAt: 100 }, { ...B, reasons: ['inbox'], clearedAt: 100 }] })
+  const m2 = msg({ n: 2, t: 'reply', re: 1, root: 1, home: 'inbox:b', author: B, text: 'adding D', addressed: [D], reached: [{ ...D, reasons: ['to'] }, { ...C, reasons: ['to'] }, { ...A, reasons: ['direct', 'reply'] }, { ...F, reasons: ['follow thread:1'] }] })
+  const m3 = msg({ n: 3, t: 'reply', re: 2, root: 1, home: 'inbox:b', author: C, text: 'answering B', reached: [{ ...B, reasons: ['direct', 'reply'] }, { ...A, reasons: ['direct'] }] })
+  const names = { 'inbox:b': '@BETA-02' }
+
+  // Partial read without the root: C still sees m2 as waiting, while follower F does not.
+  assert.equal(streamMessages({ worker: C.w, messages: [m2], names })[0]!.waiting, true)
+  assert.equal(streamMessages({ worker: F.w, messages: [m2], names })[0]!.waiting, false)
+  // Followers are left out of `to`, while the answered author leads.
+  assert.deepEqual(streamMessages({ worker: B.w, messages: [m2], names })[0]!.to, ['ALPHA-01', 'DELTA-04', 'GAMMA-03'])
+
+  // Nested inbox reply m3 by C answering B reaches both B (answered) and A (opener), with no single `other`, full or partial.
+  for (const slice of [[m1, m2, m3], [m3]]) {
+    const sent = streamMessages({ worker: C.w, messages: slice, names }).find((m) => m.n === 3)!
+    assert.deepEqual(sent.to, ['BETA-02', 'ALPHA-01'])
+    assert.equal(sent.other, undefined)
+  }
 })
