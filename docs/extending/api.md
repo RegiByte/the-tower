@@ -213,6 +213,11 @@ holds how the viewer likes to read, across renderers; **`tower.store`** holds vi
 B=http://127.0.0.1:4317
 curl -s -XPOST $B/spawn -H "origin: $B" -H 'content-type: application/json' \
   -d '{"project":"my-app","prompt":"Run the test suite and list the tests that fail."}'
-# From the tower checkout, print the first complete JSON message from the board stream.
-npm run -s tool:sse -- "$B/board"
+# Node 24 can read one complete message from the board stream from any directory.
+node --experimental-eventsource -e '
+  const s = new EventSource(process.argv[1]);
+  s.onmessage = e => { s.close(); console.log(e.data) };
+  s.onerror = () => { throw Error("stream failed") };
+  setTimeout(() => { throw Error("stream timed out") }, 15000).unref()
+' "$B/board"
 ```
