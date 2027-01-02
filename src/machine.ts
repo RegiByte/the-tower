@@ -18,6 +18,8 @@ import { withoutParentSession } from './shared/env.ts'
 import { platform } from './platform.ts'
 import type { SystemPaths } from './shared/model.ts'
 import type { BoardMsg } from './shared/shelf-page.ts'
+import { systemPaths } from './shared/paths.ts'
+import { readStamps } from './shared/versions.ts'
 import { answers } from './shared/socket.ts'
 import { promptPastes, SUBMIT_KEY, type FromHost, type HostLive, type ToHost } from './shared/protocol.ts'
 import type { FromJobs, HeldJob, ToJobs } from './shared/jobs.ts'
@@ -411,6 +413,7 @@ export const bringAllUp = async (picked: Daemon[]): Promise<Array<[Daemon, 'star
  */
 export const bringUp = async (daemon: Daemon): Promise<'started' | 'already up'> => {
   if ((await placeFor(daemon)).t === 'ours') return 'already up'
+  const beforeSpawn = Date.now()
   const id = startDetached(path.join(REPO, daemon.script), daemon.log)
   writeFileSync(daemon.pid, String(id))
   const startedAt = Date.now()
@@ -424,6 +427,13 @@ export const bringUp = async (daemon: Daemon): Promise<'started' | 'already up'>
       console.error(`${daemon.name}: still starting after ${UP_SLOW_MS / 1000}s (pid ${id}), waiting up to ${UP_GIVE_UP_MS / 1000}s while it runs${daemon.name === 'tower' ? ': it answers once it has read every session log, all of them again after an update' : ''}. See ${daemon.log}`)
     }
     await new Promise((resolve) => setTimeout(resolve, UP_POLL_MS))
+  }
+  if (daemon.name !== 'tower') {
+    try {
+      await cacheStampChanges(daemon, beforeSpawn)
+    } catch (error) {
+      console.warn(`${daemon.name}: could not cache release stamps, a release may report it stale:`, error)
+    }
   }
   return 'started'
 }
@@ -500,14 +510,55 @@ export const importsOf = async (script: string, checkout: string): Promise<Recor
 /** Every file a daemon's code is built from, relative to `checkout`. */
 const sourcesOf = async (script: string, checkout: string): Promise<string[]> => Object.keys(await importsOf(script, checkout))
 
+const stampCache = (daemon: Daemon): string => path.join(systemPaths(daemon.config).cache, 'stamps', daemon.name)
+
+const stampHash = (socket: Stats, file: string, text: string): string =>
+  createHash('sha256').update(JSON.stringify([1, socket.ino, socket.mtimeMs, file, text])).digest('hex')
+
+/** Only a pending stamp gives a file a second spelling that means the same thing at this daemon's start. */
+const stampPrediction = (socket: Stats, file: string, source: string): string[] => {
+  const released = readStamps(source)
+  return released === source ? [] : [stampHash(socket, file, released)]
+}
+
+const stampOnly = (predictions: Set<string>, socket: Stats, file: string, text: string): boolean =>
+  predictions.has(stampHash(socket, file, text))
+
+const cacheStampChanges = async (daemon: Daemon, beforeSpawn: number): Promise<void> => {
+  const socket = statSync(daemon.where)
+  const predictions = (await sourcesOf(daemon.script, REPO)).flatMap((file) => {
+    const source = path.join(REPO, file)
+    const text = readFileSync(source, 'utf8')
+    // A write during startup may already differ from what the daemon loaded.
+    return statSync(source).mtimeMs < beforeSpawn ? stampPrediction(socket, file, text) : []
+  })
+  if (!predictions.length) return
+  const cache = stampCache(daemon)
+  mkdirSync(path.dirname(cache), { recursive: true })
+  writeFileSync(cache, predictions.join('\n'))
+}
+
+const stampPredictions = (daemon: Daemon): Set<string> => {
+  try {
+    return new Set(readFileSync(stampCache(daemon), 'utf8').split('\n'))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn(`${daemon.name}: could not read cached release stamps:`, error)
+    return new Set()
+  }
+}
+
 /**
  * The files a socket daemon's code is built from in `checkout` that changed after it started, when it made its socket.
  * The socket's modification time dates that: bind sets it and traffic on the socket never moves it, on every platform,
  * where a birth time reads as 0 on filesystems that keep none.
  */
-export const changedSince = async ({ script, where }: Daemon, checkout: string): Promise<string[]> => {
-  const started = statSync(where).mtimeMs
-  return (await sourcesOf(script, checkout)).filter((file) => statSync(path.join(checkout, file)).mtimeMs > started)
+export const changedSince = async (daemon: Daemon, checkout: string): Promise<string[]> => {
+  const socket = statSync(daemon.where)
+  const changed = (await sourcesOf(daemon.script, checkout)).filter((file) => statSync(path.join(checkout, file)).mtimeMs > socket.mtimeMs)
+  if (!changed.length) return []
+  const predictions = stampPredictions(daemon)
+  if (!predictions.size) return changed
+  return changed.filter((file) => !stampOnly(predictions, socket, file, readFileSync(path.join(checkout, file), 'utf8')))
 }
 
 /**

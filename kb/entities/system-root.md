@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "store",
   "name": "System root",
   "summary": "The directory holding config.json (intent), the logs (facts: sessions/<id>.jsonl by the host, jobs/ by the jobs daemon, streams/ and messaging/ by the tower), collections/ (files kept for later) and installations/ (versions of extensions a registry put in place): the only stored state of the system, beside cache/, which is never authoritative.",
@@ -57,6 +57,7 @@
   go through, named by the real index it was copied from ([[live-system]]); `cache/skills/<hash>/`, the links a runtime
   loads a session's skills through ([[extension-skills]]); `cache/x/<cap>/`, each extension's own, which its ctx names
   `cacheDir` ([`extensionCachePath`](ref:hub/src/shared/paths.ts#extensionCachePath), [[extensions]]);
+  `cache/stamps/<daemon>`, the hashes of files with pending stamps resolved for one socket daemon start ([[bring-up]]);
   `cache/compile/`, Node's compile cache for the `tower` command's modules, one folder per Node version, each entry
   checked against its module's source before use ([[tower-cli]]).
 - `installations/`: the fourth kind of stored state ([[logs-are-facts]]), versions of extensions a registry put in
