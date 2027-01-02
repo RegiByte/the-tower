@@ -39,7 +39,9 @@ brief as its option, which the plugin adds to every request's system prompt (com
 ([`configOf`](ref:hub/src/shared/launch-opencode.ts#configOf)), the session's skills under their full names ([[extension-skills]]), and the model, its effort as the model's variant
 (`provider/model#effort`). The user's config dir, credentials and saved conversations stay theirs, and the skills and
 global instructions opencode loads by default (its own, and the user's `~/.claude` ones) keep loading. The first
-prompt goes as `--prompt`, which opencode submits once it is ready; a resume opens the saved conversation with `-s`.
+prompt goes as `--prompt`, which opencode submits once it is ready; a resume opens the saved conversation with `-s`,
+and names it to the plugin too (its `session` option), since opencode raises no event naming the conversation until a
+prompt comes and the plugin takes the tower's wakes into it before one does.
 
 **Its callsign in the TUI** ([`tui.ts`](ref:hub/src/mod/opencode/tui.ts)). opencode's TUI loads the TUI part of every
 plugin its server loads, from the same directory, so the tower's plugin shows the worker's callsign right-aligned above

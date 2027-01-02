@@ -28,20 +28,28 @@ const modelOf = (model: string | undefined, effort: string | undefined): string 
 export const opencodeSkillLinks = (skills: Skill[]): SkillLink[] => skills.map((s) => ({ at: skillId(s), to: s.dir }))
 
 /**
- * The session's config: the tower plugin with the brief as its option, the plugins the config and the floor's
- * extensions name, the session's skills, and the model when the launch names one.
+ * The tower plugin's options: the brief, and for a resumed conversation its id (`session`), since opencode raises no
+ * event that names it until a prompt comes, and the plugin takes the tower's wakes into it before one does.
  */
-const configOf = (s: Start, place: Place, model: string | undefined) => ({
-  plugins: [{ package: `${place.mod}/opencode`, options: { brief: opencodeInstructions(s.user, s.worktree, s.contributed.systemPrompt) } }, ...s.plugins],
+type TowerOptions = { brief: string; session?: string }
+
+const briefOf = (s: Start): TowerOptions => ({ brief: opencodeInstructions(s.user, s.worktree, s.contributed.systemPrompt) })
+
+/**
+ * The session's config: the tower plugin with its options, the plugins the config and the floor's extensions name, the
+ * session's skills, and the model when the launch names one.
+ */
+const configOf = (s: Start, place: Place, model: string | undefined, tower: TowerOptions) => ({
+  plugins: [{ package: `${place.mod}/opencode`, options: tower }, ...s.plugins],
   skills: [place.links],
   ...(model !== undefined && { model }),
 })
 
 /** `TOWER_CALLSIGN`: the callsign the tower plugin's TUI part shows above the composer, which gets no plugin options. */
-const envOf = (s: Start, place: Place, model: string | undefined): Record<string, string> => ({
+const envOf = (s: Start, place: Place, config: ReturnType<typeof configOf>): Record<string, string> => ({
   ...s.contributed.env,
   TOWER_CALLSIGN: s.name,
-  OPENCODE_CONFIG_CONTENT: JSON.stringify(configOf(s, place, model)),
+  OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
   XDG_STATE_HOME: place.state,
 })
 
@@ -52,11 +60,11 @@ const STANDALONE = '--standalone'
 
 export const opencodeSpawn = (s: SpawnLaunch, place: Place): HostStart => {
   const model = modelOf(s.launch.model, s.launch.effort)
-  return hostStart(s, [STANDALONE, ...s.contributed.args, ...promptArgs(promptOf(s.launch.prompt, s.contributed.prompt))], envOf(s, place, model), s.launch.command)
+  return hostStart(s, [STANDALONE, ...s.contributed.args, ...promptArgs(promptOf(s.launch.prompt, s.contributed.prompt))], envOf(s, place, configOf(s, place, model, briefOf(s))), s.launch.command)
 }
 
 /** `-s` opens the conversation saved in opencode's database; the model it last ran on comes from the config again. */
 export const opencodeResume = (s: ResumeLaunch, place: Place): HostStart => {
   const model = modelOf(s.ran.model, s.ran.effort)
-  return hostStart(s, [STANDALONE, ...s.contributed.args, '-s', s.conversation, ...promptArgs(s.prompt)], envOf(s, place, model), s.command)
+  return hostStart(s, [STANDALONE, ...s.contributed.args, '-s', s.conversation, ...promptArgs(s.prompt)], envOf(s, place, configOf(s, place, model, { ...briefOf(s), session: s.conversation })), s.command)
 }

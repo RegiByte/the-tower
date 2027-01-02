@@ -138,7 +138,11 @@ test('opencode: its own server, the config, its callsign and a fresh state dir b
   assert.deepEqual([config.model, config.skills, config.plugins.map((p: { package?: string } | string) => (typeof p === 'string' ? p : p.package))], ['openrouter/m#high', ['links'], ['mod/opencode', 'plugin']])
   assert.match(config.plugins[0].options.brief, /tower whoami[\s\S]*Your directories are[\s\S]*more$/)
   const resumed = resumeRequest({ ...part, kind: 'resume', conversation: 'ses_1', prompt: undefined, ran: { model: 'openrouter/m' } }, EVERY_PLACE)
-  assert.deepEqual([resumed.args, JSON.parse(resumed.env.OPENCODE_CONFIG_CONTENT).model, resumed.env.TOWER_CALLSIGN], [['--standalone', '--auto', '-s', 'ses_1'], 'openrouter/m', EVERY_PART.name])
+  const resumedConfig = JSON.parse(resumed.env.OPENCODE_CONFIG_CONTENT)
+  assert.deepEqual([resumed.args, resumedConfig.model, resumed.env.TOWER_CALLSIGN], [['--standalone', '--auto', '-s', 'ses_1'], 'openrouter/m', EVERY_PART.name])
+  // A resumed conversation names itself to the plugin, which takes wakes into it before any prompt comes.
+  assert.deepEqual([config.plugins[0].options.session, resumedConfig.plugins[0].options.session], [undefined, 'ses_1'])
+  assert.equal(resumedConfig.plugins[0].options.brief, config.plugins[0].options.brief)
 })
 
 test('each runtime is given every skill as <capability>:<name>, at spawn and resume: Claude by a plugin per extension, opencode by links of that name, Codex by a list', () => {
