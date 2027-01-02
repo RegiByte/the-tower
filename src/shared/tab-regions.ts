@@ -12,7 +12,7 @@ import { can } from './offered.ts'
 import { morphPanel } from './panel-kit.ts'
 import { overflowOf, type Overflow, type Region } from './regions.ts'
 import { menuPins, subjectMenu, type MenuPin } from './subject-menu.ts'
-import { parentOf, shownSubject, type Subject } from './subjects.ts'
+import { cardSubject, parentOf, shownSubject, type Subject } from './subjects.ts'
 import type { Hosted, HostDeps, ViewHost } from './view-host.ts'
 import { keyedTip } from './view-parts.ts'
 import { VIEWER_KEYS, WORKER_OPENS, type WorkerOpens } from './viewer.ts'
@@ -294,10 +294,12 @@ export function tabRegions(deps: TabRegionsDeps) {
      * What the open shown tab draws of its subject menu's lines (`shown.tab`): those its layout pins, in the pins' order,
      * then the extensions' commands it doesn't, as many as its `actions` budget lets, all of them with none; less the
      * hidden. The rest stay in the menu. An extension's command runs as its button does, any other line as its menu runs it.
-     * A link's tab draws no `out`: the link opens outside the tower, and its name's ↗ already says so.
+     * A link's tab draws no `out`: the link opens outside the tower, and its name's ↗ already says so. The menu is read
+     * with the card the tabs draw held, so a worker the board left out keeps its pins.
      */
     function tabPinsHtml(subject: Subject, s: CardShown) {
-      const m = subjectMenu(board(), subject.key, { open: [], origins: {} })
+      const held = cardSubject(card)
+      const m = subjectMenu(board(), subject.key, { open: [], origins: {}, held: (key) => (key === held.key ? held : undefined) })
       if (!m) return ''
       const entry = layout()[SHOWN_TAB]
       const pins = entry?.pinned ?? []
