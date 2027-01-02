@@ -64,11 +64,11 @@ test("a floor's archive and collections tick where the renderer has them open", 
   assert.deepEqual((group(menu.groups, 'Kept').lines[0] as MenuLine).does, { t: 'open', subject: 'collection:p/drafts', view: 'tower/collection' }, "every item, whichever view the collection's own kind prefers")
 })
 
-test("a worker's menu: its verbs less the prompt's and kill, its tabs ticked where open, its showings newest first", () => {
+test("a worker's menu: its verbs less the prompt's and kill, its tabs ticked where open, its id to copy, its showings newest first", () => {
   const menu = subjectMenu(board, 'card:w1', { open: [{ view: 'tower/card', subject: 'card:w1' }, { view: 'tower/brief', subject: 'card:w1' }], origins: {} })!
   assert.equal(menu.title, 'ODIN-07')
-  assert.deepEqual(labels(menu.groups[0]), ['Open terminal', 'Brief', 'Send home'])
-  assert.deepEqual(ticks(menu.groups[0]), [false, true, undefined])
+  assert.deepEqual(labels(menu.groups[0]), ['Open terminal', 'Brief', 'Send home', 'Copy its id'])
+  assert.deepEqual(ticks(menu.groups[0]), [false, true, undefined, undefined])
   assert.deepEqual((group(menu.groups, 'Shown').lines as MenuLine[]).map((l) => [l.label, l.does]), [
     ['Page', { t: 'display', subject: 'shown:w1/20' }],
     ['report.html', { t: 'display', subject: 'shown:w1/10' }],
@@ -81,7 +81,7 @@ test("a worker's processes are one line that asks first, none while it works; it
   const left = { ...card, status: 'idle', resources, conversations: [earlier, ...card.conversations], actions: card.actions.toSpliced(3, 0, { verb: 'reap', call: ['reap', { id: 'w1' }] }) } as unknown as Card
   const menuOf = (c: Card) => subjectMenu({ ...board, floors: [{ ...floor, cards: [c] }] } as unknown as Board, 'card:w1', nothingOpen)!
   const menu = menuOf(left)
-  assert.deepEqual(labels(menu.groups[0]), ['Open terminal', 'Brief', 'End 2 processes…', 'Send home'])
+  assert.deepEqual(labels(menu.groups[0]), ['Open terminal', 'Brief', 'End 2 processes…', 'Send home', 'Copy its id'])
   assert.deepEqual((menu.groups[0].lines[2] as MenuLine).does, { t: 'action', subject: 'card', verb: 'reap', id: 'w1' }, "the card's reap, which asks with every process listed")
   assert.deepEqual(labels(group(menu.groups, 'Earlier conversations')), ['Resume: Fix the login form It drops the session cookie when the use…'])
   assert.equal(labels(menuOf({ ...left, resources: resources.slice(0, 1) } as Card).groups[0])[2], 'End 1 process…')
