@@ -209,6 +209,8 @@ tower-drawer[data-shutting] :is(.opt, .act).primary { visibility: hidden; }
 /* A worker's screens: a segment each under its header, the view of the current one below. */
 .worker .segs { flex: none; display: flex; gap: 2px; padding: var(--sp-s) var(--sp-l); background: var(--panel-2); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .worker .segs:empty { display: none; }
+.worker > tower-fields { flex: none; max-height: 25%; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-s) var(--sp-l) 0; }
+:root[data-keyboard] .worker > tower-fields { display: none; }
 .worker .seg { flex: 1 0 auto; position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 0 var(--sp-m); border-radius: 9px; color: var(--muted); font-size: var(--fs-s); font-weight: 700; text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .worker .seg[aria-current] { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px color-mix(in oklab, black 12%, transparent); }
 .worker .seg .n { color: var(--faint); font-weight: 600; font-variant-numeric: tabular-nums; }

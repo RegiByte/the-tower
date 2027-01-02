@@ -802,11 +802,17 @@ const menuOpened = () => {
   return r.t === 'doc' ? [{ view: r.view ?? '', subject: r.key }] : []
 }
 
-/** What the subject menu reads beyond the board: the open views, and the subjects the screen's views hold on the bus. */
-const menuContext = () => ({ open: menuOpened(), origins: {}, held: (/** @type {string} */ key) => kit.bus.at(key) })
+/** What the subject menu reads beyond the board: the open views, and the subjects the phone holds (`menuSubject`). */
+const menuContext = () => ({ open: menuOpened(), origins: {}, held: menuSubject })
 
 /** A subject the menu names, by key: on the board, a worker that went home, or one a view holds. @param {string} key */
 const menuSubject = (key) => overSubject(key) ?? kit.bus.at(key)
+
+/**
+ * A line that opens a worker's terminal: the phone has none, so the menu leaves it out.
+ * @param {import('/lib/palette.js').MenuLine} line
+ */
+const drivesTerminal = (line) => line.does.t === 'action' && line.does.subject === 'card' && line.does.verb === 'drive'
 
 /** Says an error a menu line's call met. @param {Error} err */
 const sayError = (err) => void toast(err.message)
@@ -818,7 +824,7 @@ const sayError = (err) => void toast(err.message)
  */
 const menuAside = (key) => {
   const c = key.startsWith('card:') ? cardOf(key.slice('card:'.length)) : undefined
-  const lines = c ? waitMenu(board(), c, Date.now()).map((e) => ({ ...e, run: () => void leaveMenu().then(() => waitAct(c, e.act)) })) : []
+  const lines = c ? waitMenu(board(), c, Date.now()).map((e) => ({ ...e, run: () => void leaveMenu().then(() => waitAct(c, e.act, e.key)) })) : []
   return lines.length ? [{ label: 'Waiting on you', lines }] : []
 }
 
@@ -870,16 +876,16 @@ subjectMenus(sharedMenu, {
   board,
   opened: menuOpened,
   origins: () => ({}),
-  held: (key) => kit.bus.at(key),
+  held: menuSubject,
   display: (key) => void leaveMenu().then(() => display(key)),
   file: (does) => void tower.run([does.verb, { path: does.path }]).catch(sayError),
   dir: (does) => void leaveMenu().then(() => (does.verb === 'editor' ? openEditorAt(does.project, does.dir) : toast('A shell opens in the tower page'))),
   unkeep: (does) => void leaveMenu().then(() => unkeepFrom(does)),
   copy: (does) => void copyTelling(does.text, does.what, toast),
   call: (write) => void tower.run(write).catch(sayError),
-  pane: (id, view) => void leaveMenu().then(() => place.push(workerHash(id, view))),
+  pane: (id, view) => void leaveMenu().then(() => place.push(workerHash(id, view === BRIEF ? undefined : view))),
   pick: (does, press) => void runPick(does, press).catch(sayError),
-  beside: (key) => ({ first: menuAside(key) }),
+  beside: (key) => ({ first: menuAside(key), omit: drivesTerminal }),
   pin: () => {},
   screen: () => {},
 })
@@ -947,15 +953,18 @@ const stopTurnFrom = (c) => {
 
 /**
  * Snoozes `c`, wakes it or puts what it holds the user on out of their way, on every device, as the menu line `act`
- * asks; a snooze said until when.
- * @param {Card} c @param {string} act
+ * asks; a snooze said until when. Dismiss or Done marks only `key`, the wait the menu was filled with, while it still
+ * waits: one raised since is left for the user to see.
+ * @param {Card} c @param {string} act @param {string} [key]
  */
-const waitAct = async (c, act) => {
+const waitAct = async (c, act, key) => {
   const onYou = waitsOnYouOf(board())
-  const key = [...onYou.waits, ...onYou.stranded, ...onYou.finished].find((w) => w.id === c.id)?.key
   try {
     if (act === 'wake') return void (await tower.call(...wakeCall(c)))
-    if (act === 'dismiss') return void (key && (await tower.call('marks/dismiss', { keys: [key] })))
+    if (act === 'dismiss') {
+      if (!key || ![...onYou.waits, ...onYou.stranded, ...onYou.finished].some((w) => w.key === key)) return void toast(`${c.callsign} no longer waits on that`)
+      return void (await tower.call('marks/dismiss', { keys: [key] }))
+    }
     const [route, body] = snoozeCall(c, /** @type {import('/lib/cards.js').SnoozeChoice} */ (act.slice('snooze:'.length)), Date.now())
     await tower.call(route, body)
     toast(`${c.callsign} snoozed ${snoozeSaid(body, Date.now())}`, { label: 'Wake', run: () => void tower.call(...wakeCall(c)).catch(sayError) })
