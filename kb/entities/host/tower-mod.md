@@ -43,11 +43,19 @@ Both take the tower's wakes ([[messaging-wakes]]): from the session's start they
 seconds ([`pollNotices`](ref:hub/src/mod/hooks/register.js#pollNotices)). The mod submits the notice's fixed text as its own
 prompt with `wait: false`, which enters a running turn at its next tool boundary or starts one, and never touches the
 composer; Claude raises no `prompt.submit` to a mod for its own submission, so the notice turn has no prompt in the log.
-The plugin queues it in the main session's inbox as a synthetic item tagged `metadata.tower: 'notice'`, resuming an
-idle session. Its main session is the latest one an event named that no other session started, or, in a resumed
-conversation that has raised none yet, the one its launch names (the plugin's `session` option). Each submits a `through` once, and posts `tower.notice-failed` when asking or taking failed (a hooks module has no
+The plugin steers it into the main session as a synthetic item tagged `metadata.tower: 'notice'` with the wake it
+answers, resuming an idle session: a steered item reaches a running execution at its next step, where a queued one
+would wait for the prompt it runs to finish, and every notice queued meanwhile would then run as a turn of its own,
+holding off `tower home`. Its main session is the latest one an event named that no other session started, or, in a
+resumed conversation that has raised none yet, the one its launch names (the plugin's `session` option). Each submits a `through` once, and posts `tower.notice-failed` when asking or taking failed (a hooks module has no
 console). Each posts `tower.noticed` once its runtime took or refused it, with the runtime's reason when refused:
-Claude refuses one after a stop with no input since, and drops one still queued when its turn is stopped.
+Claude refuses one after a stop with no input since, and drops one still queued when its turn is stopped. The plugin
+posts it when opencode delivers the item to the model (`session.inbox.delivered`), so the wake stays outstanding while
+the item waits and the session holds one notice at most. opencode's Esc interrupts with `resume: true`, which runs
+whatever is steered at once; when the only items steered at the user's interrupt are the tower's notices and the
+execution it restarts delivers one first, the plugin interrupts that execution too (`resume: false`). The log then
+reads as a notice taken into a turn the user stopped, opened and stopped within milliseconds, which the fold undoes
+until the user's next prompt ([[messaging-wakes]]).
 
 `agent.spawn` is posted once Claude has started the subagent, with Claude's answer under `result`: the
 `agentId` every event of the subagent's loop carries, and the model it runs on. It joins a spawn to its loop

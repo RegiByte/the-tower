@@ -31,6 +31,20 @@ test('wakes: stopping an opencode turn rolls back its cooldown and coverage toge
   assert.equal(coveredBy(resumed), 12)
 })
 
+test("wakes: an opencode notice steered when the user stops the turn is undone with it, and the next wake comes after the user's prompt", () => {
+  // The Esc restarts the execution with the steered notice; the plugin stops that one too, 3 ms later.
+  const log = fixture('opencode-wake-esc')
+  const at = (t: number) => factsOf({ ...log, events: log.events.filter((e) => 'unreadable' in e || e[0] <= t) })
+  assert.deepEqual(stopsTimeline(log), [[41.32, 'user'], [41.323, 'user']])
+  assert.deepEqual(at(41.0).outstanding, { wake: 1, through: 48 })
+  assert.deepEqual([coveredBy(at(41.32)), at(41.32).outstanding], [48, undefined])
+  const stopped = at(72.6)
+  assert.deepEqual([coveredBy(stopped), stopped.userStopHolds, stopped.turnStartedAt], [0, true, undefined])
+  assert.deepEqual(at(72.9).outstanding, { wake: 2, through: 48 })
+  const read = factsOf(log)
+  assert.deepEqual([read.coveredThrough, read.outstanding, read.userStopHolds], [48, undefined, undefined])
+})
+
 /** Each wake or notice the log holds, with the session's facts just before it and just after. */
 const around = (log: SessionLog, name: string) =>
   log.events.flatMap((event, i) => {

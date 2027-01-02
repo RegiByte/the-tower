@@ -13,10 +13,17 @@
 // request the model gets.
 //
 // And it takes the tower's wakes: every NOTICE_POLL_MS it asks the tower for a notice of waiting messages
-// (`GET /messaging/notice`, at the TOWER_URL the tower started it with), queues the notice's fixed text in the main
-// session's inbox as its own synthetic item, tagged `metadata.tower: 'notice'` and resuming an idle session, and posts
-// `tower.noticed` once opencode took it, `tower.notice-failed` when asking or queueing failed (decision
-// `messaging-wakes`).
+// (`GET /messaging/notice`, at the TOWER_URL the tower started it with), steers the notice's fixed text into the main
+// session as its own synthetic item, tagged `metadata.tower: 'notice'` with the wake it answers and resuming an idle
+// session, and posts `tower.noticed` once opencode delivered it to the model, `tower.notice-failed` when asking or
+// steering failed (decision `messaging-wakes`). A steered item reaches a running execution at its next step, where a
+// queued one waits for the prompt it runs to finish. Until the notice is delivered its wake stays outstanding, so the
+// tower gives no other: the session holds one notice at most.
+//
+// opencode's TUI interrupts with `resume: true`, which runs whatever is steered at once: after the user's Esc, a notice
+// still pending would start a turn the user just stopped. When the only items steered at the user's interrupt are the
+// tower's notices and the execution it restarts delivers one first, the plugin interrupts that execution too, so the log
+// reads as a notice taken into a turn the user stopped.
 import { fileURLToPath } from 'node:url'
 
 const BIN = fileURLToPath(new URL('../bin', import.meta.url))
@@ -124,8 +131,47 @@ export default {
     let main = ctx.options.session
     /** A notice is being asked for or queued: a tick meanwhile asks nothing, so one wake is never queued twice. */
     let noticing = false
-    /** The number of the last wake whose notice was queued: until `tower.noticed` folds back, the tower still gives it. */
+    /** The number of the last wake whose notice was steered: until `tower.noticed` folds back, the tower still gives it. */
     let submitted = 0
+    /** What the main session's inbox holds until opencode delivers it, by inbox id: how it is delivered, and the wake a notice answers. */
+    const inbox = new Map()
+    /**
+     * Where the main session stands after the user interrupted it with only the tower's notices steered: `stopped` until
+     * the execution the interrupt restarts begins, `restarted` until it delivers its first item.
+     */
+    let stop
+    const towerNotice = ({ type, payload }) => (type === 'synthetic' && payload.metadata?.tower === 'notice' ? payload.metadata : undefined)
+    const inboxAfter = async (event) => {
+      const id = event.data.inboxID
+      const was = stop
+      stop = undefined
+      switch (event.type) {
+        case 'session.inbox.enqueued':
+          inbox.set(id, { delivery: event.data.item.delivery, notice: towerNotice(event.data.item) })
+          return
+        case 'session.inbox.delivery.changed':
+          if (inbox.has(id)) inbox.set(id, { ...inbox.get(id), delivery: event.data.delivery })
+          return
+        case 'session.inbox.cancelled':
+          inbox.delete(id)
+          return
+        case 'session.inbox.delivered': {
+          const notice = inbox.get(id)?.notice
+          inbox.delete(id)
+          if (notice === undefined) return
+          await post('tower.noticed', { through: notice.through, wake: notice.wake })
+          if (was === 'restarted') await ctx.session.interrupt({ sessionID: main, resume: false })
+          return
+        }
+        case 'session.execution.interrupted': {
+          const steered = [...inbox.values()].filter((item) => item.delivery === 'steer')
+          if (event.data.reason === 'user' && steered.length > 0 && steered.every((item) => item.notice)) stop = 'stopped'
+          return
+        }
+        case 'session.execution.started':
+          if (was === 'stopped') stop = 'restarted'
+      }
+    }
     const takeNotice = async (tower) => {
       if (noticing || main === undefined) return
       noticing = true
@@ -134,11 +180,13 @@ export default {
         if (!notice || notice.wake <= submitted) return
         const before = submitted
         submitted = notice.wake
-        const taken = await ctx.session
-          .synthetic({ sessionID: main, text: notice.text, description: 'Tower notice', metadata: { tower: 'notice' }, delivery: 'queue', resume: true })
-          .then(() => ({}), (err) => ({ drop: String(err?.message ?? err) }))
+        const metadata = { tower: 'notice', through: notice.through, wake: notice.wake }
+        const drop = await ctx.session
+          .synthetic({ sessionID: main, text: notice.text, description: 'Tower notice', metadata, delivery: 'steer', resume: true })
+          .then(() => undefined, (err) => String(err?.message ?? err))
+        if (drop === undefined) return
         // Without `tower.noticed` the wake stays outstanding and no later wake comes: the next tick takes it again.
-        await post('tower.noticed', { through: notice.through, wake: notice.wake, ...taken }).catch((err) => {
+        await post('tower.noticed', { through: notice.through, wake: notice.wake, drop }).catch((err) => {
           submitted = before
           throw err
         })
@@ -163,6 +211,7 @@ export default {
         await parentOf(sessionOf(event))
         const line = withTotal(withSpawned(withStepModel(steps, withoutOutput(event))))
         await post(event.type, await withParent(sessionOf(event), line))
+        if (sessionOf(event) === main && /^session\.(inbox|execution)\./.test(event.type)) await inboxAfter(event)
         if (event.type === 'session.step.ended' || event.type === 'session.step.failed') steps.delete(event.data.assistantMessageID)
         if (event.type === 'mcp.status.changed') {
           const server = (await ctx.mcp.list()).data.find((s) => s.name === event.data.server)
