@@ -11,13 +11,14 @@ import { esc } from '/lib/words.js'
  * @import { Board, Card } from '/lib/board.js'
  * @typedef {'scheme'} MenuAct
  * @typedef {{ act: MenuAct, icon: string, label: string, line?: string, code?: boolean, destructive?: boolean }} MenuEntry `line` is drawn as code where `code`.
- * @typedef {{ act: string, icon: import('/lib/view.js').IconName, label: string, hint?: string }} WaitLine
+ * @typedef {{ act: string, icon: import('/lib/view.js').IconName, label: string, hint?: string, key?: string }} WaitLine `key`: on Dismiss or Done, the wait it marks, as the menu was filled.
  */
 
 /**
  * What a worker's menu offers about what waits on the user at `now`, ahead of its shared lines: waking it, while
  * snoozed; each snooze of how long, with the time it wakes; and Dismiss for what it holds you on, or Done for an answer
- * you haven't seen. Only on a worker a snooze means something for: on duty, or with an answer waiting.
+ * you haven't seen, with the key of the wait it marks. Only on a worker a snooze means something for: on duty, or with
+ * an answer waiting.
  * @param {Board} board @param {Card} c @param {number} now @returns {WaitLine[]}
  */
 export const waitMenu = (board, c, now) => {
@@ -30,7 +31,7 @@ export const waitMenu = (board, c, now) => {
     ...snoozeItems(board, c.id, now).map((i) =>
       i.value === WAKE ? { act: 'wake', icon: /** @type {const} */ ('light'), label: i.label, hint: i.hint } : { act: `snooze:${i.value}`, icon: /** @type {const} */ ('snooze'), label: `Snooze: ${i.label.toLowerCase()}`, hint: i.hint },
     ),
-    ...(held ? [{ act: 'dismiss', icon: /** @type {const} */ ('close'), label: 'Dismiss', hint: 'out of your way until it waits again' }] : answer ? [{ act: 'dismiss', icon: /** @type {const} */ ('check'), label: 'Done', hint: 'mark its answer seen' }] : []),
+    ...(held ? [{ act: 'dismiss', icon: /** @type {const} */ ('close'), label: 'Dismiss', hint: 'out of your way until it waits again', key: held.key }] : answer ? [{ act: 'dismiss', icon: /** @type {const} */ ('check'), label: 'Done', hint: 'mark its answer seen', key: answer.key }] : []),
   ]
 }
 

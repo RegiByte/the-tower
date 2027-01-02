@@ -83,13 +83,14 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   ([`phone.js`](ref:hub/extensions/phone/renderer/phone.js)), as a `<tower-menu presentation="sheet">`: a worker's,
   a showing's, a kept item's or a document's ⋯ in its header is a `<tower-menu-button>` on the subject's key, drawn only
   where the menu has something to offer, and the menu's lines are the page's, run by the phone's own runners (Send home
-  and what else asks through the confirm sheet, a worker's tab as its screen, a subject on its screen). Ahead of a
+  and what else asks through the confirm sheet, a worker's tab as its screen, a subject on its screen), less a line
+  opening a worker's terminal, which the phone has none of; Dismiss or Done marks only the wait the menu was filled with. Ahead of a
   worker's lines it adds what waits on the user, each snooze, Wake and Dismiss or Done
   ([`menu.js`](ref:hub/extensions/phone/renderer/menu.js)), as the page's snooze button offers them. A subject a view
   holds on the bus (a message, a file open in the Files tab) has its menu through `held`, and the phone lends views
   `menuArea` and `menuButton`, so their rows and ⋯ open it too. While open the menu is a sheet entry of its own
   (`menu:<key>`). The phone's own ⋯ on its tabs' screens is a drawer of its own, the colour scheme. A worker's fields
-  (`<tower-fields>`) sit over its screens' segments. The regions `card.head` and `shown.head`, which were the phone's
+  (`<tower-fields>`) sit over its screens' segments, a quarter of the screen at most and scrolling, hidden while the keyboard is up. The regions `card.head` and `shown.head`, which were the phone's
   own ⋯ sheets, are drawn nowhere and stay declared, deprecated, until 3.0.
 - *A view over the screen.* Its `board.dialog` region is a tall sheet from the screen's foot, titled as the page's
   dialog is (`dialogLabel`): display with a view the region offers on the subject, or on one it is of, opens it there,
