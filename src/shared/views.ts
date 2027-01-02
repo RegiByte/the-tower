@@ -3,6 +3,7 @@ import { findCard } from './crews.ts'
 import type { ExtensionView, ExtensionViewEntry, Words } from './extensions.ts'
 import type { Renderer } from './model.ts'
 import type { Tower } from './shelf-page.ts'
+import type { SpawnSource } from './spawn.ts'
 import type { TermViewHandle } from './term-view.ts'
 import type { Notice } from './toasts.ts'
 import { PANES } from './keymap.ts'
@@ -245,8 +246,15 @@ export type RegionOptions = Record<string, Record<string, unknown>> | { omit: st
  */
 export type RegionHandle = { update(subject: Subject): void; show?(subject: Subject): boolean; visible?(on: boolean): void; options?(options: RegionOptions): void; close(): void }
 
-/** The part of the kit a command is lent, as `ctx.kit`: it has no host to draw a terminal in. */
-export type CommandKit = Pick<Kit, 'display' | 'toast' | 'notice' | 'confirm' | 'run' | 'bus'>
+/**
+ * What a renderer lends a command as `ctx.kit`. Where offered, `hire` opens its new-worker dialog with an editable
+ * prompt, on a floor or asking for one, without navigating. `from` names the source recorded on the hire. Returns
+ * false if the form is busy or the floor unavailable. Calls `started` once per successful start, including each
+ * Start and stay, until the dialog closes. Dismissal starts nothing. @since 2.%NEXT:tower% for hire
+ */
+export type CommandKit = Pick<Kit, 'display' | 'toast' | 'notice' | 'confirm' | 'run' | 'bus'> & {
+  hire?(request: { prompt: string; project?: string; from?: Omit<SpawnSource, 'text'>; started(id: string): void }): boolean
+}
 
 const core = (id: string, on: string[], scales: Scale[], words: Words): View => ({ id, cap: 'tower', on, scales, words })
 

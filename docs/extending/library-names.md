@@ -167,7 +167,7 @@ sentence of its JSDoc, which `tower types` writes into the declarations whole.
 | `Combobox` | `/lib/elements.js` | What a `<tower-combobox>` draws: its options, the value chosen (none when absent) and its words. |
 | `comboboxHtml` | `/lib/elements.js` | A `<tower-combobox>`: a text box filtering `options` to choose one, the value kept by its `valuechange` written back as `value`. |
 | `ComboboxOption` | `/lib/elements.js` | An option of a `<tower-combobox>`: one to choose, a named group of them, or a line between them. |
-| `CommandKit` | `/lib/view.js` | The part of the kit a command is lent, as `ctx.kit`: it has no host to draw a terminal in. |
+| `CommandKit` | `/lib/view.js` | What a renderer lends a command as `ctx.kit`. |
 | `CommandLimits` | `/lib/board.js` | One `argv` command's account limits, an entry of `board.limits`. |
 | `commandName` | `/lib/words.js` | A command line with its program by name alone: `/opt/x/bin/node server.js` → `node server.js`. |
 | `commandOf` | `/lib/keys.js` | The command a key press runs with `focus` where it is, by `keys` (`board.keys`). |

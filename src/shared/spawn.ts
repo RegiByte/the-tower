@@ -12,7 +12,7 @@ import type { Draft, Subject, Text } from './subjects.ts'
 import { titleLine } from './titles.ts'
 import { attachSaying, typeAtCaret } from './uploads.ts'
 import { composerTools } from './draft-insert.ts'
-import { busOf, type Kit, type RegionHandle } from './views.ts'
+import { busOf, type CommandKit, type Kit, type RegionHandle } from './views.ts'
 
 /**
  * The new-worker dialog as a machine, every renderer's: `spawnHandlers` its steps, `spawnIn` the shell it runs in
@@ -488,9 +488,33 @@ export function spawnIn<D, I, K extends KeptDraft>(shell: SpawnShell, io: SpawnI
 /**
  * Runs the new-worker form in a modal `dialog` (`spawnIn`), Esc and a press on its backdrop as Cancel. The `cancel` of
  * Attach's file input, its picker closed with nothing picked, bubbles to the dialog too, and is not Esc.
+ * Lend the returned `hire` to commands to open this same dialog and route their starts through `startedBehind`
+ * (@since 2.%NEXT:tower%).
  */
-export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> {
-  const machine = spawnIn({ root: dialog, open: () => dialog.showModal(), close: () => dialog.close(), focus: (prompt) => prompt.focus() }, io)
+export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, io: SpawnIo<D, I, K>): Loop<Spawning<D>, SpawnEvent<D>> & Required<Pick<CommandKit, 'hire'>> {
+  let report: ((id: string) => void) | undefined
+  const hire: NonNullable<CommandKit['hire']> = ({ prompt, project, from, started }) => {
+    if (machine.state().t !== 'closed') return false
+    if (project !== undefined && !io.board().floors.some((f) => f.id === project && can(f, 'spawn'))) return false
+    report = started
+    machine.dispatch({ type: 'open', project, on: undefined, text: prompt, ...(from && { from: { ...from, text: prompt } }) })
+    return true
+  }
+  const behind: SpawnIo<D, I, K>['started'] = (id, on, from) => {
+    const tell = report
+    if (machine.state().t === 'closed') report = undefined
+    io.startedBehind?.(id, on, from)
+    tell?.(id)
+  }
+  const machine = spawnIn<D, I, K>({ root: dialog, open: () => dialog.showModal(), close: () => dialog.close(), focus: (prompt) => prompt.focus() }, {
+    ...io,
+    started: (id, on, from) => report ? behind(id, on, from) : io.started(id, on, from),
+    startedBehind: behind,
+    dismissed: () => {
+      report = undefined
+      io.dismissed?.()
+    },
+  })
   dialog.addEventListener('cancel', (e) => {
     if (e.target !== dialog) return
     e.preventDefault()
@@ -498,5 +522,5 @@ export function wireSpawn<D, I, K extends KeptDraft>(dialog: HTMLDialogElement, 
   })
   onBackdropPress(dialog, () => machine.dispatch({ type: 'cancel' }))
   dialog.addEventListener('close', () => machine.dispatch(closedIn(dialog)))
-  return machine
+  return { ...machine, hire }
 }

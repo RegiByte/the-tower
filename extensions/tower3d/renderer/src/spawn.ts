@@ -159,6 +159,7 @@ export function startSpawn(started: SpawnDeps) {
     bus: started.views.kit.bus,
   })
 
+  started.views.kit.hire = spawning.hire
   spawning.subscribe(events.listen('spawning'))
 
   /** A draft as the form opens on it. */

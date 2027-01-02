@@ -54,7 +54,7 @@ import { asksHtml } from './added.js'
  * @import { KitMember, Layout, Overflow, Region } from '/lib/layout.js'
  * @import { Executors, Handlers, Loop, StateEffect, TimerEffect } from '/lib/machine.js'
  * @import { Opened, Openable, Pick, SubjectMenu } from '/lib/palette.js'
- * @import { SpawnEvent, Spawning, SpawnSource } from '/lib/spawn.js'
+ * @import { SpawnSource } from '/lib/spawn.js'
  * @import { Press, CommandKit, PlacedRegion, Placing } from '/lib/view.js'
  * @import { Viewer } from '/lib/viewer.js'
  * @import { SubjectMenusDeps } from '/lib/palette.js'
@@ -879,6 +879,7 @@ function displays(target, opts = {}) {
 
 /** What the page lends a command it runs, and the rest of what it lends a view. @type {CommandKit} */
 const commandKit = {
+  hire: (request) => spawning.hire(request),
   display: (subject, opts) => display(subject, opts),
   toast: (text, action) => toast(text, action),
   notice: (text, action) => notice(text, action),
@@ -1440,7 +1441,7 @@ const answering = () => {
 /**
  * The new-worker dialog (`wireSpawn`), opened on a floor, or on what has text to prompt with. The worker it starts goes
  * on screen, unless a view opened it with `kit.spawn`, which it answers instead.
- * @type {Loop<Spawning<never>, SpawnEvent<never>>}
+ * @type {ReturnType<typeof wireSpawn<never, never, never>>}
  */
 const spawning = wireSpawn(/** @type {HTMLDialogElement} */ ($('spawn')), {
   board,
