@@ -117,8 +117,11 @@ export default {
       return { ...event, total }
     }
 
-    /** The main session, the latest one an event came from that no other session started: notices go to it. */
-    let main
+    /**
+     * The main session, the latest one an event came from that no other session started: notices go to it. A resumed
+     * conversation raises no event until a prompt comes, so its launch names it (the `session` option).
+     */
+    let main = ctx.options.session
     /** A notice is being asked for or queued: a tick meanwhile asks nothing, so one wake is never queued twice. */
     let noticing = false
     /** The number of the last wake whose notice was queued: until `tower.noticed` folds back, the tower still gives it. */
