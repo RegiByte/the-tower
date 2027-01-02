@@ -419,8 +419,10 @@ and a framed document's section are the same thing.
   other location is written by the grammar.
 - *Display* ([`displayed`](ref:hub/src/shared/views.ts#displayed)): the one navigation, `kit.display(subject, { view?,
   options? })`, `options` handed to the view a region over the page opens, or `tower.ui('display')` from a framed page ([`TowerVerb`](ref:hub/src/shared/shelf-page.ts#TowerVerb)). It walks
-  the subject's chain outward to the nearest level whose main view hosts the one below as a tab, else the first level
-  with a main view; a view given narrows the walk, as a tab before the main view. A tab is a view on the level or the
+  the subject's chain outward to the nearest level whose main view hosts the one below as a tab, else `subject` itself
+  when a main view is on it, else the nearest level up its chain with a main view declaring `shows` for the level
+  below (never falling back to an unrelated main view on an ancestor); a view given narrows the walk, as a tab before
+  the main view. A tab is a view on the level or the
   subject below it, or one showing the kind of a subject below the level, never of the level itself: a view showing
   cards (the grid) is no tab of a card. The renderer mounts the location and hands the view `show(subject)` when it is
   on a subject above; a view given that is mounted and takes it stays, and when it is on that subject's kind the

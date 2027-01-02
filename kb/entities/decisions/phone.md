@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Phone: the tower on a phone, a renderer in a bundled extension",
   "summary": "The bundled phone extension contributes the renderer phone, served at /r/phone/: the Inbox, the workers with their Briefs, and what was shown and kept, as screens sized for a phone, opened full screen from a home screen. It stands on the board, the routes and the shared library as any extension's renderer does; the core names it only among the bundled ids.",
@@ -71,7 +71,9 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   markdown file in `tower/document`, an image in `tower/image`, a shelf entry in `tower/shelf`), through the shared
   view host; a location naming another view than that pick (an image of a document, `tower/image` on the document with
   the image's read) has a route of its own, `#v/<view>/<key>~<args>`, so the image opens alone on its screen and Back
-  returns to the document. A route carries every arg of its location, each encoded and joined by `/`
+  returns to the document. Subjects without a direct screen view (a `thread`, `direct` or `message` subject) resolve
+  through `displayed` to the ancestor view declaring `shows` (`comms/home` on `board`), which receives `show(subject)`
+  and replaces the route entry in place so Back returns straight to the caller. A route carries every arg of its location, each encoded and joined by `/`
   ([`argsPart`](ref:hub/extensions/phone/renderer/library.js#argsPart)), so Messages' thread and message, or a
   document's copy, reach the view through a link, a reload and Back. The phone declares the regions those shared
   views ask for where the page does (`document.head`, where Messages' Discuss sits, `document.foot`, the acts on a

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Messages conversations and discussions",
   "summary": "The Messages client keeps navigation, drafts and pending echoes local while drawing conversations from the shared log.",
@@ -80,7 +80,10 @@
   whole place or one thread, whether it draws the split, and whether a link to its place leaves it. So reply, reactions,
   folds, attachments and drafts are Messages' own, and it writes only through messaging's verbs. It opts out of
   `board.main`: with a pane view on `thread` there, `displayed` would stop at the thread and mount it bare in the main
-  pane, where a thread's display walks up to the board today.
+  pane, while `comms/home` declares `shows: ["thread", "direct", "message"]` on `board` and implements `show(subject)`
+  to resolve the message's home via `messaging/locations` and open the thread in Messages (`kit.go`, keeping one history
+  entry on both the page and the phone). Tower 3D mounts `comms/thread` directly in its reader panel when `display`
+  receives a `thread` subject.
 - Messages draws each message through one drawing published as `/x/comms/thread.js`
   ([`messageHtml`](ref:hub/extensions/comms/client/thread.ts#messageHtml)), which the reviews view hosts too
   ([[review-views]]): in a thread, a reply to a reply sits one level under the message it answers, and a message
