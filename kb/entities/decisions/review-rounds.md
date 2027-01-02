@@ -11,6 +11,7 @@
   "refs": [
     "hub/extensions/reviews/client/rounds.ts#landingProblems",
     "hub/extensions/reviews/client/rounds.ts#glanceProblems",
+    "hub/extensions/reviews/client/rounds.ts#verdictApplies",
     "hub/extensions/reviews/client/rounds.ts#fieldOf",
     "hub/extensions/reviews/client/rounds.ts#currentRound",
     "hub/extensions/reviews/client/rounds.ts#addressees",
@@ -83,7 +84,10 @@ is only what messaging can't know: which messages count for landing, and who the
   copying the target's lead when the notes hold the sender's verdict, with the notes it hadn't had as message refs.
 - *Reads.* `reviews/round` gives the round as JSON (roots with replies and `ended: 'discarded'`, the current round,
   the side, `file`); `reviews/thread` words it; `reviews/landing` judges each repo's head as a view can
-  (`glanceProblems`: a ship counts only on the exact head, a verdict on another head is `undecided`), so a glance never
+  (`glanceProblems`). The view and lander share `verdictApplies`. A verdict folds only once a later verdict applies
+  to each head it names. Folding by repo would hide a standing ship on another pull request. After an exact ship,
+  another head's ship leaves that head ready, but a later hold on another head is `undecided` until the lander
+  compares patches. Without an exact ship it must judge other heads' ships too. A glance never
   says ready where tool:land, which compares patches, would refuse.
 - *Landing.* tool:land reads the round (`reviewRefusals`) and runs [[landing-rule]] with a judge of the project's git
   (`judgeOf`): `carriesTo` for verdicts and `holdsTo` for findings, so a finding holds only a head carrying every patch

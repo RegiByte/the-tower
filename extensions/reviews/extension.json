@@ -1,6 +1,6 @@
 {
   "id": "reviews",
-  "version": "3.2",
+  "version": "3.%NEXT:reviews%",
   "title": "Review threads",
   "description": "One markdown thread of notes per checkout, where the user, the workers in it and its reviewers talk about its unlanded work.",
   "requires": {
@@ -896,7 +896,7 @@
     },
     "landing/<project>": {
       "scope": "project",
-      "description": "How the checkout's current review round stands for landing, per repo, as a view can judge it: each repo's head and the problems `glanceProblems` (`/x/reviews/rounds.js`) finds there. A ship counts only on the exact head, a finding on any head the repository holds holds, the user's hold holds the head it names and lets go of one descending from it (new commits on top), as a landing does, and is `undecided` on a rebased or diverged head, and a verdict on another head of the repo since the latest ship on this one is `undecided`: tool:land, which compares patches, decides those. So an empty `problems` means a landing would take the head; the reverse need not hold. No repos when the checkout has no round, and none for a worktree's repo holding no commit of its own. No checkout named, the caller's: a reviewer's is its author's. @since 3.0",
+      "description": "How the checkout's current review round stands for landing, per repo, as a view can judge it: each repo's head and the problems `glanceProblems` (`/x/reviews/rounds.js`) finds there. A ship counts only on the exact head, a finding on any head the repository holds holds, the user's hold holds the head it names and lets go of one descending from it (new commits on top), as a landing does, and is `undecided` on a rebased or diverged head, and a verdict on another head of the repo is `undecided` without an exact ship or if it is a hold after the latest exact ship: tool:land, which compares patches, decides those. So an empty `problems` means a landing would take the head; the reverse need not hold. No repos when the checkout has no round, and none for a worktree's repo holding no commit of its own. No checkout named, the caller's: a reviewer's is its author's. @since 3.0",
       "query": {
         "type": "object",
         "additionalProperties": false,
