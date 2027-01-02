@@ -24,6 +24,7 @@ const errorOf = (err: unknown): CatalogState => {
   return { t: 'failed', code: e.code ?? 'internal', message: e.message ?? String(err) }
 }
 
+const checking = new Set<string>()
 let catalogs = new Map<string, CatalogState>()
 let signature: string | undefined
 const heard = new Set<() => void>()
@@ -31,7 +32,7 @@ const heard = new Set<() => void>()
 /** The catalogs as read so far, by source key. */
 export const catalogsNow = (): ReadonlyMap<string, CatalogState> => catalogs
 
-/** Calls `fn` whenever a catalog arrives, until the function it returns is called. */
+/** Calls `fn` whenever a catalog arrives or a check starts or ends, until the function it returns is called. */
 export const onCatalogs = (fn: () => void): (() => void) => (heard.add(fn), () => void heard.delete(fn))
 
 /** Reads every source's catalog again when the board's part changed what they depend on; keeps what was read meanwhile. */
@@ -56,4 +57,26 @@ const settle = (asked: string, key: string, state: CatalogState) => {
   if (asked !== signature) return
   catalogs = new Map(catalogs).set(key, state)
   heard.forEach((fn) => fn())
+}
+
+type Source = Part['sources'][number]
+
+/** The page knows about its own requests before a fetch appears on the board. */
+export const checkingSource = (source: Source): boolean => checking.has(source.key) || !!source.fetching
+
+/** Returns what prevented the check, if anything, so a batch can report each source independently. */
+export const checkSource = async (tower: Tower, source: Source): Promise<string | undefined> => {
+  const skipped = `Skipped ${source.name} because it’s already being checked.`
+  if (checkingSource(source)) return skipped
+  checking.add(source.key)
+  heard.forEach((fn) => fn())
+  try {
+    await tower.call('registries/check' as never, { url: source.url } as never)
+  } catch (err) {
+    const e = err as Error & { code?: string }
+    return e.code === 'refused' && e.message.startsWith('busy:') ? skipped : `${source.name}: ${e.message}`
+  } finally {
+    checking.delete(source.key)
+    heard.forEach((fn) => fn())
+  }
 }

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Registries: git repos of extensions, offered by tag, trusted by content",
   "summary": "The bundled registries extension, off until turned on, keeps the git repos the user trusts as sources in its settings, lists each source's version tags (or a branch, unreleased) with git called inertly, fetches what is new as a job, and records where each ref pointed, what each commit holds and whether the source answers as facts of its own stream. An entry's content id is the git tree id of its folder, written blob by blob into a read-only review copy and computed again from the bytes on disk. A review hires a reviewer, restricted on its runtime (Claude unless the user opts into opencode or Codex) to reading that copy and giving a verdict on the content id, accepted only from that reviewer or the user. Install, adopt, update, repair, rollback and uninstall each put a new read-only folder in place under installations/ on the verdict that stands, after the core's preview, the declared-folder and lockfile checks and the install.gate hook, prepare dependencies with npm ci as a job, write the path while the config still holds what the caller read, and record it in a stream of their own.",
@@ -262,7 +262,9 @@ adding a source is the user's consent to look.
 - **The Extensions view is the extension's own** ([`placeOf`](ref:hub/extensions/registries/client/model.ts#placeOf),
   [`pressesOf`](ref:hub/extensions/registries/client/model.ts#pressesOf)): a rail view, `registries/side`, groups every
   extension by what the user must do with it, and `registries/home` draws one with the actions its state allows,
-  replacing the core's `tower/extensions` while registries is on. Both are pure derivations of the board's
+  replacing the core's `tower/extensions` while registries is on. The column checks all sources on request, reporting busy
+  sources it skips. Each source pane offers the same check for that source, disabled during a check or fetch.
+  Both views derive their content from the board's
   `x.registries`, `board.extensions` and each source's catalog, read once per source and again only when what it
   depends on changes ([`syncCatalogs`](ref:hub/extensions/registries/client/catalogs.ts#syncCatalogs)); the view
   stores nothing but its folds. Opening Contributions groups declarations by renderer region and keeps the result

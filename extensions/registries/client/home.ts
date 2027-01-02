@@ -9,7 +9,7 @@ import { settingWrite } from '/lib/settings.js'
 import { extensionProblemsHtml, toggleLine } from '/lib/extensions-panel.js'
 import { type Mount, ICON, copyTelling, extensionProblemsCss, pressing, viewLayer } from '/lib/view.js'
 import { esc } from '/lib/words.js'
-import { catalogsNow, onCatalogs, syncCatalogs } from './catalogs.ts'
+import { catalogsNow, checkingSource, checkSource, onCatalogs, syncCatalogs } from '/x/registries/catalogs.js'
 import { iconOf, MARK_CSS } from './marks.ts'
 import {
   type Ask,
@@ -693,7 +693,7 @@ export const mount: Mount = (host, ctx) => {
     const health = healthOf(source, catalog)
     const offered = catalog?.t === 'read' ? catalog.catalog.entries.length : undefined
     const menuId = `${ctx.scope}/more`
-    const check = health && health !== 'checking' ? `<button type="button" class="primary" data-source-check="${esc(source.url)}"${busy ? ' disabled' : ''}>${health === 'unchecked' ? 'Check now' : 'Check again'}</button>` : ''
+    const check = `<button type="button" class="primary" data-source-check${busy || checkingSource(source) ? ' disabled' : ''}>Check again</button>`
     const status = health
       ? line(HEALTH[health], `<b>${esc(HEALTH[health].label)}.</b> ${HEALTH_WORDS[health](source)}`)
       : line({ icon: 'info' }, `Follows ${source.follow === 'tags' ? 'its version tags' : `the branch ${esc(source.follow.branch)}, each commit unreleased`}; checked ${esc(agoWords(Date.now() - source.checkedAt!))}${offered !== undefined ? `; offers ${offered} extension${offered === 1 ? '' : 's'}` : ''}.`)
@@ -782,6 +782,15 @@ export const mount: Mount = (host, ctx) => {
     return { part, placed: placedOf(part, focus), ...(focus !== undefined && { focus }) }
   }
 
+  const checkFocused = async (source: Part['sources'][number]) => {
+    said = undefined
+    const text = await checkSource(tower, source)
+    if (text) {
+      said = { key: sourceKey(source.key), text }
+      draw()
+    }
+  }
+
   host.addEventListener('valuechange', (e) => {
     const tabs = e.target as Element
     if (tabs.tagName !== 'TOWER-TABS') return
@@ -794,7 +803,7 @@ export const mount: Mount = (host, ctx) => {
     if (!at) return
     if (at.focus?.startsWith('src:')) {
       const source = at.part.sources.find((s) => sourceKey(s.key) === at.focus)
-      menu.items = source ? [{ value: 'check', label: 'Check again' }, { value: 'remove', label: 'Remove this source\u2026' }] : []
+      menu.items = source ? [{ value: 'check', label: 'Check again', disabled: checkingSource(source) }, { value: 'remove', label: 'Remove this source\u2026' }] : []
       return
     }
     menu.items = at.placed ? pressesOf(at.part, at.placed.row).more.map((p) => ({ value: p.id, label: p.label, ...(p.tip && { hint: p.tip }) })) : []
@@ -806,7 +815,7 @@ export const mount: Mount = (host, ctx) => {
     if (at.focus?.startsWith('src:')) {
       const source = at.part.sources.find((s) => sourceKey(s.key) === at.focus)
       if (!source) return
-      if (value === 'check') return void press(undefined, at.focus, { id: 'check', label: 'Check again', steps: [{ t: 'call', verb: 'registries/check', input: { url: source.url } }] })
+      if (value === 'check') return void checkFocused(source)
       return void press(undefined, at.focus, removeSource(source.url, source.name)).then(() => partNow()?.sources.some((s) => s.key === source.key) || go('add'))
     }
     const p = at.placed && pressesOf(at.part, at.placed.row).more.find((x) => x.id === value)
@@ -837,8 +846,11 @@ export const mount: Mount = (host, ctx) => {
     const removeBad = target.closest<HTMLElement>('[data-remove-bad]')
     const bad = removeBad && at.part.invalid.find((_, i) => badKey(i) === at.focus)
     if (removeBad && bad) return void press(removeBad, at.focus!, removeSource(bad.url, bad.url)).then(() => partNow()?.invalid.some((b) => b.url === bad.url) || go('add'))
-    const check = target.closest<HTMLElement>('[data-source-check]')
-    if (check) return void press(check, at.focus!, { id: 'check', label: 'Check', steps: [{ t: 'call', verb: 'registries/check', input: { url: check.dataset.sourceCheck! } }] })
+    if (target.closest('[data-source-check]')) {
+      const source = at.part.sources.find((s) => sourceKey(s.key) === at.focus)
+      if (source) void checkFocused(source)
+      return
+    }
     const commons = target.closest<HTMLElement>('[data-add-commons]')
     if (commons) return void addSource(commons, COMMONS)
   })

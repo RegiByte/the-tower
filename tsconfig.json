@@ -15,6 +15,7 @@
     "verbatimModuleSyntax": true,
     "allowJs": true,
     "paths": {
+      "/x/registries/*.js": ["./extensions/registries/client/*.ts"],
       "/lib/*.js": ["./src/lib/*.ts"],
       "/lib-ui/*.js": ["./src/lib-ui/*.ts"]
     }
