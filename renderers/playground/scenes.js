@@ -31,6 +31,7 @@ import { scene as framePress } from './scenes/frame-press.js'
 import { scene as markdownEditor } from './scenes/markdown-editor.js'
 import { scene as menu } from './scenes/menu.js'
 import { scene as menuInDialog } from './scenes/menu-in-dialog.js'
+import { scene as menuSheet } from './scenes/menu-sheet.js'
 import { scene as tabs } from './scenes/tabs.js'
 import { scene as settings } from './scenes/settings.js'
 import { scene as shelf } from './scenes/shelf.js'
@@ -64,4 +65,4 @@ import { scene as viewport } from './scenes/viewport.js'
  */
 
 /** Every scene, in the playground's order: the elements, then the behaviors. @type {Scene[]} */
-export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, popoverSheet, workerCard, fields, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, glance, marks, discussions, reviewRound, references, mentionLinks, shelf, shown, slots, extensionProblems, fallback, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, briefLong, fit, framePress, escapeOut, menuInDialog, viewport]
+export const SCENES = [menu, combobox, triggerMenu, picker, composer, dialog, drawer, split, rail, popover, popoverSheet, workerCard, fields, cardHead, toolbar, collapsible, choice, listbox, tabs, zoom, markdownEditor, settings, documentView, glance, marks, discussions, reviewRound, references, mentionLinks, shelf, shown, slots, extensionProblems, fallback, defined, tips, toasts, floorPicker, attach, ask, answer, writes, brief, briefMessages, briefLong, fit, framePress, escapeOut, menuInDialog, menuSheet, viewport]
