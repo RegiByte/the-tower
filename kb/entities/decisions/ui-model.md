@@ -218,7 +218,7 @@ and a framed document's section are the same thing.
   renderer has it: chat's composer offers a worker's terminal only where it opens, never on the phone), `go`, `bus`, `toast`, `notice` (a toast standing until closed,
   [`noticer`](ref:hub/src/shared/toasts.ts#noticer)), `confirm`, `href`, `showing`, `location` (where the renderer is,
   read-only, told again through `update` as it changes), `menuArea` (a row's markup made the place its subject's menu
-  opens, lent where the renderer draws subject menus: the page lends it, so a kept item's row in a tray or a collection
+  opens, lent where the renderer draws subject menus: the page and the phone lend it, so a kept item's row in a tray or a collection
   opens that item's menu on a right-click), `menuButton` (the ⋯ that opens a subject's menu on a press, lent with
   `menuArea`: Messages' document dialog draws one), `close` (lent only to the view a region over the page holds, which
   it closes: the titles form closes as it saves), `spawn` and `now` (the renderer's clock, which a view stamps

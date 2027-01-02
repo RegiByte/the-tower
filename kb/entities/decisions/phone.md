@@ -79,12 +79,18 @@ renderer off or replaces it as any other, and a whole renderer used every day st
   views ask for where the page does (`document.head`, where Messages' Discuss sits, `document.foot`, the acts on a
   section, a passage and lines picked in Changes, a review's note box among them): the view host draws nothing for a
   region its renderer leaves out, so a missing one drops what extensions offer there without a word.
-- *What extensions offer, in the ⋯ sheets.* The worker's ⋯ sheet is its `card.head` region and a shown document's its
-  `shown.head`, each holding verbs and commands ([`menu.js`](ref:hub/extensions/phone/renderer/menu.js)): every action
-  an extension offers there, as the layout ranks it, its glyph and hint, above the phone's own entries; a press runs it
-  as a button of the page does, a destructive one once confirmed, a command with what the phone lends it.
-  A document's ⋯ sheet (a showing, a kept item, a file: any document screen with something to offer) leads with "Open
-  with", the same choices and config write as the page's menu (`openWithMenu`), first "Open as the tower picks", then a line per view, ticked on the user's pick.
+- *Every ⋯ is the shared subject menu.* The phone hosts the one `subjectMenus` the page and Tower 3D host
+  ([`phone.js`](ref:hub/extensions/phone/renderer/phone.js)), as a `<tower-menu presentation="sheet">`: a worker's,
+  a showing's, a kept item's or a document's ⋯ in its header is a `<tower-menu-button>` on the subject's key, drawn only
+  where the menu has something to offer, and the menu's lines are the page's, run by the phone's own runners (Send home
+  and what else asks through the confirm sheet, a worker's tab as its screen, a subject on its screen). Ahead of a
+  worker's lines it adds what waits on the user, each snooze, Wake and Dismiss or Done
+  ([`menu.js`](ref:hub/extensions/phone/renderer/menu.js)), as the page's snooze button offers them. A subject a view
+  holds on the bus (a message, a file open in the Files tab) has its menu through `held`, and the phone lends views
+  `menuArea` and `menuButton`, so their rows and ⋯ open it too. While open the menu is a sheet entry of its own
+  (`menu:<key>`). The phone's own ⋯ on its tabs' screens is a drawer of its own, the colour scheme. A worker's fields
+  (`<tower-fields>`) sit over its screens' segments. The regions `card.head` and `shown.head`, which were the phone's
+  own ⋯ sheets, are drawn nowhere and stay declared, deprecated, until 3.0.
 - *A view over the screen.* Its `board.dialog` region is a tall sheet from the screen's foot, titled as the page's
   dialog is (`dialogLabel`): display with a view the region offers on the subject, or on one it is of, opens it there,
   as an extension's command opens its own place on screen (the exports picker). Its height follows the visual viewport,

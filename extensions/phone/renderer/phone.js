@@ -16,23 +16,25 @@ import '/lib-ui/drawer.js'
 import '/lib-ui/fields.js'
 import '/lib-ui/popover.js'
 import '/lib-ui/toolbar.js'
+import '/lib-ui/menu.js'
 import { followViewport } from '/lib-ui/viewport.js'
 import { otherScheme } from '/lib/design.js'
 import { callOf, can, cardSubject, offeredCall, parentOf as subjectParent, runVerb, shownSubject, subjectAt } from '/lib/board.js'
 import { answerCss, answerIn, refusalSaid } from '/lib/answer.js'
-import { archivedCard, archivesMoved, boardErrorHtml, archiveWant, drawnTitle, headOf, HUE_CSS, headHueOf, lampOf, needsCount, seenCall, snoozeCall, snoozeSaid, wakeCall, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
+import { archivedCard, archivesMoved, verbLabel, letGoAsk, letGoneLine, reapAsk, boardErrorHtml, archiveWant, drawnTitle, headOf, HUE_CSS, headHueOf, lampOf, needsCount, seenCall, snoozeCall, snoozeSaid, wakeCall, waitsOnYouOf, washes, shelfKind, shownTitle, statusWord, stoppedTurnLine, wordsOf } from '/lib/cards.js'
 import { closableNoticer, toaster, toastsCss, watchTips } from '/lib/chrome.js'
 import { clientOf } from '/lib/client.js'
 import { placeIn, pushOnLinks } from '/lib/history.js'
-import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, dialogLabel, displayed, isCommand, layoutKey, layoutOf, offeredIn, openWithChoices, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
-import { openWithCall } from '/lib/palette.js'
+import { actionId, actionRegion, actionWords, addedActions, busOf, declaredLayout, dialogLabel, displayed, isCommand, layoutKey, layoutOf, offeredIn, ordered, pickView, regionsOf, runActionOn, runCommandWith, usableConfigLayout, viewsOf } from '/lib/layout.js'
+import { subjectMenu, subjectMenus } from '/lib/palette.js'
+import { SUBJECT_MENU, subjectAreaHtml, subjectButtonHtml, subjectMenuHtml } from '/lib/elements.js'
 import { failureOf, heldHandlers, loop, noReads, reading, valueOf } from '/lib/machine.js'
 import { markdownCss } from '/lib/markdown.js'
 import { closedIn, spawnIn, spawnSource } from '/lib/spawn.js'
-import { hueProperties, NO_HUE, sendHome, allFloorsRow, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
+import { hueProperties, NO_HUE, sendHome, allFloorsRow, deleteAsk, componentsLayer, copyTelling, floorPickCss, floorRows, floorSheet, ICON, morphPanel, mountItemList, panelsCss, viewHost, writeSince } from '/lib/view.js'
 import { esc } from '/lib/words.js'
 import { inboxLine, needsHtml, snoozedHtml, TERMINAL } from './inbox.js'
-import { addedMenu, confirmHtml, menuHtml, openWithMenu, phoneMenu, waitMenu, workerMenu } from './menu.js'
+import { confirmHtml, menuHtml, phoneMenu, waitMenu } from './menu.js'
 import { argsOf, argsPart, collectionRows, docHash, libraryHtml, listHash, listOfDoc, neighbours, rowHash, shelfRows, viewHash } from './library.js'
 import { goneRowsHtml, needsLook, onDuty, workersHtml, workersLine } from './workers.js'
 
@@ -89,9 +91,6 @@ const SCREEN = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id 
 const PANES = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'card.panes'))
 /** The region over the screen: a view display asks for there, drawn in a tall sheet. */
 const DIALOG = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'board.dialog'))
-/** The worker's ⋯ sheet, and a shown document's: what extensions offer on each, above the phone's own entries. */
-const CARD_HEAD = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'card.head'))
-const SHOWN_HEAD = /** @type {Region} */ ((declared.regions ?? []).find((r) => r.id === 'shown.head'))
 const LAYOUT_KEY = layoutKey('phone')
 const CONFIG_LAYOUT = usableConfigLayout(declared)
 /** @type {Layout | undefined} */
@@ -292,7 +291,7 @@ const goTo = (at) => {
   drawn.arg = argsPart(at.args ?? [])
 }
 
-/** What the phone lends the commands it runs and the views it hosts. @type {CommandKit & Required<Pick<Kit, 'displays' | 'go' | 'href'>>} */
+/** What the phone lends the commands it runs and the views it hosts. @type {CommandKit & Required<Pick<Kit, 'displays' | 'go' | 'href' | 'menuArea' | 'menuButton'>>} */
 const kit = {
   display,
   displays: (subject, opts) => overFor(subject, opts) !== undefined || screenTarget(subject, opts) !== undefined,
@@ -306,6 +305,8 @@ const kit = {
   },
   go: (at) => afterClose(() => goTo(at)),
   href: (at) => ('kind' in at ? docHash(at.key) : hrefOf(at)),
+  menuArea: subjectAreaHtml,
+  menuButton: subjectButtonHtml,
   bus,
 }
 
@@ -440,7 +441,7 @@ const barHtml = (r) => {
   if (r.t === 'worker') {
     const c = cardOf(r.id)
     return c
-      ? `${BACK}${workerTitleHtml(c, headOf(board(), c))}<button class="more" type="button" data-menu="${esc(c.id)}" aria-label="More on ${esc(c.callsign)}">${ICON.more}</button>`
+      ? `${BACK}${workerTitleHtml(c, headOf(board(), c))}${moreHtml(`card:${c.id}`, `More on ${c.callsign}`)}`
       : `${BACK}${titleHtml(archives.state().held && Object.values(archives.state().held).some((h) => h.t === 'reading') ? 'Reading…' : 'Gone', '')}`
   }
   const s = subjectOf(r.key)
@@ -449,7 +450,7 @@ const barHtml = (r) => {
   if (r.t === 'doc' && r.view !== undefined && r.arg !== undefined) return `${BACK}${titleHtml(decodeURIComponent(r.arg.split('/').pop() ?? r.arg), '')}`
   if (s?.kind === 'shown') {
     const shown = /** @type {CardShown} */ (s.value)
-    const more = docMenu(s).length ? `<button class="more" type="button" data-menu="${esc(s.key)}" aria-label="More on ${esc(shownTitle(shown))}">${ICON.more}</button>` : ''
+    const more = moreHtml(s.key, `More on ${shownTitle(shown)}`)
     return `${BACK}${titleHtml(shownTitle(shown), `shown by ${esc(cardOf(shown.session)?.callsign ?? 'a worker')}`, more)}`
   }
   const row = of && lists.get(of.list)?.rows.find((x) => x.key === of.row)
@@ -457,12 +458,19 @@ const barHtml = (r) => {
   const listLabel = listed && /** @type {{ label: string }} */ (listed.value).label
   const entry = s?.kind === 'shelf' ? /** @type {ShelfEntry} */ (s.value) : undefined
   const title = row?.title ?? r.arg ?? entry?.label ?? 'Document'
-  const more = s && docMenu(s).length ? `<button class="more" type="button" data-menu="${esc(s.key)}" aria-label="More on ${esc(title)}">${ICON.more}</button>` : ''
+  const more = s ? moreHtml(s.key, `More on ${title}`) : ''
   return `${BACK}${titleHtml(title, esc(listLabel ?? (entry ? 'shelf' : '')), `${r.t === 'doc' ? stepsHtml(r) : ''}${more}`)}`
 }
 
-/** What a document's ⋯ menu offers: "Open with" for its type, then, on a showing, what extensions offer on it. @param {Subject} s */
-const docMenu = (s) => [...openWithMenu(board(), s), ...(s.kind === 'shown' ? addedMenu(board(), SHOWN_HEAD, layout(), s) : [])]
+/**
+ * The ⋯ of a screen's subject, named `label`, which opens the shared subject menu on `key` as a sheet; none where that
+ * menu has nothing to offer.
+ * @param {string} key @param {string} label
+ */
+const moreHtml = (key, label) =>
+  subjectMenu(board(), key, menuContext())
+    ? `<tower-menu-button for="${SUBJECT_MENU}" payload="${esc(key)}" data-owned="children"><button class="more" type="button" aria-label="${esc(label)}">${ICON.more}</button></tower-menu-button>`
+    : ''
 
 const TAB_ICON = {
   inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>',
@@ -649,7 +657,7 @@ const drawWorker = (id, pane) => {
   const panes = panesOn(subject)
   const at = panes.find((v) => v.id === (pane ?? BRIEF))
   if (!at) return drawHtml(`gone:w/${id}~${pane}`, `<p class="empty">The phone offers no ${esc(pane ?? BRIEF)} on a worker.</p>`)
-  if (enter(`w/${id}~${at.id}`)) screen.innerHTML = '<div class="worker"><nav class="segs" aria-label="Its screens"></nav><div class="brief-host"></div></div>'
+  if (enter(`w/${id}~${at.id}`)) screen.innerHTML = `<div class="worker"><tower-fields subject="${esc(`card:${c.id}`)}" data-owned="children"></tower-fields><nav class="segs" aria-label="Its screens"></nav><div class="brief-host"></div></div>`
   const worker = /** @type {HTMLElement} */ (screen.querySelector('.worker'))
   morphPanel(/** @type {HTMLElement} */ (worker.querySelector('.segs')), segmentsHtml(c, panes, at))
   worker.dataset.pane = at.id
@@ -741,35 +749,154 @@ const drawDrawer = () => {
   }
 }
 
-/** What the ⋯ menu the entry stood on is on: a worker's id, or a showing's subject key. */
-const menuOn = () => {
-  const sheet = place.entry().sheet
-  return sheet?.startsWith('menu:') ? sheet.slice('menu:'.length) : undefined
-}
-
-/** The worker whose ⋯ menu the entry stood on opens. */
-const menuCard = () => cardOf(menuOn() ?? '')
-
-/** The document whose ⋯ menu the entry stood on opens: a showing, a kept item, a file. */
-const menuShown = () => {
-  const key = menuOn()
-  return key?.includes(':') ? subjectOf(key) : undefined
+/** The phone's own menu drawer, open while the entry stood on names it (`menu`). */
+const drawMenu = () => {
+  if (place.entry().sheet !== 'menu') return void (menu.open && shut(menu))
+  morphPanel(menu.body, menuHtml(phoneMenu(tower.scheme())))
+  if (menu.open) return
+  menu.setAttribute('label', 'The phone')
+  delete menu.dataset.shutting
+  menu.open = true
 }
 
 /**
- * The menu drawer as the entry stood on names it: the phone's own (`menu`), a worker's (`menu:<id>`) while that worker
- * is found, its fields over its entries, or a showing's (`menu:shown:<card>/<at>`) while it is.
+ * The shared subject menu, a sheet from the bottom: every ⋯ on a subject opens it, filled by `subjectMenus` as the board
+ * and the screen stand. While open it is an entry of its own (`menu:<key>`), so Back and the OS back gesture close it.
  */
-const drawMenu = () => {
-  const c = menuCard()
-  const s = menuShown()
-  const own = place.entry().sheet === 'menu'
-  if (!own && !c && !s) return void (menu.open && shut(menu))
-  morphPanel(menu.body, (c ? `<tower-fields subject="${esc(`card:${c.id}`)}" data-owned="children"></tower-fields>` : '') + menuHtml(c ? [...waitMenu(board(), c, Date.now()), ...addedMenu(board(), CARD_HEAD, layout(), cardSubject(c)), ...workerMenu(c)] : s ? docMenu(s) : phoneMenu(tower.scheme())))
-  if (menu.open) return
-  menu.setAttribute('label', c ? c.callsign : s ? docLabel(s) : 'The phone')
-  delete menu.dataset.shutting
-  menu.open = true
+document.body.insertAdjacentHTML('beforeend', subjectMenuHtml())
+const sharedMenu = /** @type {HTMLElementTagNameMap['tower-menu']} */ (document.getElementById(SUBJECT_MENU))
+sharedMenu.setAttribute('presentation', 'sheet')
+
+/** Whether the shared menu is open, as its own `openchange` last said: it says so before the SDK's state settles. */
+let sharedOpen = false
+
+sharedMenu.addEventListener('openchange', (e) => {
+  if (e.target !== sharedMenu) return
+  const { value } = /** @type {CustomEvent<{ value: boolean }>} */ (e).detail
+  sharedOpen = value
+  const sheet = place.entry().sheet
+  if (value) return void (sheet?.startsWith('menu:') || place.openSheet(`menu:${String(sharedMenu.api?.getPayload() ?? '')}`))
+  if (sheet?.startsWith('menu:') && !closing) (closing = true), place.closeSheet()
+})
+
+/** The shared menu as the entry stood on names it: closed once the entry leaves it; an entry naming it closed (a reload) is stepped off. */
+const drawSharedMenu = () => {
+  const on = place.entry().sheet?.startsWith('menu:') ?? false
+  if (on && !sharedOpen && !closing) return void ((closing = true), place.closeSheet())
+  if (!on && sharedOpen) sharedMenu.api?.close()
+}
+
+/** Resolves once the phone stands off the shared menu's entry, at once when it isn't on it. @returns {Promise<unknown>} */
+const leaveMenu = () =>
+  new Promise((resolve) => {
+    if (!place.entry().sheet?.startsWith('menu:') || closing) return afterClose(() => resolve(undefined))
+    closing = true
+    arrivals.push(resolve)
+    place.closeSheet()
+  })
+
+/** The views the screen has open, each on its subject: a worker's pane, a document's view. @returns {import('/lib/palette.js').Opened[]} */
+const menuOpened = () => {
+  const r = route()
+  if (r.t === 'worker') return [{ view: r.pane ?? BRIEF, subject: `card:${r.id}` }]
+  return r.t === 'doc' ? [{ view: r.view ?? '', subject: r.key }] : []
+}
+
+/** What the subject menu reads beyond the board: the open views, and the subjects the screen's views hold on the bus. */
+const menuContext = () => ({ open: menuOpened(), origins: {}, held: (/** @type {string} */ key) => kit.bus.at(key) })
+
+/** A subject the menu names, by key: on the board, a worker that went home, or one a view holds. @param {string} key */
+const menuSubject = (key) => overSubject(key) ?? kit.bus.at(key)
+
+/** Says an error a menu line's call met. @param {Error} err */
+const sayError = (err) => void toast(err.message)
+
+/**
+ * What the phone adds to a worker's menu ahead of the shared lines: waking it, each snooze and Dismiss or Done, as
+ * the page's snooze button offers them.
+ * @param {string} key @returns {NonNullable<ReturnType<import('/lib/palette.js').SubjectMenusDeps['beside']>['first']>}
+ */
+const menuAside = (key) => {
+  const c = key.startsWith('card:') ? cardOf(key.slice('card:'.length)) : undefined
+  const lines = c ? waitMenu(board(), c, Date.now()).map((e) => ({ ...e, run: () => void leaveMenu().then(() => waitAct(c, e.act)) })) : []
+  return lines.length ? [{ label: 'Waiting on you', lines }] : []
+}
+
+/**
+ * Runs what a line of the shared menu picks that the phone runs itself, once off the menu's entry: a worker's or a
+ * conversation's verb, an extension's action, a view on a subject, a place to go.
+ * @param {Extract<import('/lib/palette.js').MenuPick, { t: 'action' | 'added' | 'open' | 'go' }>} does @param {import('/lib/view.js').Press} press
+ */
+const runPick = async (does, press) => {
+  await leaveMenu()
+  if (does.t === 'added') {
+    const on = menuSubject(does.subject)
+    return on ? runAdded(on, actionId(does.action)) : toast('What it acts on left the board.')
+  }
+  if (does.t === 'open') return display(does.subject, { view: does.view })
+  if (does.t === 'go') {
+    const to = does.target
+    if (to.t === 'worker') return place.push(workerHash(to.id, undefined))
+    return to.t === 'item' || to.t === 'shown' ? display(to.subject) : toast('The phone has no screen for this: open it in the tower page')
+  }
+  if (does.subject === 'floor') return does.verb === 'spawn' || does.verb === 'cut' ? openSpawn(does.project) : toast('Open it in the tower page: the phone runs no floor verbs')
+  const c = cardOf(does.id)
+  if (!c) return toast('That worker is no longer on the board')
+  if (does.subject === 'resource') {
+    const r = c.resources.find((x) => x.pid === does.pid)
+    const call = r && callOf(r, 'reap')
+    return call ? void tower.run(call).catch(sayError) : toast('It no longer offers that.')
+  }
+  if (does.subject === 'conversation') {
+    const conv = c.conversations.find((v) => v.id === does.conversation)
+    if (does.verb === 'goto' && conv?.resumedBy) return place.push(workerHash(conv.resumedBy.id, undefined))
+    const call = conv && callOf(conv, 'resume')
+    return call ? void tower.run(call).catch(sayError) : toast('It no longer offers that.')
+  }
+  const verb = does.verb
+  if (verb === 'send-home') return void sendHomeFrom(c, press)
+  if (verb === 'interrupt') return void stopTurnFrom(c)
+  if (verb === 'goto') {
+    const to = c.conversations.at(-1)?.resumedBy
+    return to ? place.push(workerHash(to.id, undefined)) : toast('It no longer offers that.')
+  }
+  if (verb === 'reap') return void ((await confirm(reapAsk(c), 'End them')) && tower.run(offeredCall(c, 'reap', c.callsign)).catch(sayError))
+  if (verb === 'let-go') return void ((await confirm(letGoAsk(c), verbLabel('card', 'let-go'))) && tower.run(offeredCall(c, 'let-go', c.callsign)).then(() => toast(letGoneLine(c)), sayError))
+  const call = verb === 'resume' || verb === 'carry-on' ? callOf(c, verb) : undefined
+  return call ? void tower.run(call).catch(sayError) : toast('It no longer offers that.')
+}
+
+subjectMenus(sharedMenu, {
+  board,
+  opened: menuOpened,
+  origins: () => ({}),
+  held: (key) => kit.bus.at(key),
+  display: (key) => void leaveMenu().then(() => display(key)),
+  file: (does) => void tower.run([does.verb, { path: does.path }]).catch(sayError),
+  dir: (does) => void leaveMenu().then(() => (does.verb === 'editor' ? openEditorAt(does.project, does.dir) : toast('A shell opens in the tower page'))),
+  unkeep: (does) => void leaveMenu().then(() => unkeepFrom(does)),
+  copy: (does) => void copyTelling(does.text, does.what, toast),
+  call: (write) => void tower.run(write).catch(sayError),
+  pane: (id, view) => void leaveMenu().then(() => place.push(workerHash(id, view))),
+  pick: (does, press) => void runPick(does, press).catch(sayError),
+  beside: (key) => ({ first: menuAside(key) }),
+  pin: () => {},
+  screen: () => {},
+})
+
+/** Opens a floor's dir in the user's editor, with the call the board offers on the floor. @param {string} project @param {string} dir */
+const openEditorAt = (project, dir) => {
+  const f = board().floors.find((g) => g.id === project)
+  if (!f) return toast('That floor is no longer on the board')
+  tower.run(offeredCall(f, 'editor', f.name), { dir }).catch(sayError)
+}
+
+/** Deletes a kept item for good, asked first. @param {Extract<import('/lib/palette.js').MenuPick, { t: 'unkeep' }>} does */
+const unkeepFrom = async (does) => {
+  const c = board().floors.find((f) => f.id === does.project)?.collections.find((d) => d.id === does.collection)
+  const item = c?.items.find((i) => i.id === does.id)
+  if (!c || !item) return toast('That item is no longer kept')
+  if (await confirm(deleteAsk(c, item, item.tag), 'Delete')) tower.call('collection/delete', { project: does.project, collection: c.id, id: item.id }).catch(sayError)
 }
 
 /**
@@ -810,26 +937,20 @@ const drawViewSheet = () => {
   shut(was)
 }
 
-/** Sends a worker home with everyone under it that runs, asked first. @param {Card} c */
-const sendHomeFrom = (c) => sendHome(
-  { board, tower, confirm, toast, arriving: (id) => afterClose(() => place.push(workerHash(id, undefined))) },
-  { key: `send-home ${c.id}`, marks: '[data-menu-act="send-home"]' },
-  c,
-)
+/** Sends a worker home with everyone under it that runs, asked first. @param {Card} c @param {import('/lib/view.js').Press} press */
+const sendHomeFrom = (c, press) => sendHome({ board, tower, confirm, toast, arriving: (id) => afterClose(() => place.push(workerHash(id, undefined))) }, press, c)
 
-/** Stops a working worker's turn, the menu closed first, said once its log shows the turn ended. @param {Card} c */
+/** Stops a working worker's turn, said once its log shows the turn ended. @param {Card} c */
 const stopTurnFrom = (c) => {
-  place.closeSheet()
-  tower.run(offeredCall(c, 'interrupt', c.callsign)).then(() => toast(stoppedTurnLine(c)), (/** @type {Error} */ err) => toast(err.message))
+  tower.run(offeredCall(c, 'interrupt', c.callsign)).then(() => toast(stoppedTurnLine(c)), sayError)
 }
 
 /**
- * Snoozes `c`, wakes it or puts what it holds the user on out of their way, on every device, as the menu entry `act`
- * asks, the menu closed first; a snooze said until when.
+ * Snoozes `c`, wakes it or puts what it holds the user on out of their way, on every device, as the menu line `act`
+ * asks; a snooze said until when.
  * @param {Card} c @param {string} act
  */
 const waitAct = async (c, act) => {
-  place.closeSheet()
   const onYou = waitsOnYouOf(board())
   const key = [...onYou.waits, ...onYou.stranded, ...onYou.finished].find((w) => w.id === c.id)?.key
   try {
@@ -837,41 +958,15 @@ const waitAct = async (c, act) => {
     if (act === 'dismiss') return void (key && (await tower.call('marks/dismiss', { keys: [key] })))
     const [route, body] = snoozeCall(c, /** @type {import('/lib/cards.js').SnoozeChoice} */ (act.slice('snooze:'.length)), Date.now())
     await tower.call(route, body)
-    toast(`${c.callsign} snoozed ${snoozeSaid(body, Date.now())}`, { label: 'Wake', run: () => void tower.call(...wakeCall(c)).catch((/** @type {Error} */ err) => toast(err.message)) })
+    toast(`${c.callsign} snoozed ${snoozeSaid(body, Date.now())}`, { label: 'Wake', run: () => void tower.call(...wakeCall(c)).catch(sayError) })
   } catch (err) {
     toast(/** @type {Error} */ (err).message)
   }
 }
 
-/** A document's name, as its ⋯ sheet is labelled. @param {Subject} s */
-const docLabel = (s) => (s.kind === 'shown' ? shownTitle(/** @type {CardShown} */ (s.value)) : String(/** @type {{ path?: string, title?: string }} */ (s.value).path ?? s.key).split('/').pop() ?? s.key)
-
-/**
- * Opens files of the document's type in the view `id` from now on, on every renderer, or, with none, leaves them to
- * the tower's pick, as "Open with" in the page's menu does.
- * @param {Subject} s @param {string | undefined} id
- */
-const openWith = async (s, id) => {
-  if (id !== undefined && !openWithChoices(board(), viewsOf(board()), s).some((c) => c.view.id === id)) return toast('That view no longer draws this file')
-  const write = openWithCall(board(), { t: 'open-with', type: /** @type {string} */ (/** @type {{ type?: string }} */ (s.value).type), view: id })
-  if (write) await tower.run(write).catch((/** @type {Error} */ err) => toast(err.message))
-}
-
-/** Does what a press on a menu entry asks, the menu closed first: by the confirm's sheet taking its place, where it asks one. @param {string} act */
+/** Does what a press on an entry of the phone's own menu asks. @param {string} act */
 const menuAct = (act) => {
-  const c = menuCard()
-  const s = menuShown()
-  if (c && act === 'send-home') return void sendHomeFrom(c)
-  if (c && act === 'interrupt') return void stopTurnFrom(c)
-  if (c && (act === 'wake' || act === 'dismiss' || act.startsWith('snooze:'))) return void waitAct(c, act)
-  if (act === 'scheme') return void flipScheme()
-  const on = c ? cardSubject(c) : s
-  if (on && act.startsWith('added:')) return void moving(() => place.closeSheet()).then(() => runAdded(on, act.slice('added:'.length))).catch((/** @type {Error} */ err) => toast(err.message))
-  place.closeSheet()
-  if (s && act === 'open-with') void openWith(s, undefined)
-  if (s && act.startsWith('open-with:')) void openWith(s, act.slice('open-with:'.length))
-  if (c && act === 'copy-id') void copyTelling(c.id, 'its id', toast)
-  if (c?.worktree?.branch && act === 'copy-branch') void copyTelling(c.worktree.branch, 'its branch', toast)
+  if (act === 'scheme') void flipScheme()
 }
 
 /**
@@ -1211,6 +1306,7 @@ function draw() {
   else drawInbox()
   drawDrawer()
   drawMenu()
+  drawSharedMenu()
   drawConfirm()
   drawSpawn()
   drawFloors()
@@ -1327,7 +1423,7 @@ document.addEventListener('click', (e) => {
   const spawnAt = hit('[data-spawn]')
   if (spawnAt) return void openSpawn(spawnAt.dataset.spawn || undefined)
   const menuAt = hit('[data-menu]')
-  if (menuAt) return place.openSheet(menuAt.dataset.menu ? `menu:${menuAt.dataset.menu}` : 'menu')
+  if (menuAt) return place.openSheet('menu')
   const confirmed = hit('[data-confirm]')
   if (confirmed) return (question?.answer(confirmed.dataset.confirm === 'yes'), place.closeSheet())
   const entry = hit('[data-menu-act]')

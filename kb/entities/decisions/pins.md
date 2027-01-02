@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Pins: a worker or a document it showed pinned to come back to, a bundled extension over a system stream",
   "summary": "The bundled pins extension pins a worker, or a document a worker showed together with that worker, with a note on why, through its verbs (`pin`, `unpin`, `pin-shown`, `unpin-shown`) and their CLI words. Pins live in its own system stream, so its board fold lists every pin, archived workers included, for its section view in the page's board.sections, where a document's row opens its worker with the document; card and shown folds add a `pinned` badge and the pin or unpin action; a read lists pins across floors with their session ids.",
@@ -13,7 +13,7 @@
     "hub/extensions/pins/pins.ts#step",
     "hub/extensions/pins/pins.ts#pinsOf",
     "hub/extensions/pins/pins.ts#shownPinsOf",
-    "hub/extensions/phone/renderer/menu.js#addedMenu",
+    "hub/src/shared/subject-menu.ts#subjectMenu",
     "hub/extensions/pins/client/section.ts#mount",
     "hub/extensions/pins/client/section.ts#tab",
     "hub/src/shared/extensions.ts#BUNDLED"
@@ -80,8 +80,8 @@ page offers it from the start. A pin has to be listed once its worker went home,
   target is taken by its real path, and one the worker never showed is refused with what it did show. The board part
   `board.x.pins.shown` carries each with its callsign, its title and `subject`, the key of its latest showing. A
   `shown` fold adds the `pinned` badge and Pin document or Unpin document on every showing of it, which the page draws
-  beside the open document's tab and in its ⋯ menu, and the phone in the ⋯ sheet of a document's screen
-  ([`addedMenu`](ref:hub/extensions/phone/renderer/menu.js#addedMenu), its `shown.head`, which lists any extension's verbs and commands on a showing). The
+  beside the open document's tab and in its ⋯ menu, and the phone in the ⋯ sheet of a document's screen, the
+  same shared menu ([`subjectMenu`](ref:hub/src/shared/subject-menu.ts#subjectMenu), whose Extensions group lists any extension's verbs and commands on a showing). The
   labels say "document" because the page draws them beside the worker's own Pin to sidebar. In the section a document
   is its own row (a page glyph, its title, "shown by" its worker and the note), not a child of its worker's row: the
   worker needn't be pinned, and one list by pin time stays one list. The row displays its `subject`, which the page
