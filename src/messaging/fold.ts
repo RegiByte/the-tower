@@ -12,8 +12,8 @@ export type Line = { fact: Fact; month: string; offset: number }
 /** A label on a message: the worker that set it last, when, and what it points at. */
 export type Label = { w: string; at: string; ref?: Ref }
 
-/** An indexed message: where its thread is, who wrote it, where its line is, and every worker it reached with why (`reachOf`). */
-type Indexed = { at: number; root: number; home: string; w: string; month: string; offset: number; reach: ReadonlyMap<string, string[]> }
+/** An indexed message: where its thread is, who wrote it, whom it addressed, where its line is, and every worker it reached with why (`reachOf`). */
+type Indexed = { at: number; root: number; home: string; w: string; to?: readonly string[]; month: string; offset: number; reach: ReadonlyMap<string, string[]> }
 
 export type State = {
   /** The last `n` folded: the writer's next fact is one past it. */
@@ -88,6 +88,7 @@ export const reachOf = (state: State, m: Message): Map<string, string[]> => {
     if (ons.has(thread)) add(w, `follow ${thread}`)
   }
   for (const w of m.to ?? []) add(w, 'to')
+  if (m.t === 'reply') for (const w of state.msgs.get(root)!.to ?? []) add(w, 'to')
   const place = placeOf(home)
   if (place.t === 'inbox' && m.t === 'post') add(place.owner, 'inbox')
   if (place.t === 'inbox' && m.t === 'reply') {
@@ -145,7 +146,7 @@ export const step = (state: State, { fact, month, offset }: Line): State => {
     case 'reply': {
       const { root, home } = placeIn(state, fact)
       const reach = reachOf(state, fact)
-      state.msgs.set(fact.n, { at: Date.parse(fact.at), root, home, w: fact.w, month, offset, reach })
+      state.msgs.set(fact.n, { at: Date.parse(fact.at), root, home, w: fact.w, ...(fact.to && { to: fact.to }), month, offset, reach })
       pushed(state.threads, root, fact.n)
       if (root === fact.n) pushed(state.homes, home, fact.n)
       pushed(state.authored, fact.w, fact.n)

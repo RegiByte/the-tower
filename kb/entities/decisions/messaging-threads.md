@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Messaging thread search",
   "summary": "Thread search ranks whole conversations by their latest message and reads each month once per request.",

@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "decision",
   "name": "Messaging reach and direct conversations",
   "summary": "The desk resolves addresses at send time so the fold can reproduce the audience from the log alone.",
@@ -20,8 +20,10 @@
 ---
 - A message reaches
   ([`reachOf`](ref:hub/src/messaging/fold.ts#reachOf)) each worker following its home or thread, each worker in its
-  `to`, an inbox's owner, the thread opener on an inbox reply, and the author of the message a reply answers;
-  never its own author.
+  `to`, on a reply each worker in its thread's root message's `to` (with reason `to`, derived in `reachOf` from the
+  messages already in the log with no new fact), an inbox's owner, the thread opener on an inbox reply, and the author of
+  the message a reply answers; never its own author. A later reply's `--to` reaches that worker for that reply alone,
+  not later replies; a worker on the root's `to` list still receives replies while off duty, waiting in its pending.
 - *An author follows its thread.* At a channel, a document or a path, a worker that opens a thread follows it, and the
   user follows every thread they write in, opened or replied to
   ([`authorFollow`](ref:hub/src/messaging/desk.ts#authorFollow)): the desk writes the `follow` of `thread:<root>`

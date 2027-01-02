@@ -1,6 +1,6 @@
 ---
 {
-  "reviewed": "2026-12-31",
+  "reviewed": "2027-01-02",
   "type": "flow",
   "name": "Review round",
   "summary": "One review end to end: a worker (or the user) hires a reviewer in a fork of the author's checkout, the reviewer writes its notes as a messaging round at the checkout's home, addressed to the author's side (with tell) or to its hirer, who forwards them, and the author answers each in the same round.",
